@@ -19,6 +19,12 @@ use gremlin_core::notices::MainThread;
 mod ffi {
     unsafe extern "C++" {
         include!("gremlin_ui_main_thread.h");
+        include!("gremlin_ui_leave_text.h");
+
+        /// Installs the application-wide text box filter (01 S134; `leave_text.cpp`) on the
+        /// running application (0); its address.
+        #[cxx_name = "gremlin_ui_leave_text_install"]
+        fn leave_text_install(app: u64) -> u64;
 
         /// Whether the caller is on Qt's main thread.
         #[cxx_name = "gremlin_ui_is_main_thread"]
@@ -37,6 +43,20 @@ mod ffi {
         #[cxx_name = "gremlin_ui_run_main_job"]
         fn run_main_job(job: Box<MainJob>);
     }
+}
+
+/// Leaving a text box (01 S134, Python `leave_text.LeaveTextFilter`, installed by
+/// `JoystickGremlinApp`): Esc or a press outside the text box being typed in takes the focus
+/// off it, keeping what was typed. Installed once on the running application, which owns it;
+/// call on the main thread after the application exists.
+pub fn install_leave_text() {
+    ffi::leave_text_install(0);
+}
+
+/// The same for the application at `app` (0: the running one); the filter's address. The
+/// window plumbing installs it through here (one bridge declares the C++ function).
+pub fn install_leave_text_on(app: u64) -> u64 {
+    ffi::leave_text_install(app)
 }
 
 /// One job on its way to the main thread.

@@ -13,6 +13,7 @@
     "editing/04-find-axes": false,
     "editing/05-mirror-pictures": false,
     "editing/06-chip-only": false,
+    "editing/07-find-filters-pool": false,
     "internal/favourites": [],
     "internal/styles": [],
     "labels/01-chip-text": "Name",
@@ -1698,6 +1699,10 @@
      false
     ],
     [
+     "find-filters-pool",
+     false
+    ],
+    [
      "favourites-shown",
      0
     ],
@@ -1872,7 +1877,19 @@
      "description": "Press to find also reacts to an axis pushed past halfway.",
      "choices": [],
      "min": 0,
-     "max": 100000
+     "max": 100000,
+     "parent": "press-to-find"
+    },
+    {
+     "group": "editing",
+     "key": "find-filters-pool",
+     "title": "Filter the pool to a control that isn't on the map",
+     "kind": "bool",
+     "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+     "choices": [],
+     "min": 0,
+     "max": 100000,
+     "parent": "press-to-find"
     },
     {
      "group": "editing",
@@ -2029,6 +2046,7 @@
    "04-find-axes": "Find axes",
    "05-mirror-pictures": "Mirror pictures",
    "06-chip-only": "Chip only",
+   "07-find-filters-pool": "Filter the pool to a control that isn't on the map",
    "01-favourites-shown": "Favourites shown",
    "01-recovery-copies": "Keep recovery copies",
    "02-recovery-seconds": "Seconds between recovery copies",

@@ -95,8 +95,7 @@ jobs:
         id: install
         run: poetry sync --no-interaction
 
-      # The Rust UI module (stage H, gremlin/gremlin_ui.pyd) is built against
-      # PySide6's Qt version; the program and its tests load it.
+      # cargo is for test_native_licences.py (`cargo metadata --offline`).
       - name: Install the Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
@@ -107,20 +106,6 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: native
-
-      - name: Cache Qt
-        id: qt-cache
-        uses: actions/cache@v4
-        with:
-          path: C:/Qt/6.11.2
-          key: qt-6.11.2-msvc2022_64-v3
-
-      - name: Get Qt (to compile the Rust UI module against)
-        if: steps.qt-cache.outputs.cache-hit != 'true'
-        run: python tools/qt_fetch.py --version 6.11.2 --out C:/Qt
-
-      - name: Build the Rust UI module (gremlin/gremlin_ui.pyd)
-        run: poetry run python tools/build_ui.py
 
       - name: Install the baseline's pyright and ruff versions
         run: poetry run python -m pip install $(poetry run python tools/pyright_baseline.py --pins)
@@ -144,7 +129,7 @@ jobs:
           # its environments under the user profile, so with the temp profile
           # "poetry run" made an empty environment and no test ran.
           py="$(poetry env info --executable)"
-          "$py" -c "import pytest, PySide6" || exit 1
+          "$py" -c "import pytest" || exit 1
           home="$RUNNER_TEMP/home"
           mkdir -p "$home"
           export USERPROFILE="$(cygpath -w "$home")"
@@ -153,32 +138,6 @@ jobs:
           # under 2 min) beside them. With 2 parts two cores sat idle for the
           # last 6 of 8 min (run 37687912233).
           "$py" test/run_tests.py --random-order --parts 3
-
-      # The parity corpus (claude/plans/rust-port-process.md section 4; page 14,
-      # RUST-PARITY-JOB): test/behaviour run on the Python program and on the
-      # Rust app, both in test mode, and the outputs compared test by test.
-      # A difference not listed in tools/parity_baseline.json fails the step.
-      # Runs here, not in `rust`, because it needs the poetry environment (the
-      # Python program, pytest) and the built exe; the cargo cache above is
-      # shared. PyO3 needs the project's Python at build time, and the exe
-      # python313.dll on PATH at run time (the corpus runner adds it).
-      - name: Build the Rust app (gremlin_app.exe)
-        id: rust-app
-        if: (success() || failure()) && steps.install.outcome == 'success'
-        working-directory: native
-        run: |
-          py="$(poetry env info --executable)"
-          export PYO3_PYTHON="$py"
-          cargo build -p gremlin_app --locked
-
-      - name: Parity corpus (Python program and Rust app compared)
-        if: (success() || failure()) && steps.rust-app.outcome == 'success'
-        run: |
-          py="$(poetry env info --executable)"
-          home="$RUNNER_TEMP/parity-home"
-          mkdir -p "$home"
-          export USERPROFILE="$(cygpath -w "$home")"
-          "$py" tools/parity_corpus.py
 
       - name: Keep the test times
         if: always() && steps.tests.outcome != 'skipped'
@@ -202,8 +161,7 @@ jobs:
 
   # The Rust workspace in native/ (claude/plans/rust-port-process.md section 4,
   # page 14). Runs beside `check`, so a Rust failure doesn't hide the Python
-  # results. No Qt step yet: there is no cxx-qt code; add jurplel/install-qt-action
-  # (Qt 6.11.2, win64_msvc2022_64) when the first cxx-qt code lands.
+  # results. Qt 6.11.2 is fetched by tools/qt_fetch.py for the Qt UI steps below.
   rust:
     runs-on: windows-latest
     timeout-minutes: 60
@@ -265,7 +223,7 @@ jobs:
       - name: Clippy (Qt UI crates)
         env:
           QMAKE: C:/Qt/6.11.2/msvc2022_64/bin/qmake.exe
-        run: cargo clippy -p gremlin_ui -p gremlin_ui_shim --features gremlin_ui/qt --all-targets --locked -- -D warnings
+        run: cargo clippy -p gremlin_ui -p gremlin_ui_shim --features gremlin_ui/qt_base --all-targets --locked -- -D warnings
 
       # The program that ships: gremlin_app with the Qt side (and the Input Tester) is compiled
       # and linted here, so a break shows before a release (packaging check item 29).
@@ -277,7 +235,7 @@ jobs:
       - name: Tests (Qt UI crates)
         env:
           QMAKE: C:/Qt/6.11.2/msvc2022_64/bin/qmake.exe
-        run: PATH="/c/Qt/6.11.2/msvc2022_64/bin:$PATH" cargo test -p gremlin_ui -p gremlin_ui_shim --features gremlin_ui/qt --locked
+        run: PATH="/c/Qt/6.11.2/msvc2022_64/bin:$PATH" cargo test -p gremlin_ui -p gremlin_ui_shim --features gremlin_ui/qt_base --locked
 
       # cargo-deny-action is a container action (Linux runners only), so the
       # tool is installed and run directly on this Windows runner.

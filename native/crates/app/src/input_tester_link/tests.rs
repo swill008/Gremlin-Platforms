@@ -97,7 +97,7 @@ fn the_tester_is_looked_for_beside_the_program() {
         dir.join("program").join(TESTER_EXE).display().to_string()
     );
     assert_eq!(host.data_folder(), dir.join("data").display().to_string());
-    let link = tester_link(host, Arc::new(NoSources), clock());
+    let link = tester_link(host, Arc::new(NoSources), clock(), false);
     assert!(!link.built());
     assert_eq!(link.launch(false), NOT_BUILT);
     assert!(
@@ -112,7 +112,7 @@ fn the_real_launcher_starts_nothing_under_test() {
     let dir = folder("refuses");
     std::fs::write(dir.join("program").join(TESTER_EXE), b"not a program").expect("exe");
     let host = AppHost::new(&dir.join("program"), &dir.join("data"), clock(), ports());
-    let link = tester_link(host, Arc::new(NoSources), clock());
+    let link = tester_link(host, Arc::new(NoSources), clock(), false);
     assert!(link.built());
     let answer = link.launch(false);
     assert!(
@@ -122,6 +122,20 @@ fn the_real_launcher_starts_nothing_under_test() {
     assert!(!link.running());
     // expected.json was written before the start was asked
     assert!(link.expected_file().is_file());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// Test mode: the same built tester, but the launcher starts nothing and answers no error (the
+// real launcher's refusal came up as a blocking message in the window audit, K3).
+#[test]
+fn test_mode_starts_nothing_and_answers_no_error() {
+    let dir = folder("test_mode");
+    std::fs::write(dir.join("program").join(TESTER_EXE), b"not a program").expect("exe");
+    let host = AppHost::new(&dir.join("program"), &dir.join("data"), clock(), ports());
+    let link = tester_link(host, Arc::new(NoSources), clock(), true);
+    assert!(link.built());
+    assert_eq!(link.launch(false), "");
+    assert!(!link.running());
     let _ = std::fs::remove_dir_all(&dir);
 }
 

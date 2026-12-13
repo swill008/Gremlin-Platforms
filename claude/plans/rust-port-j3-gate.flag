@@ -1,0 +1,1 @@
+J3 gate on (2026-12-13, end of the Rust port, queue D-END-FROM-B9): test/unit/test_temporary_code.py now fails on any temporary-code row still open.

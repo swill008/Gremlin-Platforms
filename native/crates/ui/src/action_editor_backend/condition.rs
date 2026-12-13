@@ -86,9 +86,6 @@ pub trait ConditionEnv: Send + Sync {
     fn identifier_made(&self, parent: u64, kind: &str, number: i64) -> u64;
     /// The kind name and number of an identifier object (Python `input_identifier.fields`).
     fn identifier_read(&self, address: u64) -> (String, i64);
-    /// The editor object at `address` is told about a change made on its condition
-    /// (`conditionChanged(what)`: "comparator", "states" or "logical-input").
-    fn condition_changed(&self, address: u64, what: &str);
     /// The Joystick condition's editor at `address` follows the device names (`followNames`).
     fn follow_names(&self, address: u64);
 }
@@ -757,24 +754,6 @@ impl ConditionCalls {
         Ok(Value::Null)
     }
 
-    /// A condition changed outside the editor (Python `AbstractCondition._changed`): the
-    /// condition `key`'s editor of the record `handle` is told, when it is still open.
-    pub fn condition_changed(
-        &self,
-        backend: &RustEditorBackend,
-        handle: Handle,
-        key: i64,
-        what: &str,
-    ) {
-        if backend.record(handle).is_none() {
-            return;
-        }
-        let address = self.st(handle, |st| st.watchers.get(&key).map(|w| w.address));
-        if let Some(address) = address {
-            self.env.condition_changed(address, what);
-        }
-    }
-
     /// The device names changed (Python `signal.deviceNamesChanged`): each open Joystick
     /// condition's editor follows them; a watcher whose editor is gone lets go.
     pub fn device_names_changed(&self, backend: &RustEditorBackend) {
@@ -884,7 +863,7 @@ fn remove_nth(action: &mut Element, n: usize) {
 
 /// A new condition goes after the last one (as `to_xml` orders them: the operator, the
 /// conditions, then the true and false lists).
-fn insert_condition(action: &mut Element, el: Element) {
+pub(crate) fn insert_condition(action: &mut Element, el: Element) {
     let after_last = action
         .children
         .iter()
@@ -945,7 +924,7 @@ fn comparator_element(c: &Value) -> Result<Element, PyError> {
 
 /// One condition as `to_xml` writes it (a condition with no comparator is a draft: its
 /// `<comparator>` is left out; saving drops it as `is_valid` does).
-fn cond_element(cond: &Value) -> Result<Element, PyError> {
+pub(crate) fn cond_element(cond: &Value) -> Result<Element, PyError> {
     let kind = cond["kind"].as_str().unwrap_or_default();
     let mut node = Element::new("condition");
     node.children.push(Node::Element(property_node(

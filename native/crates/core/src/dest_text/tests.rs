@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-use std::cell::RefCell;
-
 use serde_json::Value;
 
 use super::*;
@@ -12,7 +10,6 @@ fn golden() -> Value {
 
 struct Fake {
     g: Value,
-    logged: RefCell<Vec<String>>,
 }
 
 impl DestFacts for Fake {
@@ -27,9 +24,6 @@ impl DestFacts for Fake {
             .as_u64()
             .unwrap_or(0);
         self.g["claims"][usize::try_from(index).unwrap()].clone()
-    }
-    fn gremlin_error(&self, text: &str) {
-        self.logged.borrow_mut().push(text.to_owned());
     }
 }
 
@@ -73,10 +67,7 @@ fn a_bare_number_bucket_raises_type_error() {
 #[test]
 fn vjoy_dest_short_matches_python() {
     let g = golden();
-    let fake = Fake {
-        g: g.clone(),
-        logged: RefCell::default(),
-    };
+    let fake = Fake { g: g.clone() };
     for case in g["vjoy"].as_array().unwrap() {
         let got = vjoy_dest_short(
             &fake,
@@ -86,29 +77,25 @@ fn vjoy_dest_short_matches_python() {
         );
         expect(case, got.map(Value::String));
     }
-    assert!(fake.logged.borrow().is_empty());
 }
 
 #[test]
 fn xbox_dest_short_matches_python_and_logs_unknown_targets() {
     let g = golden();
-    let fake = Fake {
-        g: g.clone(),
-        logged: RefCell::default(),
-    };
     for case in g["xbox"].as_array().unwrap() {
-        fake.logged.borrow_mut().clear();
+        crate::error::LOGGED.with(|l| l.borrow_mut().clear());
         let text = xbox_dest_short(
-            &fake,
             case["pad"].as_i64().unwrap(),
             case["target"].as_str().unwrap(),
         );
         assert_eq!(Value::String(text), case["text"], "{case}");
-        assert_eq!(
-            serde_json::json!(*fake.logged.borrow()),
-            case["logged"],
-            "{case}"
-        );
+        // Python's one ERROR line per unknown target (the double-log guard: made once).
+        let logged: Vec<String> = crate::error::LOGGED
+            .with(|l| l.borrow().clone())
+            .iter()
+            .map(|line| line.trim_start_matches("ERROR: ").to_owned())
+            .collect();
+        assert_eq!(serde_json::json!(logged), case["logged"], "{case}");
     }
 }
 

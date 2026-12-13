@@ -10,9 +10,8 @@
 //! `canDelete`, `deleteAction` (the pane's input is not deleted), `deleteActions`,
 //! `keyForDeviceIndex` and `commitPane` (tells the other views the input changed).
 //!
-//! The page's rules are [`HardwarePage`]; its Python side is one backend object per model
-//! (`gremlin.ui.rust_install._HardwareBackend`, made by the factory installed with
-//! `set_hardware_backend`). The program's notices reach the model through the one hub every
+//! The page's rules are [`HardwarePage`] over [`RustHardwareBackend`], one backend per model
+//! (made by the program's makers, [`crate::layout_pages`]). The program's notices reach the model through the one hub every
 //! binding page shares (`layout_notice`, the C++ list of live page models in `binding_pages.cpp`):
 //! the common ones (profile, modes, what can be sent) through the base, this page's own (input
 //! changes, the module store's held changes, device changes, the config) through `_onNotice`;
@@ -135,60 +134,72 @@ use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::pin::Pin;
 use std::rc::Rc;
-use std::sync::Arc;
 
 use cxx_qt::casting::Upcast;
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QList, QString, QVariant};
 
+use crate::backends::hardware_layout::{
+    forget_page_edit, register_page_edit, AnnouncedInputs, RustHardwareBackend,
+};
+use crate::backends::layout_profile::RustLayoutProfile;
 use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::hardware_layout::{HardwareBackend, HardwarePage, TYPE_FILTERS};
-use crate::binding_pages::hardware_python::{make_backend, AnnouncedInputs, PyHardwareBackend};
-use crate::binding_pages::qt_base::{Call, Driver, EventQueue, LayoutDriver, LayoutHost};
-use crate::python::PyLayoutProfile;
+use crate::binding_pages::qt_base::{Call, Driver, EventQueue, LayoutDriver};
 
-type HardwareDriver = Driver<HardwarePage<PyHardwareBackend>>;
+type HardwareBackendOfPage = RustHardwareBackend<RustLayoutProfile>;
+type HardwareDriver = Driver<HardwarePage<HardwareBackendOfPage>>;
 
 /// The Rust side of `HardwareLayoutModel`.
 #[derive(Default)]
 pub struct HardwareLayoutModelRust {
     driver: Option<Rc<HardwareDriver>>,
-    /// The Python side of the program (`signal.inputItemChanged.emit`).
-    host: Option<Arc<PyLayoutProfile>>,
     inputs: AnnouncedInputs,
     /// True while this model emits `inputItemChanged`: its own listener ignores it.
     announcing: Cell<bool>,
+    /// This model's `QObject*` address in the pending-edit registry (0: none).
+    address: Cell<usize>,
+}
+
+impl Drop for HardwareLayoutModelRust {
+    fn drop(&mut self) {
+        if self.address.get() != 0 {
+            forget_page_edit(self.address.get());
+        }
+    }
 }
 
 impl cxx_qt::Initialize for qobject::HardwareLayoutModel {
     fn initialize(mut self: Pin<&mut Self>) {
-        // `__init__`: the page over its Python backend, its first rebuild through the base.
-        let Some(backend) = make_backend() else {
+        // `__init__`: the page over its backend, its first rebuild through the base.
+        let Some(makers) = crate::layout_pages::makers() else {
+            log::error!("HardwareLayoutModel: no page makers installed");
             return;
         };
         let queue = EventQueue::new();
         let inputs: AnnouncedInputs = Rc::new(RefCell::new(VecDeque::new()));
-        let host =
-            // TEMP (TMP-26): removed at J2 Hardware layout screen; Python layout profile adapter
-            crate::python::with_gil(|py| Arc::new(PyLayoutProfile::new(backend.clone_ref(py), "")));
-        let page = HardwarePage::new(PyHardwareBackend::new(
-            backend,
-            queue.clone(),
-            inputs.clone(),
-        ));
+        let made = makers.hardware(queue.clone(), inputs.clone());
+        let page = HardwarePage::new(made.backend);
         let driver = Rc::new(Driver::new(ControlLayout::new(page), queue));
         {
             let mut rust = self.as_mut().rust_mut();
             rust.driver = Some(driver.clone());
-            rust.host = Some(host.clone());
             rust.inputs = inputs;
         }
-        // The backend learns which model it serves (tests find the pane's shadow item).
-        let address = std::ptr::from_ref::<Self>(&self) as usize;
-        host.call("bind", (address,), (), |_| Ok(()));
-        let layout_host: Arc<dyn LayoutHost> = host;
+        // The Sensitivity window sets this page's pending edit by the model's address.
+        let address = std::ptr::from_ref::<qobject::HardwareLayoutModel>(&*self) as usize;
+        self.rust().address.set(address);
+        let page = Rc::downgrade(&driver);
+        register_page_edit(
+            address,
+            Box::new(move |edit| {
+                if let Some(driver) = page.upgrade() {
+                    driver.read(|e| e.page.b.set_pending_edit(edit));
+                }
+            }),
+        );
         let layout_driver: Rc<dyn LayoutDriver> = driver;
-        base(self).install(layout_driver, layout_host);
+        base(self).install(layout_driver, made.host);
     }
 }
 
@@ -217,7 +228,7 @@ impl qobject::HardwareLayoutModel {
     /// A read of the engine (`None`: no backend, or a step is running).
     fn read<R>(
         &self,
-        f: impl FnOnce(&ControlLayout<HardwarePage<PyHardwareBackend>>) -> R,
+        f: impl FnOnce(&ControlLayout<HardwarePage<HardwareBackendOfPage>>) -> R,
     ) -> Option<R> {
         self.rust().driver.as_ref().and_then(|d| d.read(f))
     }
@@ -228,7 +239,7 @@ impl qobject::HardwareLayoutModel {
         self: Pin<&mut Self>,
         slot: &'static str,
         kind: Call,
-        f: impl FnOnce(&mut ControlLayout<HardwarePage<PyHardwareBackend>>) -> R,
+        f: impl FnOnce(&mut ControlLayout<HardwarePage<HardwareBackendOfPage>>) -> R,
     ) -> Option<R> {
         let driver = self.rust().driver.clone()?;
         let mut sink = base(self).sink();
@@ -385,7 +396,7 @@ impl qobject::HardwareLayoutModel {
         name: &'static str,
         default: T,
         f: impl FnOnce(
-            &mut ControlLayout<HardwarePage<PyHardwareBackend>>,
+            &mut ControlLayout<HardwarePage<HardwareBackendOfPage>>,
         ) -> crate::binding_pages::control_layout::Res<T>,
     ) -> T {
         let Some(driver) = self.rust().driver.clone() else {
@@ -421,19 +432,22 @@ impl qobject::HardwareLayoutModel {
             | "_on_feedback_changed"
             | "_on_logical_changed"
             | "_on_file_read"
-            | "_on_live" => {}
+            | "_on_live"
+            | "_on_logical_external"
+            | "_on_logical_reloaded"
+            | "_on_logical_input" => {}
             other => log::error!("Device Bindings page: unknown notice {other}"),
         }
     }
 
     fn emit_input_item_changed(self: Pin<&mut Self>) {
-        let index = self.rust().inputs.borrow_mut().pop_front();
-        let (Some(index), Some(host)) = (index, self.rust().host.clone()) else {
+        let Some(driver) = self.rust().driver.clone() else {
             return;
         };
+        // `signal.inputItemChanged.emit(index)`: our own listener ignores it.
         let rust = self.rust();
         rust.announcing.set(true);
-        host.call("input_item_changed", (index,), (), |_| Ok(()));
+        driver.read(|e| e.page.b.emit_next_announced());
         rust.announcing.set(false);
     }
 }

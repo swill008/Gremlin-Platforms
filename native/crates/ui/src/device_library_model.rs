@@ -228,6 +228,7 @@ pub mod qobject {
     }
 
     impl cxx_qt::Threading for DeviceLibraryModel {}
+    impl cxx_qt::Initialize for DeviceLibraryModel {}
 }
 
 use std::cell::{Cell, RefCell};
@@ -1301,7 +1302,32 @@ fn moves_json(slot: &str, moves: &VariantMap) -> Option<Value> {
     }
 }
 
-/// Every model's Undo steps empty (History's Clear, any thread).
+/// Handles to the models that exist (a handle fails once its model is deleted).
+static LIVE: std::sync::Mutex<Vec<cxx_qt::CxxQtThread<qobject::DeviceLibraryModel>>> =
+    std::sync::Mutex::new(Vec::new());
+
+impl cxx_qt::Initialize for qobject::DeviceLibraryModel {
+    fn initialize(self: Pin<&mut Self>) {
+        let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+        live.push(self.qt_thread());
+    }
+}
+
+/// Runs `job` on every live model's thread; models that are gone are forgotten.
+fn for_each_live(job: impl Fn(Pin<&mut qobject::DeviceLibraryModel>) + Clone + Send + 'static) {
+    let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+    live.retain(|handle| handle.queue(job.clone()).is_ok());
+}
+
+/// Every model's Undo steps empty and each says so (History's Clear, any thread: Python's
+/// `_library_history_cleared` and each relay's `steps_cleared`).
 pub fn history_cleared() {
     ops::history_cleared();
+    for_each_live(|mut model| model.as_mut().steps_changed());
+}
+
+/// Every model reads the Library again (a device's shown name changed, or a device came or
+/// went: Python's `_LibraryRelay.refresh`). Any thread.
+pub fn refresh_all() {
+    for_each_live(|model| model.refresh());
 }

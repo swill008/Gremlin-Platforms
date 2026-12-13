@@ -54,12 +54,65 @@
   "expose": true
  },
  {
-  "section": "action",
-  "group": "text-to-speech",
+  "section": "voice",
+  "group": "general",
+  "name": "engine",
+  "type": "selection",
+  "default": "windows",
+  "description": "The engine that speaks every Text to Speech action.",
+  "properties": {
+   "valid_options": [
+    "windows",
+    "piper",
+    "kokoro",
+    "edge"
+   ]
+  },
+  "expose": true
+ },
+ {
+  "section": "voice",
+  "group": "general",
   "name": "voice",
   "type": "string",
   "default": "",
-  "description": "Name of the TTS voice to use for all Text to Speech actions.",
+  "description": "The voice of the chosen engine.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "voice",
+  "group": "general",
+  "name": "speed",
+  "type": "float",
+  "default": 1.0,
+  "description": "Speed of every Text to Speech action; each action's own rate scales it.",
+  "properties": {
+   "min": 0.5,
+   "max": 2.0
+  },
+  "expose": true
+ },
+ {
+  "section": "voice",
+  "group": "general",
+  "name": "volume",
+  "type": "int",
+  "default": 100,
+  "description": "Volume of every Text to Speech action; each action's own volume scales it.",
+  "properties": {
+   "min": 0,
+   "max": 100
+  },
+  "expose": true
+ },
+ {
+  "section": "voice",
+  "group": "general",
+  "name": "online-confirmed",
+  "type": "bool",
+  "default": false,
+  "description": "Microsoft online voices were confirmed once.",
   "properties": {},
   "expose": false
  },
@@ -278,6 +331,16 @@
   "type": "bool",
   "default": true,
   "description": "Check online for a new version when the program starts.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "general",
+  "name": "show-whats-new-after-update",
+  "type": "bool",
+  "default": true,
+  "description": "After an update, show a bar that says what changed. The notes are always in Help › What's New.",
   "properties": {},
   "expose": true
  },
@@ -693,6 +756,16 @@
   "type": "bool",
   "default": false,
   "description": "Status compact cards: text only, no photo.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "display",
+  "group": "status",
+  "name": "show-disconnected",
+  "type": "bool",
+  "default": true,
+  "description": "Show a card for each device seen before that is not plugged in.",
   "properties": {},
   "expose": true
  },
@@ -1364,6 +1437,16 @@
   "type": "bool",
   "default": false,
   "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "editing",
+  "name": "07-find-filters-pool",
+  "type": "bool",
+  "default": false,
+  "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
   "properties": {},
   "expose": true
  },

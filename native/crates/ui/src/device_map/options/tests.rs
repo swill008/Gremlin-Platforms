@@ -270,3 +270,40 @@ fn python_numbers() {
     assert_eq!(round_half_even(-2.5), Some(-2));
     assert_eq!(round_half_even(f64::NAN), None);
 }
+
+/// SUB-OPTIONS (01 S202, 07 S163, D-07-FIND-POOL-PLACE): Find axes and Filter the pool name
+/// Press to find as their parent, and each follows it directly in the Editing rows. The old
+/// code had no `parent` key and listed Filter the pool after Chip only.
+#[test]
+fn sub_options_follow_their_parent_in_the_rows() {
+    let rows = entries(&|n| n.to_owned());
+    let editing: Vec<(&str, Option<&str>)> = rows
+        .iter()
+        .filter(|r| r["group"] == "editing")
+        .map(|r| (r["key"].as_str().unwrap(), r["parent"].as_str()))
+        .collect();
+    assert_eq!(
+        editing,
+        vec![
+            ("undo-steps", None),
+            ("rotate-snap", None),
+            ("press-to-find", None),
+            ("find-axes", Some("press-to-find")),
+            ("find-filters-pool", Some("press-to-find")),
+            ("mirror-pictures", None),
+            ("chip-only", None),
+        ]
+    );
+    // Every parent is a Bool of the same group that comes before its children.
+    for (i, r) in rows.iter().enumerate() {
+        if let Some(p) = r["parent"].as_str() {
+            let at = rows
+                .iter()
+                .position(|x| x["key"] == p && x["group"] == r["group"]);
+            assert!(
+                at.is_some_and(|a| a < i && rows[a]["kind"] == "bool"),
+                "{p}"
+            );
+        }
+    }
+}

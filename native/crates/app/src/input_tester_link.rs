@@ -14,7 +14,7 @@ use std::time::UNIX_EPOCH;
 
 use gremlin_core::clock::Clock;
 use gremlin_os_win::input_tester_link::real::RealLauncher;
-use gremlin_os_win::input_tester_link::{Host, Sources, TesterLink, TESTER_EXE};
+use gremlin_os_win::input_tester_link::{Child, Host, Launcher, Sources, TesterLink, TESTER_EXE};
 use gremlin_os_win::process_paths::{local_offset, unix_to_local, LocalTime};
 use serde_json::Value;
 
@@ -98,13 +98,37 @@ impl Host for AppHost {
     }
 }
 
-/// The program's Input Tester link: the real launcher over `host` and `sources`.
+/// Test mode's launcher (13 S32: nothing starts on the PC): it starts and raises nothing and
+/// leaves a system log line, so the Input Tester menu command answers quietly instead of
+/// through the real launcher's refusal (a blocking message).
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct TestLauncher;
+
+impl Launcher for TestLauncher {
+    fn start(&self, _exe: &str, _args: &[String]) -> Result<Option<Arc<dyn Child>>, String> {
+        ::log::info!(target: "system", "Input Tester not started (test mode)");
+        Ok(None)
+    }
+
+    fn raise(&self, _pid: u32) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+/// The program's Input Tester link: the real launcher over `host` and `sources`, or in test
+/// mode ([`TestLauncher`]) the one that starts nothing.
 pub(crate) fn tester_link(
     host: AppHost,
     sources: Arc<dyn Sources>,
     clock: Arc<dyn Clock>,
+    test_mode: bool,
 ) -> TesterLink {
-    TesterLink::new(Arc::new(host), Arc::new(RealLauncher), sources, clock)
+    let launcher: Arc<dyn Launcher> = if test_mode {
+        Arc::new(TestLauncher)
+    } else {
+        Arc::new(RealLauncher)
+    };
+    TesterLink::new(Arc::new(host), launcher, sources, clock)
 }
 
 #[cfg(test)]

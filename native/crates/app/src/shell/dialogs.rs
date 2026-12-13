@@ -38,6 +38,7 @@ pub(crate) enum SecondChoice {
 
 impl SecondChoice {
     /// The name the golden file uses.
+    #[cfg(test)]
     pub(crate) fn name(self) -> &'static str {
         match self {
             SecondChoice::CloseOthers => "close_others",

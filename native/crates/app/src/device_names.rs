@@ -10,10 +10,9 @@
 //! [`AppInputNames::input_name`]; the ones that also need other owners are listed on page 14
 //! (DEV-DB) for the switch (J3).
 
-// TEMP (TMP-300): removed at J3 (the switch; nothing builds it before it)
 #![cfg_attr(
-    not(test),
-    allow(dead_code, reason = "built at the switch (J3), TMP-300")
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
 
 use std::sync::Arc;
@@ -37,6 +36,35 @@ impl DeviceIds for DeviceList {
         self.device_by_guid(guid)
             .map(|d| (i64::from(d.vendor_id), i64::from(d.product_id)))
     }
+}
+
+/// The program's input names, made once at start-up (`program_screens::install_device_names`).
+static PROGRAM: std::sync::OnceLock<Arc<AppInputNames>> = std::sync::OnceLock::new();
+
+/// Keeps the program's input names (once).
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program builds it (feature qt)")
+)]
+pub(crate) fn set_program(names: Arc<AppInputNames>) {
+    let _ = PROGRAM.set(names);
+}
+
+/// The program's input names (None before start-up built them): the main window's facts
+/// (`main_facts`) read through it; the pages take [`port`] and the Viewer the names itself.
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program calls it (feature qt)")
+)]
+pub(crate) fn program() -> Option<Arc<AppInputNames>> {
+    PROGRAM.get().cloned()
+}
+
+/// The names as the layout pages' port takes them: (device id, input type word, id).
+#[cfg(feature = "qt")]
+pub(crate) fn port(names: &Arc<AppInputNames>) -> crate::layout_pages::InputNamesPort {
+    let names = Arc::clone(names);
+    Arc::new(move |guid, kind, id| names.input_name_of_kind(guid, kind, id))
 }
 
 pub(crate) struct AppInputNames {
@@ -75,6 +103,21 @@ impl AppInputNames {
             .map_or(DisplayMode::Other, |v| DisplayMode::of(&json_of(v)))
     }
 
+    /// `mapping.input_name((kind, id))` of a mapping already in hand (a `Device`'s own),
+    /// under Options > Input names read now.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt program's main facts call it (feature qt)")
+    )]
+    pub(crate) fn name_in(
+        &self,
+        mapping: &DeviceMapping,
+        kind: InputType,
+        id: i64,
+    ) -> Option<String> {
+        mapping.input_name(kind, id, self.mode())
+    }
+
     /// `get_mapping_by_uuid(guid).input_name((kind, id))`; `None` when the device has no
     /// mapping.
     pub(crate) fn input_name(&self, guid: &str, kind: InputType, id: i64) -> Option<String> {
@@ -89,4 +132,4 @@ impl AppInputNames {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

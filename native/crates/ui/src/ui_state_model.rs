@@ -33,8 +33,6 @@ pub mod qobject {
         fn ui_state_register(state: &UIState);
         #[cxx_name = "gremlin_ui_ui_state_deliver"]
         fn ui_state_deliver(kind: i32);
-        #[cxx_name = "gremlin_ui_ui_state_call"]
-        fn ui_state_call(address: usize, slot: i32, text: &QString, index: i32, object: usize);
         #[cxx_name = "gremlin_ui_keep_object"]
         fn ui_keep_object(address: usize) -> u64;
         #[cxx_name = "gremlin_ui_kept_variant"]
@@ -344,10 +342,4 @@ pub fn new_address(parent: usize) -> usize {
 /// Python's signal `kind` (0 device change event, 1 profile changed).
 pub fn deliver(kind: i32) {
     qobject::ui_state_deliver(kind);
-}
-
-// TEMP (TMP-27): removed at J3 (the switch); only the Python entry points call it
-/// Calls a UIState slot by number (see `gremlin_ui_ui_state.h`).
-pub fn call(address: usize, slot: i32, text: &str, index: i32, object: usize) {
-    qobject::ui_state_call(address, slot, &QString::from(text), index, object);
 }

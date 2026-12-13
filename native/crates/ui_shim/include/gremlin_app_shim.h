@@ -17,12 +17,20 @@ std::size_t app_create(const rust::Vec<rust::String>& args, bool windows_scaling
                        rust::Str platform);
 // `QGuiApplication::platformName()`; "" without an application.
 rust::String app_platform_name();
+// `QGuiApplication.clipboard().setText(text)` (OSC Server's Copy buttons); false without a
+// GUI application. It sets this PC's real clipboard on any platform but off-screen, so a test
+// asserts `app_platform_name() == "offscreen"` before calling it.
+bool app_clipboard_set_text(rust::Str value);
 // Python `initialize_qt`'s Qt part: logging rules, native text, AppUserModelID, window icon,
 // names, font, and the icon font file ("" skips it). "" when all took, else the text of what
 // failed ("Failed to load BootstrapIcons").
 rust::String app_setup(rust::Str app_user_model_id, rust::Str icon_path, rust::Str display_name,
                        rust::Str organization, rust::Str domain, rust::Str name,
                        rust::Str font_family, int font_pixel_size, rust::Str icons_font_path);
+// One turn of the event loop without user input (`processEvents(ExcludeUserInputEvents)`):
+// repaints, timers and queued calls run, clicks and keys wait. False when the application is
+// closing (stop waiting); true and nothing done without an application.
+bool app_events_turn();
 // `QApplication::exec()`.
 int app_exec();
 // Asks the event loop to quit once it runs (a queued `quit`).
@@ -60,5 +68,21 @@ std::size_t engine_root_window(std::size_t engine);
 // `qputenv`: a variable Qt reads (the C library's environment, which a Rust `set_var` does
 // not reach on Windows), set before the application or the engine reads it.
 void env_set(rust::Str name, rust::Str value);
+
+// `QStandardPaths::writableLocation(DesktopLocation)`; "" when Qt knows none.
+rust::String desktop_location();
+
+// `QStandardPaths::writableLocation(PicturesLocation)`; "" when Qt knows none.
+rust::String pictures_location();
+
+// Red debug mode (gremlin/ui/debug_mode.py install): DebugFrame.qml (`qml_file`) is added to
+// every QQuickWindow now, when a window gets focus and every 1500 ms. False without a GUI
+// application or when it is installed already.
+bool debug_frame_install(rust::Str qml_file);
+
+// `QGuiApplication::clipboard().dataChanged` calls `sink` (a `void (*)()`, given as `usize`),
+// on the Qt thread; false without a GUI application. Connects each time it is called: call it
+// once.
+bool clipboard_changed_connect(std::size_t sink);
 
 }

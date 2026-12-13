@@ -98,8 +98,9 @@ fn has_other_file(folder: &Path, keep: &Path) -> bool {
 }
 
 /// The profile's input (type, number) on a device has actions
-/// (`_logical_has_actions`, `_osc_has_actions`: Restore Import keeps it then, 08 Q21).
-fn has_actions(profile: &ProfileModel, device: &str, kind: InputType, number: i64) -> bool {
+/// (`_logical_has_actions`, `_osc_has_actions`: Restore Import keeps it then, 08 Q21; also
+/// `ui.osc_device_model.has_actions`, which an OSC input's type change asks).
+pub fn has_actions(profile: &ProfileModel, device: &str, kind: InputType, number: i64) -> bool {
     let device = normalize_uuid(device);
     profile.inputs().any(|item| {
         item.device_id == device
@@ -193,6 +194,14 @@ impl ImportUndo {
         world: &dyn PackWorld,
         profile: Option<(&str, &mut ProfileModel)>,
     ) -> UndoOutcome {
+        // The profile is not edited while a Run is going (04 S49): a Restore Import that
+        // would put the wires back does nothing, not even the files, and says nothing (the
+        // program's existing log line only).
+        if let (Some(last), Some((token, open))) = (&self.last, &profile) {
+            if last.wires.is_some() && last.profile_token == *token && open.refuse_edit() {
+                return UndoOutcome::default();
+            }
+        }
         let changed = self.changed_since_import();
         if !changed.is_empty() && !force {
             return UndoOutcome {

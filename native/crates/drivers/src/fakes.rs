@@ -5,7 +5,7 @@
 //! No DLL, no thread.
 
 use core::ffi::c_char;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 use gremlin_core::sync::lock;
@@ -134,6 +134,8 @@ pub struct FakeJoystickSource {
     /// The driver's list; `plug` / `unplug` change it (13 S47).
     devices: Mutex<Vec<DeviceSummary>>,
     queue: Mutex<Option<EventQueue>>,
+    /// What `axis_raw` reads: (device, axis) to raw value (`set_axis_raw`).
+    axes: Mutex<HashMap<(Guid, u32), i32>>,
 }
 
 impl Default for FakeJoystickSource {
@@ -167,7 +169,13 @@ impl FakeJoystickSource {
         Self {
             devices: Mutex::new(devices),
             queue: Mutex::new(None),
+            axes: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// What the driver now reads for the axis (a poll; no input event is sent).
+    pub fn set_axis_raw(&self, guid: Guid, axis: u32, raw: i32) {
+        lock(&self.axes).insert((guid, axis), raw);
     }
 
     /// `test.plug` (13 S47): a stick of `axes` (DirectInput axes 1..=axes), `buttons` and
@@ -271,6 +279,10 @@ impl JoystickSource for FakeJoystickSource {
     fn stop(&self) {
         *lock(&self.queue) = None;
     }
+
+    fn axis_raw(&self, guid: &Guid, index: u32) -> Option<i32> {
+        lock(&self.axes).get(&(*guid, index)).copied()
+    }
 }
 
 #[derive(Debug, Default)]
@@ -360,6 +372,14 @@ impl FakeVJoy {
         lock(&self.devices).values_mut().for_each(FakeDevice::rest);
     }
 
+    /// Another program holds the device: marked busy and not this program's
+    /// (`vjoy.held_by_another_program`).
+    pub fn held_by_another_program(&self, vjoy_id: u32) -> bool {
+        lock(&self.devices)
+            .get(&vjoy_id)
+            .is_some_and(|device| device.busy && !device.owned)
+    }
+
     /// Marks the device as held by another program (or not): acquiring it fails as busy.
     pub fn set_busy(&self, vjoy_id: u32, busy: bool) {
         if let Some(device) = lock(&self.devices).get_mut(&vjoy_id) {
@@ -391,7 +411,7 @@ impl FakeVJoy {
             .get_mut(&vjoy_id)
             .filter(|device| device.owned)
             .and_then(f)
-            .ok_or_else(|| GremlinError::VJoy(failure()))
+            .ok_or_else(|| GremlinError::vjoy(failure()))
     }
 }
 
@@ -399,12 +419,12 @@ impl VJoyOutput for FakeVJoy {
     fn acquire(&self, vjoy_id: u32) -> Result<()> {
         let mut devices = lock(&self.devices);
         let Some(device) = devices.get_mut(&vjoy_id) else {
-            return Err(GremlinError::VJoy(format!(
+            return Err(GremlinError::vjoy(format!(
                 "Requested vJoy device is not available - vid: {vjoy_id}"
             )));
         };
         if device.owned {
-            return Err(GremlinError::VJoyConcurrency(format!(
+            return Err(GremlinError::vjoy_concurrency(format!(
                 "vJoy device {vjoy_id} is already acquired by this process"
             )));
         }
@@ -663,7 +683,7 @@ mod tests {
             .iter()
             .filter_map(|e| match e {
                 DriverEvent::Input(d) => Some((d.input_type, d.input_index, d.value)),
-                DriverEvent::DeviceChange(..) => None,
+                DriverEvent::DeviceChange(..) | DriverEvent::Wake => None,
             })
             .collect();
         assert_eq!(
@@ -763,6 +783,21 @@ mod tests {
         assert!(!state.owned);
         assert!(state.buttons.is_empty());
         assert!(state.axes.values().all(|&v| v == 0.0));
+    }
+
+    /// G6: busy and not this program's is "held by another program"; the program's own
+    /// hold is not. Fails on old code: there was no such question to ask the driver.
+    #[test]
+    fn a_vjoy_is_held_by_another_program_only_while_busy_and_not_owned() {
+        let vjoy = FakeVJoy::new(&[1]);
+        assert!(!vjoy.held_by_another_program(1));
+        vjoy.set_busy(1, true);
+        assert!(vjoy.held_by_another_program(1));
+        assert!(!vjoy.held_by_another_program(2));
+        vjoy.set_busy(1, false);
+        vjoy.acquire(1).unwrap();
+        vjoy.set_busy(1, true);
+        assert!(!vjoy.held_by_another_program(1));
     }
 
     #[test]

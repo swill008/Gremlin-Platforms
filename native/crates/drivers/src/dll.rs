@@ -6,6 +6,7 @@ use core::ffi::c_void;
 use core::ptr::NonNull;
 use std::path::Path;
 
+use gremlin_core::error::ErrorText;
 use gremlin_core::GremlinError;
 use libloading::Library;
 
@@ -52,10 +53,13 @@ impl From<DllError> for GremlinError {
                     ..
                 }
         );
+        // A load failure is an OSError that vjoy_interface.py prints, not a Python GremlinError.
+        // UNLOGGED: Rust-only conversion of a DLL load failure.
+        let text = ErrorText::unlogged(err.to_string());
         if vjoy {
-            GremlinError::VJoy(err.to_string())
+            GremlinError::VJoy(text)
         } else {
-            GremlinError::Gremlin(err.to_string())
+            GremlinError::Gremlin(text)
         }
     }
 }

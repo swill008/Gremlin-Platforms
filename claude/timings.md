@@ -1764,7 +1764,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | Program build + installer | build | ~3 min | 2 min | 12:44-12:46 |
 | 2026-12-11 | C-SPIKE: stage C PySide6 + cxx-qt one-process spike (36 checks pass) | spike | rough guess 30-60 min | 11 min | 12:40-12:51; first cargo build 63 s, rebuild 6 s |
 | 2026-12-11 | Quick tests (--changed; threads.py change picked ~6,900 tests) | test | ~3 min | 10 min | 12:40-12:50; 5 known rig_editor_golden failures only (to-do 156) |
-| 2026-12-11 | Quick tests (--changed; threads.py change picked ~6,900 tests) | test | ~3 min | 10 min | 12:40-12:50; 5 known rig_editor_golden failures only (to-do 156) |
 | 2026-12-11 | F-STOP: audio player stop under fake clock | agent fix | 3-8 min | 1 min | 12:50-12:51 |
 | 2026-12-11 | B-UNTIMED: 5 untimed behaviour files (19 tests) | agent feature | 3-8 min | 3 min | 12:49-12:52 |
 | 2026-12-11 | B-TIMED: timed behaviour files (18 pass, 27 macro xfail) | agent feature | 3-8 min | 7 min | 12:49-12:56 |
@@ -2394,6 +2393,14 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | MH-WIN: windowTrace, memoryRelease, devicePhotoMaker off pyext with Rust hosts (fu21-mhwin 182303a8f) | agent (Sonnet) port | 58-66 min | 99 min (builds under load) | 18:17-19:56 |
 | 2026-12-12 | SSM-FIX: test-mode Refresh buttons reach only fakes; test.set_windows/test.set_scans; Open Devices = test issue; found settings never saved (fu21-ssmfix) | agent (Sonnet) fixes | 12-58 min | 63 min | 19:04-20:07 |
 | 2026-12-12 | ACT-INSTALL phase 1: save drops drafts, made/copied behaviour, unnoted edit, PropertyType texts (fu21-actinstall) | agent (Sonnet) fixes | 23-76 min (similar) | see report | 17:57-18:20 |
+| 2026-12-12 | J3-OWN item 0: smoke of Home cards (found Qt DLL search limited to exe folder since 8h: smoke needs Qt DLLs beside a copy of the exe), stale TODO lines removed | lead-side smoke | no data | 8 min | 21:24-21:34 |
+| 2026-12-12 | J3-OWN item 1: merge fu21-optfix (clippy x2, 352 tests, 4 guards green; checks incl. build 5.5 min) | lead-side merge | no data | 15 min | 21:36-21:52 |
+| 2026-12-12 | J3-OWN item 2a: merge fu21-listentray (3 conflicts in main.rs/test_mode/build.rs by hand; one flaky profile_host crash_copy test failed once under load, passed alone) | lead-side merge | no data | 20 min | 21:53-22:15 |
+| 2026-12-12 | J3-OWN item 2b: listener + tray installed (listener_host::install, tray_wiring, follow_activity, save_window_at; test.read_tray real; TMP-450/401 closed; smoked in test mode) | lead-side wiring | no data | 25 min | 21:57-22:25 |
+| 2026-12-12 | J3-OWN item 2c: merge fu21-ssmlist (test file taken from theirs; build.rs duplicate Screen 25 cpp entries removed) | lead-side merge | no data | 14 min | 22:13-22:30 |
+| 2026-12-12 | J3-OWN item 2d: merge fu21-ctldev, wire TMP-500 (Parts::with_devices; smoked: devices lists 3) | lead-side merge+wire | no data | 15 min | 22:31-22:46 |
+| 2026-12-12 | J3-OWN item 2e: merge fu21-packsens (7 conflicts by hand; guard lines: packsens' vjoy.rs and runtime/drivers.rs, HEAD's ssm.rs, HEAD's hidhide_tool.rs; auto-merge had dropped the output_devices::install call: restored) | lead-side merge | no data | 32 min | 22:02-22:34 |
+| 2026-12-12 | J3-OWN item 2f: merge fu21-actworlds (b69a1dda4; renamed to HEAD's vjoy_module_claims; 407 tests green; its 11-item install NOT done) | lead-side merge | no data | 20 min | 22:35-22:55 |
 | 2026-12-12 | OWNERS: program_owners.rs (one LogicalDeviceRows, one OscDevice, one key table + layout; reload on replace; TMP-140 closed) (fu21-owners 3a5c19c7e) | agent (Sonnet) wiring | 24-48 min | 37 min | 19:43-20:20 |
 | 2026-12-12 | CTL-WIN: window.open/close/press/type/screenshot + plain read in Rust (TMP-81 closed) (fu21-ctlwin 6cd7836ed) | agent (Sonnet) port | 37-67 min | 82 min (builds under load) | 19:02-20:24 |
 | 2026-12-12 | PACK-SENS part 2: merged wirepages; detached Response Curve editor record + golden (D35 closed) (fu21-packsens cfb5b98c9) | agent (Sonnet) port | 30-60 min | 31 min | 19:55-20:26 |
@@ -2664,3 +2671,10 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | Lead: package + installer (still 2.0.1) from batch-sens-release, silent install over 2.0.1 (exit 0, vJoy same, new Sensitivity window present) | lead install | ~5 min | 3 min | 15:59-16:02 |
 | 2026-12-13 | Lead: full handover 16:05 | lead records | 5 min | 4 min | 16:02-16:06 |
 | 2026-12-13 | NOTES-GAPS: draft notes for the next version, 3 gaps closed (open 114 -> 111), to-dos 159/160 done, documents sweep (glossary, plans index); fu21-j3 b743dcfb9, 53818ac13, 94796371d | agent docs (Sonnet) | 10-15 min | ~5 min | 16:03-16:08 |
+| 2026-12-12 | J3-OWN item 2g: merge rust-port 8n (response_curve / device_library_window / system_tray_python conflicts by hand; tray guard moved into system_tray.rs; QT-PROBE probe wired; 417 tests green) | lead-side merge | no data | 20 min | 22:35-22:46 |
+| 2026-12-12 | J3-OWN2 item 1: DME-HOST install (hardware_world.rs, shim seams, Home photos) | agent (Sonnet) port | 58-67 min | ~35 min | 22:47-23:25 |
+| 2026-12-13 | J3-OWN3: merge fu21-createdeco (D105/D106 renumber), fu21-ctrlpicker, fu21-mainfacts (+set_aliases, TMP-740 closed); one check round (clippy plain/qt/ui-qt, 452 tests, 4 guards, scripting tests); smoke (labels, alias) | merge + check | 40-60 min | ~22 min | 00:01-00:23 |
+| 2026-12-13 | J3-OWN3 batch 2: merge modelreset, mainrun, dialogfix, uicontract, audiorefresh, rune2e; profile_qml::install line; 3 check rounds (495 tests, guards, clippy plain/qt/ui-qt); smoke (profile.load, run start/stop, Add Script) | merge + check | 40-60 min | ~75 min | 00:23-01:40 |
+| 2026-12-13 | J3-OWN4: merge fu21-fixkeys, fixhl, cardphoto, checkbc (page-14 conflicts kept both); one check round (clippy plain/qt/ui-qt, 495 tests, 4 guards, checkbc tests); smoke (key names, Add Condition) | merge + check | 25-40 min | ~15 min | 01:55-02:03 |
+| 2026-12-13 | J3-OWN5: fast-forward merge fu21-flakecond (logerrs + condition flake fix); check round (clippy plain/qt/ui-qt, 495 app tests, 865 ui lib tests, 4 guards); smoke (s2_all.xml, Button rows clicked) | merge + check | 25-35 min | ~7 min (02:36-02:43) |
+| 2026-12-13 | J3-OWN6: merge 10 second-wave branches (4 document conflicts, 2 code conflicts, 2 merge fixes); J3 lines (bus, hooks, watchdog wire + test); coverage map and page 14; checks (clippy plain/qt app, core, ui plain/qt/pyext, os_win; 547 app, 869 ui lib, 1245 core lib tests; 5 guards) | merge + check | 25-40 min | ~22 min (05:44-06:06) |

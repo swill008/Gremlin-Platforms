@@ -1,0 +1,228 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Input Tester's link and the HidHide watch over the program's fakes.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
+
+use std::path::Path;
+
+use super::*;
+use crate::program_screens::tests::world;
+
+/// Nothing is asked of the program: the seams answer "none".
+struct Inert;
+
+impl Sources for Inert {
+    fn hidhide_managed(&self) -> Result<bool, String> {
+        Ok(false)
+    }
+    fn driver_state(&self) -> Result<Option<HidhideRead>, String> {
+        Ok(None)
+    }
+    fn watch_state(&self) -> Option<HidhideRead> {
+        None
+    }
+    fn saved_cloak(&self) -> Result<Option<bool>, String> {
+        Ok(None)
+    }
+    fn saved_block_list(&self) -> Result<Option<bool>, String> {
+        Ok(None)
+    }
+    fn saved_hidden(&self) -> Result<Option<Vec<String>>, String> {
+        Ok(None)
+    }
+    fn game_paths(&self) -> Result<Vec<String>, String> {
+        Ok(Vec::new())
+    }
+    fn hid_rows(&self) -> Result<Vec<HidRow>, String> {
+        Ok(Vec::new())
+    }
+    fn stick_rows(&self, _stick: &Stick, _rows: &[HidRow]) -> Result<Vec<HidRow>, String> {
+        Ok(Vec::new())
+    }
+    fn physical_devices(&self) -> Result<Vec<Option<Stick>>, String> {
+        Ok(Vec::new())
+    }
+    fn vjoy_devices(&self) -> Result<Vec<Option<Vjoy>>, String> {
+        Ok(Vec::new())
+    }
+    fn device_name(&self, _uuid: &str) -> Result<String, String> {
+        Ok(String::new())
+    }
+    fn target_texts(&self, _uuid: &str) -> Result<Vec<String>, String> {
+        Ok(Vec::new())
+    }
+    fn plugged_xbox_pads(&self) -> Result<Vec<i64>, String> {
+        Ok(Vec::new())
+    }
+    fn xbox_module_pads(&self) -> Vec<i64> {
+        Vec::new()
+    }
+    fn xbox_slot(&self, _pad: i64) -> Result<Option<i64>, String> {
+        Ok(None)
+    }
+}
+
+/// The program's wiring with no device list: for the tests of the windows that talk to it.
+pub(crate) fn inert(dir: &Path, config: &Arc<Config>, clock: &Arc<dyn Clock>) -> TesterWiring {
+    let fake = Arc::new(FakeHidHide::default());
+    let driver: Arc<dyn HidHide> = fake.clone();
+    let around = ProgramAroundInert;
+    let watch = HidHideWatch::new(
+        fake,
+        Arc::new(trace::global().clone()),
+        Arc::new(ProgramSaved {
+            config: Arc::clone(config),
+            driver: Arc::clone(&driver),
+        }),
+        Arc::new(around),
+        Arc::clone(clock),
+    );
+    let ports = HostPorts {
+        setup_fingerprint: Box::new(String::new),
+        device_change: Box::new(|_| Ok(())),
+        result_traced: Box::new(|_| {}),
+    };
+    let link = tester_link(
+        AppHost::new(dir, dir, Arc::clone(clock), ports),
+        Arc::new(Inert),
+        Arc::clone(clock),
+        false,
+    );
+    TesterWiring {
+        link,
+        watch,
+        driver,
+        processes: Arc::new(crate::tool_hosts::NoProcesses),
+    }
+}
+
+struct ProgramAroundInert;
+
+impl Around for ProgramAroundInert {
+    fn game_path_problems(&self, _games: &[String]) -> Result<Vec<String>, String> {
+        Ok(Vec::new())
+    }
+    fn change_known(&self) -> bool {
+        false
+    }
+    fn stale_programs(&self, _listed: &[String]) -> Result<Vec<Stale>, String> {
+        Ok(Vec::new())
+    }
+    fn tester_changed(&self, _what: &str) -> Result<(), String> {
+        Ok(())
+    }
+    fn result_text(&self, result: &Value) -> (String, bool) {
+        tester::result_text(Some(result))
+    }
+    fn physical_sticks(&self) -> Result<Vec<WatchStick>, String> {
+        Ok(Vec::new())
+    }
+    fn hid_path(&self, _uuid: trace::DeviceKey) -> Result<String, String> {
+        Ok(String::new())
+    }
+    fn connect_device_change(&self, _on: bool) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+fn wiring_of(w: &crate::program_screens::tests::World) -> TesterWiring {
+    let engine = w.runtime.engine().unwrap();
+    build(TesterInputs {
+        engine,
+        devices: Arc::clone(w.runtime.devices().unwrap()),
+        config: Arc::clone(&w.config),
+        clock: Arc::clone(&w.clock),
+        program_dir: &w.dir,
+        data_folder: &w.dir,
+        modules: &w.dir.join("modules"),
+        test_mode: true,
+    })
+}
+
+#[test]
+fn the_link_builds_expected_json_from_the_programs_devices() {
+    let w = world("tester-expected");
+    let wiring = wiring_of(&w);
+    let data = wiring.link.build_expected().expect("the facts are read");
+    assert!(data.as_object().is_some_and(|o| !o.is_empty()), "{data}");
+    w.finish();
+}
+
+#[test]
+fn the_watch_reads_the_one_driver_and_the_link_is_shared() {
+    let w = world("tester-watch");
+    let wiring = wiring_of(&w);
+    // Nothing is saved: a check of the fake driver says nothing and does not fail.
+    wiring.watch.check();
+    // A change the setup tells the link of is the one the watch's `Around` sees.
+    wiring.link.hidhide_changed("test change");
+    assert!(wiring.link.last_hidhide_change().is_some());
+    set_program(wiring);
+    assert!(program().is_some());
+    stop();
+    w.finish();
+}
+
+fn around_of(w: &crate::program_screens::tests::World, reader: Option<HidReader>) -> ProgramAround {
+    ProgramAround {
+        link: Arc::default(),
+        devices: Arc::clone(w.runtime.devices().unwrap()),
+        processes: Arc::new(crate::tool_hosts::NoProcesses),
+        hooked: Arc::default(),
+        hid_reader: reader,
+    }
+}
+
+// TMP-318: a stick's HID path is the device paths' owner's answer, asked by the stick's id as
+// a GUID; with no reader (test mode, fake ids) nothing is asked and the answer is "".
+#[test]
+fn hid_path_is_the_device_paths_owners_answer() {
+    fn fake_reader(guid: Guid) -> String {
+        assert_eq!(
+            (guid.data1, guid.data2, guid.data3, guid.data4[0]),
+            (0xBF79_8031, 0x483A, 0x4DA2, 0xAA)
+        );
+        "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000".to_owned()
+    }
+    let w = world("tester-hid-path");
+    let key = parse_uuid("{BF798031-483A-4DA2-AA99-5D64ED369700}").unwrap();
+    let with = around_of(&w, Some(fake_reader));
+    assert_eq!(
+        with.hid_path(key).unwrap(),
+        "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000"
+    );
+    let without = around_of(&w, None);
+    assert_eq!(without.hid_path(key).unwrap(), "");
+    // The built wiring in test mode has no reader.
+    let _ = wiring_of(&w);
+    w.finish();
+}
+
+// TMP-318: the Xbox pad's XInput slot is what the Xbox bus gave it, plus one; none for a pad
+// that is not plugged in. Asking never plugs a pad in.
+#[test]
+fn xbox_slot_is_asked_of_the_xbox_bus() {
+    let w = world("tester-xbox-slot");
+    let engine = w.runtime.engine().unwrap();
+    let wiring = wiring_of(&w);
+    let sources = ProgramSources {
+        engine: Arc::downgrade(engine),
+        devices: Arc::clone(w.runtime.devices().unwrap()),
+        saved: ProgramSaved {
+            config: Arc::clone(&w.config),
+            driver: Arc::clone(&wiring.driver),
+        },
+        watch_driver: Arc::new(FakeHidHide::default()),
+        watch: Arc::default(),
+        targets: ProgramTraceTargets::new(Arc::clone(w.runtime.devices().unwrap()), engine),
+        modules: w.dir.join("modules"),
+    };
+    assert_eq!(sources.xbox_slot(1).unwrap(), None);
+    engine.xbox_bus().add_pad(1).unwrap();
+    assert_eq!(sources.xbox_slot(1).unwrap(), Some(1));
+    assert_eq!(sources.xbox_slot(2).unwrap(), None);
+    assert_eq!(sources.xbox_slot(-3).unwrap(), None);
+    assert_eq!(engine.xbox_bus().report(2), None, "asking plugged nothing");
+    w.finish();
+}

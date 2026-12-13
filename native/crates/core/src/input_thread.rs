@@ -23,7 +23,7 @@ use std::thread::{self, ThreadId};
 use std::time::Duration;
 
 use crate::clock::Clock;
-use crate::error::{GremlinError, Result};
+use crate::error::{ErrorText, GremlinError, Result};
 use crate::log::panic_text;
 use crate::sync::{lock, Event};
 use crate::threads::{self, ThreadHandle, TimerHandle};
@@ -264,10 +264,11 @@ impl<E: Send + 'static> InputThread<E> {
         drop(handle_slot);
         if !self.shared.ready.wait_timeout(START_LIMIT) {
             self.shared.request_stop();
-            return Err(GremlinError::Gremlin(format!(
+            // UNLOGGED: Python raises RuntimeError (input_thread.py:148), not a GremlinError.
+            return Err(GremlinError::Gremlin(ErrorText::unlogged(format!(
                 "The input thread did not start within {:.1} s",
                 START_LIMIT.as_secs_f64()
-            )));
+            ))));
         }
         Ok(())
     }
@@ -277,9 +278,10 @@ impl<E: Send + 'static> InputThread<E> {
     /// a call is left running and logged.
     pub fn stop(&self, timeout: Duration) -> Result<bool> {
         if self.shared.is_input_thread() {
-            return Err(GremlinError::Gremlin(
-                "The input thread cannot stop itself".into(),
-            ));
+            // UNLOGGED: Python raises RuntimeError (input_thread.py:164), not a GremlinError.
+            return Err(GremlinError::Gremlin(ErrorText::unlogged(
+                "The input thread cannot stop itself",
+            )));
         }
         let Some(handle) = lock(&self.shared.handle).clone() else {
             return Ok(true);
@@ -513,7 +515,10 @@ fn run_for_result<T, F: FnOnce() -> T>(f: F) -> Result<T> {
     panic::catch_unwind(AssertUnwindSafe(f)).map_err(|payload| {
         let text = panic_text(payload.as_ref());
         ::log::error!(target: "system", "A call on the input thread failed: {text}");
-        GremlinError::Gremlin(format!("A call on the input thread failed: {text}"))
+        // UNLOGGED: the line above is Python's `_log.exception` (input_thread.py:71); no GremlinError is made there.
+        GremlinError::Gremlin(ErrorText::unlogged(format!(
+            "A call on the input thread failed: {text}"
+        )))
     })
 }
 

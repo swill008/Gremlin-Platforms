@@ -4,8 +4,7 @@
 //! Moved from `gremlin/ui/backend.py`; the rules are [`crate::main_window::backend::BackendRules`]
 //! (golden-tested against the Python class) and everything the rules call out to is the object's
 //! [`BackendLink`] (MAIN-HOSTS, J3): the Rust program's (`backends::main_backend`, over the
-//! owners) or, while the hybrid lives, Python's (`gremlin/ui/backend_host.py`, see
-//! `crate::backend_python`).
+//! owners).
 //!
 //! Every slot takes `&self`: the rules and this object's state are `Cell`/`RefCell` fields held
 //! only for single reads and writes, so a handler that runs from a signal this object sent (a
@@ -291,6 +290,13 @@ impl BackendObject for Inner {
 
     fn emit_own(&self, name: &str, args: &[String]) {
         emit_signal(self.address, name, args);
+        if name == "activityChanged" {
+            // Copied first: a follower may add another.
+            let followers: Vec<_> = lock_followers().clone();
+            for follower in followers {
+                follower();
+            }
+        }
     }
 
     fn emit_ui(&self, name: &str) {
@@ -453,7 +459,10 @@ impl qobject::Backend {
     }
 
     fn get_current_mode(&self) -> QString {
-        QString::from(self.read("currentMode", |l| l.current_mode()).as_str())
+        let mode = self
+            .with(|rules, _| rules.window_mode())
+            .unwrap_or_default();
+        QString::from(mode.as_str())
     }
 
     fn get_window_title(&self) -> QString {
@@ -659,6 +668,21 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
             let checked =
                 main_only(name).map_or(Ok(()), |what| inner.link.assert_main_checked(what));
             checked.and_then(|()| {
+                // CTL-CALLS: `profileContainsUnsavedChanges` for the control API's `state`
+                // and `profile.load`.
+                // R31: `gremlinPaused`, `gremlinActive` and `currentMode` for `state` too.
+                match name {
+                    "contains_unsaved" => {
+                        return inner
+                            .link
+                            .profile_contains_unsaved_changes()
+                            .map(Value::Bool);
+                    }
+                    "gremlin_paused" => return inner.link.gremlin_paused().map(Value::Bool),
+                    "gremlin_active" => return inner.link.gremlin_active().map(Value::Bool),
+                    "current_mode" => return Ok(Value::String(inner.rules.window_mode())),
+                    _ => {}
+                }
                 let mut host = inner.link.host(inner);
                 dispatch(&inner.rules, &mut *host, name, args)
             })
@@ -710,6 +734,11 @@ fn dispatch(
             rules.on_run_stopped(host);
             Ok(Value::Null)
         }
+        "activity_changed" => {
+            // The Run was paused or resumed (`EventHandler.is_active`).
+            host.emit("activityChanged", &[]);
+            Ok(Value::Null)
+        }
         "device_change" => rules.device_change(host).map(|()| Value::Null),
         "on_mode_changed" => {
             let given = args.get(0).and_then(Value::as_str);
@@ -720,15 +749,21 @@ fn dispatch(
             .active_process_changed(host, &text(0))
             .map(|()| Value::Null),
         "highlight_input" => {
+            let event_type = crate::main_window::device::type_from_text(&text(1))?;
             let event = HighlightEvent {
                 device_guid: text(0),
-                event_type: crate::main_window::device::type_from_text(&text(1))?,
+                event_type,
                 identifier: gremlin_core::references::IdKey::Num(
                     args.get(2).and_then(Value::as_i64).unwrap_or(0),
                 ),
                 synthetic: flag(3),
+                value: HighlightEvent::value_from_json(event_type, args.get(4)),
             };
             rules.highlight_input(host, &event);
+            Ok(Value::Null)
+        }
+        "follow_editor" => {
+            rules.follow_editor(host, &text(0), &text(1));
             Ok(Value::Null)
         }
         "command_list" => rules.command_list(host).map(|rows| {
@@ -743,6 +778,11 @@ fn dispatch(
             .api_command_run(host, args.get(0))
             .map(|ran| json!({ "ran": ran })),
         "run_profile" => rules.run_profile(host, &text(0)).map(Value::Bool),
+        // CTL-CALLS: profile.save (the control API) reads the path and saves by it.
+        "profile_path" => Ok(Value::String(rules.profile_path(host))),
+        // The control API's `state`: `backend.windowTitle` (the file's name, or "Untitled").
+        "window_title" => Ok(Value::String(rules.window_title(host))),
+        "save_profile" => Ok(Value::Bool(rules.save_profile(host, Some(&text(0))))),
         "open_last_profile" => rules.open_last_profile(host, &text(0)).map(|()| Value::Null),
         "load_profile_file" => rules
             .load_profile_file(host, &text(0), args.get(1).and_then(Value::as_bool).unwrap_or(true))
@@ -849,6 +889,36 @@ pub fn new_address(link: Rc<dyn BackendLink>, ui_state: usize, parent: usize) ->
         });
     });
     qobject::new_backend(parent) as usize
+}
+
+type ActivityFollower = std::sync::Arc<dyn Fn() + Send + Sync>;
+
+/// What follows `Backend.activityChanged` (the tray's icon); called on the thread that sent it.
+static ACTIVITY_FOLLOWERS: std::sync::Mutex<Vec<ActivityFollower>> =
+    std::sync::Mutex::new(Vec::new());
+
+fn lock_followers() -> std::sync::MutexGuard<'static, Vec<ActivityFollower>> {
+    ACTIVITY_FOLLOWERS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// `Backend.activityChanged` connected to `follower` (Python: `Backend.instance.activityChanged
+/// .connect(..)`), for the program's life.
+pub fn follow_activity(follower: ActivityFollower) {
+    lock_followers().push(follower);
+}
+
+/// A `Backend` with no link, only its signals (tests of what follows them).
+#[cfg(test)]
+pub(crate) fn bare_address() -> usize {
+    qobject::new_backend(0) as usize
+}
+
+/// Sends a signal of a [`bare_address`] Backend.
+#[cfg(test)]
+pub(crate) fn emit_bare(address: usize, name: &str, args: &[String]) {
+    emit_signal(address, name, args);
 }
 
 /// `Backend.call(name, args)` on the `Backend` at `address`, made on this thread (the program's connected slots:

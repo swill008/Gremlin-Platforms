@@ -862,3 +862,6 @@ mod tests {
         assert_eq!(plain_slug("\u{10d50}a"), "a");
     }
 }
+
+#[cfg(test)]
+mod parity_tests;

@@ -1,0 +1,557 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The rule checks themselves: each rule fires on a hand-damaged profile, module folder or
+//! stopped Run, and the good ones stay quiet. The codes and texts are Python's
+//! `gremlin/validate.py` ones; no golden file is replayed, since Python's checks run over
+//! its object graph and these over the plain profile data.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use super::*;
+use crate::modules::{DeviceContext, UUID_OSC};
+use crate::profile_xml::{self, Mode};
+use crate::run_scope::{AtStop, HostTimer, TimerHost};
+
+const STICK: &str = "7e570001-0001-7e57-7e57-000000000001";
+
+fn action(id: &str, kind: &str, children: &[&str], extra: &str) -> String {
+    let ids: String = children
+        .iter()
+        .map(|c| format!("<action-id>{c}</action-id>"))
+        .collect();
+    let holder = if kind == "root" {
+        format!("<actions>{ids}</actions>")
+    } else {
+        ids
+    };
+    format!("<action id=\"{id}\" type=\"{kind}\">{holder}{extra}</action>")
+}
+
+fn prop(kind: &str, name: &str, value: &str) -> String {
+    format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
+}
+
+fn input(mode: &str, number: u32, roots: &[&str]) -> String {
+    let bindings: String = roots
+        .iter()
+        .map(|r| {
+            format!(
+                "<action-configuration><root-action>{r}</root-action>\
+                 <behavior>button</behavior></action-configuration>"
+            )
+        })
+        .collect();
+    format!(
+        "<input><device-id>{STICK}</device-id><input-type>button</input-type>\
+         <mode>{mode}</mode><input-id>{number}</input-id>{bindings}</input>"
+    )
+}
+
+fn doc(inputs: &[String], library: &[String]) -> Profile {
+    let text = format!(
+        "<profile version=\"16\"><inputs>{}</inputs><settings><startup-mode>Default\
+         </startup-mode></settings><library>{}</library><modes><mode>Default</mode></modes>\
+         </profile>",
+        inputs.concat(),
+        library.concat()
+    );
+    profile_xml::read(&text).unwrap()
+}
+
+/// A good profile: one input, a Root holding one Map to Keyboard.
+fn good() -> Profile {
+    doc(
+        &[input("Default", 1, &["r1"])],
+        &[
+            action("k1", "map-to-keyboard", &[], ""),
+            action("r1", "root", &["k1"], ""),
+        ],
+    )
+}
+
+fn problems(doc: &Profile) -> Vec<String> {
+    profile(doc, &HashSet::new(), &ProfileEnv::default())
+}
+
+fn codes(found: &[String]) -> Vec<&str> {
+    found.iter().map(|p| code_of(p)).collect()
+}
+
+fn mode(name: &str, parent: Option<&str>) -> Mode {
+    Mode {
+        name: name.to_owned(),
+        parent: parent.map(str::to_owned),
+    }
+}
+
+#[test]
+fn a_good_profile_is_quiet() {
+    assert_eq!(problems(&good()), Vec::<String>::new());
+}
+
+#[test]
+fn dangling_and_empty_child_slots() {
+    let dangling = doc(
+        &[input("Default", 1, &["r1"])],
+        &[action("r1", "root", &["gone"], "")],
+    );
+    let found = problems(&dangling);
+    assert!(found.contains(
+        &"PROFILE-DANGLING: input 7e570001-0001-7e57-7e57-000000000001 button 1 in mode \
+          'Default' uses action gone, which isn't in the library"
+            .to_owned()
+    ));
+    assert!(codes(&found).contains(&"PROFILE-CHILD-MISSING"));
+    let empty_slot = doc(
+        &[input("Default", 1, &["r1"])],
+        &[action("r1", "root", &[""], "")],
+    );
+    let found = problems(&empty_slot);
+    assert!(codes(&found).contains(&"PROFILE-DANGLING"));
+    assert!(found
+        .iter()
+        .any(|p| p.ends_with("holds an empty child slot")));
+    // The root itself missing (the reader refuses such a file, so the open profile is
+    // damaged by hand).
+    let mut root_gone = good();
+    root_gone.inputs[0].bindings[0].root_action = "nowhere".to_owned();
+    assert_eq!(
+        codes(&problems(&root_gone)),
+        [
+            "PROFILE-DANGLING",
+            "PROFILE-UNUSED-ACTION",
+            "PROFILE-UNUSED-ACTION"
+        ]
+    );
+}
+
+#[test]
+fn a_binding_with_no_root_action() {
+    let mut empty = good();
+    empty.inputs[0].bindings[0].root_action = " ".to_owned();
+    let found = problems(&empty);
+    assert_eq!(codes(&found)[0], "PROFILE-BINDING-EMPTY");
+    assert!(damage(&found).len() == 1);
+}
+
+#[test]
+fn a_library_action_whose_child_is_missing() {
+    let lib = doc(
+        &[input("Default", 1, &["r1"])],
+        &[
+            action("r1", "root", &[], ""),
+            action("r2", "root", &["x"], ""),
+        ],
+    );
+    let found = problems(&lib);
+    assert!(found
+        .iter()
+        .any(|p| p.starts_with("PROFILE-CHILD-MISSING: root r2 holds action x")));
+    // r2 is not used by any input: a warning too.
+    assert!(codes(&found).contains(&"PROFILE-UNUSED-ACTION"));
+}
+
+#[test]
+fn library_ids_are_one_each() {
+    let twice = doc(
+        &[input("Default", 1, &["r1"])],
+        &[action("r1", "root", &[], ""), action("r1", "root", &[], "")],
+    );
+    assert_eq!(codes(&problems(&twice)), ["PROFILE-LIBRARY-ID"]);
+    let mut blank = good();
+    blank.library[0].set_attribute("id", " ");
+    assert!(codes(&problems(&blank)).contains(&"PROFILE-LIBRARY-ID"));
+}
+
+#[test]
+fn unused_actions_are_a_warning_and_drafts_hold_them() {
+    let loose = doc(
+        &[input("Default", 1, &["r1"])],
+        &[
+            action("r1", "root", &[], ""),
+            action("spare", "root", &[], ""),
+        ],
+    );
+    let found = problems(&loose);
+    assert_eq!(codes(&found), ["PROFILE-UNUSED-ACTION"]);
+    assert!(is_warning(&found[0]));
+    assert!(damage(&found).is_empty());
+    let held: HashSet<String> = ["spare".to_owned()].into();
+    assert!(profile(&loose, &held, &ProfileEnv::default()).is_empty());
+}
+
+#[test]
+fn an_input_in_a_mode_the_profile_lacks() {
+    let lost = doc(
+        &[input("Nowhere", 1, &["r1"])],
+        &[action("r1", "root", &[], "")],
+    );
+    let found = problems(&lost);
+    assert_eq!(codes(&found), ["PROFILE-MODE-MISSING"]);
+    assert!(found[0].ends_with("the mode doesn't exist"));
+}
+
+#[test]
+fn the_mode_tree_rules() {
+    let mut p = good();
+    p.modes = vec![mode("Default", None), mode("Default", None)];
+    assert_eq!(codes(&problems(&p)), ["PROFILE-MODE-DUPLICATE"]);
+    p.modes = vec![mode("Default", None), mode("  ", None)];
+    assert_eq!(codes(&problems(&p)), ["PROFILE-MODE-BLANK"]);
+    p.modes = vec![mode("Default", None), mode("Own", Some("Own"))];
+    // A mode that is its own parent never reaches the top either.
+    assert_eq!(
+        codes(&problems(&p)),
+        ["PROFILE-MODE-SELF-PARENT", "PROFILE-MODE-LOOP"]
+    );
+    p.modes = vec![mode("Default", None), mode("Lost", Some("Nobody"))];
+    assert_eq!(codes(&problems(&p)), ["PROFILE-MODE-PARENT"]);
+    p.modes = vec![
+        mode("Default", None),
+        mode("A", Some("B")),
+        mode("B", Some("A")),
+    ];
+    assert_eq!(
+        codes(&problems(&p)),
+        ["PROFILE-MODE-LOOP", "PROFILE-MODE-LOOP"]
+    );
+    // A good tree is quiet.
+    p.modes = vec![
+        mode("Default", None),
+        mode("A", Some("Default")),
+        mode("B", Some("A")),
+    ];
+    assert!(problems(&p).is_empty());
+}
+
+fn logical_action(uid: &str) -> String {
+    let uid = if uid.is_empty() {
+        String::new()
+    } else {
+        prop("string", "logical-input-uid", uid)
+    };
+    action(
+        "ld",
+        "map-to-logical-device",
+        &[],
+        &format!(
+            "{}{}{uid}",
+            prop("int", "logical-input-id", "7"),
+            prop("input_type", "logical-input-type", "button")
+        ),
+    )
+}
+
+#[test]
+fn logical_device_references() {
+    let none = |_: Option<&str>, _: Option<InputType>, _: Option<i64>| false;
+    let all = |_: Option<&str>, _: Option<InputType>, _: Option<i64>| true;
+    let env = |has: LogicalHas<'static>| ProfileEnv {
+        logical_has: Some(has),
+        macro_problems: None,
+    };
+    let none: &'static _ = Box::leak(Box::new(none));
+    let all: &'static _ = Box::leak(Box::new(all));
+    let p = doc(
+        &[input("Default", 1, &["r1"])],
+        &[logical_action(""), action("r1", "root", &["ld"], "")],
+    );
+    let found = profile(&p, &HashSet::new(), &env(none));
+    assert_eq!(
+        found,
+        [
+            "PROFILE-LOGICAL-MISSING: map-to-logical-device ld names Logical Device input \
+          button 7, which the Logical Device doesn't have"
+        ]
+    );
+    assert!(profile(&p, &HashSet::new(), &env(all)).is_empty());
+    // A Logical Device condition, with and without a saved id.
+    let condition = |uid: &str| {
+        let uid = if uid.is_empty() {
+            String::new()
+        } else {
+            prop("string", "uid", uid)
+        };
+        format!(
+            "<conditions><condition>{}{}{}{uid}</condition></conditions>",
+            prop("condition-type", "condition-type", "logical_device"),
+            prop("input_type", "input-type", "axis"),
+            prop("int", "input-id", "2")
+        )
+    };
+    for (uid, tail) in [
+        ("", ", which doesn't exist"),
+        ("abc", " (id abc), which the Logical Device doesn't have"),
+    ] {
+        let p = doc(
+            &[input("Default", 1, &["r1"])],
+            &[
+                action("c1", "map-to-keyboard", &[], &condition(uid)),
+                action("r1", "root", &["c1"], ""),
+            ],
+        );
+        let found = profile(&p, &HashSet::new(), &env(none));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].starts_with(
+            "PROFILE-LOGICAL-MISSING: map-to-keyboard c1 names Logical Device input axis 2"
+        ));
+        assert!(found[0].ends_with(tail), "{found:?}");
+    }
+    // Not asked for: nothing is checked.
+    assert!(problems(&p).is_empty());
+}
+
+#[test]
+fn unreadable_macro_steps_are_a_warning() {
+    let p = doc(
+        &[input("Default", 1, &["r1"])],
+        &[
+            action("m1", "macro", &[], ""),
+            action("r1", "root", &["m1"], ""),
+        ],
+    );
+    let say = |_: &Element| {
+        vec!["Unknown step type 'teleport': kept as it was, does nothing.".to_owned()]
+    };
+    let say: &'static _ = Box::leak(Box::new(say));
+    let env = ProfileEnv {
+        logical_has: None,
+        macro_problems: Some(say),
+    };
+    let found = profile(&p, &HashSet::new(), &env);
+    assert_eq!(
+        found,
+        ["PROFILE-MACRO-STEP-UNREADABLE: macro m1: Unknown step type 'teleport': kept as it was, does nothing."]
+    );
+    assert!(damage(&found).is_empty());
+}
+
+#[test]
+fn the_failure_names_the_damage_and_skips_warnings() {
+    let found = vec![
+        "PROFILE-UNUSED-ACTION: x".to_owned(),
+        "PROFILE-DANGLING: y".to_owned(),
+    ];
+    assert_eq!(damage(&found), ["PROFILE-DANGLING: y"]);
+    let caught = std::panic::catch_unwind(|| fail_on_damage(&found, "after the test"));
+    let text = *caught.unwrap_err().downcast::<String>().unwrap();
+    assert!(text.contains("PROFILE-DANGLING: y"), "{text}");
+    assert!(text.contains("after the test"));
+    fail_on_damage(&found[..1], "warnings only");
+}
+
+// --- module files -------------------------------------------------------------
+
+fn temp(tag: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("gremlin-core-rules-{tag}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn folder(base: &Path, name: &str, module: Option<&str>, id: Option<&str>) {
+    let dir = base.join(name);
+    fs::create_dir_all(&dir).unwrap();
+    if let Some(text) = module {
+        fs::write(dir.join(MODULE_FILE), text).unwrap();
+    }
+    if let Some(id) = id {
+        fs::write(
+            dir.join(ID_FILE),
+            format!("{{\"id\": \"{id}\", \"name\": \"{name}\"}}"),
+        )
+        .unwrap();
+    }
+}
+
+fn module_problems(base: &Path, devices: &[(&str, &str)]) -> Vec<String> {
+    let devices: Vec<(String, String)> = devices
+        .iter()
+        .map(|(n, g)| ((*n).to_owned(), (*g).to_owned()))
+        .collect();
+    modules(base, &devices, &DeviceContext::default())
+}
+
+#[test]
+fn module_folder_rules() {
+    let base = temp("modules");
+    folder(
+        &base,
+        "Good",
+        Some("{\"device\": \"Good\"}"),
+        Some("11111111-1111-1111-1111-111111111111"),
+    );
+    assert!(module_problems(&base, &[]).is_empty());
+    folder(
+        &base,
+        "Bad",
+        Some("{not json"),
+        Some("22222222-2222-2222-2222-222222222222"),
+    );
+    folder(
+        &base,
+        "Array",
+        Some("[1]"),
+        Some("33333333-3333-3333-3333-333333333333"),
+    );
+    folder(&base, "Nameless", Some("{}"), None);
+    folder(
+        &base,
+        "Copy",
+        Some("{}"),
+        Some("{11111111-1111-1111-1111-111111111111}"),
+    );
+    // A folder with no module file is not a module.
+    folder(&base, "Empty", None, None);
+    let found = module_problems(&base, &[]);
+    assert_eq!(
+        found,
+        [
+            "MODULES-DAMAGED: Array/module.json can't be read",
+            "MODULES-DAMAGED: Bad/module.json can't be read",
+            "MODULES-NO-ID: Nameless has no device.json id",
+            "MODULES-DUPLICATE-ID: Copy, Good hold one id (11111111111111111111111111111111)",
+        ]
+    );
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
+fn two_connected_devices_may_not_share_a_folder() {
+    let base = temp("shared");
+    folder(
+        &base,
+        "Stick",
+        Some("{}"),
+        Some("11111111-1111-1111-1111-111111111111"),
+    );
+    // Two sticks with the one id: both find the one folder.
+    let found = module_problems(
+        &base,
+        &[
+            ("Stick", "{11111111-1111-1111-1111-111111111111}"),
+            ("Stick", "{11111111-1111-1111-1111-111111111111}"),
+        ],
+    );
+    assert_eq!(
+        found,
+        ["MODULES-SHARED-FILE: Stick is used by Stick ({11111111-1111-1111-1111-111111111111}), Stick ({11111111-1111-1111-1111-111111111111})"]
+    );
+    assert!(module_problems(
+        &base,
+        &[("Stick", "{11111111-1111-1111-1111-111111111111}")]
+    )
+    .is_empty());
+    let _ = fs::remove_dir_all(&base);
+}
+
+// --- after Stop ---------------------------------------------------------------
+
+struct Host;
+
+struct NoTimer;
+
+impl HostTimer for NoTimer {
+    fn cancel(&self) {}
+}
+
+impl TimerHost for Host {
+    fn schedule(&self, _: &str, _: Duration, _: Box<dyn FnOnce() + Send>) -> Box<dyn HostTimer> {
+        Box::new(NoTimer)
+    }
+}
+
+#[test]
+fn a_stopped_run_is_quiet() {
+    let scope = RunScope::new();
+    scope.begin();
+    scope.stop();
+    let state = Stopped {
+        scope: Some(&scope),
+        ..Stopped::default()
+    };
+    assert!(after_stop(&state).is_empty());
+    assert!(after_stop(&Stopped::default()).is_empty());
+}
+
+#[test]
+fn what_a_run_left_behind() {
+    let scope = RunScope::new();
+    scope.set_host(Arc::new(Host));
+    scope.begin();
+    let _tempo = scope.timer("tempo", Duration::from_secs(60), AtStop::Cancel, |_| {});
+    let _pulse = scope.timer("pulse", Duration::from_secs(60), AtStop::Fire, |_| {});
+    let state = Stopped {
+        scope: Some(&scope),
+        held_keys: vec!["k".to_owned()],
+        held_buttons: vec!["Left".to_owned()],
+        temporary_modes: vec!["Hold".to_owned()],
+        active: true,
+        macro_running: true,
+        threads: vec![
+            format!("{}tempo", threads::PREFIX),
+            format!("{}Qt log", threads::PREFIX),
+            "tempo".to_owned(),
+        ],
+        ..Stopped::default()
+    };
+    let found = after_stop(&state);
+    assert_eq!(
+        found,
+        [
+            "RUN-OPEN: a Run is still on or its Stop is not done",
+            "RUN-TIMERS-LEFT: can still fire: tempo",
+            "RUN-MACRO-RUNNING: the macro manager still runs",
+            "RUN-HELD-KEYS: 1 key(s) still held: [\"k\"]",
+            "RUN-HELD-BUTTONS: mouse button(s) still held: [\"Left\"]",
+            "RUN-PENDING-PULSES: 1 pulse release(s) still waiting",
+            "RUN-MODE-TEMPORARY: temporary mode(s) still on: [\"Hold\"]",
+            "RUN-ACTIVE: the runtime still counts as running",
+            "RUN-THREADS-LEFT: still running: Gremlin-Platforms: tempo",
+        ]
+    );
+    assert!(damage(&found).len() == found.len());
+}
+
+// --- the open model: OSC inputs and drafts -------------------------------------
+
+fn osc_text(uid: &str) -> String {
+    format!(
+        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{}</device-id>\
+         <input-type>button</input-type><mode>Default</mode><input-id>3</input-id>\
+         <osc-uid>{uid}</osc-uid><action-configuration><root-action>r1</root-action>\
+         <behavior>button</behavior></action-configuration></input></inputs>\
+         <settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay>\
+         <macro-delay-source>options</macro-delay-source></settings><library>\
+         <action id=\"r1\" type=\"root\"><actions/></action></library>\
+         <modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+        UUID_OSC
+    )
+}
+
+#[test]
+fn a_binding_on_an_osc_input_osc_lacks_is_named_once() {
+    use crate::profile_model::{LoadContext, OscLookup};
+    let has = |have: bool| LoadContext {
+        osc: Some(OscLookup::new(move |uid, _, _| {
+            if have {
+                (Some((InputType::JoystickButton, 3)), uid.map(str::to_owned))
+            } else {
+                (None, uid.map(str::to_owned))
+            }
+        })),
+        ..LoadContext::default()
+    };
+    let env = ProfileEnv::default();
+    let model = ProfileModel::load(&osc_text("abc"), None, &has(false)).unwrap();
+    assert_eq!(
+        profile_model(&model, &env),
+        [
+            "PROFILE-OSC-MISSING: a binding in mode 'Default' is on OSC input button 3 (id abc), \
+          which OSC's file doesn't have"
+        ]
+    );
+    let model = ProfileModel::load(&osc_text("abc"), None, &has(true)).unwrap();
+    assert!(profile_model(&model, &env).is_empty());
+}

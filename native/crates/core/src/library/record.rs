@@ -103,7 +103,8 @@ struct Held {
 
 /// The Library's folder with every write noted into the open action.
 pub struct RecordingFs {
-    inner: Box<dyn LibraryFs>,
+    /// Shared so a step on a program thread can write it ([`RecordingFs::for_step`]).
+    inner: Arc<dyn LibraryFs>,
     recorder: Mutex<Option<Arc<dyn LibraryRecorder>>>,
     held: Mutex<Held>,
     free: Condvar,
@@ -121,7 +122,7 @@ pub struct Action<'a> {
 impl RecordingFs {
     pub fn new(inner: Box<dyn LibraryFs>) -> Self {
         Self {
-            inner,
+            inner: Arc::from(inner),
             recorder: Mutex::new(None),
             held: Mutex::new(Held::default()),
             free: Condvar::new(),
@@ -309,6 +310,15 @@ impl RecordingFs {
         self.with_act(|act| {
             act.files.entry(rel.to_owned()).or_insert(was);
         });
+    }
+
+    /// The folder itself for a step that runs on a program thread (`_bg(..., _write_pack,
+    /// dest, ...)`, 10 section 6): `rel` is noted into the action open on this thread first,
+    /// so the step's own write (or removal) of it is in this action's History entry although
+    /// it is made on another thread. The step touches only `rel`.
+    pub fn for_step(&self, rel: &str) -> Arc<dyn LibraryFs> {
+        self.note(rel);
+        Arc::clone(&self.inner)
     }
 
     fn note(&self, rel: &str) {

@@ -23,6 +23,6 @@ int64_t gremlin_ui_place_window_get(std::size_t window, int32_t field);
 double gremlin_ui_place_window_dpr(std::size_t window);
 // op 0: setVisibility(a ? Maximized : Windowed); 1: setWindowStates(a ? WindowMaximized :
 // WindowNoState); 2: setGeometry(a, b, c, d); 3, 4: setMinimumWidth, setMinimumHeight(a);
-// 5, 6: setWidth, setHeight(a).
+// 5, 6: setWidth, setHeight(a); 7: setVisibility(Minimized).
 void gremlin_ui_place_window_set(std::size_t window, int32_t op, int64_t a, int64_t b,
                                  int64_t c, int64_t d);

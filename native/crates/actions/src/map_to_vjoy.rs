@@ -38,9 +38,14 @@ impl AxisMode {
         match text.to_lowercase().as_str() {
             "absolute" => Ok(Self::Absolute),
             "relative" => Ok(Self::Relative),
-            _ => Err(GremlinError::Profile(format!(
-                "Failed parsing property value '{text}' which should be of type 'PropertyType.AxisMode"
-            ))),
+            _ => {
+                // Python's `AxisMode.to_enum` raises (and logs) a GremlinError inside
+                // `read_property`, which then raises the ProfileError (util.py:585).
+                drop(GremlinError::gremlin("Invalid AxisMode in lookup"));
+                Err(GremlinError::profile(format!(
+                    "Failed parsing property value '{text}' which should be of type 'PropertyType.AxisMode"
+                )))
+            }
         }
     }
 }
@@ -308,7 +313,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     let input_id = read_int(element, "vjoy-input-id")?;
     let type_text = read_named(element, "vjoy-input-type", "input_type")?;
     let kind = InputType::from_name(&type_text).map_err(|_| {
-        GremlinError::Profile(format!(
+        GremlinError::profile(format!(
             "Failed parsing property value '{type_text}' which should be of type 'PropertyType.InputType"
         ))
     })?;

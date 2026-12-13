@@ -26,11 +26,15 @@
 //! Locks: the open profile's lock is taken before the recovery keeper's, never the other
 //! way, and no lock is held while a notice is sent or the env is asked to save the other
 //! files, so a recovery tick, a load and a Library change on other threads wait for each
-//! other instead of interleaving.
+//! other instead of interleaving. While the open profile is lent out ([`ProfileHost::with_open`]
+//! and the Library's and Scripts page's lends), a read of its device list on the same thread
+//! ([`ProfileHost::profile_devices`], the module store's known devices) is answered from the
+//! lend, not by taking the lock this thread already holds (F-EXPORTHANG).
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
 use gremlin_core::binding_edit::{EditEnv, InputId, Target};
@@ -45,8 +49,8 @@ use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory};
 use gremlin_core::module_file_io;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use gremlin_core::profile_model::{
-    normalize_uuid, note_outside_edit, ActionRules, CreateEnv, ItemRef, LoadContext, OscLookup,
-    ProfileModel,
+    normalize_uuid, ActionDefaults, ActionRules, CreateEnv, ItemRef, LoadContext, OscLookup,
+    OutsideEdits, ProfileModel,
 };
 use gremlin_core::profile_xml::Element;
 use gremlin_core::recovery::{Offer, ProfileRecovery, RecoveryTimer, INTERVAL};
@@ -198,6 +202,11 @@ pub trait ProfileEnv: Send + Sync {
     fn connected_name(&self, _device_id: &str) -> Option<String> {
         None
     }
+    /// Python's one edit count, outside the open profile (`edits.note_edit()`): the program's.
+    /// A test's world gives its own, so other tests' edits in the same process don't move it.
+    fn outside_edits(&self) -> Arc<OutsideEdits> {
+        OutsideEdits::program()
+    }
     /// `_logical_unsaved`: the Logical Device's or OSC's file, or a Device Bindings layout,
     /// has changes the profile's Save writes.
     fn other_unsaved(&self) -> bool {
@@ -257,9 +266,29 @@ pub trait ProfileEnv: Send + Sync {
     fn logical_first(&self, _kind: InputType) -> Option<(i64, String)> {
         None
     }
+    /// The Logical Device's first control of this type, made first when it has none (a new
+    /// Map to Logical Device on an empty Logical Device, `MapToLogicalDeviceData.create`).
+    fn ensure_logical(&self, _kind: InputType) -> Option<(i64, String)> {
+        None
+    }
     /// The first vJoy output device and its first axis number.
     fn vjoy_first(&self) -> Option<(i64, Option<i64>)> {
         None
+    }
+    /// Options > Action defaults a new action starts from (`Configuration().value("action",
+    /// <tag>, ..)` in each plugin's `__init__`); none set reads as the settings' own defaults.
+    fn action_defaults(&self) -> ActionDefaults {
+        ActionDefaults::default()
+    }
+}
+
+/// The input type of the Logical Device control a binding of `behavior` drives (a key is a
+/// button; Python `MapToLogicalDeviceData._control_type`).
+fn logical_control_type(behavior: InputType) -> InputType {
+    if behavior == InputType::Keyboard {
+        InputType::JoystickButton
+    } else {
+        behavior
     }
 }
 
@@ -310,6 +339,38 @@ struct Slots {
     restored: Option<ProfileModel>,
 }
 
+/// The devices (name, id) lent out, by owner (innermost last).
+type LentDevices = Vec<(usize, Vec<(String, String)>)>;
+
+thread_local! {
+    /// The open profile's devices (name, id) while this thread has it lent out, by owner
+    /// (innermost last): the module store reads them from inside a lend (Export Device's plan
+    /// and Import's target match ask `known_devices`), and taking `slots` again on the
+    /// thread that holds it waited forever (F-EXPORTHANG: Export Device froze the program).
+    static LENT: RefCell<LentDevices> = const { RefCell::new(Vec::new()) };
+}
+
+/// `current_profile.device_database.devices` as (name, id).
+fn devices_of(model: &ProfileModel) -> Vec<(String, String)> {
+    model
+        .document()
+        .devices
+        .iter()
+        .map(|d| (d.device_name.clone(), d.device_id.clone()))
+        .collect()
+}
+
+/// Ends this thread's record of a lend (also when the lend panics).
+struct Lent;
+
+impl Drop for Lent {
+    fn drop(&mut self) {
+        LENT.with(|lent| {
+            lent.borrow_mut().pop();
+        });
+    }
+}
+
 /// The open profile's owner.
 pub struct ProfileHost {
     env: Arc<dyn ProfileEnv>,
@@ -318,6 +379,8 @@ pub struct ProfileHost {
     notices: Arc<dyn NoticeHub>,
     clock: Arc<dyn Clock>,
     rules: Arc<ActionRules>,
+    /// The edit count outside the open profile its models count (`ProfileEnv::outside_edits`).
+    outside: Arc<OutsideEdits>,
     /// The working folder a relative path is made absolute against (recovery keys).
     cwd: String,
     slots: Mutex<Slots>,
@@ -325,6 +388,9 @@ pub struct ProfileHost {
     timer: Mutex<Option<RecoveryTimer>>,
     /// A Library change sent `profileChanged` itself (Python's `said`).
     said: Arc<AtomicBool>,
+    /// Counts the profiles that have been the open one: another is open when it changes
+    /// (Search's Undo lasts for one profile).
+    serial: AtomicU64,
 }
 
 impl ProfileHost {
@@ -340,8 +406,10 @@ impl ProfileHost {
         cwd: &str,
     ) -> Arc<Self> {
         let rules = Arc::new(gremlin_actions::validity::rules());
+        let outside = env.outside_edits();
         let host = Self {
             env,
+            outside,
             history,
             files,
             notices,
@@ -356,6 +424,7 @@ impl ProfileHost {
             recovery: Mutex::new(recovery),
             timer: Mutex::new(None),
             said: Arc::new(AtomicBool::new(false)),
+            serial: AtomicU64::new(1),
         };
         lock(&host.slots).open = host.new_model();
         Arc::new(host)
@@ -375,10 +444,15 @@ impl ProfileHost {
     /// OSC's rows and the other files' unsaved check.
     fn bind(&self, model: &mut ProfileModel) {
         model.set_rules(Some(Arc::clone(&self.rules)));
+        model.set_outside_edits(Arc::clone(&self.outside));
         model.set_osc_lookup(self.env.osc_lookup());
         model.set_options_macro_delay(self.env.options_macro_delay());
         let env = Arc::clone(&self.env);
         model.set_other_unsaved(Some(Box::new(move || env.other_unsaved())));
+        // The model's edit lock IS the program's one `editing_locked` (04 S49,
+        // D-04-NO-PROFILE-EDITS-RUNNING): the same lock, not a second check.
+        let env = Arc::clone(&self.env);
+        model.set_edit_lock(Some(Box::new(move || env.editing_locked())));
     }
 
     /// `profile.Profile()` then `mark_clean()`.
@@ -391,7 +465,34 @@ impl ProfileHost {
 
     /// `f` gets the open profile.
     pub fn with_open<T>(&self, f: impl FnOnce(&mut ProfileModel) -> T) -> T {
-        f(&mut lock(&self.slots).open)
+        self.lend(f)
+    }
+
+    /// Every lend of the open profile: `f` gets it under its lock, and this thread's reads of
+    /// its device list meanwhile ([`Self::profile_devices`]) are answered from the lend.
+    fn lend<T>(&self, f: impl FnOnce(&mut ProfileModel) -> T) -> T {
+        let mut slots = lock(&self.slots);
+        let devices = devices_of(&slots.open);
+        let me = std::ptr::from_ref(self).addr();
+        LENT.with(|lent| lent.borrow_mut().push((me, devices)));
+        // Declared after the guard, so the record ends before the lock is let go.
+        let _lent = Lent;
+        f(&mut slots.open)
+    }
+
+    /// `current_profile.device_database.devices`: (name, id). On a thread that has the open
+    /// profile lent out, the lent profile's, as they were when it was lent (the lock is
+    /// this thread's already).
+    pub fn profile_devices(&self) -> Vec<(String, String)> {
+        let me = std::ptr::from_ref(self).addr();
+        let lent = LENT.with(|lent| {
+            lent.borrow()
+                .iter()
+                .rev()
+                .find(|(owner, _)| *owner == me)
+                .map(|(_, devices)| devices.clone())
+        });
+        lent.unwrap_or_else(|| devices_of(&lock(&self.slots).open))
     }
 
     /// What the program knows about devices, outputs and inputs (the pages' summaries ask).
@@ -415,6 +516,17 @@ impl ProfileHost {
     pub fn open_new(&self) {
         let model = self.new_model();
         lock(&self.slots).open = model;
+        self.serial.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// Which profile is open: a number that changes when another becomes the open one (a
+    /// new profile, a loaded one, a restored copy).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "Search and Health (feature qt)")
+    )]
+    pub fn serial(&self) -> u64 {
+        self.serial.load(Ordering::SeqCst)
     }
 
     /// `self.profile.mark_clean()`.
@@ -432,7 +544,7 @@ impl ProfileHost {
     /// the read), traces the read (`READ | Profile | from_xml | <path> | ok/error`, error
     /// only when the XML can't be parsed) and raises what it couldn't read.
     pub fn read_pending(&self, path: &Path) -> Result<(), LoadIssue> {
-        note_outside_edit();
+        self.outside.note();
         let bytes = match self.files.read(&path.to_string_lossy()) {
             Ok(bytes) => bytes,
             Err(error) => {
@@ -485,6 +597,7 @@ impl ProfileHost {
         let mut slots = lock(&self.slots);
         if let Some(model) = slots.pending.take() {
             slots.open = model;
+            self.serial.fetch_add(1, Ordering::SeqCst);
         }
     }
 
@@ -536,7 +649,11 @@ impl ProfileHost {
                         .unwrap_or_else(|| files.write(&target.to_string_lossy(), bytes))
                         .map_err(|error| {
                             failure = Some(error);
-                            gremlin_core::error::GremlinError::Gremlin("not written".into())
+                            gremlin_core::error::GremlinError::Gremlin(
+                                // Carries the failure out of the save closure (`failure` holds the real error).
+                                // UNLOGGED: Rust-only; Python has no such error.
+                                gremlin_core::error::ErrorText::unlogged("not written"),
+                            )
                         })
                 },
             );
@@ -635,17 +752,9 @@ impl ProfileHost {
     /// `device_initialization._profile_names`: device id (upper case) -> name, of the
     /// devices the open profile has seen.
     pub fn profile_names(&self) -> BTreeMap<String, String> {
-        lock(&self.slots)
-            .open
-            .document()
-            .devices
-            .iter()
-            .map(|d| {
-                (
-                    normalize_uuid(&d.device_id).to_uppercase(),
-                    d.device_name.clone(),
-                )
-            })
+        self.profile_devices()
+            .into_iter()
+            .map(|(name, id)| (normalize_uuid(&id).to_uppercase(), name))
             .collect()
     }
 
@@ -660,9 +769,20 @@ impl ProfileHost {
     pub fn create_env(&self, behavior: InputType) -> CreateEnv {
         CreateEnv {
             osc_target: self.env.osc_first_target(),
-            logical_first: self.env.logical_first(behavior),
+            logical_first: self.env.logical_first(logical_control_type(behavior)),
             vjoy_first: self.env.vjoy_first(),
+            defaults: self.env.action_defaults(),
         }
+    }
+
+    /// [`ProfileHost::create_env`] for a new action of type `tag`: a Map to Logical Device
+    /// first makes the Logical Device's control of its type when there is none
+    /// (`MapToLogicalDeviceData.create`), so the action has a control to drive.
+    pub fn create_env_for(&self, tag: &str, behavior: InputType) -> CreateEnv {
+        if tag == "map-to-logical-device" {
+            self.env.ensure_logical(logical_control_type(behavior));
+        }
+        self.create_env(behavior)
     }
 
     /// A new action of type `tag` in the open profile (`library.create`); its id.
@@ -673,7 +793,7 @@ impl ProfileHost {
         item: Option<&ItemRef>,
         reuse: bool,
     ) -> Option<String> {
-        let env = self.create_env(behavior);
+        let env = self.create_env_for(tag, behavior);
         lock(&self.slots)
             .open
             .create_action(tag, behavior, item, reuse, &env)
@@ -698,7 +818,8 @@ impl ProfileHost {
 
     /// Stops the timer; no copy is kept after this returns.
     pub fn stop_recovery_timer(&self) {
-        if let Some(timer) = lock(&self.timer).take() {
+        let timer = lock(&self.timer).take();
+        if let Some(timer) = timer {
             timer.stop();
         }
     }
@@ -769,7 +890,7 @@ impl ProfileHost {
             snapshot.as_deref(),
             |copy, scratch| {
                 let fpath = copy.path.as_ref().map(PathBuf::from);
-                note_outside_edit();
+                self.outside.note();
                 match self.read_text(&copy.xml, scratch, None) {
                     Ok(mut model) => {
                         model.set_fpath(fpath);
@@ -804,6 +925,7 @@ impl ProfileHost {
         let mut slots = lock(&self.slots);
         if let Some(model) = slots.restored.take() {
             slots.open = model;
+            self.serial.fetch_add(1, Ordering::SeqCst);
         }
     }
 
@@ -874,7 +996,7 @@ impl OpenProfile for ProfileHost {
             Delivery::Direct,
             Arc::new(move |_| said.store(true, Ordering::SeqCst)),
         );
-        f(Some(&mut lock(&self.slots).open));
+        self.lend(|open| f(Some(open)));
         self.notices.unsubscribe(heard);
     }
 
@@ -887,7 +1009,7 @@ impl OpenProfile for ProfileHost {
 /// (WIRE5-SCRIPTS): the same profile every other owner edits, never a second.
 impl gremlin_core::script_list::ScriptProfile for ProfileHost {
     fn with_profile(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
-        f(Some(&mut lock(&self.slots).open));
+        self.lend(|open| f(Some(open)));
     }
 }
 

@@ -702,7 +702,8 @@ fn race_a_save_during_a_page_edit() {
     let heard = std::cell::Cell::new(0);
     let drain = |m: &mut ControlLayout<_>| {
         // The notices the page heard from the other thread, on this one.
-        for (what, guid) in std::mem::take(&mut *told.lock().unwrap()) {
+        let pending = std::mem::take(&mut *told.lock().unwrap());
+        for (what, guid) in pending {
             m.on_pending(&what, &guid);
             heard.set(heard.get() + 1);
         }

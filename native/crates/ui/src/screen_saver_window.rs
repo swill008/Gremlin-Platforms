@@ -2166,11 +2166,6 @@ pub fn list_words(which: &str) -> &'static ListWords {
     }
 }
 
-/// `_refresh`'s failure texts.
-pub fn list_failed_text(which: &str, error: &str) -> String {
-    format!("The {} couldn't be listed: {error}", list_words(which).what)
-}
-
 pub fn list_no_start_text(which: &str) -> String {
     format!("The {} check couldn't start.", list_words(which).what)
 }

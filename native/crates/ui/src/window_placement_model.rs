@@ -93,6 +93,10 @@ pub mod qobject {
         #[qinvokable]
         unsafe fn save_tool(self: &WindowPlacement, window: *mut QObject, name: &QString);
 
+        /// The tool window has a saved size (D-SENS-SPACE).
+        #[qinvokable]
+        fn has_tool(self: &WindowPlacement, name: &QString) -> bool;
+
         /// A tool row's saved state as JSON ("{}" when none).
         #[qinvokable]
         fn tool_row_state(self: &WindowPlacement, name: &QString) -> QString;
@@ -277,6 +281,19 @@ fn with_window(
     f(&store, &host, &QtWindow(address));
 }
 
+/// `window_placement.save_window(window)` for the window at `address` (the tray's call).
+pub fn save_window_at(address: usize) {
+    with_window("save", address as *mut QObject, |s, _, w| {
+        rules::save_window(s, w);
+    });
+}
+
+/// `Backend.minimize()` for the window at `address`: its visibility becomes Minimized (the
+/// start's `--start-minimized`).
+pub fn minimize_window_at(address: usize) {
+    qobject::place_window_set(address, 7, 0, 0, 0, 0);
+}
+
 fn text(s: &QString) -> String {
     s.to_string()
 }
@@ -358,6 +375,12 @@ impl qobject::WindowPlacement {
         with_window("saveTool", window, |s, _, w| {
             rules::save_tool(s, w, &text(name));
         });
+    }
+
+    fn has_tool(&self, name: &QString) -> bool {
+        store("hasTool")
+            .map(|s| rules::has_tool(&s, &text(name)))
+            .unwrap_or(false)
     }
 
     fn tool_row_state(&self, name: &QString) -> QString {

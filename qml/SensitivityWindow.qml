@@ -15,88 +15,159 @@ import Gremlin.UI
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm
 
-// The Sensitivity window (05 S155-S160): one axis's Normal curve and an
-// optional Precision curve chosen by a stick button or key; each curve
-// Basic or Advanced (Response Curve). Rows on shared columns (Control
-// style; Precision mode; Normal/Precision; Curve), then one chart area whose
-// square keeps its place and size in Basic and Advanced and for both curves
-// (round 3, A7 / A8; round 4, A28 / A20). Round 6: the chart block is
-// centred, the Stick at table and key centred under the square; Fine-tune
-// and Apply stay left.
-// The chart previews the stick live, Run on or off (S160). Opened from an axis row's Sensitivity… on Device
-// Bindings (S126); one window, re-used, as History. Save and Remove write
-// through the page's model, one Undo step per axis (S127). No Escape-closes:
-// Press… listens for a held Esc, and some sticks send Esc.
-// Undo / Redo (Ctrl+Z, Ctrl+Y) step back through the window's unsaved
-// edits; a right-click opens the window's menu (round 5, A29 / A30).
-// Round 7: nothing shows or hides on a toggle; parts not in use are grey
-// (enabled false), so the window and its chart never move. While the
-// profile runs the controls are grey and Save's tooltip says why.
-// Round 8: nothing moves between Basic and Advanced either: the Response
-// Curve editor is always there (Chosen Point left of the square, its
-// curve-type row above it under Start from, Deadzone under it), grey on a
-// placeholder curve in Basic; Start from and Fine-tune grey in Advanced.
+// The Sensitivity window (05 S155-S160; layout D-SENS-FLOW, the mock-ups in
+// claude/plans/sensitivity-window-flow/). Opened for a whole device (the
+// axis list on the left) or from one axis row (no list). A header with the
+// axis name, a one-line summary and "Copy to other axes…"; then three
+// numbered steps: 1 Control style, 2 Curve (presets, the chart with the
+// live dot, the Stick and Output bars, the Stick Position table beside it,
+// Curvature and Output range under it, "Advanced curve" folded), 3 Precision
+// mode (folded; opens by itself when it is on for the axis). Only the rows
+// in use show (no grey rows); a fold opening never resizes the window, the
+// steps scroll. The bottom bar: Remove from <axis>, Cancel, Save.
+// The chart previews the stick live, Run on or off (S160). One window,
+// re-used, as History. Save and Remove write through the page's model, one
+// Undo step per axis (S127). No Escape-closes: Press… listens for a held
+// Esc, and some sticks send Esc. Undo / Redo (Ctrl+Z, Ctrl+Y) step back
+// through the window's unsaved edits; a right-click opens the window's menu.
+// While the profile runs the controls are grey and Save's tooltip says why.
 ApplicationWindow {
     font.pixelSize: Style.fontSize
     id: _root
     objectName: "sensitivityWindow"
 
-    // The default size is the content's own size with Precision mode on
-    // (round 4, item 12): no empty space right or below. ToolWindowMemory
-    // keeps the place; the size it restores is the last one saved, so
-    // load() fits the window to its content on every open (round 6, item 8).
+    // The first open fits the window to its content; afterwards it opens at
+    // the size and place it was left at (D-SENS-SPACE).
     ToolWindowMemory {
+        id: _memory
         host: _root
         name: "sensitivity"
         defaultWidth: Style.fitWidth(_root._fitWidth, Screen)
         defaultHeight: Style.fitHeight(_root._fitHeight, Screen)
     }
 
-    minimumWidth: Style.fitWidth(Style.dp(420), Screen)
-    minimumHeight: Style.fitHeight(Style.dp(360), Screen)
+    minimumWidth: Style.fitWidth(Style.dp(480), Screen)
+    minimumHeight: Style.fitHeight(Style.dp(400), Screen)
     color: Style.background
     U.Universal.theme: Style.theme
-    title: _model.title.length
-        ? _model.title
-        : "Sensitivity — " + deviceName + " · " + inputTitle
+    title: deviceWide
+        ? "Sensitivity — " + deviceName
+        : (_model.title.length
+            ? _model.title
+            : "Sensitivity — " + deviceName + " · " + inputTitle)
 
-    // Set by the Device Bindings page (openSensitivity), then load().
+    // Set by sensitivity_open.js (an axis row's Sensitivity… or the input
+    // module card's), then load().
     property string deviceGuid: ""
     property string deviceName: ""
     property string inputKey: ""
     property string inputTitle: ""
     property string mode: "Default"
     property var layoutModel: null
+    // Opened for the whole device: the axis list on the left (05 S155).
+    property bool deviceWide: false
+
+    // The page model the window writes through when no Device Bindings page
+    // shows the device (D-NF2-UNDO): Saves are written and History has them,
+    // the page's Undo can't undo them. Made when first needed.
+    property var _ownLayout: null
+    Component {
+        id: _ownLayoutMaker
+        HardwareLayoutModel {}
+    }
+
+    // The model Save and Remove write through.
+    function _layoutFor() {
+        if (layoutModel) {
+            if (_ownLayout) {
+                _ownLayout.destroy()
+                _ownLayout = null
+            }
+            return layoutModel
+        }
+        if (!_ownLayout)
+            _ownLayout = _ownLayoutMaker.createObject(_root)
+        if (!mode.length)
+            mode = (typeof uiState !== "undefined" && uiState && uiState.currentMode)
+                ? uiState.currentMode : "Default"
+        _ownLayout.setMode(mode)
+        _ownLayout.setDevice(deviceGuid, deviceName)
+        return _ownLayout
+    }
+
+    // The shown axis's name: the list's, or the row's title.
+    readonly property string _axisName: {
+        var rows = _model.axes
+        for (var i = 0; i < rows.length; ++i) {
+            if (rows[i].key === _model.inputKey)
+                return String(rows[i].name)
+        }
+        return inputTitle
+    }
+
+    // The device's other axes, for Copy to other axes… ({key, name, has,
+    // edited}).
+    readonly property var _otherAxes: {
+        var out = []
+        var rows = _model.axes
+        for (var i = 0; i < rows.length; ++i) {
+            if (rows[i].key !== _model.inputKey)
+                out.push(rows[i])
+        }
+        return out
+    }
+
+    // An axis clicked in the list: shown with its own kept edits (answer 3a).
+    function _pickAxis(key) {
+        if (key === _model.inputKey)
+            return
+        editing = "normal"
+        _model.selectAxis(key)
+        _openFolds()
+    }
 
     // The Rust SensitivityWindowModel (Gremlin.Backend); it lives as long as this window.
     readonly property SensitivityWindowModel _model: SensitivityWindowModel {}
 
-    // The curve the settings below the rule change ("normal" or
-    // "precision"): the Normal/Precision row, or a click on a curve.
+    // The curve the Curve step changes ("normal" or "precision"): the
+    // Normal/Precision choice, or a click on a curve.
     property string editing: "normal"
     // Trace the curve being edited (S173).
     onEditingChanged: _model.traceTab(editing)
     readonly property string _which: _model.precisionOn && editing === "precision"
         ? "precision" : "normal"
+    readonly property string _kindNow: _which === "precision" ? _model.precisionKind : _model.normalKind
     // The curve being edited is Basic (not an Advanced Response Curve).
-    readonly property bool _basicNow:
-        (_which === "precision" ? _model.precisionKind : _model.normalKind) !== "advanced"
+    readonly property bool _basicNow: _kindNow !== "advanced"
+
+    // The folds. Each axis shown opens the Advanced curve fold when its
+    // curve is Advanced and the Precision mode fold when Precision is on.
+    property bool _advancedOpen: false
+    property bool _precisionOpen: false
+    function _openFolds() {
+        _advancedOpen = _model.normalKind === "advanced"
+        _precisionOpen = _model.precisionOn
+    }
 
     // A Press… still listening stops with the window.
     onClosing: if (_model.capturing) _model.cancelCapture()
 
-    // Labels go above their controls in a narrow window (or at a large UI scale).
-    readonly property bool _narrow: width < Style.dp(520)
-
     readonly property color _precisionColor: Style.series[3]
 
-    // Reads the axis (S157); asked again, it reads it again. Each open
-    // starts at the content's size (round 6, item 8): now, and again while
-    // the new axis's rows settle (layouts measure at the next frame).
+    // Reads the axis (S157); asked again, it reads it again. With no saved
+    // size yet (the first open) the window fits its content: now, and again
+    // while the new axis's rows settle (layouts measure at the next frame).
+    // Afterwards it keeps the size the user left it at (D-SENS-SPACE).
     function load() {
         editing = "normal"
-        _model.layout = layoutModel
-        _model.open(inputKey)
+        _model.layout = _layoutFor()
+        if (deviceWide)
+            _model.openDevice(inputKey)
+        else
+            _model.open(inputKey)
+        _openFolds()
+        if (_memory.hasSaved())
+            return
         _fitting = true
         fitToContent()
         _fitSettle.restart()
@@ -114,8 +185,7 @@ ApplicationWindow {
         }
     }
 
-    // The content's own size with Precision mode on, within the screen;
-    // still resizable.
+    // The content's own size, within the screen; still resizable.
     function fitToContent() {
         if (visibility === Window.Maximized || visibility === Window.FullScreen)
             showNormal()
@@ -132,12 +202,15 @@ ApplicationWindow {
                 _root[k] = props[k]
             load()
         }
-        if (!_model.dirty) {
+        if (!_model.unsaved) {
             go()
             return
         }
+        var what = deviceWide
+            ? (deviceName.length ? deviceName : "this device")
+            : (_axisName.length ? _axisName : "this axis")
         Confirm.ask(_root, {
-            title: "Discard your changes to " + (inputTitle.length ? inputTitle : "this axis") + "?",
+            title: "Discard your changes to " + what + "?",
             text: "The window has changes that aren't saved.",
             action: "Discard",
             onAccept: go
@@ -150,9 +223,9 @@ ApplicationWindow {
     }
 
     // +---------------------------------------------------------------------
-    // | Undo steps (round 5): a change ends one step (a slider or box
-    // | released, a choice clicked, a point dropped); everything set since
-    // | the last step is undone together.
+    // | Undo steps: a change ends one step (a slider or box released, a
+    // | choice clicked, a point dropped); everything set since the last step
+    // | is undone together.
 
     function _commit() {
         if (!_model.running)
@@ -292,7 +365,7 @@ ApplicationWindow {
     function _askRemove() {
         Confirm.ask(_root, {
             title: "Remove sensitivity settings from "
-                + (inputTitle.length ? "the " + inputTitle : "this axis") + "?",
+                + (_axisName.length ? "the " + _axisName : "this axis") + "?",
             undoable: true,
             action: "Remove",
             onAccept: function() {
@@ -305,8 +378,7 @@ ApplicationWindow {
     }
 
     // Basic ↔ Advanced at once, no question: each curve keeps both sides
-    // until Save, Revert or close; Save writes the selected one (round 5,
-    // item 2).
+    // until Save, Revert or close; Save writes the selected one.
     function _setKind(which, kind) {
         if (kind === _model[which + "Kind"])
             return
@@ -314,41 +386,66 @@ ApplicationWindow {
         _commit()
     }
 
+    // Copy to other axes… (D-SENS-FLOW): the ticked axes get this axis's
+    // settings as their kept edits; nothing is written until Save, Cancel
+    // drops them.
+    property var _copyTicks: ({})
+    function _copyTo() {
+        var keys = []
+        for (var k in _copyTicks) {
+            if (_copyTicks[k])
+                keys.push(k)
+        }
+        if (!keys.length || !_canEdit)
+            return
+        _commit()
+        _model.copyToAxes(keys)
+        _copyPopup.close()
+    }
+
     // The precision button is what keeps Save off (S156): Press… is lit.
     readonly property bool _needsButton: !_model.running && _model.precisionOn
         && _model.buttonText.length === 0
 
-    // Save's reason is its tooltip (round 6, item 2): why it is grey (the
-    // profile running too, round 7), or why a Save was refused.
+    // Save's reason is its tooltip: why it is grey (the profile running
+    // too), or why a Save was refused.
     readonly property string _saveTip: _model.saveProblem
 
-    // Round 7: controls that change the curves are grey while the profile
-    // runs; the Precision mode parts while it is off (Curvature is lit in
-    // Basic always, round 6 2026-12-06).
+    // Controls that change the curves are grey while the profile runs.
     readonly property bool _editable: !_model.running
-    readonly property bool _precisionUsable: _editable && _model.precisionOn
 
-    // The Stick-at table's rows as grid cells: the curve's name in its
-    // colour, then its four output percents.
+    // The header's one-line summary.
+    readonly property string _summary: {
+        var parts = []
+        parts.push(_model.shape === "one-end" ? "One end (throttle)" : "Center stick")
+        parts.push(_model.normalKind === "advanced" ? "Advanced curve" : "Basic curve")
+        parts.push(_model.precisionOn
+            ? (_model.works === "switched" ? "Precision on (toggle)" : "Precision on (hold)")
+            : "Precision off")
+        return parts.join(" · ")
+    }
+
+    // The Stick Position table: the curve's name in its colour (Output with
+    // one curve), then its four output percents.
     readonly property var _stickCells: {
         var cells = []
         var rows = _model.stickTable
         for (var r = 0; r < rows.length; ++r) {
             var row = rows[r]
+            if (row.curve === "precision" && !_model.precisionOn)
+                continue
+            var tint = !_model.precisionOn ? Style.fgSoft
+                : row.curve === "precision" ? _root._precisionColor : Style.accent
             cells.push({
                 name: "sensitivityStickRow_" + row.curve,
-                tint: row.curve === "precision" ? _root._precisionColor : Style.accent,
-                text: row.name,
-                // Round 7: the Precision row is always there, grey while
-                // Precision mode is off.
-                off: row.curve === "precision" && !_model.precisionOn
+                tint: tint,
+                text: _model.precisionOn ? row.name : "Output"
             })
             for (var i = 0; i < row.values.length; ++i)
                 cells.push({
                     name: "sensitivityStick_" + row.curve + "_" + i,
                     tint: Style.fg,
-                    text: row.values[i] + " %",
-                    off: row.curve === "precision" && !_model.precisionOn
+                    text: row.values[i] + " %"
                 })
         }
         return cells
@@ -358,403 +455,198 @@ ApplicationWindow {
     readonly property string _previewTip: !_model.running
         ? "Preview only: nothing is sent to vJoy until Run." : ""
     readonly property string _dotTip: "Filled dot: the curve in use. Hollow: the other curve."
+    readonly property string _curvatureTip: _model.shape === "one-end"
+        ? "0 is unchanged. Above 0: gentler near the gentle end, quicker at the other end. "
+          + "Below 0: quicker near the gentle end. ±100 is the strongest."
+        : "0 is unchanged. Above 0: gentler near the center, quicker at the edges. "
+          + "Below 0: quicker near the center. ±100 is the strongest."
+    readonly property string _outputTip: _model.shape === "one-end"
+        ? "Full throttle gives this much output."
+        : "Full stick gives this much output."
 
     // +---------------------------------------------------------------------
-    // | Shared columns (round 4, item 7): labels, then two tight choice
-    // | columns; the second starts just past the widest first choice.
+    // | Sizes
 
-    readonly property real _rowHeight: Math.max(Style.dp(32), _centerRadio.implicitHeight)
-    readonly property real _colGap: Style.dp(24)
-    readonly property real _labelWidth: Math.max(_styleLabel.implicitWidth,
-        _gentleLabel.implicitWidth, _choiceLabel.implicitWidth,
-        _curveLabel.implicitWidth) + _colGap
-    readonly property real _choiceWidth: Math.max(_centerRadio.implicitWidth,
-        _normalRadio.implicitWidth, _basicRadio.implicitWidth) + _colGap
-
-    // +---------------------------------------------------------------------
-    // | The content's own size with Precision mode on (from parts whose
-    // | size does not depend on the window's), for the default size.
-
-    readonly property real _defaultChart: Style.dp(420)
-    readonly property real _margin: Style.dp(12)
-    readonly property real _topSpacing: Style.dp(8)
-    readonly property real _precisionRowHeight: Math.max(
-        _precisionSwitch.implicitHeight, _pressButton.implicitHeight)
-    readonly property real _precisionRowWidth: _precisionSwitch.implicitWidth
-        + _precisionLabel.implicitWidth + _precisionSection.naturalWidth + 2 * _precisionRow.spacing
-    // The gaps between the rows above the chart, the chart and Apply.
-    readonly property real _contentGaps: 2 * _content.spacing
-    // Every row always shows (round 7): the same height whatever is on.
-    readonly property real _topFitHeight: 2 * _rowHeight + Style.dp(4)
-        + _precisionRowHeight + 1 + 2 * _rowHeight + Style.dp(4)
-        + 3 * _topSpacing
-    // Wide: the Precision mode row (Precision on), or the chart block at its
-    // default size: Chosen Point, the square and the bars right next to it,
-    // the same in Basic and Advanced (round 8).
-    // (Plus the scroll area's own room: its scroll bar's.)
-    readonly property real _fitWidth: Math.ceil(2 * _margin + Style.dp(4)
-        + Math.max(0, _scroll.width - _scroll.availableWidth) + Math.max(
-        _precisionRowWidth,
-        _chart.leftRoom + _defaultChart + _graph.barsGap + _graph.barsWidth,
-        _chart.readoutsWidth))
-    readonly property real _fitHeight: Math.ceil(2 * _margin + _topFitHeight
-        + _contentGaps + _chart.slotY + _defaultChart + _chart.belowRoom
-        + _bottomBlock.fitHeight + Style.dp(8) + _buttons.fitHeight)
+    readonly property real _margin: Style.dp(16)
+    readonly property real _axisListWidth: Style.dp(220)
+    // A step's badge and the gap after it: the steps' own rows start here.
+    readonly property real _badge: Style.dp(26)
+    readonly property real _indent: _badge + Style.dp(14)
+    // Where a step's choices start (past its name).
+    readonly property real _choicesX: Style.dp(240)
+    readonly property real _tableWidth: Math.max(Style.dp(300), _stickTable.implicitWidth)
+    readonly property real _tableGap: Style.dp(56)
+    readonly property real _barsRoom: _graph.barsGap + _graph.barsWidth
+    // The table sits beside the chart when there is room, else under it.
+    readonly property bool _tableBeside: _scroll.availableWidth
+        >= _indent + Style.dp(240) + _barsRoom + _tableGap + _tableWidth
+    // Everything in the steps but the chart block (none of it depends on the
+    // chart's size), with the gaps between the steps' rows.
+    readonly property real _aroundChart: _styleStep.implicitHeight + _curveHead.implicitHeight
+        + (_fineTune.visible ? _fineTune.implicitHeight + _content.spacing : 0)
+        + _advancedFold.implicitHeight + _precisionStep.implicitHeight
+        + _contentEnd.implicitHeight + 5 * _content.spacing
+        + _graph.labelsHeight
+        + (_tableBeside ? 0 : _chartFlow.spacing + _readouts.implicitHeight)
+    // The chart fits the width and the height (D-SENS-SPACE): it shrinks, to
+    // no less than 200 dp, so the steps under it and an open fold fit without
+    // scrolling where they can.
+    readonly property real _chartSize: Math.round(Math.max(Style.dp(200), Math.min(Style.dp(470),
+        _scroll.availableWidth - _indent - _barsRoom - Style.dp(8)
+            - (_tableBeside ? _tableGap + _tableWidth : 0),
+        _scroll.availableHeight - _aroundChart - Style.dp(4))))
+    // Content at its default chart size.
+    readonly property real _fitWidth: Math.ceil(2 * _margin
+        + (deviceWide ? _axisListWidth + Style.dp(24) + 1 : 0)
+        + _indent + Style.dp(420) + _barsRoom + _tableGap + _tableWidth + Style.dp(24))
+    readonly property real _fitHeight: Math.ceil(_header.implicitHeight + Style.dp(12)
+        + _aroundChart + Style.dp(420) + Style.dp(8) + Style.dp(24)
+        + _bottomBar.implicitHeight + 2 * _margin)
 
     // +---------------------------------------------------------------------
     // | Pieces
 
-    // A row's name in the label column (above its choices when narrow).
-    component RowLabel: Label {
-        // Grey with its row's choices (round 7).
-        property bool off: false
-        width: _root._narrow ? (parent ? parent.width : implicitWidth) : _root._labelWidth
-        height: _root._rowHeight
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-        color: off ? Style.fgDisabled : U.Universal.foreground
+    // A step's number in a filled circle.
+    component StepBadge: Rectangle {
+        property string number: ""
+        implicitWidth: _root._badge
+        implicitHeight: _root._badge
+        radius: width / 2
+        color: Style.accent
+        Label {
+            anchors.centerIn: parent
+            text: parent.number
+            font.bold: true
+            color: Style.onColor
+        }
+    }
+
+    // A step's name.
+    component StepTitle: Label {
+        font.bold: true
+        font.pixelSize: Math.round(Style.fontSize * 1.25)
+        color: Style.fgStrong
     }
 
     // A choice with an optional tooltip (S136).
     component Choice: RadioButton {
         property string tip: ""
-        // First column: the shared width; second: its own.
-        property bool firstColumn: false
         autoExclusive: false
         checkable: false
-        height: _root._rowHeight
-        width: firstColumn && !_root._narrow
-            ? _root._choiceWidth
-            : Math.min(implicitWidth, parent ? parent.width : implicitWidth)
         ToolTip.visible: hovered && tip.length > 0
         ToolTip.text: tip
     }
 
-    // One curve's part of the chart area (S155), laid out around the one
-    // chart square the area keeps in place. Round 8: nothing moves between
-    // Basic and Advanced. Both always show, the one not in use grey: Start
-    // from above the editor's curve-type row, the Response Curve action's
-    // own editor (Chosen Point left of the square, the square, Deadzone
-    // under it) and Fine-tune under the readouts. Advanced: the curve's
-    // editor, usable, its grid on the square. Basic: the model's placeholder
-    // curve in the same editor, grey with no grid (the window's graph draws
-    // the Basic chart in the square).
-    component CurvePart: Item {
-        id: _curve
-
-        // "normal" or "precision"
-        property string which: "normal"
-        property string kind: "basic"
-        property int curvature: 0
-        property int outputRange: 100
-        property string pick: ""
-        property var editor: null
-        property color tint: Style.accent
-
-        readonly property bool advanced: kind === "advanced"
-
-        // The Start from row's height: the area keeps this much room above
-        // the editor.
-        readonly property real startRowHeight: _startRow.implicitHeight
-        readonly property real fineTuneHeight: _fineTune.implicitHeight
-        // Where the editor's grid square sits in it, and the editor's height
-        // under the square, once laid out (0 until then).
-        readonly property real gridX: _editorLoader.gridX
-        readonly property real gridY: _editorLoader.gridY
-        readonly property real gridBelow: _editorLoader.gridBelow
-
-        readonly property string curvatureTip: _model.shape === "one-end"
-            ? "0 is unchanged. Above 0: gentler near the gentle end, quicker at the other end. "
-              + "Below 0: quicker near the gentle end. ±100 is the strongest."
-            : "0 is unchanged. Above 0: gentler near the center, quicker at the edges. "
-              + "Below 0: quicker near the center. ±100 is the strongest."
-        readonly property string outputTip: _model.shape === "one-end"
-            ? "Full throttle gives this much output."
-            : "Full stick gives this much output."
-
-        // Basic: Start from, then Fine-tune (grey in Advanced, round 8).
-        Item {
-            objectName: "sensitivity_" + _curve.which + "Basic"
-            anchors.fill: parent
-            enabled: _root._editable && !_curve.advanced
-
-            RowLayout {
-                id: _startRow
-                objectName: "sensitivity_" + _curve.which + "StartFrom"
-                x: _chart.slotX
-                y: 0
-                // From the square's left edge to the area's right (wraps
-                // only when even that is too narrow).
-                width: Math.max(_chart.size + _chart.barsRoom, _chart.width - _chart.slotX)
-                spacing: Style.dp(12)
-
-                Label {
-                    text: "Start from"
-                    Layout.alignment: Qt.AlignVCenter
-                    color: _startRow.enabled ? U.Universal.foreground : Style.fgDisabled
-                }
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: Style.dp(6)
-                    Repeater {
-                        model: ["Linear", "Gentle", "Very gentle", "Half speed"]
-                        Button {
-                            required property string modelData
-                            objectName: "sensitivity_" + _curve.which + "Pick_" + modelData.replace(" ", "_")
-                            text: modelData
-                            // The pick these values match is lit.
-                            highlighted: !_curve.advanced && _curve.pick === modelData
-                            onClicked: {
-                                _root._model.quickPick(_curve.which, modelData)
-                                _root._commit()
-                            }
-                        }
-                    }
-                }
+    // A fold's header: ▸ / ▾ and its name; what it holds is its tooltip
+    // (D-SENS-TOOLTIPS).
+    component FoldHeader: AbstractButton {
+        id: _fold
+        property bool open: false
+        property string label: ""
+        property string tip: ""
+        property bool bold: true
+        implicitHeight: Math.max(Style.dp(28), _foldRow.implicitHeight)
+        implicitWidth: _foldRow.implicitWidth
+        contentItem: Item {}
+        background: Item {}
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        ToolTip.visible: hovered && tip.length > 0
+        ToolTip.text: tip
+        RowLayout {
+            id: _foldRow
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.dp(10)
+            Label {
+                text: _fold.open ? "▾" : "▸"
+                color: Style.fgMuted
+                font.pixelSize: Math.round(Style.fontSize * 0.8)
             }
-
-            // Left, the area's full width, below the readouts (round 6,
-            // item 6).
-            ColumnLayout {
-                id: _fineTune
-                objectName: "sensitivity_" + _curve.which + "FineTune"
-                x: 0
-                y: _chart.fineTuneY
-                width: _chart.width
-                spacing: Style.dp(4)
-
-                SectionHeading { text: "Fine-tune"; Layout.fillWidth: true }
-
-                GridLayout {
-                    Layout.fillWidth: true
-                    columns: _root._narrow ? 1 : 3
-                    columnSpacing: Style.dp(8)
-                    rowSpacing: Style.dp(4)
-
-                    // Curvature is always lit in Basic (round 6, 2026-12-06):
-                    // moving it turns Gentle at on.
-                    Label {
-                        objectName: "sensitivity_" + _curve.which + "CurvatureLabel"
-                        text: "Curvature"
-                    }
-                    Slider {
-                        objectName: "sensitivity_" + _curve.which + "CurvatureSlider"
-                        property string tip: _curve.curvatureTip
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: Style.dp(60)
-                        Layout.preferredWidth: Style.dp(160)
-                        from: -100
-                        to: 100
-                        stepSize: 1
-                        snapMode: Slider.SnapAlways
-                        value: _curve.curvature
-                        // A drag is one step, ended on release; a key press is one.
-                        onMoved: {
-                            _root._set(_curve.which + "Curvature", Math.round(value))
-                            if (!pressed)
-                                _root._commit()
-                        }
-                        onPressedChanged: if (!pressed) _root._commit()
-                        ToolTip.visible: hovered && !pressed
-                        ToolTip.text: tip
-                    }
-                    SpinBox {
-                        objectName: "sensitivity_" + _curve.which + "CurvatureBox"
-                        property string tip: _curve.curvatureTip
-                        editable: true
-                        from: -100
-                        to: 100
-                        value: _curve.curvature
-                        validator: RegularExpressionValidator { regularExpression: /-?\d{0,4}/ }
-                        // An arrow held down is one step, ended on release.
-                        readonly property bool held: up.pressed || down.pressed
-                        onValueModified: {
-                            _root._set(_curve.which + "Curvature", value)
-                            if (!held)
-                                _root._commit()
-                        }
-                        onHeldChanged: if (!held) _root._commit()
-                        ToolTip.visible: hovered
-                        ToolTip.text: tip
-                    }
-
-                    Label { text: "Output range" }
-                    Slider {
-                        objectName: "sensitivity_" + _curve.which + "OutputSlider"
-                        property string tip: _curve.outputTip
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: Style.dp(60)
-                        Layout.preferredWidth: Style.dp(160)
-                        from: 10
-                        to: 100
-                        stepSize: 1
-                        snapMode: Slider.SnapAlways
-                        value: _curve.outputRange
-                        onMoved: {
-                            _root._set(_curve.which + "Output", Math.round(value))
-                            if (!pressed)
-                                _root._commit()
-                        }
-                        onPressedChanged: if (!pressed) _root._commit()
-                        ToolTip.visible: hovered && !pressed
-                        ToolTip.text: tip
-                    }
-                    RowLayout {
-                        SpinBox {
-                            objectName: "sensitivity_" + _curve.which + "OutputBox"
-                            property string tip: _curve.outputTip
-                            editable: true
-                            from: 10
-                            to: 100
-                            value: _curve.outputRange
-                            validator: RegularExpressionValidator { regularExpression: /-?\d{0,4}/ }
-                            readonly property bool held: up.pressed || down.pressed
-                            onValueModified: {
-                                _root._set(_curve.which + "Output", value)
-                                if (!held)
-                                    _root._commit()
-                            }
-                            onHeldChanged: if (!held) _root._commit()
-                            ToolTip.visible: hovered
-                            ToolTip.text: tip
-                        }
-                        Label { text: "%" }
-                    }
-                }
+            Label {
+                text: _fold.label
+                font.bold: _fold.bold
+                color: _fold.bold ? Style.fgStrong : Style.fgSoft
             }
         }
+    }
 
-        // The Response Curve action's own editor (one owner for curves:
-        // action_plugins/response_curve), always there: Advanced on the
-        // window's private copy, usable; Basic on the placeholder, grey.
-        Item {
-            objectName: "sensitivity_" + _curve.which + "Advanced"
-            anchors.fill: parent
-            enabled: _root._editable && _curve.advanced
-
-            Loader {
-                id: _editorLoader
-                objectName: "sensitivity_" + _curve.which + "CurveEditor"
-                // The editor's grid lands on the chart square.
-                x: _chart.slotX - (gridX > 0 ? gridX : _chart.leftRoom)
-                y: _chart.slotY - (gridY > 0 ? gridY : _chart.gridTop)
-                width: (gridX > 0 ? gridX : _chart.leftRoom) + _chart.size + Style.dp(4)
-                height: item ? item.implicitHeight : 0
-
-                // Where the editor's grid sits inside it, and its height
-                // under the grid (read once laid out).
-                property real gridX: 0
-                property real gridY: 0
-                property real gridBelow: 0
-                property var editor: _curve.advanced ? _curve.editor : _model.placeholderEditor
-                onEditorChanged: _load()
-                Component.onCompleted: _load()
-                onLoaded: _measureLater.restart()
-
-                // Created with its action set, as ActionNode does: the
-                // editor reads action.deadzone as it is made.
-                function _load() {
-                    if (!editor || !editor.qmlPath) {
-                        setSource("")
-                        return
-                    }
-                    setSource(Qt.resolvedUrl(editor.qmlPath), { action: editor })
-                }
-
-                function _find(item, name) {
-                    if (!item)
-                        return null
-                    if (item.objectName === name)
-                        return item
-                    for (let i = 0; i < item.children.length; ++i) {
-                        const got = _find(item.children[i], name)
-                        if (got)
-                            return got
-                    }
-                    return null
-                }
-
-                // The editor's grid square: its gridRect (the host anchor),
-                // else the grid image's place.
-                function _measure() {
-                    if (!item)
-                        return
-                    let r = null
-                    if (item.gridRect !== undefined && item.gridRect.width > 0) {
-                        r = item.gridRect
-                    } else {
-                        const grid = _find(item, "responseCurveGrid")
-                        if (!grid)
-                            return
-                        const p = grid.mapToItem(item, 0, 0)
-                        r = Qt.rect(p.x, p.y, grid.width, grid.height)
-                    }
-                    gridX = r.x
-                    gridY = r.y
-                    gridBelow = Math.max(0, item.implicitHeight - r.y - r.height)
-                }
-
-                Timer {
-                    id: _measureLater
-                    interval: 1
-                    onTriggered: _editorLoader._measure()
-                }
-                Connections {
-                    target: _editorLoader.item
-                    ignoreUnknownSignals: true
-                    function onImplicitHeightChanged() { _measureLater.restart() }
-                    function onWidthChanged() { _measureLater.restart() }
-                    function onGridRectChanged() { _measureLater.restart() }
-                }
-                Connections {
-                    target: _chart
-                    function onSizeChanged() { _measureLater.restart() }
-                }
+    // A slider with its number box (one Undo step per drag or held arrow).
+    component SliderRow: RowLayout {
+        id: _sliderRow
+        property string label: ""
+        property string tip: ""
+        property string field: ""
+        property int from: 0
+        property int to: 100
+        property int value: 0
+        property string unit: ""
+        spacing: Style.dp(12)
+        Label {
+            Layout.preferredWidth: _root._choicesX - _root._indent - Style.dp(54)
+            text: _sliderRow.label
+        }
+        Slider {
+            objectName: "sensitivity_" + _sliderRow.field + "Slider"
+            Layout.fillWidth: true
+            Layout.minimumWidth: Style.dp(80)
+            from: _sliderRow.from
+            to: _sliderRow.to
+            stepSize: 1
+            snapMode: Slider.SnapAlways
+            value: _sliderRow.value
+            onMoved: {
+                _root._set(_root._which + _sliderRow.field, Math.round(value))
+                if (!pressed)
+                    _root._commit()
             }
+            onPressedChanged: if (!pressed) _root._commit()
+            ToolTip.visible: hovered && !pressed
+            ToolTip.text: _sliderRow.tip
+        }
+        SpinBox {
+            objectName: "sensitivity_" + _sliderRow.field + "Box"
+            Layout.preferredWidth: Style.dp(110)
+            editable: true
+            from: _sliderRow.from
+            to: _sliderRow.to
+            value: _sliderRow.value
+            validator: RegularExpressionValidator { regularExpression: /-?\d{0,4}/ }
+            readonly property bool held: up.pressed || down.pressed
+            onValueModified: {
+                _root._set(_root._which + _sliderRow.field, value)
+                if (!held)
+                    _root._commit()
+            }
+            onHeldChanged: if (!held) _root._commit()
+            ToolTip.visible: hovered
+            ToolTip.text: _sliderRow.tip
+        }
+        Label {
+            Layout.preferredWidth: Style.dp(16)
+            text: _sliderRow.unit
+            color: Style.fgSoft
+        }
+    }
 
-            // RestoreNone: the editor is replaced as a whole, so there is
-            // nothing to restore, and restoring wrote the property "from
-            // elsewhere" (a qt.qml.binding.removal notice at every open).
-            // Chosen Point left of the square (round 8); no grid in Basic
-            // (the window's graph draws the chart there).
-            Binding {
-                target: _editorLoader.item
-                property: "pointBoxesLeft"
-                restoreMode: Binding.RestoreNone
-                value: true
-                when: !!_editorLoader.item && _editorLoader.item.pointBoxesLeft !== undefined
+    // The Response Curve action's own editor (one owner for curves:
+    // action_plugins/response_curve) on the edited Advanced curve, made
+    // with its action set (the editor reads action.deadzone as it is made).
+    component CurveEditor: Loader {
+        id: _editorLoader
+        property var editor: null
+        onEditorChanged: _load()
+        Component.onCompleted: _load()
+        function _load() {
+            if (!editor || !editor.qmlPath) {
+                setSource("")
+                return
             }
-            Binding {
-                target: _editorLoader.item
-                property: "showGrid"
-                restoreMode: Binding.RestoreNone
-                value: _curve.advanced
-                when: !!_editorLoader.item && _editorLoader.item.showGrid !== undefined
-            }
-
-            // The window's menu rows after the editor's own (A30), and a
-            // finished edit ends one Undo step.
-            Binding {
-                target: _editorLoader.item
-                property: "extraActions"
-                restoreMode: Binding.RestoreNone
-                value: _root._windowActions
-                when: !!_editorLoader.item && _editorLoader.item.extraActions !== undefined
-            }
-            Connections {
-                target: _editorLoader.item
-                ignoreUnknownSignals: true
-                function onEditFinished() { _root._commit() }
-            }
-
-            // The chart's size, so it is the same in Basic and Advanced.
-            Binding {
-                target: _editorLoader.item
-                property: "fixedSize"
-                restoreMode: Binding.RestoreNone
-                value: _chart.size
-                when: !!_editorLoader.item && _editorLoader.item.fixedSize !== undefined
-            }
+            setSource(Qt.resolvedUrl(editor.qmlPath), { action: editor })
+        }
+        // A finished edit ends one Undo step.
+        Connections {
+            target: _editorLoader.item
+            ignoreUnknownSignals: true
+            function onEditFinished() { _root._commit() }
         }
     }
 
@@ -765,622 +657,827 @@ ApplicationWindow {
         id: _page
         objectName: "sensitivityPage"
         anchors.fill: parent
-        anchors.margins: _root._margin
-        spacing: Style.dp(8)
+        spacing: 0
 
         // Right-click anywhere (A29); text boxes and the Response Curve
         // editor's chart keep their own menus (the nearest one opens).
         ContextMenu.menu: _menu
 
-        // Editing waits while the profile runs (06 S13); the window can be
-        // read. No note line (round 7): the controls are grey and Save's
-        // tooltip says why.
-
-        ScrollView {
-            id: _scroll
-            objectName: "sensitivityScroll"
+        RowLayout {
+            id: _body
             Layout.fillWidth: true
             Layout.fillHeight: true
-            contentWidth: availableWidth
-            clip: true
+            spacing: 0
 
+            // The device's axes (opened for the whole device, 05 S155): a dot
+            // on the ones with sensitivity, the name in italics and "edited"
+            // on unsaved ones (D-NF2-UNSAVED-MARK); a click shows that axis
+            // with its own kept edits (answer 3a).
             ColumnLayout {
-                id: _content
-                width: _scroll.availableWidth
-                spacing: Style.dp(8)
+                id: _axisList
+                objectName: "sensitivityAxisList"
+                visible: _root.deviceWide
+                Layout.fillHeight: true
+                Layout.preferredWidth: _root._axisListWidth
+                Layout.maximumWidth: _root._axisListWidth
+                Layout.margins: _root._margin
+                Layout.rightMargin: Style.dp(12)
+                spacing: Style.dp(10)
 
-                // The rows above the chart.
-                ColumnLayout {
-                    id: _top
-                    objectName: "sensitivityTop"
+                Label {
+                    text: "AXES"
+                    font.bold: true
+                    font.pixelSize: Math.round(Style.fontSize * 0.85)
+                    color: Style.fgMuted
+                }
+                Rectangle {
                     Layout.fillWidth: true
-                    spacing: _root._topSpacing
+                    Layout.preferredHeight: Math.min(_axisView.contentHeight + 2 * Style.dp(6),
+                        _axisList.height - Style.dp(120))
+                    color: Style.bgCard
+                    border.color: Style.line
+                    border.width: 1
+                    radius: Style.dp(4)
 
-                    // Control style and Gentle at (always shown, round 7).
-                    Column {
-                        Layout.fillWidth: true
-                        spacing: Style.dp(4)
-
-                        Flow {
-                            objectName: "sensitivityControlStyle"
-                            width: parent.width
-                            enabled: _root._editable
-                            RowLabel { id: _styleLabel; text: "Control style"; off: !parent.enabled }
-                            Choice {
-                                id: _centerRadio
-                                objectName: "sensitivityShapeCenter"
-                                firstColumn: true
-                                text: "Center (sticks)"
-                                checked: _model.shape === "center"
-                                onClicked: _root._choose("shape", "center")
-                            }
-                            Choice {
-                                objectName: "sensitivityShapeOneEnd"
-                                text: "One end (throttles)"
-                                checked: _model.shape === "one-end"
-                                onClicked: _root._choose("shape", "one-end")
+                    ListView {
+                        id: _axisView
+                        objectName: "sensitivityAxes"
+                        anchors.fill: parent
+                        anchors.margins: Style.dp(6)
+                        clip: true
+                        model: _model.axes
+                        ScrollBar.vertical: ScrollBar {}
+                        delegate: ItemDelegate {
+                            required property var modelData
+                            objectName: "sensitivityAxis_" + modelData.key
+                            width: ListView.view.width
+                            highlighted: modelData.key === _model.inputKey
+                            enabled: !_pressPopup.opened
+                            onClicked: _root._pickAxis(modelData.key)
+                            contentItem: RowLayout {
+                                spacing: Style.dp(10)
+                                Label {
+                                    text: modelData.name
+                                    font.italic: !!modelData.edited
+                                    elide: Text.ElideRight
+                                    Layout.maximumWidth: Style.dp(130)
+                                }
+                                Label {
+                                    objectName: "sensitivityAxisEdited_" + modelData.key
+                                    visible: !!modelData.edited
+                                    text: "edited"
+                                    font.italic: true
+                                    color: Style.warn
+                                }
+                                Item { Layout.fillWidth: true }
+                                Rectangle {
+                                    objectName: "sensitivityAxisDot_" + modelData.key
+                                    visible: !!modelData.has
+                                    implicitWidth: Style.dp(9)
+                                    implicitHeight: Style.dp(9)
+                                    radius: width / 2
+                                    color: Style.accent
+                                }
                             }
                         }
-                        // Gentle at None / Center / Start / End (round 7): None
-                        // in the first choice column, the rest evenly spaced
-                        // after it; Center is for Center style, Start and End
-                        // for One end; None (no curvature) for either.
-                        Flow {
-                            id: _gentleRow
-                            objectName: "sensitivityGentleAt"
-                            width: parent.width
+                    }
+                }
+                // The key to the marks.
+                RowLayout {
+                    Layout.topMargin: Style.dp(6)
+                    spacing: Style.dp(8)
+                    Rectangle {
+                        implicitWidth: Style.dp(8)
+                        implicitHeight: Style.dp(8)
+                        radius: width / 2
+                        color: Style.accent
+                    }
+                    Label {
+                        objectName: "sensitivityAxisKey"
+                        text: "has sensitivity"
+                        color: Style.fgMuted
+                    }
+                }
+                RowLayout {
+                    spacing: Style.dp(8)
+                    Label {
+                        text: "edited"
+                        font.italic: true
+                        color: Style.warn
+                    }
+                    Label {
+                        objectName: "sensitivityAxisEditedKey"
+                        text: "not saved yet"
+                        color: Style.fgMuted
+                    }
+                }
+                Item { Layout.fillHeight: true }
+            }
+            Rectangle {
+                visible: _root.deviceWide
+                Layout.fillHeight: true
+                Layout.preferredWidth: 1
+                color: Style.line
+            }
+
+            // The shown axis: header, then the steps.
+            ColumnLayout {
+                id: _main
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.margins: _root._margin
+                Layout.leftMargin: _root.deviceWide ? Style.dp(24) : _root._margin
+                spacing: Style.dp(12)
+
+                // The axis name, a one-line summary and Copy to other axes….
+                ColumnLayout {
+                    id: _header
+                    Layout.fillWidth: true
+                    spacing: Style.dp(10)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Style.dp(28)
+                        Label {
+                            objectName: "sensitivityAxisName"
+                            text: _root._axisName
+                            font.bold: true
+                            font.pixelSize: Math.round(Style.fontSize * 1.75)
+                            color: Style.fgStrong
+                        }
+                        Label {
+                            objectName: "sensitivitySummary"
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignBaseline
+                            elide: Text.ElideRight
+                            text: _root._summary
+                            color: Style.fgMuted
+                        }
+                        // Greyed, with its reason as the tooltip, when the
+                        // device has no other axis (a grey button takes no
+                        // hover, so its frame reads it).
+                        Item {
+                            objectName: "sensitivityCopyFrame"
+                            implicitWidth: _copyButton.implicitWidth
+                            implicitHeight: _copyButton.implicitHeight
+                            HoverHandler { id: _copyHover }
+                            ToolTip.visible: _copyHover.hovered && _root._otherAxes.length === 0
+                            ToolTip.text: "no other axes"
+                            Button {
+                                id: _copyButton
+                                objectName: "sensitivityCopyButton"
+                                anchors.fill: parent
+                                leftPadding: Style.dp(14)
+                                rightPadding: Style.dp(14)
+                                text: "Copy to other axes…  ▾"
+                                enabled: _root._canEdit && _root._otherAxes.length > 0
+                                onClicked: {
+                                    _root._copyTicks = ({})
+                                    _copyPopup.open()
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: Style.line
+                    }
+                }
+
+                ScrollView {
+                    id: _scroll
+                    objectName: "sensitivityScroll"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentWidth: availableWidth
+                    clip: true
+                    // A scrollbar always shows while the steps don't fit
+                    // (D-SENS-SPACE); none when they do.
+                    ScrollBar.vertical.policy: _content.implicitHeight > _scroll.availableHeight
+                        ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                    // Room for the bar kept always, so it never covers the
+                    // steps and the chart doesn't change size when it shows.
+                    rightPadding: ScrollBar.vertical.width + Style.dp(4)
+
+                    ColumnLayout {
+                        id: _content
+                        width: _scroll.availableWidth
+                        spacing: Style.dp(14)
+
+                        // 1 Control style, and Gentle at (the choices for
+                        // this style only).
+                        GridLayout {
+                            id: _styleStep
+                            objectName: "sensitivityControlStyle"
+                            Layout.fillWidth: true
                             enabled: _root._editable
-                            RowLabel { id: _gentleLabel; text: "Gentle at"; off: !parent.enabled }
-                            Repeater {
-                                model: [
-                                    { key: "none", text: "None", style: "" },
-                                    { key: "center", text: "Center", style: "center" },
-                                    { key: "start", text: "Start", style: "one-end" },
-                                    { key: "end", text: "End", style: "one-end" }
-                                ]
+                            columns: 3
+                            columnSpacing: 0
+                            rowSpacing: Style.dp(4)
+
+                            StepBadge {
+                                number: "1"
+                                Layout.rightMargin: _root._indent - _root._badge
+                            }
+                            StepTitle {
+                                Layout.preferredWidth: _root._choicesX - _root._indent
+                                text: "Control style"
+                            }
+                            RowLayout {
+                                spacing: Style.dp(40)
                                 Choice {
-                                    required property var modelData
-                                    required property int index
-                                    objectName: "sensitivityGentle"
-                                        + modelData.text
-                                    // The same gap after each choice.
-                                    width: _root._narrow
-                                        ? Math.min(implicitWidth, _gentleRow.width)
-                                        : implicitWidth + (index < 3 ? _root._colGap : 0)
-                                    text: modelData.text
-                                    enabled: modelData.style === "" || modelData.style === _model.shape
-                                    checked: _model.gentle === modelData.key
-                                    onClicked: {
-                                        _root._model.setGentle(modelData.key)
-                                        _root._commit()
+                                    objectName: "sensitivityShapeCenter"
+                                    text: "Center (sticks)"
+                                    checked: _model.shape === "center"
+                                    onClicked: _root._choose("shape", "center")
+                                }
+                                Choice {
+                                    objectName: "sensitivityShapeOneEnd"
+                                    text: "One end (throttles)"
+                                    checked: _model.shape === "one-end"
+                                    onClicked: _root._choose("shape", "one-end")
+                                }
+                            }
+
+                            Item { implicitWidth: 1 }
+                            Label {
+                                text: "Gentle at"
+                                color: Style.fgMuted
+                            }
+                            // None for either style; Center for Center, Start
+                            // and End for One end.
+                            RowLayout {
+                                id: _gentleRow
+                                objectName: "sensitivityGentleAt"
+                                spacing: Style.dp(40)
+                                Repeater {
+                                    model: [
+                                        { key: "none", text: "None", style: "" },
+                                        { key: "center", text: "Center", style: "center" },
+                                        { key: "start", text: "Start", style: "one-end" },
+                                        { key: "end", text: "End", style: "one-end" }
+                                    ]
+                                    Choice {
+                                        required property var modelData
+                                        objectName: "sensitivityGentle" + modelData.text
+                                        visible: modelData.style === "" || modelData.style === _model.shape
+                                        text: modelData.text
+                                        checked: _model.gentle === modelData.key
+                                        onClicked: {
+                                            _root._model.setGentle(modelData.key)
+                                            _root._commit()
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    // Precision mode: switch, Precision button [box] [Press…], Hold / Toggle.
-                    Flow {
-                        id: _precisionRow
-                        objectName: "sensitivityPrecisionRow"
-                        Layout.fillWidth: true
-                        spacing: Style.dp(12)
-
-                        readonly property string switchTip:
-                            "Optional. A second curve, used while the precision button is on."
-
-                        Switch {
-                            id: _precisionSwitch
-                            objectName: "sensitivityPrecisionSwitch"
-                            property string tip: _precisionRow.switchTip
-                            enabled: _root._editable
-                            height: _root._precisionRowHeight
-                            checked: _model.precisionOn
-                            onToggled: _root._choose("precisionOn", checked)
-                            ToolTip.visible: hovered
-                            ToolTip.text: tip
-                        }
-                        Label {
-                            id: _precisionLabel
-                            objectName: "sensitivityPrecisionLabel"
-                            property string tip: _precisionRow.switchTip
-                            height: _root._precisionRowHeight
-                            verticalAlignment: Text.AlignVCenter
-                            font.bold: true
-                            color: _precisionSwitch.enabled ? U.Universal.foreground : Style.fgDisabled
-                            text: "Precision mode"
-                            HoverHandler { id: _precisionLabelHover }
-                            ToolTip.visible: _precisionLabelHover.hovered
-                            ToolTip.text: tip
-                        }
-
-                        // S155: always shown, grey while Precision mode is off
-                        // (round 7).
-                        Flow {
-                            id: _precisionSection
-                            objectName: "sensitivityPrecisionSection"
-                            enabled: _root._precisionUsable
-                            width: Math.min(naturalWidth, _precisionRow.width)
-                            spacing: Style.dp(12)
-
-                            readonly property real naturalWidth: _buttonLabel.implicitWidth
-                                + Style.dp(240) + _pressButton.implicitWidth
-                                + _holdRadio.implicitWidth + _toggleRadio.implicitWidth + 4 * spacing
-
-                            Label {
-                                id: _buttonLabel
-                                leftPadding: Style.dp(16)
-                                height: _root._precisionRowHeight
-                                verticalAlignment: Text.AlignVCenter
-                                color: _precisionSection.enabled ? U.Universal.foreground : Style.fgDisabled
-                                text: "Precision button"
-                            }
-                            Rectangle {
-                                id: _buttonBox
-                                width: Math.min(Style.dp(240), _precisionRow.width)
-                                height: _root._precisionRowHeight
-                                color: "transparent"
-                                border.color: _precisionSection.enabled ? Style.lineStrong : Style.line
-                                border.width: Style.dp(1)
-                                Label {
-                                    objectName: "sensitivityButtonText"
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    anchors.margins: Style.dp(8)
-                                    elide: Text.ElideRight
-                                    text: _model.buttonText.length ? _model.buttonText : "None"
-                                    color: !_precisionSection.enabled ? Style.fgDisabled
-                                        : _model.buttonText.length ? Style.fg : Style.fgMuted
-                                }
-                            }
-                            Button {
-                                id: _pressButton
-                                objectName: "sensitivityPressButton"
-                                text: "Press…"
-                                // Lit while the missing button keeps Save off.
-                                highlighted: _root._needsButton
-                                onClicked: _pressPopup.open()
-                            }
-                            // Hold / Toggle: no label (as Pause/Resume), a tooltip.
-                            Choice {
-                                id: _holdRadio
-                                objectName: "sensitivityWorksHeld"
-                                height: _root._precisionRowHeight
-                                tip: "Hold: precision while the button is down. Toggle: one press on, the next press off."
-                                text: "Hold"
-                                checked: _model.works === "held"
-                                onClicked: _root._choose("works", "held")
-                            }
-                            Choice {
-                                id: _toggleRadio
-                                objectName: "sensitivityWorksSwitched"
-                                height: _root._precisionRowHeight
-                                tip: _holdRadio.tip
-                                text: "Toggle"
-                                checked: _model.works === "switched"
-                                onClicked: _root._choose("works", "switched")
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        objectName: "sensitivityRule"
-                        Layout.fillWidth: true
-                        implicitHeight: 1
-                        color: Style.line
-                    }
-
-                    // Normal/Precision (grey on Normal while Precision mode is
-                    // off, round 7; usable while the profile runs: it only
-                    // picks what is shown) and Curve.
-                    Column {
-                        Layout.fillWidth: true
-                        spacing: Style.dp(4)
-
-                        Flow {
-                            objectName: "sensitivityCurveChoice"
-                            width: parent.width
-                            enabled: _model.precisionOn
-                            readonly property string tip:
-                                "Which curve the settings below change. Or click a curve on the chart."
-                            RowLabel { id: _choiceLabel; text: "Normal/Precision"; off: !parent.enabled }
-                            Choice {
-                                id: _normalRadio
-                                objectName: "sensitivityEditNormal"
-                                firstColumn: true
-                                tip: parent.tip
-                                text: "Normal"
-                                font.bold: checked
-                                U.Universal.foreground: Style.accent
-                                checked: _root._which === "normal"
-                                onClicked: _root.editing = "normal"
-                            }
-                            Choice {
-                                objectName: "sensitivityEditPrecision"
-                                tip: parent.tip
-                                text: "Precision"
-                                font.bold: checked
-                                U.Universal.foreground: _root._precisionColor
-                                checked: _root._which === "precision"
-                                onClicked: _root.editing = "precision"
-                            }
-                        }
-                        Flow {
-                            objectName: "sensitivityCurveKind"
-                            width: parent.width
-                            enabled: _root._editable
-                            readonly property string kind: _root._which === "precision"
-                                ? _model.precisionKind : _model.normalKind
-                            RowLabel { id: _curveLabel; text: "Curve"; off: !parent.enabled }
-                            Choice {
-                                id: _basicRadio
-                                objectName: "sensitivityKindBasic"
-                                firstColumn: true
-                                tip: "Curvature and Output range, or a Start from pick."
-                                text: "Basic"
-                                checked: parent.kind !== "advanced"
-                                onClicked: _root._setKind(_root._which, "basic")
-                            }
-                            Choice {
-                                objectName: "sensitivityKindAdvanced"
-                                tip: "Your own points, curve type and deadzone."
-                                text: "Advanced (Response Curve)"
-                                checked: parent.kind === "advanced"
-                                onClicked: _root._setKind(_root._which, "advanced")
-                            }
-                        }
-                    }
-                }
-
-                // The one chart area (round 3, A7 / A8; round 8): above the
-                // square Start from, then the Response Curve editor's
-                // curve-type row; Chosen Point on its left; the Stick and
-                // Output bars right next to it; Deadzone under it; then the
-                // readouts, centred on the square, and Fine-tune. Every part
-                // shows in Basic and Advanced (the one not in use grey), so
-                // nothing moves between them or between the curves. The
-                // block (Chosen Point, square, bars) is centred left-right.
-                Item {
-                    id: _chart
-                    objectName: "sensitivityChartArea"
-                    Layout.fillWidth: true
-                    implicitHeight: fineTuneY + fineTuneHeight
-
-                    readonly property real gap: Style.dp(8)
-                    // The bars' room right of the square (none when stacked).
-                    readonly property real barsRoom: _root._narrow ? 0
-                        : _graph.barsGap + _graph.barsWidth
-                    // The editor's grid square inside it, measured (the same
-                    // editor for both curves, Basic or Advanced): its left
-                    // room (Chosen Point) and top (the curve-type row), and
-                    // its height under the square (Deadzone).
-                    readonly property real leftRoom: Math.max(_normalPart.gridX, _precisionPart.gridX)
-                    readonly property real gridTop: Math.max(_normalPart.gridY, _precisionPart.gridY) || Style.dp(48)
-                    readonly property real deadzoneRoom: Math.max(_normalPart.gridBelow,
-                        _precisionPart.gridBelow) || Style.dp(112)
-                    // The chart block: Chosen Point, the square, the bars.
-                    readonly property real blockWidth: leftRoom + size + barsRoom
-                    // Kept for the fit-on-open check (round 6): one block now.
-                    readonly property real basicBlockWidth: blockWidth
-                    readonly property real advancedBlockWidth: blockWidth
-                    // The readouts' own width: the Stick at table or the key,
-                    // whichever is wider.
-                    readonly property real readoutsWidth: Math.max(
-                        _stickTable.implicitWidth, _key.naturalWidth)
-                    readonly property real fineTuneHeight: Math.max(
-                        _normalPart.fineTuneHeight, _precisionPart.fineTuneHeight)
-                    // Under the square: the editor's Deadzone rows beside the
-                    // bars' labels (wide) or above the stacked bars (narrow).
-                    readonly property real belowChart: _root._narrow
-                        ? deadzoneRoom + Style.dp(16) + Style.dp(80) + _graph.labelsHeight
-                        : Math.max(deadzoneRoom, _graph.labelsHeight)
-                    // Room under the square (for the size and the fit): the
-                    // above, the readouts, then Fine-tune.
-                    readonly property real belowRoom: belowChart + Style.dp(16)
-                        + _readouts.implicitHeight + Style.dp(12) + fineTuneHeight
-                    readonly property real _byWidth: _root._narrow
-                        ? width - leftRoom - Style.dp(4)
-                        : width - leftRoom - barsRoom
-                    // The window's free height: what the scroll area shows
-                    // less everything above and below the chart.
-                    readonly property real _byHeight: _scroll.availableHeight
-                        - _top.implicitHeight - _bottomBlock.fitHeight
-                        - _root._contentGaps - slotY - belowRoom
-                    readonly property real size: Math.round(Math.max(Style.dp(100), Math.min(
-                        _byWidth, Style.dp(560), Math.max(Style.dp(300), _byHeight))))
-                    // The block's left edge, centred; the square past Chosen
-                    // Point.
-                    readonly property real blockX: Math.round(Math.max(0, (width - blockWidth) / 2))
-                    readonly property real slotX: blockX + leftRoom
-                    // Start from, a gap, then the editor down to its grid.
-                    readonly property real startRowHeight: Math.max(
-                        _normalPart.startRowHeight, _precisionPart.startRowHeight)
-                    readonly property real slotY: startRowHeight + gap + gridTop
-                    readonly property real readoutsY: slotY + size + belowChart + Style.dp(16)
-                    readonly property real fineTuneY: readoutsY + _readouts.implicitHeight + Style.dp(12)
-
-                    readonly property string which: _root._which
-                    readonly property string _kind: which === "precision" ? _model.precisionKind : _model.normalKind
-
-                    // The block's place (for checks; draws nothing).
-                    Item {
-                        objectName: "sensitivityChartBlock"
-                        x: _chart.blockX
-                        width: _chart.blockWidth
-                        height: _chart.slotY + _chart.size
-                    }
-
-                    SensitivityWindowGraph {
-                        id: _graph
-                        objectName: "sensitivityGraphPart"
-                        x: _chart.slotX
-                        y: _chart.slotY
-                        size: _chart.size
-                        stacked: _root._narrow
-                        stackedBarsY: _chart.size + _chart.deadzoneRoom + Style.dp(16)
-                        normalValues: _model.graphNormal
-                        precisionValues: _model.graphPrecision
-                        showPrecision: _model.precisionOn
-                        editing: _chart.which
-                        chartShown: _chart._kind !== "advanced"
-                        liveValue: _model.liveValue
-                        outputValue: _model.outputNow
-                        shape: _model.shape
-                        dotOnPrecision: _model.precisionLive === "on"
-                        barsTip: _root._previewTip
-                        outputTip: _model.outputTip
-                        dotTip: _root._dotTip
-                        // Round 4, item 3: a click on the faint curve edits it.
-                        onCurveClicked: function(which) { _root.editing = which }
-                    }
-
-                    CurvePart {
-                        id: _normalPart
-                        objectName: "sensitivityNormal"
-                        anchors.fill: parent
-                        visible: _chart.which === "normal"
-                        which: "normal"
-                        kind: _model.normalKind
-                        curvature: _model.normalCurvature
-                        outputRange: _model.normalOutput
-                        pick: _model.normalPick
-                        editor: _model.normalCurveEditor
-                        tint: Style.accent
-                    }
-                    CurvePart {
-                        id: _precisionPart
-                        objectName: "sensitivityPrecision"
-                        anchors.fill: parent
-                        visible: _chart.which === "precision"
-                        which: "precision"
-                        kind: _model.precisionKind
-                        curvature: _model.precisionCurvature
-                        outputRange: _model.precisionOutput
-                        pick: _model.precisionPick
-                        editor: _model.precisionCurveEditor
-                        tint: _root._precisionColor
-                    }
-
-                    // Under the chart block, centred on the square (round 8):
-                    // the Stick at table, then the key. Narrow: full width.
-                    ColumnLayout {
-                        id: _readouts
-                        objectName: "sensitivityReadouts"
-                        x: _root._narrow ? 0 : Math.max(0, Math.round(
-                            _chart.slotX + (_chart.size - width) / 2))
-                        y: _chart.readoutsY
-                        width: _root._narrow ? _chart.width : Math.min(_chart.readoutsWidth, _chart.width)
-                        spacing: Style.dp(8)
-
-                        // S155: output at 25/50/75/100 % of the stick, per curve.
-                        GridLayout {
-                            id: _stickTable
-                            objectName: "sensitivityStickTable"
-                            Layout.alignment: Qt.AlignHCenter
-                            visible: !_root._narrow
-                            columns: 5
-                            columnSpacing: Style.dp(24)
-                            rowSpacing: Style.dp(4)
-
-                            Label { text: "Stick at"; color: Style.fgMuted }
-                            Repeater {
-                                model: ["25 %", "50 %", "75 %", "100 %"]
-                                Label {
-                                    required property string modelData
-                                    color: Style.fgMuted
-                                    text: modelData
-                                }
-                            }
-                            Repeater {
-                                model: _root._stickCells
-                                Label {
-                                    required property var modelData
-                                    objectName: modelData.name
-                                    enabled: !modelData.off
-                                    // Grey (round 7): the name keeps a faint tint.
-                                    color: !modelData.off ? modelData.tint
-                                        : modelData.tint === Style.fg ? Style.fgDisabled
-                                        : Qt.rgba(modelData.tint.r, modelData.tint.g, modelData.tint.b, 0.45)
-                                    text: modelData.text
-                                }
-                            }
-                        }
-
-                        // Narrow: the same, one wrapped line per curve.
-                        ColumnLayout {
-                            objectName: "sensitivityStickList"
+                        // 2 Curve: the presets (Basic), the chart with the
+                        // bars and the Stick Position table beside it, the
+                        // sliders under it (Basic), then Advanced curve.
+                        RowLayout {
+                            id: _curveHead
+                            objectName: "sensitivityCurveStep"
                             Layout.fillWidth: true
-                            Layout.topMargin: Style.dp(4)
-                            visible: _root._narrow
-                            spacing: Style.dp(2)
-                            Label {
+                            spacing: 0
+                            StepBadge {
+                                number: "2"
+                                Layout.rightMargin: _root._indent - _root._badge
+                            }
+                            StepTitle {
+                                Layout.preferredWidth: _root._choicesX - _root._indent
+                                text: _model.precisionOn
+                                    ? (_root._which === "precision" ? "Curve: Precision" : "Curve: Normal")
+                                    : "Curve"
+                                color: !_model.precisionOn ? Style.fgStrong
+                                    : _root._which === "precision" ? _root._precisionColor : Style.fgStrong
+                            }
+                            // Start from (S155; code still says quick picks):
+                            // the pick these values match is lit.
+                            Flow {
+                                objectName: "sensitivityStartFrom"
                                 Layout.fillWidth: true
-                                wrapMode: Text.WordWrap
+                                Layout.minimumWidth: 0
+                                visible: _root._basicNow
+                                enabled: _root._editable
+                                spacing: Style.dp(8)
+                                Repeater {
+                                    model: ["Linear", "Gentle", "Very gentle", "Half speed"]
+                                    Button {
+                                        required property string modelData
+                                        objectName: "sensitivity_" + _root._which + "Pick_" + modelData.replace(" ", "_")
+                                        text: modelData
+                                        highlighted: (_root._which === "precision"
+                                            ? _model.precisionPick : _model.normalPick) === modelData
+                                        onClicked: {
+                                            _root._model.quickPick(_root._which, modelData)
+                                            _root._commit()
+                                        }
+                                    }
+                                }
+                            }
+                            Label {
+                                visible: !_root._basicNow
+                                Layout.fillWidth: true
+                                text: "Your own points (Advanced curve)"
                                 color: Style.fgMuted
-                                text: "Stick at 25 % · 50 % · 75 % · 100 %"
-                            }
-                            Repeater {
-                                model: _model.stickTable
-                                Label {
-                                    required property var modelData
-                                    readonly property bool off: modelData.curve === "precision" && !_model.precisionOn
-                                    Layout.fillWidth: true
-                                    wrapMode: Text.WordWrap
-                                    enabled: !off
-                                    opacity: off ? 0.45 : 1
-                                    color: modelData.curve === "precision" ? _root._precisionColor : Style.accent
-                                    text: modelData.name + ": " + modelData.values.map(
-                                        function(v) { return v + " %" }).join(" · ")
-                                }
                             }
                         }
 
-                        // The key, below the table (round 4, item 11).
+                        // The chart block and the table: side by side, or
+                        // the table under the chart in a narrow window.
                         Flow {
-                            id: _key
-                            objectName: "sensitivityGraphKey"
-                            property string tip: _root._dotTip
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.preferredWidth: Math.min(naturalWidth + 1, _readouts.width)
-                            Layout.topMargin: Style.dp(8)
-                            spacing: Style.dp(14)
-                            HoverHandler { id: _keyHover }
-                            ToolTip.visible: _keyHover.hovered
-                            ToolTip.text: tip
+                            id: _chartFlow
+                            objectName: "sensitivityChartArea"
+                            Layout.fillWidth: true
+                            // A Flow's one-row width is not its minimum: it wraps.
+                            Layout.minimumWidth: 0
+                            Layout.leftMargin: _root._indent
+                            // Beside: the gap to the table; under: a row gap.
+                            spacing: _root._tableBeside ? _root._tableGap : Style.dp(16)
 
-                            readonly property real naturalWidth: _keyNormal.implicitWidth
-                                + _keyPrecision.implicitWidth + _keyUnchanged.implicitWidth + 2 * spacing
+                            Item {
+                                id: _chartBlock
+                                objectName: "sensitivityChartBlock"
+                                width: _graph.implicitWidth
+                                height: _graph.implicitHeight
 
-                            Row {
-                                id: _keyNormal
-                                spacing: Style.dp(6)
-                                Rectangle {
-                                    width: Style.dp(18); height: Style.dp(2)
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: _graph.normalColor
+                                SensitivityWindowGraph {
+                                    id: _graph
+                                    objectName: "sensitivityGraphPart"
+                                    size: _root._chartSize
+                                    normalValues: _model.graphNormal
+                                    precisionValues: _model.graphPrecision
+                                    showPrecision: _model.precisionOn
+                                    editing: _root._which
+                                    // Advanced: the editor's grid lies on the square.
+                                    chartShown: _root._basicNow
+                                    liveValue: _model.liveValue
+                                    outputValue: _model.outputNow
+                                    shape: _model.shape
+                                    dotOnPrecision: _model.precisionLive === "on"
+                                    barsTip: _root._previewTip
+                                    outputTip: _model.outputTip
+                                    dotTip: _root._dotTip
+                                    // A click on the faint curve edits it.
+                                    onCurveClicked: function(which) { _root.editing = which }
                                 }
-                                Label { text: "Normal"; color: Style.fgSoft }
+
+                                // The chart's tooltip (D-SENS-TOOLTIPS): what the
+                                // dot is. Only over the square (the bars and
+                                // dots keep their own).
+                                Item {
+                                    objectName: "sensitivityChartTip"
+                                    width: _root._chartSize
+                                    height: _root._chartSize
+                                    z: -1
+                                    HoverHandler { id: _chartHover }
+                                    ToolTip.visible: _chartHover.hovered
+                                    ToolTip.text: _root._basicNow
+                                        ? "Move the stick: the gold dot shows where it is on the curve right now."
+                                        : "Move the stick: the dot shows where it is on the curve right now."
+                                }
+
+                                // Advanced: the Response Curve editor's grid
+                                // alone, on the chart square; its other rows are
+                                // in the Advanced curve fold.
+                                CurveEditor {
+                                    id: _gridEditor
+                                    objectName: "sensitivityCurveEditorGrid"
+                                    enabled: _root._editable
+                                    visible: !_root._basicNow
+                                    editor: _root._basicNow ? null
+                                        : (_root._which === "precision"
+                                            ? _model.precisionCurveEditor : _model.normalCurveEditor)
+                                    x: item && item.gridRect ? -item.gridRect.x : 0
+                                    y: item && item.gridRect ? -item.gridRect.y : 0
+                                    width: item ? item.implicitWidth : 0
+                                    height: item ? item.implicitHeight : 0
+                                }
+                                // RestoreNone: the editor is replaced as a whole,
+                                // so there is nothing to restore.
+                                Binding {
+                                    target: _gridEditor.item
+                                    property: "controlsShown"
+                                    restoreMode: Binding.RestoreNone
+                                    value: false
+                                    when: !!_gridEditor.item && _gridEditor.item.controlsShown !== undefined
+                                }
+                                Binding {
+                                    target: _gridEditor.item
+                                    property: "fixedSize"
+                                    restoreMode: Binding.RestoreNone
+                                    value: _root._chartSize
+                                    when: !!_gridEditor.item && _gridEditor.item.fixedSize !== undefined
+                                }
+                                // The window's menu rows after the editor's own (A30).
+                                Binding {
+                                    target: _gridEditor.item
+                                    property: "extraActions"
+                                    restoreMode: Binding.RestoreNone
+                                    value: _root._windowActions
+                                    when: !!_gridEditor.item && _gridEditor.item.extraActions !== undefined
+                                }
                             }
-                            // Always there, grey while Precision mode is off (round 7).
-                            Row {
-                                id: _keyPrecision
-                                objectName: "sensitivityKeyPrecision"
-                                enabled: _model.precisionOn
-                                spacing: Style.dp(6)
-                                Rectangle {
-                                    width: Style.dp(18); height: Style.dp(2)
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: _graph.precisionColor
-                                    opacity: _keyPrecision.enabled ? 1 : 0.45
-                                }
+
+                            // Stick Position, beside the chart (S155): the
+                            // output at 25 / 50 / 75 / 100 % of the stick, one
+                            // row per curve; a hint, then the colour key.
+                            ColumnLayout {
+                                id: _readouts
+                                objectName: "sensitivityReadouts"
+                                width: _root._tableWidth
+                                spacing: Style.dp(10)
+
                                 Label {
-                                    objectName: "sensitivityKeyPrecisionText"
-                                    text: "Precision"
-                                    color: _keyPrecision.enabled ? Style.fgSoft : Style.fgDisabled
+                                    objectName: "sensitivityStickHeading"
+                                    Layout.topMargin: _root._tableBeside ? Style.dp(24) : 0
+                                    text: "Stick Position"
+                                    font.bold: true
+                                    color: Style.fgStrong
                                 }
-                            }
-                            Row {
-                                id: _keyUnchanged
-                                spacing: Style.dp(6)
-                                Rectangle {
-                                    width: Style.dp(18); height: Style.dp(1)
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: Style.fgMuted
+                                GridLayout {
+                                    id: _stickTable
+                                    objectName: "sensitivityStickTable"
+                                    columns: 5
+                                    columnSpacing: Style.dp(22)
+                                    rowSpacing: Style.dp(10)
+
+                                    Label { text: "Stick"; color: Style.fgMuted }
+                                    Repeater {
+                                        model: ["25 %", "50 %", "75 %", "100 %"]
+                                        Label {
+                                            required property string modelData
+                                            color: Style.fgMuted
+                                            text: modelData
+                                        }
+                                    }
+                                    Repeater {
+                                        model: _root._stickCells
+                                        Label {
+                                            required property var modelData
+                                            objectName: modelData.name
+                                            color: modelData.tint
+                                            text: modelData.text
+                                        }
+                                    }
                                 }
-                                Label { text: "Unchanged"; color: Style.fgSoft }
+                                // The key: the curves' colours (Precision only
+                                // while it is on).
+                                Flow {
+                                    id: _key
+                                    objectName: "sensitivityGraphKey"
+                                    Layout.fillWidth: true
+                                    Layout.topMargin: Style.dp(10)
+                                    spacing: Style.dp(16)
+                                    HoverHandler { id: _keyHover }
+                                    ToolTip.visible: _keyHover.hovered
+                                    ToolTip.text: _root._dotTip
+
+                                    Row {
+                                        spacing: Style.dp(6)
+                                        Rectangle {
+                                            width: Style.dp(18); height: Style.dp(2)
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            color: _graph.normalColor
+                                        }
+                                        Label { text: "Normal"; color: Style.fgSoft }
+                                    }
+                                    Row {
+                                        objectName: "sensitivityKeyPrecision"
+                                        visible: _model.precisionOn
+                                        spacing: Style.dp(6)
+                                        Rectangle {
+                                            width: Style.dp(18); height: Style.dp(2)
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            color: _graph.precisionColor
+                                        }
+                                        Label { text: "Precision"; color: Style.fgSoft }
+                                    }
+                                    Row {
+                                        spacing: Style.dp(6)
+                                        Rectangle {
+                                            width: Style.dp(18); height: Style.dp(1)
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            color: Style.fgMuted
+                                        }
+                                        Label { text: "Unchanged"; color: Style.fgSoft }
+                                    }
+                                }
                             }
                         }
-                    }
-                }
 
-                // Apply to other axes on <device> (S155, S156): the words on
-                // one line (wrapped if long), the axes on the next (round 6,
-                // item 7). Left, full width.
-                // Always shown (round 7): grey, with "no other axes" on its
-                // second line, when the device has no other axis.
-                ColumnLayout {
-                    id: _bottomBlock
-                    objectName: "sensitivityAlsoUseFor"
-                    Layout.fillWidth: true
-                    enabled: _root._editable && _model.alsoAxes.length > 0
-                    spacing: Style.dp(4)
+                        // Curvature and Output range, under the chart (Basic).
+                        ColumnLayout {
+                            id: _fineTune
+                            objectName: "sensitivityFineTune"
+                            Layout.fillWidth: true
+                            Layout.leftMargin: _root._indent
+                            visible: _root._basicNow
+                            enabled: _root._editable
+                            spacing: Style.dp(8)
+                            // Curvature is always lit in Basic: moving it turns
+                            // Gentle at on.
+                            SliderRow {
+                                Layout.fillWidth: true
+                                label: "Curvature"
+                                tip: _root._curvatureTip
+                                field: "Curvature"
+                                from: -100
+                                to: 100
+                                value: _root._which === "precision"
+                                    ? _model.precisionCurvature : _model.normalCurvature
+                            }
+                            SliderRow {
+                                Layout.fillWidth: true
+                                label: "Output range"
+                                tip: _root._outputTip
+                                field: "Output"
+                                from: 10
+                                to: 100
+                                unit: "%"
+                                value: _root._which === "precision"
+                                    ? _model.precisionOutput : _model.normalOutput
+                            }
+                        }
 
-                    // Its height (for the default size): the same with or
-                    // without other axes (a line is as tall as a tick box).
-                    readonly property real fitHeight: _applyLabel.implicitHeight + spacing
-                        + Math.max(_alsoAxes.implicitHeight, _tickProbe.implicitHeight)
+                        // Advanced curve (folded): Basic or Advanced (Response
+                        // Curve), and for Advanced the editor's curve-type
+                        // row, the chosen point's X / Y boxes and Deadzone.
+                        ColumnLayout {
+                            id: _advancedFold
+                            objectName: "sensitivityAdvancedFold"
+                            Layout.fillWidth: true
+                            Layout.leftMargin: _root._indent
+                            spacing: Style.dp(8)
 
-                    Label {
-                        id: _applyLabel
-                        objectName: "sensitivityApplyLabel"
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: _bottomBlock.enabled ? U.Universal.foreground : Style.fgDisabled
-                        text: "Apply to other axes on "
-                            + (_root.deviceName.length ? _root.deviceName : "this device") + ":"
-                    }
-                    // Measures a tick box's height; never shown.
-                    CheckBox {
-                        id: _tickProbe
-                        visible: false
-                        Layout.preferredHeight: 0
-                        text: "Y"
-                    }
-                    Label {
-                        objectName: "sensitivityNoOtherAxes"
-                        visible: _model.alsoAxes.length === 0
-                        Layout.preferredHeight: _tickProbe.implicitHeight
-                        verticalAlignment: Text.AlignVCenter
-                        color: Style.fgDisabled
-                        text: "no other axes"
-                    }
-                    Flow {
-                        id: _alsoAxes
-                        objectName: "sensitivityAlsoAxes"
-                        Layout.fillWidth: true
-                        visible: _model.alsoAxes.length > 0
-                        spacing: Style.dp(16)
-                        Repeater {
-                            model: _model.alsoAxes
-                            CheckBox {
-                                required property var modelData
-                                objectName: "sensitivityAlso_" + modelData.key
-                                text: modelData.name
-                                checked: !!modelData.ticked
-                                onToggled: {
-                                    // The model change rebuilds this row (and
-                                    // its context), so keep the window first.
-                                    const win = _root
-                                    win._model.setAlsoAxis(modelData.key, checked)
-                                    win._commit()
+                            FoldHeader {
+                                objectName: "sensitivityAdvancedFoldHeader"
+                                label: "Advanced curve"
+                                tip: "Response Curve, points and deadzone"
+                                open: _root._advancedOpen
+                                onClicked: _root._advancedOpen = !_root._advancedOpen
+                            }
+                            ColumnLayout {
+                                objectName: "sensitivityAdvancedBody"
+                                visible: _root._advancedOpen
+                                Layout.leftMargin: Style.dp(26)
+                                Layout.fillWidth: true
+                                spacing: Style.dp(8)
+
+                                RowLayout {
+                                    objectName: "sensitivityCurveKind"
+                                    enabled: _root._editable
+                                    spacing: Style.dp(32)
+                                    Choice {
+                                        objectName: "sensitivityKindBasic"
+                                        tip: "Curvature and Output range, or a Start from pick."
+                                        text: "Basic"
+                                        checked: _root._basicNow
+                                        onClicked: _root._setKind(_root._which, "basic")
+                                    }
+                                    Choice {
+                                        objectName: "sensitivityKindAdvanced"
+                                        tip: "Your own points, curve type and deadzone."
+                                        text: "Advanced (Response Curve)"
+                                        checked: !_root._basicNow
+                                        onClicked: _root._setKind(_root._which, "advanced")
+                                    }
+                                }
+                                CurveEditor {
+                                    id: _controlsEditor
+                                    objectName: "sensitivityCurveEditorControls"
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: item ? item.implicitHeight : 0
+                                    enabled: _root._editable
+                                    visible: !_root._basicNow
+                                    editor: _root._basicNow ? null
+                                        : (_root._which === "precision"
+                                            ? _model.precisionCurveEditor : _model.normalCurveEditor)
+                                }
+                                Binding {
+                                    target: _controlsEditor.item
+                                    property: "gridRoomShown"
+                                    restoreMode: Binding.RestoreNone
+                                    value: false
+                                    when: !!_controlsEditor.item && _controlsEditor.item.gridRoomShown !== undefined
+                                }
+                                // The same size as the grid's editor: both set
+                                // the model's widget size.
+                                Binding {
+                                    target: _controlsEditor.item
+                                    property: "fixedSize"
+                                    restoreMode: Binding.RestoreNone
+                                    value: _root._chartSize
+                                    when: !!_controlsEditor.item && _controlsEditor.item.fixedSize !== undefined
                                 }
                             }
+                        }
+
+                        // 3 Precision mode (folded; open when it is on): the
+                        // switch, the precision button with Press…, Hold /
+                        // Toggle, and which curve the Curve step changes.
+                        ColumnLayout {
+                            id: _precisionStep
+                            objectName: "sensitivityPrecisionRow"
+                            Layout.fillWidth: true
+                            spacing: Style.dp(10)
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 0
+                                StepBadge {
+                                    number: "3"
+                                    Layout.rightMargin: _root._indent - _root._badge
+                                }
+                                StepTitle {
+                                    Layout.preferredWidth: _root._choicesX - _root._indent
+                                    text: "Precision mode"
+                                }
+                                FoldHeader {
+                                    objectName: "sensitivityPrecisionFoldHeader"
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    bold: false
+                                    label: _model.precisionOn ? "On" : "Off"
+                                    tip: "A button switches to a slower curve while you hold it."
+                                    open: _root._precisionOpen
+                                    onClicked: _root._precisionOpen = !_root._precisionOpen
+                                }
+                            }
+
+                            ColumnLayout {
+                                id: _precisionSection
+                                objectName: "sensitivityPrecisionSection"
+                                visible: _root._precisionOpen
+                                // Under the step's name in a narrow window.
+                                Layout.leftMargin: _scroll.availableWidth < Style.dp(720)
+                                    ? _root._indent : _root._choicesX
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                spacing: Style.dp(10)
+
+                                readonly property string switchTip:
+                                    "Optional. A second curve, used while the precision button is on."
+
+                                Switch {
+                                    id: _precisionSwitch
+                                    objectName: "sensitivityPrecisionSwitch"
+                                    enabled: _root._editable
+                                    text: "Use Precision mode"
+                                    checked: _model.precisionOn
+                                    onToggled: _root._choose("precisionOn", checked)
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: _precisionSection.switchTip
+                                }
+
+                                RowLayout {
+                                    visible: _model.precisionOn
+                                    enabled: _root._editable
+                                    spacing: Style.dp(12)
+                                    Label {
+                                        objectName: "sensitivityPrecisionLabel"
+                                        text: "Precision button"
+                                    }
+                                    // Narrower in a narrow window.
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.maximumWidth: Style.dp(220)
+                                        Layout.minimumWidth: Style.dp(90)
+                                        implicitWidth: Style.dp(220)
+                                        implicitHeight: _pressButton.implicitHeight
+                                        color: "transparent"
+                                        border.color: Style.lineStrong
+                                        border.width: Style.dp(1)
+                                        Label {
+                                            objectName: "sensitivityButtonText"
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            anchors.margins: Style.dp(8)
+                                            elide: Text.ElideRight
+                                            text: _model.buttonText.length ? _model.buttonText : "None"
+                                            color: _model.buttonText.length ? Style.fg : Style.fgMuted
+                                        }
+                                    }
+                                    Button {
+                                        id: _pressButton
+                                        objectName: "sensitivityPressButton"
+                                        text: "Press…"
+                                        // Lit while the missing button keeps Save off.
+                                        highlighted: _root._needsButton
+                                        onClicked: _pressPopup.open()
+                                    }
+                                }
+                                RowLayout {
+                                    visible: _model.precisionOn
+                                    enabled: _root._editable
+                                    spacing: Style.dp(32)
+                                    Choice {
+                                        id: _holdRadio
+                                        objectName: "sensitivityWorksHeld"
+                                        tip: "Hold: precision while the button is down. Toggle: one press on, the next press off."
+                                        text: "Hold"
+                                        checked: _model.works === "held"
+                                        onClicked: _root._choose("works", "held")
+                                    }
+                                    Choice {
+                                        objectName: "sensitivityWorksSwitched"
+                                        tip: _holdRadio.tip
+                                        text: "Toggle"
+                                        checked: _model.works === "switched"
+                                        onClicked: _root._choose("works", "switched")
+                                    }
+                                }
+                                // Which curve the Curve step changes (usable
+                                // while the profile runs: it only picks what is
+                                // shown). Or click a curve on the chart.
+                                RowLayout {
+                                    objectName: "sensitivityCurveChoice"
+                                    visible: _model.precisionOn
+                                    spacing: Style.dp(32)
+                                    readonly property string tip:
+                                        "Which curve the Curve step changes. Or click a curve on the chart."
+                                    Label { text: "Curve shown"; color: Style.fgMuted }
+                                    Choice {
+                                        objectName: "sensitivityEditNormal"
+                                        tip: parent.tip
+                                        text: "Normal"
+                                        font.bold: checked
+                                        U.Universal.foreground: Style.accent
+                                        checked: _root._which === "normal"
+                                        onClicked: _root.editing = "normal"
+                                    }
+                                    Choice {
+                                        objectName: "sensitivityEditPrecision"
+                                        tip: parent.tip
+                                        text: "Precision"
+                                        font.bold: checked
+                                        U.Universal.foreground: _root._precisionColor
+                                        checked: _root._which === "precision"
+                                        onClicked: _root.editing = "precision"
+                                    }
+                                }
+                            }
+                        }
+
+                        Item {
+                            id: _contentEnd
+                            implicitHeight: Style.dp(4)
                         }
                     }
                 }
             }
         }
 
-        // The buttons wrap at narrow sizes. Why Save is off (S156, S158),
-        // or why a Save was refused, is Save's tooltip (round 6, item 2): a
-        // grey button takes no hover, so its frame reads it.
-        Flow {
-            id: _buttons
+        // The bottom bar: Save writes every edited axis; Remove from <axis>
+        // left, Cancel and Save right. Why Save is off (S156, S158), or why a
+        // Save was refused, is Save's tooltip.
+        Rectangle {
             Layout.fillWidth: true
-            spacing: Style.dp(8)
-            layoutDirection: Qt.RightToLeft
+            Layout.preferredHeight: 1
+            color: Style.line
+        }
+        RowLayout {
+            id: _bottomBar
+            Layout.fillWidth: true
+            Layout.margins: _root._margin
+            spacing: Style.dp(12)
 
-            readonly property real fitHeight: _saveButton.implicitHeight
-
+            // Remove lines up with the steps when the axis list shows.
+            Item {
+                visible: _root.deviceWide
+                Layout.preferredWidth: _root._axisListWidth + Style.dp(24) + 1
+                implicitHeight: 1
+            }
+            // Grey when the axis has no saved sensitivity or the profile runs.
+            Button {
+                id: _removeButton
+                objectName: "sensitivityRemove"
+                enabled: _model.hasSensitivity && !_model.running
+                text: "Remove from " + (_root._axisName.length ? _root._axisName : "this axis")
+                onClicked: _root._askRemove()
+            }
+            Item { Layout.fillWidth: true }
+            Button {
+                objectName: "sensitivityCancel"
+                text: "Cancel"
+                leftPadding: Style.dp(24)
+                rightPadding: Style.dp(24)
+                onClicked: {
+                    _model.traceCancel()
+                    _root.close()
+                }
+            }
             Item {
                 id: _saveFrame
                 objectName: "sensitivitySaveFrame"
-                property string tip: _root._saveTip
+                // Why Save is off, else what it does (D-SENS-TOOLTIPS).
+                property string tip: _root._saveTip.length ? _root._saveTip
+                    : "Save writes every edited axis."
                 implicitWidth: _saveButton.implicitWidth
                 implicitHeight: _saveButton.implicitHeight
-                width: implicitWidth
-                height: implicitHeight
                 HoverHandler { id: _saveHover }
                 ToolTip.visible: _saveHover.hovered && tip.length > 0
                 ToolTip.text: tip
@@ -1389,29 +1486,109 @@ ApplicationWindow {
                     id: _saveButton
                     objectName: "sensitivitySave"
                     anchors.fill: parent
+                    leftPadding: Style.dp(28)
+                    rightPadding: Style.dp(28)
                     text: "Save"
+                    font.bold: true
                     highlighted: true
                     enabled: _model.canSave && !_model.running
                     onClicked: _root._save()
                 }
             }
-            Button {
-                objectName: "sensitivityCancel"
-                text: "Cancel"
-                onClicked: {
-                    _model.traceCancel()
-                    _root.close()
+        }
+    }
+
+    // +---------------------------------------------------------------------
+    // | Copy to other axes… (D-SENS-FLOW): a tick list of the other axes
+    // | under the header button.
+
+    Popup {
+        id: _copyPopup
+        objectName: "sensitivityCopyPopup"
+        parent: _copyButton
+        x: _copyButton.width - width
+        y: _copyButton.height + Style.dp(6)
+        width: Math.max(Style.dp(390), _copyButton.width)
+        padding: Style.dp(14)
+        background: Rectangle {
+            color: Style.bgCard
+            border.color: Style.accent
+            border.width: 1
+            radius: Style.dp(4)
+        }
+
+        contentItem: ColumnLayout {
+            spacing: Style.dp(6)
+            Label {
+                objectName: "sensitivityCopyTitle"
+                Layout.bottomMargin: Style.dp(4)
+                text: "Copy " + (_root._axisName.length ? _root._axisName : "this axis") + "'s settings to:"
+                font.bold: true
+                color: Style.fgStrong
+            }
+            Repeater {
+                model: _root._otherAxes
+                RowLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: Style.dp(10)
+                    CheckBox {
+                        objectName: "sensitivityCopyTo_" + modelData.key
+                        Layout.preferredWidth: Style.dp(160)
+                        text: modelData.name
+                        checked: !!_root._copyTicks[modelData.key]
+                        onToggled: {
+                            var ticks = Object.assign({}, _root._copyTicks)
+                            ticks[modelData.key] = checked
+                            _root._copyTicks = ticks
+                        }
+                    }
+                    Label {
+                        objectName: "sensitivityCopyEdited_" + modelData.key
+                        visible: !!modelData.edited
+                        text: "edited"
+                        color: Style.warn
+                        font.pixelSize: Math.round(Style.fontSize * 0.9)
+                    }
+                    Item { Layout.fillWidth: true }
+                    Label {
+                        objectName: "sensitivityCopyReplaced_" + modelData.key
+                        visible: !!modelData.has
+                        text: "● its own settings are replaced"
+                        color: Style.fgMuted
+                        font.pixelSize: Math.round(Style.fontSize * 0.85)
+                    }
                 }
             }
-            Item { width: Style.dp(40); height: 1 }
-            // Always shown (round 7); grey when the axis has no saved
-            // sensitivity or the profile runs.
-            DangerButton {
-                id: _removeButton
-                objectName: "sensitivityRemove"
-                enabled: _model.hasSensitivity && !_model.running
-                text: "Remove"
-                onClicked: _root._askRemove()
+            // What Copy does is its tooltip (D-SENS-TOOLTIPS); the frame reads
+            // the hover while the button is grey.
+            Item {
+                objectName: "sensitivityCopyGoFrame"
+                Layout.topMargin: Style.dp(8)
+                Layout.alignment: Qt.AlignRight
+                implicitWidth: _copyGo.implicitWidth
+                implicitHeight: _copyGo.implicitHeight
+                HoverHandler { id: _copyGoHover }
+                ToolTip.visible: _copyGoHover.hovered
+                ToolTip.text: "Copied axes become edited until Save."
+                Button {
+                    id: _copyGo
+                    objectName: "sensitivityCopyGo"
+                    anchors.fill: parent
+                    leftPadding: Style.dp(20)
+                    rightPadding: Style.dp(20)
+                    text: "Copy"
+                    font.bold: true
+                    highlighted: true
+                    enabled: {
+                        for (var k in _root._copyTicks) {
+                            if (_root._copyTicks[k])
+                                return _root._canEdit
+                        }
+                        return false
+                    }
+                    onClicked: _root._copyTo()
+                }
             }
         }
     }

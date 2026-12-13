@@ -30,7 +30,10 @@ impl FakePort {
 
     fn check(&self, call: &'static str) -> Result<()> {
         if self.fail_at == Some(call) {
-            return Err(GremlinError::Gremlin(format!("{call} raised")));
+            // UNLOGGED: a fake hook raising whatever exception Python's hook raised.
+            return Err(GremlinError::Gremlin(crate::error::ErrorText::unlogged(
+                format!("{call} raised"),
+            )));
         }
         Ok(())
     }
@@ -68,7 +71,8 @@ impl ForgetPort for FakePort {
             .unwrap()
             .get(&text(key))
             .cloned()
-            .ok_or_else(|| GremlinError::Gremlin("KeyError".to_owned()))
+            // UNLOGGED: Python's KeyError, not a GremlinError.
+            .ok_or_else(|| GremlinError::Gremlin(crate::error::ErrorText::unlogged("KeyError")))
     }
 
     fn entries(&self, section: &str, group: &str) -> Result<Vec<String>> {

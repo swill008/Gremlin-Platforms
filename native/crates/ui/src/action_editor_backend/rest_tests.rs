@@ -15,7 +15,7 @@ use gremlin_core::keys::KeyLayout;
 
 use super::map_to_keyboard::SharedLayout;
 use super::map_to_xbox::XboxWorld;
-use super::rest_world::{from_py_enum_name, IdFields, Identifiers, SelectionLists};
+use super::rest_world::{from_py_enum_name, IdFields, Identifiers, PickerFacts, SelectionLists};
 use super::send_osc::{OscTarget, OscWorld};
 use super::tests::replay;
 use super::*;
@@ -252,7 +252,13 @@ impl FakeIds {
 }
 
 impl Identifiers for FakeIds {
-    fn make(&self, guid: Option<&str>, kind: Option<InputType>, id: &Value) -> u64 {
+    fn make(
+        &self,
+        _handle: Handle,
+        guid: Option<&str>,
+        kind: Option<InputType>,
+        id: &Value,
+    ) -> u64 {
         let mut state = self.0.lock().unwrap();
         let addr = state.next;
         state.next += 1;
@@ -296,6 +302,10 @@ impl Identifiers for FakeIds {
 
     fn control_picker(&self, record: &Record) -> u64 {
         9000 + record.node as u64
+    }
+
+    fn picker_facts(&self, _: &Record, _: InputType, _: i64, _: Option<&str>) -> PickerFacts {
+        PickerFacts::default()
     }
 }
 

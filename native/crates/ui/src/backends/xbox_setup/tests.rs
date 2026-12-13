@@ -4,72 +4,146 @@
 //! `xbox_pad_count` and `xbox_bindings_on_pads` (`gremlin/modules/output.py`;
 //! `test/unit/test_xbox_pads.py`, `test_xbox_setup.py`), and the hub subscription.
 
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
 
 use gremlin_core::notices::{Handler, Notice, Topic};
+use gremlin_core::owners::FileOwner;
 use gremlin_core::references::IdKey;
 use gremlin_core::references::Target;
-use gremlin_core::sync::lock;
 
 use super::*;
 use crate::backends::test_support::{hub, Events, FakeHistory};
 
-/// The output modules: a list of (name, guid), changed by make and delete.
+/// The module store over a real temporary modules folder: a folder per device with its
+/// `module.json`, as the output module reads them; every call is noted in the event list.
 struct FakeModules {
-    list: Mutex<Vec<(String, String)>>,
+    folder: PathBuf,
     events: Events,
     fail_make: Option<String>,
     fail_delete: Option<String>,
 }
 
+static FOLDERS: AtomicUsize = AtomicUsize::new(0);
+
 impl FakeModules {
     fn new(names: &[&str], events: &Events) -> Arc<Self> {
+        Self::with_failures(names, events, None, None)
+    }
+
+    fn with_failures(
+        names: &[&str],
+        events: &Events,
+        fail_make: Option<&str>,
+        fail_delete: Option<&str>,
+    ) -> Arc<Self> {
+        let folder = std::env::temp_dir().join(format!(
+            "xbox-setup-test-{}-{}",
+            std::process::id(),
+            FOLDERS.fetch_add(1, Ordering::SeqCst)
+        ));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).expect("modules folder");
+        for name in names {
+            let dir = folder.join(name);
+            std::fs::create_dir_all(&dir).expect("module folder");
+            let doc = serde_json::json!({
+                "kind": "control.hardware", "device": name, "direction": "dest",
+                "boundGuidLocal": format!("guid of {name}"),
+            });
+            std::fs::write(dir.join(MODULE_FILE), doc.to_string()).expect("module file");
+        }
         Arc::new(Self {
-            list: Mutex::new(
-                names
-                    .iter()
-                    .map(|n| ((*n).to_owned(), format!("guid of {n}")))
-                    .collect(),
-            ),
+            folder,
             events: events.clone(),
-            fail_make: None,
-            fail_delete: None,
+            fail_make: fail_make.map(str::to_owned),
+            fail_delete: fail_delete.map(str::to_owned),
         })
     }
 
     fn names(&self) -> Vec<String> {
-        lock(&self.list).iter().map(|m| m.0.clone()).collect()
+        let mut names: Vec<String> = read_modules(&self.folder)
+            .into_iter()
+            .map(|m| m.name)
+            .collect();
+        names.sort();
+        names
     }
 }
 
-impl XboxModules for FakeModules {
-    fn xbox_outputs(&self) -> Vec<(String, String)> {
-        lock(&self.list).clone()
+impl Drop for FakeModules {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.folder);
+    }
+}
+
+impl FileOwner for FakeModules {
+    fn owner_name(&self) -> &'static str {
+        "module-store"
+    }
+    fn owned_paths(&self) -> Vec<PathBuf> {
+        Vec::new()
+    }
+    fn flush(&self) {}
+}
+
+impl ModuleStoreOwner for FakeModules {
+    fn read_path(&self, _: &Path) -> Doc {
+        Doc::new()
     }
 
-    fn refresh(&self) {
-        self.events.push("refresh");
-    }
-
-    fn make_module(&self, name: &str, who: &str) -> Result<(), String> {
-        if let Some(why) = &self.fail_make {
-            return Err(why.clone());
+    fn update_path(
+        &self,
+        path: &Path,
+        change: &mut dyn FnMut(&mut Doc) -> bool,
+        who: &str,
+        report: bool,
+    ) -> gremlin_core::Result<bool> {
+        let mut doc = std::fs::read_to_string(path)
+            .ok()
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+            .and_then(|v| v.as_object().cloned())
+            .unwrap_or_default();
+        if !change(&mut doc) {
+            return Ok(false);
         }
-        self.events.push(format!("make {name} as {who}"));
-        lock(&self.list).push((name.to_owned(), String::new()));
+        let name = path
+            .parent()
+            .and_then(Path::file_name)
+            .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+        self.events
+            .push(format!("make {name} as {who} (report {report})"));
+        std::fs::write(path, serde_json::Value::Object(doc).to_string()).expect("write");
+        Ok(true)
+    }
+
+    fn delete_path(&self, _: &Path, _: &str) -> gremlin_core::Result<()> {
         Ok(())
     }
 
-    fn delete_module(&self, name: &str, bound_guid: &str, who: &str) -> Option<String> {
-        self.events
-            .push(format!("delete {name} [{bound_guid}] as {who}"));
+    fn delete(&self, name: &str, guid: &str, pictures: bool, who: &str) -> String {
+        self.events.push(format!(
+            "delete {name} [{guid}] as {who}{}",
+            if pictures { " with pictures" } else { "" }
+        ));
         if let Some(why) = &self.fail_delete {
-            return Some(why.clone());
+            return why.clone();
         }
-        lock(&self.list).retain(|m| m.0 != name);
-        None
+        let _ = std::fs::remove_dir_all(self.folder.join(name));
+        String::new()
     }
+
+    fn ensure_device_dir(&self, name: &str, guid: &str) -> gremlin_core::Result<PathBuf> {
+        assert_eq!(guid, "", "an Xbox module is made without a bound device");
+        if let Some(why) = &self.fail_make {
+            return Err(gremlin_core::error::GremlinError::gremlin(why.clone()));
+        }
+        let dir = self.folder.join(name);
+        std::fs::create_dir_all(&dir).expect("make folder");
+        Ok(dir)
+    }
+
+    fn sync_dir_name(&self, _: &str, _: &str) {}
 }
 
 struct FakeUsages(Vec<Ref>);
@@ -120,8 +194,11 @@ struct Made {
 
 fn made_with(modules: Arc<FakeModules>, events: Events, usages: Vec<Ref>) -> Made {
     let (hub, _main) = hub();
+    let refreshed = events.clone();
     let backend = RustPadBackend::new(
         modules.clone(),
+        modules.folder.clone(),
+        Arc::new(move || refreshed.push("refresh")),
         Arc::new(FakeUsages(usages)),
         Arc::new(FakeHistory {
             events: events.clone(),
@@ -188,8 +265,8 @@ fn turning_pads_on_makes_the_missing_modules_in_one_history_step() {
         [
             "refresh",
             "begin Xbox pads: 3 (modules)",
-            "make Xbox 360 2 as Xbox Setup",
-            "make Xbox 360 3 as Xbox Setup",
+            "make Xbox 360 2 as Xbox Setup (report true)",
+            "make Xbox 360 3 as Xbox Setup (report true)",
             "end token",
             "refresh",
             "xboxPadsChanged",
@@ -209,7 +286,7 @@ fn a_pad_that_has_a_module_is_not_made_again() {
         .into_iter()
         .filter(|e| e.starts_with("make"))
         .collect();
-    assert_eq!(made, ["make Xbox 360 2 as Xbox Setup"]);
+    assert_eq!(made, ["make Xbox 360 2 as Xbox Setup (report true)"]);
 }
 
 #[test]
@@ -227,14 +304,14 @@ fn turning_pads_off_deletes_the_modules_above_with_their_guid() {
         [
             "refresh",
             "begin Xbox pads: 2 (modules)",
-            "delete Xbox 360 3 [guid of Xbox 360 3] as Xbox Setup",
-            "delete Xbox 360 4 [guid of Xbox 360 4] as Xbox Setup",
+            "delete Xbox 360 3 [guid of Xbox 360 3] as Xbox Setup with pictures",
+            "delete Xbox 360 4 [guid of Xbox 360 4] as Xbox Setup with pictures",
             "end token",
             "refresh",
             "xboxPadsChanged",
         ]
     );
-    assert_eq!(m.modules.names(), ["Xbox 360 Controller", "Xbox 360 2"]);
+    assert_eq!(m.modules.names(), ["Xbox 360 2", "Xbox 360 Controller"]);
 }
 
 #[test]
@@ -250,15 +327,12 @@ fn the_count_is_clamped_to_one_to_four() {
 #[test]
 fn a_delete_that_fails_is_logged_and_the_rest_goes_on() {
     let events = Events::default();
-    let modules = Arc::new(FakeModules {
-        list: Mutex::new(vec![
-            ("Xbox 360 Controller".into(), String::new()),
-            ("Xbox 360 2".into(), String::new()),
-        ]),
-        events: events.clone(),
-        fail_make: None,
-        fail_delete: Some("in use".into()),
-    });
+    let modules = FakeModules::with_failures(
+        &["Xbox 360 Controller", "Xbox 360 2"],
+        &events,
+        None,
+        Some("in use"),
+    );
     let m = made_with(modules, events, Vec::new());
     listen(&m);
     m.backend.set_pad_count(1);
@@ -273,12 +347,8 @@ fn a_delete_that_fails_is_logged_and_the_rest_goes_on() {
 #[test]
 fn a_make_that_fails_ends_the_step_and_tells_no_one() {
     let events = Events::default();
-    let modules = Arc::new(FakeModules {
-        list: Mutex::new(vec![("Xbox 360 Controller".into(), String::new())]),
-        events: events.clone(),
-        fail_make: Some("disk full".into()),
-        fail_delete: None,
-    });
+    let modules =
+        FakeModules::with_failures(&["Xbox 360 Controller"], &events, Some("disk full"), None);
     let m = made_with(modules, events, Vec::new());
     listen(&m);
     m.backend.set_pad_count(3);
@@ -349,13 +419,9 @@ fn the_model_hears_each_pads_notice_once_and_not_after_unsubscribing() {
     let id = follow(m.hub.as_ref(), sink.clone());
     m.backend.set_pad_count(2);
     assert_eq!(sink.0.load(Ordering::SeqCst), 1);
-    // Python's own notice (the hybrid's other writer) reaches the model too.
-    m.hub
-        .send(Notice::Plain(Topic::XboxPadsChanged), Origin::Python);
-    assert_eq!(sink.0.load(Ordering::SeqCst), 2);
     m.hub.unsubscribe(id);
     m.backend.set_pad_count(3);
-    assert_eq!(sink.0.load(Ordering::SeqCst), 2);
+    assert_eq!(sink.0.load(Ordering::SeqCst), 1);
 }
 
 #[test]

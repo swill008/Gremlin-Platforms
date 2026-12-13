@@ -284,6 +284,11 @@ impl LogicalDeviceRows {
         Ok(true)
     }
 
+    /// `logical_device_file.path()`: where the Logical Device's module file is.
+    pub fn file_path(&self) -> OscResult<std::path::PathBuf> {
+        self.file.path()
+    }
+
     /// `logical_device_file.save_if_dirty(who)`: true when written.
     pub fn save_if_dirty(&self, who: &str) -> OscResult<bool> {
         if !self.dirty() {
@@ -322,7 +327,8 @@ impl LogicalDeviceRows {
 
     /// Program end: the notice stops listening.
     pub fn close(&self) {
-        if let Some(id) = lock(&self.listening).take() {
+        let listening = lock(&self.listening).take();
+        if let Some(id) = listening {
             self.hub.unsubscribe(id);
         }
     }

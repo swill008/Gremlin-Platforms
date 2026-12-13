@@ -88,6 +88,9 @@ pub mod qobject {
         /// `tag` its kind), a child of `parent`.
         #[cxx_name = "gremlin_ui_new_macro_step"]
         fn new_macro_step(parent: usize, handle: u64, key: u64, tag: &QString) -> usize;
+        /// The int property `name` of the QObject at `address` (-1: none such).
+        #[cxx_name = "gremlin_ui_editor_int_property"]
+        fn editor_int_property(address: usize, name: &QString) -> i32;
         /// Calls the slot or invokable `name` of the QObject at `address` with `args`.
         #[cxx_name = "gremlin_ui_editor_invoke"]
         fn editor_invoke(
@@ -395,9 +398,6 @@ pub mod qobject {
         /// Device names changed (a Joystick condition's editor follows them).
         #[qinvokable]
         fn follow_names(self: Pin<&mut JoystickConditionModel>);
-        /// The condition itself changed ("states", "comparator", "logical-input").
-        #[qinvokable]
-        fn condition_changed(self: Pin<&mut JoystickConditionModel>, what: &QString);
         fn osc_inputs_get(self: &JoystickConditionModel) -> QList_QVariant;
         #[qinvokable]
         fn update_from_user_input(self: Pin<&mut JoystickConditionModel>, data: &QList_QVariant);
@@ -429,9 +429,6 @@ pub mod qobject {
         /// Device names changed (a Joystick condition's editor follows them).
         #[qinvokable]
         fn follow_names(self: Pin<&mut KeyboardConditionModel>);
-        /// The condition itself changed ("states", "comparator", "logical-input").
-        #[qinvokable]
-        fn condition_changed(self: Pin<&mut KeyboardConditionModel>, what: &QString);
         #[qinvokable]
         fn update_from_user_input(self: Pin<&mut KeyboardConditionModel>, data: &QList_QVariant);
 
@@ -460,9 +457,6 @@ pub mod qobject {
         /// Device names changed (a Joystick condition's editor follows them).
         #[qinvokable]
         fn follow_names(self: Pin<&mut CurrentInputConditionModel>);
-        /// The condition itself changed ("states", "comparator", "logical-input").
-        #[qinvokable]
-        fn condition_changed(self: Pin<&mut CurrentInputConditionModel>, what: &QString);
 
         #[qobject]
         #[qproperty(bool, can_switch, cxx_name = "canSwitch", READ = can_switch_get, NOTIFY = states_changed)]
@@ -492,9 +486,6 @@ pub mod qobject {
         /// Device names changed (a Joystick condition's editor follows them).
         #[qinvokable]
         fn follow_names(self: Pin<&mut VJoyConditionModel>);
-        /// The condition itself changed ("states", "comparator", "logical-input").
-        #[qinvokable]
-        fn condition_changed(self: Pin<&mut VJoyConditionModel>, what: &QString);
         #[qsignal]
         fn vjoy_condition_changed(self: Pin<&mut VJoyConditionModel>);
         fn vjoy_device_id_get(self: &VJoyConditionModel) -> i32;
@@ -530,9 +521,6 @@ pub mod qobject {
         /// Device names changed (a Joystick condition's editor follows them).
         #[qinvokable]
         fn follow_names(self: Pin<&mut LogicalDeviceConditionModel>);
-        /// The condition itself changed ("states", "comparator", "logical-input").
-        #[qinvokable]
-        fn condition_changed(self: Pin<&mut LogicalDeviceConditionModel>, what: &QString);
         #[qsignal]
         fn logical_input_identifier_changed(self: Pin<&mut LogicalDeviceConditionModel>);
         fn logical_input_identifier_get(self: &LogicalDeviceConditionModel) -> QVariant;
@@ -3788,6 +3776,107 @@ pub mod qobject {
 
         fn pad_label_get(self: &MapToXboxModel) -> QString;
         // END EDITOR MapToXboxModel
+        // BEGIN EDITOR UnknownActionModel (hand-written)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QString, note, cxx_name = "note", READ = note_get, CONSTANT)]
+        // BEGIN BASE UnknownActionModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type UnknownActionModel = super::UnknownActionModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut UnknownActionModel>);
+
+        fn input_type_get(self: &UnknownActionModel) -> i32;
+
+        fn name_get(self: &UnknownActionModel) -> QString;
+
+        fn qml_path_get(self: &UnknownActionModel) -> QString;
+
+        fn icon_get(self: &UnknownActionModel) -> QString;
+
+        fn user_feedback_get(self: &UnknownActionModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &UnknownActionModel) -> QString;
+
+        fn is_valid_get(self: &UnknownActionModel) -> bool;
+
+        fn id_get(self: &UnknownActionModel) -> QString;
+
+        fn sequence_index_get(self: &UnknownActionModel) -> i32;
+
+        fn root_action_id_get(self: &UnknownActionModel) -> QString;
+
+        fn last_in_container_get(self: &UnknownActionModel) -> bool;
+
+        fn can_change_activation_get(self: &UnknownActionModel) -> bool;
+
+        fn action_behavior_get(self: &UnknownActionModel) -> QString;
+
+        fn compatible_actions_get(self: &UnknownActionModel) -> QStringList;
+
+        fn action_label_get(self: &UnknownActionModel) -> QString;
+        fn action_label_set(self: Pin<&mut UnknownActionModel>, value: &QString);
+
+        fn activate_on_press_get(self: &UnknownActionModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut UnknownActionModel>, value: bool);
+
+        fn activate_on_release_get(self: &UnknownActionModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut UnknownActionModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &UnknownActionModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut UnknownActionModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(
+            self: Pin<&mut UnknownActionModel>,
+            source: i32,
+            target: i32,
+            method: &QString,
+        );
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut UnknownActionModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut UnknownActionModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut UnknownActionModel>, handle: u64, address: usize);
+        // END BASE UnknownActionModel
+
+        /// The warning of an action of a type this program doesn't have (04 Q7).
+        fn note_get(self: &UnknownActionModel) -> QString;
+        // END EDITOR UnknownActionModel
         // EDITORS END (gen_bridge.py)
     }
 
@@ -3960,22 +4049,74 @@ use cxx_qt_lib::{QList, QMap, QMapPair_QString_QVariant, QPointF, QString, QStri
 use serde_json::{json, Map, Value};
 
 use crate::action_editor_host::{self as host, Handle, Sink};
-use crate::action_editors::curve::{Curve, Kind, Knot, P};
+use crate::action_editors::curve_json::{rc_curve_json, rc_curve_of, rc_deadzone_of};
 use crate::action_editors::response_curve::{PointView, ResponseCurveEditor};
 use crate::action_editors::simple::{self, SimpleEditor, Val};
-use crate::action_editors::{Effect, Num, Outcome, SlotError};
+use crate::action_editors::{Effect, Outcome, SlotError};
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;
 
 /// `gremlin_ui.new_action_editor`: the new model's address, or 0 for a tag with no Rust
 /// editor.
 pub fn new_editor(tag: &str, handle: u64, parent: usize) -> usize {
-    qobject::new_action_editor(&QString::from(tag), handle, parent)
+    // An action of a type this program doesn't have is one model, whatever its tag
+    // (Python `model_for` looks `UnknownActionData.tag` up).
+    let tag = if crate::action_editor_backend::is_unknown(tag) {
+        "unknown"
+    } else {
+        tag
+    };
+    let address = qobject::new_action_editor(&QString::from(tag), handle, parent);
+    if address != 0 {
+        EDITOR_MODELS.with(|map| map.borrow_mut().insert(handle, address));
+    }
+    address
+}
+
+thread_local! {
+    /// The editors' models by handle (`rec.qobject`): the worlds' Qt objects are children
+    /// of them, and the Macro recorder's queued events reach them. A Macro model's drop
+    /// takes its entry out (an event may still be queued to it).
+    static EDITOR_MODELS: RefCell<HashMap<Handle, usize>> = RefCell::new(HashMap::new());
+}
+
+/// The editor model of this handle (main thread). A Macro model's entry goes with the
+/// model; the others stay until the editor's record is closed (their handle is not used
+/// again).
+pub fn editor_model_address(handle: Handle) -> Option<usize> {
+    EDITOR_MODELS
+        .try_with(|map| map.borrow().get(&handle).copied())
+        .ok()
+        .flatten()
+}
+
+/// The model of a Macro editor is gone.
+pub(crate) fn macro_model_gone(handle: Handle) {
+    let _ = EDITOR_MODELS.try_with(|map| map.borrow_mut().remove(&handle));
+}
+
+/// The slot or invokable `name` of the QObject at `address` called with JSON `args`
+/// (`QMetaObject` call by the parameter types); false when it has no such method.
+pub fn invoke_json(address: usize, name: &str, args: &[Value]) -> bool {
+    invoke(address, name, &list_of(args)).is_some()
+}
+
+/// The int property `name` of the QObject at `address` (None: it has none).
+pub fn int_property(address: usize, name: &str) -> Option<i32> {
+    let value = qobject::editor_int_property(address, &QString::from(name));
+    (value >= 0).then_some(value)
 }
 
 /// Deletes the QObject at `address` once control is back in the event loop.
 pub fn delete_later(address: usize) {
     qobject::editor_delete_later(address);
+}
+
+/// Emits the signal `name` of the QObject at `address` from the event loop's next turn (what
+/// Python's `QMetaObject.invokeMethod(model, "cantSendTextChanged")` and a signal-to-signal
+/// connection did; `invoke` skips signals).
+pub fn emit_signal(address: usize, name: &str) {
+    qobject::editor_later(address, 0, &QString::from(name));
 }
 
 /// `gremlin_ui.editor_invoke`: a Rust editor's slot called from Python. None: the object
@@ -4629,6 +4770,20 @@ fn set_logical_identifier(handle: Handle, address: usize, value: &QVariant) {
     }
 }
 
+/// The control picker's `pick`: Map to Logical Device's editor `handle` drives control `id` of
+/// the type `kind` (`set_target`: the identifier setter's own rule, so the same signals).
+pub fn set_logical_target(handle: Handle, kind: &str, id: i64) {
+    if let Some(address) = editor_model_address(handle) {
+        simple_call(
+            handle,
+            address,
+            "map_to_logical_device",
+            "setLogicalInputIdentifier",
+            &[Val::S(kind.to_owned()), Val::I(id)],
+        );
+    }
+}
+
 /// QML's value for a slot argument or a setter, as the table's rules take it.
 // Used by the generated editors per property and slot type (gen_bridge.py).
 #[allow(dead_code)]
@@ -4657,125 +4812,11 @@ thread_local! {
     static RC: RefCell<HashMap<Handle, Rc<RcShared>>> = RefCell::new(HashMap::new());
 }
 
-fn rc_num(v: &Value) -> Num {
-    match v.as_i64() {
-        Some(i) if !v.is_f64() => Num {
-            v: i as f64,
-            int: true,
-        },
-        _ => Num::f(v.as_f64().unwrap_or(f64::NAN)),
-    }
-}
-
-fn rc_point(v: &Value) -> Option<P> {
-    Some(P {
-        x: rc_num(v.get(0)?),
-        y: rc_num(v.get(1)?),
-    })
-}
-
-/// A curve as `rc_state` sends it: `{"kind", "symmetric", "points" | "knots"}`.
-fn rc_curve_of(v: &Value) -> Option<Curve> {
-    let kind = Kind::from_name(v.get("kind")?.as_str()?)?;
-    let symmetric = v.get("symmetric")?.as_bool()?;
-    let points = v
-        .get("points")
-        .and_then(Value::as_array)
-        .map(|list| list.iter().filter_map(rc_point).collect())
-        .unwrap_or_default();
-    let knots = v
-        .get("knots")
-        .and_then(Value::as_array)
-        .map(|list| {
-            list.iter()
-                .filter_map(|k| {
-                    Some(Knot {
-                        center: rc_point(k.get(0)?)?,
-                        left: k.get(1).and_then(rc_point),
-                        right: k.get(2).and_then(rc_point),
-                    })
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    // A Bezier curve's lookup as the Python object holds it (a failed fit left the old one).
-    let lookup: Option<Vec<Vec<(f64, f64)>>> =
-        v.get("lookup").and_then(Value::as_array).map(|segs| {
-            segs.iter()
-                .map(|seg| {
-                    seg.as_array()
-                        .map(|pts| {
-                            pts.iter()
-                                .map(|p| (rc_num(&p[0]).v, rc_num(&p[1]).v))
-                                .collect()
-                        })
-                        .unwrap_or_default()
-                })
-                .collect()
-        });
-    Some(match (kind, lookup) {
-        (Kind::CubicBezierSpline, Some(lookup)) => {
-            Curve::from_parts_with_lookup(kind, symmetric, knots, lookup)
-        }
-        _ => Curve::from_parts(kind, symmetric, points, knots),
-    })
-}
-
-fn rc_num_json(n: Num) -> Value {
-    if n.int {
-        json!(n.v as i64)
-    } else {
-        serde_json::Number::from_f64(n.v).map_or(Value::Null, Value::Number)
-    }
-}
-
-fn rc_point_json(p: &P) -> Value {
-    json!([rc_num_json(p.x), rc_num_json(p.y)])
-}
-
-/// A curve as `rc_write` takes it; `fits`: Python's lookup can be built from the points
-/// (when not, the data keeps its old lookup, as after Python's failed `fit`).
-pub(crate) fn rc_curve_json(curve: &Curve) -> Value {
-    let mut out = Map::new();
-    out.insert("kind".into(), json!(curve.kind.name()));
-    out.insert("symmetric".into(), json!(curve.is_symmetric()));
-    match curve.kind {
-        Kind::CubicBezierSpline => {
-            let knots: Vec<Value> = curve
-                .knots
-                .iter()
-                .map(|k| {
-                    json!([
-                        rc_point_json(&k.center),
-                        k.left.as_ref().map_or(Value::Null, rc_point_json),
-                        k.right.as_ref().map_or(Value::Null, rc_point_json),
-                    ])
-                })
-                .collect();
-            out.insert("knots".into(), Value::Array(knots));
-            out.insert("fits".into(), json!(curve.fits()));
-        }
-        _ => {
-            let points: Vec<Value> = curve.points.iter().map(rc_point_json).collect();
-            out.insert("points".into(), Value::Array(points));
-        }
-    }
-    Value::Object(out)
-}
-
 fn rc_state_json(rules: &ResponseCurveEditor) -> Value {
     json!({
         "curve": rc_curve_json(rules.curve()),
         "deadzone": rules.deadzone_values().to_vec(),
     })
-}
-
-fn rc_deadzone_of(v: &Value) -> [f64; 4] {
-    let mut out = [0.0; 4];
-    for (i, slot) in out.iter_mut().enumerate() {
-        *slot = v.get(i).map_or(0.0, |n| rc_num(n).v);
-    }
-    out
 }
 
 /// The editor's shared state (made from the data on first use; `model`: the model's
@@ -6248,6 +6289,29 @@ impl qobject::MapToXboxModel {
 }
 // END IMPL MapToXboxModel
 // IMPLS END (gen_bridge.py)
+
+// ---- Unknown action (hand-written) ----------------------------------------------------------
+
+/// Rust state behind `UnknownActionModel`: the editor of an action of a type this program
+/// doesn't have, a note and nothing to edit (`gremlin/ui/unknown_action_model.py`).
+#[derive(Default)]
+pub struct UnknownActionModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for UnknownActionModelRust {}
+
+action_base!(UnknownActionModel);
+
+#[cfg(test)]
+mod unknown_tests;
+
+impl qobject::UnknownActionModel {
+    fn note_get(&self) -> QString {
+        text_of(&host::base_get(self.handle(), "note"))
+    }
+}
 
 // ---- Macro ---------------------------------------------------------------------------------
 

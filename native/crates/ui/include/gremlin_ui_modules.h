@@ -21,6 +21,10 @@ void gremlin_ui_modules_throw(const ModuleListModel& model);
 // Forgets every listed model (they get no more notices).
 void gremlin_ui_modules_clear();
 
+// A text box of this program has the keyboard focus (`module_model._typing_in_a_text_box`):
+// the focus object is a QQuickTextInput or QQuickTextEdit. False off the GUI application.
+bool gremlin_ui_modules_typing();
+
 // Calls `_gremlinNotice(kind, a, b, n)` on every listed model of class `cls` (0 Home cards,
 // 1 Configure Module list, 2 module file watch), now, as a Python signal handler ran. False
 // (nothing called) when the calling thread is not the models' thread.

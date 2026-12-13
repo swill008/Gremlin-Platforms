@@ -10,6 +10,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | PARTLY | 5 |
 | HANDS-ON | 1 |
 | PLANNED | 11 |
+| PLANNED | 12 |
 | PARKED | 10 |
 | Total | 37 |
 
@@ -144,6 +145,17 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 193. OPEN (2026-12-13) **LOOK-CACHE-FLAKE** `backends::hardware_host::tests::the_qt_cases_match_python` (case the_look_cache_keeps_twelve) failed once inside the full qt_base `gremlin_ui --lib` run in batch NF2-BUILD (one kept cache file differed: 0599b621…:113 instead of 64149cbf…:116) and passed alone 3 of 3. Likely the keep-the-newest-twelve order depends on file times that tie under load. Fix: make the test (or the cache) order by a value that cannot tie. Not caused by the NF2 features (hardware_host untouched).
     Kept: found by the lead in batch NF2-BUILD; record only until the user starts it.
+
+170. PLANNED (checked 2026-12-13) **J3-GATE-DIFFERENCES** At the J3 gate show the user the differences list (`claude/audits/rust-port-differences.md`): D31 (open question) and the accepted rows with no date, D29, D32, D33, D74 and D87.
+    Also the open-ended differences of table 2 marked for review at the gate (D105 Symmetric read, D106 Logical Device value object, D104 playing-thread ids, and the rest).
+    Kept: the user's choice at the J3 gate; nothing is accepted until the user says so.
+
+171. PLANNED (checked 2026-12-13) **J3-HYBRID-DELETE** The hybrid delete list (`claude/plans/rust-port-hybrid-delete-list.md`) has 4 questions for the user before anything is deleted.
+    Kept: the user's choice at the J3 gate; nothing is deleted until answered.
+
+172. PLANNED (checked 2026-12-13) **RUST-APPROVED-BUILDS** Builds the user approved on 2026-12-13 and that are not built yet: the hook feeds (HOOK-FEEDS, claude/plans/rust-port-hook-feeds.md, decisions 1-6), the mode lock (04 S49, D-04-NO-MODE-EDITS-RUNNING, MODE-LOCK), and Load Profile through the main window (D-04-LOAD-VIA-WINDOW, TMP-760).
+    The refusal message's exact words for the mode lock are still open for the user (the message follows the existing running note).
+    Kept: approved by the user 2026-12-13 (questions 1-8, 10); waits for build slots.
 
 ## Parked (the user's choice)
 - **Python program's own known gaps, after the Rust port** (user, 2026-12-11: "we will do it after the port is complete"): the open items in section 10 of program-map pages 01-13 (about 100 by a rough keyword count on 2026-12-11) are not worked during the port; Python stays the reference and the Rust port copies its behaviour. When the port is complete, triage them (page, effect, effort from timings.md) and fix the chosen ones in Rust.

@@ -12,6 +12,14 @@ Update the file ONLY when the behaviour changes on purpose (spec change):
     poetry run python test/golden_files/make_options_backend.py
 
 Run it with a temporary USERPROFILE (set here); it never loads real vJoy.
+
+NOTE (2026-12-13, F-UI17 / F-CALINFO): 13 rows of the committed JSON are HAND-CORRECTED
+and this script does not produce them: Python shows raw setting names ("Keep alive",
+"Allow other programs", the 11 Screen Saver Mode rows) where spec 01 S42/S45 and the
+glossary want the KEY_TITLES names, and the Rust program shows the titles on purpose
+(claude/audits/python-bug-log.md PY-OPTIONS-RAW-NAMES; rust-port-differences.md). A
+regenerate silently undoes this: after running it, re-apply the 13 `name`/`title` edits
+(git diff the JSON against the previous commit and restore those rows).
 """
 
 from __future__ import annotations
@@ -33,7 +41,8 @@ import gremlin.windows_event_hook as _hooks  # noqa: E402
 # No keyboard or mouse hook on this PC, whatever the modules start on import.
 _hooks.enabled = False
 
-import joystick_gremlin  # noqa: E402
+sys.path.insert(0, str(ROOT / "test" / "golden_files"))
+import golden_boot  # noqa: E402
 from gremlin import config, settings_layout, startup_entry  # noqa: E402
 from gremlin.types import HatDirection, PropertyType  # noqa: E402
 from gremlin.ui import option  # noqa: E402
@@ -88,7 +97,7 @@ def main() -> None:
     # blocked (as under the tests), so it shows the stored value on every PC.
     startup_entry.is_enabled = _blocked  # type: ignore[assignment]
     startup_entry.state = _blocked  # type: ignore[assignment]
-    joystick_gremlin.register_config_options()
+    golden_boot.register_config_options()
     cfg = config.Configuration()
     backend = option.OptionsWindowBackend()
     meta = option.MetaConfigOption()

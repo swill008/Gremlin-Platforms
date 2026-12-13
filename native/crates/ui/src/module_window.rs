@@ -34,6 +34,8 @@ pub const CFG_ORDER: &str = "card-order";
 pub const CFG_SHOW_STUBS: &str = "show-stubs";
 pub const CFG_SPLIT: &str = "split-mode";
 pub const CFG_COMPACT: &str = "compact-view";
+/// The Home band's Show disconnected tick box (03 S81, S96; on by default).
+pub const CFG_SHOW_DISCONNECTED: &str = "show-disconnected";
 pub const CFG_SPLIT_RATIO: &str = "split-ratio";
 pub const CFG_STACKS: &str = "card-stacks";
 pub const CFG_SIZES: &str = "card-sizes";
@@ -46,9 +48,18 @@ pub const SETUP_EDIT: &str = "setup";
 /// Home's Undo / Redo depth.
 pub const HOME_STEPS: usize = 50;
 /// The options one Home step keeps and puts back.
-pub const HOME_LAYOUT_KEYS: [&str; 5] = [CFG_ORDER, CFG_STACKS, CFG_SIZES, CFG_COMPACT, CFG_SPLIT];
+pub const HOME_LAYOUT_KEYS: [&str; 6] = [
+    CFG_ORDER,
+    CFG_STACKS,
+    CFG_SIZES,
+    CFG_COMPACT,
+    CFG_SPLIT,
+    CFG_SHOW_DISCONNECTED,
+];
 
 pub const DAMAGED_STATUS: &str = "Module file damaged \u{2013} inputs blocked";
+/// The status of a card whose device is not plugged in (03 S96); the card's tag says it.
+pub const NOT_CONNECTED_STATUS: &str = "Not connected";
 /// A card's can't-send tip lists this many bindings, then "... and n more".
 pub const CANT_SEND_TIP_LIMIT: usize = 10;
 /// Pictures Import Image takes as they are; anything else is saved as `.jpg`.
@@ -494,6 +505,8 @@ pub struct Card {
     pub cant_send_count: i64,
     pub cant_send_tip: String,
     pub has_image: bool,
+    /// False for the card of a device seen before that is not plugged in (03 S96).
+    pub connected: bool,
 }
 
 impl Default for Card {
@@ -524,6 +537,7 @@ impl Default for Card {
             cant_send_count: 0,
             cant_send_tip: String::new(),
             has_image: false,
+            connected: true,
         }
     }
 }
@@ -712,6 +726,9 @@ pub fn card_status(row: &Card, in_use_elsewhere: &dyn Fn(i64) -> bool) -> String
     if !row.damaged.is_empty() {
         return DAMAGED_STATUS.to_string();
     }
+    if !row.connected {
+        return NOT_CONNECTED_STATUS.to_string();
+    }
     if row.direction == "dest" {
         if row.vjoy_id != 0 && in_use_elsewhere(row.vjoy_id) {
             return "In use by another program".to_string();
@@ -828,6 +845,15 @@ pub fn sizes(st: &dyn Status) -> Sizes {
 
 pub fn show_stubs(st: &dyn Status) -> bool {
     truthy(&st.value(CFG_SHOW_STUBS))
+}
+
+/// Whether Home also shows a card for each device seen before that is not plugged in. On
+/// unless the user turned it off: a setting never written reads on (03 S96).
+pub fn show_disconnected(st: &dyn Status) -> bool {
+    match st.value(CFG_SHOW_DISCONNECTED) {
+        Value::Null => true,
+        other => truthy(&other),
+    }
 }
 
 fn set_hidden(st: &dyn Status, slugs: &BTreeSet<String>) {
@@ -1362,6 +1388,29 @@ impl Home {
             st.write(CFG_COMPACT, Value::Bool(compact));
         });
         self.fx(Effect::PanesChanged);
+    }
+
+    /// `showDisconnected`.
+    pub fn show_disconnected(&self, st: &dyn Status) -> bool {
+        show_disconnected(st)
+    }
+
+    /// `setShowDisconnected`: the Home band's tick box. The cards of devices that are not
+    /// plugged in come or go with a reload; their places in the order and in stacks stay
+    /// (03 S81, S96). One Home Undo step, like Compact view (03 S136).
+    pub fn set_show_disconnected(&mut self, st: &dyn Status, on: bool) {
+        if on == show_disconnected(st) {
+            return;
+        }
+        let label = if on {
+            "Show Disconnected On"
+        } else {
+            "Show Disconnected Off"
+        };
+        self.step(st, label, false, None, |_| {
+            st.write(CFG_SHOW_DISCONNECTED, Value::Bool(on));
+        });
+        self.fx(Effect::Reload);
     }
 
     /// `splitMode`: none, vertical or horizontal.

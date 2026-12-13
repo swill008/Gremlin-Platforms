@@ -10,8 +10,7 @@
 //! `BurstNotice`), so a save and a delete in one burst say it once.
 //!
 //! History is a trait ([`ModuleHistoryPort`]) that `core::history` implements through
-//! `FolderModuleHistory` (the Rust History writer, J1-F2); the Python module store is a
-//! facade over this owner (`ui/src/facade/module_store.rs`).
+//! `FolderModuleHistory` (the Rust History writer).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -51,15 +50,6 @@ pub trait StoreEnv: Send + Sync {
     fn refresh_output(&self) -> Result<(), String> {
         Ok(())
     }
-    /// `_saved()`: a module file changed: the claims refresh (a failure is logged as an
-    /// error, never stops a save), then the burst notice. The hybrid's Python environment
-    /// replaces it with Python's own `_saved`, the seam its tests patch.
-    fn saved(&self) {
-        if self.refresh_output().is_err() {
-            self.error("Output claims could not be re-read after a save");
-        }
-        self.notify_module_files();
-    }
     /// `syslog.exception` (an error line; no Python traceback, user 2026-12-12).
     fn error(&self, _message: &str) {}
     /// `notify_module_files()`: sends `ModuleFilesChanged` once for a burst, on the main
@@ -83,8 +73,30 @@ pub trait StoreEnv: Send + Sync {
     }
 }
 
+/// Who reads a replaced file again (`_reload_internal`: the Logical Device and OSC).
+type ReloadListener = Arc<dyn Fn(&Path) + Send + Sync>;
+
+/// The listeners of `_reload_internal`, in the order they were added (Python: the Logical
+/// Device first, then OSC); the env's own step runs before them.
+#[derive(Default)]
+struct Reloads {
+    listeners: Mutex<Vec<ReloadListener>>,
+}
+
+impl Reloads {
+    fn run(&self, env: &dyn StoreEnv, path: &Path) {
+        env.reload_internal(path);
+        // Copied out: a listener may add another or write a module file itself.
+        let listeners: Vec<ReloadListener> = lock(&self.listeners).clone();
+        for listener in listeners {
+            listener(path);
+        }
+    }
+}
+
 struct HostHooks {
     env: Arc<dyn StoreEnv>,
+    reloads: Arc<Reloads>,
 }
 
 impl ModuleStoreHooks for HostHooks {
@@ -105,9 +117,14 @@ impl ModuleStoreHooks for HostHooks {
         self.env.drop_replaced(held, text);
     }
 
-    /// `_saved()`.
+    /// `_saved()`: a module file changed: the claims refresh (a failure is logged as an
+    /// error, never stops a save), then the burst notice.
     fn saved(&self) {
-        self.env.saved();
+        if self.env.refresh_output().is_err() {
+            self.env
+                .error("Output claims could not be re-read after a save");
+        }
+        self.env.notify_module_files();
     }
 
     fn dirs_changed(&self) {
@@ -127,7 +144,7 @@ impl ModuleStoreHooks for HostHooks {
     }
 
     fn reload_internal(&self, path: &Path) {
-        self.env.reload_internal(path);
+        self.reloads.run(self.env.as_ref(), path);
     }
 }
 
@@ -188,6 +205,7 @@ impl Drop for EditGuard<'_> {
 pub struct StoreHost {
     store: ModuleStore,
     env: Arc<dyn StoreEnv>,
+    reloads: Arc<Reloads>,
     folder: PathBuf,
     /// One edit at a time: begin, stage, commit, cancel, recover and the unused-picture
     /// clean-up run one after the other (Python ran them on the main thread). Readers of a
@@ -203,12 +221,15 @@ impl StoreHost {
         clock: Arc<dyn Clock>,
         env: Arc<dyn StoreEnv>,
     ) -> Self {
+        let reloads = Arc::new(Reloads::default());
         let hooks = Arc::new(HostHooks {
             env: Arc::clone(&env),
+            reloads: Arc::clone(&reloads),
         });
         Self {
             store: ModuleStore::with_history(history, clock, hooks),
             env,
+            reloads,
             folder,
             edits: EditLock::default(),
         }
@@ -251,6 +272,13 @@ impl StoreHost {
         module_folders::sync_dir_name(&self.store, &self.folder, &self.env.devices(), name, guid);
     }
 
+    /// `store.move_aside_path(path)`: Start Fresh's move of a damaged module file to
+    /// `<name>.bad-<stamp>`, kept by History; one writer at a time.
+    pub fn move_aside_path(&self, path: &Path, stamp: &str) -> std::io::Result<PathBuf> {
+        let _one_at_a_time = self.edits.enter();
+        self.store.move_aside_path(path, stamp)
+    }
+
     /// `store.write_file(path, data)`: any file, atomically; History keeps a module file.
     pub fn write_file(
         &self,
@@ -275,8 +303,15 @@ impl StoreHost {
             .write(path, &data, Some(&text.replace("\r\n", "\n")))?;
         let who = if who.is_empty() { "Module files" } else { who };
         self.env.trace("SAVE", who, "write", path, "ok");
-        self.env.reload_internal(path);
+        self.reloads.run(self.env.as_ref(), path);
         Ok(())
+    }
+
+    /// Adds one reader of a replaced file (`_reload_internal`'s `_reload_logical_device` and
+    /// `_reload_osc`): it gets the path of every module file that was replaced as a whole
+    /// (Restore, Import, Undo, History Restore) and decides whether it is its own.
+    pub fn on_file_replaced(&self, listener: Arc<dyn Fn(&Path) + Send + Sync>) {
+        lock(&self.reloads.listeners).push(listener);
     }
 
     /// Runs `run` over the picture rules of the store, one edit at a time (a picture is
@@ -285,7 +320,7 @@ impl StoreHost {
         self.pictures(run)
     }
 
-    /// The writer the folder functions and the facade use.
+    /// The writer the folder functions use.
     pub fn store(&self) -> &ModuleStore {
         &self.store
     }

@@ -32,6 +32,8 @@
 //! Monitor's traffic is noted by the manager, listener and sender (`osc_traffic`).
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::net::SocketAddr;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
@@ -39,7 +41,8 @@ use gremlin_core::clock::Clock;
 use gremlin_core::event::{Event, InputId, InputType, InputValue};
 use gremlin_core::input_thread::InputThread;
 use gremlin_core::modules::UUID_OSC;
-use gremlin_core::osc::{self, Pattern, Value};
+use gremlin_core::notices::{Notice, NoticeHub, Origin};
+use gremlin_core::osc::{self, norm_text, norm_value, Norm, Pattern, Value};
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::run_scope::{HostTimer, TimerHost};
 use gremlin_core::sync::lock;
@@ -121,20 +124,6 @@ impl Row {
 /// Where a message's state is kept: the input's uid and, for a pattern input, the address.
 type Key = (String, String);
 
-/// `_norm_value`: numbers compare as numbers ("1" == 1.0), everything else as text.
-#[derive(Clone, Debug, PartialEq)]
-enum Norm {
-    Num(f64),
-    Text(String),
-}
-
-fn norm_text(text: &str) -> Norm {
-    match gremlin_core::pyfloat::python_float(text) {
-        Some(n) if n.is_finite() => Norm::Num(n),
-        _ => Norm::Text(text.to_owned()),
-    }
-}
-
 /// Python's `str(value)` of a received value.
 fn text_of(value: &Value) -> String {
     match value {
@@ -148,21 +137,6 @@ fn text_of(value: &Value) -> String {
         Value::False => "False".to_owned(),
         Value::Nil => "None".to_owned(),
         other => format!("{other:?}"),
-    }
-}
-
-fn norm_value(value: &Value) -> Norm {
-    match value {
-        // A bool is text, never a number (`_norm_value`).
-        Value::True | Value::False => Norm::Text(text_of(value)),
-        Value::Str(s) => norm_text(s),
-        Value::Blob(_) | Value::Nil | Value::Midi(_) | Value::Timetag { .. } | Value::Array(_) => {
-            Norm::Text(text_of(value))
-        }
-        other => match osc::number(other) {
-            Some(n) => Norm::Num(n),
-            None => Norm::Text(text_of(other)),
-        },
     }
 }
 
@@ -555,6 +529,24 @@ enum Sink {
 /// Where the host reads OSC's module file (None: no readable file).
 pub type DocSource = Arc<dyn Fn() -> Option<Json> + Send + Sync>;
 
+/// Hears every packet (`OscRuntime().incoming`): address, data, sender.
+pub type Incoming = Arc<dyn Fn(&str, &[Value], SocketAddr) + Send + Sync>;
+
+/// Dropping it ends the subscription ([`AppOscHost::subscribe_incoming`]).
+#[must_use = "dropping the guard unsubscribes"]
+pub struct IncomingGuard {
+    host: Weak<AppOscHost>,
+    id: u64,
+}
+
+impl Drop for IncomingGuard {
+    fn drop(&mut self) {
+        if let Some(host) = self.host.upgrade() {
+            lock(&host.incoming).retain(|(id, _)| *id != self.id);
+        }
+    }
+}
+
 /// The host the OSC manager calls (see the module docs).
 pub struct AppOscHost {
     me: Weak<AppOscHost>,
@@ -573,6 +565,11 @@ pub struct AppOscHost {
     /// Where a message's or an auto-release's events go when made (`Out::now`); None: the
     /// sink.
     sink_now: Mutex<Option<Deliver>>,
+    /// The `incoming` subscribers (`OscRuntime().incoming.connect`), by id.
+    incoming: Mutex<Vec<(u64, Incoming)>>,
+    next_incoming: AtomicU64,
+    /// Where an error to show goes (`showError`); None until the program sets it.
+    notices: Mutex<Option<Arc<dyn NoticeHub>>>,
 }
 
 impl AppOscHost {
@@ -596,6 +593,9 @@ impl AppOscHost {
             feedback: Mutex::new(Weak::new()),
             input: Mutex::new(None),
             sink_now: Mutex::new(None),
+            incoming: Mutex::new(Vec::new()),
+            next_incoming: AtomicU64::new(0),
+            notices: Mutex::new(None),
             inner: Mutex::new(Inner {
                 rows: OscRows::default(),
                 settings: OscServerSettings::default(),
@@ -623,6 +623,12 @@ impl AppOscHost {
         let mut inner = lock(&self.inner);
         inner.rows = rows;
         inner.settings = settings;
+    }
+
+    /// The hub an error to show goes to (`ui_signal.showError`, osc.py:755, 1026).
+    #[cfg_attr(not(feature = "qt"), allow(dead_code, reason = "the Qt program (J3)"))]
+    pub fn set_notices(&self, notices: Arc<dyn NoticeHub>) {
+        *lock(&self.notices) = Some(notices);
     }
 
     /// The Run's thread, where a Run started on it applies each message's inputs
@@ -769,6 +775,17 @@ impl AppOscHost {
         inner.state.live.clear();
     }
 
+    /// `incoming.connect`: `hear` is called for every packet, on the receiving thread, with
+    /// no lock held. The guard disconnects (`incoming.disconnect`).
+    pub fn subscribe_incoming(&self, hear: Incoming) -> IncomingGuard {
+        let id = self.next_incoming.fetch_add(1, Ordering::Relaxed) + 1;
+        lock(&self.incoming).push((id, hear));
+        IncomingGuard {
+            host: self.me.clone(),
+            id,
+        }
+    }
+
     /// `add_recorder`: the callback hears every OSC input event, with or without a Run.
     /// Returns an id for [`remove_recorder`](Self::remove_recorder).
     pub fn add_recorder(&self, recorder: Recorder) -> u64 {
@@ -777,6 +794,11 @@ impl AppOscHost {
         let id = inner.state.next_recorder;
         inner.state.recorders.push((id, recorder));
         id
+    }
+
+    /// Some recorder is registered.
+    pub fn has_recorders(&self) -> bool {
+        !lock(&self.inner).state.recorders.is_empty()
     }
 
     /// `remove_recorder`: with the last one gone and no Run, what recording alone started
@@ -1328,6 +1350,8 @@ impl AppOscHost {
     /// recorded; only while a profile runs. Returns false when it was refused.
     pub fn play(&self, uid: &str, kind: &str, value: f64) -> bool {
         let mut out = Out::default();
+        // The mode locks the engine state: read before the OSC lock, never under it.
+        let mode = (self.mode)();
         let played = {
             let mut guard = lock(&self.inner);
             let inner = &mut *guard;
@@ -1341,7 +1365,6 @@ impl AppOscHost {
             let Some(row) = inner.rows.by_uid(uid).cloned() else {
                 return refused(format!("macro step: no OSC input {uid}"));
             };
-            let mode = (self.mode)();
             let (live_axis, live_pressed);
             if kind == "axis" && row.input_type == InputType::JoystickAxis {
                 if !value.is_finite() {
@@ -1389,6 +1412,8 @@ impl AppOscHost {
     /// while a profile runs. True when it reached the running input.
     pub fn send_test(&self, uid: &str, kind: &str, value: f64) -> bool {
         let mut out = Out::default();
+        // The mode locks the engine state: read before the OSC lock, never under it.
+        let mode = (self.mode)();
         let reached = {
             let mut guard = lock(&self.inner);
             let inner = &mut *guard;
@@ -1426,7 +1451,6 @@ impl AppOscHost {
                 );
                 return false;
             }
-            let mode = (self.mode)();
             let address = inner
                 .state
                 .last_address
@@ -1511,6 +1535,30 @@ fn round_half_even(value: f64) -> i64 {
 }
 
 impl OscHost for AppOscHost {
+    /// `showError`: "Could not start OSC listener." and a bind failure reach the window.
+    fn show_error(&self, title: &str, detail: &str) {
+        let hub = lock(&self.notices).clone();
+        if let Some(hub) = hub {
+            hub.send(
+                Notice::ShowError {
+                    message: title.to_owned(),
+                    details: detail.to_owned(),
+                },
+                Origin::Rust,
+            );
+        }
+    }
+
+    fn incoming(&self, address: &str, args: &[Value], peer: SocketAddr) {
+        let hearers: Vec<Incoming> = lock(&self.incoming)
+            .iter()
+            .map(|(_, h)| h.clone())
+            .collect();
+        for hear in hearers {
+            hear(address, args, peer);
+        }
+    }
+
     fn settings(&self) -> OscServerSettings {
         lock(&self.inner).settings.clone()
     }

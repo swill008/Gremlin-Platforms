@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use gremlin_core::binding_edit::{EditEnv, InputId};
 use gremlin_core::config::{PropertyType, Value};
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::InputType;
 use gremlin_core::health::Facts;
 use gremlin_core::history::Entry;
@@ -77,21 +77,24 @@ impl FileOwner for FakeConfig {
 impl ConfigOwner for FakeConfig {
     fn value(&self, s: &str, g: &str, n: &str) -> Result<Value> {
         self.get(s, g, n).ok_or_else(|| {
-            GremlinError::Gremlin(format!(
+            // UNLOGGED: Python's config raises a KeyError for a missing key, not a GremlinError.
+            GremlinError::Gremlin(ErrorText::unlogged(format!(
                 "No parameter with key ('{s}', '{g}', '{n}') exists."
-            ))
+            )))
         })
     }
 
     fn set(&self, s: &str, g: &str, n: &str, value: Value) -> Result<()> {
         if self.refuse.load(Ordering::SeqCst) {
-            return Err(GremlinError::Gremlin("refused".into()));
+            // UNLOGGED: the fake's refusal has no Python GremlinError behind it.
+            return Err(GremlinError::Gremlin(ErrorText::unlogged("refused")));
         }
         let mut data = lock(&self.data);
         let Some(entry) = data.get_mut(&key(s, g, n)) else {
-            return Err(GremlinError::Gremlin(format!(
+            // UNLOGGED: Python's config raises a KeyError for a missing key, not a GremlinError.
+            return Err(GremlinError::Gremlin(ErrorText::unlogged(format!(
                 "No parameter with key ('{s}', '{g}', '{n}') exists."
-            )));
+            ))));
         };
         entry.1 = value.clone();
         lock(&self.sets).push((key(s, g, n), value));
@@ -138,7 +141,8 @@ impl ConfigOwner for FakeConfig {
         lock(&self.data)
             .get(&key(s, g, n))
             .map(|e| e.0)
-            .ok_or_else(|| GremlinError::Gremlin("no such key".to_owned()))
+            // UNLOGGED: a missing key is a KeyError in Python's config, not a GremlinError.
+            .ok_or_else(|| GremlinError::Gremlin(ErrorText::unlogged("no such key")))
     }
 }
 
@@ -323,6 +327,15 @@ pub fn fixture_rows(source: &str, facts: &dyn UsageFacts) -> Vec<SearchRow> {
 
 /// An index with one source, "Test", listing `rows`; built (the wait is bounded).
 pub fn index_over(facts: Arc<QuietFacts>, rows: Vec<SearchRow>) -> Arc<SearchIndex> {
+    index_over_in(facts, rows).0
+}
+
+/// [`index_over`] that also hands back the index's thread registry, so a test can wait
+/// for the index's own threads (the window-open source read) to end.
+pub fn index_over_in(
+    facts: Arc<QuietFacts>,
+    rows: Vec<SearchRow>,
+) -> (Arc<SearchIndex>, &'static Registry) {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let folder = std::env::temp_dir().join(format!(
         "gp-j2-index-{}-{}",
@@ -331,13 +344,14 @@ pub fn index_over(facts: Arc<QuietFacts>, rows: Vec<SearchRow>) -> Arc<SearchInd
     ));
     std::fs::create_dir_all(&folder).expect("temporary profiles folder");
     let mut config = IndexConfig::new(move || folder.clone(), facts);
-    config.registry = Box::leak(Box::new(Registry::new()));
+    let registry: &'static Registry = Box::leak(Box::new(Registry::new()));
+    config.registry = registry;
     let index = SearchIndex::new(config);
     let rows = Arc::new(Mutex::new(rows));
     index.register_source("Test", Arc::new(move || Ok(lock(&rows).clone())));
     index.build_with(None);
     assert!(index.wait(Duration::from_secs(30)), "the index built");
-    index
+    (index, registry)
 }
 
 /// Makes the index read the "Test" source again with `rows` (another snapshot).

@@ -27,6 +27,7 @@ CONFTEST = """
 import ctypes, importlib.util, os, sys
 
 sys.path.insert(0, {root!r})
+sys.path.insert(0, {root!r} + "/reference/python")  # the frozen Python (J3 gate)
 CALLS = []
 if os.environ.get("GREMLIN_REAL_VJOY") == "1":
     # The "real" loader under the guard: never the driver, even here.

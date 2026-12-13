@@ -10,6 +10,19 @@ Marks: **FLAG** = the code is still referenced by code the Rust program keeps, o
 turned on by creating `claude/plans/rust-port-j3-gate.flag`, which does not exist yet) fails on any `open` row, so every
 `open` J3 row below is also a gate item.
 
+## Done: the J3 gate deletion (GATE-DEL, 2026-12-13, branch fu21-gatedel)
+
+Nothing below was built or tested by the helper; the batch builder builds and tests.
+
+| Section | Done | Commit |
+|---|---|---|
+| A. Python hybrid layer (TMP-1 to 7, 34, 36, 40-46, 49, 51) | Deleted, with the rest of the Python program under `gremlin/`, `action_plugins/` (the `.py` files only; QML, SVG, JS stay), `vigem/`, `vjoy/`, `dill/` (the DLLs and `PROVENANCE.md` stay), `joystick_gremlin.py`, `input_tester.py`, `gremlin_device_helper.py` and `gremlin_ctl/cli.py`, `__main__.py`. Reason: the whole root Python package would otherwise shadow `reference/python/` (pytest's `pythonpath` finds `.` first). `gremlin_ctl/__init__.py` and `client.py` stay: the behaviour and parity_ui harnesses and the MCP server import them. | 17603e9ab |
+| B. ui crate pyext side (TMP-8 to 16, 21-25, 27, 33, 35, 48, 50, 61) | `python.rs`, all `*_python.rs`, `facade/` (12 bridges), `py_log.rs`, `hardware_store.rs`, `window_plumbing.cpp` and its header deleted; features `pyext` and `qt` removed (`qt_base` stays), `cdylib` and the optional `pyo3` dependency of `gremlin_ui` removed, `PYEXT_*` lists gone. `facade.rs` keeps `python_exception` (FLAG 2: still used by the Rust program), now permanent. | e6a7d8d60 |
+| C. Hybrid tests and helpers | `test/rust_*.py`, `fake_tray.py`, `inert_drivers.py`, `backend_fakes.py`, journeys, action_interaction, integration and every test that imported the hybrid or its helpers or started `JoystickGremlinApp` deleted (about 740 files). `test/conftest.py` and `test/unit/conftest.py` no longer import the shell; the settings registration moved to `test/unit/program_options.py`. | 8c533b711, 17603e9ab |
+| D. Build, packaging, CI | `tools/build_ui.py`, `tools/build_input_tester.py`, `joystick_gremlin.spec`, `packaging/pyi_rth_native_dlls.py`, `tools/parity_corpus.py` and its baseline deleted; `ci.yml` check job lost the Qt, build-the-module, PySide6 import, parity steps; the rust job uses `gremlin_ui/qt_base`. `pylint.yml`, `resources.py`, `resources.qrc`, `installer/` untouched. | 17603e9ab |
+| `rust/spike` | Deleted. | 17603e9ab |
+| Dependencies | PyInstaller (and its six dependencies) out of `pyproject.toml` and `poetry.lock` (re-locked, only removals); PySide6 and pytest-qt stay for the frozen copy (D-J3-GATE-2026-12-13-C). | 17603e9ab |
+
 ## Size in one table
 
 | Area | Tracker rows | Files (about) | Lines (about) |
@@ -27,19 +40,19 @@ stale (not corrected here: the tracker is the lead's file).
 
 ## Flags (read first)
 
-1. **FLAG, the `pyext`-gated Qt models and C++ that the Rust program needs.** `native/crates/ui/build.rs` builds these
-   only with `pyext`: `control_layout_model.rs`, `hardware_layout_model.rs`, `osc_layout_model.rs`,
-   `keyboard_layout_model.rs`, `logical_layout_model.rs`, `device_pack_model.rs`, `sensitivity_model.rs`,
-   `input_listener_model.rs`, plus `binding_pages.cpp`, `keyboard_layout_model.cpp`, `logical_layout_model.cpp`,
-   `sensitivity_live.cpp`, `input_listener_model.cpp`, `window_plumbing.cpp`, `leave_text.cpp`, `system_tray.cpp`, and
-   `window_plumbing_python.rs` / `system_tray_python.rs` (the tray and the window plumbing, which are marked TMP-16 as
-   Python entry points but hold the Qt halves too: `window_plumbing.cpp`, `system_tray.cpp`). `native/crates/app/Cargo.toml`
-   feature `qt` enables only `gremlin_ui/qt_base`, so the Rust program does not get them. The Device Bindings,
-   Keyboard, Logical Device and OSC pages, Export / Import Device, the Sensitivity window, the Record Inputs
-   listener, the tray and the window plumbing therefore have no Qt model in the Rust program until each gate moves to
-   `qt_base` and its Python adapter (TMP-16 to 20, 25, 26, 13, 21) is replaced by a Rust backend. TMP-27 says "After J3 the
-   models are `qt_base` only"; that is a rewrite, not a deletion. Related tracker rows already say so (TMP-80 "the
-   screens' backends", TMP-81 "window plumbing's Qt half"), but the list of eight models is the J3 work list to read.
+1. **FLAG, the `pyext`-gated Qt models (refreshed 2026-12-13 against fu21-b2 2528e722d; GATE-DELETE and GATE-DOCS).**
+   Mostly done: `native/crates/ui/build.rs` now builds `control_layout_model.rs`, `hardware_layout_model.rs`,
+   `osc_layout_model.rs`, `keyboard_layout_model.rs`, `logical_layout_model.rs`, `device_pack_model.rs`,
+   `sensitivity_model.rs`, `input_listener_model.rs` and `system_tray.rs` with `qt_base` (`QT_FILES`), and the C++
+   `binding_pages.cpp`, `keyboard_layout_model.cpp`, `logical_layout_model.cpp`, `sensitivity_live.cpp`,
+   `input_listener_model.cpp`, `system_tray.cpp` and `leave_text.cpp` (`QT_CPP`). The Rust program gets them through
+   `native/crates/app/Cargo.toml` feature `qt` = `gremlin_ui/qt_base`. What is still `pyext` only (`PYEXT_FILES`,
+   `PYEXT_CPP`): `src/window_plumbing_python.rs` and `src/window_plumbing.cpp` (with `include/gremlin_ui_window_plumbing.h`),
+   the Qt half of TMP-16. The hidden window's memory release (TMP-400, closed 2026-12-13) moved out of it: its Qt half is now in
+   `window_trace.cpp` (`qt_base`); the Rust program's window tools use `ui_shim/src/window_tools.cpp`. Which other
+   functions of `window_plumbing.cpp` the Rust program lacks was not checked. This flag is no longer a work list of eight
+   models; it is one Qt half plus the rename in question 4 below (delete `pyext` and `qt`, CI uses `gremlin_ui/qt_base`).
+   TMP-17 to 20 (the four binding pages' Python adapters) and TMP-26 are `removed`.
 2. **FLAG TMP-23 `python_exception`** (`native/crates/ui/src/facade.rs`): still called by three screen backends the Rust
    program keeps: `backends/option.rs` (line 236), `backends/options_window.rs` (167), `backends/scripts.rs` (148, builds a
    `PyError`). They use the returned Python class name as the error's prefix text. Deleting the function needs those
@@ -192,28 +205,76 @@ is "wire the real owner" (see `rust-port-j3-assembly.md`), not "delete a file".
 | TMP-59 | `app/src/library_store.rs`, `library_store/pictures.rs` | `cfg_attr(not(test), allow(dead_code))`. |
 | TMP-63 | `app/src/main.rs` | The same on `mod layout_world`. |
 | TMP-80, 81 | `app/src/shell/program.rs`, `shell/window_calls.rs` | Loud TODO steps and the "not built" window calls (`window.open`, `.close`, `.press`, `.type`, `.screenshot`). |
-| TMP-83 | `app/src/main_window.rs` | The main window's ports that answer loudly (`NoRun`, `NoFacts`, ...). |
+| TMP-83 | `app/src/main_window.rs` | The main window's ports that answer loudly (`NoRun`, ...). |
 | TMP-90, 92 | `app/src/search_health.rs` | The minimal open profile and `NoListen`. **FLAG 3.** |
 | TMP-93 | `app/src/diag_source.rs` | `no_window_state`. |
-| TMP-94, 95 | `app/src/tool_hosts/hidhide_tool.rs`, `tool_hosts/reset.rs` | `NoTesterLink`, `NoPhotos`, the tester's `expected.json` answers. |
+| TMP-94, 95 | `app/src/tool_hosts/hidhide_tool.rs`, `tool_hosts/reset.rs` | `NoTesterLink`, the tester's (`NoPhotos` was removed 2026-12-13, TMP-95), `expected.json` answers. |
 | TMP-140 | `app/src/test_mode/screens.rs` | `Engine::logical_controls` reads the file. |
 | TMP-310, 311, 312, 314 | `app/src/library_wiring.rs` | `ProgramWorld` / `ProgramWires` Logical Device and OSC halves, `set_alias`, `forget`, `split_ratio`, `move_folder`, `autosave`, the `library_owners` allow. |
 
 Already removed (status `removed`; keep the rows): TMP-53, 56, 62, 64, 82, 91, 96, 97, 98, 313.
 
-## Questions for the user (nothing here is decided)
+## F. Found missing by the 2026-12-13 refresh (GATE-DELETE), to delete or decide with the hybrid
 
-1. Do the 30 golden generators and the shared test infrastructure keep working against a frozen copy of the hybrid
-   (`rust_install.py` and friends under `reference/python/`), or are they re-pointed at the frozen `testdata/frozen_*.py`
-   copies, or do the goldens become fixed files (stage J question 7 option b)? Flag 5, 6.
-2. Which of the eight `pyext`-gated models (flag 1) are built as Rust backends before J3, and which is the J3 batch's own work?
-3. Does `gremlin_ctl/` (Python), `gremlin_device_helper.py`, `input_tester.py` and `tools/build_input_tester.py` go with the
-   hybrid or stay as references? (Not on the tracker.)
-4. `pyproject.toml` dependencies: delete all Program-only Python packages, or keep what the reference and the Python tests
-   still import? (flag 7).
+All paths from the repo root; line counts from fu21-b2 (2528e722d). None carries a `TEMP (TMP-n)` marker, so the guard test
+cannot catch them: the lead adds tracker rows (suggested under TMP-8's family) in the batch that deletes them.
+
+| File | Lines | What it is | Goes with |
+|---|---|---|---|
+| `native/crates/ui/src/backend_python.rs` | 401 | `pyext` PyO3 adapter of the main window's models (`lib.rs:306`) | TMP-8 family (J3) |
+| `native/crates/ui/src/device_models_python.rs` | 352 | `pyext` PyO3 adapter of the device models (`lib.rs:314`) | TMP-8 family (J3) |
+| `native/crates/ui/src/input_identifier_python.rs` | 194 | `pyext` PyO3 adapter of the input identifier (`lib.rs:318`) | TMP-8 family (J3) |
+| `native/crates/ui/src/input_listener_python.rs` | 170 | the Python relay of the Record Inputs model, `pyext` | TMP-25 (its file column named only `input_listener_model.rs`; add this file) |
+| `native/crates/ui/src/window_plumbing.cpp`, `native/crates/ui/include/gremlin_ui_window_plumbing.h` | n/a | Qt half of TMP-16, still `pyext` (`build.rs` `PYEXT_CPP`); `gremlin_ui_window_trace.h` which the cpp includes: whether it is also `pyext` only is unverified | TMP-16, after TMP-400's memory release exists in the Rust program |
+| `.github/workflows/pylint.yml` | n/a | runs `poetry install` and `poetry-version: "latest"` (lines 11-27); not on the list | goes or changes with the Python sources (section D) |
+| `rust/spike/` | n/a | The cxx-qt spike from the Rust port's early stages (commit b167d75b5, "Rust port stages B-E"): crate `gremlin_spike` (cdylib: `cxx`, `cxx-qt`, `cxx-qt-lib`, `pyo3`), `src/lib.rs`, `spike.rs`, `shim.cpp`, `include/spike_types.h`, `qml/Main.qml`, and `run_spike.py`, which tests PySide6 and a Rust Qt extension module in one process in three DLL-order arrangements. It exists only to prove the hybrid (PySide6 + Rust Qt) works, so it goes with the hybrid. Not read beyond Cargo.toml, the file list and the head of `run_spike.py`. | the hybrid (J3) |
+
+Also, in the batch that removes `pyext`: the header comment of `native/crates/ui/src/lib.rs` (lines 7-10) and the `qt_base`
+comment in `Cargo.toml` still say every Qt model is behind `pyext`; both are false now. The gates left to remove (git grep
+counts on fu21-b2): `facade.rs` 12 `#[cfg(feature = "pyext")]` lines, `lib.rs` 15, `py_log.rs` 2,
+`input_listener_model.rs` 1, `build.rs` 4. Tracker today: 66 open, 48 removed, 2 kept; TMP-83 stays `open` (answer 11 reopened 2026-12-13, D-J3-GATE-2026-12-13-REOPENED); recount the tracker figures then.
+
+## Questions for the user (decided 2026-12-13)
+
+User 2026-12-13, "approved as recommended" (D-J3-GATE-2026-12-13 in `claude/decisions.md`; study:
+`claude/audits/2026-12-13-delete-list-refresh.md`). The four questions of the list, with the answers:
+
+1. **The frozen `reference/python/` copy** (this list's question 1, gate question 1, option a): it holds only what the golden
+   generators and the frozen tests import (`rust_install.py` and the modules it needs). The 94 hybrid unit tests and the
+   TMP-29 and TMP-30 test groups are deleted at J3, not kept. (Flags 5 and 6.)
+2. **Which `pyext` models are built as Rust backends before J3**: no decision needed; the code answers it (flag 1: all eight,
+   the tray and the Sensitivity model are `qt_base`).
+3. **Stand-alone Python items** (gate question 2, option a): `gremlin_ctl/` (Python), `gremlin_device_helper.py`,
+   `input_tester.py` and `tools/build_input_tester.py` are deleted with the hybrid (the Rust crates replace them); the
+   frozen copy keeps them only if question 1 says so (it does not).
+4. **`pyproject.toml`** (gate question 3, option a): PySide6, PyInstaller and pytest-qt leave with the shell; the rest
+   (pywin32, miniaudio, python-osc, zeroconf, jsonschema, `poetry.lock`) stays while the reference copy and the parity
+   corpus need them; re-check at the next release (flag 7).
+5. **The `qt` feature** (gate question 4, option a): `pyext` and `qt` are deleted from `gremlin_ui`, and the two CI lines
+   (`ci.yml` 268 and 280) use `gremlin_ui/qt_base`.
 
 ## How the 129-file list was found (re-run before deleting)
 
 Grep, in `test/`, for `rust_ui|rust_install|import gremlin_ui|gremlin\.gremlin_ui` in `*.py`, minus `test/rust_*.py`,
 `test/unit/test_*rust*.py` and `test_install_connects_once.py`; the 40 files in `gremlin/` and 2 in `action_plugins/` by the
 same search over those folders. The 30 generators are the matches under `test/golden_files/`.
+
+## Frozen copy `reference/python/`: done (GATE-REF, 2026-12-13)
+
+D-J3-GATE-2026-12-13 answer 1 (stage J question 7 option a). Flags 5 and 6 are answered: 263 plain copies (the originals stay
+until the gate deletes them) are under `reference/python/`, keeping their package paths and listed in
+`reference/python/FILES.txt`: `gremlin/` 191, `action_plugins/` 61 (every `.py`; the plugin manager discovers them by folder),
+`vigem/` 6, `vjoy/` 3, `dill/` 1, `gremlin_device_helper.py`. It is the static import closure (Python `ast`, relative imports,
+`importlib.import_module` literals and `"gremlin" / "x.py"` path reads) of the 117 `test/golden_files/make_*.py` generators
+(34 import the hybrid), the generator helpers, `test/conftest.py`, `inert_drivers.py`, `fake_tray.py`, `fake_hardware.py`,
+`journeys/_harness.py`, `test/unit/frozen_*.py` and the `gen_*.py` / `frozen_*.py` files under `native/` (TMP-31, 32).
+It includes `gremlin/rust_ui.py`, `gremlin/ui/rust_install.py`, `rust_action_editors.py` and `rust_objects.py`.
+
+How it is found: the generators already put the repo root on `sys.path`; run them with `PYTHONPATH=reference/python` (after the
+gate that is the only place `gremlin` exists). pytest: `pyproject.toml` `pythonpath = [".", "reference/python"]` (the program's own
+folder first, so nothing changes today). Not copied, and needed at the gate: `joystick_gremlin.py` and `resources.py` (the shell;
+`test/conftest.py` and `journeys/_harness.py` import it, so they go or change with the shell), the DLLs (`dill.dll`,
+`vJoyInterface.dll`, `ViGEmClient.dll`; the generators use fakes), and the built `gremlin_ui.pyd`: `gremlin/rust_ui.py` imports
+`from gremlin import gremlin_ui`, so the generators need that file in `reference/python/gremlin/` (`tools/build_ui.py` writes it
+to `gremlin/` today; it must write there after the gate). Nearly every generator needs PySide6 (98 copied files mention it,
+24 generators import it directly), so answer 3 must keep PySide6 for the frozen copy.

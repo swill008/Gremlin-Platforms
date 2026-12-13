@@ -18,19 +18,19 @@ pub fn find<'a>(element: &'a Element, name: &str) -> Option<&'a Element> {
 /// `_process_property` up to the conversion: the value text (None for an empty value).
 fn value_of(element: &Element, name: &str, types: &[&str]) -> Result<Option<String>> {
     let property = find(element, name)
-        .ok_or_else(|| GremlinError::Profile(format!("A property named '{name}' is missing.")))?;
+        .ok_or_else(|| GremlinError::profile(format!("A property named '{name}' is missing.")))?;
     let value = property.child("value").ok_or_else(|| {
-        GremlinError::Profile(format!("Value element of property '{name}' is missing"))
+        GremlinError::profile(format!("Value element of property '{name}' is missing"))
     })?;
     let kind = property.attribute("type").ok_or_else(|| {
-        GremlinError::Profile("Property element is missing the 'type' attribute.".to_owned())
+        GremlinError::profile("Property element is missing the 'type' attribute.".to_owned())
     })?;
     // `PropertyType.to_enum(text)` lower-cases it and raises for a type it doesn't know.
     let found = type_repr(&kind.to_lowercase())
-        .ok_or_else(|| GremlinError::Gremlin("Invalid PropertyType in lookup".to_owned()))?;
+        .ok_or_else(|| GremlinError::gremlin("Invalid PropertyType in lookup".to_owned()))?;
     if !types.iter().any(|t| type_repr(t) == Some(found)) {
         let expected: Vec<&str> = types.iter().filter_map(|t| type_repr(t)).collect();
-        return Err(GremlinError::Profile(format!(
+        return Err(GremlinError::profile(format!(
             "Property type mismatch, got '{found}' expected one of: [{}]",
             expected.join(", ")
         )));
@@ -69,7 +69,7 @@ pub(crate) fn type_repr(kind: &str) -> Option<&'static str> {
 
 /// Python's text for a value that does not parse (the closing quote is missing there too).
 pub(crate) fn failed(text: &Option<String>, kind: &str) -> GremlinError {
-    GremlinError::Profile(format!(
+    GremlinError::profile(format!(
         "Failed parsing property value '{}' which should be of type '{}",
         text.as_deref().unwrap_or("None"),
         type_repr(kind).unwrap_or(kind)
@@ -539,5 +539,37 @@ mod type_text_tests {
             err(&p("string", ""), named_as_text),
             "Property type mismatch, got 'PropertyType.String' expected one of: [PropertyType.InputType]"
         );
+    }
+
+    /// ERR-G3, D-14-ERRORS-LOG-WHEN-MADE: a missing property is Python's `ProfileError` made
+    /// in `util._process_property`, which logs it once when made; a Rust-only plumbing error
+    /// (a missing slot, an AttributeError in Python) logs nothing. The slot assertion fails
+    /// on the ERR-STEP0 code (that site logged then); the property assertion fails on a
+    /// copy of the line written by hand next to the constructor (none exists in G3) and on
+    /// the pre-ERR-STEP0 code (which logged nothing when made).
+    #[test]
+    fn a_missing_property_logs_one_error_line_and_plumbing_none() {
+        use crate::test_log::{capture_logs, logged};
+        capture_logs();
+        let element =
+            gremlin_core::profile_xml::parse_element("<action id=\"a\" type=\"x\"></action>")
+                .unwrap();
+        let told = |text: &str| {
+            logged()
+                .iter()
+                .filter(|l| l.starts_with("ERROR ") && l.contains(text))
+                .count()
+        };
+
+        let err = crate::props::read_string(&element, "errg3-unique-property").unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "A property named 'errg3-unique-property' is missing."
+        );
+        assert_eq!(told("errg3-unique-property"), 1);
+
+        let err = crate::split_axis::list_ids(&element, "errg3-unique-slot").unwrap_err();
+        assert_eq!(err.to_string(), "Missing 'errg3-unique-slot' node");
+        assert_eq!(told("errg3-unique-slot"), 0);
     }
 }

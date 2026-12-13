@@ -27,7 +27,9 @@ use gremlin_core::owners::ConfigOwner;
 use gremlin_core::references::{path_key, IdKey};
 use serde_json::{json, Value};
 
-use crate::main_window::backend::{BackendHost, BackendRules, InputCommand, JsResult, SaveIssue};
+use crate::main_window::backend::{
+    BackendHost, BackendRules, HighlightEvent, InputCommand, JsResult, SaveIssue,
+};
 use crate::main_window::device::{
     DeviceFacts, DeviceInfo, DeviceInputFacts, DeviceSource, LogicalFacts,
 };
@@ -121,11 +123,16 @@ pub trait RunPort: Send + Sync {
     /// `device_disable.devices_switching()`.
     fn devices_switching(&self) -> bool;
     /// `joystick_change_monitor.should_process(event)` for the event being highlighted.
-    fn should_process(&self) -> bool;
+    fn should_process(&self, event: &HighlightEvent) -> bool;
 }
 
 /// Program facts, folders and the shared files (the shell and the stores).
 pub trait ProgramPort: Send + Sync {
+    /// What reading the Logical Device and OSC files at start-up warned of (logical, osc),
+    /// handed over once (`Backend.__init__`'s `_load_logical_device()`, `_load_osc_device()`).
+    fn take_start_warnings(&self) -> (Vec<String>, Vec<String>) {
+        (Vec::new(), Vec::new())
+    }
     /// Whether the caller is on the main (window) thread.
     fn is_main_thread(&self) -> bool;
     /// The calling thread's name (for the wrong-thread text).
@@ -456,9 +463,6 @@ impl BackendLink for RustBackendLink {
             || self.ports.program.logical_unsaved()
             || self.ports.program.osc_unsaved())
     }
-    fn current_mode(&self) -> Result<String, PyError> {
-        Ok(self.ports.run.current_mode())
-    }
 
     fn open_program_folder(&self) -> Result<(), PyError> {
         self.ports
@@ -735,8 +739,8 @@ impl BackendHost for RustHost<'_> {
             ));
         }
     }
-    fn should_process(&mut self) -> bool {
-        self.ports().run.should_process()
+    fn should_process(&mut self, event: &HighlightEvent) -> bool {
+        self.ports().run.should_process(event)
     }
     fn updated_recent_profiles(&mut self, recent: &[Value], path: &str, limit: i64) -> Vec<Value> {
         updated_recent_profiles(recent, path, limit)
@@ -864,37 +868,21 @@ pub struct Installed {
     subscriptions: Vec<gremlin_core::notices::SubscriptionId>,
 }
 
+/// `EventListener.device_change_event`, to everything Python connected to it, in Python's
+/// connection order: the UIState (02 S33), the device list, the device models, the Logical
+/// Device selector, then the Backend at `backend`'s `_device_change` (02 S32). Main thread
+/// only (the app queues each device change here).
+#[cfg(feature = "qt_base")]
+pub fn device_change(backend: usize) {
+    crate::ui_state_model::deliver(0);
+    crate::device_list_model::deliver(0);
+    crate::device_model::deliver(0, 0);
+    crate::logical_selector_model::deliver(2, 1);
+    crate::backend_model::call_address(backend, "device_change", &json!([]));
+}
+
 #[cfg(feature = "qt_base")]
 impl Installed {
-    /// `EventListener.device_change_event`, to everything Python connected to it, in
-    /// Python's connection order: the UIState, the device list, the device models, the axis
-    /// series, then the Backend's `_device_change`.
-    pub fn device_change(&self) {
-        crate::ui_state_model::deliver(0);
-        crate::device_list_model::deliver(0);
-        crate::device_model::deliver(0, 0);
-        crate::logical_selector_model::deliver(2, 1);
-        self.call("device_change", &json!([]));
-    }
-
-    /// `EventListener.joystick_event`: the axis series (an axis event or not), then the
-    /// Backend's input highlight.
-    pub fn joystick_event(
-        &self,
-        guid: &str,
-        event_type: InputType,
-        identifier: i32,
-        value: f64,
-        synthetic: bool,
-    ) {
-        let axis = i32::from(event_type == InputType::JoystickAxis);
-        crate::logical_selector_model::axis_event(guid, axis, identifier, value, synthetic);
-        self.call(
-            "highlight_input",
-            &json!([guid, event_type.name(), identifier, synthetic]),
-        );
-    }
-
     /// A Backend call by name (`run_started`: `on_run_started` [ok, error]; `on_run_stopped`;
     /// `on_mode_changed` [name]; `active_process_changed` [path]; `run_profile` [path];
     /// `open_last_profile` [path]; `command_list`; `api_command_run` [{"id"}]; ...): the
@@ -927,10 +915,22 @@ impl Drop for Installed {
 /// `profileChanged` (`installed.call("profile_changed", &json!([]))`) once QML is loaded.
 #[cfg(feature = "qt_base")]
 pub fn install(ports: MainPorts, parent: usize) -> Installed {
-    use gremlin_core::notices::Delivery;
+    use gremlin_core::notices::{Delivery, MainThread};
 
     crate::main_window::hosts::install_facts(Arc::clone(&ports.facts));
     let notices = Arc::clone(&ports.notices);
+    // `QTimer.singleShot(0, _tell_load_warnings)`: said when the event loop starts, after QML
+    // has connected to `showNotification` (AD1).
+    let (logical, osc) = ports.program.take_start_warnings();
+    let notes = BackendRules::load_notes(&logical, &osc);
+    if !notes.is_empty() {
+        let hub = Arc::clone(&notices);
+        crate::main_thread_qt::QtMainThread.post(Box::new(move || {
+            for (title, text) in notes {
+                hub.send(Notice::ShowNotification { title, text }, Origin::Rust);
+            }
+        }));
+    }
     let ui_state = crate::ui_state_model::new_address(parent);
     let link = std::rc::Rc::new(RustBackendLink::new(ports));
     let backend = crate::backend_model::new_address(link, ui_state, parent);

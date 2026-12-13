@@ -112,20 +112,6 @@ impl StartupEntry for FakeStartup {
     }
 }
 
-#[derive(Default)]
-struct FakeSpeech {
-    updated: Mutex<Vec<String>>,
-}
-
-impl Speech for FakeSpeech {
-    fn voices(&self) -> Vec<String> {
-        vec!["Anna".into(), "Bob".into()]
-    }
-    fn update_voice(&self, name: &str) {
-        self.updated.lock().unwrap().push(name.to_owned());
-    }
-}
-
 struct FakeProcesses;
 
 impl ProcessList for FakeProcesses {
@@ -138,7 +124,6 @@ struct Rig {
     backend: RustOptionsWindowBackend,
     config: Arc<Config>,
     startup: Arc<FakeStartup>,
-    speech: Arc<FakeSpeech>,
     config_changed: Arc<AtomicUsize>,
 }
 
@@ -155,20 +140,17 @@ fn rig(tag: &str) -> Rig {
         }),
     );
     let startup = Arc::new(FakeStartup::default());
-    let speech = Arc::new(FakeSpeech::default());
     let backend = RustOptionsWindowBackend::new(
         config.clone(),
         rows_from_golden(),
         notices,
         startup.clone(),
-        speech.clone(),
         Arc::new(FakeProcesses),
     );
     Rig {
         backend,
         config,
         startup,
-        speech,
         config_changed,
     }
 }
@@ -222,6 +204,33 @@ fn the_sections_are_what_python_listed() {
         })
         .collect();
     assert_eq!(Json::Array(got), golden()["sections"]);
+}
+
+#[test]
+fn show_whats_new_after_an_update_is_the_row_below_check_for_updates() {
+    // 01 S204 (D-WN-CHANGELOG): Options > General > Startup and Tray, directly below Check for
+    // updates, named as the spec says, with the sentence that explains it. Fails on the old
+    // code: there was no such row.
+    let r = rig("whats_new_row");
+    let startup = r
+        .backend
+        .sections()
+        .into_iter()
+        .next()
+        .and_then(|s| s.groups)
+        .and_then(|groups| groups.into_iter().find(|g| g.title == "Startup and Tray"))
+        .expect("the General section's Startup and Tray group");
+    let names: Vec<&str> = startup.keys.iter().map(|k| k.2.as_str()).collect();
+    assert_eq!(
+        &names[..2],
+        ["check-for-updates", "show-whats-new-after-update"]
+    );
+    let k = key("global", "general", "show-whats-new-after-update");
+    assert_eq!(layout::row_name(&k), "Show What's New after an update");
+    assert_eq!(
+        r.backend.entry_description(&k),
+        "After an update, show a bar that says what changed. The notes are always in Help \u{203a} What's New."
+    );
 }
 
 #[test]
@@ -292,11 +301,7 @@ fn every_role_of_every_setting_is_what_python_answered() {
             case["full_title"],
             "{key:?}"
         );
-        assert_eq!(
-            json!(layout::entry_title(&key.2, "")),
-            case["title"],
-            "{key:?}"
-        );
+        assert_eq!(json!(layout::row_name(&key)), case["title"], "{key:?}");
     }
     assert!(checked > 200, "{checked}");
 }
@@ -346,7 +351,6 @@ fn the_list_settings_are_what_python_read() {
         .map(|(p, e, on)| json!([p, e, on]))
         .collect();
     assert_eq!(Json::Array(loading), golden()["auto_loading"]);
-    assert_eq!(json!(r.backend.saved_voice()), golden()["saved_voice"]);
 }
 
 fn key(s: &str, g: &str, n: &str) -> Key {
@@ -537,14 +541,7 @@ fn a_damaged_list_reads_as_nothing() {
 }
 
 #[test]
-fn voices_and_processes_come_from_their_owners_and_a_voice_is_saved_then_told() {
-    let r = rig("voices");
-    assert_eq!(r.backend.voices(), ["Anna", "Bob"]);
+fn the_processes_come_from_their_owner() {
+    let r = rig("processes");
     assert_eq!(r.backend.processes(), ["b.exe", "a.exe"]);
-    r.backend.set_voice("Bob");
-    assert_eq!(r.backend.saved_voice(), "Bob");
-    assert_eq!(*r.speech.updated.lock().unwrap(), ["Bob"]);
-    r.backend.set_voice("");
-    assert_eq!(r.backend.saved_voice(), "");
-    assert_eq!(*r.speech.updated.lock().unwrap(), ["Bob", ""]);
 }

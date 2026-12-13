@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The control API's window tools, Qt half (see include/gremlin_window_tools_shim.h).
 #include "gremlin_window_tools_shim.h"
+#include "gremlin_debug_frame.h"
 #include "gremlin_ui_shim/src/window_tools_ffi.cxx.h"
 
 #include <QtCore/QCoreApplication>
+#include <QtCore/QDir>
+#include <QtCore/QFileInfo>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
@@ -14,6 +17,9 @@
 #include <QtGui/QClipboard>
 #include <QtGui/QColor>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QImage>
+#include <QtGui/QKeyEvent>
+#include <QtGui/QMouseEvent>
 #include <QtGui/QWindow>
 #include <QtQml/QQmlApplicationEngine>
 #include <QtQml/QQmlEngine>
@@ -21,6 +27,7 @@
 #include <QtQuick/QQuickWindow>
 
 #include <cmath>
+#include <map>
 #include <vector>
 
 QT_BEGIN_NAMESPACE
@@ -191,6 +198,15 @@ QJsonValue node(QQuickItem* item)
     o.insert(QStringLiteral("color"), colour_of(item));
     o.insert(QStringLiteral("selected"), selected_of(item));
     o.insert(QStringLiteral("tooltip"), tooltip_of(item));
+    o.insert(QStringLiteral("visible"), item->isVisible());
+    o.insert(QStringLiteral("opacity"), item->opacity());
+    // An item that declares a side panel (QML properties `open` and `panelWidth`, 13 S52).
+    const QVariant open = item->property("open");
+    const QVariant panel_width = item->property("panelWidth");
+    if (open.metaType().id() == QMetaType::Bool && panel_width.metaType().id() == QMetaType::Double) {
+        o.insert(QStringLiteral("open"), open.toBool());
+        o.insert(QStringLiteral("panelWidth"), panel_width.toDouble());
+    }
     if (classes & 1024) {
         const QObject* popup = item->parent();
         const QString name = popup != nullptr ? popup->objectName() : QString();
@@ -441,6 +457,12 @@ QList<QPointer<QObject>> objects_under(QQuickWindow* w, const char* cls)
 }
 
 // Answers each shown QML FileDialog / FolderDialog once (test mode).
+//
+// Where the window system has no file dialog of its own (the off-screen one), Qt's FileDialog
+// shows its own QML dialog: a QQuickFileDialogImpl / QQuickFolderDialogImpl popup under the
+// window, while the FileDialog object itself stays `visible: false` (its platform handle's
+// show() answers false before the popup has opened). So the popups are answered as well, and
+// a FileDialog object only when no popup of its kind is shown (one answer per dialog).
 class DialogWatch : public QObject {
 public:
     explicit DialogWatch(QObject* parent) : QObject(parent)
@@ -451,6 +473,50 @@ public:
     }
 
 private:
+    static bool shown(const QPointer<QObject>& dialog)
+    {
+        return !dialog.isNull() && dialog->property("visible").toBool();
+    }
+
+    // Each shown file and folder dialog under every window: the FileDialog objects (visible
+    // when the window system's own dialog is up) and the QML fallback popups, once each.
+    static QList<QPointer<QObject>> shown_dialogs()
+    {
+        QList<QPointer<QObject>> popups;
+        QList<QPointer<QObject>> objects;
+        bool popup_file = false;
+        bool popup_folder = false;
+        for (QWindow* top : QGuiApplication::topLevelWindows()) {
+            auto* w = qobject_cast<QQuickWindow*>(top);
+            if (w == nullptr)
+                continue;
+            for (const QPointer<QObject>& dialog : objects_under(w, "QQuickFileDialogImpl")) {
+                if (shown(dialog) && !popups.contains(dialog)) {
+                    popups.append(dialog);
+                    popup_file = true;
+                }
+            }
+            for (const QPointer<QObject>& dialog : objects_under(w, "QQuickFolderDialogImpl")) {
+                if (shown(dialog) && !popups.contains(dialog)) {
+                    popups.append(dialog);
+                    popup_folder = true;
+                }
+            }
+            for (const QPointer<QObject>& dialog : objects_under(w, "QQuickAbstractDialog")) {
+                if (shown(dialog) && !objects.contains(dialog))
+                    objects.append(dialog);
+            }
+        }
+        for (const QPointer<QObject>& dialog : objects) {
+            const bool folder = dialog->inherits("QQuickFolderDialog");
+            if (!folder && !dialog->inherits("QQuickFileDialog"))
+                continue;
+            if (folder ? !popup_folder : !popup_file)
+                popups.append(dialog);
+        }
+        return popups;
+    }
+
     void scan()
     {
         // Answered dialogs that have closed may be answered again when they open again.
@@ -460,38 +526,27 @@ private:
             else
                 ++it;
         }
-        for (QWindow* top : QGuiApplication::topLevelWindows()) {
-            auto* w = qobject_cast<QQuickWindow*>(top);
-            if (w == nullptr)
+        for (const QPointer<QObject>& dialog : shown_dialogs()) {
+            if (dialog.isNull() || m_answered.contains(dialog))
                 continue;
-            for (const QPointer<QObject>& dialog : objects_under(w, "QQuickAbstractDialog")) {
-                if (dialog.isNull() || !dialog->property("visible").toBool())
-                    continue;
-                bool done = false;
-                for (const QPointer<QObject>& seen : m_answered)
-                    done = done || seen == dialog;
-                if (done)
-                    continue;
-                const bool folder = dialog->inherits("QQuickFolderDialog");
-                if (!folder && !dialog->inherits("QQuickFileDialog"))
-                    continue;
-                const QString answer = QString::fromStdString(
-                    std::string(take_dialog_answer(folder ? "folder" : "file")));
-                if (answer.isEmpty() || answer == QStringLiteral("\x01")) {
-                    QMetaObject::invokeMethod(dialog.data(), "reject");
-                } else {
-                    dialog->setProperty(folder ? "selectedFolder" : "selectedFile",
-                                        QUrl::fromLocalFile(answer));
-                    // done(Accepted), not accept(): the file and folder dialogs' accept()
-                    // takes the selection back from their own (unused) view.
-                    if (!QMetaObject::invokeMethod(dialog.data(), "done", Q_ARG(int, 1)))
-                        QMetaObject::invokeMethod(dialog.data(), "accept");
-                }
-                // One still shown after its answer isn't answered again until it closes;
-                // one that closed is answered afresh when it opens again, however soon.
-                if (!dialog.isNull() && dialog->property("visible").toBool())
-                    m_answered.append(dialog);
+            const bool folder = dialog->inherits("QQuickFolderDialog")
+                || dialog->inherits("QQuickFolderDialogImpl");
+            const QString answer = QString::fromStdString(
+                std::string(take_dialog_answer(folder ? "folder" : "file")));
+            if (answer.isEmpty() || answer == QStringLiteral("\x01")) {
+                QMetaObject::invokeMethod(dialog.data(), "reject");
+            } else {
+                dialog->setProperty(folder ? "selectedFolder" : "selectedFile",
+                                    QUrl::fromLocalFile(answer));
+                // done(Accepted), not accept(): the file and folder dialogs' accept()
+                // takes the selection back from their own (unused) view.
+                if (!QMetaObject::invokeMethod(dialog.data(), "done", Q_ARG(int, 1)))
+                    QMetaObject::invokeMethod(dialog.data(), "accept");
             }
+            // One still shown after its answer isn't answered again until it closes;
+            // one that closed is answered afresh when it opens again, however soon.
+            if (shown(dialog))
+                m_answered.append(dialog);
         }
     }
 
@@ -530,6 +585,135 @@ void dialog_watch_install()
     static QPointer<QObject> watch;
     if (watch.isNull() && QCoreApplication::instance() != nullptr)
         watch = new DialogWatch(QCoreApplication::instance());
+}
+
+// ---- window.close, window.press, window.type, window.screenshot (13 S29) ----------------------
+
+namespace {
+// Items a queued click waits on (window.press answers before the click runs).
+std::map<std::int32_t, QPointer<QQuickItem>> g_held;
+
+void send_plain_key(QObject* target, QEvent::Type kind, int key, const QString& text = QString())
+{
+    QKeyEvent event(kind, key, Qt::NoModifier, text);
+    QCoreApplication::sendEvent(target, &event);
+}
+}  // namespace
+
+bool close_window(std::size_t window)
+{
+    QPointer<QQuickWindow> w = window_of(window);
+    if (w.isNull())
+        return false;
+    w->close();
+    return !w.isNull() && w->isVisible();
+}
+
+std::int32_t hold_item(std::int32_t id)
+{
+    static std::int32_t next = 0;
+    g_held.emplace(++next, QPointer<QQuickItem>(item_of(id)));
+    return next;
+}
+
+bool click_held(std::int32_t held)
+{
+    const auto found = g_held.find(held);
+    if (found == g_held.end())
+        return false;
+    QQuickItem* item = found->second.data();
+    g_held.erase(found);
+    if (item == nullptr)
+        return false;
+    if (item->metaObject()->indexOfMethod("click()") >= 0) {
+        QMetaObject::invokeMethod(item, "click");
+        return true;
+    }
+    QQuickWindow* window = item->window();
+    if (window == nullptr)
+        return true;
+    const QPointF centre = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+    const QPointF glob(window->mapToGlobal(centre.toPoint()));
+    const std::pair<QEvent::Type, Qt::MouseButtons> steps[] = {
+        {QEvent::MouseButtonPress, Qt::LeftButton}, {QEvent::MouseButtonRelease, Qt::NoButton}};
+    for (const auto& [kind, buttons] : steps) {
+        QMouseEvent event(kind, centre, centre, glob, Qt::LeftButton, buttons, Qt::NoModifier);
+        QGuiApplication::sendEvent(window, &event);
+    }
+    return true;
+}
+
+rust::String field_text(std::int32_t id)
+{
+    QQuickItem* field = item_of(id);
+    if (field == nullptr)
+        return rust::String("null");
+    return compact(QJsonArray{string_or_null(field->property("text"))});
+}
+
+void type_keys(std::int32_t id, rust::Str text)
+{
+    QQuickItem* field = item_of(id);
+    if (field == nullptr)
+        return;
+    QMetaObject::invokeMethod(field, "selectAll");
+    const QString all = qtext(text);
+    if (all.isEmpty()) {
+        send_plain_key(field, QEvent::KeyPress, Qt::Key_Delete);
+        send_plain_key(field, QEvent::KeyRelease, Qt::Key_Delete);
+    }
+    // One press and release per character (code point): key 0 and the character.
+    for (const char32_t cp : all.toUcs4()) {
+        const QString ch = QString::fromUcs4(&cp, 1);
+        send_plain_key(field, QEvent::KeyPress, 0, ch);
+        send_plain_key(field, QEvent::KeyRelease, 0, ch);
+    }
+}
+
+void set_text(std::int32_t id, rust::Str text)
+{
+    if (QQuickItem* field = item_of(id))
+        field->setProperty("text", qtext(text));
+}
+
+void finish_edit(std::int32_t id, bool in_spin_box)
+{
+    QQuickItem* field = item_of(id);
+    if (field == nullptr)
+        return;
+    if (field->metaObject()->indexOfMethod("editingFinished()") >= 0)
+        QMetaObject::invokeMethod(field, "editingFinished");
+    QQuickItem* box = field->parentItem();
+    if (in_spin_box && box != nullptr) {
+        // A spin box takes the typed number on Enter, as the user's would.
+        send_plain_key(box, QEvent::KeyPress, Qt::Key_Return);
+        send_plain_key(box, QEvent::KeyRelease, Qt::Key_Return);
+    }
+}
+
+rust::String folder_of(rust::Str path)
+{
+    const QDir folder = QFileInfo(qtext(path)).absoluteDir();
+    return rtext((folder.exists() ? QStringLiteral("1") : QStringLiteral("0")) +
+                 folder.absolutePath());
+}
+
+rust::String grab_window(std::size_t window, rust::Str path)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return rust::String("null");
+    QImage image;
+    {
+        // debug_mode.hidden_frames: the red frame is not in a screenshot.
+        gremlin_debug_frame::HiddenFrames hidden(w);
+        image = w->grabWindow();
+    }
+    if (image.isNull())
+        return rust::String("null");
+    if (!image.save(qtext(path)))
+        return rust::String("nosave");
+    return rtext(QStringLiteral("%1x%2").arg(image.width()).arg(image.height()));
 }
 
 }  // namespace gremlin_window_tools

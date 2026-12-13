@@ -10,6 +10,7 @@ import json
 import threading
 
 from gremlin import macro, user_script
+from gremlin.logical_device import LogicalDevice
 from gremlin.types import AxisMode, InputType, MouseButton
 
 GOLDEN = json.loads(GOLDEN_TEXT)  # noqa: F821 - put there by the test
@@ -92,6 +93,134 @@ for case in GOLDEN["decorators"]:
         }
     )
 computed["decorators"] = decorators
+
+# `LogicalDeviceVariable.value` and `is_missing` over the three controls host_golden.rs gives
+# the host (the golden's own: button 3 "Fire", axis 2 in group Wing, hat 1).
+
+
+def shown(entry):
+    return {
+        "uid": entry.uid,
+        "id": entry.id,
+        "type": entry.type.name,
+        "identifier": [entry.identifier.type.name, entry.identifier.id],
+        "label": entry.label,
+        "user_label": entry.user_label,
+        "group": entry.group,
+        "hide_system": entry.hide_system,
+        "system_name": entry.system_name,
+        "second_name": entry.second_name,
+        "row_title": entry.row_title,
+        "choice_label": entry.choice_label,
+        "key": entry.key(),
+    }
+
+
+def logical_variable(types, uid):
+    var = user_script.LogicalDeviceVariable("v", "d", False, types)
+    var.uid = uid
+    return var
+
+
+def decorator_fields(var):
+    deco = var.create_decorator("Default")
+    return [deco.name, deco.mode, str(deco.device_guid)]
+
+
+logical = {}
+for key, types, uid in (
+    ("button", [InputType.JoystickButton], "b3uid"),
+    ("axis", [InputType.JoystickAxis], "a2uid"),
+    ("hat", [InputType.JoystickHat], "h1uid"),
+    ("gone", [InputType.JoystickButton], "nope"),
+):
+    var = logical_variable(types, uid)
+    case = {"is_missing": var.is_missing()}
+    try:
+        case["value"] = shown(var.value)
+    except Exception as error:
+        case["value"] = [type(error).__name__, str(error)]
+    logical[key] = case
+var = logical_variable([InputType.JoystickButton], "b3uid")
+var.value = var.value.identifier
+var.uid = "nope"
+logical["last_known"] = {"is_missing": var.is_missing(), "value": shown(var.value)}
+var = logical_variable([InputType.JoystickButton], None)
+var.value = LogicalDevice.Input.Identifier(InputType.JoystickAxis, 2)
+logical["set_value"] = {"uid": var.uid, "is_missing": var.is_missing()}
+logical["states"] = {
+    "button": logical_variable([InputType.JoystickButton], "b3uid").value.is_pressed,
+    "axis": logical_variable([InputType.JoystickAxis], "a2uid").value.value,
+    "hat": logical_variable([InputType.JoystickHat], "h1uid").value.direction.name,
+}
+
+# The number a profile saved: host_golden.rs hands the host each case's "resolved" values as
+# the saved ones of a variable named by the case's key.
+saved = {}
+for key, want in GOLDEN["logical"]["saved"].items():
+    var = user_script.LogicalDeviceVariable(
+        key, "d", False, [InputType[want["saved"][1]]]
+    )
+    case = {
+        "saved": want["saved"],
+        "resolved": want["resolved"],
+        "uid": var.uid,
+        "is_missing": var.is_missing(),
+        "is_valid": var.is_valid(),
+        "decorator": decorator_fields(var),
+    }
+    try:
+        case["value"] = shown(var.value)
+    except Exception as error:
+        case["value"] = [type(error).__name__, str(error)]
+    saved[key] = case
+logical["saved"] = saved
+
+# The object `.value` gives follows the control. The app (host_golden.rs) changes the
+# Logical Device each time the script calls `MacroManager().stop()`: the three controls'
+# values, then the button's names, then the button's deletion.
+held = {
+    "button": logical_variable([InputType.JoystickButton], "b3uid"),
+    "axis": logical_variable([InputType.JoystickAxis], "a2uid"),
+    "hat": logical_variable([InputType.JoystickHat], "h1uid"),
+}
+objects = {key: var.value for key, var in held.items()}
+
+
+def same(key):
+    try:
+        return held[key].value is objects[key]
+    except KeyError:
+        return None
+
+
+def read():
+    return {
+        "button": objects["button"].is_pressed,
+        "axis": objects["axis"].value,
+        "hat": objects["hat"].direction.name,
+        "same_object": {key: same(key) for key in held},
+    }
+
+
+live = {"before": read()}
+macro.MacroManager().stop()
+live["value_changed"] = read()
+macro.MacroManager().stop()
+live["renamed"] = {**read(), "button_shown": shown(objects["button"])}
+macro.MacroManager().stop()
+live["deleted"] = {
+    **read(),
+    "button_shown": shown(objects["button"]),
+    "is_missing": held["button"].is_missing(),
+    "is_valid": held["button"].is_valid(),
+}
+try:
+    held["button"].value
+except Exception as error:
+    live["deleted"]["value"] = [type(error).__name__, str(error)]
+logical["live"] = live
+computed["logical"] = logical
 
 # The thread of a macro run the app is playing, asked what the golden asks of Python's. The
 # app (host_golden.rs) plays run 7 until `MacroManager().stop()`.

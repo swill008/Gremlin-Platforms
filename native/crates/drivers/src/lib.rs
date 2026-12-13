@@ -13,6 +13,7 @@
 mod dll;
 
 pub mod abi;
+pub mod device_paths;
 pub mod dill;
 pub mod events;
 pub mod fakes;
@@ -34,4 +35,6 @@ pub use dll::DllError;
 #[cfg(test)]
 mod golden_tests;
 #[cfg(test)]
-mod real_mode_tests; // GUARD-FIX: the real driver ports refuse while real mode is off
+mod real_mode_tests;
+#[cfg(test)]
+mod test_log; // ERR-G4: the one log capture of this crate's tests // GUARD-FIX: the real driver ports refuse while real mode is off

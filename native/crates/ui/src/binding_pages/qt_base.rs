@@ -7,7 +7,7 @@
 //! copy of the shown rows so every `beginInsertRows`/`beginRemoveRows`/`beginResetModel`
 //! bracket is correct. No Qt here: [`QtSink`] is what the Qt object does, so the queue and
 //! bracket rules are tested with a fake sink. The `QObject` is `ControlLayoutModel`
-//! ([`crate::control_layout_model`], `pyext` feature).
+//! ([`crate::control_layout_model`]).
 //!
 //! # Contract for the page models (B Logical, C Keyboard, D Hardware) and the test helper (E)
 //!
@@ -23,10 +23,9 @@
 //!   direct). A page signal with one text argument (`followInput(parentKey)`):
 //!   `queue.page_signal_text("<qtSignalName>", text)`; the base emits it by name
 //!   (`TEXT_SEPARATOR` splits the two). Other arguments: tell the lead first.
-//! - The profile questions (`ProfileAccess`) come from [`crate::binding_pages`]'s Python
-//!   profile backend (`python.rs` `PyProfile`, `gremlin.ui.rust_install._LayoutProfileBackend`)
-//!   for the page's device; a page's own backend may wrap it and add its own calls
-//!   (Hardware: `item_note`; Logical: `links_for` ...), through the same Python object.
+//! - The profile questions (`ProfileAccess`) come from [`crate::binding_pages`]'s profile
+//!   backend for the page's device; a page's own backend may wrap it and add its own calls
+//!   (Hardware: `item_note`; Logical: `links_for` ...), through the same object.
 //!
 //! **The page's QObject.** `LogicalLayoutModel`, `KeyboardLayoutModel`, `HardwareLayoutModel`
 //! are cxx-qt objects with `#[base = ControlLayoutModel]` (`include!` the generated

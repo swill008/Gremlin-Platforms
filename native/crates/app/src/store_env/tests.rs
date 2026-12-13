@@ -62,6 +62,21 @@ fn a_burst_of_saves_says_module_files_changed_once_on_the_main_thread() {
 }
 
 #[test]
+fn a_refused_save_shows_the_error_box_on_the_main_thread() {
+    let (env, main, hub, _) = env();
+    env.report_refused(
+        "Nothing was saved: the module file is damaged.",
+        "C:/Mods/m.json",
+    );
+    assert!(
+        hub.0.lock().unwrap().is_empty(),
+        "nothing before the main thread's turn"
+    );
+    assert_eq!(main.run_pending(), 1);
+    assert_eq!(*hub.0.lock().unwrap(), ["showError"]);
+}
+
+#[test]
 fn a_trace_is_one_activity_line_with_the_path_as_python_shows_it() {
     let (env, _, _, activity) = env();
     env.trace(
@@ -106,4 +121,31 @@ fn the_history_env_names_the_modules_folder_and_the_pictures_of_a_document() {
         {"shape": "image", "src": "pictures/a.png", "plane": "layer"}]});
     let refs = env.named_refs(&doc);
     assert!(refs.iter().all(|r| !r.is_empty()));
+}
+
+/// R26: the program's store reads picture headers with Qt's reader. A GIF file is a picture to Qt
+/// (Python's `QImageReader`) and not to the Qt-free `HeaderProbe`, which the trait defaults to and
+/// the store used before the app gave Qt's.
+#[cfg(feature = "qt")]
+#[test]
+fn the_store_reads_picture_headers_with_qts_reader() {
+    assert_eq!(
+        gremlin_ui_shim::pictures_ffi::test_seams::app_start(),
+        "offscreen",
+        "the test needs Qt's off-screen platform"
+    );
+    let dir = std::env::temp_dir().join(format!("gremlin_store_env_probe_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    // The golden `gif_5x3` case of the Qt probe tests (written under a ".png" name).
+    let path = dir.join("picture.png");
+    let gif: [u8; 43] = [
+        0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x05, 0x00, 0x03, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0xff, 0xff, 0xff, 0x21, 0xf9, 0x04, 0x01, 0x00, 0x00, 0x00, 0x00, 0x2c, 0x00, 0x00,
+        0x00, 0x00, 0x05, 0x00, 0x03, 0x00, 0x00, 0x02, 0x02, 0x44, 0x01, 0x00, 0x3b,
+    ];
+    std::fs::write(&path, gif).unwrap();
+    let (env, _, _, _) = env();
+    assert_eq!(env.picture_probe().size(&path), Some((5, 3)));
+    let _ = std::fs::remove_dir_all(&dir);
 }

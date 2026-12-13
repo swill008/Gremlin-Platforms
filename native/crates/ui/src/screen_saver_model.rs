@@ -14,7 +14,7 @@
 //! timer are program-clock timers whose ticks are queued to the Qt thread and carry the arming
 //! they belong to, so a tick after a stop or restart does nothing. Python's `configChanged`,
 //! `device_change_event` and the core's press and activity listeners reach every live model
-//! through `gremlin_ui.screen_saver_*` (see `python.rs`).
+//! through `screen_saver_*`.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

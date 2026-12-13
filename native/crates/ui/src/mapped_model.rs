@@ -278,6 +278,11 @@ pub fn set_watch(watch: Arc<dyn Fn() + Send + Sync>) {
     *WATCH.lock().unwrap_or_else(|e| e.into_inner()) = Some(watch);
 }
 
+/// Whether the program has installed the watch (the call that starts the bindings notice).
+pub fn watch_is_installed() -> bool {
+    WATCH.lock().unwrap_or_else(|e| e.into_inner()).is_some()
+}
+
 fn watch_bindings() {
     let watch = WATCH.lock().unwrap_or_else(|e| e.into_inner()).clone();
     if let Some(watch) = watch {

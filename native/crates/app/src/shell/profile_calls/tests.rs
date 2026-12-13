@@ -1,0 +1,304 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! `state` and `profile.load` over a fake main window: the profile's fields come from the
+//! window, an unsaved profile refuses a load (13 S20), a load that does not take says why.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
+
+use std::sync::Mutex;
+
+use gremlin_core::control::{CallError, Code};
+use gremlin_core::sync::lock;
+
+use super::*;
+use crate::program_screens::tests::world;
+
+/// A window with a profile path, a title, an unsaved flag and a load that may not take.
+#[derive(Default)]
+struct FakeWindow {
+    path: Mutex<String>,
+    unsaved: Mutex<bool>,
+    takes: Mutex<bool>,
+    problem: Mutex<String>,
+    asked: Mutex<Vec<String>>,
+    /// The window's Starting, Paused and mode.
+    starting: Mutex<bool>,
+    paused: Mutex<bool>,
+    mode: Mutex<String>,
+}
+
+impl Window for FakeWindow {
+    fn call(&self, name: &str, args: &Value) -> Result<Value, CallError> {
+        lock(&self.asked).push(name.to_owned());
+        Ok(match name {
+            "profile_path" => json!(lock(&self.path).clone()),
+            "window_title" => json!(Path::new(&*lock(&self.path))
+                .file_name()
+                .map_or("Untitled".to_owned(), |n| n.to_string_lossy().into_owned())),
+            "contains_unsaved" => json!(*lock(&self.unsaved)),
+            "load_profile" => {
+                if *lock(&self.takes) {
+                    *lock(&self.path) = args[0].as_str().unwrap().to_owned();
+                }
+                Value::Null
+            }
+            "state" => json!({
+                "load_problem": lock(&self.problem).clone(),
+                "starting": *lock(&self.starting),
+            }),
+            "gremlin_paused" => json!(*lock(&self.paused)),
+            "current_mode" => json!(lock(&self.mode).clone()),
+            other => panic!("unexpected call {other}"),
+        })
+    }
+}
+
+fn args(path: &str) -> Map<String, Value> {
+    let mut map = Map::new();
+    map.insert("path".into(), json!(path));
+    map
+}
+
+#[test]
+fn the_profile_fields_of_state_come_from_the_window() {
+    let w = world("ctl-state");
+    let engine = Arc::clone(w.runtime.engine().unwrap());
+    let window = Arc::new(FakeWindow::default());
+    *lock(&window.path) = "C:\\profiles\\one.xml".to_owned();
+    *lock(&window.unsaved) = true;
+    let parts = Parts {
+        engine,
+        window: window.clone(),
+        waits: crate::main_run::program_waits(),
+    };
+    let state = state(&parts);
+    assert_eq!(state["profile"], "C:\\profiles\\one.xml");
+    assert_eq!(state["profile_name"], "one.xml");
+    assert_eq!(state["unsaved"], true);
+    assert_eq!(state["run"], "stopped");
+    w.finish();
+}
+
+/// R31: `run`, `paused` and `mode` of `state` are the main window's (Python reads
+/// `backend.gremlinStarting`, `gremlinPaused` and `currentMode`). On the old code they came
+/// from the engine: `run` never said "starting", and `paused` and `mode` were the engine's.
+#[test]
+fn the_run_fields_of_state_come_from_the_window_and_run_says_starting() {
+    let w = world("ctl-state-run");
+    let engine = Arc::clone(w.runtime.engine().unwrap());
+    let window = Arc::new(FakeWindow::default());
+    *lock(&window.starting) = true;
+    *lock(&window.paused) = true;
+    *lock(&window.mode) = "Flight".to_owned();
+    let parts = Parts {
+        engine,
+        window: window.clone(),
+        waits: crate::main_run::program_waits(),
+    };
+    let state = state(&parts);
+    assert_eq!(state["run"], "starting");
+    assert_eq!(state["paused"], true);
+    assert_eq!(state["mode"], "Flight");
+    w.finish();
+}
+
+#[test]
+fn an_unsaved_profile_refuses_a_load_and_nothing_loads() {
+    let w = world("ctl-unsaved");
+    let engine = Arc::clone(w.runtime.engine().unwrap());
+    let window = Arc::new(FakeWindow::default());
+    *lock(&window.unsaved) = true;
+    let parts = Parts {
+        engine,
+        window: window.clone(),
+        waits: crate::main_run::program_waits(),
+    };
+    let file = w.dir.join("other.xml");
+    std::fs::write(&file, "<profile/>").unwrap();
+    let error = profile_load(&parts, &args(&file.display().to_string())).unwrap_err();
+    assert_eq!(error.code, Code::NotReady);
+    assert!(error.text.contains("unsaved changes"));
+    assert!(!lock(&window.asked).contains(&"load_profile".to_owned()));
+    w.finish();
+}
+
+#[test]
+fn a_load_that_does_not_take_says_why_and_which_profile_is_open() {
+    let w = world("ctl-notake");
+    let engine = Arc::clone(w.runtime.engine().unwrap());
+    let window = Arc::new(FakeWindow::default());
+    *lock(&window.path) = "C:\\profiles\\before.xml".to_owned();
+    *lock(&window.problem) = "The file is damaged.".to_owned();
+    let parts = Parts {
+        engine,
+        window: window.clone(),
+        waits: crate::main_run::program_waits(),
+    };
+    let file = w.dir.join("bad.xml");
+    std::fs::write(&file, "<profile/>").unwrap();
+    let path = file.display().to_string();
+    let error = profile_load(&parts, &args(&path)).unwrap_err();
+    assert_eq!(error.code, Code::Failed);
+    assert_eq!(
+        error.text,
+        format!("The profile '{path}' didn't open: The file is damaged; 'C:\\profiles\\before.xml' is still open.")
+    );
+    // The arguments are checked first: a relative path, a missing file.
+    assert_eq!(
+        profile_load(&parts, &args("rel.xml")).unwrap_err().code,
+        Code::BadArgs
+    );
+    assert_eq!(
+        profile_load(&parts, &args("C:\\nowhere\\x.xml"))
+            .unwrap_err()
+            .code,
+        Code::NotFound
+    );
+    w.finish();
+}
+
+#[test]
+fn paths_are_the_same_whatever_their_slashes_and_case() {
+    assert!(same_path("C:/P/One.xml", "c:\\p\\one.xml"));
+    assert!(!same_path("", ""));
+    assert!(!same_path("C:/a.xml", "C:/b.xml"));
+}
+
+/// A window over a real `MainRun`: `activate_gremlin` is the Backend's rule, which sends the
+/// Run or the Stop to the engine and records that it was asked.
+struct RunWindow {
+    world: crate::main_run::tests::World,
+    asked: Mutex<Vec<String>>,
+    /// What the toolbar's mode and the Run's copy of the profile are.
+    snapshot: Mutex<Option<String>>,
+}
+
+impl Window for RunWindow {
+    fn call(&self, name: &str, args: &Value) -> Result<Value, CallError> {
+        use gremlin_ui::backends::main_backend::RunPort;
+        use gremlin_ui::main_window::backend::InputCommand;
+        lock(&self.asked).push(format!("{name} {args}"));
+        Ok(match name {
+            "state" => json!({"starting": false}),
+            "activate_gremlin" if args[0] == json!(true) => {
+                let snapshot = lock(&self.snapshot)
+                    .clone()
+                    .unwrap_or_else(|| self.world.host.host.snapshot_text().unwrap());
+                self.world
+                    .run
+                    .input_call(&InputCommand::Start {
+                        snapshot,
+                        mode: "Default".to_owned(),
+                    })
+                    .unwrap();
+                Value::Null
+            }
+            "activate_gremlin" => {
+                self.world.run.input_call(&InputCommand::Stop).unwrap();
+                Value::Null
+            }
+            other => panic!("unexpected call {other}"),
+        })
+    }
+}
+
+/// Runs `call` on another thread (the control API's own) while this one is the main thread.
+fn on_listener_thread(
+    engine: &Arc<Engine>,
+    call: impl FnOnce() -> Result<Value, CallError> + Send + 'static,
+) -> Result<Value, CallError> {
+    let handle = std::thread::spawn(call);
+    let clock = SystemClock;
+    let deadline = clock.monotonic() + Duration::from_secs(30);
+    while !handle.is_finished() {
+        assert!(clock.monotonic() < deadline, "the call never answered");
+        engine.main_thread().run_pending();
+        clock.sleep(Duration::from_millis(5));
+    }
+    handle.join().unwrap()
+}
+
+fn run_parts(tag: &str) -> (Arc<Parts>, Arc<RunWindow>) {
+    let world = crate::main_run::tests::World::new(tag);
+    let engine = Arc::clone(&world.engine);
+    let waits = Arc::clone(&world.waits);
+    let window = Arc::new(RunWindow {
+        world,
+        asked: Mutex::new(Vec::new()),
+        snapshot: Mutex::new(None),
+    });
+    let parts = Arc::new(Parts {
+        engine,
+        window: Arc::clone(&window) as Arc<dyn Window>,
+        waits,
+    });
+    (parts, window)
+}
+
+#[test]
+fn run_start_and_stop_go_through_the_windows_activate_gremlin_and_wait_for_its_answer() {
+    let (p, window) = run_parts("ctl-run");
+    let engine = Arc::clone(&p.engine);
+    let q = Arc::clone(&p);
+    let started = on_listener_thread(&engine, move || run_set(&q, true)).unwrap();
+    assert_eq!(started, json!({"run": "running"}));
+    assert!(engine.run_active());
+    // Asking again while it runs asks nothing of the window.
+    let q = Arc::clone(&p);
+    assert_eq!(
+        on_listener_thread(&engine, move || run_set(&q, true)).unwrap(),
+        json!({"run": "running"})
+    );
+    let q = Arc::clone(&p);
+    let stopped = on_listener_thread(&engine, move || run_set(&q, false)).unwrap();
+    assert_eq!(stopped, json!({"run": "stopped"}));
+    assert!(!engine.run_active());
+    let asked = lock(&window.asked).clone();
+    assert_eq!(
+        asked
+            .iter()
+            .filter(|a| a.starts_with("activate_gremlin"))
+            .collect::<Vec<_>>(),
+        ["activate_gremlin [true]", "activate_gremlin [false]"]
+    );
+}
+
+#[test]
+fn a_run_that_does_not_start_is_the_calls_failure_with_the_programs_heading() {
+    let (p, window) = run_parts("ctl-run-fails");
+    *lock(&window.snapshot) = Some("<profile".to_owned());
+    let engine = Arc::clone(&p.engine);
+    let q = Arc::clone(&p);
+    let error = on_listener_thread(&engine, move || run_set(&q, true)).unwrap_err();
+    assert_eq!(error.code, Code::Failed);
+    assert!(
+        error.text.starts_with("Could not run the profile: "),
+        "{}",
+        error.text
+    );
+    assert!(error.text.ends_with('.'));
+    assert!(!engine.run_active());
+}
+
+#[test]
+fn profile_load_reads_the_file_once_and_leaves_the_runs_copy_to_the_window() {
+    let w = world("ctl-once");
+    let engine = Arc::clone(w.runtime.engine().unwrap());
+    let window = Arc::new(FakeWindow::default());
+    *lock(&window.takes) = true;
+    let parts = Parts {
+        engine: Arc::clone(&engine),
+        window: window.clone(),
+        waits: crate::main_run::program_waits(),
+    };
+    let file = w.dir.join("once.xml");
+    std::fs::write(&file, "<profile/>").unwrap();
+    let path = file.display().to_string();
+    assert_eq!(
+        profile_load(&parts, &args(&path)).unwrap(),
+        json!({"profile": path})
+    );
+    // The engine did not read the file itself (its own `profile.load` would have set this).
+    assert_eq!(engine.state()["profile"], "");
+    w.finish();
+}

@@ -401,7 +401,8 @@ impl RecoveryTimer {
     /// Stops the timer; no tick starts after this returns.
     pub fn stop(&self) {
         self.stopped.store(true, Ordering::SeqCst);
-        if let Some(handle) = lock(&self.current).take() {
+        let current = lock(&self.current).take();
+        if let Some(handle) = current {
             handle.cancel();
         }
     }

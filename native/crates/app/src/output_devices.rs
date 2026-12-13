@@ -20,7 +20,7 @@ struct AppOutputDevices {
 impl OutputDevicesPort for AppOutputDevices {
     fn vjoy_modules(&self) -> Vec<OutputModuleInfo> {
         self.engine
-            .vjoy_modules()
+            .vjoy_module_claims()
             .into_iter()
             .map(|(vjoy_id, name, claim)| OutputModuleInfo {
                 vjoy_id,

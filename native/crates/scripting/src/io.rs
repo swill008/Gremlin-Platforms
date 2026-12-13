@@ -156,3 +156,55 @@ impl OscInputs for NoOscInputs {
         Vec::new()
     }
 }
+
+/// What a Logical Device control holds now: an axis' value, whether a button is pressed or a
+/// hat's `(x, y)` (`LogicalRows.Axis.value`, `.Button.is_pressed`, `.Hat.direction`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LogicalState {
+    Axis(f64),
+    Button(bool),
+    Hat(i8, i8),
+}
+
+/// One Logical Device control as a script's `LogicalDevice.Input` shows it
+/// (`LogicalDeviceVariable.value`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct LogicalInput {
+    pub uid: String,
+    /// `gremlin.types.InputType` member name (`JoystickAxis`, `JoystickButton`, `JoystickHat`).
+    pub input_type: String,
+    pub input_id: i64,
+    pub label: String,
+    pub user_label: String,
+    pub group: String,
+    pub hide_system: bool,
+    pub state: LogicalState,
+}
+
+/// The Logical Device's controls, which a `LogicalDeviceVariable` looks its control up in
+/// (`LogicalDevice()`: `by_uid`, `[identifier]`, `inputs_of_type`). Calls come from the
+/// script's thread with the GIL held: keep them short.
+pub trait LogicalInputs: Send + Sync {
+    /// The control with the permanent id `uid` (`by_uid`).
+    fn by_uid(&self, uid: &str) -> Option<LogicalInput>;
+    /// The control of this type (a member name) and number.
+    fn by_identifier(&self, input_type: &str, input_id: i64) -> Option<LogicalInput>;
+    /// The first control of one of `types` (`inputs_of_type(types)[0]`); when there is none, a
+    /// new one of the first type (`create(types[0])`, as the variable's constructor does).
+    fn first_or_create(&self, types: &[String]) -> Option<LogicalInput>;
+}
+
+/// The default `LogicalInputs`: the Logical Device has no controls.
+pub struct NoLogicalInputs;
+
+impl LogicalInputs for NoLogicalInputs {
+    fn by_uid(&self, _: &str) -> Option<LogicalInput> {
+        None
+    }
+    fn by_identifier(&self, _: &str, _: i64) -> Option<LogicalInput> {
+        None
+    }
+    fn first_or_create(&self, _: &[String]) -> Option<LogicalInput> {
+        None
+    }
+}

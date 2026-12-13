@@ -32,17 +32,21 @@ pub(crate) const SCAN_WAIT: Duration = Duration::from_secs(10);
 /// The hot-plug timer (`threads.timer("device list update", 0.2, ...)`).
 pub(crate) const HOT_PLUG_DELAY: Duration = Duration::from_millis(200);
 /// `NOTE_LEFT_OUT`: Device Information's note on a vJoy device left out (02 Q6).
-// TEMP (TMP-39): removed at J2 Device Information (its backend reads the notes)
 #[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "the Device Information screen reads it (TMP-39)")
+    not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "the Device Information screen reads it (feature qt)"
+    )
 )]
 pub(crate) const NOTE_LEFT_OUT: &str = "left out (see message)";
 /// `NOTE_OWN_PAD`: Device Information's note on one of the program's Xbox pads.
-// TEMP (TMP-39): removed at J2 Device Information (its backend reads the notes)
 #[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "the Device Information screen reads it (TMP-39)")
+    not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "the Device Information screen reads it (feature qt)"
+    )
 )]
 pub(crate) const NOTE_OWN_PAD: &str = "this program's Xbox pad";
 /// vJoy's hardware ID (`dill.DeviceSummary.is_virtual`).
@@ -240,10 +244,12 @@ impl DeviceList {
     }
 
     /// `vjoy_devices`.
-    // TEMP (TMP-39): removed at J2 Device Information (the screens read the lists)
     #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "the device screens read it (TMP-39)")
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the Qt program's device screens read it (feature qt)"
+        )
     )]
     pub(crate) fn vjoy_devices(&self) -> Vec<DeviceInfo> {
         let state = lock(&self.state);
@@ -266,10 +272,12 @@ impl DeviceList {
     }
 
     /// `information_devices`: the list (left-out vJoy devices noted), then the own pads.
-    // TEMP (TMP-39): removed at J2 Device Information (the screens read the lists)
     #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "the device screens read it (TMP-39)")
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the Qt program's device screens read it (feature qt)"
+        )
     )]
     pub(crate) fn information_devices(&self) -> Vec<(DeviceInfo, &'static str)> {
         let state = lock(&self.state);
@@ -294,19 +302,14 @@ impl DeviceList {
         lock(&self.state).layout_changed.clone()
     }
 
-    /// `_vjoy_problems`.
-    // TEMP (TMP-39): removed at J2 Device Information (the screens read the lists)
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "the device screens read it (TMP-39)")
-    )]
+    /// `_vjoy_problems` (the tests compare it with Python's golden file).
+    #[cfg(test)]
     pub(crate) fn vjoy_problems(&self) -> Vec<(u32, String)> {
         lock(&self.state).problems.clone()
     }
 
     /// `_joystick_devices.get(uuid)`: a device of the list by its id, a vJoy device left
     /// out too (`guid`: upper case with dashes).
-    // TEMP (TMP-300): removed at J3 (the switch; the aliases' port reads it from then on)
     pub(crate) fn device_by_guid(&self, guid: &str) -> Option<DeviceInfo> {
         lock(&self.state)
             .devices
@@ -355,7 +358,8 @@ impl DeviceList {
 
     /// `stored_twins`: the twin names, the unsaved ones first.
     pub(crate) fn stored_twins(&self) -> BTreeMap<String, String> {
-        if let Some(unsaved) = lock(&self.twins_unsaved).clone() {
+        let unsaved = lock(&self.twins_unsaved).clone();
+        if let Some(unsaved) = unsaved {
             return unsaved;
         }
         self.env.saved_twins()
@@ -379,9 +383,9 @@ impl DeviceList {
                         "The device scan is still busy after {:.0} s.",
                         self.scan_wait.as_secs_f64()
                     );
-                    // `GremlinError.__init__` logs its text.
-                    self.env.log(Level::Error, &text);
-                    return Err(GremlinError::Gremlin(text));
+                    // Python `joystick_devices_initialization` raises a GremlinError here;
+                    // making it logs the text (once).
+                    return Err(GremlinError::gremlin(text));
                 }
             }
             *busy = true;
@@ -993,7 +997,8 @@ impl HotPlug {
     /// `terminate`'s hot-plug part: the timer is cancelled and later events are ignored.
     pub(crate) fn terminate(&self) {
         self.closed.store(true, Ordering::SeqCst);
-        if let Some(timer) = lock(&self.timer).take() {
+        let timer = lock(&self.timer).take();
+        if let Some(timer) = timer {
             timer.cancel();
         }
     }

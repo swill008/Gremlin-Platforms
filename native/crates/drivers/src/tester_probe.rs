@@ -513,21 +513,6 @@ mod win {
         }
     }
 
-    /// `instance_id` (Python `device_paths`): `\\?\hid#vid_045e&pid_02ff&ig_00#8&325e&0&0000#{..}`
-    /// becomes `HID\VID_045E&PID_02FF&IG_00\8&325E&0&0000` (upper case); "" when it is
-    /// not one.
-    pub fn instance_id(interface_path: &str) -> String {
-        let mut text = interface_path.trim();
-        if text.starts_with("\\\\?\\") || text.starts_with("\\\\.\\") {
-            text = &text[4..];
-        }
-        let parts: Vec<&str> = text.split('#').collect();
-        if parts.len() < 3 || parts[0].is_empty() || parts[1].is_empty() || parts[2].is_empty() {
-            return String::new();
-        }
-        parts[..3].join("\\").to_uppercase()
-    }
-
     /// The HID instance path DirectInput gives for the device (DIPROP_GUIDANDPATH, asked in
     /// this process); "" when it can't be read.
     pub fn directinput_instance_path(guid: Guid) -> String {
@@ -574,23 +559,13 @@ mod win {
             if device.GetProperty(property, &mut prop.diph).is_err() {
                 return String::new();
             }
-            instance_id(&from_wide(&prop.wszPath))
+            crate::device_paths::instance_id(&from_wide(&prop.wszPath))
         }
     }
 
     #[cfg(test)]
     mod tests {
         use super::*;
-
-        #[test]
-        fn instance_id_matches_python() {
-            assert_eq!(
-                instance_id("\\\\?\\hid#vid_045e&pid_02ff&ig_00#8&325ecaab&0&0000#{4d1e55b2}"),
-                "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000"
-            );
-            assert_eq!(instance_id("nothing"), "");
-            assert_eq!(instance_id("\\\\?\\a##c"), "");
-        }
 
         #[test]
         fn vid_pid_from_path() {

@@ -14,7 +14,7 @@ use gremlin_core::wiring::ActionFactory;
 const PENDING: &[&str] = &[];
 
 fn plugins_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../action_plugins")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../reference/python/action_plugins")
 }
 
 /// The `tag = "..."` line in a plugin's class body (four-space indent, as in `action_plugins`).

@@ -154,7 +154,14 @@ fn top_level_code_sees_the_saved_values() {
                 input_id: 9,
             },
         ),
-        ("Logical".to_string(), ScriptValue::Uid("ld-1".into())),
+        (
+            "Logical".to_string(),
+            ScriptValue::Logical {
+                uid: "ld-1".into(),
+                input_type: "JoystickAxis".into(),
+                input_id: 2,
+            },
+        ),
         ("Osc".to_string(), ScriptValue::Uid("osc-1".into())),
         (
             "Key".to_string(),
@@ -223,7 +230,14 @@ fn keyboard_logical_and_osc_variables_register_callbacks() {
                     virtual_code: 12,
                 },
             ),
-            ("Logical".to_string(), ScriptValue::Uid("ld-1".into())),
+            (
+                "Logical".to_string(),
+                ScriptValue::Logical {
+                    uid: "ld-1".into(),
+                    input_type: "JoystickAxis".into(),
+                    input_id: 2,
+                },
+            ),
             ("Osc".to_string(), ScriptValue::Uid("osc-1".into())),
         ]),
         ..ScriptServices::default()

@@ -46,6 +46,7 @@ use crate::profile_qml::{with_open, ProfilePort};
 
 pub mod axis_pair;
 pub mod condition;
+pub mod detached;
 pub mod fields;
 pub mod macro_tag;
 pub mod map_to_keyboard;
@@ -61,7 +62,11 @@ pub mod send_osc;
 #[cfg(test)]
 mod rest_tests;
 #[cfg(test)]
+mod shared_vjoy_tests;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod unknown_tests;
 
 /// What the editors need from outside the profile (Python read these from singletons).
 pub trait EditorWorld: Send + Sync {
@@ -75,8 +80,15 @@ pub trait EditorWorld: Send + Sync {
     fn actions_for(&self, behavior: InputType) -> Vec<(String, String)>;
     /// `QtCore.QFile("core_plugins:" + relative).fileName()`.
     fn plugin_file(&self, relative: &str) -> String;
+    /// `QtCore.QFile("qml:" + relative).fileName()`: a file of the program's `qml` folder.
+    fn qml_file(&self, relative: &str) -> String;
     /// What a new action of this input type reads from the program (`Library.create`).
     fn create_env(&self, behavior: InputType) -> CreateEnv;
+    /// [`EditorWorld::create_env`] for a new action of type `tag`: a Map to Logical Device
+    /// first makes the Logical Device's control of its type when it has none.
+    fn create_env_for(&self, _tag: &str, behavior: InputType) -> CreateEnv {
+        self.create_env(behavior)
+    }
     /// A new action's own start (Python `action.start_new(profile, item)`, Map to vJoy and
     /// the axis pairs; 05 S115), inside the profile lock: the world must not call the port.
     fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str, item: &ItemRef);
@@ -197,6 +209,8 @@ pub struct RustEditorBackend {
     /// The properties `_to_xml` leaves out but Python's object kept, per action id
     /// (`fields` module docs).
     hidden: Mutex<HashMap<String, fields::Hidden>>,
+    /// The Sensitivity window's private Response Curve data, by editor handle ([`detached`]).
+    detached: Mutex<HashMap<Handle, detached::Detached>>,
     next: AtomicU64,
 }
 
@@ -296,6 +310,12 @@ pub fn icon(tag: &str) -> &'static str {
     }
 }
 
+/// An action of a type this program doesn't have (Python `UnknownActionData`): not one of
+/// the plugin tags and not the binding's root.
+pub fn is_unknown(tag: &str) -> bool {
+    tag != "root" && !KNOWN_TAGS.contains(&tag)
+}
+
 /// The shown name of an action type (`AbstractActionData.name`).
 pub fn display_name(tag: &str) -> String {
     if KNOWN_TAGS.contains(&tag) {
@@ -370,6 +390,7 @@ impl RustEditorBackend {
             trees: Mutex::new(HashMap::new()),
             tags: Mutex::new(HashMap::new()),
             hidden: Mutex::new(HashMap::new()),
+            detached: Mutex::new(HashMap::new()),
             next: AtomicU64::new(1),
         };
         // The table-driven editors' own calls.
@@ -460,6 +481,7 @@ impl RustEditorBackend {
     /// The editor is gone (Python `_released`), unless its action type keeps the record.
     pub fn close_editor(&self, handle: Handle) {
         let Some(record) = self.record(handle) else {
+            lock(&self.detached).remove(&handle);
             return;
         };
         let keep = self
@@ -472,6 +494,18 @@ impl RustEditorBackend {
 
     pub fn record(&self, handle: Handle) -> Option<Record> {
         lock(&self.records).get(&handle).cloned()
+    }
+
+    /// The handles of the open editors of the action type `tag`, oldest first (what a
+    /// program notice the type's editors follow walks).
+    pub fn open_handles(&self, tag: &str) -> Vec<Handle> {
+        let mut handles: Vec<Handle> = lock(&self.records)
+            .values()
+            .filter(|r| r.tag == tag)
+            .map(|r| r.handle)
+            .collect();
+        handles.sort_unstable();
+        handles
     }
 
     fn update_record(&self, record: &Record) {
@@ -587,11 +621,21 @@ impl RustEditorBackend {
                 if r.tag == "root" {
                     json!("")
                 } else {
-                    let file = qml_file(&r.tag).ok_or_else(|| key_error(&r.tag))?;
-                    json!(format!("file:///{}", self.world.plugin_file(file)))
+                    let path = match qml_file(&r.tag) {
+                        Some(file) => self.world.plugin_file(file),
+                        // An action of a type this program doesn't have: its editor is
+                        // `qml/UnknownAction.qml` (`UnknownActionModel._qml_path_impl`).
+                        None if is_unknown(&r.tag) => self.world.qml_file("UnknownAction.qml"),
+                        None => return Err(key_error(&r.tag)),
+                    };
+                    json!(format!("file:///{path}"))
                 }
             }
             "icon" => json!(icon(&r.tag)),
+            // `UnknownActionModel.note`: only an action of an unknown type has one.
+            "note" if is_unknown(&r.tag) => {
+                json!(gremlin_actions::action_feedback::unknown_note(&r.tag))
+            }
             "userFeedback" => {
                 let world = Arc::clone(&self.world);
                 let found = self.with_profile(|m| {
@@ -655,7 +699,7 @@ impl RustEditorBackend {
         let behavior = self.behavior_of(r)?;
         let kind = InputType::from_name(&behavior).map_err(|e| gremlin_err(&e))?;
         let tag = tag_of_name(name).ok_or_else(|| key_error(name))?;
-        let env = self.world.create_env(kind);
+        let env = self.world.create_env_for(tag, kind);
         let made =
             self.with_profile(|m| Ok(m.create_action(tag, kind, Some(&r.at.item), true, &env)))?;
         r.pending = made.clone();
@@ -846,7 +890,15 @@ impl RustEditorBackend {
                 }
                 Ok(Value::Null)
             }
-            // The program's notices.
+            other if NOTICE_CALLS.contains(&other) => self.notice_call(other, args),
+            other => Err(key_error(other)),
+        }
+    }
+
+    /// The calls that tell the program something (Python `_BASE_CALLS`' last block): none
+    /// reads an editor's record, so a detached editor makes them too ([`NOTICE_CALLS`]).
+    fn notice_call(&self, name: &str, args: &[Value]) -> Result<Value, PyError> {
+        match name {
             "actions_changed" => {
                 self.port.send(Notice::Plain(Topic::ActionsChanged));
                 Ok(json!(true))
@@ -882,11 +934,39 @@ impl RustEditorBackend {
     }
 }
 
+/// The names [`RustEditorBackend::notice_call`] answers.
+const NOTICE_CALLS: [&str; 7] = [
+    "actions_changed",
+    "note_edit",
+    "trace",
+    "trace_on",
+    "item_changed",
+    "program",
+    "later",
+];
+
+impl RustEditorBackend {
+    /// The editor's binding is no longer in the profile (its pane's draft was discarded or
+    /// committed, the input lost the binding) while the editor object still lives: Qt frees
+    /// it a moment later, and its QML may read it once more in between (`Qt.callLater` in
+    /// `MapToXboxAction.qml`). Python's model held its own data object, so those reads
+    /// worked and logged nothing; here they answer nothing, also without a log line.
+    fn outlived_binding(&self, record: &Record) -> bool {
+        with_open(&*self.port, |m| record.at.binding(m).is_none()).unwrap_or(false)
+    }
+}
+
 impl EditorBackend for RustEditorBackend {
     fn call(&self, handle: Handle, name: &str, args: Vec<Value>) -> Result<Value, PyError> {
+        if let Some(answer) = self.detached_call(handle, name, &args) {
+            return answer;
+        }
         let mut record = self
             .record(handle)
             .ok_or_else(|| key_error(&handle.to_string()))?;
+        if self.outlived_binding(&record) {
+            return Ok(Value::Null);
+        }
         if let Some(calls) = self.tag_calls(&record.tag) {
             let cx = CallCx {
                 backend: self,

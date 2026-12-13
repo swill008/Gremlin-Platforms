@@ -18,10 +18,11 @@ use std::sync::{Arc, Mutex};
 use serde_json::{Map, Value};
 
 use crate::device_pack::normalize_layout;
+use crate::error::Quiet;
 use crate::event::InputType;
 use crate::notices::{Notice, NoticeHub, Origin, Topic};
 use crate::osc_files::{self, OscResult, RowsSource, SaveRows, KEY, SERVER_KEY};
-use crate::osc_rows::{IdSource, OscRow, OscRows, Quiet, RowError};
+use crate::osc_rows::{IdSource, OscRow, OscRows, RowError};
 use crate::owners::{Doc, OscFilesOwner};
 use crate::sync::lock;
 use crate::trace::Tracer;
@@ -267,6 +268,11 @@ impl OscDevice {
         inner.rows.names_loaded = rows.names;
         inner.rows.mark_saved_at(revision);
         Ok(true)
+    }
+
+    /// `osc_device_file.path()`: where OSC's own module file is.
+    pub fn file_path(&self) -> Option<std::path::PathBuf> {
+        self.files.owned_paths().into_iter().next()
     }
 
     /// `osc_device_file.save_if_dirty(who)`: saves the rows when they changed; true when

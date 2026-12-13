@@ -28,8 +28,8 @@ use gremlin_core::history::History;
 use gremlin_core::library::{
     HistoryPort, HistoryRecorder, HistoryRef, LibResult, Library, LibraryEnv, LibraryFs, Steps,
 };
-use gremlin_core::library_build::{ExportPort, Exported, LibraryBuild};
-use gremlin_core::library_copy::{Copier, OpResult, PackPort, StickPort};
+use gremlin_core::library_build::{DiskExport, Exported, LibraryBuild};
+use gremlin_core::library_copy::{BuildPort, Copier, OpResult, PackPort, StickPort};
 use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory, Profiles};
 use gremlin_core::library_swap::{Stick, SwapStore, Swapper};
 use serde_json::{json, Map, Value};
@@ -114,7 +114,7 @@ pub struct StoreWorld<'a> {
 
 /// The Device Library's owner.
 pub struct LibraryHost {
-    library: Library,
+    library: Arc<Library>,
     profiles: Profiles,
     steps: Arc<Steps>,
     profile: Arc<ProfileHost>,
@@ -153,7 +153,7 @@ impl LibraryHost {
             });
         }
         Self {
-            library,
+            library: Arc::new(library),
             profiles,
             steps,
             profile,
@@ -163,13 +163,22 @@ impl LibraryHost {
     /// Tests: the Library with its own clock zone and keys.
     #[cfg(test)]
     pub fn with_library(mut self, f: impl FnOnce(Library) -> Library) -> Self {
-        self.library = f(self.library);
+        let library = Arc::try_unwrap(self.library)
+            .ok()
+            .expect("the Library is not shared yet");
+        self.library = Arc::new(f(library));
         self
     }
 
     /// The Library's list, setups and packs.
     pub fn library(&self) -> &Library {
         &self.library
+    }
+
+    /// The same Library, shared (the search index's Device Library source reads it).
+    #[cfg_attr(not(feature = "qt"), allow(dead_code, reason = "the Qt program (J3)"))]
+    pub fn library_shared(&self) -> Arc<Library> {
+        Arc::clone(&self.library)
     }
 
     /// The profiles a Library change edits (the open one in memory, the others on disk).
@@ -193,6 +202,25 @@ impl LibraryHost {
             env: world.gmap,
             profiles: &self.profiles,
         }
+    }
+
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the program's Library wiring (feature qt)")
+    )]
+    /// `device_library.autosave(name, guid, trigger, reason, profiles)` (S16-S20): an autosave
+    /// of the stick, one per profile the action changes. Not `ok`: the caller must not go on.
+    pub fn autosave(
+        &self,
+        world: &StoreWorld<'_>,
+        name: &str,
+        guid: &str,
+        trigger: &str,
+        reason: &str,
+        profiles: &[String],
+    ) -> LibResult {
+        self.build(world)
+            .autosave(name, guid, trigger, reason, profiles)
     }
 
     /// Copy to Another Stick (S22-S25): `library_copy.copy`.
@@ -370,22 +398,26 @@ impl LibraryHost {
         world: &StoreWorld<'_>,
         key: &str,
         dest: &Path,
-        port: &dyn ExportPort,
+        port: &DiskExport,
     ) -> Exported {
         self.build(world).export_setup(key, dest, port)
     }
 
-    /// `device_library.export_current` (S44), the open profile's bindings in it.
+    /// `device_library.export_current` (S44), the open profile's bindings in it: the pack is
+    /// built while the open profile is held, then written after it is let go (the write runs
+    /// through `background`, which turns the event loop; LIB-BG-PACKS).
     pub fn export_current(
         &self,
         world: &StoreWorld<'_>,
         key: &str,
         dest: &Path,
-        port: &dyn ExportPort,
+        port: &DiskExport,
     ) -> Exported {
         let build = self.build(world);
-        self.profile
-            .with_open(|open| build.export_current(key, dest, Some(&*open), port))
+        let built = self
+            .profile
+            .with_open(|open| build.current_pack(key, Some(&*open)));
+        build.export_current(key, dest, built, port)
     }
 }
 

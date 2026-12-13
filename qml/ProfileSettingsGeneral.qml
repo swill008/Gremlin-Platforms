@@ -18,6 +18,9 @@ ColumnLayout {
     readonly property ProfileSettingsModel settingsModel:
         ModelFactory.create("ProfileSettingsModel", _root)
 
+    // Saved in the profile, so not edited while it runs (04 S49).
+    readonly property bool _locked: !!(backend && backend.gremlinActive)
+
     // Options' search: only the rows it matches show.
     property string filterText: ""
     readonly property int searchFound: (_startupRow.found ? 1 : 0)
@@ -52,6 +55,8 @@ ColumnLayout {
                 ComboBox {
                     id: _startupBox
                     objectName: "startupModeBox"
+                    // Saved in the profile, so greyed out while it runs (04 S49).
+                    enabled: !_root._locked
                     Layout.preferredWidth: Style.dp(240)
 
                     readonly property StartupModeModel _startupModes:
@@ -87,7 +92,7 @@ ColumnLayout {
                     FloatSpinBox {
                         objectName: "macroDefaultDelayBox"
                         // Following Options: shows that value, greyed out.
-                        enabled: _root.settingsModel ? !_root.settingsModel.macroDelayFromOptions : false
+                        enabled: _root.settingsModel ? (!_root.settingsModel.macroDelayFromOptions && !_root._locked) : false
                         minValue: 0.0
                         maxValue: 10.0
                         stepSize: 0.1
@@ -118,6 +123,7 @@ ColumnLayout {
 
                 CheckBox {
                     objectName: "macroDelayFromOptionsBox"
+                    enabled: !_root._locked
                     property bool shown: _root.settingsModel ? _root.settingsModel.macroDelayFromOptions : true
                     onShownChanged: checked = shown
                     Component.onCompleted: checked = shown

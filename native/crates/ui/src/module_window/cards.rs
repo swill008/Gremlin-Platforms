@@ -11,7 +11,7 @@ use gremlin_core::event;
 use gremlin_core::pyjson;
 
 /// Qt's role ids of the card list, by name (`UserRole + n`, in the order of `roles`).
-pub const CARD_ROLES: [&str; 25] = [
+pub const CARD_ROLES: [&str; 26] = [
     "slug",
     "name",
     "rawName",
@@ -36,6 +36,7 @@ pub const CARD_ROLES: [&str; 25] = [
     "cantSendCount",
     "cantSendTip",
     "hasImage",
+    "connected",
     "hasPhoto",
 ];
 
@@ -91,10 +92,23 @@ pub struct VJoyDevice {
     pub hat_count: i64,
 }
 
+/// A device seen before (it has a module file) that is not plugged in: what its card needs
+/// (03 S96).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct DisconnectedDevice {
+    /// The device's own name, as its module file holds it.
+    pub name: String,
+    pub guid: String,
+}
+
 /// What the card list asks of the rest of the program (Python today).
 pub trait Cards {
     fn physical_devices(&self) -> Vec<PhysicalDevice>;
     fn vjoy_devices(&self) -> Vec<VJoyDevice>;
+    /// Every input device with a module file that is not in [`physical_devices`](Self::physical_devices)
+    /// (03 S96): the cards Home shows while Show disconnected is ticked. The Keyboard, OSC,
+    /// the Logical Device, vJoy and Xbox are never listed here.
+    fn disconnected_devices(&self) -> Vec<DisconnectedDevice>;
     /// `store.card_key(name)`.
     fn card_key(&self, name: &str) -> String;
     /// `module_exists(name, guid)`.
@@ -181,6 +195,7 @@ impl Home {
         put("cantSendTip", json!(row.cant_send_tip));
         put("hasPhoto", json!(!row.photo.is_empty()));
         put("hasImage", json!(row.has_image));
+        put("connected", json!(row.connected));
         map
     }
 
@@ -201,6 +216,10 @@ impl Home {
                 continue;
             }
             if row.bus == "XInput" || row.tab == "xbox" || row.tab == "logical" {
+                continue;
+            }
+            // A card of a device that is not plugged in is no stand-in for one that is.
+            if !row.connected {
                 continue;
             }
             return self.row_map(row);
@@ -506,6 +525,42 @@ impl Home {
             rows.push(row);
         }
 
+        // Devices seen before that are not plugged in (03 S96): a greyed card each, in the
+        // saved order like the others, while Show disconnected is ticked. A hidden one stays
+        // hidden; its name is listed with the other hidden cards.
+        if show_disconnected(st) {
+            for gone in be.disconnected_devices() {
+                let slug = be.card_key(&gone.name);
+                if hidden.contains(&slug) {
+                    hidden_names.insert(slug, gone.name.clone());
+                    continue;
+                }
+                if rows.iter().any(|r| r.slug == slug) {
+                    continue;
+                }
+                let mut row = Card {
+                    slug,
+                    raw_name: gone.name.clone(),
+                    name_key: gone.guid.clone(),
+                    name: be.shown(&gone.guid, &gone.name),
+                    guid: gone.guid.clone(),
+                    direction: "source".into(),
+                    tab: "physical".into(),
+                    bus: "DirectInput".into(),
+                    photo: be.photo(&gone.name, &gone.guid),
+                    is_stub: false,
+                    is_module: true,
+                    connected: false,
+                    damaged: be.module_damage(&gone.name, &gone.guid),
+                    ..Card::default()
+                };
+                let (b, a, h) = be.claimed_counts(&gone.name, &gone.guid);
+                set_claimed_counts(&mut row, b, a, h);
+                row.status = card_status(&row, &|id| be.vjoy_in_use_elsewhere(id));
+                rows.push(row);
+            }
+        }
+
         // Keyboard, OSC and the Logical Device always have a card, with or without a module
         // file (D-03-S71-ALWAYS); `show_unconfigured` here only releases a kept card.
         let extra = |rows: &mut Vec<Card>,
@@ -641,7 +696,8 @@ impl Home {
         if self.focus.is_empty() && !rows.is_empty() {
             let src = rows
                 .iter()
-                .find(|r| r.direction == "source" && r.status != "Stub")
+                .find(|r| r.direction == "source" && r.connected && r.status != "Stub")
+                .or_else(|| rows.iter().find(|r| r.direction == "source" && r.connected))
                 .or_else(|| rows.iter().find(|r| r.direction == "source"))
                 .unwrap_or(&rows[0]);
             self.focus = src.slug.clone();

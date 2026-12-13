@@ -207,6 +207,11 @@ impl Curve {
         self.fitted.as_ref().map(CubicBezierSpline::lookup)
     }
 
+    /// `curve._is_symmetric = value`: the flag alone, no mirroring and no fit.
+    pub fn set_symmetric_flag(&mut self, value: bool) {
+        self.symmetric = value;
+    }
+
     /// Whether `fit()` builds the lookup from the points now (the point curves always do).
     pub fn fits(&self) -> bool {
         if self.kind != Kind::CubicBezierSpline {

@@ -3,9 +3,7 @@
 //! MAIN-HOSTS (J3, `qt_base`): the QML types the Rust program registers under the URIs
 //! Python's `@QmlElement` classes used (`Gremlin.UI`, `Gremlin.Device`, `Gremlin.Config`,
 //! `Gremlin.Profile`'s 12 types from `profile_qml_model`), and
-//! `ModelFactory` (`gremlin/ui/model_factory.py`). Only the app calls [`install`]: in the
-//! hybrid Python registers these URIs itself, and a Rust type must not share a URI with a
-//! Python one (`lib.rs`'s naming plan).
+//! `ModelFactory` (`gremlin/ui/model_factory.py`). Only the app calls [`install`].
 //!
 //! `ModelFactory.create("Type", parent, {props})` (a C++ singleton, `program_types.cpp`,
 //! `include/gremlin_ui_model_factory.h`) makes any type that put itself in the factory's list
@@ -132,6 +130,9 @@ pub fn install(hosts: Hosts) {
     crate::osc_setup_link_model::register();
     // MH-OUTDEV
     crate::output_devices_model::register();
+    // QML-TYPES: `DeviceNames`, `OscDeviceManagementModel`, `OscBulkCapture`
+    crate::device_names_model::register();
+    crate::osc_device_model_qt::register();
     // `Gremlin.Profile` (QML-PROFILE): its 12 types; the six the factory makes.
     crate::profile_qml_model::register_types();
     for name in crate::profile_qml_model::FACTORY_MADE {

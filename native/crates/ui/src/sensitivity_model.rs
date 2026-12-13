@@ -5,8 +5,8 @@
 //! Moved from `gremlin/ui/sensitivity_window.py`; the rules are in
 //! [`crate::sensitivity_window`]. Every QML-facing name is kept.
 //!
-//! What stays in Python is behind one backend object (`gremlin.ui.rust_install.
-//! _SensitivityBackend`, [`crate::sensitivity_python`]): reading the axis back from the
+//! What the model does not own is behind one backend object ([`crate::sensitivity_backend`]; the
+//! program installs it): reading the axis back from the
 //! profile, Save and Remove (the page's `applyEdit` step), the page model's slots (the row,
 //! the panes), the precision button's objects, the live input feed, the two timers and the
 //! Advanced curves' data. Python's side calls back into this object through its invokables
@@ -35,6 +35,8 @@ pub mod qobject {
         type QVariant = cxx_qt_lib::QVariant;
         include!("cxx-qt-lib/qlist.h");
         type QList_QVariant = cxx_qt_lib::QList<cxx_qt_lib::QVariant>;
+        include!("cxx-qt-lib/qstringlist.h");
+        type QStringList = cxx_qt_lib::QStringList;
 
         include!("gremlin_ui_sensitivity.h");
         /// The `QObject*` at `address` (0: none).
@@ -59,9 +61,10 @@ pub mod qobject {
         #[qproperty(i32, precision_output, READ = get_precision_output, WRITE = set_precision_output_to, NOTIFY = changed)]
         #[qproperty(QString, works, READ = get_works, WRITE = set_works_to, NOTIFY = changed)]
         #[qproperty(QString, button_text, READ = get_button_text, NOTIFY = changed)]
-        #[qproperty(QList_QVariant, also_axes, READ = get_also_axes, NOTIFY = changed)]
         #[qproperty(bool, has_sensitivity, READ = get_has_sensitivity, NOTIFY = changed)]
         #[qproperty(bool, dirty, READ = get_dirty, NOTIFY = changed)]
+        #[qproperty(bool, unsaved, READ = get_unsaved, NOTIFY = changed)]
+        #[qproperty(QList_QVariant, axes, READ = get_axes, NOTIFY = changed)]
         #[qproperty(QString, precision_tip, READ = get_precision_tip, NOTIFY = changed)]
         #[qproperty(QVariant, graph_normal, READ = get_graph_normal, NOTIFY = changed)]
         #[qproperty(QVariant, graph_precision, READ = get_graph_precision, NOTIFY = changed)]
@@ -76,7 +79,6 @@ pub mod qobject {
         #[qproperty(QVariant, output_tip, READ = get_output_tip, NOTIFY = live_changed)]
         #[qproperty(QString, normal_kind, READ = get_normal_kind, NOTIFY = changed)]
         #[qproperty(QString, precision_kind, READ = get_precision_kind, NOTIFY = changed)]
-        #[qproperty(*mut QObject, placeholder_editor, READ = get_placeholder_editor, CONSTANT)]
         #[qproperty(*mut QObject, normal_curve_editor, READ = get_normal_curve_editor, NOTIFY = changed)]
         #[qproperty(*mut QObject, precision_curve_editor, READ = get_precision_curve_editor, NOTIFY = changed)]
         #[qproperty(bool, can_save, READ = get_can_save, NOTIFY = changed)]
@@ -119,9 +121,10 @@ pub mod qobject {
         fn get_precision_output(self: &SensitivityWindowModel) -> i32;
         fn get_works(self: &SensitivityWindowModel) -> QString;
         fn get_button_text(self: &SensitivityWindowModel) -> QString;
-        fn get_also_axes(self: &SensitivityWindowModel) -> QList_QVariant;
         fn get_has_sensitivity(self: &SensitivityWindowModel) -> bool;
         fn get_dirty(self: &SensitivityWindowModel) -> bool;
+        fn get_unsaved(self: &SensitivityWindowModel) -> bool;
+        fn get_axes(self: &SensitivityWindowModel) -> QList_QVariant;
         fn get_precision_tip(self: &SensitivityWindowModel) -> QString;
         fn get_graph_normal(self: &SensitivityWindowModel) -> QVariant;
         fn get_graph_precision(self: &SensitivityWindowModel) -> QVariant;
@@ -136,7 +139,6 @@ pub mod qobject {
         fn get_output_tip(self: &SensitivityWindowModel) -> QVariant;
         fn get_normal_kind(self: &SensitivityWindowModel) -> QString;
         fn get_precision_kind(self: &SensitivityWindowModel) -> QString;
-        fn get_placeholder_editor(self: &SensitivityWindowModel) -> *mut QObject;
         fn get_normal_curve_editor(self: &SensitivityWindowModel) -> *mut QObject;
         fn get_precision_curve_editor(self: &SensitivityWindowModel) -> *mut QObject;
         fn get_can_save(self: &SensitivityWindowModel) -> bool;
@@ -166,6 +168,14 @@ pub mod qobject {
         /// Reads the axis; the window's Undo/Redo starts empty.
         #[qinvokable]
         fn open(self: Pin<&mut SensitivityWindowModel>, input_key: &QString);
+        /// Opened for the whole device (the input module card's Sensitivity…): the axis list
+        /// is filled and `input_key` is shown ("" for the first axis).
+        #[qinvokable]
+        fn open_device(self: Pin<&mut SensitivityWindowModel>, input_key: &QString);
+        /// An axis clicked in the axis list: the shown axis's edits are kept, the axis is
+        /// shown with its own kept edits, if any.
+        #[qinvokable]
+        fn select_axis(self: Pin<&mut SensitivityWindowModel>, input_key: &QString);
 
         #[qinvokable]
         fn set_shape(self: Pin<&mut SensitivityWindowModel>, value: &QString);
@@ -193,8 +203,10 @@ pub mod qobject {
         ) -> bool;
         #[qinvokable]
         fn quick_pick(self: Pin<&mut SensitivityWindowModel>, curve: &QString, name: &QString);
+        /// Copy to other axes (D-SENS-FLOW): these axes get the shown axis's settings as
+        /// their kept edits; nothing is written until Save.
         #[qinvokable]
-        fn set_also_axis(self: Pin<&mut SensitivityWindowModel>, key: &QString, ticked: bool);
+        fn copy_to_axes(self: Pin<&mut SensitivityWindowModel>, keys: &QStringList);
         #[qinvokable]
         fn start_capture(self: Pin<&mut SensitivityWindowModel>);
         #[qinvokable]
@@ -249,29 +261,26 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "_clearHistory"]
         fn clear_history(self: Pin<&mut SensitivityWindowModel>);
-        /// Tests: the "Also use for" rows given as JSON (`[{"key", "name", "ticked"}]`).
-        #[qinvokable]
-        #[cxx_name = "_setAlsoRowsForTest"]
-        fn set_also_rows_for_test(self: Pin<&mut SensitivityWindowModel>, rows: &QString);
     }
 
     impl cxx_qt::Initialize for SensitivityWindowModel {}
 }
 
 use std::cell::Cell;
+use std::collections::BTreeMap;
 use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use cxx_qt::CxxQtType;
-use cxx_qt_lib::{QList, QMap, QMapPair_QString_QVariant, QString, QVariant};
+use cxx_qt_lib::{QList, QMap, QMapPair_QString_QVariant, QString, QStringList, QVariant};
 use gremlin_actions::math::{py_max, py_min};
 use serde_json::{json, Value};
 
 use crate::action_editor_models as editors_rs;
-use crate::sensitivity_python as python;
+use crate::sensitivity_backend as backend_port;
 use crate::sensitivity_window::{
-    self as win, Advanced, AlsoRow, EditorEvent, Ev, Kind, PyError, Rules, Slot, Works,
+    self as win, Advanced, EditorEvent, Ev, Kind, Parked, PyError, Rules, Slot, Works,
 };
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;
@@ -299,7 +308,13 @@ pub struct SensitivityWindowModelRust {
     editors: [Option<EditorRef>; 2],
     /// The editors' backend handles, for the rules' kept-curve reads (0: no editor).
     kept_handles: Rc<Cell<[u64; 2]>>,
-    placeholder: usize,
+    /// Opened for the whole device: the axis list is shown and kept current.
+    device_wide: bool,
+    /// The device's axes (`{key, name, has}`), in the page's order (the list, and Copy to
+    /// other axes).
+    axes: Vec<Value>,
+    /// The other axes' unsaved edits, by key, until Save or Cancel (D-05-KEPT-EDITS, 3a).
+    parked: BTreeMap<String, Parked>,
 }
 
 impl Default for SensitivityWindowModelRust {
@@ -314,7 +329,9 @@ impl Default for SensitivityWindowModelRust {
             live_pending: None,
             editors: [None, None],
             kept_handles: Rc::new(Cell::new([0, 0])),
-            placeholder: 0,
+            device_wide: false,
+            axes: Vec::new(),
+            parked: BTreeMap::new(),
         }
     }
 }
@@ -335,7 +352,7 @@ fn text(value: &str) -> QString {
 /// A backend call; a Python raise (or no backend) is logged as `<what> raised: ...` and reads
 /// as `None`.
 fn be(handle: u64, what: &str, name: &str, args: Vec<Value>) -> Option<Value> {
-    let backend = python::backend()?;
+    let backend = backend_port::backend()?;
     match backend.call(handle, name, args) {
         Ok(v) => Some(v),
         Err(e) => {
@@ -507,7 +524,7 @@ impl cxx_qt::Initialize for qobject::SensitivityWindowModel {
         let handle = NEXT.fetch_add(1, Ordering::Relaxed);
         let address = &*self as *const qobject::SensitivityWindowModel as usize;
         self.as_mut().rust_mut().handle = handle;
-        // `__init__`: Run state, the placeholder editor, the feed relays.
+        // `__init__`: Run state, the feed relays.
         let Some(made) = be(
             handle,
             "SensitivityWindowModel",
@@ -520,9 +537,7 @@ impl cxx_qt::Initialize for qobject::SensitivityWindowModel {
             .get("running")
             .and_then(Value::as_bool)
             .unwrap_or(false);
-        let placeholder = int_of(&made, "placeholder") as usize;
         let mut state = self.as_mut().rust_mut();
-        state.placeholder = placeholder;
         state.rules.set_running(running);
         let kept = Rc::clone(&state.kept_handles);
         state.rules.set_kept_source(Box::new(move |slot| {
@@ -788,9 +803,13 @@ impl qobject::SensitivityWindowModel {
             state.rules.set_pane_held(Vec::new());
             state.rules.set_has_sensitivity(false);
             state.rules.set_left_out(Vec::new());
-            state.rules.set_also_rows(Vec::new());
         }
         self.as_mut().drain();
+        // The device's axes: the list (opened for the device) and Copy to other axes.
+        let axes = be(handle, "axes", "axes", Vec::new())
+            .and_then(|v| v.as_array().cloned())
+            .unwrap_or_default();
+        self.as_mut().rust_mut().axes = axes;
         let read = be(handle, "_read", "read", vec![json!(key)]).unwrap_or(Value::Null);
         let found = read.get("parsed").and_then(Value::as_bool) == Some(true)
             && read.get("item").and_then(Value::as_bool) == Some(true);
@@ -847,7 +866,6 @@ impl qobject::SensitivityWindowModel {
                 })
                 .unwrap_or_default();
             rules.set_left_out(left_out);
-            rules.set_also_rows(also_rows(read.get("also")));
         }
         self.as_mut().drain();
         be(handle, "_connect_feed", "connect_feed", Vec::new());
@@ -898,6 +916,39 @@ impl qobject::SensitivityWindowModel {
         be(handle, "open", "trace_opened", vec![json!(title)]);
     }
 
+    /// The shown axis's unsaved edits kept under its key (nothing kept without edits).
+    fn park_shown(mut self: Pin<&mut Self>) {
+        let key = self.rust().key.clone();
+        if key.is_empty() {
+            return;
+        }
+        if let Some(parked) = self.as_mut().quiet(Rules::park) {
+            self.as_mut().rust_mut().parked.insert(key, parked);
+        }
+    }
+
+    /// Shows `key`: read from the profile, then its kept edits (and their Undo) on top.
+    fn show_axis(mut self: Pin<&mut Self>, key: &str) {
+        let handle = self.handle();
+        let parked = self.as_mut().rust_mut().parked.remove(key);
+        self.as_mut().read(key);
+        match parked {
+            Some(parked) => self.as_mut().quiet(|rules| rules.unpark(parked)),
+            None => self.as_mut().quiet(|rules| rules.clear_history()),
+        }
+        let title = self.rust().title.clone();
+        be(handle, "open", "trace_opened", vec![json!(title)]);
+    }
+
+    /// The device's axis keys in the list's order.
+    fn axis_keys(&self) -> Vec<String> {
+        self.rust()
+            .axes
+            .iter()
+            .map(|row| str_of(row, "key"))
+            .collect()
+    }
+
     fn pane_block(mut self: Pin<&mut Self>, keys: &[String]) -> bool {
         let handle = self.handle();
         let Some(answer) = be(handle, "_pane_blocks", "pane_block", vec![json!(keys)]) else {
@@ -935,21 +986,6 @@ impl qobject::SensitivityWindowModel {
         self.as_mut().quiet(|rules| rules.take_button(button));
         self.end_capture(true);
     }
-}
-
-fn also_rows(value: Option<&Value>) -> Vec<AlsoRow> {
-    value
-        .and_then(Value::as_array)
-        .map(|rows| {
-            rows.iter()
-                .map(|row| AlsoRow {
-                    key: str_of(row, "key"),
-                    name: str_of(row, "name"),
-                    ticked: row.get("ticked").and_then(Value::as_bool) == Some(true),
-                })
-                .collect()
-        })
-        .unwrap_or_default()
 }
 
 // ---- properties ---------------------------------------------------------------------------
@@ -1022,22 +1058,26 @@ impl qobject::SensitivityWindowModel {
         text(&self.button_name())
     }
 
-    fn get_also_axes(&self) -> QList<QVariant> {
-        let mut list = QList::<QVariant>::default();
-        for row in self.rust().rules.also_axes() {
-            list.append(variant_of(
-                &json!({"key": row.key, "name": row.name, "ticked": row.ticked}),
-            ));
-        }
-        list
-    }
-
     fn get_has_sensitivity(&self) -> bool {
         self.rust().rules.has_sensitivity()
     }
 
     fn get_dirty(&self) -> bool {
         self.rust().rules.dirty()
+    }
+
+    /// The shown axis or another axis of the device has edits that aren't saved.
+    fn get_unsaved(&self) -> bool {
+        self.rust().rules.dirty() || !self.rust().parked.is_empty()
+    }
+
+    /// The axis list, each row with `edited` (D-NF2-UNSAVED-MARK).
+    fn get_axes(&self) -> QList<QVariant> {
+        let state = self.rust();
+        let rows = win::axis_rows(&state.axes, &state.key, state.rules.dirty(), &|key| {
+            state.parked.contains_key(key)
+        });
+        list_of(&rows)
     }
 
     fn get_precision_tip(&self) -> QString {
@@ -1128,10 +1168,6 @@ impl qobject::SensitivityWindowModel {
 
     fn get_precision_kind(&self) -> QString {
         text(self.rust().rules.kind(Slot::Precision).name())
-    }
-
-    fn get_placeholder_editor(&self) -> *mut qobject::QObject {
-        qobject::sensitivity_object(self.rust().placeholder)
     }
 
     fn curve_editor(&self, slot: Slot) -> *mut qobject::QObject {
@@ -1241,7 +1277,38 @@ impl qobject::SensitivityWindowModel {
     }
 
     fn open(mut self: Pin<&mut Self>, input_key: &QString) {
+        {
+            let mut state = self.as_mut().rust_mut();
+            state.device_wide = false;
+            state.parked.clear();
+        }
         self.as_mut().open_key(&input_key.to_string());
+    }
+
+    fn open_device(mut self: Pin<&mut Self>, input_key: &QString) {
+        {
+            let mut state = self.as_mut().rust_mut();
+            state.device_wide = true;
+            state.parked.clear();
+        }
+        let mut key = input_key.to_string();
+        if key.is_empty() {
+            let handle = self.handle();
+            key = be(handle, "axes", "axes", Vec::new())
+                .and_then(|v| v.as_array().and_then(|rows| rows.first().cloned()))
+                .map(|row| str_of(&row, "key"))
+                .unwrap_or_default();
+        }
+        self.as_mut().open_key(&key);
+    }
+
+    fn select_axis(mut self: Pin<&mut Self>, input_key: &QString) {
+        let key = input_key.to_string();
+        if key == self.rust().key || !self.rust().device_wide {
+            return;
+        }
+        self.as_mut().park_shown();
+        self.as_mut().show_axis(&key);
     }
 
     fn set_shape(self: Pin<&mut Self>, value: &QString) {
@@ -1296,9 +1363,31 @@ impl qobject::SensitivityWindowModel {
         self.quiet(|rules| rules.quick_pick(&curve, &name));
     }
 
-    fn set_also_axis(self: Pin<&mut Self>, key: &QString, ticked: bool) {
-        let key = key.to_string();
-        self.quiet(|rules| rules.set_also_axis(&key, ticked));
+    fn copy_to_axes(mut self: Pin<&mut Self>, keys: &QStringList) {
+        // Editing waits while the profile runs (06 S13).
+        if self.rust().rules.running() {
+            return;
+        }
+        let keys: &QList<QString> = keys;
+        let shown = self.rust().key.clone();
+        let known = self.axis_keys();
+        let mut done = 0;
+        for key in keys.iter().map(ToString::to_string) {
+            if key == shown || !known.contains(&key) {
+                continue;
+            }
+            let kept = self.as_mut().rust_mut().parked.remove(&key);
+            let copied = self.as_mut().quiet(|rules| rules.copy_to(kept));
+            self.as_mut().rust_mut().parked.insert(key, copied);
+            done += 1;
+        }
+        if done > 0 {
+            trace_lines(
+                self.handle(),
+                vec![format!("Copy to other axes: {done} axes")],
+            );
+            self.emit_changed();
+        }
     }
 
     fn start_capture(mut self: Pin<&mut Self>) {
@@ -1361,8 +1450,44 @@ impl qobject::SensitivityWindowModel {
         self.quiet(|rules| rules.commit_step());
     }
 
-    /// Writes the axis and each ticked Also use for axis, one Undo step each (S156).
+    /// Writes every axis with unsaved edits, one Undo step each (S156; D-05-KEPT-EDITS, 3a):
+    /// the kept axes in the list's order, each shown and written as it was left, then the
+    /// shown one. An axis that can't be written stays shown with its edits, and the axes
+    /// not reached yet keep theirs.
     fn save(mut self: Pin<&mut Self>) -> bool {
+        if self.rust().parked.is_empty() {
+            return self.save_shown(true);
+        }
+        let shown = self.rust().key.clone();
+        self.as_mut().park_shown();
+        let mut keys: Vec<String> = self
+            .axis_keys()
+            .into_iter()
+            .filter(|key| self.rust().parked.contains_key(key))
+            .collect();
+        // A kept key the list no longer holds still gets written.
+        let extra: Vec<String> = self
+            .rust()
+            .parked
+            .keys()
+            .filter(|key| !keys.contains(*key))
+            .cloned()
+            .collect();
+        keys.extend(extra);
+        for key in keys {
+            self.as_mut().show_axis(&key);
+            if !self.as_mut().save_shown(false) {
+                return false;
+            }
+        }
+        self.as_mut().show_axis(&shown);
+        self.saved(true);
+        true
+    }
+
+    /// Writes the shown axis, one Undo step (S156); `reopen`: read it back and tell the window
+    /// (`after`).
+    fn save_shown(mut self: Pin<&mut Self>, reopen: bool) -> bool {
         let handle = self.handle();
         self.as_mut().do_refresh();
         if self.rust().layout == 0 {
@@ -1375,14 +1500,6 @@ impl qobject::SensitivityWindowModel {
             return false;
         }
         let mut keys = vec![self.rust().key.clone()];
-        keys.extend(
-            self.rust()
-                .rules
-                .also_axes()
-                .iter()
-                .filter(|row| row.ticked)
-                .map(|row| row.key.clone()),
-        );
         keys.retain(|key| be_bool(handle, "save", "item_present", vec![json!(key)]));
         if self.as_mut().pane_block(&keys) {
             self.saved(false);
@@ -1414,7 +1531,9 @@ impl qobject::SensitivityWindowModel {
                 keys.len()
             )],
         );
-        self.after(done);
+        if reopen || !done {
+            self.after(done);
+        }
         done
     }
 
@@ -1576,16 +1695,5 @@ impl qobject::SensitivityWindowModel {
 
     fn clear_history(self: Pin<&mut Self>) {
         self.quiet(|rules| rules.clear_history());
-    }
-
-    fn set_also_rows_for_test(mut self: Pin<&mut Self>, rows: &QString) {
-        let Ok(rows) = serde_json::from_str::<Value>(&rows.to_string()) else {
-            return;
-        };
-        self.as_mut()
-            .rust_mut()
-            .rules
-            .set_also_rows(also_rows(Some(&rows)));
-        self.emit_changed();
     }
 }

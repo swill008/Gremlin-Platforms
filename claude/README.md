@@ -24,19 +24,22 @@ This is the single list of the program's documents. When a document is added, li
 
 | Document | What it is |
 |---|---|
-| `claude/todo.md` | The to-do list, including the open one-time code entries. |
+| `claude/todo.md` | The to-do list. |
 | `claude/timings.md` | The timing table; every time quoted to the user comes from it. |
 | `claude/plans/` | Plans, contracts and briefs. Its own `claude/plans/README.md` lists them. |
 | `claude/audits/` | Audits and studies. Its own `claude/audits/README.md` lists them. |
 | `release-notes/` | One notes file per release (also shown in the program's What's New window). |
+| `reference/python/` | The frozen Python reference (264 files, plain copies of `gremlin/`, `action_plugins/`, `dill/`, `vjoy/`, `vigem/` and `gremlin_device_helper.py`, listed in `reference/python/FILES.txt`): what the golden generators in `test/golden_files/` and the frozen tests import, so every golden stays reproducible after the J3 gate deletes the hybrid (D-J3-GATE-2026-12-13 answer 1). Generators run with `PYTHONPATH=reference/python`; pytest has it on its path (`pyproject.toml`). |
 
 ## User-facing
 
 | Document | What it is |
 |---|---|
 | `README.md` | The root readme for people using the program. |
+| `RELEASING.md` | The manual steps for making a release (D-REL-RECOMP-STYLE). |
+| `CHANGELOG.md` | Points to the GitHub Releases page and the What's New window for every release's notes. |
 | `qml/help/` | The in-program Help text, one file per topic. |
-| `release-notes/` | The source of the in-program What's New window and the "Updated" banner: `gremlin/whats_new.py` reads the `release-notes/<version>.md` files. |
+| `release-notes/` | The source of the in-program What's New window and the "Updated" banner: `native/crates/ui/src/backends/whats_new.rs` reads the `release-notes/<version>.md` files. |
 
 ## History (not current)
 

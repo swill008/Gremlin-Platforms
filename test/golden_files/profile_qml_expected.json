@@ -1525,8 +1525,7 @@
      "signal:selectionChanged",
      "signal:settingsChanged",
      "reset",
-     "reset",
-     "notice:showNotification[\"vJoy Behavior\",\"This change takes effect at the next Run.\"]"
+     "reset"
     ],
     "startup_rows": [
      [

@@ -38,7 +38,7 @@ fn counting_ids() -> IdSource {
 }
 
 fn take_logs() -> Vec<String> {
-    crate::osc_rows::LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()))
+    crate::error::LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()))
 }
 
 /// The hub's main thread is the fake loop's.
@@ -573,6 +573,23 @@ fn the_contract_calls_name_controls_by_label() {
     owner.restore(&memo);
     assert_eq!(owner.memento(), memo);
     assert_eq!(owner.owner_name(), "logical_store");
+    take_logs();
+}
+
+/// R20: `LogicalDevice.changed()` calls `note_edit()`, Python's one global edit count, so a
+/// Logical Device edit moves the open profile's count (the title's "*" and the recovery tick);
+/// an edit that changes no row does not.
+#[test]
+fn a_logical_device_edit_moves_the_open_profiles_edit_count() {
+    use crate::profile_model::OutsideEdits;
+    let fx = Fixture::new();
+    let before = OutsideEdits::program().count();
+    fx.owner.edit(|rows| {
+        rows.create(InputType::JoystickButton, None, None, "", "", None)
+            .unwrap();
+    });
+    // Other tests share the program's count: at least this edit's one.
+    assert!(OutsideEdits::program().count() > before);
     take_logs();
 }
 

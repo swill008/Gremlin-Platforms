@@ -406,7 +406,7 @@ fn tray_power_records_match_python() {
     }
 }
 
-/// The flow's handling of one decision (system_tray_python.rs sync_tray), Qt-free.
+/// The flow's handling of one decision (the tray's `sync_tray`), Qt-free.
 fn replay_sync(r: &Value) -> (Vec<String>, Vec<String>, bool, bool, String, bool) {
     let state = tray::SyncState {
         shown: b(&r["shown"]),

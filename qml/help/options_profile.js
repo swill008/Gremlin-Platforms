@@ -27,6 +27,7 @@ function topics() {
                 + "<li><b>General</b>: startup and the tray, devices, vJoy, diagnostics and History. See <a href=\"topic:options-profile-general\">General options</a>.</li>"
                 + "<li><b>Interface</b>: dark mode, size, input names and input highlighting. See <a href=\"topic:options-profile-interface\">Interface options</a>.</li>"
                 + "<li><b>Actions</b>: which actions the add-action menus offer, and the settings of each action. See <a href=\"topic:options-profile-add-action-menu\">Choose the actions you can add</a>.</li>"
+                + "<li><b>Voice Settings</b>: the engine, voice, speed and volume of every Text to Speech action. See <a href=\"topic:options-profile-voice-settings\">Choose how Text to Speech sounds</a>.</li>"
                 + "<li><b>Profiles</b>: load a profile automatically when a game comes to the front. See <a href=\"topic:options-profile-auto-load\">Load a profile automatically for a game</a>.</li>"
                 + "<li><b>Home</b>: the <b>Cards</b> group sets how the device cards look, and <b>Reset All Card Sizes</b>.</li>"
                 + "<li><b>OSC</b>: a button that opens OSC's own Module Setup, where its settings are. See the <a href=\"topic:osc-about\">OSC</a> chapter.</li>"
@@ -44,7 +45,7 @@ function topics() {
                 + "<li>Not in Options: the Device Library's folder is in <b>Device Library Settings</b>.</li>"
                 + "<li>Not in Options: the Device Mapping Editor's settings are in its <b>Edit › Device Map Options…</b>.</li>"
                 + "</ul>",
-            related: ["options-profile-general", "options-profile-interface", "options-profile-profile-settings", "getting-started-saved-where"]
+            related: ["options-profile-general", "options-profile-interface", "options-profile-voice-settings", "options-profile-profile-settings", "getting-started-saved-where"]
         },
         {
             id: "options-profile-general",
@@ -56,6 +57,7 @@ function topics() {
                 + "<li><b>Startup and Tray</b>:<ul>"
                 + "<li><b>Start Gremlin-Platforms when Windows starts</b>: opens the program minimized each time you sign in to Windows. Off at first. See <a href=\"topic:options-profile-start-with-windows\">Start the program with Windows</a>.</li>"
                 + "<li><b>Check for updates</b> <a href=\"show:option/Check for updates\">Show me ›</a>: looks online for a new version each time the program starts.</li>"
+                + "<li><b>Show What's New after an update</b> <a href=\"show:option/Show What's New after an update\">Show me ›</a>: after the program has been updated, a bar under the toolbar says so and leads to what changed. Turn it off if you don't want the bar; the change counts from the next start, and <b>Help › What's New…</b> still lists every version.</li>"
                 + "<li><b>Minimize to tray</b>: closing or minimizing the window keeps the program running in the tray. See <a href=\"topic:options-profile-tray\">Keep the program running in the tray</a>.</li>"
                 + "<li><b>HidHide</b>: a pointer only. To turn HidHide on each time the program starts, use <b>Automatically Start</b> in <b>Tools › Device Setup › HidHide</b> <a href=\"open:tools.hidhide\">Open ›</a>.</li>"
                 + "</ul></li>"
@@ -198,7 +200,7 @@ function topics() {
             id: "options-profile-add-action-menu",
             section: "Options",
             title: "Choose the actions you can add",
-            body: "<p>The <b>Add Action Menu</b> in Options sets which actions the add-action menus offer, and in what order.</p><p>Each action with settings also has its own group: <b>Macro</b>, <b>Change Mode</b>, <b>Double Tap</b>, <b>Smart Toggle</b>, <b>Tempo</b>, <b>Axis Delta</b>, <b>Play Sound</b> and <b>Text to Speech</b>.</p>"
+            body: "<p>The <b>Add Action Menu</b> in Options sets which actions the add-action menus offer, and in what order.</p><p>Each action with settings also has its own group: <b>Macro</b>, <b>Change Mode</b>, <b>Double Tap</b>, <b>Smart Toggle</b>, <b>Tempo</b>, <b>Axis Delta</b>, <b>Play Sound</b> and <b>Text to Speech</b> (its group only points to Voice Settings).</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Choose <b>Tools › Options</b>, then <b>Actions</b>.</li>"
@@ -213,6 +215,58 @@ function topics() {
                 + "<li>The rest of the Actions section holds each action's own settings, such as Macro's <b>Default delay</b>.</li>"
                 + "</ul>",
             related: ["options-profile-options", "device-bindings-actions-add-action"]
+        },
+        {
+            id: "options-profile-voice-settings",
+            section: "Options",
+            title: "Choose how Text to Speech sounds",
+            body: "<p><b>Voice Settings</b> in Options sets the engine, voice, speed and volume for every Text to Speech action.</p>"
+                + "<h4>How to</h4>"
+                + "<ol>"
+                + "<li>Choose <b>Tools › Options</b>, then <b>Voice Settings</b>. <a href=\"show:option/Voice settings\">Show me ›</a></li>"
+                + "<li>Pick an <b>Engine</b>, then a <b>Voice</b>.</li>"
+                + "<li>If a <b>Download</b> button shows, click it. The line under it says what comes from where, how big it is and its licence.</li>"
+                + "<li>Set <b>Speed</b> and <b>Volume</b>.</li>"
+                + "<li>Click <b>Test voice</b> to hear it. Click <b>Stop</b> to end it early.</li>"
+                + "</ol>"
+                + "<h4>What you see</h4>"
+                + "<ul>"
+                + "<li><b>Windows voices</b> (built in, offline): the voices installed in Windows. Nothing is downloaded or sent. This is the engine you start with.</li>"
+                + "<li><b>Piper</b> (offline, download): natural voices that run on this PC. Each voice is one download.</li>"
+                + "<li><b>Kokoro</b> (offline, download): natural voices that run on this PC and use more processor time. One download holds every Kokoro voice.</li>"
+                + "<li><b>Microsoft online</b> (online): sends each phrase to Microsoft, over the internet, to be spoken. The first time you choose it, a box asks you to confirm. <b>Cancel</b> keeps the engine you had.</li>"
+                + "<li><b>Remove</b> deletes the voice's files. When it was the last voice of an engine, the engine's shared files go too.</li>"
+                + "</ul>"
+                + "<h4>Good to know</h4>"
+                + "<ul>"
+                + "<li>Nothing downloads until you click <b>Download</b>. Only one download runs at a time. <b>Cancel</b> deletes what was fetched, and every file is checked before it is used.</li>"
+                + "<li><b>Speed</b> and <b>Volume</b> are the master. Each Text to Speech action's own <b>Rate</b> and <b>Volume</b> scale them, so at Rate 0 and Volume 1.0 an action speaks exactly at the master. <b>Pitch</b> stays per action and only Windows voices use it.</li>"
+                + "<li>A change applies from the next phrase, also while a profile runs.</li>"
+                + "<li><b>Test voice</b> works with or without a Run.</li>"
+                + "<li>If the saved voice is no longer offered, the engine's default voice speaks and the <b>Voice</b> row shows <b>(default)</b>.</li>"
+                + "<li>If the chosen engine cannot speak (files not downloaded, no internet, an error from Microsoft), a Windows voice speaks the phrase and the grey line under the rows says why.</li>"
+                + "</ul>"
+                + "<h4>Credits and licences</h4>"
+                + "<ul>"
+                + "<li>The speech engine for Piper and Kokoro is sherpa-onnx (Apache-2.0) with ONNX Runtime (MIT). They are downloaded with the first neural voice.</li>"
+                + "<li>Both read words aloud with espeak-ng (GPL-3.0), which is inside the downloaded engine and in each voice's files.</li>"
+                + "<li>Kokoro: the Kokoro-82M model and its voices by hexgrad (Apache-2.0).</li>"
+                + "<li>Piper voices, by dataset and licence:<ul>"
+                + "<li><b>Alba</b> (GB): datashare.ed.ac.uk/handle/10283/3270, CC BY 4.0.</li>"
+                + "<li><b>Aru</b> (GB): the Liverpool University Acoustics Research Unit speech corpus, liverpool.ac.uk/architecture/research/acoustics-research-unit/speech-corpus, CC BY 4.0.</li>"
+                + "<li><b>VCTK</b> (GB): datashare.ed.ac.uk/handle/10283/3443, CC BY 4.0.</li>"
+                + "<li><b>Cori</b> (GB, medium and high), <b>John</b>, <b>Kristin</b> and <b>Norman</b> (US): LibriVox recordings, librivox.org, public domain.</li>"
+                + "<li><b>Bryce</b> (US): public domain.</li>"
+                + "<li><b>LJSpeech</b> (US, medium and high): keithito.com/LJ-Speech-Dataset, public domain.</li>"
+                + "<li><b>LibriTTS</b> (US, high): openslr.org/60, CC BY 4.0.</li>"
+                + "<li><b>LibriTTS-R</b> (US, medium): openslr.org/141, CC BY 4.0.</li>"
+                + "<li><b>Joe</b> (US): github.com/OHF-Voice/voice-datasets, CC0.</li>"
+                + "<li><b>Kathleen</b> (US): github.com/rhasspy/dataset-voice-kathleen, CC0.</li>"
+                + "<li><b>Reza Ibrahim</b> (US): the Hedayatfar Persian Quran Audio and Ibrahim Walk English Quran Audio datasets by mah92 on huggingface.co, CC0.</li>"
+                + "</ul></li>"
+                + "<li>The full licence texts are in the program's <b>licenses</b> folder.</li>"
+                + "</ul>",
+            related: ["options-profile-options", "device-bindings-actions-text-to-speech"]
         },
         {
             id: "options-profile-diagnostics",

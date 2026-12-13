@@ -5,7 +5,7 @@
 //! Device Bindings (hardware), Keyboard, Logical Device and OSC pages, over the open profile
 //! ([`ProfileModel`], through [`LayoutWorld`]'s `OpenProfile`). Python:
 //! `gremlin.ui.rust_install._LayoutProfileBackend` (one call per question, named as the Rust
-//! side calls it), which `python.rs` `PyLayoutProfile` reaches today.
+//! side calls it), .
 //!
 //! What the pages need from the model is the model's own rules: an input by (device, type,
 //! number, mode), its bindings' rows and leaves (`core::binding_summary`), the pane's draft
@@ -78,14 +78,16 @@ struct OpenDraft {
     id: DraftId,
 }
 
-/// The pages' profile questions for the device `guid`.
+/// The pages' profile questions for the device `guid`. A clone shares the page's device and
+/// pane draft: a model hands one clone to its backend and keeps another as its `LayoutHost`.
+#[derive(Clone)]
 pub struct RustLayoutProfile {
     world: Arc<dyn LayoutWorld>,
     panes: Arc<dyn PaneModels>,
     /// The page's device; the Device Bindings page follows its device (`set_guid`).
-    guid: Mutex<String>,
+    guid: Arc<Mutex<String>>,
     /// The pane's open draft (one at a time).
-    draft: Mutex<Option<OpenDraft>>,
+    draft: Arc<Mutex<Option<OpenDraft>>>,
 }
 
 // ---- keys ---------------------------------------------------------------------------------
@@ -245,8 +247,8 @@ impl RustLayoutProfile {
         Self {
             world,
             panes,
-            guid: Mutex::new(guid.to_owned()),
-            draft: Mutex::new(None),
+            guid: Arc::new(Mutex::new(guid.to_owned())),
+            draft: Arc::new(Mutex::new(None)),
         }
     }
 

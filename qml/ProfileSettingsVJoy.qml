@@ -15,6 +15,9 @@ import Gremlin.UI
 ColumnLayout {
     id: _root
 
+    // Saved in the profile, so not edited while it runs (04 S49).
+    readonly property bool _locked: !!(backend && backend.gremlinActive)
+
     // Options' search: only the rows it matches show.
     property string filterText: ""
     readonly property bool searching: filterText.trim() !== ""
@@ -99,6 +102,7 @@ ColumnLayout {
                         }
                         Switch {
                             objectName: `vjoyIsInput:${vid}`
+                            enabled: !_root._locked
                             text: "Input"
 
                             checked: isInput
@@ -203,6 +207,7 @@ ColumnLayout {
                             // Named for the control API (13 D-13-INITIAL-VALUES).
                             FloatSpinBox {
                                 objectName: `vjoyInitialValue:${_card.vjoyId}:${label}`
+                                enabled: !_root._locked
                                 minValue: -1.0
                                 maxValue: 1.0
                                 stepSize: 0.05

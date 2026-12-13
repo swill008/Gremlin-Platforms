@@ -38,9 +38,6 @@ pub mod qobject {
         /// binding that is reading it and warns as PySide did (`input_identifier.cpp`).
         #[cxx_name = "gremlin_ui_identifier_raise"]
         fn identifier_raise(identifier: &InputIdentifier, property: &QString, message: &QString);
-        /// `deleteLater` on the QObject at `address` (`input_identifier.cpp`).
-        #[cxx_name = "gremlin_ui_delete_later"]
-        fn delete_later(address: usize);
         /// Writes the `fields` property of the identifier at `address`.
         #[cxx_name = "gremlin_ui_identifier_set_fields"]
         fn identifier_set_fields(address: usize, fields: &QStringList);
@@ -211,10 +208,23 @@ pub fn names_changed() {
     qobject::identifiers_names_changed();
 }
 
-// TEMP (TMP-27): removed at J3 (the switch); only the Python entry points call it
-/// `deleteLater` on the QObject at `address` (the object must still exist).
-pub fn delete_object_later(address: usize) {
-    qobject::delete_later(address);
+/// The three parts of the identifier at `address` (None: there is none, or its `fields` are
+/// not understood).
+pub fn rules_at(address: usize) -> Option<Rules> {
+    let parts: Vec<String> = qobject::identifier_get_fields(address)
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    decode_fields(&parts)
+}
+
+/// Writes all three parts of the identifier at `address` (`changed` once).
+pub fn set_rules_at(address: usize, rules: &Rules) {
+    let mut parts = QStringList::default();
+    for part in encode_fields(rules) {
+        parts.append(QString::from(part.as_str()));
+    }
+    qobject::identifier_set_fields(address, &parts);
 }
 
 /// The identifier objects the Scripts page's Logical Device model hands to QML

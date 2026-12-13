@@ -15,17 +15,8 @@
 //! OSC. Those have no Rust owner yet (the Logical Device's rows move with the Logical
 //! layout screen in J2 wave 3, OSC's rows with the OSC model), so they are one seam; the
 //! module-store rules are all here.
-// TEMP (TMP-59): removed at J3 (the switch): the `allow(dead_code)` below goes at J3 (the switch): the Library's store
-// ports are built and tested here, and `AppContext` builds `LibraryStore` over the real
-// owners at J3.
-#![cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "built over the real owners at the switch (J3), TMP-59"
-    )
-)]
 
+mod import;
 mod pictures;
 
 pub(crate) use pictures::find_picture;
@@ -184,7 +175,7 @@ fn io_of(error: module_file_io::WriteError) -> io::Error {
 
 /// A path's module-file test (`history_modules.is_module_file`): `<modules>/<folder>/
 /// module.json`, the folder not a reserved one.
-fn is_module_file_in(folder: &Path, path: &Path) -> bool {
+pub(crate) fn is_module_file_in(folder: &Path, path: &Path) -> bool {
     if path
         .file_name()
         .is_none_or(|n| n.to_string_lossy() != MODULE_FILE)
@@ -225,6 +216,7 @@ impl Drop for LibraryStore {
 
 impl LibraryStore {
     /// `folder` is the modules folder (`store.folder()`).
+    #[cfg(any(feature = "qt", test))]
     pub fn new(folder: PathBuf, host: Arc<StoreHost>, outside: Arc<dyn Outside>) -> Self {
         Self {
             folder,
@@ -236,7 +228,8 @@ impl LibraryStore {
 
     /// `device_pack.drop_preview`.
     pub fn drop_preview(&self) {
-        if let Some(dir) = lock(&self.preview).take() {
+        let dir = lock(&self.preview).take();
+        if let Some(dir) = dir {
             let _ = fs::remove_dir_all(dir);
         }
     }
@@ -479,6 +472,13 @@ impl LibraryStore {
     /// `known_devices()`).
     pub fn match_row(&self, name: &str, guid: &str) -> Option<Map<String, Value>> {
         self.match_known(name, guid).map(|r| row_doc(&r))
+    }
+
+    /// `store.live_devices()`: the connected sticks and vJoy devices, with their counts (the
+    /// control API's `devices` call lists them).
+    #[cfg(feature = "qt")]
+    pub fn live_devices_listed(&self) -> Vec<OutsideDevice> {
+        self.outside.live()
     }
 
     /// `store.live_devices()` as (`device.name`, `guid_text(device.device_guid)`).
@@ -1379,6 +1379,38 @@ impl LibraryEnv for LibraryStore {
             "{shown}'s folder could not be removed ({}). Nothing was removed from the Library.",
             failed.trim_end_matches('.')
         )
+    }
+}
+
+/// `LibraryEnv` for the Library's folder, over the shared store (the Library host's `env`).
+#[cfg(any(feature = "qt", test))]
+pub(crate) struct EnvOf(pub(crate) Arc<LibraryStore>);
+
+#[cfg(any(feature = "qt", test))]
+impl LibraryEnv for EnvOf {
+    fn connected(&self) -> Vec<(String, String)> {
+        self.0.connected()
+    }
+    fn set_up(&self) -> Vec<SetUp> {
+        self.0.set_up()
+    }
+    fn is_built_in_guid(&self, guid: &str) -> bool {
+        LibraryEnv::is_built_in_guid(&*self.0, guid)
+    }
+    fn internal_inputs(&self) -> Vec<InternalInput> {
+        self.0.internal_inputs()
+    }
+    fn device_kind(&self, guid: &str, own_name: &str) -> String {
+        LibraryEnv::device_kind(&*self.0, guid, own_name)
+    }
+    fn alias(&self, guid: &str, default: &str) -> String {
+        LibraryEnv::alias(&*self.0, guid, default)
+    }
+    fn set_alias(&self, guid: &str, name: &str) -> String {
+        LibraryEnv::set_alias(&*self.0, guid, name)
+    }
+    fn remove_device_folder(&self, name: &str, guid: &str) -> String {
+        self.0.remove_device_folder(name, guid)
     }
 }
 

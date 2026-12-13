@@ -36,6 +36,8 @@ pub(crate) struct AppStoreEnv {
     refresh: Refresh,
     /// A `ModuleFilesChanged` is waiting for the main thread's next turn (`BurstNotice`).
     pending: Arc<AtomicBool>,
+    /// The Device Bindings page's unsaved layouts (`held_parts_of`, `drop_replaced`).
+    held: crate::layout_pages::HeldSlot,
 }
 
 impl AppStoreEnv {
@@ -53,11 +55,25 @@ impl AppStoreEnv {
             main,
             refresh,
             pending: Arc::new(AtomicBool::new(false)),
+            held: crate::layout_pages::HeldSlot::default(),
         }
+    }
+
+    /// The slot the binding pages' `HeldLayouts` is set in when they are installed.
+    pub(crate) fn with_held(mut self, held: crate::layout_pages::HeldSlot) -> Self {
+        self.held = held;
+        self
     }
 }
 
 impl StoreEnv for AppStoreEnv {
+    /// R26: Qt's `QImageReader` reads the picture headers (the Qt application exists before
+    /// the module store is used).
+    #[cfg(feature = "qt")]
+    fn picture_probe(&self) -> &dyn gremlin_core::module_pictures::PictureProbe {
+        gremlin_ui::qt_picture_probe::qt_picture_probe()
+    }
+
     /// `registry.trace`: one line in the activity log.
     fn trace(&self, action: &str, who: &str, function: &str, path: &Path, result: &str) {
         self.activity.push(activity_log::line(
@@ -67,6 +83,16 @@ impl StoreEnv for AppStoreEnv {
             &activity_log::shown_path(path),
             result,
         ));
+    }
+
+    /// `module_file.report_refused`: `signal.display_error(message, path)`, the main window's
+    /// error box; sent on the main thread (a save may run on any thread).
+    fn report_refused(&self, title: &str, text: &str) {
+        let hub = Arc::clone(&self.hub);
+        let (message, details) = (title.to_owned(), text.to_owned());
+        self.main.post(Box::new(move || {
+            hub.send(Notice::ShowError { message, details }, Origin::Rust);
+        }));
     }
 
     fn refresh_output(&self) -> Result<(), String> {
@@ -96,32 +122,24 @@ impl StoreEnv for AppStoreEnv {
     fn devices(&self) -> DeviceContext {
         (self.devices)()
     }
+
+    fn held_parts_of(&self, path: &Path) -> gremlin_core::module_store::HeldParts {
+        self.held.held_parts_of(path)
+    }
+
+    fn drop_replaced(&self, held: &gremlin_core::module_store::HeldParts, text: Option<&str>) {
+        self.held.drop_replaced(held, text);
+    }
 }
 
 /// The module History's view of the store: the modules folder, and the pictures a document
 /// names (`store.named_refs`), the device photo only for an input device
 /// (`store.makes_device_photo`).
-// TEMP (TMP-53): removed at J3 (the switch: built with the real History owner)
-#[cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "built with the real History owner at the switch (J3)"
-    )
-)]
 pub(crate) struct AppModuleHistoryEnv {
     folder: PathBuf,
     devices: Devices,
 }
 
-// TEMP (TMP-53): removed at J3 (the switch: built with the real History owner)
-#[cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "built with the real History owner at the switch (J3)"
-    )
-)]
 impl AppModuleHistoryEnv {
     pub(crate) fn new(folder: PathBuf, devices: Devices) -> Self {
         Self { folder, devices }
@@ -129,14 +147,6 @@ impl AppModuleHistoryEnv {
 }
 
 /// `store.doc_direction(doc)`, "dest" or "source", for a module document.
-// TEMP (TMP-53): removed at J3 (the switch: built with the real History owner)
-#[cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "built with the real History owner at the switch (J3)"
-    )
-)]
 fn is_destination(doc: &Value) -> bool {
     let text = |value: Option<&Value>| match value {
         Some(v) if truthy(Some(v)) => value_str(v),
@@ -171,14 +181,6 @@ impl ModuleHistoryEnv for AppModuleHistoryEnv {
 
 /// `store.makes_device_photo(doc)` (without a folder): input modules only; outputs and the
 /// Logical Device never get the background picture.
-// TEMP (TMP-53): removed at J3 (the switch: built with the real History owner)
-#[cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "built with the real History owner at the switch (J3)"
-    )
-)]
 fn makes_device_photo(ctx: &DeviceContext, doc: &Value) -> bool {
     if !doc.is_object() {
         return true;

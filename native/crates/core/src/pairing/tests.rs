@@ -47,7 +47,21 @@ fn ref_row(row: &Json) -> RefRow {
 
 impl FakePort {
     fn log(&self, event: Json) {
+        self.drain_errors();
         self.events.lock().unwrap().push(event);
+    }
+
+    /// The error lines `ErrorText::made` wrote on this thread since the last event are the
+    /// golden's `["log", "ERROR", text]` events (Python's fact `gremlin_error`), in order.
+    fn drain_errors(&self) {
+        let lines = crate::error::LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()));
+        for line in lines {
+            let text = line.trim_start_matches("ERROR: ");
+            self.events
+                .lock()
+                .unwrap()
+                .push(json!(["log", "ERROR", text]));
+        }
     }
 }
 
@@ -69,14 +83,13 @@ impl DestFacts for FakePort {
             claim.clone()
         }
     }
-
-    fn gremlin_error(&self, text: &str) {
-        self.log(json!(["log", "ERROR", text]));
-    }
 }
 
 fn missing(what: &str) -> GremlinError {
-    GremlinError::Gremlin(format!("KeyError {what}"))
+    // UNLOGGED: Python's KeyError in a fake world, not a GremlinError.
+    GremlinError::Gremlin(crate::error::ErrorText::unlogged(format!(
+        "KeyError {what}"
+    )))
 }
 
 impl PairingPort for FakePort {
@@ -185,7 +198,10 @@ fn replay(scenario: &Json) -> Vec<Json> {
         let mut op = vec![json!("op"), json!(name)];
         op.extend(args.iter().cloned());
         events.lock().unwrap().push(Json::Array(op));
-        match run() {
+        crate::error::LOGGED.with(|l| l.borrow_mut().clear());
+        let outcome = run();
+        port.drain_errors();
+        match outcome {
             Ok(value) => events.lock().unwrap().push(json!(["result", value])),
             Err(class) => events.lock().unwrap().push(json!(["raised", class])),
         }
@@ -257,12 +273,13 @@ fn replay(scenario: &Json) -> Vec<Json> {
                     Topic::ModeDeleted => Notice::ModeDeleted(String::new()),
                     other => Notice::Plain(other),
                 };
-                hub.send(notice, Origin::Python);
+                hub.send(notice, Origin::Rust);
                 settle();
             }
             other => panic!("unknown op {other}"),
         }
     }
+    port.drain_errors();
     let seen = events.lock().unwrap().clone();
     seen
 }
@@ -306,7 +323,7 @@ fn the_bindings_notice_comes_after_calls_queued_for_the_same_change() {
             queue_turns.to_main(Box::new(move || sink.lock().unwrap().push("viewer read")));
         }),
     );
-    hub.send(Notice::Plain(Topic::LogicalDeviceModified), Origin::Python);
+    hub.send(Notice::Plain(Topic::LogicalDeviceModified), Origin::Rust);
     turns.run();
     assert_eq!(*order.lock().unwrap(), ["viewer read", "bindings"]);
 }
@@ -371,9 +388,6 @@ impl DestFacts for Failing {
     }
     fn vjoy_claim(&self, vjoy_id: i64) -> Json {
         self.inner.vjoy_claim(vjoy_id)
-    }
-    fn gremlin_error(&self, text: &str) {
-        self.inner.gremlin_error(text);
     }
 }
 

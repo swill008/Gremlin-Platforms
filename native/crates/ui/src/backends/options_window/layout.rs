@@ -30,6 +30,10 @@ const ENTRY_TITLES: &[(&str, &str)] = &[
     ("pad-args", "Treat address-only messages as 1.0"),
     ("delay-presets", "Auto-release delay presets"),
     ("recovery-copies", "Keep recovery copies"),
+    (
+        "find-filters-pool",
+        "Filter the pool to a control that isn't on the map",
+    ),
     ("recovery-seconds", "Seconds between recovery copies"),
     (
         "no-profile-action",
@@ -44,10 +48,24 @@ const ENTRY_TITLES: &[(&str, &str)] = &[
     ("display-mode", "Input names"),
     ("action-list", "Actions offered"),
     ("action-priorities", "Actions offered"),
+    ("voice-settings-pointer", "Voice"),
+    (
+        "show-whats-new-after-update",
+        "Show What's New after an update",
+    ),
 ];
 
 /// `KEY_TITLES`: names that are only right for one group, by full key.
 const KEY_TITLES: &[(&str, &str)] = &[
+    // Voice Settings' stored values are not rows (the panel shows them); History names them.
+    ("voice/general/engine", "Voice engine"),
+    ("voice/general/voice", "Voice"),
+    ("voice/general/speed", "Voice speed"),
+    ("voice/general/volume", "Voice volume"),
+    (
+        "voice/general/online-confirmed",
+        "Microsoft online confirmed",
+    ),
     ("global/screen-saver-mode/enabled", "Screen Saver Mode"),
     ("global/screen-saver-mode/screen-saver-on", "Screen saver"),
     (
@@ -97,6 +115,7 @@ const LAYOUT: &[(&str, &[(&str, &[Row])])] = &[
                 "Startup and Tray",
                 &[
                     ("global", "general", "check-for-updates"),
+                    ("global", "general", "show-whats-new-after-update"),
                     ("global", "general", "minimize-to-tray"),
                     ("global", "general", "start-with-windows"),
                     ("global", "general", "hidhide-start"),
@@ -164,9 +183,13 @@ const LAYOUT: &[(&str, &[(&str, &[Row])])] = &[
             ("Play Sound", &[("action", "play-sound", "playback-mode")]),
             (
                 "Text to Speech",
-                &[("action", "text-to-speech", "voice-selection")],
+                &[("action", "text-to-speech", "voice-settings-pointer")],
             ),
         ],
+    ),
+    (
+        "Voice Settings",
+        &[("", &[("voice", "general", "voice-settings")])],
     ),
     (
         "Profiles",
@@ -234,6 +257,11 @@ const PICKER_KINDS: &[(Row, &str)] = &[(("profile", "automation", "default-profi
 /// `HIDDEN`: stored values that are not settings to show.
 const HIDDEN: &[Row] = &[
     ("action", "general", "action-priorities"),
+    ("voice", "general", "engine"),
+    ("voice", "general", "voice"),
+    ("voice", "general", "speed"),
+    ("voice", "general", "volume"),
+    ("voice", "general", "online-confirmed"),
     ("global", "general", "hidhide-on-start"),
     ("global", "files", "device-library-folder"),
     ("global", "screen-saver-mode", "enabled"),
@@ -258,6 +286,7 @@ const HOME_OF: &[(&str, &str)] = &[
     ("global", "General"),
     ("ui", "Interface"),
     ("action", "Actions"),
+    ("voice", "Voice Settings"),
     ("profile", "Profiles"),
     ("display", "Home"),
     ("osc", "OSC"),
@@ -313,6 +342,12 @@ pub fn group_heading(name: &str) -> String {
         .find(|(n, _)| *n == name)
         .map_or(name, |(_, title)| title)
         .to_owned()
+}
+
+/// `group_title(name)`: a group's heading as Options shows it ("colours" -> "Colors"):
+/// `str(GROUP_TITLES.get(name, name)).capitalize()`.
+pub fn group_title(name: &str) -> String {
+    capitalize(&group_heading(name))
 }
 
 /// `ENABLED_WHEN.get(key)`: the setting the row waits for and the text it must hold.
@@ -394,6 +429,17 @@ fn spaced(text: &str) -> String {
         }
     }
     out
+}
+
+/// The name on a row of the Options page (01 S45): the real name where `KEY_TITLES` has one
+/// ("Keep vJoy devices awake"), else `entry_title(name, "")`. A repeated name gets no group
+/// prefix here: the group heading above the row says it.
+pub fn row_name(key: &Key) -> String {
+    let full = format!("{}/{}/{}", key.0, key.1, key.2);
+    match KEY_TITLES.iter().find(|(k, _)| *k == full) {
+        Some((_, title)) => (*title).to_owned(),
+        None => entry_title(&key.2, ""),
+    }
 }
 
 /// `entry_title(name, key)`: an option's name as Options shows it; `key` ("section/group/name",

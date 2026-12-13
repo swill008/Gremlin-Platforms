@@ -557,7 +557,9 @@ pub fn clamp_output_range(value: f64) -> i64 {
 }
 
 fn cubic(t: f64, k: f64) -> f64 {
-    (1.0 - k) * t + k * t.powi(3)
+    // `powf`, not `powi`: Python's `t**3` calls C `pow`; `powi(3)` is t*t*t, which can differ in
+    // the last bit (and a slope taken from two nearby values magnifies that).
+    (1.0 - k) * t + k * t.powf(3.0)
 }
 
 fn cubic_inverse(y: f64, k: f64) -> f64 {
@@ -976,3 +978,6 @@ mod tests {
         assert_eq!(split_axis_left_side(Some(Lower), Upper), Some(Lower));
     }
 }
+
+#[cfg(test)]
+mod parity_tests;

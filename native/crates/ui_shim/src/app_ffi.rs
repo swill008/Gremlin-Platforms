@@ -21,6 +21,10 @@ pub mod app_shim {
         fn app_create(args: &Vec<String>, windows_scaling_off: bool, platform: &str) -> usize;
         /// `QGuiApplication::platformName()`, "" without an application.
         fn app_platform_name() -> String;
+        /// `QGuiApplication.clipboard().setText(text)` (OSC Server's Copy buttons); false
+        /// without a GUI application. Real clipboard unless the platform is off-screen: tests
+        /// assert `app_platform_name() == "offscreen"` first.
+        fn app_clipboard_set_text(value: &str) -> bool;
         /// Names, icon, font, native text and the icon font; "" when all took.
         #[allow(clippy::too_many_arguments)]
         fn app_setup(
@@ -34,6 +38,10 @@ pub mod app_shim {
             font_pixel_size: i32,
             icons_font_path: &str,
         ) -> String;
+        /// One turn of the event loop without user input (`processEvents(
+        /// ExcludeUserInputEvents)`), for the Device Library's background steps (10 section 6:
+        /// the window repaints, user input waits). False: the application is closing.
+        fn app_events_turn() -> bool;
         /// `QApplication::exec()`.
         fn app_exec() -> i32;
         /// A queued `quit`, for a loop that has not started.
@@ -75,6 +83,18 @@ pub mod app_shim {
         fn open_local_folder(folder: &str);
         /// `qputenv`: a variable Qt reads, in the C library's environment.
         fn env_set(name: &str, value: &str);
+        /// `QStandardPaths::writableLocation(DesktopLocation)`; "" when Qt knows none.
+        fn desktop_location() -> String;
+        /// `QStandardPaths::writableLocation(PicturesLocation)`; "" when Qt knows none.
+        fn pictures_location() -> String;
+        /// Red debug mode: adds `DebugFrame.qml` (`qml_file`) to every QQuickWindow now, when a
+        /// window gets focus and every 1500 ms (Python `debug_mode.install`); false without a
+        /// GUI application or when already installed. Each window gets one frame, named
+        /// `gremlinDebugFrame`, over everything in it.
+        fn debug_frame_install(qml_file: &str) -> bool;
+        /// `QClipboard::dataChanged` calls `sink` (an `extern "C" fn()`), on the Qt thread;
+        /// false without a GUI application.
+        fn clipboard_changed_connect(sink: usize) -> bool;
     }
 }
 
@@ -113,6 +133,29 @@ pub fn remove_message_handler() {
     *CALLBACK.lock().unwrap_or_else(PoisonError::into_inner) = None;
 }
 
+/// What the clipboard's change calls.
+static CLIPBOARD_CALLBACK: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> =
+    std::sync::OnceLock::new();
+
+/// What the C++ connection calls (the Qt thread).
+unsafe extern "C" fn clipboard_trampoline() {
+    if let Some(callback) = CLIPBOARD_CALLBACK.get() {
+        callback();
+    }
+}
+
+/// Calls `callback` on the Qt thread each time the clipboard's data changes
+/// (`QClipboard::dataChanged`). Once per program: false when it was set before or when there
+/// is no GUI application.
+pub fn clipboard_on_change(callback: Box<dyn Fn() + Send + Sync>) -> bool {
+    if CLIPBOARD_CALLBACK.set(callback).is_err() {
+        return false;
+    }
+    app_shim::clipboard_changed_connect(clipboard_trampoline as *const () as usize)
+}
+
+#[cfg(test)]
+mod debug_frame_tests;
 #[cfg(test)]
 pub(crate) mod test_app;
 #[cfg(test)]

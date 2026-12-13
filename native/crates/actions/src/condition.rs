@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{
     normalize_guid, Event, HatDirection, InputType, InputValue, ModeType, Value,
 };
@@ -37,7 +37,7 @@ impl Comparator {
     /// `AbstractCondition._comparator_from_xml` (condition.py:574).
     fn from_condition(node: &Element) -> Result<Self> {
         let comp = node.child("comparator").ok_or_else(|| {
-            GremlinError::Profile(
+            GremlinError::profile(
                 "ConditionAction: Missing comparator node in condition XML.".to_owned(),
             )
         })?;
@@ -63,15 +63,16 @@ impl Comparator {
                 for p in comp.elements().filter(|e| e.tag == "property") {
                     if p.child("name").and_then(Element::text).as_deref() == Some("direction") {
                         let text = p.child("value").and_then(Element::text).unwrap_or_default();
-                        directions.push(
-                            HatDirection::from_name(&text)
-                                .map_err(|e| GremlinError::Profile(e.to_string()))?,
-                        );
+                        directions.push(HatDirection::from_name(&text).map_err(|e| {
+                            // Python lets `HatDirection.to_enum`'s GremlinError pass as it is (types.py).
+                            // UNLOGGED: `from_name` already logged it.
+                            GremlinError::Profile(ErrorText::unlogged(e.to_string()))
+                        })?);
                     }
                 }
                 Ok(Self::Direction(directions))
             }
-            other => Err(GremlinError::Profile(format!(
+            other => Err(GremlinError::profile(format!(
                 "ConditionAction: Unable to create comparator of type \"{other}\"."
             ))),
         }
@@ -159,7 +160,7 @@ impl ConditionType {
             "current_input" => Ok(Self::CurrentInput),
             "vjoy" => Ok(Self::VJoy),
             "logical_device" => Ok(Self::LogicalDevice),
-            other => Err(GremlinError::Gremlin(format!(
+            other => Err(GremlinError::gremlin(format!(
                 "Invalid condition operator type: {other}"
             ))),
         }
@@ -385,12 +386,17 @@ impl Check {
         let kind = ConditionType::from_name(&read_string(node, "condition-type")?)?;
         let comparator = Comparator::from_condition(node)?;
         let input_type = |e: &Element| -> Result<InputType> {
-            InputType::from_name(&read_named(e, "input-type", "input_type")?)
-                .map_err(|err| GremlinError::Profile(err.to_string()))
+            InputType::from_name(&read_named(e, "input-type", "input_type")?).map_err(|err| {
+                // UNLOGGED: `InputType.to_enum` raised (and logged) it already (types.py).
+                GremlinError::Profile(ErrorText::unlogged(err.to_string()))
+            })
         };
         let number = |e: &Element, name: &str| -> Result<u32> {
             let n = read_int(e, name)?;
-            u32::try_from(n).map_err(|_| GremlinError::Profile(format!("Bad {name} {n}")))
+            u32::try_from(n).map_err(|_| {
+                // UNLOGGED: Rust-only range check; Python keeps the int as it is.
+                GremlinError::Profile(ErrorText::unlogged(format!("Bad {name} {n}")))
+            })
         };
         let inputs = || node.elements().filter(|e| e.tag == "input");
         let states = match kind {
@@ -675,10 +681,12 @@ fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) ->
     let activation = Activation::from_element(element)?;
     let list = |tag: &str| -> Result<Vec<Box<dyn Action>>> {
         let node = element.child(tag).ok_or_else(|| {
-            GremlinError::Profile(format!(
+            // Python's `node.find(tag)` gives None, then an AttributeError (condition/__init__.py).
+            // UNLOGGED: not a GremlinError in Python.
+            GremlinError::Profile(ErrorText::unlogged(format!(
                 "Condition {}: no <{tag}>",
                 element.attribute("id").unwrap_or("?")
-            ))
+            )))
         })?;
         ctx.build_ids(&action_ids(node))
     };
@@ -688,7 +696,7 @@ fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) ->
         "any" => Operator::Any,
         "all" => Operator::All,
         other => {
-            return Err(GremlinError::Gremlin(format!(
+            return Err(GremlinError::gremlin(format!(
                 "Invalid logical operator type: {other}"
             )));
         }

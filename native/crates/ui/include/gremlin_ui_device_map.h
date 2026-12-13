@@ -80,3 +80,7 @@ bool gremlin_ui_photo_render_wanted(uint64_t id, const QString& token, const QSt
                                     const QString& pictures, int32_t side, const QString& out);
 bool gremlin_ui_photo_host_ready_changed(uint64_t id);
 bool gremlin_ui_photo_want(const QString& name, const QString& guid);
+// MH-WIN (J3): the maker at `maker` becomes a child of the QObject at `parent` (0: none) and
+// follows the `moduleFilesChanged()` signal of the QObject at `signal` with `check_all()`, a
+// meta-method connection that ends with the maker (device_photo.py's `signal.moduleFilesChanged`).
+void gremlin_ui_photo_follow(uint64_t maker, uint64_t parent, uint64_t signal);

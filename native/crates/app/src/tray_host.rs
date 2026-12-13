@@ -1,0 +1,452 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The system tray's program side (LISTEN-TRAY; 01 S63, S73, S85, S87, S173-S176, S194; Python
+//! `rust_install._SystemTrayBackend`): [`TrayHost`] is the tray's [`TrayBackend`] over the
+//! program: the settings (Minimize to tray, the one-time notice), the Window trace and the
+//! system log, Start with Windows, Screen Saver Mode and what only the window and the
+//! Backend know ([`TrayProgram`], given by the program's wiring).
+//!
+//! Differences from Python: a failed backend call is logged, not given to `sys.excepthook`
+//! (no Python traceback, user 2026-12-12); the error object of a failed Windows call is its
+//! text. A real tray icon is made by `gremlin_ui::system_tray::new_system_tray(.., native
+//! true, ..)` only in normal mode; test mode and tests make it without `native` (every tray
+//! call is recorded, nothing reaches Windows).
+
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::Arc;
+
+use gremlin_core::config::{Config, Value};
+use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
+use gremlin_core::trace::{self, Tracer};
+use gremlin_ui::backends::options_window::StartupEntry;
+use gremlin_ui::backends::screen_saver::SsmManager;
+use gremlin_ui::screen_saver_state::ScreenSaverBackend;
+use gremlin_ui::screen_saver_window as w;
+use gremlin_ui::window_plumbing::state as window_state;
+use gremlin_ui::window_plumbing::tray::{ACTIVE_ICON, IDLE_ICON};
+use gremlin_ui::window_plumbing::tray_backend::{BackendError, ErrorContext, Reply, TrayBackend};
+
+/// The Window trace's name for the main window (`window_state.MAIN`).
+const MAIN: &str = "Main window";
+
+/// The tray's own "hidden to the tray" flag (a plain read, any thread).
+#[cfg(feature = "qt")]
+fn tray_trayed(tray: u64) -> bool {
+    gremlin_ui::system_tray::system_tray_get(tray, "trayed") == 1
+}
+
+/// Without the Qt side there is no tray object to ask.
+#[cfg(not(feature = "qt"))]
+fn tray_trayed(_tray: u64) -> bool {
+    false
+}
+
+/// What only the window, the Backend and the Run know.
+pub(crate) trait TrayProgram: Send + Sync {
+    /// `Backend.gremlinActive`.
+    fn gremlin_active(&self) -> bool;
+    /// `Backend.toggleActiveState()`.
+    fn toggle_active_state(&self);
+    /// `Backend.quitRequested.emit()`.
+    fn quit_requested(&self);
+    /// `window_placement.save_window(window)`.
+    fn save_window(&self);
+    /// The window went to the tray: unload its pages; false when it could not be told.
+    fn enter_tray(&self) -> bool;
+    /// The window is shown again: load its pages; false when it could not be told.
+    fn leave_tray(&self) -> bool;
+    /// A hidden window lets go of its graphics.
+    fn release_graphics(&self);
+}
+
+/// Screen Saver Mode as the tray's menu uses it.
+pub(crate) trait TraySsm: Send + Sync {
+    /// The setting "enabled".
+    fn enabled(&self) -> bool;
+    /// `set_ssm_enabled(on)`: saved, handed to the mode, an open window follows.
+    fn set_enabled(&self, on: bool);
+    /// `turn_displays_off_now()`.
+    fn turn_off_now(&self);
+}
+
+/// The tray's backend.
+pub(crate) struct TrayHost {
+    config: Arc<Config>,
+    program: Arc<dyn TrayProgram>,
+    ssm: Option<Arc<dyn TraySsm>>,
+    startup: Arc<dyn StartupEntry>,
+    /// The program's folder: the icons are `gfx/...` below it (`util.resource_path`).
+    root: std::path::PathBuf,
+    tracer: &'static Tracer,
+    /// The tray made over this host (0 before), for [`TrayHost::tray`].
+    tray: AtomicU64,
+}
+
+impl TrayHost {
+    pub(crate) fn new(
+        config: Arc<Config>,
+        program: Arc<dyn TrayProgram>,
+        ssm: Option<Arc<dyn TraySsm>>,
+        startup: Arc<dyn StartupEntry>,
+        root: std::path::PathBuf,
+    ) -> Arc<Self> {
+        Arc::new(Self {
+            config,
+            program,
+            ssm,
+            startup,
+            root,
+            tracer: trace::global(),
+            tray: AtomicU64::new(0),
+        })
+    }
+
+    /// The tray this host serves (its address), 0 before it connected.
+    #[cfg_attr(not(feature = "qt"), allow(dead_code, reason = "the Qt program (J3)"))]
+    pub(crate) fn tray(&self) -> u64 {
+        self.tray.load(Ordering::SeqCst)
+    }
+
+    fn flag(&self, group: &str, name: &str) -> Option<bool> {
+        if !self.config.exists("global", group, name) {
+            return None;
+        }
+        match self.config.value("global", group, name) {
+            Ok(Value::Bool(on)) => Some(on),
+            _ => Some(false),
+        }
+    }
+}
+
+impl TrayBackend for TrayHost {
+    fn window_type(&self) -> String {
+        "QQuickWindow".to_owned()
+    }
+
+    fn icon_paths(&self) -> Reply<(String, String)> {
+        let path = |name: &str| self.root.join(name).to_string_lossy().into_owned();
+        Ok((path(IDLE_ICON), path(ACTIVE_ICON)))
+    }
+
+    fn strerror(&self, code: u32) -> String {
+        // Windows' own text for the error (pywin32's `FormatMessage`), without the final stop.
+        let text = std::io::Error::from_raw_os_error(i32::try_from(code).unwrap_or(0)).to_string();
+        let text = text
+            .split(" (os error")
+            .next()
+            .unwrap_or("")
+            .trim_end()
+            .to_owned();
+        if text.is_empty() {
+            "No error message is available".to_owned()
+        } else {
+            text
+        }
+    }
+
+    fn win_error(&self, function: &str, code: u32) -> BackendError {
+        // pywintypes.error(code, function, text)
+        BackendError::new(format!("({code}, '{function}', '{}')", self.strerror(code)))
+    }
+
+    fn log(&self, level: &str, text: &str, error: Option<&BackendError>) {
+        let line = match error {
+            Some(e) => format!("{text}: {e}"),
+            None => text.to_owned(),
+        };
+        match level {
+            "warning" => log::warn!(target: "system", "{line}"),
+            "debug" => log::debug!(target: "system", "{line}"),
+            _ => log::info!(target: "system", "{line}"),
+        }
+    }
+
+    fn log_raising(&self, level: &str, text: &str) -> Reply {
+        self.log(level, text, None);
+        Ok(())
+    }
+
+    fn note(&self, text: &str) {
+        // `window_state.note(MAIN, text)`: the recent ring always, a WINDOW line while on.
+        self.tracer.recent(MAIN, text, None);
+        self.tracer.window(MAIN, text);
+    }
+
+    fn warn(&self, text: &str) {
+        // `window_state.warn`: system.log Warning "Window: <text>" and the recent events.
+        let lines = self.tracer.recent_lines();
+        let body = if lines.is_empty() {
+            "  (none)".to_owned()
+        } else {
+            lines
+                .iter()
+                .map(|l| format!("  {l}"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        log::warn!(
+            target: "system",
+            "Window: {text}\nRecent window events (last {}):\n{body}",
+            trace::RECENT_MAX
+        );
+        self.note(&format!("warning: {text}"));
+    }
+
+    fn report(&self, error: &BackendError, context: ErrorContext) {
+        match context {
+            ErrorContext::WndProc => {
+                log::error!(target: "system", "Python WNDPROC handler failed: {error}");
+            }
+            _ => log::error!(target: "system", "Unhandled exception: {error}"),
+        }
+    }
+
+    fn minimize_to_tray(&self) -> Reply<bool> {
+        Ok(self.flag("general", "minimize-to-tray").unwrap_or(false))
+    }
+
+    fn notice_due(&self) -> Reply<bool> {
+        Ok(self.flag("internal", "tray-notice-shown") == Some(false))
+    }
+
+    fn notice_shown(&self) -> Reply {
+        self.config
+            .set("global", "internal", "tray-notice-shown", Value::Bool(true))
+            .map_err(|e| BackendError::new(e.to_string()))
+    }
+
+    fn gremlin_active(&self) -> Reply<bool> {
+        Ok(self.program.gremlin_active())
+    }
+
+    fn toggle_active_state(&self) -> Reply {
+        self.program.toggle_active_state();
+        Ok(())
+    }
+
+    fn quit_requested(&self) -> Reply {
+        self.program.quit_requested();
+        Ok(())
+    }
+
+    fn enter_tray(&self) -> Reply<bool> {
+        Ok(self.program.enter_tray())
+    }
+
+    fn leave_tray(&self) -> Reply<bool> {
+        Ok(self.program.leave_tray())
+    }
+
+    fn save_window(&self) -> Reply {
+        self.program.save_window();
+        Ok(())
+    }
+
+    fn release_graphics(&self) -> Reply {
+        self.program.release_graphics();
+        Ok(())
+    }
+
+    fn connect_activity(&self, tray: u64) -> Reply {
+        // The program's wiring calls `system_tray_activity(host.tray())` when
+        // `Backend.activityChanged` fires.
+        self.tray.store(tray, Ordering::SeqCst);
+        Ok(())
+    }
+
+    fn set_tray_reader(&self, tray: u64) -> Reply {
+        self.tray.store(tray, Ordering::SeqCst);
+        // `window_state.set_tray_state_reader(lambda: self._trayed)`: Save Window State and
+        // the Not responding dump show the tray's own flag (01 S100's dump, S87).
+        window_state::global().set_tray_state_reader(Some(Arc::new(move || tray_trayed(tray))));
+        Ok(())
+    }
+
+    fn startup_module(&self) -> Reply {
+        Ok(())
+    }
+
+    fn startup_state(&self) -> Reply<String> {
+        Ok(match self.startup.read() {
+            Some(true) => "on",
+            _ if self.startup.note().is_some() => "off_in_windows",
+            _ => "off",
+        }
+        .to_owned())
+    }
+
+    fn startup_set(&self, on: bool) -> Reply<bool> {
+        Ok(self.startup.write(on))
+    }
+
+    fn startup_open(&self) -> Reply<bool> {
+        // Only asked when Windows has the entry off: switching it on there opens Windows'
+        // Startup Apps page and leaves the entry as it is.
+        let _ = self.startup.write(true);
+        Ok(true)
+    }
+
+    fn ssm_available(&self) -> Reply<bool> {
+        Ok(self.ssm.is_some())
+    }
+
+    fn ssm_enabled(&self) -> Reply<bool> {
+        Ok(self.ssm.as_ref().is_some_and(|s| s.enabled()))
+    }
+
+    fn ssm_set(&self, on: bool) -> Reply {
+        if let Some(ssm) = &self.ssm {
+            ssm.set_enabled(on);
+        }
+        Ok(())
+    }
+
+    fn ssm_off_now(&self) -> Reply {
+        if let Some(ssm) = &self.ssm {
+            ssm.turn_off_now();
+        }
+        Ok(())
+    }
+
+    fn ssm_trace(&self, text: &str) {
+        self.tracer.screen_saver(text, true, None);
+    }
+}
+
+/// The window's and the Backend's calls, given by the program's wiring (J3-WIRE).
+pub(crate) struct WindowCalls {
+    /// `Backend.gremlinActive`.
+    pub active: Arc<dyn Fn() -> bool + Send + Sync>,
+    /// `Backend.toggleActiveState()`.
+    pub toggle: Arc<dyn Fn() + Send + Sync>,
+    /// `Backend.quitRequested.emit()`.
+    pub quit: Arc<dyn Fn() + Send + Sync>,
+    /// `window_placement.save_window(window)`.
+    pub save_window: Arc<dyn Fn() + Send + Sync>,
+    /// The main window's address (0 until it loaded), as the program's wiring keeps it.
+    pub window: Arc<AtomicUsize>,
+    /// The main window's `QQmlApplicationEngine` address (Python's `Backend.engine`).
+    pub engine: usize,
+    /// The hidden window's memory release (01 S87, S199).
+    pub memory: Arc<dyn TrayMemory>,
+}
+
+/// The Qt side of the memory while the window is hidden to the tray (01 S87, S199; Python
+/// `rust_install.enter_tray`, `leave_tray`, `let_hidden_window_release_graphics`). Windows and
+/// engines cross as `QObject*` addresses; Qt thread only. The program's is
+/// `tray_wiring::QtTrayMemory`; tests give a fake.
+pub(crate) trait TrayMemory: Send + Sync {
+    /// The window went to the tray: it unloads its pages (`enterTray`), then
+    /// `TRAY_SETTLE_MS` later Qt drops its graphics, the engine's unused QML memory (the
+    /// JavaScript collection and the component cache trim) and the working set. False when the
+    /// window could not be told (its pages stay loaded). `engine` may be 0.
+    fn enter(&self, window: u64, engine: u64) -> bool;
+    /// The window is shown again: it loads its pages (`leaveTray`); false when it could not be
+    /// told.
+    fn leave(&self, window: u64) -> bool;
+    /// A hidden window lets go of its scene graph and graphics.
+    fn release_graphics(&self, window: u64);
+}
+
+impl TrayProgram for WindowCalls {
+    fn gremlin_active(&self) -> bool {
+        (self.active)()
+    }
+    fn toggle_active_state(&self) {
+        (self.toggle)();
+    }
+    fn quit_requested(&self) {
+        (self.quit)();
+    }
+    fn save_window(&self) {
+        (self.save_window)();
+    }
+    // Python's `enter_tray(window, backend.engine)`, `leave_tray(window)` and
+    // `let_hidden_window_release_graphics(window)`. `gc.collect` has no Rust counterpart: the
+    // Rust program has no garbage collector of its own, so the release's collection step is
+    // the JavaScript one only (`MemoryReleaseHost::collect` is empty).
+    fn enter_tray(&self) -> bool {
+        self.memory.enter(
+            self.window.load(Ordering::SeqCst) as u64,
+            self.engine as u64,
+        )
+    }
+    fn leave_tray(&self) -> bool {
+        self.memory.leave(self.window.load(Ordering::SeqCst) as u64)
+    }
+    fn release_graphics(&self) {
+        self.memory
+            .release_graphics(self.window.load(Ordering::SeqCst) as u64);
+    }
+}
+
+/// Screen Saver Mode's tray calls (`screen_saver_mode_model.ssm_enabled`, `set_ssm_enabled`,
+/// `turn_displays_off_now`) over the window's backend and the mode.
+pub(crate) struct SsmTray {
+    pub backend: Arc<dyn ScreenSaverBackend>,
+    pub manager: Arc<dyn SsmManager>,
+    pub notices: Arc<dyn NoticeHub>,
+}
+
+impl TraySsm for SsmTray {
+    fn enabled(&self) -> bool {
+        matches!(
+            self.backend.value(w::ENABLED),
+            serde_json::Value::Bool(true)
+        )
+    }
+
+    fn set_enabled(&self, on: bool) {
+        if on == self.enabled() {
+            return;
+        }
+        self.backend.trace(&w::tray_trace(on));
+        if let Err(text) = self.backend.set(w::ENABLED, &serde_json::Value::Bool(on)) {
+            log::error!(target: "system", "Screen Saver Mode: the setting could not be saved: {text}");
+            return;
+        }
+        // `_settings_changed()`, `signal.configChanged.emit()`, `snapshot_changed()`.
+        self.backend.changed();
+        self.notices
+            .send(Notice::Plain(Topic::ConfigChanged), Origin::Rust);
+    }
+
+    fn turn_off_now(&self) {
+        self.backend.trace(w::TRACE_TURN_OFF_NOW);
+        self.manager.turn_off_now();
+    }
+}
+
+/// The tray's wiring that needs Qt: the tray itself, made over `host` for the main window at
+/// `window`. Without `native` (test mode, tests) no tray window or icon reaches Windows and
+/// every tray call is recorded.
+#[cfg(feature = "qt")]
+pub(crate) fn make_tray(window: u64, native: bool, host: &Arc<TrayHost>) -> Result<u64, String> {
+    // A real tray icon only in normal mode: anything else must never show one.
+    gremlin_ui::system_tray::new_system_tray(
+        window,
+        native,
+        Arc::clone(host) as Arc<dyn TrayBackend>,
+    )
+    .map_err(|e| e.to_string())
+}
+
+/// `Backend.activityChanged`: the icon follows the Run (call on the Qt thread).
+#[cfg(feature = "qt")]
+pub(crate) fn activity_changed(host: &TrayHost) {
+    let tray = host.tray();
+    if tray != 0 {
+        gremlin_ui::system_tray::system_tray_activity(tray);
+    }
+}
+
+/// The program quit: the tray icon, its window and the native filter go.
+#[cfg(feature = "qt")]
+pub(crate) fn release_tray(tray: u64) {
+    // The reader holds the tray's address: it goes before the tray does.
+    window_state::global().set_tray_state_reader(None);
+    gremlin_ui::system_tray::system_tray_release(tray);
+}
+
+#[cfg(test)]
+mod tests;

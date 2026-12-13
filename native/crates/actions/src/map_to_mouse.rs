@@ -447,7 +447,7 @@ fn button_lookup(text: &str) -> Result<MouseButton> {
         "Back" => MouseButton::Back,
         "Wheel Up" => MouseButton::WheelUp,
         "Wheel Down" => MouseButton::WheelDown,
-        _ => return Err(GremlinError::Gremlin("Invalid type in lookup".to_owned())),
+        _ => return Err(GremlinError::gremlin("Invalid type in lookup".to_owned())),
     })
 }
 
@@ -459,7 +459,7 @@ fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Ac
         "Button" => Mode::Button,
         "Motion" => Mode::Motion,
         other => {
-            return Err(GremlinError::Gremlin(format!(
+            return Err(GremlinError::gremlin(format!(
                 "Unknown MapToMouseMode: {other}"
             )));
         }

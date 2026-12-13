@@ -4,7 +4,7 @@
 //! gremlin/ui/system_tray.py): the menu's texts, order and flags, which message does what,
 //! the native show filter's decision, the power records, the one "in the tray" decision
 //! (D-01-TRAY-TRUTH) and the log and trace texts. Qt-free; the Win32 and Qt parts are
-//! `src/system_tray.cpp`, the flow is `src/system_tray_python.rs`. The rules do not depend
+//! `src/system_tray.cpp`, the flow is the `SystemTray` object. The rules do not depend
 //! on how the icon is drawn, so a later QSystemTrayIcon front (D-RUST-J-TRAY) keeps them.
 
 /// The private message the tray icon reports activity with (WM_USER + 20).

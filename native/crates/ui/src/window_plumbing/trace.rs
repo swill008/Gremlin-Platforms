@@ -4,7 +4,7 @@
 //! `gremlin/ui/window_trace.py`): the texts of the main window's lines, the Save Window State
 //! block, the one-line-a-second gate for active changes and whether a page line is a tray
 //! event. No Qt: the window's state comes in as a [`WindowRead`]; the taps are C++
-//! (`src/window_plumbing.cpp`), the object is `WindowTrace` (`src/window_plumbing_python.rs`).
+//! (`src/window_plumbing.cpp`), the object is `WindowTrace`.
 
 /// Moves settle this long before their one line.
 pub const SETTLE_MS: i32 = 500;

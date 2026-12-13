@@ -83,10 +83,6 @@ impl ConditionEnv for FakeEnv {
         ("button".to_owned(), 7)
     }
 
-    fn condition_changed(&self, address: u64, what: &str) {
-        lock(&self.seen).push(format!("changed:{address}:{what}"));
-    }
-
     fn follow_names(&self, address: u64) {
         lock(&self.seen).push(format!("follow:{address}"));
     }
@@ -332,12 +328,8 @@ fn the_watchers_follow_a_condition_while_its_editor_is_open() {
             vec![json!(2), json!(71), json!(false)],
         )
         .unwrap_err();
-    r.calls.condition_changed(&r.backend, r.handle, 1, "states");
     r.calls.device_names_changed(&r.backend);
-    assert_eq!(
-        *r.env.seen.lock().unwrap(),
-        vec!["changed:70:states", "follow:70"]
-    );
+    assert_eq!(*r.env.seen.lock().unwrap(), vec!["follow:70"]);
     // After `cond_dispose` it no longer follows; a closed editor is not told.
     r.backend
         .call(r.handle, "cond_dispose", vec![json!(1)])
@@ -346,7 +338,6 @@ fn the_watchers_follow_a_condition_while_its_editor_is_open() {
     r.calls.device_names_changed(&r.backend);
     assert!(r.env.seen.lock().unwrap().is_empty());
     r.backend.close_editor(r.handle);
-    r.calls.condition_changed(&r.backend, r.handle, 1, "states");
     assert!(r.env.seen.lock().unwrap().is_empty());
     assert!(lock(&r.calls.state).get(&r.handle).is_none());
 }

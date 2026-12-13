@@ -11,7 +11,7 @@
 //! pending layout changes the Device Mapping Editor holds) is reached through
 //! [`ModuleStoreHooks`]: every method has a do-nothing default.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde_json::{json, Map, Value};
@@ -139,8 +139,7 @@ fn text_or_empty(value: Option<&Value>) -> String {
 
 /// What a write needs of History (the four calls `_write` makes on `history_modules`). The
 /// store never holds the History owner itself: [`FolderModuleHistory`] is the Rust
-/// implementation over `core::history::History`; a test, or the hybrid while History is
-/// still Python's, gives its own (J1-E, user ruling 2026-12-12).
+/// implementation over `core::history::History`; a test, or test mode, gives its own.
 pub trait ModuleHistoryPort: Send + Sync {
     /// `history_modules.is_module_file(path)`.
     fn is_module_file(&self, path: &Path) -> bool;
@@ -373,6 +372,25 @@ impl ModuleStore {
             "removed",
         );
         Ok(())
+    }
+
+    /// `move_aside_path(path)`: Start Fresh: moves the module file at `path` aside as
+    /// `<name>.bad-<stamp>` (kept, not deleted, 03 S66) and records it in History (decision
+    /// F3). `stamp` is `time.strftime('%Y%m%d-%H%M%S')`. The copy's path; `Err` is the OS
+    /// error.
+    pub fn move_aside_path(&self, path: &Path, stamp: &str) -> std::io::Result<PathBuf> {
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let copy = path.with_file_name(format!("{name}.bad-{stamp}"));
+        let held = self.hooks.held_parts_of(path);
+        self.history
+            .deleting(path, Some(&copy), &mut || std::fs::rename(path, &copy))?;
+        self.hooks.trace("SAVE", "Home", "startFresh", &copy, "ok");
+        self.hooks.saved();
+        self.hooks.drop_replaced(&held, None);
+        Ok(copy)
     }
 
     /// What the store tells the app about (the folder functions use these).

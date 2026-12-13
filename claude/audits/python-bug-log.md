@@ -28,6 +28,15 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 - **Fix:** the tray turns both off while it is installed and restores them when it is released (Rust: `native/crates/ui/src/system_tray.cpp` `gremlin_ui_st_install_filters`); the program then quits only on File > Exit, the tray's Exit, or X with Minimize to tray off.
 - **Test:** `rs:ui::system_tray::tests::a_window_hidden_to_the_tray_keeps_the_program_running_until_asked_to_quit`.
 - **Spec:** 01 S85, S86 (TRAY-X-QUITS, closed)
+## PY-OPTIONS-RAW-NAMES: Options window shows raw setting names, not the glossary titles
+
+- **Status:** logged only, found by F-UI17 (2026-12-13); fixed in Rust only (decision 13)
+- **Affects:** main Python repo (`gremlin/ui/option.py` `OptionsWindowBackend` rows for settings that have no title of their own show the setting's key text)
+- **Symptom / how to trigger:** open Options. 13 rows read as the raw setting names instead of the titles spec 01 S42 / S45 and `claude/glossary.md` want: "Keep alive" and "Allow other programs" (rows of the General tab) and the 11 Screen Saver Mode rows. The spec wants real names (the KEY_TITLES titles).
+- **Cause:** the Python backend builds the row title from the setting key where `KEY_TITLES` has no entry used by that path.
+- **Fix:** Rust (fu21-fui17, commit 1e972bbf9) uses the KEY_TITLES name for each of the 13 rows. The golden `test/golden_files/options_backend.json` (13 rows, `name` and `title`) was hand-edited to match; it now differs from what the Python program answers on purpose. Regenerating it with `make_options_backend.py` would undo this (the generator carries a note). In the main Python repo, give those 13 settings their KEY_TITLES titles in `option.py`, then regenerate the golden.
+- **Test:** `rs:ui::backends::options_window::tests` (golden-driven; row names).
+- **Spec:** 01 S42, S45
 
 ## PY-XBOX-TARGET-DEFAULT-DEAD: Map to Xbox's per-input-type default target is never used when a profile is read
 
@@ -41,6 +50,7 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 
 ## PYBUG-SSM-STOP-WHILE-STARTING: quitting while the elevated Device Helper is starting leaves a helper running
 
+- SENS-SYMMETRIC-INMEMORY (SENS-JOIN, 2026-12-12; found reading the Sensitivity window's golden): `action_plugins/response_curve/model.py` `_fill` sets `curve._is_symmetric` without mirroring the points, so a curve the window writes with the Symmetric flag and points that are not mirrored is read back as it is while the action is in memory, and mirrored (`spline.is_symmetric` setter, `_enforce_symmetry`) once the profile is saved and loaded again; likewise `AxisSensitivityData` keeps a shape word outside `SHAPES` set in memory but loads it as "center". Not reachable from the window's own controls (its Symmetric curves are mirrored, its words come from the lists). Not fixed (main Python repo, after the port); the Rust window reads the stored text (page 14 SENS-JOIN, differences D73).
 - **Status:** logged only, found by SSM-REAL (fu21-ssmreal 658a6160, 2026-12-12); not fixed (decision 13). Text from the lead's report
 - **Affects:** main Python repo (`gremlin/device_disable.py` `DeviceDisabler.stop_helper` only quits an already-connected helper; `_start` and `_connect` never check `_wanted` after the stop)
 - **Symptom / how to trigger:** quit (or anything that calls `stop_helper`) while the helper is starting, for example while the UAC prompt is open: the start thread keeps waiting up to 60 s, and a helper that connects after the stop is pinged and kept, never told to quit, and runs until Gremlin's process ends.
@@ -109,7 +119,6 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 - **Symptom / how to trigger:** rename a control group to a name already used: the notification reads 'A group ...' with quote marks.
 - **Cause:** `__str__` uses `repr`.
 - **Fix:** `__str__` returns `self.value` (one change at the owner, covers every caller). Test: `str(GremlinError("plain")) == "plain"`.
-- **Spec:** none (not traced to a spec statement)
 
 ## HISTORY-HOST-LIBRARY-TEXT-CRASH: A damaged saved list makes the History window fail in `history_text`
 
@@ -118,7 +127,6 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 - **Symptom / how to trigger:** a damaged saved list ("devices": 5, or a files item that is a string) makes the History window fail with TypeError or AttributeError.
 - **Cause:** `history_text` iterates `doc.get("devices")` and calls `item.get("exists")` without checking that they are a list and objects.
 - **Fix:** skip anything that is not a list or object ("No devices." when none). Test: `history_text({"text": '{"devices": 5}'}) == "No devices."` and `history_text({"files": ["x"]}) == ""`.
-- **Spec:** none (not traced to a spec statement)
 
 ## J2W9A-UPDATE-PATH-NO-LOCK: Two concurrent saves of one module file lose one change
 
@@ -127,7 +135,6 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 - **Symptom / how to trigger:** two threads that save the same module file at once (each reads fresh, edits, writes) can end with only one of the two changes in the file.
 - **Cause:** `update_path` has no lock around the read-change-write.
 - **Fix:** fixed on the Rust side with one edit lock in `StoreHost` (the core test now asserts that all 40 concurrent changes land). In Python: hold one lock (per file or one for the store) around the read, `change` and the write, with a test of 40 threads first.
-- **Spec:** none (not traced to a spec statement)
 
 ## J2W9A-WRITE-CLAIM-STAT-OUTSIDE-TRY: `_ModulesBackend.write_claim` reads `path.stat().st_size` outside its try
 
@@ -136,16 +143,13 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 - **Symptom / how to trigger:** a module file that vanishes between the write and the `stat` raises out of the slot.
 - **Cause:** `path.stat().st_size` is read outside the `try` that guards the write.
 - **Fix:** none applied; move the `stat` into the try and treat a missing file as an error the slot reports.
-- **Spec:** none (not traced to a spec statement)
 
 ## J2W9A-LOGICAL-PICTURE-NODES-NOT-LIST: `_put_logical_picture` raises AttributeError for a non-list `nodes`
 
-- **Status:** logged only (found by the J2-W9A agent, 2026-12-12; fu21-j2w9a); not fixed in Python (decision 13). Text from the lead's report
 - **Affects:** main Python repo (`gremlin/ui/module_model.py` `_put_logical_picture`, line 500 at 23a1a322: `nodes = doc.setdefault("nodes", [])`)
 - **Symptom / how to trigger:** on a Logical Device file whose `nodes` is not a list, `doc.setdefault('nodes', [])` returns the non-list and the following list call raises `AttributeError`, not the `OSError` the Undo step reports.
 - **Cause:** `setdefault` does not check the type of an existing value.
 - **Fix:** none applied; check `isinstance(nodes, list)` and raise `OSError` as the step's other failures do, with a test first.
-- **Spec:** none (not traced to a spec statement)
 
 ## J2W8-HISTORY-RESTORE-THING-NONE-KIND: `history_restore._thing` formats a None kind into the key
 
@@ -154,7 +158,6 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 - **Symptom / how to trigger:** a History entry whose kind is None gets a key like `profile|None|...`; the entries still fold as they should, so nothing is visible.
 - **Cause:** `_thing` formats the kind with an f-string, so None becomes the text "None".
 - **Fix:** none needed (harmless). The Rust History backend matches it on purpose.
-- **Spec:** none (not traced to a spec statement)
 
 ## FEED-INPUT-MONITOR-TWO-CLOCK-READS: `input_monitor._entry` reads the clock twice
 
@@ -163,7 +166,6 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 - **Symptom / how to trigger:** near a second boundary an Input Monitor entry can show the old second with the new milliseconds (for example 12:00:00.002 for a moment that was 11:59:59.999 plus a little).
 - **Cause:** `_entry` reads the clock twice: `time.strftime('%H:%M:%S')` and `int(time.time()*1000) % 1000`.
 - **Fix:** take one `time.time()` and format both parts from it. Test: a clock that steps between the two reads (the entry's seconds and milliseconds must come from the same instant). The Rust `core::input_monitor` reads the clock once, which differs from Python on purpose.
-- **Spec:** none (not traced to a spec statement)
 
 ## FAM4-IMAGE-KEY-NOT-REREAD: A hand-edited module.json that loses its deviceImage key is not re-read
 
@@ -172,7 +174,6 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 - **Symptom / how to trigger:** Add Image on a Home card, delete the `deviceImage` key from the module file by hand while the program runs, then right-click the card: it still offers Change / Remove Image.
 - **Cause:** the card's state is cached, and the module-folder watcher does not re-read it.
 - **Fix:** none applied; the card should re-read the module file when the watcher reports a change, with a test first.
-- **Spec:** none (not traced to a spec statement)
 
 ## FAM4-CHOOSE-IMAGE-STILL-LISTED: The Choose Image window is still listed about 2 s after test.answer_dialog answers it
 
@@ -181,16 +182,12 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 - **Symptom / how to trigger:** after `test.answer_dialog` answers the Choose Image dialog, the window list still shows it for about two seconds.
 - **Cause:** not analysed.
 - **Fix:** none applied.
-- **Spec:** none (not traced to a spec statement)
 
 ## FAM4-HANG-TOOL-DEVICE-PHOTO: The test hang tool ends a test that waits more than 5 s for a regenerated device photo
 
-- **Status:** logged only, found by agent FAM-4 (fu21-fam4, 2026-12-12); not fixed (decision 13). Text from the lead's report, details not re-checked
 - **Affects:** test tooling, main Python repo (`test/conftest.py` hang tool exists at 23a1a322)
 - **Symptom / how to trigger:** a test that waits longer than 5 s for a regenerated device photo is ended by the hang tool with "stuck inside C code".
 - **Cause:** the photo is regenerated in a way that blocks the thread for longer than the hang tool allows; not analysed further.
-- **Fix:** none applied.
-- **Spec:** none (not traced to a spec statement)
 
 ## CRASH-EXIT-SEGFAULT: The process ends with a segfault at exit in test_macro_rust_parity
 
@@ -203,21 +200,15 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 
 ## CRASH-CHARTS-QAPPLICATION: QtCharts needs a QApplication but a bare QCoreApplication exists at collection
 
-- **Status:** open, found by agent CRASH (2026-12-12); not fixed (decision 13: no Python program changes on rust-port). Text from the lead's report, details not re-checked
 - **Affects:** hybrid-only (test collection; a golden generator imported from native/ makes the app at import)
 - **Symptom / how to trigger:** a QML chart shown after a module created a bare QCoreApplication at collection ends the test part in an access violation; QtCharts needs a QApplication.
 - **Cause:** a module imported at collection makes the process's one application as a QCoreApplication; pytest-qt's qapp then hands that out.
-- **Fix:** none applied. Whoever fixes it writes the failing test first.
-- **Spec:** none (hybrid-only)
 
 ## CRASH-GIL-AFTER-EXPORT: A GIL error follows Export
 
-- **Status:** open, found by agent CRASH (2026-12-12); not fixed (decision 13: no Python program changes on rust-port). Text from the lead's report, details not re-checked
 - **Affects:** hybrid-only (`native/crates/ui/src/module_python.rs`, `_PythonHardwareProfile.profilePhotoUrl`)
 - **Symptom / how to trigger:** after an Export the program reports a GIL error.
 - **Cause:** `module_python.rs` calls `_PythonHardwareProfile.profilePhotoUrl` without holding the GIL.
-- **Fix:** none applied. Whoever fixes it writes the failing test first.
-- **Spec:** none (hybrid-only)
 
 ## FAM3-SET-DRIVER-VJOY: `test.set_driver vjoy` does not reach `output.vjoy_driver_found`
 
@@ -521,7 +512,6 @@ index ee0526af..00d1e898 100644
 
 ## MAIN-HEALTH-WINDOW-OPEN: window.open always answered "The menu commands aren't ready yet"
 
-- **Status:** fixed on rust-port in c8aafd8d (2026-12-12 11:41)
 - **Affects:** hybrid-only: `gremlin/ui/rust_install.py` (`_w_backend`) does not exist at 23a1a322; it came with batch 6a (main window Backend on Rust, 07c726fe).
 - **Symptom / how to trigger:** Every `window.open` call of the control API answered that the menu commands are not ready, since batch 6a.
 - **Cause:** `_w_backend` read the QML context's `backend`, which is now the Rust object and has no `command_list` for Python.
@@ -550,7 +540,6 @@ index b893bc97..e750f305 100644
 -            continue
 -        engine = QtQml.qmlEngine(window)
 -        if engine is None:
--            continue
 -        value = engine.rootContext().contextProperty("backend")
 -        if value is not None:
 -            return value
@@ -565,7 +554,6 @@ index b893bc97..e750f305 100644
 
 ## MAIN-HEALTH-EDITOR-VIEW-IDENTIFIER: A Rust editor's Python face wrapped an InputIdentifier as an ObjectView, so its fields read as None
 
-- **Status:** fixed on rust-port in c8aafd8d (2026-12-12 11:41)
 - **Affects:** hybrid-only: `gremlin/ui/rust_action_editors.py`, `gremlin/ui/input_identifier.py` and the Rust `InputIdentifier` (H25 part b) do not exist at 23a1a322.
 - **Symptom / how to trigger:** Map to Logical Device (`logicalInputIdentifier`), Merge Axis and Dual Axis Deadzone (axes): `input_identifier.fields` read `None, None, None`.
 - **Cause:** `rust_action_editors._view` wrapped every QObject property value that is not a plain `QtCore.QObject` subclass in `ObjectView`.
@@ -597,7 +585,6 @@ index 6b234ddd..20b3fae1 100644
 
 ## MAIN-HEALTH-INPUT-FIELDS-CORE: AxisRef.of (core code) imported gremlin.ui, which the core/UI guard forbids
 
-- **Status:** fixed on rust-port in c8aafd8d (2026-12-12 11:41)
 - **Affects:** hybrid-only: at 23a1a322 `action_plugins/axis_pair.py` has no `input_identifier` import (it came with H25 part b, 573a80d8).
 - **Symptom / how to trigger:** `test/unit/test_core_imports_no_ui.py` failed; core code could not run without the UI package.
 - **Cause:** `action_plugins/axis_pair.py` `AxisRef.of` imported `gremlin.ui.input_identifier` to read an identifier's three parts.
@@ -674,7 +661,6 @@ index efb66615..df6afe70 100644
 
 ## MAIN-HEALTH-OFFSCREEN-HOOK-AT-IMPORT: An off-screen app installed a real keyboard hook at import
 
-- **Status:** fixed on rust-port in c8aafd8d (2026-12-12 11:41)
 - **Affects:** hybrid-only: caused by the TMP-6 `install_viewer()` that runs when `gremlin.ui.hardware_profile` is imported (a port batch); at 23a1a322 `_no_hooks_offscreen()` already runs at `joystick_gremlin.py:1072`, before any such import.
 - **Symptom / how to trigger:** Every off-screen smoke script installed a real keyboard hook on the PC.
 - **Cause:** Importing `gremlin.ui.hardware_profile` made the first `EventListener` (which starts the hooks) before `_no_hooks_offscreen()` ran.
@@ -1232,7 +1218,6 @@ index c0b004f3..e1fa4705 100644
 
 ## J1-G-2: process_paths._filetime raises for a start time before 1970 or after the year 3000
 
-- **Status:** fixed on rust-port in 5eaa0ef8 (2026-12-12 08:07); Python and Rust, test first
 - **Affects:** main Python repo (`gremlin/process_paths.py:117` at 23a1a322)
 - **Symptom / how to trigger:** A process whose start time the local clock cannot show makes `OSError` / `OverflowError` escape `running_programs`.
 - **Cause:** `gremlin/process_paths.py` `_filetime`: `utc.astimezone()` raises outside Windows' local-time range.
@@ -1870,8 +1855,6 @@ index 0eb00a6e..77a4d548 100644
 @@ -561,5 +594,8 @@ class SearchIndex:
                  return
 -            self._parts[part] = rows
--            if problem is not None:
--                self._unreadable.append(problem)
 +            if isinstance(part, Path):
 +                if self._take_file(part, ticket, rows):
 +                    self._note_problem(str(part), problem)
@@ -2028,7 +2011,6 @@ index 6ca81bc9..688da9a4 100644
 
 ## BATCH3-SEARCH-PACK-DEFLATE: A saved-setup pack with a corrupt deflate member raises zlib.error
 
-- **Status:** fixed on rust-port in 620d08ac
 - **Affects:** main Python repo (`gremlin/device_library.py` `_read_pack`)
 - **Symptom / how to trigger:** The pack fails with an uncaught `zlib.error` instead of the reason "It is damaged."
 - **Cause:** `_read_pack` did not catch `zlib.error`.
@@ -2087,7 +2069,6 @@ index dcb61411..6c71f686 100644
 
 ## BATCH3-HELPER-OP-UNHASHABLE: Device helper: a list or dict `op` raises TypeError
 
-- **Status:** fixed on rust-port in 620d08ac
 - **Affects:** main Python repo (`gremlin/device_helper_protocol.py` `check_request`)
 - **Symptom / how to trigger:** `gremlin_device_helper.handle` raises `TypeError: unhashable type` for a non-text operation although the handler is meant never to raise.
 - **Cause:** `check_request` looked the op up in a dict (`op not in _NEEDED_STATE`).
@@ -2271,8 +2252,6 @@ index b046c8aa..56aefc58 100644
 +
      def load(self) -> Journal:
          try:
--            with open(self.path, encoding="utf-8") as fh:
--                data = json.load(fh)
 +            data = self._read()
          except FileNotFoundError:
 @@ -202,2 +214,8 @@ StatusReader = Callable[[str], str]
@@ -2286,7 +2265,6 @@ index b046c8aa..56aefc58 100644
  def device_status(device_id: str) -> str:
 @@ -215,3 +233,2 @@ def device_status(device_id: str) -> str:
      CM_PROB_DISABLED = 22
--    CM_DRP_CONFIGFLAGS = 0x0A
      CONFIGFLAG_DISABLED = 0x00000001
 ````
 
@@ -2606,7 +2584,6 @@ index 5e4d8ddb..9ab60309 100644
 
 ## PY-BOOL-VARIABLE-NOT-BOOL: a bool script variable holding 1 stops the profile from saving
 
-- **Status:** logged only, found by SCRIPTS-OWN (fu21-scripts, 2026-12-12; reproduced); not fixed (decision 13)
 - **Affects:** main Python repo (`gremlin/user_script.py` `BoolVariable.to_xml`)
 - **Symptom / how to trigger:** a bool variable holding `1` counts as valid, but saving raises `ProfileError: Property 'value' has wrong type, got '<class 'int'>' for 'PropertyType.Bool'`, so the profile does not save.
 - **Cause:** `is_valid` uses `in [True, False]` (1 == True passes), while `create_property_node` requires a real bool.
@@ -2641,10 +2618,30 @@ index 5e4d8ddb..9ab60309 100644
 - **Spec:** 05 S164 (decided 2026-12-11, user "approved" (1a); D-05-S164)
 - **Rust pin:** `native/crates/core/src/profile_model/tests.rs` `loaded_actions_take_their_bindings_input_type`
 
+## MODEL-RESET-PY: a device model whose reload raises leaves its reset open
+
+- **Status:** logged only, found by MODEL-RESET (2026-12-13) in the Rust port's J3 smoke run; fixed in Rust (`device_model.rs`, `device_list_model.rs`); not re-fixed in the main repo
+- **Affects:** `gremlin/ui/device.py` `Device._set_guid` (only `ValueError` is caught between `beginResetModel` and `endResetModel`) and `DeviceListModel._reload_devices` (nothing is caught).
+- **Symptom:** after a device read raises anything else, Qt logs "beginResetModel called on Device(...) without calling endResetModel first" at the next change and the views may keep a stale list.
+- **Fix:** close the reset in a `finally` (Rust: always `endResetModel`, then report the error).
+- **Spec:** none.
+
+## PY-DME-WATCHER-ROW: opening Insert › Shape (or Line) in the Device Mapping Editor can freeze the program
+
+- **Status:** logged only, found by F-SHAPE (2026-12-13, behaviour walk C FAIL F1); fixed on rust-port in the shared QML file; not re-fixed in the main repo. Not run in the Python program: the QML file and Qt (6.11.2) are the same, so the same freeze is expected there (unverified).
+- **Affects:** `qml/DialogDeviceMappingEditor.qml` `buildCommandMenus` (`watch(m)`: `_cmdWhyComp.createObject(m.contentItem, { list: m.contentItem })`) and `_cmdWhyComp` (`anchors.fill: parent`).
+- **Symptom:** after File › Edit Mapping, opening a command submenu (Insert › Shape, Insert › Line) sends the main thread to 100 % and the window stops answering.
+- **Cause:** a Qt Quick Controls Menu adds every item created in its list (its `contentItem`) to its rows, so the watcher was laid out as a row while it filled the list it was laid out in; the ListView's layout never settles.
+- **Fix:** create the watcher on the popup's item (`m.contentItem.parent`) and anchor it to the list (`anchors.fill: list`). Test (fails on the old code): open Insert › Shape off-screen and read the window with details within a bounded wait.
+- **Spec:** 07 S121, S134 (no behaviour change). Rust pin: `native/crates/app/tests/window_audit.rs` `the_editor_insert_submenus_open_and_the_program_keeps_answering`
+
 ## Found by the port, not yet fixed or not traced to code
+
+- PY-SHARED-VJOY-TYPE (CHECK-BC 2026-12-13, J3-SMOKE2 finding B; logged only): a Map to vJoy shared by inputs of different types (only a hand-edited file has one; the golden `test/golden_files/profile/actions_all.xml` `7073f0f2` is an axis action under Axis Delta, Merge Axis and a Button) is rewritten by merely opening its action pane and pressing OK: `action_plugins/map_to_vjoy/MapToVjoyAction.qml` starts `VJoySelector.initialize(vjoyDeviceId, actionBehavior, vjoyInputId)` with the behaviour of the place the pane shows it in (button inside Axis Delta, 05 S164), the picker answers `selectionChanged(1, "button", 3)` and the QML sets `vjoyInputType = "button"`; OK then saves the shared action as a button with `button-inverted` False and drops its axis mode and scaling, for every input that uses it. Rust matches (not a Rust difference). Fix idea, not done: write the type back only when the user picked something (not on `initialize`), or when the saved type already is the behaviour's.
 
 - SEARCH-QUERYERROR-PY (page 01 section 10, 2026-12-11, found by H10): Search's `queryError` is never set; `search_query.parse` records a bad regex in `Query.error` but the Search model never passes it on, so a bad pattern shows no error line (S169). Open in both programs (fix both after the port, D-RUST-PY-GAPS-AFTER-PORT). Main Python repo affected.
 - Update retry flag (H4, handover 2026-12-11): after a failed Try Again the retry flag stayed set, so a later plain Check for Updates for that version downloaded without asking. Fixed on the Rust side (`rs:ui::update::tests::a_plain_check_after_a_failed_try_again_offers_and_does_not_download`); the Python `update_model.py` was removed in 5297a58f and the Python code was not traced for this log. Affects the main Python repo if its update model has the same flag; not verified.
 - Listener `currentInput` label (handover 2026-12-12-b, H25-LISTENER): one U+FFFF per input and stale text on reopen; follow-up "fix test-first in both" was sent; no fixing commit was found.
+- QML TabBar binding loop (SSM-LIST 2026-12-12): opening the Screen Saver Mode window logs `WindowScreenSaverMode.qml:402:9: QML TabBar: Binding loop detected for property "implicitWidth"`. The QML file is the same file both programs load (`qml/WindowScreenSaverMode.qml`, the `ssmTabs` TabBar), so Python's program shows it too; read from the shared QML, not run in Python (no Python hybrid testing). Not changed here (QML is frozen on the port). Test: `test/parity_ui/test_screen_saver_window.py::test_the_window_logs_no_qml_warnings` (strict xfail "shared QML warning; not a Rust difference"). Real cause (W-LOOP2, 2026-12-13, seen live): the style's `TabBar.qml` `implicitWidth` sums the tabs' widths, and the tabs are `_tabs.width / 3`, so the bar's implicitWidth depends on its own width; a layout hint (`Layout.preferredWidth`) does not break it. The Python program has the identical QML and loop. Fixed in the shared file: the bar sets `implicitWidth: parent.width` and the tabs are `_tabs.parent.width / 3`; the Python repo can take the same change.
 - Rust-only bugs (no Python counterpart): Map to Keyboard / Macro VK 0, XInput struct layout, large action ids, NaN knot crossing (page 05 SENSITIVITY-WINDOW-PORT), restored curve id.
 - Examined by EARLY-BUGS on 2026-12-12: the Python changes in the early port commits b167d75b, a3d6a242, e72ac15a, 9b4f0b2b and 99410d75; PY-LOADED-ACTION-TYPE is the only new entry. Two points stayed unclear and are not entries: the key/endpoint file permissions hardening and the control API's refusal of NaN / Infinity.

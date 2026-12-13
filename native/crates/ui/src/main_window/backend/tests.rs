@@ -48,6 +48,8 @@ struct Host {
     path: Option<String>,
     pending: Option<String>,
     sys_path: Vec<String>,
+    /// The events `should_process` was asked about, in order.
+    asked: Vec<HighlightEvent>,
 }
 
 impl Host {
@@ -250,7 +252,8 @@ impl BackendHost for Host {
     fn load_profile_slot(&mut self, path: &str) {
         self.note(format!("loadProfile:{path}"));
     }
-    fn should_process(&mut self) -> bool {
+    fn should_process(&mut self, event: &HighlightEvent) -> bool {
+        self.asked.push(event.clone());
         self.note("should_process".to_owned());
         self.flag("should_process")
     }
@@ -428,6 +431,8 @@ fn event_of(spec: &Value) -> HighlightEvent {
         event_type: type_of(spec["type"].as_str().unwrap()),
         identifier,
         synthetic: spec["synthetic"].as_bool().unwrap_or(false),
+        // The golden's fake monitor ignores the value; each type's resting one.
+        value: HighlightEvent::value_from_json(type_of(spec["type"].as_str().unwrap()), None),
     }
 }
 
@@ -454,6 +459,7 @@ fn backend_matches_python_op_by_op() {
         path: None,
         pending: None,
         sys_path: vec!["C:\\known".to_owned()],
+        asked: Vec::new(),
     };
     for (n, step) in golden["steps"].as_array().unwrap().iter().enumerate() {
         let name = step["op"].as_str().unwrap();
@@ -707,4 +713,134 @@ fn texts(v: &Value) -> Vec<String> {
         .iter()
         .map(|t| t.as_str().unwrap().to_owned())
         .collect()
+}
+
+// ---- the contract the golden run cannot show (the Python host's fake ignores the event) ----
+
+fn plain_host() -> Host {
+    Host {
+        env: json!({"should_process": true}),
+        log: Vec::new(),
+        config: BTreeMap::from([("ui.general.input-highlighting".to_owned(), json!(true))]),
+        set_keys: Vec::new(),
+        exe: String::new(),
+        bridge: (None, None),
+        path: None,
+        pending: None,
+        sys_path: Vec::new(),
+        asked: Vec::new(),
+    }
+}
+
+/// `joystick_change_monitor.should_process(event)` is asked about the very event being
+/// highlighted, with its value (an axis' position decides it).
+#[test]
+fn the_highlight_asks_should_process_about_its_event() {
+    let rules = BackendRules::new();
+    let mut host = plain_host();
+    let event = HighlightEvent {
+        device_guid: STICK.to_owned(),
+        event_type: InputType::JoystickAxis,
+        identifier: IdKey::Num(4),
+        synthetic: false,
+        value: InputValue::Axis(0.75),
+    };
+    rules.highlight_input(&mut host, &event);
+    assert_eq!(host.asked, [event]);
+}
+
+/// The fifth argument of the `highlight_input` call carries the value: a number for an axis, a
+/// boolean for a button, a hat's name; a missing one is the type's resting value.
+#[test]
+fn the_value_travels_as_the_fifth_argument() {
+    for value in [
+        InputValue::Axis(-0.5),
+        InputValue::Button(true),
+        InputValue::Hat(HatDirection::SouthWest),
+    ] {
+        let event_type = match value {
+            InputValue::Axis(_) => InputType::JoystickAxis,
+            InputValue::Button(_) => InputType::JoystickButton,
+            InputValue::Hat(_) => InputType::JoystickHat,
+        };
+        let json = HighlightEvent::value_to_json(value);
+        assert_eq!(
+            HighlightEvent::value_from_json(event_type, Some(&json)),
+            value
+        );
+    }
+    assert_eq!(
+        HighlightEvent::value_from_json(InputType::JoystickHat, None),
+        InputValue::Hat(HatDirection::Center)
+    );
+}
+
+/// `to_event` is the event the significance check reads: the device, type, identifier, value
+/// and the synthetic flag.
+#[test]
+fn a_highlight_event_becomes_the_core_event() {
+    let event = HighlightEvent {
+        device_guid: STICK.to_owned(),
+        event_type: InputType::JoystickAxis,
+        identifier: IdKey::Num(2),
+        synthetic: true,
+        value: InputValue::Axis(0.4),
+    }
+    .to_event()
+    .expect("event");
+    assert_eq!(event.event_type, InputType::JoystickAxis);
+    assert_eq!(event.identifier, InputId::Index(2));
+    assert_eq!(event.value, InputValue::Axis(0.4));
+    assert!(event.synthetic);
+    assert!(HighlightEvent {
+        device_guid: STICK.to_owned(),
+        event_type: InputType::JoystickAxis,
+        identifier: IdKey::Num(-1),
+        synthetic: false,
+        value: InputValue::Axis(0.0),
+    }
+    .to_event()
+    .is_none());
+}
+
+/// `_follow_editor(old, new)`: the main window follows a renamed mode, a deleted one (to the
+/// first mode), and ignores any other; no new name changes nothing.
+#[test]
+fn the_window_follows_the_editor_mode() {
+    let rules = BackendRules::new();
+    let mut host = plain_host();
+    rules.ui().set_current_mode("Flight");
+    rules.flush_ui(&mut host);
+    host.log.clear();
+    // Another mode was renamed: nothing.
+    rules.follow_editor(&mut host, "Combat", "Battle");
+    assert_eq!(rules.ui().current_mode(), "Flight");
+    assert!(host.log.is_empty(), "{:?}", host.log);
+    // The shown mode was deleted but there is no mode to go to: nothing.
+    rules.follow_editor(&mut host, "Flight", "");
+    assert_eq!(rules.ui().current_mode(), "Flight");
+    // The shown mode was renamed: the window follows, and tells QML.
+    rules.follow_editor(&mut host, "Flight", "Cruise");
+    assert_eq!(rules.ui().current_mode(), "Cruise");
+    assert_eq!(host.log, ["ui:modeChanged", "ui:inputChanged"]);
+    // Deleted: the first mode.
+    rules.follow_editor(&mut host, "Cruise", "Default");
+    assert_eq!(rules.ui().current_mode(), "Default");
+}
+
+/// 01 S63 (F-UI17): `Backend.currentMode`, which the control API's `state.mode` reads, is the
+/// Mode box's own mode (the UIState's), after a mode pick, a renamed mode and a deleted mode.
+/// On the old code it was the Run port's copy, which kept the old mode ("Default") after a
+/// profile load or a deleted mode while the box showed the new one.
+#[test]
+fn the_window_mode_is_the_mode_box() {
+    let rules = BackendRules::new();
+    let mut host = plain_host();
+    rules.ui().set_current_mode("alpha");
+    rules.flush_ui(&mut host);
+    assert_eq!(rules.window_mode(), "alpha");
+    rules.follow_editor(&mut host, "alpha", "Independant");
+    assert_eq!(rules.window_mode(), "Independant");
+    rules.on_mode_changed(&mut host, Some("beta"));
+    assert_eq!(rules.window_mode(), "beta");
 }

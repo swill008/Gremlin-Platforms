@@ -363,6 +363,8 @@ fn vjoy_refusal_is_by_base_name_only_as_in_python() {
 
 #[test]
 fn vjoy_loader_refuses_the_real_dll_without_the_variable() {
+    // This crate's tests are a test run from the start.
+    assert!(vjoy::is_test_run());
     let real = Path::new(r"C:\Program Files\vJoy\x64\vJoyInterface.dll");
     assert!(vjoy::is_real_vjoy(real));
     assert!(vjoy::is_real_vjoy(Path::new("VJOYINTERFACE.DLL")));
@@ -376,6 +378,24 @@ fn vjoy_loader_refuses_the_real_dll_without_the_variable() {
         assert!(matches!(err, DllError::RealVJoyRefused { .. }), "{err}");
     }
     assert!(GremlinError::from(err).is_vjoy());
+}
+
+/// D-14-ERRORS-LOG-WHEN-MADE: a refused or failed DLL load is Rust-only (Python prints an
+/// `OSError`), so turning it into a `GremlinError` writes no line. Fails on the old code,
+/// where the conversion went through the logging constructors.
+#[test]
+fn a_dll_load_error_becomes_a_gremlin_error_without_a_log_line() {
+    crate::test_log::capture_logs();
+    let _ = GremlinError::from(DllError::RealVJoyRefused {
+        path: "g4-unique-dll-path".into(),
+    });
+    let _ = GremlinError::from(DllError::MissingSymbol {
+        dll: "g4-unique-dll",
+        symbol: "x",
+    });
+    assert!(crate::test_log::lines()
+        .iter()
+        .all(|l| !l.contains("g4-unique-dll")));
 }
 
 /// Symbols from a name list; addresses are dangling and never called.

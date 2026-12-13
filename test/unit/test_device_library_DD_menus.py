@@ -66,8 +66,13 @@ def _card_menu(slug: str, name: str, direction: str, bus: str, tab: str) -> dict
         + f" var rawName = cardName; var direction = {json.dumps(direction)};"
         + f" var bus = {json.dumps(bus)}; var tab = {json.dumps(tab)};"
         + " var stacked = false;"
-        + " var _card = { damaged: '', canStackSelected: false,"
-        + " openDeviceLibrary: function(action) { opened.push(action) } };"
+        + " var axes = 3; var isModule = true; var connected = true;"
+        + " var _card = { damaged: '', canStackSelected: false, connected: true,"
+        + " notConnectedWhy: 'why', openDeviceLibrary: function(action) { opened.push(action) } };"
+        # The menu's own helpers, which menuModel() calls (03 S88, S96).
+        + _function_source(_text("qml/StatusCard.qml"), "_needsDevice")
+        + _function_source(_text("qml/StatusCard.qml"), "_sensitivityOffered")
+        + " _card._sensitivityOffered = _sensitivityOffered;"
         + _function_source(_text("qml/StatusCard.qml"), "menuModel")
         + """
         function run() {
@@ -196,3 +201,18 @@ def test_help_follows_the_device_library(qapp: QtCore.QCoreApplication) -> None:
                   "Autosave: module file deleted",
                   "<b>Tools › Device Setup › Device Library…</b>"):
         assert words in guide, words
+
+
+def test_every_helper_the_card_menu_calls_is_defined_in_the_card() -> None:
+    """The harness above cuts menuModel() out of StatusCard.qml; a helper it
+    calls that the file doesn't define (or the harness doesn't carry) shows as
+    "ReferenceError: ... is not defined"."""
+    import re
+
+    card = _text("qml/StatusCard.qml")
+    menu = _function_source(card, "menuModel")
+    for helper in set(re.findall(r"(?<![\w.])(_\w+)\(", menu)):
+        assert f"function {helper}(" in card, helper
+    harness = _text("test/unit/test_device_library_DD_menus.py")
+    for helper in ("_needsDevice", "_sensitivityOffered"):
+        assert f'"{helper}")' in harness, helper

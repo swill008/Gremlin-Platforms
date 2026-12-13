@@ -630,6 +630,20 @@ impl Cards for FakeCards {
             })
             .collect()
     }
+    fn disconnected_devices(&self) -> Vec<DisconnectedDevice> {
+        // The golden scenarios have none: only a scenario that lists them has any.
+        self.tables["disconnected"]
+            .as_array()
+            .map(|list| {
+                list.iter()
+                    .map(|d| DisconnectedDevice {
+                        name: s(&d["name"]).into(),
+                        guid: s(&d["guid"]).into(),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
     fn card_key(&self, name: &str) -> String {
         pytext::lower(pytext::strip(name)).replace(' ', "-")
     }
@@ -848,4 +862,282 @@ fn the_view_text_matches_python() {
             );
         }
     }
+}
+
+// ---- Show disconnected (03 S81, S88, S90a, S96, Q10; the Home band's tick box) ---------------
+
+/// One plugged-in stick, and a pedal set seen before that is not plugged in.
+fn gone_tables() -> Value {
+    json!({
+        "physical": [{"name": "Alpha Stick", "guid": "G1", "vendor_id": 1, "product_id": 2,
+                       "button_count": 5, "axis_count": 3, "hat_count": 1}],
+        "vjoy": [],
+        "disconnected": [{"name": "Beta Pedals", "guid": "G2"}],
+        "saved": ["Alpha Stick|G1", "Beta Pedals|G2"],
+        "shown": {}, "photos": {}, "damaged": {},
+        "counts": {"Alpha Stick|G1": [5, 3, 1], "Beta Pedals|G2": [2, 3, 1]},
+        "images": [], "busy": [], "store_info": {}, "wires": [], "bindings": [],
+        "claims": {}, "osc": {}
+    })
+}
+
+fn slugs(home: &Home) -> Vec<String> {
+    home.rows.iter().map(|r| r.slug.clone()).collect()
+}
+
+/// Fails on the old code: no card for a device that is not plugged in (S96 said its card
+/// goes), so `beta-pedals` is missing; and `connected` and the status did not exist.
+#[test]
+fn a_device_seen_before_gets_a_greyed_card_in_its_saved_place() {
+    let st = Fake::new(&json!({"card-order": "beta-pedals,alpha-stick"}));
+    let be = FakeCards {
+        tables: gone_tables(),
+    };
+    let mut home = Home::new();
+    home.reload(&st, &be);
+    let order = slugs(&home);
+    assert_eq!(&order[..2], ["beta-pedals", "alpha-stick"], "{order:?}");
+    let beta = &home.rows[0];
+    assert!(!beta.connected);
+    assert_eq!(beta.status, "Not connected");
+    assert!(beta.is_module && !beta.is_stub);
+    assert_eq!((beta.buttons, beta.axes, beta.hats), (2, 3, 1));
+    assert_eq!(beta.guid, "G2");
+    assert!(home.rows[1].connected);
+    assert_eq!(home.card_map("beta-pedals")["connected"], json!(false));
+    assert_eq!(home.card_map("alpha-stick")["connected"], json!(true));
+}
+
+/// Fails on the old code: `show_disconnected` and `set_show_disconnected` did not exist, and
+/// an unplugged card never came back to the place it had.
+#[test]
+fn the_tick_box_hides_and_returns_the_cards_and_keeps_their_places() {
+    let st = Fake::new(&json!({"card-order": "alpha-stick,beta-pedals,keyboard"}));
+    let be = FakeCards {
+        tables: gone_tables(),
+    };
+    let mut home = Home::new();
+    // Never written: on.
+    assert!(home.show_disconnected(&st));
+    home.reload(&st, &be);
+    assert!(slugs(&home).contains(&"beta-pedals".to_string()));
+    home.take_effects();
+
+    home.set_show_disconnected(&st, false);
+    assert_eq!(st.value(CFG_SHOW_DISCONNECTED), json!(false));
+    assert!(!home.show_disconnected(&st));
+    // One Home Undo step, then the reload.
+    assert_eq!(
+        home.take_effects(),
+        vec![Effect::StepsChanged, Effect::Reload]
+    );
+    home.reload(&st, &be);
+    assert!(!slugs(&home).contains(&"beta-pedals".to_string()));
+    // Its place in the saved order stays while it is not showing.
+    let kept = order_slugs(&st);
+    let alpha = kept.iter().position(|s| s == "alpha-stick").unwrap();
+    let beta = kept.iter().position(|s| s == "beta-pedals").unwrap();
+    let keyboard = kept.iter().position(|s| s == "keyboard").unwrap();
+    assert!(alpha < beta && beta < keyboard, "{kept:?}");
+
+    home.set_show_disconnected(&st, true);
+    home.reload(&st, &be);
+    let order = slugs(&home);
+    let beta_at = order.iter().position(|s| s == "beta-pedals").unwrap();
+    assert_eq!(order[beta_at - 1], "alpha-stick", "{order:?}");
+    // Setting it to what it is does nothing.
+    home.take_effects();
+    home.set_show_disconnected(&st, true);
+    assert!(home.take_effects().is_empty());
+}
+
+/// Fails on the old code: a stack with an unplugged card in it showed as the one card
+/// (`stacks` keeps only showing cards, and the unplugged card was never showing).
+#[test]
+fn an_unplugged_card_keeps_its_place_in_a_stack() {
+    let st = Fake::new(&json!({"card-stacks": "alpha-stick+beta-pedals"}));
+    let be = FakeCards {
+        tables: gone_tables(),
+    };
+    let mut home = Home::new();
+    home.reload(&st, &be);
+    assert_eq!(
+        home.pile_members(&st, "alpha-stick"),
+        ["alpha-stick", "beta-pedals"]
+    );
+    // Not showing: the stack stays saved, and returns whole.
+    home.set_show_disconnected(&st, false);
+    home.reload(&st, &be);
+    assert_eq!(home.pile_members(&st, "alpha-stick"), ["alpha-stick"]);
+    assert_eq!(st.value(CFG_STACKS), json!("alpha-stick+beta-pedals"));
+    home.set_show_disconnected(&st, true);
+    home.reload(&st, &be);
+    assert_eq!(
+        home.pile_members(&st, "alpha-stick"),
+        ["alpha-stick", "beta-pedals"]
+    );
+}
+
+/// Fails on the old code: the first card to focus and the first card of a direction (the
+/// toolbar's Module Setup) could be a card of a device that is not plugged in.
+#[test]
+fn an_unplugged_card_is_never_the_first_pick_and_a_hidden_one_stays_hidden() {
+    let st = Fake::new(&json!({"card-order": "beta-pedals,alpha-stick"}));
+    let be = FakeCards {
+        tables: gone_tables(),
+    };
+    let mut home = Home::new();
+    home.reload(&st, &be);
+    assert_eq!(home.focus, "alpha-stick");
+    assert_eq!(home.first_card_map("source")["slug"], json!("alpha-stick"));
+
+    let st = Fake::new(&json!({"hidden-slugs": "beta-pedals"}));
+    let mut home = Home::new();
+    home.reload(&st, &be);
+    assert!(!slugs(&home).contains(&"beta-pedals".to_string()));
+    assert_eq!(home.hidden_names["beta-pedals"], "Beta Pedals");
+}
+
+/// Fails on the old code: Refresh read every card as "Connected" again, so the tag went.
+#[test]
+fn a_refresh_keeps_the_not_connected_status() {
+    let st = Fake::new(&json!({}));
+    let be = FakeCards {
+        tables: gone_tables(),
+    };
+    let mut home = Home::new();
+    home.reload(&st, &be);
+    home.refresh_inplace(&st, &be);
+    let beta = home.rows.iter().find(|r| r.slug == "beta-pedals").unwrap();
+    assert_eq!(beta.status, "Not connected");
+    let alpha = home.rows.iter().find(|r| r.slug == "alpha-stick").unwrap();
+    assert_eq!(alpha.status, "Connected");
+}
+
+// ---- the QML that shows it (source pins: the pages are not run here) ----------------------
+
+fn qml(src: &str) -> String {
+    src.replace("\r\n", "\n")
+}
+
+/// Fails on the old source: the Home band had only Compact view and Layout, and the model had
+/// no `showDisconnected` for the card to read.
+#[test]
+fn the_home_band_has_show_disconnected_right_after_compact_view() {
+    let page = qml(include_str!("../../../../../qml/StatusPage.qml"));
+    let compact = page.find("text: \"Compact view\"").expect("Compact view");
+    let show = page
+        .find("text: \"Show disconnected\"")
+        .expect("Show disconnected tick box");
+    let layout = page
+        .find("objectName: \"homeLayoutLabel\"")
+        .expect("Layout label");
+    assert!(
+        compact < show && show < layout,
+        "after Compact view, before Layout"
+    );
+    assert!(page.contains("objectName: \"homeShowDisconnected\""));
+    assert!(page.contains("_page.model.showDisconnected"));
+    assert!(page.contains("_page.model.setShowDisconnected(checked)"));
+    // The card reads whether its device is plugged in from the model's card map.
+    assert!(page.contains("card.connected = info.connected !== false"));
+}
+
+/// Fails on the old source: no Sensitivity… on the card, no greyed items with a reason, no
+/// tag, and Enter and a double-click opened Device Bindings of any card.
+#[test]
+fn the_card_menu_has_sensitivity_and_greys_what_an_unplugged_device_cannot_do() {
+    let card = qml(include_str!("../../../../../qml/StatusCard.qml"));
+    assert!(card.contains("import \"sensitivity_open.js\" as SensitivityOpen"));
+    assert!(card.contains("SensitivityOpen.forDevice(_card.guid,"));
+    assert!(card.contains("MenuModel.action(\"Sensitivity\u{2026}\""));
+    // Offered for an input module with an axis, not while a profile runs.
+    assert!(card.contains("function _sensitivityOffered()"));
+    assert!(card.contains("backend.gremlinActive"));
+    // What an unplugged card greys: the reason is the tooltip, shown even where
+    // unavailable items are hidden.
+    assert!(card.contains("o.tip = _card.notConnectedWhy"));
+    assert!(card.contains("o.shownOff = true"));
+    assert!(card.contains("_needsDevice(dest ? \"Output View\" : \"Open Device Bindings\""));
+    for item in [
+        "Device Mapping Editor",
+        "Auto Mapping Tool",
+        "Calibration",
+        "vJoy Viewer",
+        "Device Information",
+        "Search this device",
+        "Copy Setup to Another Stick\u{2026}",
+        "Export Device\u{2026}",
+        "Import Device\u{2026}",
+    ] {
+        assert!(
+            card.contains(&format!("_needsDevice(\"{item}\"")),
+            "{item} is greyed on an unplugged card"
+        );
+    }
+    // What it keeps.
+    // The layout items work on an unplugged card too (D-NF2-DC-DETAILS 1).
+    for item in [
+        "Hide Card",
+        "Stack Selected Cards",
+        "Hide Selected Cards",
+        "Reset Size of Selected Cards",
+        "Unstack",
+        "Unstack All",
+        "Reset Size",
+        "Reset All Card Sizes",
+        "Reset Card Layout",
+    ] {
+        assert!(
+            card.contains(&format!("MenuModel.action(\"{item}\"")),
+            "{item} stays usable on an unplugged card"
+        );
+        assert!(
+            !card.contains(&format!("_needsDevice(\"{item}\"")),
+            "{item} is not greyed"
+        );
+    }
+    for item in ["Module Setup\u{2026}", "Delete Device"] {
+        assert!(
+            card.contains(&format!("MenuModel.action(\"{item}\"")),
+            "{item} stays on an unplugged card"
+        );
+        assert!(
+            !card.contains(&format!("_needsDevice(\"{item}\"")),
+            "{item}"
+        );
+    }
+    assert!(card.contains(
+        "MenuModel.action(_card.hasImage ? \"Change Image\u{2026}\" : \"Add Image\u{2026}\","
+    ));
+    assert!(card.contains("MenuModel.action(\"Remove Image\""));
+    // The tag, and Enter / double-click leave Device Bindings shut.
+    assert!(card.contains("text: \"Not connected\""));
+    assert!(card.contains("opacity: _card.connected ? 1 : 0.55"));
+    assert!(card.contains("Keys.onReturnPressed: _openBindings()"));
+    assert!(card.contains("_card._openBindings()"));
+}
+
+/// Fails on the previous code: ticking or clearing Show disconnected made no Home Undo step
+/// (D-NF2-DC-DETAILS 2, 03 S136), so there was nothing to undo and `undo_labels` stayed empty.
+#[test]
+fn show_disconnected_is_one_home_undo_step_like_compact_view() {
+    let st = Fake::new(&json!({"show-disconnected": true}));
+    let be = FakeCards {
+        tables: gone_tables(),
+    };
+    let mut home = Home::new();
+    home.reload(&st, &be);
+    home.set_show_disconnected(&st, false);
+    assert_eq!(home.undo_labels(), ["Show Disconnected Off"]);
+    home.take_effects();
+    home.undo(&st);
+    assert_eq!(st.value(CFG_SHOW_DISCONNECTED), json!(true));
+    // The undo reloads, so the card is back.
+    assert!(home.take_effects().contains(&Effect::Reload));
+    home.reload(&st, &be);
+    assert!(slugs(&home).contains(&"beta-pedals".to_string()));
+    home.redo(&st);
+    assert_eq!(st.value(CFG_SHOW_DISCONNECTED), json!(false));
+    assert!(home.undo_labels().len() == 1 && home.can_undo());
 }

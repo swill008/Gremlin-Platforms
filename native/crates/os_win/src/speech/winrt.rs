@@ -4,13 +4,15 @@
 //! engine, so the voices and their names are the ones Python lists), played through rodio.
 //!
 //! Qt's engine synthesises the text to an audio stream and plays that stream on the audio
-//! device; so does this one. No automated test calls it (it would speak); the logic around
-//! it is tested over fakes in `speech/tests.rs`, and `voices_can_be_listed` (ignored; run by
-//! hand) lists the installed voices without speaking.
+//! device; so does this one, through the shared player (`audio_out`). No automated test
+//! calls it (it would speak); the logic around it is tested over fakes in
+//! `speech/tests.rs`, and `voices_can_be_listed` (ignored; run by hand) lists the installed
+//! voices without speaking.
 //!
 //! Matches Qt 6.11.2's `qtspeech/src/plugins/tts/winrt/qtexttospeech_winrt.cpp`:
-//! `setRate` (-1..0 -> 0.5..1.0, 0..1 -> 1.0..6.0), `setPitch` (pitch + 1), `setVolume`
-//! (the synthesizer's `AudioVolume`, unchanged); a setter whose value Windows refuses
+//! `setRate` (-1..0 -> 0.5..1.0, 0..1 -> 1.0..6.0; Voice Settings' Speed multiplies it,
+//! `Prosody::windows_rate`), `setPitch` (pitch + 1), `setVolume` (the synthesizer's
+//! `AudioVolume`; Voice Settings' Volume multiplies it); a setter whose value Windows refuses
 //! leaves the old value. The engine is Ready until the audio sink is active
 //! (`sinkStateChanged`), so `is_ready` is false only while sound is playing; `stop()`
 //! closes the pending synthesis and, when the sink was active, destroying the sink emits
@@ -18,30 +20,19 @@
 //! calls `stop()`, which calls `updateStreamState(Stopped)`, in qtmultimedia's
 //! `qaudio_platform_implementation_support_p.h`); `say()` stops first.
 
-use std::io::Cursor;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
 
-use gremlin_core::sync::Event;
 use gremlin_core::threads;
+use gremlin_core::voice::{EngineId, Utterance, VoiceInfo};
 use windows::core::HSTRING;
-use windows::Media::SpeechSynthesis::{SpeechSynthesizer, SpeechSynthesizerOptions};
+use windows::Media::SpeechSynthesis::{
+    SpeechSynthesizer, SpeechSynthesizerOptions, VoiceInformation,
+};
 use windows::Storage::Streams::DataReader;
 use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
 
-use super::{EngineFactory, SpeechEngine};
-
-/// `QTextToSpeechEngineWinRT::setRate`: `SpeakingRate` for Qt's rate; None when Windows
-/// refuses it (the native range is 0.5 to 6.0) and the old rate stays.
-pub fn speaking_rate(rate: f64) -> Option<f64> {
-    let native = if rate < 0.0 {
-        0.5 * rate + 1.0
-    } else {
-        rate * 5.0 + 1.0
-    };
-    (0.5..=6.0).contains(&native).then_some(native)
-}
+use super::audio_out::{self, Clip, Generation};
+use super::{EngineFactory, EngineHooks, SpeechEngine};
 
 /// `setPitch`: `AudioPitch` is the pitch plus 1 (native range 0..2); None when refused.
 pub fn audio_pitch(pitch: f64) -> Option<f64> {
@@ -54,30 +45,28 @@ pub fn audio_volume(volume: f64) -> Option<f64> {
     (0.0..=1.0).contains(&volume).then_some(volume)
 }
 
-/// How often an utterance's thread checks that it was not stopped.
-const POLL: Duration = Duration::from_millis(10);
-
 /// Makes the Windows engine.
 pub struct WinrtFactory;
 
 impl EngineFactory for WinrtFactory {
+    fn id(&self) -> EngineId {
+        EngineId::Windows
+    }
+
     fn engine_listed(&self) -> bool {
         init_winrt();
         SpeechSynthesizer::new().is_ok()
     }
 
-    fn create(
-        &self,
-        on_ready: Arc<dyn Fn() + Send + Sync>,
-    ) -> Result<Box<dyn SpeechEngine>, String> {
+    fn create(&self, hooks: EngineHooks) -> Result<Box<dyn SpeechEngine>, String> {
         init_winrt();
         let synthesizer = SpeechSynthesizer::new().map_err(|e| e.message())?;
         let options = synthesizer.Options().map_err(|e| e.message())?;
         Ok(Box::new(WinrtEngine {
             synthesizer,
             options,
-            shared: Arc::new(Shared::default()),
-            on_ready,
+            generation: Arc::new(Generation::default()),
+            hooks,
         }))
     }
 }
@@ -89,70 +78,51 @@ fn init_winrt() {
     let _ = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
 }
 
-#[derive(Default)]
-struct Shared {
-    /// Each `say` and `stop` moves it on; an utterance whose number is not the current one
-    /// has been replaced or stopped.
-    generation: AtomicU64,
-    speaking: AtomicBool,
-}
-
-impl Shared {
-    /// `say()`: stops what goes on (a later number replaces it); the engine is Ready
-    /// while the new text is being synthesised.
-    fn begin(&self) -> u64 {
-        let id = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
-        self.speaking.store(false, Ordering::SeqCst);
-        id
-    }
-
-    /// The audio sink became active (`sinkStateChanged(Active)`): Speaking, unless the
-    /// utterance was replaced or stopped meanwhile.
-    fn playing(&self, id: u64) -> bool {
-        if self.generation.load(Ordering::SeqCst) != id {
-            return false;
-        }
-        self.speaking.store(true, Ordering::SeqCst);
-        true
-    }
-
-    /// The sound ended on its own: true when that moves the engine to Ready.
-    fn finished(&self, id: u64) -> bool {
-        self.generation.load(Ordering::SeqCst) == id && self.speaking.swap(false, Ordering::SeqCst)
-    }
-
-    /// `stop()`: true when the sink was active, so destroying it emitted Ready.
-    fn stop(&self) -> bool {
-        self.generation.fetch_add(1, Ordering::SeqCst);
-        self.speaking.swap(false, Ordering::SeqCst)
-    }
+/// A voice's row: its display name is its id (the name the old setting stored); the
+/// detail line is its language.
+fn voice_info(voice: &VoiceInformation) -> Option<VoiceInfo> {
+    let name = voice.DisplayName().ok()?.to_string();
+    let language = voice.Language().map(|l| l.to_string()).unwrap_or_default();
+    Some(VoiceInfo {
+        id: name.clone(),
+        name,
+        detail: language.clone(),
+        language,
+        needs_download: false,
+        download_bytes: 0,
+    })
 }
 
 struct WinrtEngine {
     synthesizer: SpeechSynthesizer,
     options: SpeechSynthesizerOptions,
-    shared: Arc<Shared>,
-    on_ready: Arc<dyn Fn() + Send + Sync>,
+    generation: Arc<Generation>,
+    hooks: EngineHooks,
 }
 
 impl SpeechEngine for WinrtEngine {
-    fn voices(&self) -> Vec<String> {
+    fn id(&self) -> EngineId {
+        EngineId::Windows
+    }
+
+    fn voices(&self) -> Vec<VoiceInfo> {
         let Ok(all) = SpeechSynthesizer::AllVoices() else {
             return Vec::new();
         };
-        all.into_iter()
-            .filter_map(|voice| voice.DisplayName().ok())
-            .map(|name| name.to_string())
-            .collect()
+        all.into_iter().filter_map(|v| voice_info(&v)).collect()
     }
 
-    fn set_voice(&mut self, name: &str) -> bool {
+    fn set_voice(&mut self, voice_id: &str) -> bool {
         let Ok(all) = SpeechSynthesizer::AllVoices() else {
             return false;
         };
         all.into_iter()
-            .find(|voice| voice.DisplayName().is_ok_and(|n| n == name))
+            .find(|voice| voice.DisplayName().is_ok_and(|n| n == voice_id))
             .is_some_and(|voice| self.synthesizer.SetVoice(&voice).is_ok())
+    }
+
+    fn can_speak(&self) -> Result<(), String> {
+        Ok(())
     }
 
     fn failed(&self) -> bool {
@@ -160,37 +130,38 @@ impl SpeechEngine for WinrtEngine {
     }
 
     fn is_ready(&self) -> bool {
-        !self.shared.speaking.load(Ordering::SeqCst)
+        !self.generation.is_speaking()
     }
 
     fn stop(&mut self) -> bool {
-        self.shared.stop()
+        self.generation.stop()
     }
 
-    fn say(&mut self, text: &str, rate: f64, volume: f64, pitch: f64) {
-        if let Some(native) = speaking_rate(rate) {
+    fn say(&mut self, utterance: &Utterance) {
+        let prosody = utterance.prosody;
+        if let Some(native) = prosody.windows_rate() {
             let _ = self.options.SetSpeakingRate(native);
         }
-        if let Some(native) = audio_volume(volume) {
+        if let Some(native) = audio_volume(prosody.volume()) {
             let _ = self.options.SetAudioVolume(native);
         }
-        if let Some(native) = audio_pitch(pitch) {
+        if let Some(native) = audio_pitch(prosody.pitch) {
             let _ = self.options.SetAudioPitch(native);
         }
         // say() stops the speech going on first (any Ready this causes is not handled here:
         // the queue never says while speaking, except after its own stop).
-        let id = self.shared.begin();
-        let shared = Arc::clone(&self.shared);
-        let on_ready = Arc::clone(&self.on_ready);
+        let id = self.generation.begin();
+        let generation = Arc::clone(&self.generation);
+        let on_ready = Arc::clone(&self.hooks.on_ready);
         let synthesizer = self.synthesizer.clone();
-        let text = HSTRING::from(text);
+        let text = HSTRING::from(utterance.text.as_str());
         let started = threads::start(
             "text to speech",
             move || {
                 init_winrt();
-                utter(&synthesizer, &text, &shared, id);
+                utter(&synthesizer, &text, &generation, id);
                 // Ended on its own (not replaced or stopped): the engine is Ready again.
-                if shared.finished(id) {
+                if generation.finished(id) {
                     on_ready();
                 }
             },
@@ -198,39 +169,27 @@ impl SpeechEngine for WinrtEngine {
         );
         if let Err(error) = started {
             log::error!(target: "system", "Text to Speech: {error}");
-            self.shared.speaking.store(false, Ordering::SeqCst);
+            self.generation.quiet();
         }
     }
 }
 
-/// Synthesises `text` and plays it until it ends or is replaced or stopped.
-fn utter(synthesizer: &SpeechSynthesizer, text: &HSTRING, shared: &Shared, id: u64) {
+/// Synthesises `text` and plays it until it ends or is replaced or stopped. The volume is
+/// the synthesizer's (`AudioVolume`), so the player plays at full volume.
+fn utter(synthesizer: &SpeechSynthesizer, text: &HSTRING, generation: &Generation, id: u64) {
     let Some(bytes) = synthesise(synthesizer, text) else {
         return;
     };
-    if shared.generation.load(Ordering::SeqCst) != id {
-        return;
-    }
-    let Ok(source) = rodio::Decoder::try_from(Cursor::new(bytes)) else {
-        return;
-    };
-    let Ok(mut device) = rodio::DeviceSinkBuilder::open_default_sink() else {
-        return;
-    };
-    device.log_on_drop(false);
-    let player = rodio::Player::connect_new(device.mixer());
-    player.append(source);
-    // The audio sink is active: Qt's state is Speaking from here (`sinkStateChanged`).
-    if !shared.playing(id) {
-        return;
-    }
-    let tick = Event::new();
-    while !player.empty() {
-        if shared.generation.load(Ordering::SeqCst) != id {
-            player.stop();
-            return;
-        }
-        tick.wait_timeout(POLL);
+    let played = audio_out::play(
+        Clip::Encoded(bytes),
+        1.0,
+        &|| generation.is_current(id),
+        &|| {
+            generation.playing(id);
+        },
+    );
+    if let Err(error) = played {
+        log::debug!(target: "system", "Text to Speech: {error}");
     }
 }
 
@@ -252,16 +211,10 @@ fn synthesise(synthesizer: &SpeechSynthesizer, text: &HSTRING) -> Option<Vec<u8>
 mod tests {
     use super::*;
 
-    /// Qt's `setRate`, `setPitch` and `setVolume` (qtexttospeech_winrt.cpp).
+    /// Qt's `setPitch` and `setVolume` (qtexttospeech_winrt.cpp); `setRate` is
+    /// `Prosody::windows_rate` (core voice tests).
     #[test]
-    fn rate_pitch_and_volume_map_like_qt() {
-        assert_eq!(speaking_rate(-1.0), Some(0.5));
-        assert_eq!(speaking_rate(-0.5), Some(0.75));
-        assert_eq!(speaking_rate(0.0), Some(1.0));
-        assert_eq!(speaking_rate(0.5), Some(3.5));
-        assert_eq!(speaking_rate(1.0), Some(6.0));
-        assert_eq!(speaking_rate(7.0), None);
-        assert_eq!(speaking_rate(-3.0), None);
+    fn pitch_and_volume_map_like_qt() {
         assert_eq!(audio_pitch(-1.0), Some(0.0));
         assert_eq!(audio_pitch(0.25), Some(1.25));
         assert_eq!(audio_pitch(1.0), Some(2.0));
@@ -270,42 +223,13 @@ mod tests {
         assert_eq!(audio_volume(1.2), None);
     }
 
-    /// Qt's states: Ready while synthesising, Speaking once the sound plays; `stop()` says
-    /// Ready only when it was playing; a replaced utterance never says Ready.
-    #[test]
-    fn the_engine_is_ready_until_the_sound_plays() {
-        let shared = Shared::default();
-        let first = shared.begin();
-        assert!(
-            !shared.speaking.load(Ordering::SeqCst),
-            "synthesising is Ready"
-        );
-        assert!(!shared.stop(), "stop before the sound plays emits nothing");
-        assert!(!shared.playing(first), "a stopped utterance never plays");
-        let second = shared.begin();
-        assert!(shared.playing(second));
-        assert!(shared.speaking.load(Ordering::SeqCst));
-        let third = shared.begin();
-        assert!(
-            !shared.finished(second),
-            "a replaced utterance is not an end"
-        );
-        assert!(shared.playing(third));
-        assert!(shared.finished(third));
-        assert!(!shared.finished(third), "Ready once");
-        let fourth = shared.begin();
-        assert!(shared.playing(fourth));
-        assert!(shared.stop(), "stop while playing emits Ready");
-        assert!(!shared.finished(fourth));
-    }
-
     /// Lists the installed voices (no speech). Run by hand:
     /// `cargo test -p gremlin_os_win voices_can_be_listed -- --ignored`.
     #[test]
     #[ignore = "reads the machine's installed voices"]
     fn voices_can_be_listed() {
         let engine = WinrtFactory
-            .create(Arc::new(|| {}))
+            .create(EngineHooks::none())
             .map_err(|e| e.to_string());
         let engine = engine.expect("engine");
         let voices = engine.voices();

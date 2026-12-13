@@ -73,7 +73,7 @@ function findControl(kind, hwId) {
     var id = placedId(kind, hwId)
     if (!id) {
         showFindMessage(label + " is not on the map yet: it is in the pool.")
-        findNotPlaced(label)
+        findNotPlaced(label, kind, hwId)
         return
     }
     var n = nodeAt(id)

@@ -698,9 +698,7 @@ impl ProfileModel {
     pub fn commit(&mut self, draft: DraftId, real: &InputKey, at: CommitAt) -> Result<usize> {
         self.note_edit();
         let Some(draft) = self.draft(draft).cloned() else {
-            return Err(GremlinError::Gremlin(
-                "That action editor copy is closed.".into(),
-            ));
+            return Err(GremlinError::gremlin("That action editor copy is closed."));
         };
         let index = match at {
             CommitAt::Own => draft.index,
@@ -715,7 +713,7 @@ impl ProfileModel {
             let current =
                 Self::chosen(Some(&real_input), index).map(|now| self.bindings_fingerprint(&now));
             if current.as_deref() != Some(draft.base.as_str()) {
-                return Err(GremlinError::Gremlin(DRAFT_OUTDATED.into()));
+                return Err(GremlinError::gremlin(DRAFT_OUTDATED));
             }
         }
         let old: Vec<Binding> = match index {

@@ -113,6 +113,10 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
         return made<ConditionModel>(handle, parent);
     }
     // END FACTORY
+    // An action of a type this program doesn't have (`UnknownActionData.tag`).
+    if (tag == QStringLiteral("unknown")) {
+        return made<UnknownActionModel>(handle, parent);
+    }
     return 0;
 }
 
@@ -279,6 +283,13 @@ QVariant gremlin_ui_editor_invoke(std::size_t address, const QString& name,
     }
     found = false;
     return QVariant();
+}
+
+std::int32_t gremlin_ui_editor_int_property(std::size_t address, const QString& name)
+{
+    auto* object = reinterpret_cast<QObject*>(address);
+    const QVariant value = object->property(name.toUtf8().constData());
+    return value.isValid() ? value.toInt() : -1;
 }
 
 std::size_t gremlin_ui_new_macro_list(std::size_t parent, std::uint64_t handle)

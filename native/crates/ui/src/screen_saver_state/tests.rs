@@ -11,7 +11,7 @@ use gremlin_core::screen_saver::Status;
 use serde_json::{json, Value};
 
 use super::*;
-use crate::screen_saver_window::{InputDevice, ProgramInfo};
+use crate::screen_saver_window::{InputDevice, ProgramInfo, PROGRAMS};
 
 #[derive(Default)]
 struct Fake {
@@ -59,7 +59,8 @@ impl ScreenSaverBackend for Fake {
     }
     fn set(&self, name: &str, value: &Value) -> Result<(), String> {
         self.call(&format!("set {name}"));
-        if let Some(error) = self.set_error.lock().unwrap().clone() {
+        let set_error = self.set_error.lock().unwrap().clone();
+        if let Some(error) = set_error {
             return Err(error);
         }
         self.put(name, value.clone());

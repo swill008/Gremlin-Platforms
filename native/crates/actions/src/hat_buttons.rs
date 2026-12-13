@@ -122,7 +122,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         4 => &FOUR,
         8 => &EIGHT,
         _ => {
-            return Err(GremlinError::Profile(format!(
+            return Err(GremlinError::profile(format!(
                 "Hat Buttons action {}: button count {count} must be 4 or 8.",
                 element.attribute("id").unwrap_or("?")
             )));

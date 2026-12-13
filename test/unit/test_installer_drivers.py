@@ -363,8 +363,6 @@ def test_one_elevated_helper_start_with_jobs_and_results() -> None:
     iss = _iss()
     assert "PrivilegesRequired=lowest" in iss
     assert _define("HelperExeName") == "Gremlin Device Helper.exe"
-    spec = (_ROOT / "joystick_gremlin.spec").read_text(encoding="utf-8")
-    assert 'helper_name = "Gremlin Device Helper"' in spec
     run = _routine(_code(), "procedure RunHelperJobs(")
     assert "ShellExec(" not in _code()
     assert run.count("StartElevated(") == 1

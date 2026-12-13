@@ -175,6 +175,10 @@ impl RustPackBackend {
             d.insert("canUndo".into(), can.into());
         } else {
             d.insert("error".into(), out.error.clone().into());
+            // A refused import (the profile runs, 04 S49) has no text: the window says nothing.
+            if out.error.is_empty() {
+                d.insert("silent".into(), true.into());
+            }
         }
         d
     }
@@ -371,6 +375,9 @@ impl PackBackend for RustPackBackend {
                 d.insert("changed".into(), json!(out.changed));
             }
             d.insert("error".into(), out.error.clone().into());
+            if out.error.is_empty() && !out.ask {
+                d.insert("silent".into(), true.into());
+            }
         }
         Ok(dump(&Value::Object(d)))
     }

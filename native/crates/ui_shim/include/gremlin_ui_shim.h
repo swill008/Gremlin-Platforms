@@ -5,8 +5,6 @@
 #include "rust/cxx.h"
 
 namespace gremlin_ui_shim {
-rust::String qt_build_version();
 rust::String qt_version();
-rust::String qtcore_path();
 bool set_context_property(std::size_t engine, rust::Str name, std::size_t object);
 }

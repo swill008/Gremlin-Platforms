@@ -567,7 +567,7 @@ use crate::scripts_window::{
 /// into Python or QML).
 fn logged<T: Default>(what: &str, result: Res<T>) -> T {
     result.unwrap_or_else(|e| {
-        log::error!("{what} raised: {e}");
+        win::log_raise(what, &e);
         T::default()
     })
 }

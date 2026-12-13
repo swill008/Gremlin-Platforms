@@ -247,7 +247,7 @@ pub struct RustOscBackend<P: ProfileAccess> {
 
 /// What the program gives the OSC page (made once at start, J3).
 pub struct OscPageParts {
-    /// OSC's rows and their file (`AppContext`'s OSC device).
+    /// OSC's rows and their file (the program's one OSC device, `app::program_owners`).
     pub device: Arc<OscDevice>,
     /// OSC's module file (feedback rows, targets, the server's settings).
     pub files: Arc<dyn OscFilesOwner>,

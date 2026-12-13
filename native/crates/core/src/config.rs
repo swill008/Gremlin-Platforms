@@ -26,7 +26,7 @@ use time::macros::format_description;
 use time::{OffsetDateTime, UtcOffset};
 
 use crate::clock::Clock;
-use crate::error::{GremlinError, Result};
+use crate::error::{ErrorText, GremlinError, Result};
 use crate::fingerprint::windows_lower;
 use crate::history::History;
 use crate::profile_xml::{parse_py_float, py_bool, py_float};
@@ -354,14 +354,13 @@ pub type TraceFn = Arc<dyn Fn(&str, &str, &str, &str, &str) + Send + Sync>;
 /// The names Options shows: `(name, key)` to the title (Python `use(title=)`).
 pub type TitleFn = Arc<dyn Fn(&str, &str) -> String + Send + Sync>;
 
-/// Writes the settings file in place of the built-in safe write (the hybrid's facade hands
-/// Python's `_write_text`, which tests and the program replace).
+/// Writes the settings file in place of the built-in safe write (tests replace it to make
+/// a write fail).
 pub type WriteFn = Arc<dyn Fn(&Path, &str) -> std::io::Result<()> + Send + Sync>;
 /// Called after a change was made (see [`Config::use_on_change`]).
 pub type ChangeFn = Arc<dyn Fn() + Send + Sync>;
-/// Records one History entry for the settings a save changed: `(title, subject, before,
-/// after)` (see [`Config::use_recorder`]).
-pub type RecordFn = Arc<dyn Fn(&str, Json, Json, Json) + Send + Sync>;
+/// Tells the user a notice at once (see [`Config::use_on_notice`]).
+pub type NoticeFn = Arc<dyn Fn(Notice) + Send + Sync>;
 
 /// The deferred save's delay (Python `deferred_write.schedule` default, 1000 ms).
 pub const SAVE_DELAY: Duration = Duration::from_millis(1000);
@@ -374,6 +373,8 @@ struct Inner {
     damaged_copy: String,
     write_failure_told: bool,
     notices: Vec<Notice>,
+    /// Where a notice raised after the start goes (Python's `signal.showNotification.emit`).
+    on_notice: Option<NoticeFn>,
     trace: Option<TraceFn>,
     title: Option<TitleFn>,
     history: Option<Arc<History>>,
@@ -381,13 +382,10 @@ struct Inner {
     view: Option<BTreeMap<String, Json>>,
     /// The deferred save's delay; none: changes only set `dirty`.
     deferred: Option<Duration>,
-    /// Called after every change, where Python's `Configuration.save()` is called (the
-    /// hybrid's facade schedules its own write with it; J1-F).
+    /// Called after every change, where Python's `Configuration.save()` was called (the
+    /// watchdog's settings listener hangs on it).
     on_change: Option<ChangeFn>,
     writer: Option<WriteFn>,
-    /// Takes the place of [`History`] while the History owner is still Python's: gets the
-    /// title, the subject and the before and after values of one settings entry (J1-F).
-    recorder: Option<RecordFn>,
     /// A deferred write is waiting (Python `deferred_write._pending`).
     pending: bool,
     timer: Option<TimerHandle>,
@@ -475,7 +473,14 @@ const RELOAD_SKIP: Duration = Duration::from_secs(1);
 const VERSION_KEY: (&str, &str, &str) = ("global", "internal", "settings-version");
 
 fn err(message: impl Into<String>) -> GremlinError {
-    GremlinError::Gremlin(message.into())
+    GremlinError::gremlin(message)
+}
+
+/// A refusal Python has no `GremlinError` for (it indexes the value and gets a `TypeError` /
+/// `IndexError`): the text is Rust-only, so nothing is logged when it is made.
+fn plumbing(message: &str) -> GremlinError {
+    // UNLOGGED: no Python GremlinError here; Python's list indexing raises TypeError / IndexError.
+    GremlinError::Gremlin(ErrorText::unlogged(message))
 }
 
 /// Python's `str(key)` for the key tuple: `('a', 'b', 'c')`.
@@ -502,16 +507,6 @@ impl Config {
         };
         config.load();
         config
-    }
-
-    /// The settings of `path`, not read yet: the caller reads them with [`Config::load_now`]
-    /// (the hybrid's facade makes the load itself, so it traces and logs once).
-    pub fn unloaded(path: impl Into<PathBuf>, clock: Arc<dyn Clock>) -> Self {
-        Self {
-            path: path.into(),
-            clock,
-            inner: Arc::new(Mutex::new(Inner::default())),
-        }
     }
 
     pub fn path(&self) -> &Path {
@@ -780,15 +775,17 @@ impl Config {
         lock(&self.inner).on_change = hook;
     }
 
+    /// Delivers the failed-write notice at the moment it is raised (Python's
+    /// `_tell_write_failure` emitted `showNotification` there and then). Without a sink the
+    /// notice waits for [`Config::take_notices`]; the program sets the sink once the start
+    /// notices are told. It runs on the saving thread with no lock held.
+    pub fn use_on_notice(&self, sink: Option<NoticeFn>) {
+        lock(&self.inner).on_notice = sink;
+    }
+
     /// Writes the file through `writer` instead of the built-in safe write.
     pub fn use_writer(&self, writer: Option<WriteFn>) {
         lock(&self.inner).writer = writer;
-    }
-
-    /// Records the History entry of a save through `recorder` instead of a [`History`] (the
-    /// History owner is still Python's in the hybrid until its own move).
-    pub fn use_recorder(&self, recorder: Option<RecordFn>) {
-        lock(&self.inner).recorder = recorder;
     }
 
     /// Where the unreadable settings file was kept (or the file's own name when it could not
@@ -800,16 +797,6 @@ impl Config {
     /// What History compares now (Python `_settings_view()`), not stored.
     pub fn current_view(&self) -> BTreeMap<String, Json> {
         settings_view(&lock(&self.inner).data)
-    }
-
-    /// The settings History compares as of the last read or save (Python `_history_view`).
-    pub fn history_view(&self) -> Option<BTreeMap<String, Json>> {
-        lock(&self.inner).view.clone()
-    }
-
-    /// Sets what History compares changes against (Python `cfg._history_view = ...`).
-    pub fn set_history_view(&self, view: Option<BTreeMap<String, Json>>) {
-        lock(&self.inner).view = view;
     }
 
     /// Every setting as held, in key order (a copy).
@@ -872,18 +859,21 @@ impl Config {
         check_properties(data_type, &properties, &key)?;
         let mut inner = lock(&self.inner);
         let mut changed = false;
+        // D-14: log lines are collected under the lock and written after it drops.
+        let mut notes: Vec<String> = Vec::new();
         if let Some(entry) = inner.data.get_mut(&key) {
             if entry.properties != properties {
-                log::warn!(target: "system", "Properties for parameter '{key:?}' changed, updating");
+                notes.push(format!(
+                    "Properties for parameter '{key:?}' changed, updating"
+                ));
                 entry.properties = properties;
                 changed = true;
             }
             if entry.data_type != data_type {
-                log::warn!(
-                    target: "system",
+                notes.push(format!(
                     "Data type for parameter '{key:?}' changed, updating from '{:?}' to '{data_type:?}'",
                     entry.data_type
-                );
+                ));
                 entry.data_type = data_type;
                 changed = true;
             }
@@ -912,6 +902,9 @@ impl Config {
             inner.dirty = true;
         }
         drop(inner);
+        for note in &notes {
+            log::warn!(target: "system", "{note}");
+        }
         if changed {
             self.after_change();
         }
@@ -964,6 +957,8 @@ impl Config {
                 self.after_change();
             }
         }
+        // D-14: log lines are collected under the lock and written after it drops.
+        let mut notes: Vec<String> = Vec::new();
         let doomed: Vec<Key> = {
             let mut inner = lock(&self.inner);
             let doomed: Vec<Key> = inner
@@ -974,7 +969,10 @@ impl Config {
                 .collect();
             for key in &doomed {
                 // A retired setting: cleanup, not a problem.
-                log::info!(target: "system", "Removed setting {}: no longer used.", key_text(key));
+                notes.push(format!(
+                    "Removed setting {}: no longer used.",
+                    key_text(key)
+                ));
                 inner.data.remove(key);
             }
             if !doomed.is_empty() {
@@ -982,6 +980,9 @@ impl Config {
             }
             doomed
         };
+        for note in &notes {
+            log::info!(target: "system", "{note}");
+        }
         if !doomed.is_empty() {
             self.after_change();
         }
@@ -1002,29 +1003,32 @@ impl Config {
         value: Value,
     ) -> Result<bool> {
         let key: Key = (section.to_owned(), group.to_owned(), name.to_owned());
-        let changed = {
+        // The error is made (and logged) after the lock is released: no log line is written
+        // while the Config mutex is held (D-14, logging outside locks).
+        let outcome: std::result::Result<bool, String> = {
             let mut inner = lock(&self.inner);
-            let Some(entry) = inner.data.get_mut(&key) else {
-                return Err(err(format!(
+            match inner.data.get_mut(&key) {
+                None => Err(format!(
                     "No parameter with key '{}' exists.",
                     key_repr(&key)
-                )));
-            };
-            if !value.fits(entry.data_type) {
-                // Python's text, typo included (`gremlin/config.py` `set`).
-                return Err(err(format!(
+                )),
+                Some(entry) if !value.fits(entry.data_type) => Err(format!(
+                    // Python's text, typo included (`gremlin/config.py` `set`).
                     "Value has wrong data type, expted: 'PropertyType.{}' got '{}'",
                     entry.data_type.python_member(),
                     value.python_type_text()
-                )));
+                )),
+                Some(entry) => {
+                    let changed = entry.value != value;
+                    if changed {
+                        entry.value = value;
+                        inner.dirty = true;
+                    }
+                    Ok(changed)
+                }
             }
-            let changed = entry.value != value;
-            if changed {
-                entry.value = value;
-                inner.dirty = true;
-            }
-            changed
         };
+        let changed = outcome.map_err(err)?;
         if changed {
             self.after_change();
         }
@@ -1039,11 +1043,10 @@ impl Config {
         f: impl Fn(&Entry) -> T,
     ) -> Result<T> {
         let key: Key = (section.to_owned(), group.to_owned(), name.to_owned());
-        lock(&self.inner)
-            .data
-            .get(&key)
-            .map(f)
-            .ok_or_else(|| err(format!("No parameter with key {} exists.", key_repr(&key))))
+        // The guard is a statement of its own: the error is made (and logged) after it is
+        // released (D-14, logging outside locks).
+        let found = lock(&self.inner).data.get(&key).map(f);
+        found.ok_or_else(|| err(format!("No parameter with key {} exists.", key_repr(&key))))
     }
 
     pub fn exists(&self, section: &str, group: &str, name: &str) -> bool {
@@ -1133,6 +1136,10 @@ impl Config {
     pub fn get_calibration(&self, device_uuid: &str, axis_id: u32) -> (i64, i64, i64, i64, bool) {
         const DEFAULT: (i64, i64, i64, i64, bool) = (-32768, 0, 0, 32767, true);
         let uuid = device_uuid.to_uppercase();
+        // Python `get_calibration`: `exists` first, so a missing key is not an error line.
+        if !self.exists("calibration", &uuid, &axis_id.to_string()) {
+            return DEFAULT;
+        }
         let Ok(Value::Json(Json::Array(list))) =
             self.value("calibration", &uuid, &axis_id.to_string())
         else {
@@ -1201,12 +1208,21 @@ fn save_file(path: &Path, shared: &Mutex<Inner>) -> Result<()> {
             tell("failed");
             log::error!(target: "system", "Settings could not be saved: {reason}");
             let mut inner = lock(shared);
+            let mut deliver = None;
             if !inner.write_failure_told {
                 inner.write_failure_told = true;
-                inner.notices.push(Notice {
+                let notice = Notice {
                     title: "Settings Not Saved".to_owned(),
                     message: format!("Settings could not be saved: {reason}"),
-                });
+                };
+                match inner.on_notice.clone() {
+                    Some(sink) => deliver = Some((sink, notice)),
+                    None => inner.notices.push(notice),
+                }
+            }
+            drop(inner);
+            if let Some((sink, notice)) = deliver {
+                sink(notice);
             }
             Err(GremlinError::Io {
                 context: format!("writing {}", path.display()),
@@ -1219,17 +1235,11 @@ fn save_file(path: &Path, shared: &Mutex<Inner>) -> Result<()> {
 /// Tools > History: the settings this save changed (only ones that were there before: a
 /// setting appearing for the first time isn't a change) (Python `_record_history`).
 fn record_history(shared: &Mutex<Inner>) {
-    let (before, after, history, title, recorder) = {
+    let (before, after, history, title) = {
         let mut inner = lock(shared);
         let after = settings_view(&inner.data);
         let before = inner.view.replace(after.clone());
-        (
-            before,
-            after,
-            inner.history.clone(),
-            inner.title.clone(),
-            inner.recorder.clone(),
-        )
+        (before, after, inner.history.clone(), inner.title.clone())
     };
     let Some(before) = before else {
         return;
@@ -1250,15 +1260,6 @@ fn record_history(shared: &Mutex<Inner>) {
                 .collect(),
         )
     };
-    if let Some(recorder) = recorder {
-        recorder(
-            &settings_history_title(title.as_ref(), &changed),
-            serde_json::json!({ "keys": changed }),
-            pick(&before),
-            pick(&after),
-        );
-        return;
-    }
     let Some(history) = history else {
         return;
     };
@@ -1670,14 +1671,14 @@ fn auto_loading_rows(config: &Config) -> Result<Vec<(String, String, bool)>> {
     let Value::Json(Json::Array(rows)) =
         config.value(AUTO_LOADING.0, AUTO_LOADING.1, AUTO_LOADING.2)?
     else {
-        return Err(err("entries-auto-loading is not a list"));
+        return Err(plumbing("entries-auto-loading is not a list"));
     };
     rows.iter()
         .map(|row| match row.as_array().map(Vec::as_slice) {
             Some([profile, program, ticked, ..]) => {
                 Ok((json_text(profile), json_text(program), truthy(ticked)))
             }
-            _ => Err(err(
+            _ => Err(plumbing(
                 "an entry of entries-auto-loading has fewer than three items",
             )),
         })
@@ -2140,6 +2141,24 @@ mod tests {
         let notices = cfg.take_notices();
         assert_eq!(notices.len(), 1);
         assert_eq!(notices[0].title, "Settings Not Saved");
+    }
+
+    #[test]
+    fn a_failed_save_after_the_start_is_delivered_at_once_and_only_once() {
+        let dir = Dir::new();
+        let blocked = dir.0.join("blocker");
+        std::fs::write(&blocked, "x").unwrap_or_default();
+        let cfg = Config::open(blocked.join("configuration.json"), Arc::new(SystemClock));
+        let seen: Arc<Mutex<Vec<Notice>>> = Arc::default();
+        let sink = Arc::clone(&seen);
+        cfg.use_on_notice(Some(Arc::new(move |n| lock(&sink).push(n))));
+        assert!(cfg.save_now().is_err());
+        assert!(cfg.save_now().is_err());
+        let got = lock(&seen).clone();
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].title, "Settings Not Saved");
+        // Delivered, so nothing is left waiting for the start's hand-over.
+        assert!(cfg.take_notices().is_empty());
     }
 
     #[test]
@@ -3521,7 +3540,7 @@ mod tests {
         }
     }
 
-    // ---- J1-F: what the hybrid's facade uses ---------------------------------------------
+    // ---- the wire form, the change hook, the writer ----------------------------------------
 
     #[test]
     fn the_wire_form_round_trips_every_kind() {
@@ -3545,17 +3564,12 @@ mod tests {
     }
 
     #[test]
-    fn the_change_hook_runs_where_python_saves_and_the_recorder_gets_the_entry() {
+    fn the_change_hook_runs_where_python_saves() {
         let dir = Dir::new();
         let cfg = open(&dir);
         let saves = Arc::new(Mutex::new(0_u32));
         let seen = Arc::clone(&saves);
         cfg.use_on_change(Some(Arc::new(move || *lock(&seen) += 1)));
-        let records = Arc::new(Mutex::new(Vec::<(String, Json, Json)>::new()));
-        let sink = Arc::clone(&records);
-        cfg.use_recorder(Some(Arc::new(move |title, _subject, before, after| {
-            lock(&sink).push((title.to_owned(), before, after));
-        })));
         cfg.register(
             "global",
             "general",
@@ -3568,7 +3582,6 @@ mod tests {
         )
         .unwrap_or_default();
         assert_eq!(*lock(&saves), 1);
-        cfg.save_now().unwrap_or_default();
         // The same value again is no change; a different one is one.
         cfg.set("global", "general", "n", Value::Int(1))
             .unwrap_or_default();
@@ -3579,16 +3592,6 @@ mod tests {
             Some(true)
         );
         assert_eq!(*lock(&saves), 2);
-        cfg.save_now().unwrap_or_default();
-        let held = lock(&records).clone();
-        assert_eq!(
-            held,
-            vec![(
-                "Changed n".to_owned(),
-                json!({"global/general/n": "1"}),
-                json!({"global/general/n": "4"})
-            )]
-        );
     }
 
     #[test]

@@ -701,7 +701,7 @@ impl qobject::ControlLayoutModel {
         self.call(call);
     }
 
-    fn notice(self: Pin<&mut Self>, name: &QString) {
+    pub(crate) fn notice(self: Pin<&mut Self>, name: &QString) {
         let call = match name.to_string().as_str() {
             "_on_external" => BaseCall::OnExternal,
             "_on_reloaded" => BaseCall::OnReloaded,

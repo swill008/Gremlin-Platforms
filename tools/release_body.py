@@ -5,19 +5,24 @@
 
 Usage: python tools/release_body.py <version> [--out FILE] [--notes-dir DIR]
 
-The text is the notes file followed by "## How to install". Exits 1 with a
-message when the notes file is missing or doesn't start with
-"## What's new in <version>" (D-REL-NOTES-FILES). Used by
+The text is the notes file followed by "## How to install", without the
+file's "Released <YYYY-MM-DD>" line (GitHub shows the release's own date,
+01 S203f). Exits 1 with a message when the notes file is missing or doesn't
+start with "## What's new in <version>" (D-REL-NOTES-FILES). Used by
 .github/workflows/release-exe.yml.
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
 NOTES_DIR = Path(__file__).resolve().parent.parent / "release-notes"
+
+# The date line right after the heading (01 S203f); the What's New window reads it.
+_RELEASED = re.compile(r"[ \t]*Released[ \t]+\d{4}-\d{2}-\d{2}[ \t]*")
 
 
 class ReleaseNotesError(Exception):
@@ -55,7 +60,10 @@ def build_body(version: str, notes_dir: Path = NOTES_DIR) -> str:
         raise ReleaseNotesError(
             f"release-notes/{version}.md must start with '{heading}' (found '{first}')."
         )
-    return notes.strip() + "\n\n" + install_text(version)
+    lines = notes.strip().split("\n")
+    if len(lines) > 1 and _RELEASED.fullmatch(lines[1]):
+        del lines[1]
+    return "\n".join(lines).strip() + "\n\n" + install_text(version)
 
 
 def main(argv: list[str] | None = None) -> int:

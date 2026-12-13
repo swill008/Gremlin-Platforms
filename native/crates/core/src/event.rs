@@ -5,7 +5,7 @@
 
 use std::fmt;
 
-use crate::error::{GremlinError, Result};
+use crate::error::{ErrorText, GremlinError, Result};
 
 /// The device id of buttons made from an axis range or hat directions (`dill.UUID_Virtual`).
 pub const UUID_VIRTUAL: &str = "89d5e905-1e26-4c52-ad46-7bcc06df4c20";
@@ -52,7 +52,7 @@ impl InputType {
             .iter()
             .find(|(_, n)| *n == lower)
             .map(|(t, _)| *t)
-            .ok_or_else(|| GremlinError::Gremlin("Invalid type in lookup".into()))
+            .ok_or_else(|| GremlinError::gremlin("Invalid type in lookup"))
     }
 }
 
@@ -112,7 +112,7 @@ impl HatDirection {
             .iter()
             .find(|r| r.2 == lower)
             .map(|r| r.0)
-            .ok_or_else(|| GremlinError::Gremlin("Invalid HatDirection in lookup".into()))
+            .ok_or_else(|| GremlinError::gremlin("Invalid HatDirection in lookup"))
     }
 }
 
@@ -139,7 +139,7 @@ impl AxisButtonDirection {
             "anywhere" => Ok(Self::Anywhere),
             "below" => Ok(Self::Below),
             "above" => Ok(Self::Above),
-            other => Err(GremlinError::Gremlin(format!(
+            other => Err(GremlinError::gremlin(format!(
                 "Invalid AxisButtonDirection lookup, {other}"
             ))),
         }
@@ -167,10 +167,10 @@ impl InputId {
     /// The id as the profile stores it (`InputItem.from_xml`, gremlin/profile.py:2085-2096):
     /// a key is `extended << 8 | scan_code`, extended when the high part is exactly 1.
     pub fn parse(input_type: InputType, text: &str) -> Result<Self> {
-        let number: u32 = text
-            .trim()
-            .parse()
-            .map_err(|_| GremlinError::Profile(format!("Invalid input id '{text}'")))?;
+        let number: u32 = text.trim().parse().map_err(|_| {
+            // UNLOGGED: Python's int parser raises ValueError here (util.py read_subelement), not a GremlinError.
+            GremlinError::Profile(ErrorText::unlogged(format!("Invalid input id '{text}'")))
+        })?;
         Ok(if input_type == InputType::Keyboard {
             Self::Key {
                 scan_code: number & 0xFF,
@@ -225,8 +225,8 @@ pub enum InputValue {
 
 /// One input event (Python `gremlin.types.Event`).
 ///
-/// Not ported yet: `raw_value` (the uncalibrated axis), `osc_address`, `ld_chain`, `t_rx`.
-#[derive(Clone, Debug, PartialEq)]
+/// Not ported yet: `raw_value` (the uncalibrated axis), `osc_address`, `ld_chain`.
+#[derive(Clone, Debug)]
 pub struct Event {
     pub event_type: InputType,
     pub identifier: InputId,
@@ -237,6 +237,19 @@ pub struct Event {
     pub value: InputValue,
     /// Made by the program, not the hardware.
     pub synthetic: bool,
+    /// The Timing probes' stamps (`t_rx`); not part of equality.
+    pub t_rx: Option<crate::trace_timing::RxStamp>,
+}
+
+impl PartialEq for Event {
+    fn eq(&self, other: &Self) -> bool {
+        self.event_type == other.event_type
+            && self.identifier == other.identifier
+            && self.device_guid == other.device_guid
+            && self.mode == other.mode
+            && self.value == other.value
+            && self.synthetic == other.synthetic
+    }
 }
 
 impl Event {
@@ -253,6 +266,7 @@ impl Event {
             mode: String::new(),
             value,
             synthetic: false,
+            t_rx: None,
         }
     }
 

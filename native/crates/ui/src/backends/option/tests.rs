@@ -140,7 +140,7 @@ fn the_ui_scale_notice_makes_the_models_read_again_on_the_main_thread() {
     let r = rig(&registered());
     r.backend.subscribe();
     r.notices
-        .send(Notice::Plain(Topic::UiScaleChanged), Origin::Python);
+        .send(Notice::Plain(Topic::UiScaleChanged), Origin::Rust);
     assert_eq!(r.refreshes.load(Ordering::SeqCst), 1);
 }
 

@@ -9,10 +9,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use gremlin_core::notices::{Notice, Origin};
 use gremlin_core::search_index::Callback;
+use gremlin_core::threads::Registry;
 
 use super::*;
 use crate::backends::test_support::{
-    fixture_rows, hub, index_over, replace_rows, FakeClipboard, FakeProfile, QuietFacts,
+    fixture_rows, hub, index_over_in, replace_rows, FakeClipboard, FakeProfile, QuietFacts,
 };
 
 #[derive(Default)]
@@ -51,6 +52,7 @@ impl HealthSink for CountSink {
 struct Made {
     backend: RustHealthBackend,
     index: Arc<SearchIndex>,
+    registry: &'static Registry,
     results: Arc<HealthResults>,
     facts: Arc<QuietFacts>,
     profile: Arc<FakeProfile>,
@@ -61,7 +63,7 @@ struct Made {
 
 fn made_with(plugged: bool, profile: Arc<FakeProfile>, source: &str) -> Made {
     let facts = QuietFacts::new(plugged);
-    let index = index_over(facts.clone(), fixture_rows(source, facts.as_ref()));
+    let (index, registry) = index_over_in(facts.clone(), fixture_rows(source, facts.as_ref()));
     let results = HealthResults::new(index.clone(), facts.clone());
     let devices = Arc::new(FakeDevices::default());
     let sink = Arc::new(CountSink::default());
@@ -77,6 +79,7 @@ fn made_with(plugged: bool, profile: Arc<FakeProfile>, source: &str) -> Made {
     Made {
         backend,
         index,
+        registry,
         results,
         facts,
         profile,
@@ -234,6 +237,17 @@ fn the_first_window_follows_devices_once_and_each_window_the_results() {
     m.backend.follow();
     m.backend.follow();
     assert_eq!(m.devices.calls.load(Ordering::SeqCst), 1);
+    // Opening a window reads the index's sources on a thread and tells the listeners when
+    // it ends (the window sees setups saved since the index was built): let those reads end
+    // before counting, or their notices land among the ones this test counts.
+    let pause = gremlin_core::sync::Event::new();
+    for _ in 0..500 {
+        if m.registry.running().is_empty() {
+            break;
+        }
+        pause.wait_timeout(std::time::Duration::from_millis(10));
+    }
+    assert!(m.registry.running().is_empty(), "the source reads ended");
     // Plugging in or out resets the results and the window hears of it, once: the same
     // listener added by the second window is still one listener.
     let before = m.sink.changed.load(Ordering::SeqCst);
@@ -397,7 +411,7 @@ fn the_four_notices_reach_the_model_and_no_others() {
     for id in ids {
         hub.unsubscribe(id);
     }
-    hub.send(Notice::Plain(Topic::ProfileChanged), Origin::Python);
+    hub.send(Notice::Plain(Topic::ProfileChanged), Origin::Rust);
     assert_eq!(m.sink.notices.load(Ordering::SeqCst), 4);
 }
 

@@ -359,6 +359,12 @@ pub type CalibrationFallback = Arc<dyn Fn(&str, u32) -> Option<Curve> + Send + S
 pub struct Calibrations {
     curves: HashMap<String, BTreeMap<u32, Curve>>,
     fallback: Option<CalibrationFallback>,
+    /// The older data's curve of each (device, axis) asked so far: read once, then kept
+    /// (Python `calibration.py` caches its curves); a reload builds a new, empty one.
+    resolved: Arc<Mutex<HashMap<(String, u32), Curve>>>,
+    /// The (device, axis) pairs already logged as having no calibration data (Python
+    /// `log_once`, "calibration" key); a reload builds a new, empty set.
+    no_data_logged: Arc<Mutex<HashSet<(String, u32)>>>,
 }
 
 impl Calibrations {
@@ -397,10 +403,16 @@ impl Calibrations {
             }
             curves.insert(guid_key(&stick.guid), module.calibration.clone());
         }
-        Self { curves, fallback }
+        Self {
+            curves,
+            fallback,
+            resolved: Arc::default(),
+            no_data_logged: Arc::default(),
+        }
     }
 
-    /// The curve of one axis: the module file's, else the fallback's, else the default.
+    /// The curve of one axis: the module file's, else the older data's (read once per
+    /// device and axis, then kept), else the default.
     pub fn curve(&self, device_guid: &str, axis: u32) -> Curve {
         if let Some(curve) = self
             .curves
@@ -409,11 +421,31 @@ impl Calibrations {
         {
             return *curve;
         }
-        self.fallback
-            .as_ref()
-            .and_then(|f| f(device_guid, axis))
-            .filter(|c| c.problem().is_none())
-            .unwrap_or_default()
+        let Some(older) = &self.fallback else {
+            self.log_no_data(device_guid, axis);
+            return Curve::default();
+        };
+        let key = (guid_key(device_guid), axis);
+        if let Some(curve) = lock(&self.resolved).get(&key) {
+            return *curve;
+        }
+        // Asked outside the lock: the fallback reads the Config.
+        let found = older(device_guid, axis).filter(|c| c.problem().is_none());
+        if found.is_none() {
+            self.log_no_data(device_guid, axis);
+        }
+        let curve = found.unwrap_or_default();
+        lock(&self.resolved).insert(key, curve);
+        curve
+    }
+
+    /// The default centred curve is used: say so once per axis, at Info (Python
+    /// `_apply_calibration` with `log_once`).
+    fn log_no_data(&self, device_guid: &str, axis: u32) {
+        let first = lock(&self.no_data_logged).insert((guid_key(device_guid), axis));
+        if first {
+            log::info!(target: "system", "No calibration data for {device_guid} - Axis {axis}");
+        }
     }
 
     /// A raw axis value of the device as -1..1 (`_apply_calibration`).
@@ -486,6 +518,16 @@ pub fn xbox_pad_of(name: &str) -> u32 {
         pad
     } else {
         1
+    }
+}
+
+/// The name of pad N's Xbox output module: "Xbox 360 Controller" for pad 1, "Xbox 360 N"
+/// otherwise; [`xbox_pad_of`] reads it back (`output.xbox_pad_name`).
+pub fn xbox_pad_name(pad: u32) -> String {
+    if pad == 1 {
+        "Xbox 360 Controller".to_owned()
+    } else {
+        format!("Xbox 360 {pad}")
     }
 }
 
@@ -776,7 +818,7 @@ impl DeviceContext {
 
     /// `registry._guid_for_name`: the id of the connected device with this name ("" when
     /// none); a vJoy is also found by "vJoy <n>", the name its module file has.
-    fn guid_for_name(&self, name: &str) -> String {
+    pub fn guid_for_name(&self, name: &str) -> String {
         let wanted = name.trim().to_lowercase();
         if wanted.is_empty() {
             return String::new();
@@ -1514,6 +1556,23 @@ impl TraceTap {
         lock(&self.inner).labeler = Some(labeler);
     }
 
+    /// The tracer: the one set, else the program's own.
+    pub(crate) fn tracer(&self) -> Tracer {
+        lock(&self.inner)
+            .tracer
+            .clone()
+            .unwrap_or_else(|| trace::global().clone())
+    }
+
+    /// The control column for a stick input (the one set, else "Unknown device Axis 3").
+    pub(crate) fn label(&self, device: trace::DeviceKey, kind: trace::Kind, index: u32) -> String {
+        let labeler = lock(&self.inner).labeler.clone();
+        labeler.map_or_else(
+            || default_control_label(device, kind, index),
+            |l| l(device, kind, index),
+        )
+    }
+
     /// Runs `f` with the tracer (never while a lock is held).
     fn with<R>(&self, f: impl FnOnce(&Tracer, &ControlLabeler) -> R) -> R {
         let (tracer, labeler) = {
@@ -1629,6 +1688,12 @@ impl InputModules {
         self.snapshot().1.apply(device_guid, axis, raw)
     }
 
+    /// A raw axis value as -1..1 with the device's curve, for a reader that is not an input
+    /// event: the axis does not count as seen (the out-of-step watch's poll, 01 S150).
+    pub fn calibrated(&self, device_guid: &str, axis: u32, raw: i64) -> f64 {
+        self.snapshot().1.apply(device_guid, axis, raw)
+    }
+
     /// `EventListener.axis_value`'s first read: an axis that has not moved since the
     /// program started is read from the driver once (a throttle resting at 80% is not
     /// centre, D-02-Q7). `Some(calibrated value)` the first time, for the caller to keep
@@ -1689,6 +1754,40 @@ impl InputModules {
     }
 }
 
+/// `gate.dest_last_change`: the first output change worth showing on a Status card's last
+/// line: a button that went on (above 0.5 from at most 0.5, a missing one counting as 0),
+/// else an axis or hat that moved more than 0.04. None while either state is empty.
+pub fn dest_last_change(
+    previous: &[(Kind, u32, f64)],
+    current: &[(Kind, u32, f64)],
+) -> Option<(Kind, u32)> {
+    const AXIS_EPS: f64 = 0.04;
+    if previous.is_empty() || current.is_empty() {
+        return None;
+    }
+    let was = |kind: Kind, id: u32| {
+        previous
+            .iter()
+            .find(|(k, i, _)| *k == kind && *i == id)
+            .map(|(_, _, v)| *v)
+    };
+    for &(kind, id, value) in current {
+        if kind == Kind::Button && value > 0.5 && was(kind, id).unwrap_or(0.0) <= 0.5 {
+            return Some((kind, id));
+        }
+    }
+    for &(kind, id, value) in current {
+        if matches!(kind, Kind::Axis | Kind::Hat) {
+            if let Some(old) = was(kind, id) {
+                if (value - old).abs() > AXIS_EPS {
+                    return Some((kind, id));
+                }
+            }
+        }
+    }
+    None
+}
+
 // ---- The output module ---------------------------------------------------------------------
 
 /// Why a vJoy device didn't open.
@@ -1721,6 +1820,11 @@ pub trait VJoyDevices: Send + Sync {
     fn write(&self, vjoy_id: u32, write: VJoyWrite) -> Result<(), String>;
     /// What the held device's control holds now.
     fn value(&self, vjoy_id: u32, kind: Kind, id: u32) -> Option<InputValue>;
+    /// Another program holds the device: its status is busy and the owner isn't this
+    /// process (`vjoy.held_by_another_program`).
+    fn held_elsewhere(&self, _vjoy_id: u32) -> bool {
+        false
+    }
     /// Sends what the device holds again (the keep-alive, `VJoy.reset`).
     fn refresh(&self, vjoy_id: u32) -> Result<(), String>;
     /// The vJoy driver is installed and running (`output.vjoy_driver_found`). A vJoy the
@@ -1749,6 +1853,9 @@ pub trait XboxPads: Send + Sync {
     fn apply(&self, pad_id: u32, target: XboxTarget, value: XboxValue) -> Result<(), String>;
     /// The pads plugged in now.
     fn plugged(&self) -> Vec<u32>;
+    /// The 0-based XInput user index the bus gave a plugged pad; `None` when the pad is not
+    /// plugged in or the bus has none for it (`XboxPad.user_index`). Never plugs a pad in.
+    fn user_index(&self, pad_id: u32) -> Option<u32>;
     /// Unplugs every pad.
     fn remove_all(&self);
 }
@@ -1769,7 +1876,11 @@ struct OutputState {
     claims_at: Option<Duration>,
     vjoy_claims: BTreeMap<u32, Claim>,
     vjoy_names: BTreeMap<u32, String>,
-    xbox_pads: BTreeSet<u32>,
+    /// The output module that drives each vJoy device (`output._vjoy_modules`).
+    vjoy_modules: BTreeMap<u32, Module>,
+    /// Each pad with its own Xbox output module, and that module's name (the first one
+    /// read for the pad, `output._xbox_modules`).
+    xbox_pads: BTreeMap<u32, String>,
     sending: bool,
     keep_alive_on: bool,
     scope: Option<RunScope>,
@@ -1870,22 +1981,26 @@ impl OutputModule {
         let modules = read_modules(&self.folder);
         let mut claims = BTreeMap::new();
         let mut names = BTreeMap::new();
-        let mut pads = BTreeSet::new();
+        let mut vjoy_modules = BTreeMap::new();
+        let mut pads = BTreeMap::new();
         for module in modules.iter().filter(|m| m.is_output()) {
             if is_gremlin_xbox_name(&module.name) {
-                pads.insert(xbox_pad_of(&module.name));
+                pads.entry(xbox_pad_of(&module.name))
+                    .or_insert_with(|| module.name.clone());
                 continue;
             }
             let vjoy_id = self.resolve_vjoy_id(&module.name, &module.bound_guid);
             if vjoy_id != 0 && !claims.contains_key(&vjoy_id) {
                 claims.insert(vjoy_id, module.claim.clone());
                 names.insert(vjoy_id, module.name.clone());
+                vjoy_modules.insert(vjoy_id, module.clone());
             }
         }
         let now = self.now();
         let mut state = lock(&self.state);
         state.vjoy_claims = claims;
         state.vjoy_names = names;
+        state.vjoy_modules = vjoy_modules;
         state.xbox_pads = pads;
         state.claims_at = Some(now);
     }
@@ -1925,7 +2040,7 @@ impl OutputModule {
 
     /// The vJoy output modules, one per vJoy device, by vJoy number, read fresh: (vJoy
     /// number, module name, claim) (`output.vjoy_modules`).
-    pub fn vjoy_modules(&self) -> Vec<(u32, String, Claim)> {
+    pub fn vjoy_module_claims(&self) -> Vec<(u32, String, Claim)> {
         self.refresh_claims();
         let state = lock(&self.state);
         state
@@ -1952,22 +2067,61 @@ impl OutputModule {
         self.vjoy_claim(vjoy_id).allows(kind, id)
     }
 
+    /// The vJoy output modules themselves, one per vJoy device, by vJoy number, read fresh
+    /// (`output.vjoy_modules`; [`Self::vjoy_modules`] gives their names and claims).
+    pub fn vjoy_module_objects(&self) -> Vec<(u32, Module)> {
+        self.refresh_claims();
+        lock(&self.state)
+            .vjoy_modules
+            .iter()
+            .map(|(id, module)| (*id, module.clone()))
+            .collect()
+    }
+
     /// The pads that are sent to: 1 to the highest pad with its own Xbox output module;
     /// pad 1 is always on (`output.xbox_pads_on`, D-XBOX-PADS).
     pub fn xbox_pads_on(&self) -> Vec<u32> {
         self.refresh_if_old();
         let count = lock(&self.state)
             .xbox_pads
-            .iter()
+            .keys()
             .max()
             .copied()
             .unwrap_or(1);
         (1..=count.max(1)).collect()
     }
 
+    /// A pad as the Map to Xbox editor names it: its Xbox output module's name, else its
+    /// name to be (`output.xbox_pad_label`).
+    pub fn xbox_pad_label(&self, pad: u32) -> String {
+        self.refresh_if_old();
+        let name = lock(&self.state).xbox_pads.get(&pad).cloned();
+        name.unwrap_or_else(|| xbox_pad_name(pad))
+    }
+
     /// Gremlin holds this vJoy now (`output.vjoy_held`).
     pub fn vjoy_held(&self, vjoy_id: u32) -> bool {
         lock(&self.state).held.contains(&vjoy_id)
+    }
+
+    /// The vJoy devices Gremlin holds now, in order (`output.held_vjoy_ids`, for Screen Saver
+    /// Mode's wake line).
+    pub fn held_vjoy_ids(&self) -> Vec<u32> {
+        lock(&self.state).held.iter().copied().collect()
+    }
+
+    /// The Xbox pads Gremlin has plugged in now, in order (`output.plugged_xbox_pads`).
+    pub fn plugged_xbox_pads(&self) -> Vec<u32> {
+        let mut pads = self.xbox.plugged();
+        pads.sort_unstable();
+        pads
+    }
+
+    /// The XInput slot (1 to 4) the bus gave Xbox pad `pad`, or `None` when the pad is not
+    /// plugged in or has no slot yet. Never plugs a pad in (`output.xbox_slot`, 02 S105, S106).
+    pub fn xbox_slot(&self, pad: u32) -> Option<u32> {
+        // ViGEm's user index is XInput's 0-based dwUserIndex; slots are 1 to 4.
+        self.xbox.user_index(pad).filter(|&i| i <= 3).map(|i| i + 1)
     }
 
     /// True when the program opened this vJoy device and no longer owns it (another program
@@ -2102,7 +2256,7 @@ impl OutputModule {
                 &mut state,
                 format!("vjoy-off {vjoy_id}"),
                 &format!(
-                    "Output blocked: vJoy {vjoy_id} is not available (the vJoy driver                      doesn't list it)."
+                    "Output blocked: vJoy {vjoy_id} is not available (the vJoy driver doesn't list it)."
                 ),
             );
             return false;
@@ -2139,7 +2293,7 @@ impl OutputModule {
                     state.failed_at.insert(vjoy_id, now);
                     let message = match &error {
                         OpenError::Busy(_) => format!(
-                            "vJoy {vjoy_id} is in use by another program. Its outputs won't                              move until that program lets it go."
+                            "vJoy {vjoy_id} is in use by another program. Its outputs won't move until that program lets it go."
                         ),
                         OpenError::Failed(text) => format!("vJoy {vjoy_id} unavailable: {text}"),
                     };
@@ -2192,6 +2346,8 @@ impl OutputModule {
         };
         let name = output_trace_name(kind, index);
         self.tap.with(|tracer, labeler| {
+            // Timing probes (01 S179): the first output write of the event (t5).
+            tracer.timing_output();
             if !tracer.enabled() {
                 return;
             }
@@ -2307,6 +2463,42 @@ impl OutputModule {
         self.vjoy.value(vjoy_id, kind, id).unwrap_or(neutral)
     }
 
+    /// Another program holds this vJoy, so the program can't use it (`output.vjoy_in_use_elsewhere`).
+    pub fn vjoy_in_use_elsewhere(&self, vjoy_id: u32) -> bool {
+        self.vjoy.held_elsewhere(vjoy_id)
+    }
+
+    /// The values of the claimed controls of a vJoy the program holds: axes (-1..1) then
+    /// buttons (1.0 pressed, else 0.0), each only when the device has it. Empty when the
+    /// program doesn't hold the device: a viewer never opens one (`output.vjoy_state`, hats
+    /// not asked for).
+    pub fn vjoy_state(&self, vjoy_id: u32, claim: &Claim) -> Vec<(Kind, u32, f64)> {
+        if !self.vjoy_held(vjoy_id) {
+            return Vec::new();
+        }
+        let mut state = Vec::new();
+        for &axis in &claim.axes {
+            if self.vjoy.has(vjoy_id, Kind::Axis, axis) {
+                // A value the driver doesn't give is the axis's rest (`getattr(axis, "_value", 0.0)`).
+                let value = match self.vjoy.value(vjoy_id, Kind::Axis, axis) {
+                    Some(InputValue::Axis(v)) => v,
+                    _ => 0.0,
+                };
+                state.push((Kind::Axis, axis, value));
+            }
+        }
+        for &button in &claim.buttons {
+            if self.vjoy.has(vjoy_id, Kind::Button, button) {
+                let pressed = matches!(
+                    self.vjoy.value(vjoy_id, Kind::Button, button),
+                    Some(InputValue::Button(true))
+                );
+                state.push((Kind::Button, button, if pressed { 1.0 } else { 0.0 }));
+            }
+        }
+        state
+    }
+
     /// Sends a value to an Xbox control (`output.write_xbox`): a pass-through to ViGEm, to
     /// the pads Xbox Setup turned on, only while a Run sends (06 Q19).
     pub fn write_xbox_value(&self, pad_id: u32, target: XboxTarget, value: XboxValue) -> bool {
@@ -2314,11 +2506,12 @@ impl OutputModule {
             return false;
         }
         if !self.xbox_pads_on().contains(&pad_id) {
+            let label = self.xbox_pad_label(pad_id);
             let mut state = lock(&self.state);
             Self::log_once(
                 &mut state,
                 format!("xbox-off {pad_id}"),
-                &format!("Not sent: Xbox pad {pad_id} is off in Xbox Setup"),
+                &format!("Not sent: {label} is off in Xbox Setup"),
             );
             return false;
         }
@@ -2974,6 +3167,9 @@ mod tests {
                 _ => None,
             })
         }
+        fn held_elsewhere(&self, vjoy_id: u32) -> bool {
+            lock(&self.busy).contains(&vjoy_id) && !lock(&self.held).contains(&vjoy_id)
+        }
         fn refresh(&self, vjoy_id: u32) -> Result<(), String> {
             lock(&self.refreshed).push(vjoy_id);
             Ok(())
@@ -2984,6 +3180,8 @@ mod tests {
     struct FakePads {
         sent: Mutex<Vec<(u32, XboxTarget)>>,
         plugged: Mutex<BTreeSet<u32>>,
+        /// The index the bus answers for a plugged pad (`None`: the n-th plugged pad's n).
+        index: Mutex<Option<u32>>,
     }
 
     impl XboxPads for FakePads {
@@ -2994,6 +3192,11 @@ mod tests {
         }
         fn plugged(&self) -> Vec<u32> {
             lock(&self.plugged).iter().copied().collect()
+        }
+        fn user_index(&self, pad_id: u32) -> Option<u32> {
+            let plugged = lock(&self.plugged);
+            let at = plugged.iter().position(|&p| p == pad_id)?;
+            Some((*lock(&self.index)).unwrap_or(at as u32))
         }
         fn remove_all(&self) {
             lock(&self.plugged).clear();
@@ -3110,6 +3313,95 @@ mod tests {
         assert!(!r.module.write_vjoy(1, VJoyWrite::Button(1, true)));
     }
 
+    // G6 (03 S41): Home's card says "vJoy in use by another program" from the driver's answer
+    // and only for a device the program does not hold itself. Fails on old code: the world
+    // answered false for every id (`vjoy_in_use_elsewhere` had no owner here).
+    #[test]
+    fn a_vjoy_another_program_holds_is_told_by_the_output_module() {
+        let r = rig("elsewhere");
+        assert!(!r.module.vjoy_in_use_elsewhere(1));
+        lock(&r.devices.busy).insert(1);
+        assert!(r.module.vjoy_in_use_elsewhere(1));
+        assert!(!r.module.vjoy_in_use_elsewhere(2));
+    }
+
+    // G6: the claimed controls of a held vJoy, axes then buttons, as `output.vjoy_state`
+    // reads them; nothing for a device the program does not hold. Fails on old code: the
+    // world's `vjoy_state` answered null for every device.
+    #[test]
+    fn the_claimed_values_of_a_held_vjoy_are_read_axes_then_buttons() {
+        let mut r = rig("state");
+        let claim = Claim {
+            buttons: [1, 2].into(),
+            axes: [1].into(),
+            ..Claim::default()
+        };
+        assert!(r.module.vjoy_state(1, &claim).is_empty());
+        assert_eq!(r.module.run_started(r.scope.clone()), vec![1]);
+        assert!(r.module.write_vjoy(1, VJoyWrite::Button(2, true)));
+        assert_eq!(
+            r.module.vjoy_state(1, &claim),
+            vec![
+                (Kind::Axis, 1, 0.0),
+                (Kind::Button, 1, 0.0),
+                (Kind::Button, 2, 1.0)
+            ]
+        );
+        r.module.run_stopped();
+        assert!(r.module.vjoy_state(1, &claim).is_empty());
+    }
+
+    // G6: `gate.dest_last_change`: a button that went on first, then an axis that moved more
+    // than 0.04; nothing while either state is empty (the first poll). Fails on old code: the
+    // world answered None always, so a card's last line never named an output change.
+    #[test]
+    fn the_last_change_of_an_output_is_the_first_button_on_else_the_first_axis_moved() {
+        let before = [(Kind::Axis, 1, 0.0), (Kind::Button, 1, 0.0)];
+        assert_eq!(dest_last_change(&[], &before), None);
+        assert_eq!(dest_last_change(&before, &[]), None);
+        let both = [(Kind::Axis, 1, 0.5), (Kind::Button, 1, 1.0)];
+        assert_eq!(dest_last_change(&before, &both), Some((Kind::Button, 1)));
+        let axis = [(Kind::Axis, 1, 0.5), (Kind::Button, 1, 0.0)];
+        assert_eq!(dest_last_change(&before, &axis), Some((Kind::Axis, 1)));
+        // Within the 0.04 step, or a button already on: no change.
+        let small = [(Kind::Axis, 1, 0.04), (Kind::Button, 1, 0.0)];
+        assert_eq!(dest_last_change(&before, &small), None);
+        let held = [(Kind::Axis, 1, 0.0), (Kind::Button, 1, 1.0)];
+        assert_eq!(dest_last_change(&held, &held), None);
+        // A button missing from the old state counts as off; an axis missing is skipped.
+        assert_eq!(
+            dest_last_change(
+                &[(Kind::Axis, 1, 0.0)],
+                &[(Kind::Axis, 1, 0.0), (Kind::Button, 3, 1.0)]
+            ),
+            Some((Kind::Button, 3))
+        );
+        assert_eq!(
+            dest_last_change(&[(Kind::Button, 1, 0.0)], &[(Kind::Axis, 1, 0.9)]),
+            None
+        );
+    }
+
+    // output.xbox_slot (02 S105, S106): the bus's 0-based user index plus 1; nothing for a pad
+    // that is not plugged in, and nothing for an index outside 0 to 3; asking never plugs.
+    #[test]
+    fn xbox_slot_is_the_bus_index_plus_one() {
+        let mut r = rig("xbox-slot");
+        assert_eq!(r.module.xbox_slot(1), None);
+        assert!(r.pads.plugged().is_empty());
+        assert_eq!(r.module.run_started(r.scope.clone()), vec![1]);
+        assert!(r
+            .module
+            .write_xbox(1, XboxTarget::A, XboxValue::Button(true)));
+        assert_eq!(r.module.xbox_slot(1), Some(1));
+        assert_eq!(r.module.xbox_slot(2), None);
+        *lock(&r.pads.index) = Some(3);
+        assert_eq!(r.module.xbox_slot(1), Some(4));
+        *lock(&r.pads.index) = Some(4);
+        assert_eq!(r.module.xbox_slot(1), None);
+        assert_eq!(r.pads.plugged(), vec![1]);
+    }
+
     // output.reset_vjoy (the device list, when the vJoy devices changed): every held vJoy
     // is released; the Xbox pads stay plugged in.
     #[test]
@@ -3221,6 +3513,24 @@ mod tests {
         assert!(r
             .module
             .write_xbox(2, XboxTarget::A, XboxValue::Button(true)));
+    }
+
+    // output.xbox_pad_label (the "Not sent: <pad> is off in Xbox Setup" line names the pad
+    // so): the pad's Xbox output module's name, else its name to be.
+    #[test]
+    fn a_pad_is_named_by_its_module_else_by_its_name_to_be() {
+        let r = rig("pad-label");
+        assert_eq!(r.module.xbox_pad_label(1), "Xbox 360 Controller");
+        assert_eq!(r.module.xbox_pad_label(3), "Xbox 360 3");
+        write_module(
+            &r.folder,
+            "Xbox Pad 2",
+            json!({"device": "Xbox Pad 2", "direction": "dest"}),
+            None,
+        );
+        r.module.refresh();
+        assert_eq!(r.module.xbox_pad_label(2), "Xbox Pad 2");
+        assert_eq!(r.module.xbox_pads_on(), vec![1, 2]);
     }
 
     // test_vjoy_keep_alive_option.py: off arms nothing and never resets; on, an idle held
@@ -3517,6 +3827,51 @@ mod tests {
 
     // calibration._as_tuple / values_for_device: the module's curve, else the older data's,
     // else the default; a curve is looked up as str(int(axis)).
+    // HANG-FIX: the older data's curve is read once per (device, axis), not per event or per
+    // watch poll (Python `calibration.py` caches them; its reach is any device and axis).
+    // Fails on the old code: `curve` called the fallback on every call (one Config read each).
+    #[test]
+    fn the_older_data_is_read_once_per_device_and_axis() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let calls = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&calls);
+        let older: CalibrationFallback = Arc::new(move |_, axis| {
+            counted.fetch_add(1, Ordering::SeqCst);
+            (axis == 1).then_some(Curve {
+                low: 0,
+                center_low: 0,
+                center_high: 0,
+                high: 100,
+                with_center: false,
+            })
+        });
+        let base = temp_folder("cal-once");
+        let inputs = InputModules::new();
+        inputs.reload(
+            &base,
+            &GateSources {
+                sticks: vec![stick()],
+                ..GateSources::default()
+            },
+            Some(older),
+        );
+        let other = "7e570001-0001-7e57-7e57-0000000000ff";
+        assert_eq!(calls.load(Ordering::SeqCst), 0, "nothing is read at build");
+        for _ in 0..50 {
+            assert_eq!(inputs.calibrate(STICK, 1, 50), 0.0);
+            assert_eq!(inputs.calibrated(STICK, 1, 100), 1.0);
+            assert_eq!(inputs.calibrated(STICK, 2, 32767), 1.0);
+            // A device that is not a connected stick has the fallback too (Python's reach).
+            assert_eq!(inputs.calibrated(other, 1, 100), 1.0);
+        }
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            3,
+            "one call per (device, axis)"
+        );
+        let _ = fs::remove_dir_all(&base);
+    }
+
     #[test]
     fn calibration_order_is_module_then_older_data_then_default() {
         let base = temp_folder("cal-order");
@@ -3822,6 +4177,34 @@ mod tests {
         );
     }
 
+    // 01 S179: the first output write after an event's dispatch ends its end-to-end time;
+    // the next writes of the same event add nothing.
+    #[test]
+    fn the_first_output_write_ends_the_end_to_end_hop() {
+        use crate::event::{Event, InputId, InputType, InputValue};
+        use crate::trace_timing::{counter, RxStamp};
+        let (mut r, tracer, _) = tracing_rig("timing-output");
+        tracer.set_timing(true);
+        r.module.run_started(r.scope.clone());
+        let mut e = Event::new(
+            InputType::JoystickButton,
+            InputId::Index(5),
+            STICK,
+            InputValue::Button(true),
+        );
+        let t0 = counter();
+        e.t_rx = Some(RxStamp(t0, t0 + 1_000));
+        tracer.timing_dispatch(&e);
+        tracer.timing_begin(&e);
+        r.module.write_vjoy(1, VJoyWrite::Axis(1, 0.5));
+        r.module.write_vjoy(1, VJoyWrite::Button(2, true));
+        tracer.timing_end();
+        r.clock.step(Duration::from_secs(10));
+        let line = lines_of(&tracer, trace::TIMING).remove(0).1;
+        assert!(line.contains("end to end median"), "{line}");
+        assert!(line.contains("1 events"), "{line}");
+    }
+
     // test_trace_additions.py::test_a_keep_alive_reset_writes_an_output_trace_line.
     #[test]
     fn a_keep_alive_reset_is_traced() {
@@ -4004,3 +4387,6 @@ mod json_reader_tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+#[cfg(test)]
+mod parity_tests;

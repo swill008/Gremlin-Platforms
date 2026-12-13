@@ -55,7 +55,7 @@ function topics() {
                     "Modes are listed alphabetically, ignoring capitals.",
                     "A mode can't have itself, or a mode under it, as its parent.",
                     "Renaming a mode also updates the <b>Change Mode</b> actions and the <b>Startup Mode</b> that name it.",
-                    "You can change modes while the profile runs. Renames and deletes apply at once. Added modes and new parents apply at the next <b>Run</b>."
+                    "You can switch modes while the profile runs. To add, rename, delete or move a mode, stop the profile first."
                 ]),
             related: ["modes-delete", "modes-modes", "modes-mode-box"]
         },

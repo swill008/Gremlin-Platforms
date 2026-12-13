@@ -152,7 +152,7 @@ def test_only_a_full_run_saves_the_times(run_tests) -> None:  # noqa: ANN001
 
     def args(**kw: bool) -> argparse.Namespace:
         return argparse.Namespace(**({"failed": False, "changed": False,
-                                      "quick": False, "real_vjoy": False} | kw))
+                                      "quick": False} | kw))
 
     assert run_tests._saves_times(run_tests.FOLDERS, args())
     assert run_tests._saves_times(["test/unit"], args())

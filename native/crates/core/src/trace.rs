@@ -626,38 +626,29 @@ impl State {
         self.log_counts.clear();
     }
 
-    fn section_lines(&self, section: &str) -> Vec<String> {
-        let provider = self.providers.iter().find(|(s, _)| s == section);
-        let Some((_, provider)) = provider else {
-            return vec![format!("{section}: not available")];
-        };
-        let provider = provider.clone();
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| provider()))
-            .unwrap_or_else(|_| vec![format!("{section}: not available")])
+    /// The providers of `sections`, cloned so they are called after the lock is let go.
+    fn providers_of(&self, sections: &[String]) -> Vec<(String, Option<Provider>)> {
+        sections
+            .iter()
+            .map(|section| {
+                let provider = self.providers.iter().find(|(s, _)| s == section);
+                (section.clone(), provider.map(|(_, p)| p.clone()))
+            })
+            .collect()
     }
 
-    fn write_section_lines(&mut self, enabled: bool, reason: &str, sections: &[String]) {
-        if !enabled {
-            return;
-        }
-        self.add(EVENT, STATE, &format!("State ({reason})"), false, None);
-        for section in sections {
-            for line in self.section_lines(section) {
-                self.add(EVENT, STATE, &line, false, None);
-            }
-        }
-    }
-
+    /// `control` is the ticked current input's label (built by the caller with the lock
+    /// free, see [`Tracer::input_label`]); none: the OSC input path.
     fn input_add(
         &mut self,
         cur: InputKey,
         point: &str,
         key: &str,
         detail: &str,
-        label: impl FnOnce() -> String,
+        control: Option<String>,
     ) {
-        if self.ticked(cur.0, cur.1, cur.2) {
-            self.add(point, &label(), detail, false, None);
+        if let Some(control) = control {
+            self.add(point, &control, detail, false, None);
         } else if cur.0 == self.osc_device && self.osc_on(OscArea::Inputs) {
             let control = format!(
                 "OSC {} {}",
@@ -779,8 +770,11 @@ fn open_append(path: &Path) -> std::io::Result<(File, u64)> {
     Ok((file, size))
 }
 
-struct Inner {
+pub(crate) struct Inner {
     enabled: AtomicBool,
+    /// Tracing on and Timing ticked, for the timing hops' one atomic load.
+    pub(crate) timing_flag: AtomicBool,
+    pub(crate) timing: crate::trace_timing::Timing,
     /// Python `run_hint`: 0 none, 1 stopped, 2 started; set while the Program section of the
     /// snapshot is written after a Profile started/stopped line. Outside the state lock: a
     /// section provider reads it.
@@ -808,7 +802,7 @@ impl Inner {
 /// [`VirtualClock`](crate::clock::VirtualClock). Clones share the same state.
 #[derive(Clone)]
 pub struct Tracer {
-    inner: Arc<Inner>,
+    pub(crate) inner: Arc<Inner>,
 }
 
 impl Tracer {
@@ -816,6 +810,8 @@ impl Tracer {
     pub fn new(clock: Arc<dyn Clock>, dir: Option<PathBuf>) -> Self {
         let inner = Arc::new_cyclic(|me| Inner {
             enabled: AtomicBool::new(false),
+            timing_flag: AtomicBool::new(false),
+            timing: crate::trace_timing::Timing::default(),
             run_hint: AtomicU8::new(0),
             state: Mutex::new(State {
                 clock,
@@ -869,6 +865,22 @@ impl Tracer {
         lock(&self.inner.state)
     }
 
+    /// The clock the tracer stamps with (timers of the probes and the watch run on it).
+    pub fn clock(&self) -> Arc<dyn Clock> {
+        self.state().clock.clone()
+    }
+
+    /// `HH:MM:SS.mmm` of `t` in the tracer's time zone.
+    pub fn stamp_text(&self, t: SystemTime) -> String {
+        self.state().stamp(t)
+    }
+
+    /// Today's date, `YYYY-MM-DD`, in the tracer's time zone.
+    pub fn day_text(&self) -> String {
+        let s = self.state();
+        s.day(s.clock.now())
+    }
+
     /// Tracing is on (one atomic load: the fast path of every tap).
     pub fn enabled(&self) -> bool {
         self.inner.enabled.load(Ordering::Acquire)
@@ -900,6 +912,7 @@ impl Tracer {
     /// turning on, and runs the on_change hooks.
     pub fn set_enabled(&self, on: bool) {
         if !on && self.enabled() {
+            self.timing_flush();
             let hooks = self.state().closing_hooks.clone();
             for hook in hooks {
                 hook();
@@ -928,6 +941,7 @@ impl Tracer {
         if on {
             self.write_snapshot("tracing on");
         }
+        self.timing_sync();
         self.run_hooks();
     }
 
@@ -948,33 +962,64 @@ impl Tracer {
         }
     }
 
+    /// One section's lines; a missing or panicking provider reads `<section>: not available`.
+    /// Called with the state lock free: a provider may take its owner's lock or call the
+    /// tracer (the Screen Saver Mode provider did both: a self-deadlock, 2026-12-13).
+    fn section_lines(section: &str, provider: Option<&Provider>) -> Vec<String> {
+        let Some(provider) = provider else {
+            return vec![format!("{section}: not available")];
+        };
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| provider()))
+            .unwrap_or_else(|_| vec![format!("{section}: not available")])
+    }
+
+    /// Python `_write_section_lines`: the `State (<reason>)` line, then each section's
+    /// provider is called (lock free) and its lines are written.
+    fn write_section_lines(&self, reason: &str, sections: &[String]) {
+        if !self.enabled() {
+            return;
+        }
+        let providers = {
+            let mut s = self.state();
+            s.add(EVENT, STATE, &format!("State ({reason})"), false, None);
+            s.providers_of(sections)
+        };
+        for (section, provider) in providers {
+            let lines = Self::section_lines(&section, provider.as_ref());
+            let mut s = self.state();
+            for line in lines {
+                s.add(EVENT, STATE, &line, false, None);
+            }
+        }
+    }
+
     /// `State (<reason>)` and every section's lines (only while tracing is on).
     pub fn write_snapshot(&self, reason: &str) {
-        let enabled = self.enabled();
-        let mut s = self.state();
-        let sections: Vec<String> = s.providers.iter().map(|(n, _)| n.clone()).collect();
-        s.write_section_lines(enabled, reason, &sections);
+        let sections: Vec<String> = {
+            let s = self.state();
+            s.providers.iter().map(|(n, _)| n.clone()).collect()
+        };
+        self.write_section_lines(reason, &sections);
     }
 
     /// A section's state changed: its lines are written again.
     pub fn snapshot_changed(&self, section: &str) {
-        let enabled = self.enabled();
-        let mut s = self.state();
-        if s.providers.iter().any(|(n, _)| n == section) {
-            s.write_section_lines(
-                enabled,
-                &format!("{section} changed"),
-                &[section.to_owned()],
-            );
+        let known = self.state().providers.iter().any(|(n, _)| n == section);
+        if known {
+            self.write_section_lines(&format!("{section} changed"), &[section.to_owned()]);
         }
     }
 
     /// Every section's lines, one per line (Save Diagnostics' state.txt).
     pub fn snapshot_text(&self) -> String {
-        let s = self.state();
+        let providers = {
+            let s = self.state();
+            let sections: Vec<String> = s.providers.iter().map(|(n, _)| n.clone()).collect();
+            s.providers_of(&sections)
+        };
         let mut out = String::new();
-        for (name, _) in &s.providers {
-            for line in s.section_lines(name) {
+        for (section, provider) in providers {
+            for line in Self::section_lines(&section, provider.as_ref()) {
                 out.push_str(&line);
                 out.push('\n');
             }
@@ -1152,6 +1197,7 @@ impl Tracer {
     pub fn set_timing(&self, on: bool) {
         self.state().timing_on = on;
         self.persist();
+        self.timing_sync();
         self.run_hooks();
     }
 
@@ -1187,6 +1233,15 @@ impl Tracer {
         self.enabled() && self.state().osc_on(area)
     }
 
+    /// Tracing is on, the OSC Inputs area is ticked and `device` is the OSC device
+    /// (`trace.osc_input_on`).
+    pub fn osc_input_on(&self, device: DeviceKey) -> bool {
+        self.enabled() && {
+            let s = self.state();
+            s.osc_device == device && s.osc_on(OscArea::Inputs)
+        }
+    }
+
     /// Tracing is on and the Screen Saver Mode row is ticked.
     pub fn screen_saver_on(&self) -> bool {
         self.enabled() && self.state().screen_saver_on
@@ -1198,11 +1253,6 @@ impl Tracer {
 
     pub fn timing_on(&self) -> bool {
         self.enabled() && self.state().timing_on
-    }
-
-    /// The device id of the OSC module (the control of an OSC input's lines).
-    pub fn set_osc_device(&self, device: DeviceKey) {
-        self.state().osc_device = device;
     }
 
     /// The rows in the Trace tab's order (`hidhide`, `screen-saver-mode`, `window`,
@@ -1303,17 +1353,21 @@ impl Tracer {
         if !self.enabled() {
             return;
         }
-        let mut s = self.state();
-        if !s.ticked(device, kind, index) {
-            return;
-        }
-        let now = s.clock.monotonic();
         let key = (device, kind, index);
-        if let Value::Axis(v) = value {
-            let t = s.clock.now();
-            s.last_raw.insert(key, (*v, t));
-        }
+        let now = {
+            let mut s = self.state();
+            if !s.ticked(device, kind, index) {
+                return;
+            }
+            if let Value::Axis(v) = value {
+                let t = s.clock.now();
+                s.last_raw.insert(key, (*v, t));
+            }
+            s.clock.monotonic()
+        };
+        // The label is the caller's code: called with the state lock free.
         let control = label();
+        let mut s = self.state();
         let mut detail = value_text(kind, value, raw_value);
         if kind == Kind::Axis {
             let last = s.axis_last.get(&key).copied().unwrap_or_default();
@@ -1345,9 +1399,10 @@ impl Tracer {
         if !self.enabled() {
             return;
         }
-        let mut s = self.state();
-        if s.ticked(device, kind, index) {
-            s.add(WIRING, &label(), text, false, None);
+        if self.ticked(device, kind, index) {
+            // The label is the caller's code: called with the state lock free.
+            let control = label();
+            self.state().add(WIRING, &control, text, false, None);
         }
     }
 
@@ -1367,7 +1422,6 @@ impl Tracer {
         if !self.enabled() {
             return;
         }
-        let mut s = self.state();
         if result == "written" {
             // Python records any int or float, a button's bool included; a hat's
             // direction is neither.
@@ -1377,6 +1431,7 @@ impl Tracer {
                 Value::Text(_) => None,
             };
             if let Some(v) = number {
+                let mut s = self.state();
                 let t = s.clock.now();
                 s.last_written.insert((vjoy_id, kind, index), (v, t));
             }
@@ -1396,7 +1451,14 @@ impl Tracer {
         };
         let key = format!("vjoy {vjoy_id} {} {index}", kind.key());
         let detail = format!("vJoy {vjoy_id} {name} = {shown} · {result}");
-        s.input_add(cur, point, &key, &detail, label);
+        let control = self.input_label(cur, label);
+        self.state().input_add(cur, point, &key, &detail, control);
+    }
+
+    /// The current input's control column when it is ticked: `label()` is the caller's code,
+    /// so it runs with the state lock free.
+    fn input_label(&self, cur: InputKey, label: impl FnOnce() -> String) -> Option<String> {
+        self.ticked(cur.0, cur.1, cur.2).then(label)
     }
 
     /// A held vJoy reset by the keep-alive (06 S54): one OUTPUT line.
@@ -1431,7 +1493,8 @@ impl Tracer {
             return;
         }
         let Some(cur) = current_input() else { return };
-        self.state().input_add(cur, OUTPUT, key, text, label);
+        let control = self.input_label(cur, label);
+        self.state().input_add(cur, OUTPUT, key, text, control);
     }
 
     pub fn last_written(&self, vjoy_id: u32, kind: Kind, index: u32) -> Option<(f64, SystemTime)> {
@@ -1839,7 +1902,10 @@ impl Tracer {
 
     /// Saves Keep tracing on and writes the Program section again (Python `set_keep_on`).
     pub fn set_keep_on(&self, on: bool) {
-        if let Some(config) = self.state().config.clone() {
+        // Own statement: an `if let` head would keep the Tracer lock for the whole body
+        // (edition 2021), and `config.set` runs the `on_change` hook (LOCK-AUDIT item 2).
+        let config = self.state().config.clone();
+        if let Some(config) = config {
             let result = register_keep_on(&config)
                 .and_then(|()| config.set("global", "trace", CFG_KEEP_ON, Setting::Bool(on)));
             if let Err(e) = result {
@@ -2723,6 +2789,34 @@ Broken: not available\n"
         assert_eq!(saved(&config, "axis-rate"), Setting::Float(0.123));
     }
 
+    /// LOCK-FIX (LOCK-AUDIT item 2): `set_keep_on` saves with the Tracer lock let go. The old
+    /// `if let Some(config) = self.state().config.clone()` kept the lock for the whole body
+    /// (edition 2021), so the settings' change hook writing a trace line waited on it on the
+    /// same thread: the thread never ended and the 5 s wait failed.
+    #[test]
+    fn set_keep_on_with_a_tracing_change_hook_does_not_deadlock() {
+        let (t, clock, dir) = make("keep_hook");
+        let config = config_in(&dir, &clock);
+        t.attach_config(Arc::clone(&config));
+        t.set_screen_saver(true);
+        t.set_enabled(true);
+        let hooked = t.clone();
+        config.use_on_change(Some(Arc::new(move || {
+            hooked.screen_saver("settings changed", false, None);
+        })));
+        let worker = t.clone();
+        let handle =
+            crate::threads::start("keep-on-lock-test", move || worker.set_keep_on(true), None)
+                .expect("the test thread starts");
+        assert!(
+            handle.wait(Duration::from_secs(5)),
+            "set_keep_on ran the change hook under the Tracer lock (deadlock)"
+        );
+        config.use_on_change(None);
+        assert!(t.keep_on());
+        assert!(t.lines().iter().any(|l| l.detail == "settings changed"));
+    }
+
     /// test_trace_snapshot.py `test_keep_on_restores_tracing_at_start`, and the keep-on setting
     /// is never recorded in History (`test_keep_on_is_not_in_history`).
     #[test]
@@ -2781,5 +2875,78 @@ Broken: not available\n"
         t.set_enabled(false);
         t.event("Profile started");
         assert_eq!(t.run_hint(), None);
+    }
+
+    /// Runs `f` on a thread (core threads.rs) and waits at most 5 s for it to end.
+    fn ends_within_5_s(name: &str, f: impl FnOnce() + Send + 'static) -> bool {
+        let handle = crate::threads::start(name, f, None).expect("the test thread starts");
+        handle.wait(Duration::from_secs(5))
+    }
+
+    /// SSM-DEADLOCK (2026-12-13 freeze): the tracer calls snapshot providers with its state
+    /// lock free, so a provider may call the tracer back (`recent`, `clock`). The old code
+    /// called them under the lock: the provider's `recent` waited on the lock its own thread
+    /// held, the thread never ended and the 5 s wait failed.
+    #[test]
+    fn snapshot_providers_run_with_the_tracer_lock_free() {
+        let (t, _clock, _dir) = make("provider-lock");
+        let probe = t.clone();
+        t.register_snapshot("Probe", move || {
+            let _ = probe.clock();
+            probe.recent("Probe", "provider called back", None);
+            vec!["Probe: read".to_owned()]
+        });
+        let worker = t.clone();
+        let ended = ends_within_5_s("trace-provider-lock-test", move || {
+            worker.set_enabled(true); // write_snapshot
+            worker.snapshot_changed("Probe");
+            let _ = worker.snapshot_text();
+        });
+        assert!(
+            ended,
+            "a snapshot provider ran under the tracer's lock (deadlock)"
+        );
+        let details: Vec<String> = t.lines().iter().map(|l| l.detail.clone()).collect();
+        // Python's order: the State line, then the section's lines.
+        let at = |text: &str| details.iter().position(|d| d == text);
+        let head = at("State (Probe changed)").expect("the State line");
+        assert_eq!(
+            details.get(head + 1).map(String::as_str),
+            Some("Probe: read")
+        );
+        assert_eq!(t.recent_lines().len(), 3);
+    }
+
+    /// The control-column label is the caller's code: it runs with the state lock free (the
+    /// same rule). The old code called it under the lock: the label's `recent_lines` waited on
+    /// the lock its own thread held and the 5 s wait failed.
+    #[test]
+    fn labels_run_with_the_tracer_lock_free() {
+        let (t, _clock, _dir) = make("label-lock");
+        t.set_tick(DEV, Kind::Button, 2, true);
+        t.set_enabled(true);
+        let worker = t.clone();
+        let ended = ends_within_5_s("trace-label-lock-test", move || {
+            let probe = worker.clone();
+            let label = move || format!("Button 2 ({})", probe.recent_lines().len());
+            worker.wiring(DEV, Kind::Button, 2, "pressed", label.clone());
+            worker.raw(
+                DEV,
+                Kind::Button,
+                2,
+                &Value::Button(true),
+                None,
+                label.clone(),
+            );
+            begin_input(DEV, Kind::Button, 2);
+            worker.action("branch taken", label);
+            end_input();
+        });
+        assert!(ended, "a label ran under the tracer's lock (deadlock)");
+        let wiring = t
+            .lines()
+            .into_iter()
+            .filter(|l| l.control.starts_with("Button 2 ("));
+        assert_eq!(wiring.count(), 3);
     }
 }

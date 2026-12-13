@@ -9,7 +9,7 @@
 //! hidden renderer); Python code that needs one (Module Setup's photo, the HidHide page's
 //! photos) makes it with `gremlin_ui.new_hardware_profile()`. Every QML-facing name is kept.
 //!
-//! What it works through: the module store over Python ([`PyMapStore`], `update_path` /
+//! What it works through: the module store (`update_path` /
 //! `commit_edit` calling back into the Rust change under the store's own lock), the settings
 //! of the options model (the recent colours, the picture folder), the pairing backend (the
 //! chips) and Python's open profile (the labels). Python's `signal.bindingsChanged`
@@ -404,7 +404,12 @@ pub fn set_host(host: Arc<dyn HardwareHost>) {
     *HOST.lock().unwrap_or_else(|e| e.into_inner()) = Some(host);
 }
 
-/// The host, cloned out so no lock is held across a Python call.
+/// Whether the program has installed the host.
+pub fn is_installed() -> bool {
+    host().is_some()
+}
+
+/// The host, cloned out so no lock is held across a call.
 fn host() -> Option<Arc<dyn HardwareHost>> {
     HOST.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }

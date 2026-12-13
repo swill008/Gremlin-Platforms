@@ -13,15 +13,16 @@ use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 
-use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::config::Config;
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
 use gremlin_core::event::{Event, InputId, InputType, InputValue, UUID_KEYBOARD};
 use gremlin_core::health::{self, Facts};
+use gremlin_core::input_monitor::{InputMonitor, MonitorNames};
 use gremlin_core::input_thread::InputThread;
 use gremlin_core::modules::{guid_key, Claim, InputModules, Kind, OutputModule, UUID_OSC};
 use gremlin_core::notices::MainThread;
-use gremlin_core::output::{HostRecorder, Outputs};
+use gremlin_core::output::{HostRecorder, MouseSender, Outputs};
 use gremlin_core::profile_model::settings::Settings;
 use gremlin_core::profile_xml::{self, Profile};
 use gremlin_core::stores::ModuleFile;
@@ -30,26 +31,30 @@ use gremlin_core::threads::{self, ThreadHandle};
 use gremlin_core::wiring::{ActionFactory, InputState, InputStateTable, LogicalDevice, Wiring};
 use gremlin_drivers::abi::{DeviceSummary, Guid, JoystickInputData};
 use gremlin_drivers::events::{
-    event_queue, DriverEvent, EventReceiver, INPUT_AXIS, INPUT_BUTTON, INPUT_HAT,
+    event_queue, DriverEvent, EventQueue, EventReceiver, INPUT_AXIS, INPUT_BUTTON, INPUT_HAT,
 };
-use gremlin_drivers::fakes::{FakeJoystickSource, FakeVJoy, FakeXbox, HATS};
+use gremlin_drivers::fakes::HATS;
 use gremlin_drivers::hat::HatDirection as DriverHat;
 use gremlin_drivers::source::JoystickSource;
 use gremlin_drivers::vjoy_output::AXIS_COUNT;
 use serde_json::{json, Map, Value};
 
-use gremlin_os_win::event_hook::{drain_key_events, KeyEvent, Shared as HookQueue};
+use gremlin_os_win::event_hook::{drain_key_events, KeyEvent, Shared as HookQueue, Wake};
 use gremlin_os_win::osc_manager::OscManager;
-use gremlin_os_win::sendinput::{WinKeySender, SENDER_FLUSH};
+use gremlin_os_win::sendinput::{WinKeySender, WinMouse, SENDER_FLUSH};
 
 use crate::axis_refresh;
+#[cfg(test)]
+use crate::hook_host::HookPort;
+use crate::hook_host::{HookHost, MouseFeed, NoHooks};
 use crate::host::Host;
 use crate::module_sources::{ModuleSources, Told};
 use crate::osc_feedback::{AppFeedbackSources, OscFeedback};
 use crate::osc_host::{self, AppOscHost};
 use crate::outputs::{core_hat, fake_key_send, AppInputs, Sent, SharedKeys, VJoyOut, XboxOut};
 use crate::runtime::devices::{DeviceDriver, DeviceInfo, HotPlug, HotPlugSink, VJoySetup};
-use crate::runtime::hosts::Hosts;
+use crate::runtime::drivers::{Drivers, Fakes, Live, VJoyDriver, XboxDriver};
+use crate::runtime::hosts::{Hosts, LiveOsc};
 use crate::runtime::main_jobs::MainJobs;
 use crate::script_osc::{AppOscInputs, AppScriptOsc, Targets};
 use crate::scripts;
@@ -80,11 +85,13 @@ const MODULES_FOLDER: &str = "modules";
 /// changes the mode again refreshes again).
 const MODE_REFRESH_ROUNDS: usize = 8;
 
-/// The longest the pump thread idles before it looks at the driver queue again (it is
-/// woken at once by each input).
+/// The longest the pump thread waits on the driver queue before a pass with nothing new (its
+/// wait ends at once when the driver queues an event or the engine wakes it, PUMP-WAKE).
 const PUMP_IDLE: Duration = Duration::from_millis(100);
 /// How often a call waiting for the pump looks again, in case a wake-up was missed.
 const PUMP_POLL: Duration = Duration::from_millis(25);
+/// The longest shutdown waits for the pump thread to end.
+const PUMP_STOP_WAIT: Duration = Duration::from_secs(2);
 /// The longest a gap between two presses of a key still counts as the key held down
 /// (Python `event_handler.REPEAT_GAP_S`).
 const REPEAT_GAP: Duration = Duration::from_millis(1200);
@@ -96,6 +103,65 @@ pub fn requested(args: &[String], env: Option<&str>) -> bool {
 
 /// The GUID seed of the next `test.plug` stick (the Test Stick is 1), as Python's.
 static NEXT_PLUG_SEED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(2);
+
+/// The Test Stick's input module as test mode seeds it (D-CTL-API-ADDITIONS 5): its folder's
+/// `module.json` and `device.json`, claiming what the fake stick has (its DirectInput axes,
+/// the buttons and hats), so Calibration, Auto Mapping, Device Bindings and Search have a
+/// device to show.
+fn test_stick_module_files() -> (Value, Value) {
+    use gremlin_drivers::fakes::{stick_guid, FakeJoystickSource, STICK_NAME};
+    let id = gremlin_core::modules::stored_guid_key(&guid_text(&stick_guid()));
+    // What the fake stick itself reports (axes by DirectInput number), not a second list.
+    let devices = FakeJoystickSource::with_vjoy(&[]).devices();
+    let stick = &devices[0];
+    let axes: Vec<u32> = stick
+        .axis_map
+        .iter()
+        .take(stick.axis_count as usize)
+        .map(|m| m.axis_index)
+        .collect();
+    let buttons: Vec<u32> = (1..=stick.button_count).collect();
+    let hats: Vec<u32> = (1..=stick.hat_count).collect();
+    let module = json!({
+        "kind": "control.hardware",
+        "device": STICK_NAME,
+        "direction": "source",
+        "boundGuidLocal": id,
+        "claim": {
+            "axes": axes,
+            "buttons": buttons,
+            "hats": hats,
+            "keys": [],
+            "friendly": {},
+        },
+        "nodes": [],
+    });
+    let device = json!({"format": 1, "id": id, "name": STICK_NAME});
+    (module, device)
+}
+
+/// Writes the Test Stick's module into `<user folder>/modules/Test Stick` at test-mode start,
+/// when it is not there yet (the program's temporary user folder, never a real one). Called
+/// before the runtime is built, so the module store reads it.
+pub(crate) fn seed_test_stick_module(user_folder: &Path) -> std::io::Result<()> {
+    let folder = user_folder
+        .join("modules")
+        .join(gremlin_drivers::fakes::STICK_NAME);
+    let module_path = folder.join(gremlin_core::modules::MODULE_FILE);
+    if module_path.exists() {
+        return Ok(());
+    }
+    let (module, device) = test_stick_module_files();
+    fs::create_dir_all(&folder)?;
+    fs::write(
+        folder.join(gremlin_core::modules::ID_FILE),
+        serde_json::to_string_pretty(&device).unwrap_or_default(),
+    )?;
+    fs::write(
+        module_path,
+        serde_json::to_string_pretty(&module).unwrap_or_default(),
+    )
+}
 
 /// `test.set_driver` {driver, state} (13 S47): the driver checks read this state.
 fn set_driver(args: &Map<String, Value>) -> Result<Value, CallError> {
@@ -213,6 +279,15 @@ pub fn read_logical_device(user_folder: &Path) -> LogicalDevice {
     LogicalDevice::from_rows(rows.map_or(&[][..], Vec::as_slice)).0
 }
 
+/// How many bindings (action sequences) the profile's inputs hold.
+fn binding_count(profile: &Profile) -> usize {
+    profile
+        .inputs
+        .iter()
+        .map(|input| input.bindings.len())
+        .sum()
+}
+
 /// The mode a Run starts in: the profile's start-up mode when it names one of its modes,
 /// else its first mode.
 pub fn startup_mode(profile: &Profile) -> String {
@@ -293,10 +368,20 @@ impl DeviceDriver for EngineDevices {
             .map(|engine| engine.sources.devices().iter().map(device_info).collect())
             .unwrap_or_default()
     }
+
+    /// `dill.DILL.get_device_name(guid)`: the joystick driver answers, so a device that is not
+    /// plugged in is named too (R19; "" when the driver can't tell).
+    fn device_name(&self, guid: &str) -> String {
+        self.0
+            .upgrade()
+            .map(|engine| engine.source.device_name(guid))
+            .unwrap_or_default()
+    }
 }
 
-/// The fake vJoy driver's set-up: each device's counts as the fake driver lists it, hats
-/// continuous; the reset goes through the output module.
+/// vJoy's set-up for the vJoy checks: the driver's ids, layouts and hat check (the fakes:
+/// each device's counts as the fake joystick driver lists it, hats continuous); the reset
+/// goes through the output module.
 struct EngineVJoy(Weak<Engine>);
 
 impl VJoySetup for EngineVJoy {
@@ -309,6 +394,10 @@ impl VJoySetup for EngineVJoy {
         self.0
             .upgrade()
             .and_then(|engine| {
+                // The real driver says; the fakes' layout is their listing of the device.
+                if let Some(layout) = engine.vjoy.layout(vjoy_id) {
+                    return Some(layout);
+                }
                 engine
                     .source
                     .devices()
@@ -319,8 +408,10 @@ impl VJoySetup for EngineVJoy {
             .unwrap_or_default()
     }
 
-    fn hats_continuous(&self, _vjoy_id: u32) -> bool {
-        true
+    fn hats_continuous(&self, vjoy_id: u32) -> bool {
+        self.0
+            .upgrade()
+            .is_none_or(|engine| engine.vjoy.hats_continuous(vjoy_id))
     }
 
     fn reset_vjoy(&self) {
@@ -351,19 +442,127 @@ impl HotPlugSink for EngineHotPlug {
         if let Some(engine) = self.0.upgrade() {
             engine.modules.on_device_change();
             engine.output.notify_cant_send();
+            engine.tell_device_listeners();
+            engine.screen_saver.device_change();
+            engine.calibration_device_change();
         }
     }
 }
 
-/// The program in test mode: devices, the input thread, the open profile and its Run.
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "the main window's Run (`crate::main_run`, feature qt) calls it"
+    )
+)]
+pub(crate) mod main_run; // ENGINE-RUN (J3): the engine's side of the main window's Run
+mod run_log; // LOG (J3): what a Run start and stop write to the logs (06 S190, 01 S184)
+mod screens;
+mod sensitivity_feed; // PACK-SENS (J3): the input cache's axis for the Sensitivity window
+#[cfg(test)]
+mod ssm_feeds_tests; // SSM-GAPS: the engine's feeds into Screen Saver Mode // WIRE-6: what the Calibration, OSC Server and Feedback screens ask of the engine
+
+/// The names the Input Monitor shows: the device as every screen shows it, the key's name.
+struct EngineNames(
+    Arc<OnceLock<Weak<Engine>>>,
+    Mutex<gremlin_core::keys::KeyTables>,
+);
+
+impl MonitorNames for EngineNames {
+    fn shown_name(&self, guid: &str) -> Option<String> {
+        let engine = self.0.get().and_then(Weak::upgrade)?;
+        let key = gremlin_core::trace::parse_uuid(guid)?;
+        Some(engine.sources.shown_name(key))
+    }
+
+    fn key_name(&self, scan_code: u32, extended: bool) -> Option<String> {
+        // `key_from_code(...).name` over this PC's keyboard layout (as the actions' keys).
+        let mut tables = lock(&self.1);
+        let key = tables
+            .key_from_code(
+                crate::program_key_layout::key_layout().as_ref(),
+                scan_code,
+                extended,
+            )
+            .ok()?;
+        Some(key.name().to_owned())
+    }
+}
+
+/// A listener of `device_change_event` (any thread).
+pub(crate) type DeviceListener = Arc<dyn Fn() + Send + Sync>;
+/// A listener of the input module feed (`InputModuleRuntime().event`; the pump thread).
+pub(crate) type ModuleEventListener = Arc<dyn Fn(&Event) + Send + Sync>;
+/// A listener of the Keyboard module's key events (`InputModuleRuntime().key_event`; the input
+/// thread): the key's id (`key_id_of(identifier)`: scan code, extended in bit 16), pressed,
+/// synthetic.
+pub(crate) type KeyEventListener = Arc<dyn Fn(i64, bool, bool) + Send + Sync>;
+
+/// Where the hook callbacks' wake goes: one drain job on the input thread at a time (a wake
+/// while one is queued adds none; the queue is bounded, a full one leaves the events in the
+/// hook's own bounded queue for the next wake). Runs inside the Windows hook call: a flag swap
+/// and a bounded `try_send`, nothing waits (D-HOOK-WAKE-DIRECT).
+fn request_drain(cell: &OnceLock<Weak<Engine>>, pending: &Arc<AtomicBool>) {
+    if pending.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let Some(engine) = cell.get().and_then(Weak::upgrade) else {
+        pending.store(false, Ordering::SeqCst);
+        return;
+    };
+    let (weak, flag) = (Arc::downgrade(&engine), Arc::clone(pending));
+    // Ends quietly when the input thread has stopped.
+    let queued = engine.input.call(move || {
+        flag.store(false, Ordering::SeqCst);
+        if let Some(engine) = weak.upgrade() {
+            engine.drain_hooks();
+        }
+    });
+    if queued.is_err() {
+        pending.store(false, Ordering::SeqCst);
+    }
+}
+
+/// Which port the engine's hook host runs over.
+enum HookChoice {
+    /// The drivers say: the real hooks in the real program, none otherwise.
+    Drivers,
+    /// A test's port (a `FakeHooks`) and its `no_hooks`; never a real hook.
+    #[cfg(test)]
+    Port(Box<dyn HookPort>, bool),
+}
+
+/// The program's engine (test mode on the fakes, normal mode on the real drivers): devices, the
+/// input thread, the open profile and its Run.
 pub struct Engine {
-    pub clock: VirtualClock,
+    /// The clock: the test clock in test mode, the system's in normal mode.
+    time: Arc<dyn Clock>,
+    /// Test mode's fakes (the `test.*` calls); none in normal mode.
+    fakes: Option<Fakes>,
+    /// Normal mode's live output (`Drivers::live`): the mouse goes out through SendInput.
+    live: bool,
+    /// The own-pads list the real Xbox bus keeps (normal mode), for the device list.
+    own_pads: Option<Arc<gremlin_drivers::xbox_own_pads::OwnPads>>,
+    /// The Input Monitor capture (Live Log Reader); fed by the input path while it is on.
+    monitor: Arc<InputMonitor>,
+    /// OSC output (its routes follow OSC's file); test mode sends through it only while
+    /// loopback OSC is on (13 S55).
+    live_osc: LiveOsc,
+    /// The keyboard and mouse hooks' one owner (HOOK-E): started at the event listener step,
+    /// stopped at quit; the hook callbacks wake the input thread, which drains it.
+    hooks: Arc<HookHost>,
     input: InputThread<Event>,
     /// Behind a lock: the Options default macro delay is set at each Run start.
     factory: Mutex<ActionFactory>,
     logical: LogicalDevice,
-    source: FakeJoystickSource,
-    receiver: Mutex<EventReceiver>,
+    source: Arc<dyn JoystickSource>,
+    /// The out-of-step watch of the Trace tab (01 S150); stopped at shutdown.
+    watch: Arc<gremlin_core::trace_watch::Watch>,
+    /// The tracer the input path writes to: the program's own (a test may use its own).
+    tracer: Mutex<gremlin_core::trace::Tracer>,
+    /// The driver queue's receiving end; the pump thread waits on it (PUMP-WAKE).
+    receiver: Arc<Mutex<EventReceiver>>,
     /// The input modules: claim check and calibration before the wiring.
     modules: InputModules,
     /// What the module layer reads of the devices, the settings and the open profile.
@@ -376,13 +575,14 @@ pub struct Engine {
     user_folder: PathBuf,
     /// The output module between the actions and the fake vJoy and Xbox drivers.
     output: OutputModule,
-    vjoy: Arc<FakeVJoy>,
+    vjoy: Arc<dyn VJoyDriver>,
     vjoy_out: VJoyOut,
-    xbox: Arc<FakeXbox>,
+    xbox: Arc<dyn XboxDriver>,
     sent: Sent,
     /// The key sender the actions write to: its queue and thread over the fake send function.
     keys: SharedKeys,
-    /// The keyboard hook's queue (a fake hook fills it) and its input side.
+    /// Test mode's fake keyboard hook queue (`fake_key_send` fills it) and its input side;
+    /// drained on the input thread with the real hooks' keys (`drain_hooks`).
     hook_queue: Arc<HookQueue<KeyEvent>>,
     hook_rx: Mutex<Receiver<KeyEvent>>,
     /// Sound, speech, OSC and commands, recorded (`host`), and the main thread's jobs.
@@ -395,7 +595,15 @@ pub struct Engine {
     main: Arc<MainJobs>,
     /// The event listener's hot-plug (`runtime::devices`), once the runtime made it.
     hot_plug: Mutex<Option<Arc<HotPlug>>>,
-    /// OSC's inputs and what they do (`OscRuntime._apply`); no port opens in test mode.
+    /// `device_change_event`'s listeners besides the engine's own (Health follows it).
+    device_listeners: Mutex<Vec<DeviceListener>>,
+    /// The input module feed's listeners (`follow_module_events`).
+    module_listeners: Mutex<Vec<ModuleEventListener>>,
+    /// The Keyboard module's key listeners (`follow_key_events`).
+    key_listeners: Mutex<Vec<KeyEventListener>>,
+    /// The input listener's streams (`EventListener().joystick_event` / `keyboard_event`).
+    listen: Arc<crate::program_bus::ProgramBus>,
+    /// OSC's inputs and what they do (`OscRuntime._apply`); no port opens in test mode unless loopback OSC is on (S55).
     osc: Arc<AppOscHost>,
     osc_manager: OscManager,
     /// OSC Feedback (09 S102-S106, S157): started after the Run's start, stopped first.
@@ -408,17 +616,43 @@ pub struct Engine {
     /// Inputs sent that are not at rest: (dill type, index, device) -> GUID (13 S36).
     moved: Mutex<BTreeMap<(u8, u8, String), Guid>>,
     fired: AtomicUsize,
+    /// TEST-RULES: set by a test that damages its world on purpose (`rules_off`).
+    #[cfg(test)]
+    rules_off: AtomicBool,
     /// Keys the program sent: when each was last heard (`EventHandler._key_times`).
     key_times: Mutex<BTreeMap<(u32, bool), Duration>>,
     /// The pump thread: the inputs queued, and the count it has handed on (13 S36).
     pump_requested: AtomicU64,
     pump_done: AtomicU64,
-    pump_wake: Arc<Signal>,
+    /// The engine's own sending end of the driver queue: wakes the pump thread's wait
+    /// ([`Engine::wake_pump`]) and keeps the queue open after the source stops.
+    pump_wake: EventQueue,
     pump_stop: Arc<AtomicBool>,
     pump_done_signal: Signal,
     pump_thread: Mutex<Option<ThreadHandle>>,
-    /// Screen Saver Mode on fakes, off (`state.screen_saver_mode`).
-    screen_saver: gremlin_core::screen_saver::ScreenSaverMode,
+    /// Screen Saver Mode (`state.screen_saver_mode`): on fakes in test mode, real in normal
+    /// mode (SSM-REAL, `crate::ssm`).
+    screen_saver: Arc<crate::ssm::Ssm>,
+    /// The Calibration models' live feed, once the screen is installed (WIRE-6).
+    calibration_feed: OnceLock<gremlin_ui::backends::calibration::CalibrationFeed>,
+    /// The Logical Device's rows (`program_owners`), once the program's owners stand: OSC
+    /// Feedback's picker reads the controls in memory from it.
+    logical_rows: OnceLock<Arc<gremlin_core::logical_device::LogicalDeviceRows>>,
+    /// OSC's targets as the program's file owner reads them (`OscFilesOwner::read_targets`), for
+    /// a script's `osc.send`; unset: the module file is read here (an engine without the shell).
+    script_targets: OnceLock<Targets>,
+    /// The one owner of each script's load error a Run asks: the engine's own list until the
+    /// program hands over the Scripts page's list (`set_script_errors`).
+    script_errors: Mutex<Arc<dyn scripts::ScriptErrors>>,
+    /// The engine's own list and the profile it follows; dropped when the program's list
+    /// takes over.
+    own_scripts: Mutex<Option<crate::own_scripts::OwnScripts>>,
+    /// Who hears the Run's start, stop and mode changes (the main window), once set
+    /// (`main_run`); none in the headless test mode.
+    run_events: Mutex<Option<Arc<dyn main_run::RunEvents>>>,
+    /// The program's Health count (`health.broken_count`), once the program hands it over;
+    /// unset: `state` counts the engine's own copy.
+    health_count: OnceLock<main_run::HealthCount>,
     me: Weak<Engine>,
 }
 
@@ -430,26 +664,82 @@ impl Engine {
         Self::with(user_folder, Arc::new(MainJobs::default()), None)
     }
 
-    /// The engine over the program's main-thread queue and, when given, its settings (one
-    /// `Config` per process); without one it opens the user folder's own.
+    /// The engine over the fakes, `main` and, when given, the settings (one `Config` per
+    /// process); without one it opens the user folder's own. The program builds through
+    /// [`Engine::over`] (`Runtime::build_with`).
+    #[cfg(test)]
     pub fn with(
         user_folder: &Path,
         main: Arc<MainJobs>,
         config: Option<Arc<Config>>,
     ) -> Result<Arc<Self>, String> {
-        let clock = VirtualClock::starting_now();
-        let input = InputThread::new(Arc::new(clock.clone()) as Arc<dyn Clock>);
-        let source = FakeJoystickSource::with_vjoy(&VJOY_IDS);
+        Self::over(Drivers::fakes(&VJOY_IDS), user_folder, main, config, None)
+    }
+
+    /// The engine over `drivers`: the fakes (test mode) or the real drivers (normal mode).
+    /// `folders` are the program's data folders, frozen at start (the Screen Saver Mode journal
+    /// follows their data folder, D50); none (the tests): read from the settings when built.
+    pub(crate) fn over(
+        drivers: Drivers,
+        user_folder: &Path,
+        main: Arc<MainJobs>,
+        config: Option<Arc<Config>>,
+        folders: Option<Arc<gremlin_core::data_folder::DataFolders>>,
+    ) -> Result<Arc<Self>, String> {
+        Self::build(
+            drivers,
+            user_folder,
+            main,
+            config,
+            folders,
+            HookChoice::Drivers,
+        )
+    }
+
+    /// The engine over the fakes and a test's hook port (a `FakeHooks`; never a real hook).
+    #[cfg(test)]
+    pub(crate) fn with_hook_port(
+        user_folder: &Path,
+        port: Box<dyn HookPort>,
+        no_hooks: bool,
+    ) -> Result<Arc<Self>, String> {
+        Self::build(
+            Drivers::fakes(&VJOY_IDS),
+            user_folder,
+            Arc::new(MainJobs::default()),
+            None,
+            None,
+            HookChoice::Port(port, no_hooks),
+        )
+    }
+
+    fn build(
+        drivers: Drivers,
+        user_folder: &Path,
+        main: Arc<MainJobs>,
+        config: Option<Arc<Config>>,
+        folders: Option<Arc<gremlin_core::data_folder::DataFolders>>,
+        hook_choice: HookChoice,
+    ) -> Result<Arc<Self>, String> {
+        let Drivers {
+            clock,
+            source,
+            vjoy,
+            xbox,
+            fakes,
+            live,
+            own_pads,
+        } = drivers;
+        let input = InputThread::new(Arc::clone(&clock));
         let (queue, receiver) = event_queue(QUEUE_CAPACITY);
+        let pump_wake = queue.clone();
         source.start(queue).map_err(|e| e.to_string())?;
-        let vjoy = Arc::new(FakeVJoy::new(&VJOY_IDS));
-        let xbox = Arc::new(FakeXbox::new());
         let vjoy_out = VJoyOut::new(Arc::clone(&vjoy));
         let modules_folder = user_folder.join(MODULES_FOLDER);
         let output = OutputModule::new(
             Arc::new(vjoy_out.clone()),
             Arc::new(XboxOut::new(Arc::clone(&xbox))),
-            Arc::new(clock.clone()),
+            Arc::clone(&clock),
             &modules_folder,
         );
         // The settings the module layer reads (twin names, aliases, older calibration).
@@ -459,10 +749,10 @@ impl Engine {
                 Arc::new(SystemClock) as Arc<dyn Clock>,
             ))
         });
-        let sources = ModuleSources::new(source.devices(), config);
+        let sources = ModuleSources::new(source.devices(), Arc::clone(&config));
         let told = Arc::new(Told::default());
-        let pump_wake = Arc::new(Signal::new());
-        told.set_turn(Arc::clone(&pump_wake));
+        let turn_wake = pump_wake.clone();
+        told.set_turn(Arc::new(move || turn_wake.wake()));
         output.set_notice_sink(told.sink());
         let modules = InputModules::new();
         let labeler_sources = sources.clone();
@@ -483,29 +773,78 @@ impl Engine {
         let hook_queue = Arc::new(HookQueue::<KeyEvent>::new());
         let hook_rx = hook_queue.open(QUEUE_CAPACITY);
         let me_cell: Arc<OnceLock<Weak<Engine>>> = Arc::default();
+        // The hook callbacks' wake: one drain job on the input thread (D-HOOK-WAKE-DIRECT).
+        let drain_pending = Arc::new(AtomicBool::new(false));
+        let wake: Wake = {
+            let (cell, pending) = (Arc::clone(&me_cell), Arc::clone(&drain_pending));
+            Arc::new(move || request_drain(&cell, &pending))
+        };
+        let listen = crate::program_bus::ProgramBus::new();
+        let feed: Arc<dyn MouseFeed> = Arc::clone(&listen) as Arc<dyn MouseFeed>;
+        // The real hooks only in the real program with hooks on (`Live.hooks`, the program's
+        // one `no_hooks` switch); test mode and every test: none, or a test's port.
+        let hooks = match hook_choice {
+            HookChoice::Drivers => match live {
+                Some(Live { hooks }) => HookHost::for_program(!hooks, feed, Arc::clone(&wake)),
+                None => HookHost::new(Box::new(NoHooks), feed, true, Arc::clone(&wake)),
+            },
+            #[cfg(test)]
+            HookChoice::Port(port, no_hooks) => {
+                HookHost::new(port, feed, no_hooks, Arc::clone(&wake))
+            }
+        };
+        // Test mode's fake `keybd_event` remembers a key and the fake keyboard hook hears it.
         let heard: Arc<dyn Fn(KeyEvent) + Send + Sync> = {
             let (queue, cell) = (Arc::clone(&hook_queue), Arc::clone(&me_cell));
             Arc::new(move |event| {
                 if queue.push(event) {
-                    if let Some(engine) = cell.get().and_then(Weak::upgrade) {
-                        let weak = Arc::downgrade(&engine);
-                        // Ends quietly when the input thread has stopped.
-                        let _ = engine.input.call(move || {
-                            if let Some(engine) = weak.upgrade() {
-                                engine.drain_keys();
-                            }
-                        });
-                    }
+                    request_drain(&cell, &drain_pending);
                 }
             })
         };
-        let keys = SharedKeys(Arc::new(WinKeySender::new(fake_key_send(
-            sent.clone(),
-            heard,
-        ))));
+        let keys = SharedKeys(Arc::new(match live {
+            Some(_) => WinKeySender::real(),
+            None => WinKeySender::new(fake_key_send(sent.clone(), heard)),
+        }));
         let recorder = HostRecorder::new();
-        let (hosts, spoken_on) =
-            Hosts::recording(&recorder, Arc::clone(&main) as Arc<dyn MainThread>);
+        let main_thread = Arc::clone(&main) as Arc<dyn MainThread>;
+        // OSC output reads its routes from OSC's file (`osc_output._settings`). Test mode sends
+        // through it only while loopback OSC is on (13 S55); otherwise it records (13 S32).
+        let live_osc = {
+            let folder = modules_folder.clone();
+            LiveOsc::new(Arc::new(move || {
+                read_osc_doc(&folder)
+                    .and_then(|doc| match doc {
+                        Value::Object(doc) => Some(OscManager::routes_of(&ModuleFile { doc })),
+                        _ => None,
+                    })
+                    .unwrap_or_default()
+            }))
+        };
+        let loopback_of: Arc<OnceLock<OscManager>> = Arc::default();
+        let (hosts, spoken_on) = if live.is_some() {
+            // Voice Settings' files live in the data folder fixed at start (09 S185).
+            let data_folder = match &folders {
+                Some(folders) => folders.data_folder(),
+                None => gremlin_core::data_folder::DataFolders::new(
+                    user_folder.parent().unwrap_or(user_folder),
+                    Some(Arc::clone(&config)),
+                )
+                .data_folder(),
+            };
+            (
+                Hosts::real(&config, main_thread, &live_osc, Path::new(&data_folder)),
+                Arc::default(),
+            )
+        } else {
+            let (hosts, spoken_on) = Hosts::recording(&recorder, main_thread);
+            let manager = Arc::clone(&loopback_of);
+            let loopback = Arc::new(move || manager.get().is_some_and(OscManager::loopback_on));
+            (
+                hosts.with_test_osc(&recorder, &live_osc, loopback),
+                spoken_on,
+            )
+        };
         let host = Host::new(hosts);
         // OSC's inputs: read from the module file, applied on the input thread's timers.
         let osc_modules = modules_folder.clone();
@@ -522,8 +861,15 @@ impl Engine {
             Arc::new(input.clone()),
             gremlin_core::trace::global().clone(),
         );
-        // Test mode keeps OSC off (13 S32): the manager opens no port.
-        let osc_manager = OscManager::new(osc.clone(), gremlin_core::trace::global().clone(), true);
+        // Test mode keeps OSC off (13 S32) unless a test turns on loopback OSC (S55, test.osc_loopback);
+        // normal mode's manager is not in test mode.
+        let osc_manager = OscManager::new(
+            osc.clone(),
+            gremlin_core::trace::global().clone(),
+            live.is_none(),
+        );
+        live_osc.attach(osc_manager.shared().clone());
+        let _ = loopback_of.set(osc_manager.clone());
         let logical = read_logical_device(user_folder);
         let feedback = osc_feedback(
             &me_cell,
@@ -537,19 +883,73 @@ impl Engine {
         let mut factory = ActionFactory::new();
         // Python's test mode fakes only keybd_event: key lookups (`key_from_code`) still
         // ask this PC's keyboard layout, so the keys of a profile resolve the same way.
-        factory.set_key_layout(Arc::new(gremlin_os_win::key_layout::WinKeyLayout));
+        factory.set_key_layout(crate::program_key_layout::key_layout());
         gremlin_actions::register_all(&mut factory);
         factory.set_vjoy_reader(Arc::new(ModuleReader(output.clone())));
         factory.set_osc_runtime(osc.clone());
-        let clock_for_ssm = clock.clone();
+        let clock_for_monitor = Arc::clone(&clock);
+        let me_cell_monitor = Arc::clone(&me_cell);
+        // Screen Saver Mode: its device journal is in the data folder (Python `util.data_folder`);
+        // its feeds are the output module's facts and the driver's device list.
+        let feeds = crate::ssm::Feeds::of(
+            &output,
+            {
+                let sources = sources.clone();
+                Arc::new(move || sources.devices())
+            },
+            own_pads.clone(),
+        );
+        let screen_saver = crate::ssm::Ssm::build(
+            Arc::clone(&clock),
+            Arc::clone(&main) as Arc<dyn MainThread>,
+            live.map(|l| l.hooks),
+            Path::new(&match &folders {
+                // The folder fixed at start, as Python's `util.data_folder()` (D50).
+                Some(folders) => folders.data_folder(),
+                None => gremlin_core::data_folder::DataFolders::new(
+                    user_folder.parent().unwrap_or(user_folder),
+                    Some(Arc::clone(&config)),
+                )
+                .data_folder(),
+            }),
+            feeds,
+        );
         scripts::register(&mut factory);
+        // The scripts' load errors: the engine's own list until the program hands over its.
+        let own_scripts = crate::own_scripts::OwnScripts::new(
+            user_folder,
+            crate::program_key_layout::key_layout(),
+        );
+        let own_errors: Arc<dyn scripts::ScriptErrors> = Arc::new(own_scripts.list());
+        // The out-of-step watch (`trace_watch.install`, 01 S150): it follows Tracing on/off;
+        // the engine keeps it alive and stops it at shutdown.
+        let watch = gremlin_core::trace_watch::Watch::install(
+            gremlin_core::trace::global(),
+            Arc::new(crate::trace_watch_env::AppWatchEnv {
+                source: Arc::clone(&source),
+                sources: sources.clone(),
+                modules: modules.clone(),
+                output: output.clone(),
+            }),
+        );
         let engine = Arc::new_cyclic(|me| Self {
-            clock,
+            time: clock,
+            fakes,
+            live: live.is_some(),
+            monitor: InputMonitor::new(
+                Arc::clone(&clock_for_monitor),
+                Arc::new(EngineNames(me_cell_monitor.clone(), Mutex::default())),
+            ),
+            live_osc,
+            own_pads,
+            hooks,
             input,
             factory: Mutex::new(factory),
             logical,
             source,
-            receiver: Mutex::new(receiver),
+            watch,
+            tracer: Mutex::new(gremlin_core::trace::global().clone()),
+            receiver: Arc::new(Mutex::new(receiver)),
             modules,
             sources,
             told,
@@ -568,6 +968,10 @@ impl Engine {
             spoken_on,
             main,
             hot_plug: Mutex::new(None),
+            device_listeners: Mutex::new(Vec::new()),
+            module_listeners: Mutex::new(Vec::new()),
+            key_listeners: Mutex::new(Vec::new()),
+            listen,
             feedback,
             osc,
             osc_manager,
@@ -576,6 +980,8 @@ impl Engine {
             wiring: Mutex::new(None),
             moved: Mutex::default(),
             fired: AtomicUsize::new(0),
+            #[cfg(test)]
+            rules_off: AtomicBool::new(false),
             key_times: Mutex::default(),
             pump_requested: AtomicU64::new(0),
             pump_done: AtomicU64::new(0),
@@ -583,7 +989,14 @@ impl Engine {
             pump_stop: Arc::new(AtomicBool::new(false)),
             pump_done_signal: Signal::new(),
             pump_thread: Mutex::new(None),
-            screen_saver: crate::ssm::build(Arc::new(clock_for_ssm.clone())),
+            screen_saver,
+            calibration_feed: OnceLock::new(),
+            logical_rows: OnceLock::new(),
+            script_targets: OnceLock::new(),
+            script_errors: Mutex::new(Arc::clone(&own_errors)),
+            own_scripts: Mutex::new(Some(own_scripts)),
+            run_events: Mutex::new(None),
+            health_count: OnceLock::new(),
             me: me.clone(),
         });
         // The program's own keys come back as keyboard input (Python test mode's
@@ -599,22 +1012,236 @@ impl Engine {
             let _ = now.deliver_now(event);
         }));
         engine.input.start().map_err(|e| e.to_string())?;
+        engine.install_timing_cpu();
         engine.start_pump()?;
         Ok(engine)
     }
 
+    /// True over the fakes (test mode): the `test.*` calls exist and control stays on.
+    pub(crate) fn test_mode(&self) -> bool {
+        self.fakes.is_some()
+    }
+
+    /// The open profile's file and a copy of it (none before one is opened).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "Save Diagnostics (feature qt)")
+    )]
+    pub(crate) fn open_profile_with_path(&self) -> Option<(String, Profile)> {
+        let state = lock(&self.state);
+        state.profile.clone().map(|p| (state.path.clone(), p))
+    }
+
+    /// A copy of the open profile (none before one is opened).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Trace tab (feature qt)")
+    )]
+    pub(crate) fn open_profile(&self) -> Option<Profile> {
+        lock(&self.state).profile.clone()
+    }
+
+    /// The output module (its claims, for where Map to vJoy sends).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Trace tab (feature qt)")
+    )]
+    pub(crate) fn output_module(&self) -> OutputModule {
+        self.output.clone()
+    }
+
+    /// `input_monitor.device_name(uid)`: the name every screen shows for a device.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Trace tab (feature qt)")
+    )]
+    pub(crate) fn device_shown_name(&self, uid: &str) -> String {
+        self.monitor.device_name(uid)
+    }
+
+    /// The sound, speech, OSC and command services (clones share everything).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Options window (feature qt)")
+    )]
+    pub(crate) fn host(&self) -> Host {
+        self.host.clone()
+    }
+
+    /// The Input Monitor capture.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Live Log (feature qt)")
+    )]
+    pub(crate) fn input_monitor(&self) -> Arc<InputMonitor> {
+        Arc::clone(&self.monitor)
+    }
+
+    /// `listener.gremlin_active`: a profile runs.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Live Log (feature qt)")
+    )]
+    pub(crate) fn running_check(&self) -> Arc<dyn Fn() -> bool + Send + Sync> {
+        let me = self.me.clone();
+        Arc::new(move || me.upgrade().is_some_and(|e| lock(&e.state).running))
+    }
+
+    /// The own-pads list the real Xbox bus keeps (none on the fakes).
+    pub(crate) fn own_pads(&self) -> Option<Arc<gremlin_drivers::xbox_own_pads::OwnPads>> {
+        self.own_pads.clone()
+    }
+
+    /// The input thread's heartbeat, for Log When Not Responding (`watchdog::wire`).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "called by the Qt program")
+    )]
+    pub(crate) fn input_heartbeat(&self) -> Arc<dyn crate::watchdog::Heartbeat> {
+        Arc::new(self.input.clone())
+    }
+
+    /// The keyboard and mouse hooks' one owner: the program keeps it for the Macro recorder's
+    /// and the listener's mouse hook (`hook_host::set_program_hooks`).
+    pub(crate) fn hook_host(&self) -> Arc<HookHost> {
+        Arc::clone(&self.hooks)
+    }
+
+    /// Step 55 (`EventListener.__init__`): the keyboard hook starts, unless `no_hooks`. Once.
+    pub(crate) fn start_listener(&self) {
+        self.hooks.start();
+    }
+
+    /// TEST-RULES: this test builds damage on purpose; its world's checks are left out.
+    #[cfg(test)]
+    pub(crate) fn rules_off(&self) {
+        self.rules_off.store(true, Ordering::SeqCst);
+    }
+
+    /// TEST-RULES: the rule problems of the open profile, the module files and (the Run
+    /// stopped first when it still runs) what a Run leaves behind.
+    #[cfg(test)]
+    pub(crate) fn rules_problems(&self) -> Vec<String> {
+        use gremlin_core::rules;
+        let mut out = Vec::new();
+        let keys = gremlin_core::wiring::KeyService::new(crate::program_key_layout::key_layout());
+        let logical = self.logical.clone();
+        let logical_has = move |uid: Option<&str>, kind: Option<InputType>, id: Option<i64>| {
+            let (Some(kind), Some(id)) = (kind, id.and_then(|i| u32::try_from(i).ok())) else {
+                return false;
+            };
+            logical.resolve(uid.unwrap_or(""), kind, id).is_some()
+        };
+        let macro_problems = move |action: &profile_xml::Element| {
+            gremlin_actions::macro_action::MacroData::from_element(action, &keys)
+                .map(|data| data.problems)
+                .unwrap_or_default()
+        };
+        let env = rules::ProfileEnv {
+            logical_has: Some(&logical_has),
+            macro_problems: Some(&macro_problems),
+        };
+        let profile = lock(&self.state).profile.clone();
+        if let Some(profile) = profile {
+            out.extend(rules::profile(
+                &profile,
+                &std::collections::HashSet::new(),
+                &env,
+            ));
+        }
+        out.extend(rules::modules(
+            &self.modules_folder,
+            &[],
+            &gremlin_core::modules::DeviceContext::default(),
+        ));
+        if lock(&self.state).running {
+            self.stop_here();
+        }
+        out.extend(self.rules_run_problems());
+        out
+    }
+
+    /// TEST-RULES: what the Run in its present state holds (`rules::after_stop`), without
+    /// stopping it.
+    #[cfg(test)]
+    pub(crate) fn rules_run_problems(&self) -> Vec<String> {
+        use gremlin_core::rules;
+        let mut out = Vec::new();
+        if let Some(wiring) = lock(&self.wiring).as_ref() {
+            let (held_keys, held_buttons, temporary_modes) = wiring.rules_state();
+            out.extend(rules::after_stop(&rules::Stopped {
+                scope: Some(wiring.run_scope()),
+                output: Some(&self.output),
+                held_keys,
+                held_buttons,
+                temporary_modes,
+                active: lock(&self.state).running,
+                ..rules::Stopped::default()
+            }));
+        }
+        out
+    }
+
+    /// TEST-RULES: fails the test with the damage its world is left in.
+    #[cfg(test)]
+    fn rules_check(&self) {
+        if self.rules_off.load(Ordering::SeqCst) || std::thread::panicking() {
+            return;
+        }
+        gremlin_core::rules::fail_on_damage(&self.rules_problems(), "in the test's engine");
+    }
+
+    /// Test mode's fakes (the tests).
+    #[cfg(test)]
+    pub(crate) fn test_fakes(&self) -> &Fakes {
+        self.fakes.as_ref().expect("test mode")
+    }
+
     /// Ends the input thread (bounded).
     pub fn shutdown(&self) {
-        self.screen_saver.shutdown();
+        // TEST-RULES (D-TEST-RULES-FAIL): a test that left the profile, the module files or
+        // the Run damaged fails here, with the rule's code.
+        #[cfg(test)]
+        self.rules_check();
+        self.hooks.stop();
+        self.screen_saver.end();
         self.keys.0.stop();
         self.hook_queue.close();
         self.source.stop();
-        self.pump_stop.store(true, Ordering::SeqCst);
-        self.pump_wake.set();
-        if let Some(pump) = lock(&self.pump_thread).take() {
-            pump.wait(Duration::from_secs(2));
-        }
+        self.watch.stop();
+        self.stop_pump();
         let _ = self.input.stop(Duration::from_secs(2));
+    }
+
+    /// The Timing summary's CPU figure: the input thread's CPU seconds (its handle is taken
+    /// on that thread) and the program's (`trace_timing._cpu`, 01 S179).
+    fn tracer(&self) -> gremlin_core::trace::Tracer {
+        lock(&self.tracer).clone()
+    }
+
+    /// A test's own tracer for the input path (RAW, Timing, the module taps).
+    #[cfg(test)]
+    fn use_tracer(&self, tracer: &gremlin_core::trace::Tracer) {
+        *lock(&self.tracer) = tracer.clone();
+        self.modules.trace_tap().set_tracer(tracer.clone());
+        self.output.trace_tap().set_tracer(tracer.clone());
+    }
+
+    fn install_timing_cpu(&self) {
+        let cell: Arc<OnceLock<gremlin_os_win::cpu_times::ThreadCpu>> = Arc::default();
+        let taken = Arc::clone(&cell);
+        let _ = self.input.call(move || {
+            if let Some(cpu) = gremlin_os_win::cpu_times::ThreadCpu::of_current_thread() {
+                let _ = taken.set(cpu);
+            }
+        });
+        gremlin_core::trace::global().set_timing_cpu(Some(Arc::new(move || {
+            Some(gremlin_core::trace_timing::CpuReading {
+                which: "input",
+                thread_s: cell.get()?.seconds()?,
+                process_s: gremlin_os_win::cpu_times::process_seconds()?,
+            })
+        })));
     }
 
     fn outputs(&self) -> Outputs {
@@ -622,7 +1249,11 @@ impl Engine {
             Box::new(self.output.clone()),
             Box::new(self.output.clone()),
             Box::new(self.keys.clone()),
-            Box::new(self.sent.clone()),
+            if self.live {
+                Box::new(WinMouse::real()) as Box<dyn MouseSender>
+            } else {
+                Box::new(self.sent.clone())
+            },
         );
         outputs.set_sound_player(Box::new(self.host.clone()));
         outputs.set_speech_service(Box::new(self.host.clone()));
@@ -664,10 +1295,127 @@ impl Engine {
         self.output.refresh();
     }
 
+    /// `device_initialization.output_vjoy_devices()`: the vJoy devices the program's device
+    /// list has as outputs, ascending.
+    #[cfg_attr(
+        not(any(test, feature = "qt")),
+        allow(dead_code, reason = "the editors' worlds (J3)")
+    )]
+    pub(crate) fn output_vjoy_ids(&self) -> Vec<u32> {
+        let mut ids = self.vjoy.ids();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// `OscRuntime().add_recorder`: the callback hears every OSC input event, and the port is
+    /// held open while any recorder is registered.
+    #[cfg_attr(
+        not(any(test, feature = "qt")),
+        allow(dead_code, reason = "the editors' worlds (J3)")
+    )]
+    pub(crate) fn add_osc_recorder(&self, recorder: crate::osc_host::Recorder) -> u64 {
+        let id = self.osc.add_recorder(recorder);
+        self.osc_manager
+            .hold_open(gremlin_os_win::osc_manager::RECORDER_TOKEN);
+        id
+    }
+
+    /// `OscRuntime().remove_recorder`: the port is let go with the last recorder.
+    #[cfg_attr(
+        not(any(test, feature = "qt")),
+        allow(dead_code, reason = "the editors' worlds (J3)")
+    )]
+    pub(crate) fn remove_osc_recorder(&self, id: u64) {
+        self.osc.remove_recorder(id);
+        if !self.osc.has_recorders() {
+            self.osc_manager
+                .release_open(gremlin_os_win::osc_manager::RECORDER_TOKEN);
+        }
+    }
+
+    /// What Search, Health and the Xbox page ask the running program (read live, each time).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
+    )]
+    pub(crate) fn program_facts(self: &Arc<Self>) -> Arc<EngineFacts> {
+        Arc::new(EngineFacts(Arc::downgrade(self)))
+    }
+
+    /// The input listener's event streams (what `EventListener()`'s signals are for it).
+    pub(crate) fn program_bus(&self) -> Arc<crate::program_bus::ProgramBus> {
+        Arc::clone(&self.listen)
+    }
+
+    /// `util._is_output_device`: a vJoy device the profile writes to (not one read as an input)
+    /// or one of Gremlin's own Xbox pads.
+    pub(crate) fn is_output_device(&self, guid: &str) -> bool {
+        let wanted = gremlin_core::modules::guid_key(guid);
+        let same = |text: &str| gremlin_core::modules::guid_key(text) == wanted;
+        if self.sources.input_axes().iter().any(|(g, _)| same(g)) {
+            return false;
+        }
+        self.sources.devices().iter().any(|summary| {
+            if !same(&guid_text(&summary.device_guid)) {
+                return false;
+            }
+            VJOY_IDS
+                .iter()
+                .any(|&id| gremlin_drivers::fakes::vjoy_guid(id) == summary.device_guid)
+                || self.own_pads.as_ref().is_some_and(|pads| {
+                    pads.note_device(
+                        summary.vendor_id,
+                        summary.product_id,
+                        &guid_text(&summary.device_guid),
+                    )
+                })
+        })
+    }
+
+    /// The Xbox bus (the fake ViGEm in test mode): the Xbox page reads each pad's last report.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
+    )]
+    pub(crate) fn xbox_bus(&self) -> Arc<dyn XboxDriver> {
+        Arc::clone(&self.xbox)
+    }
+
+    /// `output.vjoy_modules()` as the modules themselves (the Xbox and Auto Mapping screens), read
+    /// fresh.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
+    )]
+    pub(crate) fn vjoy_module_objects(&self) -> Vec<(u32, gremlin_core::modules::Module)> {
+        self.output.vjoy_module_objects()
+    }
+
+    /// OSC's port manager (the OSC screens follow it, J3).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the OSC screens (feature qt)")
+    )]
+    pub(crate) fn osc_manager(&self) -> OscManager {
+        self.osc_manager.clone()
+    }
+
     /// `output.vjoy_modules()`: the vJoy output modules (vJoy number, name, claim), read fresh.
-    #[cfg(feature = "qt")]
-    pub(crate) fn vjoy_modules(&self) -> Vec<(u32, String, Claim)> {
-        self.output.vjoy_modules()
+    #[cfg_attr(
+        not(any(test, feature = "qt")),
+        allow(dead_code, reason = "the editors' worlds and the screens (J3)")
+    )]
+    pub(crate) fn vjoy_module_claims(&self) -> Vec<(u32, String, Claim)> {
+        self.output.vjoy_module_claims()
     }
 
     /// `output.vjoy_driver_ids`: the fake driver's layout, 8 axes, the device's buttons and
@@ -713,12 +1461,9 @@ impl Engine {
 
     /// OSC's module file was written, replaced or restored (Python's oscFeedbackChanged,
     /// oscServerSettingsChanged, oscDeviceReloaded): Feedback reads its rows and settings
-    /// again, mid-Run too (09 S155). Any thread. The app has no OSC file writer yet.
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "for OSC file writers; tests call it")
-    )]
+    /// again, mid-Run too (09 S155). Any thread; OSC's file owner calls it (J3).
     pub fn osc_file_changed(&self) {
+        self.live_osc.refresh_routes();
         self.feedback.file_changed();
     }
 
@@ -741,11 +1486,35 @@ impl Engine {
         let mode_changes = wiring.drain_mode_changes();
         let mut state = lock(&self.state);
         state.mode = wiring.current_mode().to_owned();
-        state.paused = !wiring.is_active();
+        let was_paused = std::mem::replace(&mut state.paused, !wiring.is_active());
+        let running = state.running;
+        let pause_changed = running && state.paused != was_paused;
         drop(state);
-        // Feedback resends at each mode change of a Run (`_on_mode_changed`).
-        for _ in &mode_changes {
+        if pause_changed {
+            // `EventHandler.is_active` -> `Backend.activityChanged`: the footer reads
+            // "(Paused)" again.
+            self.tell(|events| events.on_activity_changed());
+        }
+        if running && !mode_changes.is_empty() {
+            let last = wiring
+                .modes()
+                .stack()
+                .iter()
+                .rev()
+                .find(|m| !m.is_temporary);
+            if let Some(last) = last {
+                self.note_last_mode(&last.name);
+            }
+        }
+        // Feedback resends at each mode change of a Run (`_on_mode_changed`); the window
+        // hears each one (`ModeManager.mode_changed`, queued to `Backend._on_mode_changed`).
+        for name in mode_changes {
+            if running {
+                // `_refresh_on_mode_change`: listened to from the Run's own mode start on.
+                self.tracer().event(&format!("Mode changed to {name}"));
+            }
             self.feedback.mode_changed();
+            self.tell(move |events| events.on_mode_changed(&name));
         }
         wiring.take_profile_loads()
     }
@@ -803,25 +1572,57 @@ impl Engine {
         self.load_requested(loads);
     }
 
-    /// Load Profile (06 S16, S105): Stop, open the file, Run it; later requests of the same
-    /// Run are dropped (that Stop ended it).
+    /// Load Profile (06 S16, S105; port question 10, spec 04 row 104): the first request of the Run goes to the
+    /// main window (`profile_switch.run_profile` -> `Backend.run_profile`: Stop, open, Run, as
+    /// the window's own Load does); later requests of the same Run are dropped (that Stop ended
+    /// it). The headless test mode has no window: there the engine opens the file and runs it
+    /// itself.
     fn load_requested(&self, loads: Vec<String>) {
         let Some(path) = loads.into_iter().next() else {
             return;
         };
+        if lock(&self.run_events).is_some() {
+            self.tell(move |events| events.run_profile(&path));
+            return;
+        }
         if let Err(error) = self.open_here(&path) {
             log::warn!(target: "system", "Load Profile: {error}");
             return;
         }
-        if let Err(error) = self.start_here() {
+        if let Err(error) = self.start_here(None) {
             log::warn!(target: "system", "Load Profile: {error}");
         }
     }
 
     fn stop_here(&self) {
+        self.stop_with(false);
+    }
+
+    /// Stop; `restarting`: a Run start ends the Run going first, which writes no "Profile
+    /// stopped" trace line (`CodeRunner._restarting`).
+    fn stop_with(&self, restarting: bool) {
+        let tracer = self.tracer();
+        tracer.timing_phase_begin("Run stop");
+        self.stop_run(restarting);
+        tracer.timing_phase_end();
+    }
+
+    fn stop_run(&self, restarting: bool) {
+        let mut marks = run_log::Marks::new(Arc::clone(&self.time));
         self.input.set_handler(None);
-        let mut slot = lock(&self.wiring);
+        // Presses no longer switch a button or key (02 S41a: only while Run is on).
+        self.table.run_stopped();
         let running = lock(&self.state).running;
+        if running {
+            // Every start has its stop in the system log, a restart too (06 S190); written
+            // before the wiring lock is taken (no log or Tracer call under a lock).
+            let name = run_log::profile_name(&lock(&self.state).path);
+            log::info!(target: "system", "Profile stopped ({name})");
+            if !restarting {
+                self.tracer().event("Profile stopped");
+            }
+        }
+        let mut slot = lock(&self.wiring);
         if running {
             // CUT_INPUT, first: OSC Feedback stops (nothing is sent after this).
             self.feedback.stop();
@@ -851,9 +1652,46 @@ impl Engine {
         }
         drop(slot);
         lock(&self.state).running = false;
+        if running {
+            // The last mode, kept in memory during play, is saved now (`CodeRunner.stop`:
+            // `mode_manager.flush_last_modes`, on the input thread).
+            self.flush_last_modes();
+        }
+        marks.mark("stop stages");
+        marks.report("stop", &self.tracer());
     }
 
-    fn start_here(&self) -> Result<(), String> {
+    /// Runs the open profile in `mode` (the toolbar mode, `RunControl.start`), or, without
+    /// one, its start-up mode (the headless test mode's `run.start` and Load Profile).
+    fn start_here(&self, mode: Option<&str>) -> Result<(), String> {
+        self.start_as(mode, false)
+    }
+
+    /// `restarting`: a Run was going and ended just before (the trace says "restarted").
+    fn start_as(&self, mode: Option<&str>, restarting: bool) -> Result<(), String> {
+        // Timing probes (01 S179): names the stall line's "waited for" (`RunControl.start`).
+        let tracer = self.tracer();
+        tracer.timing_phase_begin("Run start");
+        let already = lock(&self.state).running;
+        let result = self.start_run(mode);
+        tracer.timing_phase_end();
+        match &result {
+            Ok(()) if !already && lock(&self.state).running => {
+                let (name, mode) = {
+                    let state = lock(&self.state);
+                    (run_log::profile_name(&state.path), state.mode.clone())
+                };
+                log::info!(target: "system", "Profile started ({name})");
+                tracer.event(&run_log::started_event(restarting, &mode));
+            }
+            Err(error) => tracer.event(&format!("Profile start failed: {error}")),
+            Ok(()) => {}
+        }
+        result
+    }
+
+    fn start_run(&self, mode: Option<&str>) -> Result<(), String> {
+        let mut marks = run_log::Marks::new(Arc::clone(&self.time));
         let (mut profile, mode) = {
             let state = lock(&self.state);
             if state.running {
@@ -863,17 +1701,25 @@ impl Engine {
                 .profile
                 .clone()
                 .ok_or_else(|| "no profile is open".to_owned())?;
-            let mode = startup_mode(&profile);
+            let mode = mode.map_or_else(|| startup_mode(&profile), str::to_owned);
             (profile, mode)
         };
         // This Run's actions report their state afresh (`action_state.clear`, 09 S157).
         gremlin_actions::action_state::clear();
+        // The input modules' claims read again: a module saved since the last read counts
+        // for this Run (`module_bus.reload()`, 02 S43, S48).
+        self.modules.reload_configured();
+        // Options > General > vJoy > Keep vJoy devices awake, read before the claimed vJoy
+        // devices are opened (`output.keep_alive_enabled`, 06 S54).
+        self.output
+            .set_keep_alive(keep_alive_on(self.sources.config()));
         // OSC's file read again; its inputs decide whether the profile uses OSC
         // (`profile_uses_osc`), and the OSC bindings follow their input's uid; one whose
         // input is gone never runs (`refresh_osc_items`, D-09-OSC-FILE decision 2).
         self.osc.reload();
         self.osc.set_uses_osc(osc_host::profile_uses_osc(&profile));
         let missing = osc_host::refresh_osc_items(&mut profile, &self.osc.rows());
+        marks.mark("OSC reload");
         if missing > 0 {
             log::warn!(
                 target: "system",
@@ -889,9 +1735,9 @@ impl Engine {
             &profile,
             &scripts::LoadWith {
                 user_folder: self.user_folder.clone(),
-                clock: Arc::new(self.clock.clone()) as Arc<dyn Clock>,
+                clock: Arc::clone(&self.time),
                 logical: self.logical.clone(),
-                layout: Arc::new(gremlin_os_win::key_layout::WinKeyLayout),
+                layout: crate::program_key_layout::key_layout(),
                 inputs: self.app_inputs(),
                 output: self.output.clone(),
                 osc_output: Arc::new(AppScriptOsc::new(
@@ -900,8 +1746,11 @@ impl Engine {
                     gremlin_core::trace::global().clone(),
                 )),
                 osc_inputs: Arc::new(AppOscInputs(Arc::clone(&self.osc))),
+                logical_inputs: self.logical_inputs(),
+                errors: Arc::clone(&lock(&self.script_errors)),
             },
         );
+        marks.mark("user scripts");
         scripts::set_active(Some(Arc::clone(&loading.run)));
         let built = Wiring::build_with_logical_device(
             &loading.profile,
@@ -910,11 +1759,27 @@ impl Engine {
         );
         scripts::set_active(None);
         let mut wiring = built.map_err(|e| e.to_string())?;
+        marks.mark("profile setup");
+        // Status, not a problem: Info, so it is not in a Warning log (`CodeRunner._start`). The
+        // script callbacks are the bindings the scripts added to the profile.
+        let sequences = binding_count(&profile);
+        let callbacks = binding_count(&loading.profile).saturating_sub(sequences);
+        log::info!(
+            target: "system",
+            "Gremlin start: {sequences} UI sequences, {callbacks} script callbacks, mode={mode}"
+        );
         wiring.set_outputs(self.outputs());
         wiring.set_input_state(Box::new(self.app_inputs()));
         // The Logical Device Loop notice, once per Run (logged and kept: test mode has no
         // notifications, as in Python).
         wiring.set_notice_sink(self.told.wiring_sink());
+        // The Input Monitor (Live Log Reader): each event and the bindings it matched.
+        wiring.set_monitor(Arc::new(crate::monitor_tap::EngineMonitorTap::new(
+            Arc::clone(&self.monitor),
+            self.output.clone(),
+        )));
+        // The Trace tab's WIRING line and current input (the module layer's tracer and names).
+        wiring.set_trace_tap(self.modules.trace_tap().clone());
         wiring.run_scope().set_host(Arc::new(self.input.clone()));
         let weak = self.me.clone();
         wiring.run_scope().set_runner(Arc::new(move || {
@@ -924,13 +1789,18 @@ impl Engine {
         }));
         // Output modules read, claimed vJoy devices opened, before any input (06 S106).
         self.output.run_started(wiring.run_scope().clone());
+        marks.mark("open outputs");
         // Sound and speech take requests from the Run's start (`AudioPlayer.start`,
         // `TTSManager.start`, before the mode starts).
         self.host.set_run(true);
         wiring.start(&mode);
+        marks.mark("mode start");
         scripts::start_periodics(&loading.run, &loading.periodics, wiring.run_scope());
         let loads = self.after(&mut wiring);
         *lock(&self.wiring) = Some(wiring);
+        // Every stick button and key starts the Run switched off; presses switch them from
+        // now on, before any input reaches the profile (`input_cache.reset_switched`, 02 S41a).
+        self.table.run_started();
         lock(&self.state).running = true;
         let weak = self.me.clone();
         self.input.set_handler(Some(Box::new(move |event| {
@@ -941,6 +1811,7 @@ impl Engine {
         // `OscRuntime().start()`: the Run's input state starts fresh and OSC counts as running.
         self.osc.run_started();
         self.osc_manager.start();
+        marks.mark("OSC start");
         // `_refresh_axes`: the vJoy Initial Values, always (06 S8), then the axes sent
         // again when the switch is on (02 S42).
         axis_refresh::write_initial_values(&profile, &self.output);
@@ -952,9 +1823,12 @@ impl Engine {
             }
         }
         // After the Initial Values: the first resend shows them (D-09-OSC-FEEDBACK).
+        marks.mark("initial values");
         let path = lock(&self.state).path.clone();
         self.feedback
             .start((!path.is_empty()).then_some(path.as_str()));
+        marks.mark("OSC feedback");
+        marks.report("start", &self.tracer());
         self.load_requested(loads);
         Ok(())
     }
@@ -968,13 +1842,11 @@ impl Engine {
         self.stop_here();
         *lock(&self.wiring) = None;
         self.profile_changed(&profile);
-        // The scripts start loading at profile load, without waiting for them.
-        scripts::begin_profile_load(
-            &profile,
-            &self.user_folder,
-            &(Arc::new(gremlin_os_win::key_layout::WinKeyLayout)
-                as Arc<dyn gremlin_core::keys::KeyLayout + Send + Sync>),
-        );
+        // The scripts start loading at profile load, without waiting for them (the engine's
+        // own list; the program's follows its own open profile).
+        if let Some(own) = lock(&self.own_scripts).as_ref() {
+            own.open(text.trim_start_matches('\u{feff}'), path);
+        }
         let mut state = lock(&self.state);
         state.mode = startup_mode(&profile);
         state.paused = false;
@@ -998,8 +1870,9 @@ impl Engine {
         outcome.ok_or_else(|| CallError::failed("The program is closing."))
     }
 
-    fn run_start(&self) -> Result<Value, CallError> {
-        let started = self.on_input(Engine::start_here, RUN_WAIT)?;
+    /// The headless test mode's `run.start`: the engine's own copy in its start-up mode.
+    fn ctl_run_start(&self) -> Result<Value, CallError> {
+        let started = self.on_input(|e| e.start_here(None), RUN_WAIT)?;
         started.map_err(|reason| {
             let mut text = format!("Could not run the profile: {reason}");
             if !text.ends_with('.') {
@@ -1010,12 +1883,13 @@ impl Engine {
         Ok(json!({"run": "running"}))
     }
 
-    fn run_stop(&self) -> Result<Value, CallError> {
+    /// The headless test mode's `run.stop`.
+    fn ctl_run_stop(&self) -> Result<Value, CallError> {
         self.on_input(Engine::stop_here, RUN_WAIT)?;
         Ok(json!({"run": "stopped"}))
     }
 
-    fn profile_load(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
+    pub(crate) fn profile_load(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
         let path = args.get("path").and_then(Value::as_str).unwrap_or_default();
         if !Path::new(path).is_absolute() {
             return Err(CallError::new("Give the full path.", Code::BadArgs));
@@ -1048,12 +1922,15 @@ impl Engine {
         }
     }
 
-    fn state(&self) -> Value {
+    pub(crate) fn state(&self) -> Value {
         // Health reads the open profile; taken before `state` so the facts (which read
         // the output module, not the state) never wait on it.
-        let health = lock(&self.state).profile.as_ref().map_or(0, |profile| {
-            health::broken_count_of(profile, &self.health_facts())
-        });
+        let health = match self.health_count.get() {
+            Some(count) => count(),
+            None => lock(&self.state).profile.as_ref().map_or(0, |profile| {
+                health::broken_count_of(profile, &self.health_facts())
+            }),
+        };
         let state = lock(&self.state);
         let name = Path::new(&state.path)
             .file_stem()
@@ -1071,7 +1948,7 @@ impl Engine {
             // The tracer (core::trace) and the open profile's Health count.
             "tracing": gremlin_core::trace::global().enabled(),
             "health": health,
-            "screen_saver_mode": crate::ssm::state(&self.screen_saver),
+            "screen_saver_mode": self.screen_saver.state(),
         })
     }
 
@@ -1092,35 +1969,45 @@ impl Engine {
 
     /// The pump thread (the callback path of `dill`): hands what the driver queued to the
     /// input thread, in order, while the control call that sent it waits (13 S36).
+    ///
+    /// It waits on the driver queue itself, so each event dill queues wakes it at once, as
+    /// Python handles each dill callback when it comes (`event_handler.py`, PUMP-WAKE); dill's
+    /// thread still only enqueues. The engine's own wakes ([`Engine::wake_pump`]) go through
+    /// the same queue. The wait is bounded by [`PUMP_IDLE`].
     fn start_pump(&self) -> Result<(), String> {
         let weak = self.me.clone();
-        let wake = Arc::clone(&self.pump_wake);
-        let (stop_flag, stop_wake) = (Arc::clone(&self.pump_stop), Arc::clone(&self.pump_wake));
+        let receiver = Arc::clone(&self.receiver);
+        let (stop_flag, stop_wake) = (Arc::clone(&self.pump_stop), self.pump_wake.clone());
         let handle = threads::start(
             "test driver pump",
-            move || loop {
-                let Some(engine) = weak.upgrade() else {
-                    return;
-                };
-                engine.pump_wake.clear();
-                // Taken before the queue is read: whatever was queued for these calls
-                // is already in it.
-                let requested = engine.pump_requested.load(Ordering::SeqCst);
-                engine.pump();
-                // The main thread's turn: the can't-send notice for the asks of this pass.
-                engine.told.turn();
-                engine.pump_done.store(requested, Ordering::SeqCst);
-                engine.pump_done_signal.set();
-                let stopping = engine.pump_stop.load(Ordering::SeqCst);
-                drop(engine);
-                if stopping {
-                    return;
+            move || {
+                // The event that ended the last wait: the next pass hands it on first.
+                let mut first = None;
+                loop {
+                    let Some(engine) = weak.upgrade() else {
+                        return;
+                    };
+                    // Taken before the queue is read: whatever was queued for these calls
+                    // is already in it (or is `first`).
+                    let requested = engine.pump_requested.load(Ordering::SeqCst);
+                    engine.pump(first.take());
+                    // The main thread's turn: the can't-send notice for the asks of this pass.
+                    engine.told.turn();
+                    engine.pump_done.store(requested, Ordering::SeqCst);
+                    engine.pump_done_signal.set();
+                    let stopping = engine.pump_stop.load(Ordering::SeqCst);
+                    drop(engine);
+                    if stopping {
+                        return;
+                    }
+                    // The engine is not held while waiting; the engine's own sender keeps the
+                    // queue open while it lives, so this never returns at once in a loop.
+                    first = lock(&receiver).recv_timeout(PUMP_IDLE);
                 }
-                wake.wait_timeout(PUMP_IDLE);
             },
             Some(Box::new(move || {
                 stop_flag.store(true, Ordering::SeqCst);
-                stop_wake.set();
+                stop_wake.wake();
             })),
         )
         .map_err(|e| e.to_string())?;
@@ -1128,28 +2015,88 @@ impl Engine {
         Ok(())
     }
 
+    /// Wakes the pump thread for a pass now (test-mode input, a device wait, the can't-send
+    /// turn, shutdown). Never blocks: on a full queue the queued events wake it.
+    fn wake_pump(&self) {
+        self.pump_wake.wake();
+    }
+
+    /// Ends the pump thread (bounded); true when it ended within the bound.
+    fn stop_pump(&self) -> bool {
+        self.pump_stop.store(true, Ordering::SeqCst);
+        self.wake_pump();
+        lock(&self.pump_thread)
+            .take()
+            .is_none_or(|pump| pump.wait(PUMP_STOP_WAIT))
+    }
+
+    /// The Trace tab's RAW line: the value as the driver sent it, before the claim gate; one
+    /// check while Tracing is off (`EventListener._trace_raw`, D-01-TRACE). It is also what
+    /// the out-of-step watch compares the stick's poll with.
+    fn trace_raw(&self, event: &Event, raw: i32) {
+        use gremlin_core::trace::{Kind, Value as TraceValue};
+        let tracer = self.tracer();
+        if !tracer.enabled() {
+            return;
+        }
+        let (Some(device), InputId::Index(index)) = (
+            gremlin_core::trace::parse_uuid(&event.device_guid),
+            &event.identifier,
+        ) else {
+            return;
+        };
+        let (kind, value, raw_text) = match &event.value {
+            InputValue::Axis(v) => (Kind::Axis, TraceValue::Axis(*v), Some(raw.to_string())),
+            InputValue::Button(on) => (Kind::Button, TraceValue::Button(*on), None),
+            InputValue::Hat(direction) => {
+                (Kind::Hat, TraceValue::Text(format!("{direction:?}")), None)
+            }
+        };
+        tracer.raw(device, kind, *index, &value, raw_text.as_deref(), || {
+            self.sources.control_label(device, kind, *index)
+        });
+    }
+
     /// Hands what the driver queued to the input thread, keeping the input state current:
     /// calibrated, cached, then only what its input module claims (06 S100).
-    fn pump(&self) {
+    /// `first`: the event that ended the pump thread's wait, handed on before the queue.
+    fn pump(&self, mut first: Option<DriverEvent>) {
         let receiver = lock(&self.receiver);
-        while let Some(item) = receiver.try_recv() {
+        while let Some(item) = first.take().or_else(|| receiver.try_recv()) {
             let data = match item {
                 DriverEvent::Input(data) => data,
+                DriverEvent::Wake => continue,
                 DriverEvent::DeviceChange(device, action) => {
                     self.device_changed(*device, action);
                     continue;
                 }
             };
-            let Some(event) = to_event(&data, &self.modules) else {
+            // Timing probes (01 S179): the driver's call is t0, the emitted event t1.
+            let t0 = gremlin_core::trace_timing::counter();
+            self.feed_calibration(&data);
+            let Some(mut event) = to_event(&data, &self.modules) else {
                 continue;
             };
+            self.tracer().timing_stamp(&mut event, t0);
+            self.trace_raw(&event, data.value);
             self.table.set(&event);
+            // `joystick_event.emit` reaches Screen Saver Mode's controller tracker (DirectConnection)
+            // before any input module's gate.
+            self.screen_saver.joystick_event(&event);
+            // Likewise the input listener (Record Inputs, Search's Listen).
+            self.listen.emit_joystick(&event);
             if !self.modules.forward_joystick(
                 &event.device_guid,
                 event.event_type,
                 &event.identifier,
             ) {
                 continue;
+            }
+            // `InputModuleRuntime().event`: the screens that show live input (from the pump
+            // thread, not the input thread: their models queue it).
+            let listeners: Vec<ModuleEventListener> = lock(&self.module_listeners).clone();
+            for listener in listeners {
+                listener(&event);
             }
             // Refused while no Run is on: the event is dropped, as in Python.
             let _ = self.input.deliver(event);
@@ -1183,15 +2130,15 @@ impl Engine {
         }
     }
 
-    /// `signal.configChanged`: a setting changed (nothing in test mode changes one; the
-    /// program's option store calls this).
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "called by the option store of the full program")
-    )]
+    /// `signal.configChanged` on the input thread (`InputModuleRuntime.reload`, the Run's
+    /// `_listen_to_config`): the input modules read again, the keep-alive option followed and
+    /// what can't be sent may have changed (the output claims are read again at their next
+    /// use). The settings are the program's one `Config`, already current: nothing is read
+    /// from disk.
     fn config_changed(&self) {
-        self.sources.config().load();
         self.modules.on_config_changed();
+        self.output
+            .set_keep_alive(keep_alive_on(self.sources.config()));
         self.output.notify_cant_send();
     }
 
@@ -1212,14 +2159,18 @@ impl Engine {
         }
     }
 
-    /// The input thread's side of the keyboard hook's queue (`EventHandler._keyboard_handler`).
-    fn drain_keys(&self) {
-        let queue = lock(&self.hook_rx);
-        drain_key_events(
-            &queue,
-            || lock(&self.state).running,
-            |event| self.key_heard(&event),
-        );
+    /// The input thread's side of a hook wake (`EventHandler._keyboard_handler`,
+    /// `_mouse_handler`): the keys of test mode's fake hook, the real hooks' keys and the mouse
+    /// events (to the program bus).
+    fn drain_hooks(&self) {
+        let run_on = || lock(&self.state).running;
+        {
+            let queue = lock(&self.hook_rx);
+            drain_key_events(&queue, run_on, |event| self.key_heard(&event));
+        }
+        self.hooks
+            .drain_keys(run_on, |event| self.key_heard(&event));
+        self.hooks.drain_mouse();
     }
 
     /// A key heard by the keyboard hook: a press of a key already down within the repeat
@@ -1227,7 +2178,7 @@ impl Engine {
     /// while no Run is on (`drain_key_events`) and are marked synthetic.
     fn key_heard(&self, key: &KeyEvent) {
         let (scan_code, extended, down) = (key.scan_code & 0xFF, key.is_extended, key.is_pressed);
-        let now = self.clock.monotonic();
+        let now = self.time.monotonic();
         let was_down = self.table.key_pressed(scan_code, extended);
         let last = lock(&self.key_times).insert((scan_code, extended), now);
         // A lost release (no repeat within the gap) means a new press; the fake has no
@@ -1247,12 +2198,24 @@ impl Engine {
         );
         event.synthetic = key.is_own;
         self.table.set(&event);
+        // `keyboard_event.emit`: the input listener hears every key, before the module gate.
+        self.listen.emit_keyboard(&event);
         // Only what the keyboard's module passes enters the wiring (`_on_key`).
         if !self
             .modules
             .allows(&event.device_guid, event.event_type, &event.identifier)
         {
             return;
+        }
+        // `InputModuleRuntime().key_event`: the Keyboard page's live tint (each listener
+        // queues it to the main thread, none merged).
+        let listeners: Vec<KeyEventListener> = lock(&self.key_listeners).clone();
+        for listener in listeners {
+            listener(
+                gremlin_core::modules::key_id(scan_code, extended).into(),
+                down,
+                event.synthetic,
+            );
         }
         // No Run on: dropped, as for any input (the handler is set only while one is).
         if lock(&self.state).running {
@@ -1262,7 +2225,7 @@ impl Engine {
 
     /// One input through the driver's queue and the pump thread, then the input thread;
     /// false if either didn't answer in time.
-    fn deliver(&self, guid: Guid, input_type: u8, index: u8, raw: i32) -> bool {
+    pub(crate) fn deliver(&self, guid: Guid, input_type: u8, index: u8, raw: i32) -> bool {
         let rest = match input_type {
             INPUT_HAT => -1,
             _ => 0,
@@ -1276,9 +2239,11 @@ impl Engine {
                 moved.insert(key, guid);
             }
         }
-        self.source.deliver(guid, input_type, index, raw);
+        if let Some(fakes) = &self.fakes {
+            fakes.source.deliver(guid, input_type, index, raw);
+        }
         let count = self.pump_requested.fetch_add(1, Ordering::SeqCst) + 1;
-        self.pump_wake.set();
+        self.wake_pump();
         let handled =
             self.wait_pump(count, INPUT_WAIT) && self.input.call_wait(|| (), INPUT_WAIT).is_ok();
         self.settle_keys();
@@ -1299,7 +2264,7 @@ impl Engine {
             if left.is_zero() {
                 return false;
             }
-            self.pump_wake.set();
+            self.wake_pump();
             self.pump_done_signal.wait_timeout(step);
             left = left.saturating_sub(step);
         }
@@ -1315,7 +2280,10 @@ impl Engine {
                 .unwrap_or(0)
         };
         let seed = NEXT_PLUG_SEED.fetch_add(1, Ordering::SeqCst);
-        let guid = self
+        let Some(fakes) = &self.fakes else {
+            return Err(CallError::new("test.plug: test mode only.", Code::Failed));
+        };
+        let guid = fakes
             .source
             .plug(name, seed, count("axes"), count("buttons"), count("hats"));
         let listed = self.wait_listed(guid, true);
@@ -1329,7 +2297,9 @@ impl Engine {
             .and_then(Value::as_str)
             .unwrap_or_default();
         let guid = self.find_device(device)?;
-        self.source.unplug(guid);
+        if let Some(fakes) = &self.fakes {
+            fakes.source.unplug(guid);
+        }
         let listed = !self.wait_listed(guid, false);
         Ok(json!({"device": guid_text(&guid), "listed": listed}))
     }
@@ -1371,19 +2341,38 @@ impl Engine {
     }
 
     fn step_clock(&self, args: &Map<String, Value>) -> Value {
+        let Some(fakes) = &self.fakes else {
+            return Value::Null;
+        };
+        let clock = &fakes.clock;
         let ms = args.get("ms").and_then(Value::as_u64).unwrap_or(0);
-        let step = self.clock.step(Duration::from_millis(ms));
+        let step = clock.step(Duration::from_millis(ms));
         self.settle_keys();
         let fired = self.fired.fetch_add(step.fired, Ordering::SeqCst) + step.fired;
         json!({
-            "elapsed_ms": self.clock.elapsed().as_millis(),
+            "elapsed_ms": clock.elapsed().as_millis(),
             "woken": step.woken,
-            "sleeping": self.clock.sleeping(),
+            "sleeping": clock.sleeping(),
             "fired": fired,
-            "timers": self.clock.timers(),
+            "timers": clock.timers(),
             "real_time_timers": [],
             "real_time_kinds": [],
         })
+    }
+
+    /// `test.osc_loopback` (13 S55): the real OSC listener on 127.0.0.1, an OS-picked port.
+    fn osc_loopback(&self, on: bool) -> Result<Value, CallError> {
+        if !on {
+            self.osc_manager.close_loopback();
+            return Ok(json!({}));
+        }
+        match self.osc_manager.open_loopback() {
+            Some(port) => Ok(json!({ "port": port })),
+            None => Err(CallError::new(
+                "test.osc_loopback: the port could not open.",
+                Code::Failed,
+            )),
+        }
     }
 
     fn reset(&self) -> Value {
@@ -1398,9 +2387,11 @@ impl Engine {
             self.deliver(guid, input_type, index, rest);
         }
         self.sent.clear();
-        self.vjoy.reset();
+        if let Some(fakes) = &self.fakes {
+            fakes.vjoy.reset();
+            fakes.xbox.reset();
+        }
         self.vjoy_out.clear();
-        self.xbox.reset();
         json!({"reset": true})
     }
 }
@@ -1422,6 +2413,75 @@ impl Engine {
         Arc::new(EngineHotPlug(Arc::downgrade(self)))
     }
 
+    /// Whether a Run is going (`binding_summary.editing_locked`).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "Search and Health (feature qt)")
+    )]
+    pub(crate) fn run_active(&self) -> bool {
+        lock(&self.state).running
+    }
+
+    /// `device_change_event.connect(listener)`: called, on the hot-plug's thread, whenever a
+    /// device update changed the list (Health's results follow it).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "Search and Health (feature qt)")
+    )]
+    pub(crate) fn follow_device_changes(&self, listener: DeviceListener) {
+        lock(&self.device_listeners).push(listener);
+    }
+
+    /// Follows the input module feed (`InputModuleRuntime().event.connect`): each joystick
+    /// event its module lets through, on the pump thread.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
+    )]
+    pub(crate) fn follow_module_events(&self, listener: ModuleEventListener) {
+        lock(&self.module_listeners).push(listener);
+    }
+
+    /// How many screens follow the module feed (tests).
+    #[cfg(test)]
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the screens' tests (feature qt)")
+    )]
+    pub(crate) fn module_listener_count(&self) -> usize {
+        lock(&self.module_listeners).len()
+    }
+
+    /// Follows the Keyboard module's key events (`InputModuleRuntime().key_event.connect`):
+    /// each key its claim lets through, on the input thread, before the Run's own check.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Keyboard page (feature qt)")
+    )]
+    pub(crate) fn follow_key_events(&self, listener: KeyEventListener) {
+        lock(&self.key_listeners).push(listener);
+    }
+
+    /// OSC's inputs and what they do (live values, Send Test; the OSC page reads them).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the OSC page (feature qt)")
+    )]
+    pub(crate) fn osc_host(&self) -> Arc<AppOscHost> {
+        Arc::clone(&self.osc)
+    }
+
+    /// The listeners, called with no lock held.
+    fn tell_device_listeners(&self) {
+        let listeners: Vec<DeviceListener> = lock(&self.device_listeners).clone();
+        for listener in listeners {
+            listener();
+        }
+    }
+
     /// The event listener's hot-plug: the driver's device events reach it.
     pub(crate) fn set_hot_plug(&self, hot_plug: Arc<HotPlug>) {
         *lock(&self.hot_plug) = Some(hot_plug);
@@ -1429,6 +2489,7 @@ impl Engine {
 
     /// S3 (`EventListener.terminate`): the hooks stop and the driver calls nothing more.
     pub(crate) fn close_listener(&self) {
+        self.hooks.stop();
         self.hook_queue.close();
         self.source.stop();
     }
@@ -1454,6 +2515,9 @@ impl Engine {
                     gremlin_core::input_thread::NAME,
                     limit.as_secs_f64()
                 );
+                // The last mode is still saved at quit (Python's hourly write is held and
+                // written at quit, `deferred_write.schedule(..., hold=True)`).
+                self.flush_last_modes();
             }
             Err(_) => self.stop_here(),
         }
@@ -1480,11 +2544,9 @@ impl Engine {
     /// the fake driver; forgetting only edits the program's settings).
     pub(crate) fn forget_hidhide(&self, label_gone: &dyn Fn(&str) -> bool) -> Result<(), String> {
         let driver = gremlin_drivers::hidhide::FakeHidHide::default();
-        let setup = gremlin_drivers::hidhide_setup::Setup::new(
-            self.sources.config(),
-            &driver,
-            &crate::runtime::device_env::HidHideLog,
-        );
+        let log = crate::runtime::device_env::HidHideLog::plain();
+        let setup =
+            gremlin_drivers::hidhide_setup::Setup::new(self.sources.config(), &driver, &log);
         setup.forget_devices(label_gone)
     }
 
@@ -1493,9 +2555,9 @@ impl Engine {
         self.host.close_speech();
     }
 
-    /// S9: Screen Saver Mode ends.
-    pub(crate) fn screen_saver_shutdown(&self) {
-        self.screen_saver.shutdown();
+    /// Screen Saver Mode's one instance (the shell's window and tray, the runtime's steps).
+    pub(crate) fn screen_saver(&self) -> &Arc<crate::ssm::Ssm> {
+        &self.screen_saver
     }
 
     /// S12 (`output.reset_drivers`): every vJoy released, every pad unplugged.
@@ -1665,6 +2727,9 @@ fn osc_targets(modules_folder: &Path) -> Vec<(String, String)> {
 impl Engine {
     /// Where a script's `osc.send` finds its target by name.
     fn script_osc_targets(&self) -> Targets {
+        if let Some(owned) = self.script_targets.get() {
+            return Arc::clone(owned);
+        }
         let folder = self.modules_folder.clone();
         Arc::new(move || osc_targets(&folder))
     }
@@ -1672,7 +2737,7 @@ impl Engine {
 
 /// The macro delay of Options > Action > Macro > Default delay (`profile.options_macro_delay`:
 /// `float(Configuration().value(...))`, 0.05 when it can't be read).
-fn macro_delay(config: &Config) -> f64 {
+pub(crate) fn macro_delay(config: &Config) -> f64 {
     use gremlin_core::config::Value as Setting;
     const FALLBACK: f64 = 0.05;
     match config.value("action", "macro", "default-delay") {
@@ -1682,6 +2747,15 @@ fn macro_delay(config: &Config) -> f64 {
         Ok(Setting::Text(text)) => text.trim().parse().unwrap_or(FALLBACK),
         _ => FALLBACK,
     }
+}
+
+/// Options > General > vJoy > Keep vJoy devices awake (`output.keep_alive_enabled`, 06 S54):
+/// off by default, and off when it can't be read.
+fn keep_alive_on(config: &Config) -> bool {
+    matches!(
+        config.value("global", "vjoy", "keep-alive"),
+        Ok(gremlin_core::config::Value::Bool(true))
+    )
 }
 
 /// What Health knows now, in test mode: the fake devices, the output module and the
@@ -1744,11 +2818,7 @@ impl Facts for TestFacts<'_> {
     }
 
     fn xbox_pad_label(&self, pad: u32) -> String {
-        if pad == 1 {
-            "Xbox 360 Controller".to_owned()
-        } else {
-            format!("Xbox 360 {pad}")
-        }
+        self.engine.output.xbox_pad_label(pad)
     }
 
     fn xbox_available(&self) -> bool {
@@ -1785,12 +2855,125 @@ impl Facts for TestFacts<'_> {
     fn key_name(&self, scan_code: u32, extended: bool) -> String {
         gremlin_core::keys::KeyTables::new()
             .key_from_code(
-                &gremlin_os_win::key_layout::WinKeyLayout,
+                crate::program_key_layout::key_layout().as_ref(),
                 scan_code,
                 extended,
             )
             .map(|key| key.name().to_owned())
             .unwrap_or_default()
+    }
+}
+
+impl gremlin_core::usages::UsageFacts for TestFacts<'_> {
+    fn vjoy_module_name(&self, vjoy_id: u32) -> String {
+        self.engine.output.vjoy_module_name(vjoy_id)
+    }
+}
+
+/// The program's facts for Search and Health: [`TestFacts`] over the engine, made afresh for
+/// each question, so what a window shows is what the program is now. With the engine gone
+/// (quitting) every answer is "nothing".
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "the screens installed by the Qt program (feature qt)"
+    )
+)]
+pub(crate) struct EngineFacts(Weak<Engine>);
+
+impl EngineFacts {
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
+    )]
+    fn ask<T>(&self, none: T, f: impl FnOnce(&TestFacts<'_>) -> T) -> T {
+        match self.0.upgrade() {
+            Some(engine) => f(&engine.health_facts()),
+            None => none,
+        }
+    }
+}
+
+impl Facts for EngineFacts {
+    fn plugged(&self, guid: &str, name: &str) -> bool {
+        self.ask(false, |f| f.plugged(guid, name))
+    }
+
+    /// The driver's name for a connected device ("" when it isn't); the user's names
+    /// (aliases) are the Search labels' business, not a fact.
+    fn device_name(&self, guid: &str) -> String {
+        let wanted = norm(guid);
+        self.0
+            .upgrade()
+            .and_then(|engine| {
+                engine
+                    .source
+                    .devices()
+                    .iter()
+                    .find(|d| norm(&guid_text(&d.device_guid)) == wanted)
+                    .map(device_name)
+            })
+            .unwrap_or_default()
+    }
+
+    fn vjoy_off(&self, vjoy_id: u32) -> bool {
+        self.ask(true, |f| f.vjoy_off(vjoy_id))
+    }
+
+    fn vjoy_claim(&self, vjoy_id: u32) -> Claim {
+        self.ask(Claim::default(), |f| f.vjoy_claim(vjoy_id))
+    }
+
+    fn vjoy_driver_ids(&self, vjoy_id: u32, kind: Kind) -> BTreeSet<u32> {
+        self.ask(BTreeSet::new(), |f| f.vjoy_driver_ids(vjoy_id, kind))
+    }
+
+    fn xbox_pad_count(&self) -> u32 {
+        self.ask(1, |f| f.xbox_pad_count())
+    }
+
+    fn xbox_pad_label(&self, pad: u32) -> String {
+        self.ask(String::new(), |f| f.xbox_pad_label(pad))
+    }
+
+    fn xbox_available(&self) -> bool {
+        self.ask(false, |f| f.xbox_available())
+    }
+
+    fn osc_target_ids(&self) -> Vec<String> {
+        self.ask(Vec::new(), |f| f.osc_target_ids())
+    }
+
+    fn osc_output_enabled(&self) -> bool {
+        self.ask(true, |f| f.osc_output_enabled())
+    }
+
+    fn osc_input(&self, uid: &str) -> Option<(InputType, i64)> {
+        self.ask(None, |f| f.osc_input(uid))
+    }
+
+    fn file_accessible(&self, path: &str) -> bool {
+        !path.is_empty() && Path::new(path).is_file() && fs::File::open(path).is_ok()
+    }
+
+    fn logical(&self) -> LogicalDevice {
+        self.ask(LogicalDevice::default(), |f| f.logical())
+    }
+
+    fn key_name(&self, scan_code: u32, extended: bool) -> String {
+        self.ask(String::new(), |f| f.key_name(scan_code, extended))
+    }
+}
+
+impl gremlin_core::usages::UsageFacts for EngineFacts {
+    fn vjoy_module_name(&self, vjoy_id: u32) -> String {
+        self.ask(String::new(), |f| {
+            gremlin_core::usages::UsageFacts::vjoy_module_name(f, vjoy_id)
+        })
     }
 }
 
@@ -1844,10 +3027,10 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
     add(
         "run.start",
         CallSpec::new("Runs the open profile."),
-        |e, _| e.run_start(),
+        |e, _| e.ctl_run_start(),
     );
     add("run.stop", CallSpec::new("Stops the Run."), |e, _| {
-        e.run_stop()
+        e.ctl_run_stop()
     });
     add(
         "profile.load",
@@ -1861,6 +3044,10 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
             ),
         Engine::profile_load,
     );
+    // The test calls exist only over the fakes (test mode, 13 S32).
+    if engine.fakes.is_none() {
+        return;
+    }
     add(
         "test.send_input",
         CallSpec::new(
@@ -1920,6 +3107,20 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
         CallSpec::new("Test mode: forgets sent keys and mouse input; fake devices at rest."),
         |e, _| Ok(e.reset()),
     );
+    add(
+        "test.osc_loopback",
+        CallSpec::new(
+            "Test mode: OSC's listener on 127.0.0.1 with an OS-picked port {on}; the answer \
+             is {port} when on, {} when off.",
+        )
+        .arg(
+            "on",
+            Arg::new(ArgType::Bool)
+                .required()
+                .help("true: open the port; false: close it."),
+        ),
+        |e, args| e.osc_loopback(args.get("on").and_then(Value::as_bool) == Some(true)),
+    );
     // The test rig (13 S47, D-RUST-J-WINDOW-TOOLS). The window ones (S45, S46, S48, S49)
     // come with the program's windows (13 gap RUST-WINDOW-TOOLS).
     let count = |help: &str, max: f64| {
@@ -1970,6 +3171,148 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
             ),
         |_, args| set_driver(args),
     );
+    // Screen Saver Mode's Windows side and scans (13 S51, W7).
+    add("test.set_windows", windows_spec(), |e, args| {
+        match e.screen_saver().fakes() {
+            Some(fakes) => fakes.windows.set(args),
+            None => Err(CallError::new(NO_FAKES.to_owned(), Code::Failed)),
+        }
+    });
+    add(
+        "test.set_scans",
+        CallSpec::new(
+            "Test mode: what the Screen Saver Mode window's Refresh buttons find \
+             {devices, requests, set_ignored, helper, remembered}.",
+        )
+        .arg(
+            "devices",
+            Arg::new(ArgType::List).help("[{name, rate, virtual?, id?}]: Refresh Devices' rows."),
+        )
+        .arg(
+            "requests",
+            Arg::new(ArgType::List).help(
+                "[{name, kind, display?, system?, detail?, ignored?, path?}]: Windows' power requests.",
+            ),
+        )
+        .arg(
+            "set_ignored",
+            Arg::new(ArgType::Str)
+                .help("Whether Windows lets a program be ignored.")
+                .choices(vec![json!("accepted"), json!("refused")]),
+        )
+        .arg(
+            "helper",
+            Arg::new(ArgType::Str)
+                .help("The Device Helper: refused (test mode never starts it).")
+                .choices(vec![json!("refused")]),
+        )
+        .arg(
+            "remembered",
+            Arg::new(ArgType::List)
+                .help("[{id, mode, name?}]: the Devices tab's saved rows, mode automatic or manual."),
+        ),
+        |e, args| {
+            let Some(fakes) = e.screen_saver().fakes() else {
+                return Err(CallError::new(NO_FAKES.to_owned(), Code::Failed));
+            };
+            let answer = fakes.scans.set(args)?;
+            if let Some(rows) = args.get("remembered") {
+                save_remembered(e, crate::ssm::fakes::remembered_rows(rows)?)?;
+            }
+            Ok(answer)
+        },
+    );
+    add(
+        "test.plug_keyboard",
+        CallSpec::new(
+            "Test mode: plugs in a fake keyboard or mouse {name, kinds} on Screen Saver Mode's \
+             Wake PC list.",
+        )
+        .arg(
+            "name",
+            Arg::new(ArgType::Str).required().help("The device's name."),
+        )
+        .arg(
+            "kinds",
+            Arg::new(ArgType::Str)
+                .help("keyboard, mouse or \"keyboard, mouse\" (default keyboard)."),
+        ),
+        |e, args| match e.screen_saver().fakes() {
+            Some(fakes) => fakes.windows.plug_keyboard(args),
+            None => Err(CallError::new(NO_FAKES.to_owned(), Code::Failed)),
+        },
+    );
+}
+
+/// `test.set_scans` `remembered`: the Devices tab's saved list (the window's own option).
+fn save_remembered(e: &Engine, rows: Vec<Value>) -> Result<(), CallError> {
+    use gremlin_ui::backends::screen_saver::OptionRegistrar;
+    use gremlin_ui::screen_saver_window as w;
+    let config = e.sources.config();
+    if !config.exists(w::SECTION, w::GROUP, w::DEVICES) {
+        OptionRegistrar::register(config, &w::option_rows());
+    }
+    config
+        .set(
+            w::SECTION,
+            w::GROUP,
+            w::DEVICES,
+            gremlin_core::config::Value::Json(Value::Array(rows)),
+        )
+        .map_err(|error| CallError::new(error.to_string(), Code::Failed))
+}
+
+const NO_FAKES: &str = "Screen Saver Mode is not on the test-mode fakes.";
+
+/// `test.set_windows`'s call spec: every reading is optional.
+fn windows_spec() -> CallSpec {
+    let mut spec = CallSpec::new("Test mode: what Windows reports to Screen Saver Mode.");
+    for (name, kind, help) in [
+        (
+            "screen_saver_path",
+            ArgType::Str,
+            "The chosen screen saver file, \"\" for none.",
+        ),
+        (
+            "screen_saver_wait_s",
+            ArgType::Int,
+            "Windows' screen saver wait, 0 = none.",
+        ),
+        (
+            "display_off_wait_s",
+            ArgType::Int,
+            "The power plan's display-off time, 0 = never.",
+        ),
+        (
+            "windows_idle_s",
+            ArgType::Float,
+            "Windows' idle time in seconds.",
+        ),
+        (
+            "display_required",
+            ArgType::Bool,
+            "A program keeps the display on.",
+        ),
+        (
+            "screen_saver_running",
+            ArgType::Bool,
+            "The screen saver is showing.",
+        ),
+        (
+            "fullscreen_busy",
+            ArgType::Bool,
+            "A full-screen program is in front.",
+        ),
+        ("locked", ArgType::Bool, "The PC is locked."),
+        (
+            "foreground_program",
+            ArgType::Str,
+            "The program in front, a file name.",
+        ),
+    ] {
+        spec = spec.arg(name, Arg::new(kind).help(help));
+    }
+    spec
 }
 
 /// The control API in test mode: control counted as on, `hello` and the calls above.
@@ -1984,12 +3327,37 @@ pub fn control_api(engine: &Arc<Engine>) -> Arc<ControlApi> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use gremlin_core::modules::default_calibration;
     use gremlin_core::output::Key;
     use gremlin_core::wiring::ControlId;
     use gremlin_drivers::fakes::{stick_guid, vjoy_guid};
+
+    // D-CTL-API-ADDITIONS 5: the seeded module claims the fake stick's own inputs and is bound to
+    // its id, so the Test Stick has a module in test mode.
+    #[test]
+    fn the_test_stick_gets_a_module_at_test_mode_start() {
+        let dir = std::env::temp_dir().join(format!("gremlin-seed-stick-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        seed_test_stick_module(&dir).unwrap();
+        let modules = gremlin_core::modules::read_modules(&dir.join("modules"));
+        let stick = modules
+            .iter()
+            .find(|m| m.name == "Test Stick")
+            .expect("the Test Stick's module");
+        assert!(!stick.is_output());
+        let claim = &stick.claim;
+        assert!(claim.allows(Kind::Axis, 6));
+        assert!(claim.allows(Kind::Button, 64));
+        assert!(!claim.allows(Kind::Axis, 4), "the stick has no axis 4");
+        // A second start keeps what is there.
+        let path = dir.join("modules/Test Stick/module.json");
+        fs::write(&path, "{}").unwrap();
+        seed_test_stick_module(&dir).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{}");
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn the_switch_is_the_flag_or_the_variable() {
@@ -2070,7 +3438,7 @@ mod tests {
         assert!(raw_value("axis", &json!("x")).is_err());
     }
 
-    fn engine(tag: &str) -> (Arc<Engine>, PathBuf) {
+    pub(super) fn engine(tag: &str) -> (Arc<Engine>, PathBuf) {
         let dir =
             std::env::temp_dir().join(format!("gremlin-app-engine-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
@@ -2104,11 +3472,12 @@ mod tests {
     const LOGICAL_DEVICE: &str = include_str!(
         "../../../../test/behaviour/user/Gremlin Platforms/modules/Logical Device/device.json"
     );
-    const KEY_LOOPBACK: &str = include_str!("../../../../test/behaviour/profiles/key_loopback.xml");
+    pub(crate) const KEY_LOOPBACK: &str =
+        include_str!("../../../../test/behaviour/profiles/key_loopback.xml");
 
     /// The behaviour suite's user folder (the Test Stick's and vJoy 1's modules) under a
     /// fresh engine, a profile file in it opened.
-    fn behaviour_engine(tag: &str, profile: &str) -> (Arc<Engine>, PathBuf) {
+    pub(crate) fn behaviour_engine(tag: &str, profile: &str) -> (Arc<Engine>, PathBuf) {
         let dir = std::env::temp_dir().join(format!(
             "gremlin-app-behaviour-{tag}-{}",
             std::process::id()
@@ -2131,6 +3500,61 @@ mod tests {
         (engine, dir)
     }
 
+    /// TEST-RULES: the engine world's end-of-test checks see a Run still on (what a Run
+    /// leaves behind) and a damaged module file, and stay quiet on a good world.
+    #[test]
+    fn the_rule_checks_see_a_run_left_on_and_a_damaged_module_file() {
+        let codes = |found: &[String]| -> Vec<String> {
+            found
+                .iter()
+                .map(|p| gremlin_core::rules::code_of(p).to_owned())
+                .collect()
+        };
+        let (engine, dir) = behaviour_engine("rules", KEY_LOOPBACK);
+        assert_eq!(engine.rules_problems(), Vec::<String>::new());
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        let found = codes(&engine.rules_run_problems());
+        for code in ["RUN-OPEN", "RUN-ACTIVE", "RUN-VJOY-HELD"] {
+            assert!(found.contains(&code.to_owned()), "{code} in {found:?}");
+        }
+        // The check stops the Run, then finds nothing left.
+        assert_eq!(engine.rules_problems(), Vec::<String>::new());
+        fs::write(
+            dir.join("modules").join("Test Stick").join("module.json"),
+            "{bad",
+        )
+        .unwrap();
+        assert_eq!(
+            engine.rules_problems(),
+            ["MODULES-DAMAGED: Test Stick/module.json can't be read"]
+        );
+        engine.rules_off();
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// TEST-RULES: a test that leaves its world damaged fails when the world ends.
+    #[test]
+    #[should_panic(expected = "MODULES-NO-ID")]
+    fn an_engine_world_left_damaged_fails_at_its_end() {
+        let (engine, dir) = behaviour_engine("rules-fail", KEY_LOOPBACK);
+        let _ = fs::remove_file(dir.join("modules").join("Test Stick").join("device.json"));
+        // Removed after the test (the panic skips the line below, the folder is a temp one).
+        let _clean = RemoveDir(dir);
+        engine.shutdown();
+    }
+
+    struct RemoveDir(PathBuf);
+
+    impl Drop for RemoveDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
     /// RUST-APP-SETTLED (13 S33, `test_api._send_input`): `settled` is `handled` and no
     /// macro still playing; an input answered while a macro step is mid-play is handled
     /// but not settled, and settled again once that step ends.
@@ -2138,7 +3562,7 @@ mod tests {
     fn send_input_is_not_settled_while_a_macro_is_playing() {
         let (engine, dir) = behaviour_engine("settled", KEY_LOOPBACK);
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         let args = |value: bool| {
@@ -2163,6 +3587,129 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    /// LISTEN-TRAY: a stick button sent through the control API's path ends a listener's
+    /// listening, a key reaches it, and the program's own vJoy is one of its outputs.
+    #[test]
+    fn a_listener_hears_what_send_input_and_the_key_hook_deliver() {
+        use crate::listener_host::{HighlightHolds, ProgramSource};
+        use gremlin_ui::input_listener::relay::InputListener;
+        let (engine, dir) = behaviour_engine("listen", KEY_LOOPBACK);
+        let source = ProgramSource::new(
+            engine.program_bus(),
+            Arc::new(HighlightHolds::new(Arc::clone(&engine.time))),
+            Arc::clone(&engine) as Arc<dyn crate::listener_host::Program>,
+        );
+        let heard: Arc<Mutex<Vec<Vec<gremlin_ui::input_listener::Heard>>>> = Arc::default();
+        let sink = Arc::clone(&heard);
+        let listener = InputListener::new(
+            Arc::new(source),
+            Arc::clone(&engine.time),
+            Arc::new(move |inputs| lock(&sink).push(inputs)),
+        );
+        listener
+            .set_event_types(&["button".to_owned(), "key".to_owned()])
+            .unwrap();
+        listener.set_enabled(true);
+        let mut map = Map::new();
+        map.insert("device".into(), json!("Test Stick"));
+        map.insert("kind".into(), json!("button"));
+        map.insert("id".into(), json!(3));
+        map.insert("value".into(), json!(true));
+        engine.send_input(&map).unwrap();
+        let first = lock(&heard).clone();
+        assert_eq!(first.len(), 1, "{first:?}");
+        assert_eq!(first[0][0].event_type, "button");
+        assert_eq!(first[0][0].identifier, vec![3]);
+        // Listening ended (the page switches it off and on to listen again), then a key.
+        listener.set_enabled(false);
+        listener.set_enabled(true);
+        engine.key_heard(&KeyEvent {
+            scan_code: 30,
+            is_extended: false,
+            is_pressed: true,
+            is_injected: false,
+            is_own: false,
+        });
+        let both = lock(&heard).clone();
+        assert_eq!(both.len(), 2);
+        assert_eq!(both[1][0].event_type, "key");
+        assert_eq!(both[1][0].identifier, vec![30, 0]);
+        assert!(engine.is_output_device(&guid_text(&gremlin_drivers::fakes::vjoy_guid(1))));
+        assert!(!engine.is_output_device(&guid_text(&gremlin_drivers::fakes::stick_guid())));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// HOOKS: the input listener (Record Inputs, Search's Listen) and the Macro recorder's
+    /// connections hear the joystick and the keyboard through the engine's one bus, and the
+    /// joystick event is emitted BEFORE the input module's gate (as the driver callback did in
+    /// Python): a button no module forwards still reaches them.
+    #[test]
+    fn listeners_and_the_recorder_hear_through_one_bus_before_the_module_gate() {
+        use crate::listener_host::{HighlightHolds, ProgramSource};
+        use crate::program_bus::Kind;
+        use gremlin_ui::input_listener::relay::InputListener;
+        let (engine, dir) = behaviour_engine("one-bus", KEY_LOOPBACK);
+        let bus = engine.program_bus();
+        let source = ProgramSource::new(
+            Arc::clone(&bus),
+            Arc::new(HighlightHolds::new(Arc::clone(&engine.time))),
+            Arc::clone(&engine) as Arc<dyn crate::listener_host::Program>,
+        );
+        let listened: Arc<Mutex<Vec<Vec<gremlin_ui::input_listener::Heard>>>> = Arc::default();
+        let sink = Arc::clone(&listened);
+        let listener = InputListener::new(
+            Arc::new(source),
+            Arc::clone(&engine.time),
+            Arc::new(move |inputs| lock(&sink).push(inputs)),
+        );
+        listener
+            .set_event_types(&["button".to_owned(), "key".to_owned()])
+            .unwrap();
+        listener.set_enabled(true);
+        // The recorder's two connections (`AppMacroWorld::listener`).
+        let recorded: Arc<Mutex<Vec<String>>> = Arc::default();
+        let tap = |name: &'static str| -> crate::program_bus::EventSink {
+            let recorded = Arc::clone(&recorded);
+            Arc::new(move |event| lock(&recorded).push(format!("{name} {}", event.identifier)))
+        };
+        let _joystick = bus.connect_kind(Kind::Joystick, tap("joystick"));
+        let _keyboard = bus.connect_kind(Kind::Keyboard, tap("keyboard"));
+        // Button 250 is outside anything the Test Stick's module claims: the gate drops it.
+        assert!(!engine.modules.forward_joystick(
+            &gremlin_core::event::normalize_guid(&guid_text(&gremlin_drivers::fakes::stick_guid())),
+            InputType::JoystickButton,
+            &InputId::Index(250)
+        ));
+        let mut gated = Map::new();
+        gated.insert("device".into(), json!("Test Stick"));
+        gated.insert("kind".into(), json!("button"));
+        gated.insert("id".into(), json!(250));
+        gated.insert("value".into(), json!(true));
+        engine.send_input(&gated).unwrap();
+        engine.key_heard(&KeyEvent {
+            scan_code: 30,
+            is_extended: false,
+            is_pressed: true,
+            is_injected: false,
+            is_own: false,
+        });
+        assert_eq!(
+            *lock(&recorded),
+            ["joystick 250".to_owned(), "keyboard (30, False)".to_owned()]
+        );
+        let heard = lock(&listened).clone();
+        assert_eq!(
+            heard.len(),
+            1,
+            "the listener hears the first input: {heard:?}"
+        );
+        assert_eq!(heard[0][0].event_type, "button");
+        assert_eq!(heard[0][0].identifier, vec![250]);
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     /// A Logical Device loop raises the "Logical Device Loop" notice once per Run, however
     /// often the loop repeats, and again after a Stop and a new Run.
     #[test]
@@ -2182,7 +3729,7 @@ mod tests {
         let stick = stick_guid();
         for run in 1..=2 {
             engine
-                .on_input(Engine::start_here, RUN_WAIT)
+                .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
                 .unwrap()
                 .unwrap();
             for pressed in [1, 0, 1] {
@@ -2208,7 +3755,7 @@ mod tests {
     fn keys_the_program_sends_come_back_as_keyboard_input() {
         let (engine, dir) = behaviour_engine("loopback", KEY_LOOPBACK);
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         let stick = stick_guid();
@@ -2221,6 +3768,54 @@ mod tests {
             engine.sent.keys().as_array().map(Vec::len),
             Some(2),
             "the press and the release were sent"
+        );
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// LOG (06 S190): a Run's trace lines: "Profile started (mode X)", a restart says
+    /// "restarted" and writes no "Profile stopped" for the Run it ends, a mode change says
+    /// "Mode changed to X", and the Stop writes "Profile stopped". Old code wrote none.
+    #[test]
+    fn a_run_writes_its_start_restart_mode_and_stop_trace_lines() {
+        let (engine, dir) = behaviour_engine("runlog", KEY_LOOPBACK);
+        let tracer =
+            gremlin_core::trace::Tracer::new(Arc::new(engine.test_fakes().clock.clone()), None);
+        engine.use_tracer(&tracer);
+        tracer.set_enabled(true);
+        let events = |tracer: &gremlin_core::trace::Tracer| -> Vec<String> {
+            tracer
+                .lines()
+                .into_iter()
+                .filter(|l| l.point == gremlin_core::trace::EVENT)
+                .map(|l| l.detail)
+                // Turning tracing on writes its own header lines; keep the Run's.
+                .filter(|d| d.starts_with("Profile "))
+                .collect()
+        };
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        let mode = engine.run_mode();
+        assert_eq!(
+            events(&tracer),
+            vec![format!("Profile started (mode {mode})")]
+        );
+        // The window's Run pressed again: the Run going ends first, then starts again.
+        engine.run_snapshot(KEY_LOOPBACK.to_owned(), None, mode.clone());
+        assert!(engine.wait_input(RUN_WAIT));
+        assert_eq!(
+            events(&tracer),
+            vec![
+                format!("Profile started (mode {mode})"),
+                format!("Profile restarted (mode {mode})")
+            ]
+        );
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+        assert_eq!(
+            events(&tracer).last().map(String::as_str),
+            Some("Profile stopped")
         );
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
@@ -2250,7 +3845,7 @@ mod tests {
         );
         let (engine, dir) = behaviour_engine("unfinished", &profile);
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         assert!(engine.deliver(stick_guid(), INPUT_BUTTON, 1, 1));
@@ -2281,19 +3876,176 @@ mod tests {
             is_own: true,
         };
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         assert!(engine.hook_queue.push(own));
-        engine.on_input(Engine::drain_keys, INPUT_WAIT).unwrap();
+        engine.on_input(Engine::drain_hooks, INPUT_WAIT).unwrap();
         assert!(!engine.table.key_pressed(37, false), "skipped in a Run");
         assert!(lock(&engine.key_times).is_empty());
         assert!(engine.vjoy_out.read()["1"]["buttons"] == json!([]));
         engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
         // No Run: the key is heard (and would be marked synthetic).
         assert!(engine.hook_queue.push(own));
-        engine.on_input(Engine::drain_keys, INPUT_WAIT).unwrap();
+        engine.on_input(Engine::drain_hooks, INPUT_WAIT).unwrap();
         assert!(engine.table.key_pressed(37, false));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// The engine over a `FakeHooks` port (never a real hook), and the fake to drive it.
+    fn hooked_engine(
+        tag: &str,
+        no_hooks: bool,
+    ) -> (Arc<Engine>, crate::hook_host::FakeHooks, PathBuf) {
+        let dir =
+            std::env::temp_dir().join(format!("gremlin-app-hooked-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let fake = crate::hook_host::FakeHooks::default();
+        let engine = Engine::with_hook_port(&dir, Box::new(fake.clone()), no_hooks).unwrap();
+        (engine, fake, dir)
+    }
+
+    /// Polls (real time, at most 5 s) until `check` holds.
+    fn wait_for(check: impl Fn() -> bool) -> bool {
+        let tick = Signal::new();
+        for _ in 0..1000 {
+            if check() {
+                return true;
+            }
+            tick.wait_timeout(Duration::from_millis(5));
+        }
+        check()
+    }
+
+    fn hook_key(scan_code: u32, is_pressed: bool) -> KeyEvent {
+        KeyEvent {
+            scan_code,
+            is_extended: false,
+            is_pressed,
+            is_injected: false,
+            is_own: false,
+        }
+    }
+
+    /// HOOK-E: a key the keyboard hook queues wakes the input thread, which drains it into
+    /// `key_heard` and so onto the program bus (the callback sets the wake, no pump thread).
+    #[test]
+    fn a_hook_key_wakes_the_input_thread_and_reaches_the_bus() {
+        use crate::program_bus::Kind;
+        let (engine, fake, dir) = hooked_engine("key", false);
+        engine.start_listener();
+        let heard: Arc<Mutex<Vec<String>>> = Arc::default();
+        let sink = Arc::clone(&heard);
+        let _guard = engine.program_bus().connect_kind(
+            Kind::Keyboard,
+            Arc::new(move |event| lock(&sink).push(format!("{}", event.identifier))),
+        );
+        assert!(fake.press_key(hook_key(30, true)));
+        assert!(wait_for(|| lock(&heard).len() == 1));
+        assert!(engine.table.key_pressed(30, false));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// HOOK-E: a mouse event the mouse hook queues reaches the bus's mouse stream (device
+    /// `UUID_KEYBOARD`, the button as the id); one with no known button is dropped.
+    #[test]
+    fn a_hook_mouse_event_reaches_the_bus() {
+        use crate::program_bus::Kind;
+        use gremlin_core::output::MouseButton;
+        use gremlin_os_win::event_hook::MouseEvent;
+        let (engine, fake, dir) = hooked_engine("mouse", false);
+        let heard: Arc<Mutex<Vec<Event>>> = Arc::default();
+        let sink = Arc::clone(&heard);
+        let _guard = engine.program_bus().connect_kind(
+            Kind::Mouse,
+            Arc::new(move |event| lock(&sink).push(event.clone())),
+        );
+        engine.hook_host().mouse_acquire();
+        assert!(fake.click(MouseEvent {
+            button: None,
+            is_pressed: true
+        }));
+        assert!(fake.click(MouseEvent {
+            button: Some(MouseButton::Right),
+            is_pressed: true
+        }));
+        assert!(wait_for(|| !lock(&heard).is_empty()));
+        let got = lock(&heard).clone();
+        assert_eq!(got.len(), 1, "the unknown button was dropped: {got:?}");
+        assert_eq!(got[0].event_type, InputType::Mouse);
+        assert_eq!(got[0].device_guid, UUID_KEYBOARD);
+        assert_eq!(got[0].identifier, InputId::Index(2));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// HOOK-E: `no_hooks` starts nothing: no keyboard hook at the listener step, no mouse hook
+    /// for a Listen.
+    #[test]
+    fn no_hooks_starts_nothing() {
+        let (engine, fake, dir) = hooked_engine("off", true);
+        engine.start_listener();
+        engine.hook_host().mouse_acquire();
+        assert!(fake.calls().is_empty(), "{:?}", fake.calls());
+        assert!(!fake.press_key(hook_key(30, true)));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// HOOK-E: the keyboard hook starts once at the listener step and stops at S3 (and the
+    /// engine's shutdown after it stops nothing twice).
+    #[test]
+    fn the_keyboard_hook_starts_once_and_stops_at_the_listener_step() {
+        let (engine, fake, dir) = hooked_engine("once", false);
+        assert!(fake.calls().is_empty(), "nothing starts at build");
+        engine.start_listener();
+        engine.start_listener();
+        assert_eq!(fake.calls(), ["start_keys"]);
+        engine.close_listener();
+        engine.shutdown();
+        assert_eq!(fake.calls(), ["start_keys", "stop_keys"]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// HOOK-E: a slow input thread does not block the hook side: the callback's push and wake
+    /// return at once, only one drain job is queued however many keys come, and the hook's own
+    /// queue is bounded (the overflow is dropped, as Python's `put_nowait` did).
+    #[test]
+    fn a_slow_input_thread_does_not_block_the_hook_side() {
+        use crate::program_bus::Kind;
+        let (engine, fake, dir) = hooked_engine("slow", false);
+        engine.start_listener();
+        let count = Arc::new(AtomicUsize::new(0));
+        let sink = Arc::clone(&count);
+        let _guard = engine.program_bus().connect_kind(
+            Kind::Keyboard,
+            Arc::new(move |_| {
+                sink.fetch_add(1, Ordering::SeqCst);
+            }),
+        );
+        let gate = Arc::new(Signal::new());
+        let hold = Arc::clone(&gate);
+        engine
+            .input
+            .call(move || {
+                hold.wait_timeout(Duration::from_secs(10));
+            })
+            .unwrap();
+        let capacity = gremlin_os_win::event_hook::QUEUE_CAPACITY;
+        let accepted = (0..capacity + 500)
+            .filter(|i| fake.press_key(hook_key(30, i % 2 == 0)))
+            .count();
+        // Every push and wake returned with the input thread held: the hook side never waited.
+        assert_eq!(accepted, capacity, "the queue is bounded");
+        gate.set();
+        assert!(
+            wait_for(|| count.load(Ordering::SeqCst) == capacity),
+            "heard {}",
+            count.load(Ordering::SeqCst)
+        );
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }
@@ -2313,7 +4065,10 @@ mod tests {
             first,
             "a repeat inside the gap is dropped before it is noted"
         );
-        engine.clock.step(REPEAT_GAP + Duration::from_millis(1));
+        engine
+            .test_fakes()
+            .clock
+            .step(REPEAT_GAP + Duration::from_millis(1));
         gremlin_core::output::KeySender::send_key(&mut keys, key(31), true);
         engine.settle_keys();
         assert_ne!(lock(&engine.key_times).get(&(31, false)).copied(), first);
@@ -2327,7 +4082,7 @@ mod tests {
     fn stop_waits_for_the_key_sender_after_releasing_held_keys() {
         let (engine, dir) = behaviour_engine("stopwait", KEY_LOOPBACK);
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         assert!(engine.deliver(stick_guid(), INPUT_BUTTON, 1, 1));
@@ -2405,7 +4160,7 @@ mod tests {
         let (engine, dir) = behaviour_engine("host", &xml);
         let stick_id = stick_guid();
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         for button in 1..=3 {
@@ -2525,21 +4280,25 @@ mod tests {
     fn the_idle_input_thread_does_not_sleep_on_the_test_clock() {
         let (engine, dir) = engine("idle");
         engine.input.call_wait(|| (), INPUT_WAIT).unwrap();
-        assert_eq!(engine.clock.sleeping(), 0, "idle waits are real time");
+        assert_eq!(
+            engine.test_fakes().clock.sleeping(),
+            0,
+            "idle waits are real time"
+        );
         // Other threads' waits still follow the test clock.
         let event = Signal::new();
-        let clock = engine.clock.clone();
+        let clock = engine.test_fakes().clock.clone();
         let waiter =
             std::thread::spawn(move || clock.wait_timeout(&event, Duration::from_secs(60)));
         let pause = Signal::new();
         for _ in 0..400 {
-            if engine.clock.sleeping() > 0 {
+            if engine.test_fakes().clock.sleeping() > 0 {
                 break;
             }
             pause.wait_timeout(Duration::from_millis(5));
         }
-        assert_eq!(engine.clock.sleeping(), 1);
-        engine.clock.step(Duration::from_secs(61));
+        assert_eq!(engine.test_fakes().clock.sleeping(), 1);
+        engine.test_fakes().clock.step(Duration::from_secs(61));
         assert!(!waiter.join().unwrap());
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
@@ -2590,14 +4349,72 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    /// The Input Monitor (Live Log Reader): while it is on, each input the Run handles is
+    /// recorded with the actions its binding ran, Map to vJoy with where it sends
+    /// (`EventHandler.process_event` -> `input_monitor.record`).
+    #[test]
+    fn the_input_monitor_records_each_input_with_its_bindings_actions() {
+        const PROFILE: &str =
+            include_str!("../../../../test/behaviour/profiles/avjoy_map_to_vjoy.xml");
+        const MODULE: &str = include_str!(
+            "../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/module.json"
+        );
+        const DEVICE: &str = include_str!(
+            "../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/device.json"
+        );
+        const STICK_MODULE: &str = include_str!(
+            "../../../../test/behaviour/user/Gremlin Platforms/modules/Test Stick/module.json"
+        );
+        const STICK_DEVICE: &str = include_str!(
+            "../../../../test/behaviour/user/Gremlin Platforms/modules/Test Stick/device.json"
+        );
+        let (engine, dir) = engine("monitor");
+        for (folder, module_json, device_json) in [
+            ("vJoy 1", MODULE, DEVICE),
+            ("Test Stick", STICK_MODULE, STICK_DEVICE),
+        ] {
+            let module = dir.join("modules").join(folder);
+            fs::create_dir_all(&module).unwrap();
+            fs::write(module.join("module.json"), module_json).unwrap();
+            fs::write(module.join("device.json"), device_json).unwrap();
+        }
+        let path = dir.join("p.xml");
+        fs::write(&path, PROFILE).unwrap();
+        engine.open_here(path.to_str().unwrap()).unwrap();
+        engine.ctl_run_start().unwrap();
+        let send = |pressed: bool| {
+            let args: Map<String, Value> = serde_json::from_value(json!({
+                "device": "Test Stick", "kind": "button", "id": 1, "value": pressed
+            }))
+            .unwrap();
+            engine.send_input(&args).unwrap();
+        };
+        // Off: nothing is recorded.
+        send(true);
+        send(false);
+        assert!(engine.input_monitor().entries().is_empty());
+        engine.input_monitor().set_enabled(true);
+        send(true);
+        let entries = engine.input_monitor().entries();
+        assert_eq!(entries.len(), 1, "{entries:?}");
+        assert!(
+            entries[0].1.contains("Map to vJoy (vJoy 1 B5"),
+            "{:?}",
+            entries[0].1
+        );
+        engine.ctl_run_stop().unwrap();
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     /// Polls (real time, bounded) until `check` holds.
-    fn eventually(engine: &Engine, check: impl Fn() -> bool) -> bool {
+    pub(super) fn eventually(engine: &Engine, check: impl Fn() -> bool) -> bool {
         for _ in 0..200 {
             if check() {
                 return true;
             }
             engine.pump_done_signal.clear();
-            engine.pump_wake.set();
+            engine.wake_pump();
             engine
                 .pump_done_signal
                 .wait_timeout(Duration::from_millis(25));
@@ -2610,11 +4427,27 @@ mod tests {
 
     /// The program's test mode, built as `main` builds it (through the runtime).
     fn runtime_engine(tag: &str) -> (crate::runtime::Runtime, Arc<Engine>, PathBuf) {
+        let (runtime, engine, dir, _) = runtime_engine_with_hub(tag);
+        (runtime, engine, dir)
+    }
+
+    /// [`runtime_engine`] and the notice hub the program was built over.
+    fn runtime_engine_with_hub(
+        tag: &str,
+    ) -> (
+        crate::runtime::Runtime,
+        Arc<Engine>,
+        PathBuf,
+        Arc<dyn gremlin_core::notices::NoticeHub>,
+    ) {
         let dir =
             std::env::temp_dir().join(format!("gremlin-app-runtime-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let main = Arc::new(MainJobs::default());
+        let hub: Arc<dyn gremlin_core::notices::NoticeHub> = Arc::new(
+            gremlin_core::notices::hub::Hub::new(Arc::clone(&main) as Arc<dyn MainThread>),
+        );
         let runtime = crate::runtime::Runtime::build_test_mode(
             crate::runtime::TestInputs {
                 clock: Arc::new(SystemClock),
@@ -2622,19 +4455,270 @@ mod tests {
                     dir.join(CONFIG_FILE),
                     Arc::new(SystemClock) as Arc<dyn Clock>,
                 )),
-                notices: Arc::new(gremlin_core::notices::hub::Hub::new(
-                    Arc::clone(&main) as Arc<dyn MainThread>
-                )),
+                notices: Arc::clone(&hub),
                 main,
             },
             &crate::runtime::Options {
-                no_hooks: true,
                 user_folder: dir.clone(),
+                folders: None,
             },
         )
         .unwrap();
         let engine = Arc::clone(runtime.engine().unwrap());
-        (runtime, engine, dir)
+        (runtime, engine, dir, hub)
+    }
+
+    /// `_CantSendNotice.listen` and `display_error`: in the program the module layer's
+    /// notices go through the hub. A setting, the profile, OSC's settings or devices and the
+    /// Logical Device asking send `cantSendChanged` (once per burst); a vJoy another program
+    /// holds is the error box; the Logical Device Loop notice is a notification. On the old
+    /// code nothing was sent to the hub: the sinks only logged.
+    #[test]
+    fn the_module_layers_notices_and_the_programs_triggers_go_through_the_hub() {
+        use gremlin_core::notices::{Delivery, Notice as HubNotice, Origin, Topic};
+        let (runtime, engine, dir, hub) = runtime_engine_with_hub("hub-notices");
+        let seen: Arc<Mutex<Vec<String>>> = Arc::default();
+        for topic in [
+            Topic::CantSendChanged,
+            Topic::ShowError,
+            Topic::ShowNotification,
+        ] {
+            let seen = Arc::clone(&seen);
+            hub.subscribe(
+                topic,
+                Delivery::Direct,
+                Arc::new(move |n: &HubNotice| lock(&seen).push(format!("{n:?}"))),
+            );
+        }
+        let sent = |what: &str| lock(&seen).iter().filter(|n| n.contains(what)).count();
+        for topic in [
+            Topic::ConfigChanged,
+            Topic::ProfileChanged,
+            Topic::OscServerSettingsChanged,
+            Topic::OscDeviceReloaded,
+            Topic::LogicalDeviceModified,
+            Topic::LogicalDeviceReloaded,
+        ] {
+            let before = sent("CantSendChanged");
+            hub.send(HubNotice::Plain(topic), Origin::Rust);
+            assert!(
+                eventually(&engine, || sent("CantSendChanged") > before),
+                "{topic:?} sends the can't-send notice"
+            );
+        }
+        // A topic that decides nothing sends none.
+        let before = sent("CantSendChanged");
+        hub.send(HubNotice::Plain(Topic::DeviceNamesChanged), Origin::Rust);
+        engine.wake_pump();
+        engine
+            .pump_done_signal
+            .wait_timeout(Duration::from_millis(200));
+        assert_eq!(sent("CantSendChanged"), before);
+        // The module layer's error box and the wiring's notification.
+        (engine.told.sink())(&gremlin_core::modules::Notice::Error {
+            title: "vJoy 1 is in use by another program.".into(),
+            detail: "Its outputs won't move until that program lets it go.".into(),
+        });
+        assert_eq!(sent("vJoy 1 is in use by another program."), 1);
+        (engine.told.wiring_sink())("Logical Device Loop", "A loop.");
+        assert_eq!(sent("Logical Device Loop"), 1);
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// The Keyboard input module, claiming only `keys` (`keysChosen`), saved in `dir`.
+    fn save_keyboard_module(dir: &Path, keys: &[u32]) {
+        let module = dir.join("modules").join("Keyboard");
+        fs::create_dir_all(&module).unwrap();
+        fs::write(
+            module.join("module.json"),
+            json!({"device": "Keyboard", "direction": "source",
+                   "boundGuidLocal": gremlin_core::modules::stored_guid_key(UUID_KEYBOARD),
+                   "claim": {"keys": keys, "keysChosen": true}})
+            .to_string(),
+        )
+        .unwrap();
+        fs::write(
+            module.join("device.json"),
+            json!({"format": 1, "id": gremlin_core::modules::stored_guid_key(UUID_KEYBOARD),
+                   "name": "Keyboard"})
+            .to_string(),
+        )
+        .unwrap();
+    }
+
+    /// N7, behaviour walk A 02 S43/S48 (Python: `InputModuleRuntime` reloads on
+    /// `configChanged`; the Run listens to it, `_listen_to_config`): a Keyboard module saved
+    /// during a Run counts once the save's config change is sent, without a restart; the
+    /// change reaches the engine through the program's notice hub.
+    #[test]
+    fn a_config_change_during_a_run_reads_the_input_modules_again() {
+        let (runtime, engine, dir, hub) = runtime_engine_with_hub("config-run");
+        let path = dir.join("profile.xml");
+        fs::write(&path, KEY_LOOPBACK).unwrap();
+        engine.open_here(path.to_str().unwrap()).unwrap();
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        let key = InputId::Key {
+            scan_code: 37,
+            extended: false,
+        };
+        let claimed = |e: &Engine| e.modules.allows(UUID_KEYBOARD, InputType::Keyboard, &key);
+        assert!(claimed(&engine), "no Keyboard module: every key passes");
+        save_keyboard_module(&dir, &[30]);
+        hub.send(
+            gremlin_core::notices::Notice::Plain(gremlin_core::notices::Topic::ConfigChanged),
+            gremlin_core::notices::Origin::Rust,
+        );
+        assert!(engine.wait_input(RUN_WAIT));
+        assert!(
+            !claimed(&engine),
+            "the saved module counts in the Run going on"
+        );
+        assert!(engine.run_active(), "the Run goes on");
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// N5 (02 S41a; Python `Button.update`, `Keyboard.update`, `reset_switched` at Run
+    /// start): a stick button and a key heard during a Run switch on at a press and off at
+    /// the next; outside a Run nothing switches; each Run starts with every one off.
+    #[test]
+    fn presses_during_a_run_switch_buttons_and_keys_and_each_run_starts_them_off() {
+        let (engine, dir) = behaviour_engine("switched", KEY_LOOPBACK);
+        let stick = stick_guid();
+        let name = guid_text(&stick);
+        let button_on = |e: &Engine| e.table.button_switched_on(&name, &ControlId::Index(1));
+        let key_on = |e: &Engine| e.table.key_switched_on(30, false);
+        let press_key = |e: &Arc<Engine>, down: bool| {
+            assert!(e.hook_queue.push(hook_key(30, down)));
+            e.on_input(Engine::drain_hooks, INPUT_WAIT).unwrap();
+        };
+        // No Run: a press switches nothing.
+        assert!(engine.deliver(stick, INPUT_BUTTON, 1, 1));
+        assert!(engine.deliver(stick, INPUT_BUTTON, 1, 0));
+        press_key(&engine, true);
+        press_key(&engine, false);
+        assert!(!button_on(&engine) && !key_on(&engine));
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        assert!(engine.deliver(stick, INPUT_BUTTON, 1, 1));
+        press_key(&engine, true);
+        assert!(
+            button_on(&engine),
+            "a press during the Run switches the button on"
+        );
+        assert!(key_on(&engine), "and the key");
+        assert!(engine.deliver(stick, INPUT_BUTTON, 1, 0));
+        press_key(&engine, false);
+        assert!(
+            button_on(&engine) && key_on(&engine),
+            "a release switches nothing"
+        );
+        assert!(engine.deliver(stick, INPUT_BUTTON, 1, 1));
+        assert!(!button_on(&engine), "the next press switches it off");
+        assert!(engine.deliver(stick, INPUT_BUTTON, 1, 0));
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+        // The key stays on through Stop; the next Run starts with it off.
+        assert!(key_on(&engine));
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        assert!(!key_on(&engine) && !button_on(&engine));
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// N6 (06 S54; Python `output.keep_alive_enabled` read when a device is opened): with
+    /// Keep vJoy devices awake on, the Run start's claimed vJoy device arms its keep-alive;
+    /// off (the default), none is armed.
+    #[test]
+    fn the_run_start_follows_the_keep_alive_option() {
+        for on in [false, true] {
+            let (engine, dir) = behaviour_engine(&format!("keep-alive-{on}"), KEY_LOOPBACK);
+            let here = dir.display().to_string();
+            gremlin_core::settings_registry::register_with(engine.sources.config(), &here, &here)
+                .unwrap();
+            engine
+                .sources
+                .config()
+                .set(
+                    "global",
+                    "vjoy",
+                    "keep-alive",
+                    gremlin_core::config::Value::Bool(on),
+                )
+                .unwrap();
+            engine
+                .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+                .unwrap()
+                .unwrap();
+            let armed = engine.output.keep_alive_armed();
+            assert_eq!(armed, if on { vec![1] } else { vec![] }, "keep-alive {on}");
+            engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+            engine.shutdown();
+            let _ = fs::remove_dir_all(&dir);
+        }
+    }
+
+    /// `test.osc_loopback` (13 S55, D-OSC-TEST-LOOPBACK): off by default; on opens the real OSC
+    /// listener on 127.0.0.1, a packet reaches the Monitor's receive path; off closes it.
+    #[test]
+    fn osc_loopback_call_opens_and_closes_the_real_port() {
+        let (runtime, engine, dir) = runtime_engine("osc-loopback");
+        let api = control_api(&engine);
+        assert!(!engine.osc_manager.is_open(), "off by default");
+        let on = api.dispatch("test.osc_loopback", Some(&json!({"on": true})));
+        let port = on["result"]["port"].as_u64().expect("a port") as u16;
+        assert_ne!(port, 0, "{on}");
+        assert_eq!(
+            engine.osc_manager.bound_addr().map(|a| a.to_string()),
+            Some(format!("127.0.0.1:{port}"))
+        );
+        let socket = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        let bytes = gremlin_core::osc::encode_message(&gremlin_core::osc::Message {
+            address: "/loop/test".to_owned(),
+            args: vec![gremlin_core::osc::Value::Double(1.0)],
+        })
+        .unwrap();
+        // The receive thread and the manager's own pump hand the packet on in real time (no
+        // engine pump round moves them), so the test waits for the Monitor's note itself.
+        let noted = Arc::new(Signal::new());
+        let listener = {
+            let noted = Arc::clone(&noted);
+            engine
+                .osc_manager
+                .shared()
+                .traffic()
+                .add_listener(Arc::new(move |_| noted.set()))
+        };
+        socket.send_to(&bytes, ("127.0.0.1", port)).unwrap();
+        assert!(
+            noted.wait_timeout(Duration::from_secs(5)),
+            "the packet reached the Monitor's receive path"
+        );
+        engine
+            .osc_manager
+            .shared()
+            .traffic()
+            .remove_listener(listener);
+        let seen = engine.osc_manager.shared().traffic().recent();
+        assert_eq!(
+            seen.first().map(|e| e.address.clone()),
+            Some("/loop/test".to_owned())
+        );
+        let off = api.dispatch("test.osc_loopback", Some(&json!({"on": false})));
+        assert_eq!(off["result"], json!({}), "{off}");
+        assert!(!engine.osc_manager.is_open(), "off closes the port");
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
     }
 
     /// `test.plug` / `test.unplug` (13 S47): a new stick is listed and takes input; unplugged,
@@ -2694,6 +4778,134 @@ mod tests {
         let _ = fs::remove_dir_all(dir);
     }
 
+    /// `test.set_windows` / `test.set_scans` (13 S51): what Windows reports and what the window's
+    /// scans find are what a test set, and a bad name or type is `bad_args`.
+    #[test]
+    fn set_windows_and_set_scans_through_the_test_calls() {
+        let (runtime, engine, dir) = runtime_engine("set-windows");
+        let api = control_api(&engine);
+        let windows = engine.screen_saver().windows();
+        assert_eq!(windows.screen_saver_wait_s(), Ok(0));
+        let set = api.dispatch(
+            "test.set_windows",
+            Some(&json!({
+                "screen_saver_path": "C:\\Windows\\System32\\Mystify.scr",
+                "screen_saver_wait_s": 120,
+                "display_off_wait_s": 300,
+                "locked": true,
+            })),
+        );
+        assert_eq!(set["ok"], json!(true), "{set}");
+        assert_eq!(set["result"]["screen_saver_wait_s"], json!(120));
+        assert_eq!(windows.screen_saver_wait_s(), Ok(120));
+        assert_eq!(windows.display_off_wait_s(), Ok(300));
+        assert!(windows.locked());
+        assert_eq!(
+            windows.screen_saver_path(),
+            Ok("C:\\Windows\\System32\\Mystify.scr".to_owned())
+        );
+        // Another call leaves the rest as it was.
+        api.dispatch("test.set_windows", Some(&json!({"locked": false})));
+        assert!(!windows.locked());
+        assert_eq!(windows.screen_saver_wait_s(), Ok(120));
+        let bad = api.dispatch("test.set_windows", Some(&json!({"locked": "yes"})));
+        assert_eq!(bad["code"], json!("bad_args"), "{bad}");
+        let unknown = api.dispatch("test.set_windows", Some(&json!({"nothing": 1})));
+        assert_eq!(unknown["code"], json!("bad_args"), "{unknown}");
+        let scans = api.dispatch(
+            "test.set_scans",
+            Some(&json!({
+                "devices": [{"name": "PD200X", "rate": 18}],
+                "requests": [{"name": "chrome.exe", "kind": "PROCESS", "display": true}],
+                "set_ignored": "accepted",
+            })),
+        );
+        assert_eq!(
+            scans["result"],
+            json!({"devices": 1, "requests": 1, "set_ignored": "accepted"}),
+            "{scans}"
+        );
+        let fakes = engine.screen_saver().fakes().unwrap();
+        assert_eq!(fakes.scans.devices()[0].0, "PD200X");
+        assert!(fakes.scans.set_ignored_accepted());
+        let wrong = api.dispatch("test.set_scans", Some(&json!({"set_ignored": "maybe"})));
+        assert_eq!(wrong["code"], json!("bad_args"), "{wrong}");
+        let rows = api.dispatch("test.set_scans", Some(&json!({"devices": [{"rate": 1}]})));
+        assert_eq!(rows["code"], json!("bad_args"), "{rows}");
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// `test.plug_keyboard` and `test.set_scans` `helper` / `remembered` (13 S51): the plugged
+    /// keyboards and mice are what the Wake PC list reads, the remembered rows are the Devices
+    /// tab's saved list, and a bad value is `bad_args`. `display_request_program` is gone: the
+    /// mode names no program for a display request (Python's `hold_program` is the full-screen
+    /// program only).
+    #[test]
+    fn plug_keyboard_and_the_remembered_devices_through_the_test_calls() {
+        let (runtime, engine, dir) = runtime_engine("plug-keyboard");
+        let api = control_api(&engine);
+        let windows = engine.screen_saver().windows();
+        assert!(windows.input_devices().is_empty());
+        let first = api.dispatch(
+            "test.plug_keyboard",
+            Some(&json!({"name": "Logitech G815"})),
+        );
+        assert_eq!(first["ok"], json!(true), "{first}");
+        api.dispatch(
+            "test.plug_keyboard",
+            Some(&json!({"name": "Steam Controller", "kinds": "mouse, keyboard"})),
+        );
+        let found = windows.input_devices();
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].name, "Logitech G815");
+        assert_eq!(found[0].kinds, ["keyboard"]);
+        assert_eq!(found[1].kinds, ["keyboard", "mouse"]);
+        assert_ne!(found[0].physical_id, found[1].physical_id);
+        for bad in [
+            json!({"kinds": "keyboard"}),
+            json!({"name": "X", "kinds": "joystick"}),
+            json!({"name": "X", "kinds": ""}),
+        ] {
+            let answer = api.dispatch("test.plug_keyboard", Some(&bad));
+            assert_eq!(answer["code"], json!("bad_args"), "{bad}: {answer}");
+        }
+        let set = api.dispatch(
+            "test.set_scans",
+            Some(&json!({
+                "helper": "refused",
+                "remembered": [{"id": "HID\\VID_1&PID_2\\1", "mode": "automatic"}],
+            })),
+        );
+        assert_eq!(set["ok"], json!(true), "{set}");
+        let saved = engine
+            .sources
+            .config()
+            .value("global", "screen-saver-mode", "devices");
+        let rows = gremlin_ui::screen_saver_window::saved_devices(&match saved.unwrap() {
+            gremlin_core::config::Value::Json(v) => v,
+            other => panic!("{other:?}"),
+        });
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].choice, "automatic");
+        assert_eq!(rows[0].instance_ids, ["HID\\VID_1&PID_2\\1"]);
+        for bad in [
+            json!({"helper": "running"}),
+            json!({"remembered": [{"id": "A", "mode": "sometimes"}]}),
+            json!({"remembered": [{"mode": "manual"}]}),
+        ] {
+            let answer = api.dispatch("test.set_scans", Some(&bad));
+            assert_eq!(answer["code"], json!("bad_args"), "{bad}: {answer}");
+        }
+        let gone = api.dispatch(
+            "test.set_windows",
+            Some(&json!({"display_request_program": "chrome.exe"})),
+        );
+        assert_eq!(gone["code"], json!("bad_args"), "{gone}");
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
+    }
+
     /// `EventListener.device_change_event` (Python): the input modules read again and the
     /// can't-send notice follow the hot-plug's update, once per burst of driver events and
     /// only after its 0.2 s timer; the driver's own list follows each event at once.
@@ -2710,7 +4922,7 @@ mod tests {
             .unwrap();
         use gremlin_drivers::events::{DEVICE_CONNECTED, DEVICE_DISCONNECTED};
         for action in [DEVICE_DISCONNECTED, DEVICE_CONNECTED, DEVICE_DISCONNECTED] {
-            assert!(engine.source.send_device_change(stick, action));
+            assert!(engine.test_fakes().source.send_device_change(stick, action));
         }
         assert!(eventually(&engine, || engine
             .sources
@@ -2726,7 +4938,7 @@ mod tests {
         let pause = gremlin_core::sync::Event::new();
         let mut waited = Duration::ZERO;
         while engine.told.cant_send_changes() == before && waited < Duration::from_secs(3) {
-            engine.pump_wake.set();
+            engine.wake_pump();
             pause.wait_timeout(Duration::from_millis(25));
             waited += Duration::from_millis(25);
         }
@@ -2755,12 +4967,11 @@ mod tests {
             .join(gremlin_core::modules::folder_name_for("Test Stick"));
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join(MODULE_FILE), "{}").unwrap();
+        fs::write(folder.join("device.json"), TEST_STICK_DEVICE).unwrap();
         let driver = gremlin_drivers::hidhide::FakeHidHide::default();
-        let setup = gremlin_drivers::hidhide_setup::Setup::new(
-            engine.sources.config(),
-            &driver,
-            &crate::runtime::device_env::HidHideLog,
-        );
+        let log = crate::runtime::device_env::HidHideLog::plain();
+        let setup =
+            gremlin_drivers::hidhide_setup::Setup::new(engine.sources.config(), &driver, &log);
         setup.save_links(&[
             ("HID_GONE".to_owned(), "Gone Stick".to_owned()),
             ("HID_KEPT".to_owned(), "Test Stick".to_owned()),
@@ -2772,12 +4983,13 @@ mod tests {
             .position(|d| d.device_guid == gremlin_drivers::fakes::stick_guid())
             .unwrap();
         assert!(engine
+            .test_fakes()
             .source
             .send_device_change(stick, gremlin_drivers::events::DEVICE_DISCONNECTED));
         let pause = gremlin_core::sync::Event::new();
         let mut waited = Duration::ZERO;
         while setup.load_links().unwrap().len() == 2 && waited < Duration::from_secs(3) {
-            engine.pump_wake.set();
+            engine.wake_pump();
             engine.main_thread().run_pending();
             pause.wait_timeout(Duration::from_millis(25));
             waited += Duration::from_millis(25);
@@ -2855,11 +5067,151 @@ mod tests {
         }
         assert!(eventually(&engine, || engine.told.cant_send_changes() > before));
         // Let any further turn happen, then count: five asks, one notice.
-        engine.pump_wake.set();
+        engine.wake_pump();
         engine
             .pump_done_signal
             .wait_timeout(Duration::from_millis(200));
         assert_eq!(engine.told.cant_send_changes(), before + 1);
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// PUMP-WAKE: the joystick events the program bus heard, and a signal set on each.
+    fn hear_joystick(
+        engine: &Engine,
+    ) -> (
+        Arc<Mutex<Vec<Event>>>,
+        Arc<Signal>,
+        crate::program_bus::Guard,
+    ) {
+        let (seen, heard) = (Arc::<Mutex<Vec<Event>>>::default(), Arc::new(Signal::new()));
+        let (sink, signal) = (Arc::clone(&seen), Arc::clone(&heard));
+        let guard = engine.listen.connect_kind(
+            crate::program_bus::Kind::Joystick,
+            Arc::new(move |event: &Event| {
+                lock(&sink).push(event.clone());
+                signal.set();
+            }),
+        );
+        (seen, heard, guard)
+    }
+
+    /// PUMP-WAKE: waits (real time, bounded) for the end of the pump's next pass, so the pump
+    /// thread is in its wait when the test sends.
+    fn pump_waiting(engine: &Engine) {
+        engine.pump_done_signal.clear();
+        assert!(
+            engine.pump_done_signal.wait_timeout(Duration::from_secs(2)),
+            "the pump made no pass"
+        );
+    }
+
+    /// PUMP-WAKE (06 S100, Python `event_handler.py` handles each dill callback at once): an
+    /// event the driver queues, with no wake from the engine, reaches the listeners at once,
+    /// not at the pump's next idle pass (up to 100 ms later on the old wait).
+    #[test]
+    #[allow(clippy::disallowed_methods, reason = "a test waits in real time")]
+    fn a_driver_event_reaches_the_listeners_without_waiting_for_the_idle_pass() {
+        let (engine, dir) = engine("pump-wake");
+        let (seen, heard, _guard) = hear_joystick(&engine);
+        let stick = gremlin_drivers::fakes::stick_guid();
+        let mut took = Vec::new();
+        for round in 0..5u8 {
+            pump_waiting(&engine);
+            heard.clear();
+            let sent = std::time::Instant::now();
+            // The source's enqueue, as dill's callback does; no `wake_pump`.
+            assert!(engine
+                .test_fakes()
+                .source
+                .send_button(stick, 1, round % 2 == 0));
+            assert!(heard.wait_timeout(Duration::from_secs(2)), "never heard");
+            took.push(sent.elapsed());
+        }
+        took.sort();
+        assert!(
+            took[2] < Duration::from_millis(50),
+            "the pump waited for its idle pass: {took:?}"
+        );
+        assert_eq!(lock(&seen).len(), 5);
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// PUMP-WAKE: a burst the driver queues with no wake is handed on whole, in order, at once.
+    #[test]
+    #[allow(clippy::disallowed_methods, reason = "a test waits in real time")]
+    fn a_burst_of_driver_events_is_handed_on_in_order_at_once() {
+        let (engine, dir) = engine("pump-burst");
+        let (seen, _heard, _guard) = hear_joystick(&engine);
+        let stick = gremlin_drivers::fakes::stick_guid();
+        let values: Vec<i32> = (0..200).map(|i| i * 100 - 10_000).collect();
+        pump_waiting(&engine);
+        let sent = std::time::Instant::now();
+        for &value in &values {
+            assert!(engine
+                .test_fakes()
+                .source
+                .deliver(stick, INPUT_AXIS, 1, value));
+        }
+        let pause = Signal::new();
+        while lock(&seen).len() < values.len() && sent.elapsed() < Duration::from_secs(2) {
+            pause.wait_timeout(Duration::from_millis(1));
+        }
+        let took = sent.elapsed();
+        // The raw values rise, so the calibrated ones never fall when the order is kept.
+        let got: Vec<f64> = lock(&seen)
+            .iter()
+            .map(|event| match event.value {
+                InputValue::Axis(value) => value,
+                ref other => panic!("not an axis value: {other:?}"),
+            })
+            .collect();
+        assert_eq!(got.len(), values.len(), "every event handed on");
+        assert!(
+            got.windows(2).all(|w| w[0] <= w[1]),
+            "out of order: {got:?}"
+        );
+        assert!(got[0] < got[got.len() - 1], "the values moved");
+        assert!(
+            took < Duration::from_millis(50),
+            "the burst waited for the pump's idle pass: {took:?}"
+        );
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// PUMP-WAKE: shutdown ends the pump thread within its bound from the new wait, also when
+    /// the driver queue is full (the engine's wake is dropped; the queued events wake it).
+    #[test]
+    #[allow(clippy::disallowed_methods, reason = "a test waits in real time")]
+    fn shutdown_ends_the_pump_also_with_a_full_driver_queue() {
+        let (engine, dir) = engine("pump-stop");
+        let stick = gremlin_drivers::fakes::stick_guid();
+        {
+            // The pump can't take events while the queue is held: fill it.
+            let _held = lock(&engine.receiver);
+            let mut queued = 0;
+            while engine
+                .test_fakes()
+                .source
+                .deliver(stick, INPUT_BUTTON, 1, queued % 2)
+            {
+                queued += 1;
+            }
+            // Full now (an earlier wake may hold one place).
+            assert!(queued >= 9_000, "the queue took only {queued}");
+            let started = std::time::Instant::now();
+            engine.pump_stop.store(true, Ordering::SeqCst);
+            engine.wake_pump();
+            assert!(
+                started.elapsed() < Duration::from_millis(50),
+                "the wake blocked"
+            );
+        }
+        let started = std::time::Instant::now();
+        assert!(engine.stop_pump(), "the pump did not end within its bound");
+        assert!(started.elapsed() < PUMP_STOP_WAIT);
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }
@@ -2870,26 +5222,11 @@ mod tests {
     fn only_the_keys_the_keyboard_module_claims_enter_the_wiring() {
         for (claimed, fires) in [(30, false), (37, true)] {
             let (engine, dir) = behaviour_engine(&format!("key-gate-{claimed}"), KEY_LOOPBACK);
-            let module = dir.join("modules").join("Keyboard");
-            fs::create_dir_all(&module).unwrap();
-            fs::write(
-                module.join("module.json"),
-                json!({"device": "Keyboard", "direction": "source",
-                       "boundGuidLocal": gremlin_core::modules::stored_guid_key(UUID_KEYBOARD),
-                       "claim": {"keys": [claimed], "keysChosen": true}})
-                .to_string(),
-            )
-            .unwrap();
-            fs::write(
-                module.join("device.json"),
-                json!({"format": 1, "id": gremlin_core::modules::stored_guid_key(UUID_KEYBOARD),
-                       "name": "Keyboard"})
-                .to_string(),
-            )
-            .unwrap();
-            assert!(engine.modules.reload_configured());
+            // Saved after the engine read the modules: the Run start reads them again
+            // (`module_bus.reload()`; behaviour walk A, 02 S43/S48).
+            save_keyboard_module(&dir, &[claimed]);
             engine
-                .on_input(Engine::start_here, RUN_WAIT)
+                .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
                 .unwrap()
                 .unwrap();
             assert!(engine.deliver(stick_guid(), INPUT_BUTTON, 1, 1));
@@ -2911,7 +5248,8 @@ mod tests {
     #[test]
     fn a_dropped_input_is_traced_with_the_devices_shown_name() {
         let (engine, dir) = engine("trace-label");
-        let tracer = gremlin_core::trace::Tracer::new(Arc::new(engine.clock.clone()), None);
+        let tracer =
+            gremlin_core::trace::Tracer::new(Arc::new(engine.test_fakes().clock.clone()), None);
         engine.modules.trace_tap().set_tracer(tracer.clone());
         let stick =
             gremlin_core::trace::parse_uuid(&guid_text(&gremlin_drivers::fakes::stick_guid()))
@@ -2936,13 +5274,189 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    /// The engine's own tracer on the test clock, with the stick's axis 1 ticked.
+    fn traced(engine: &Engine) -> (gremlin_core::trace::Tracer, gremlin_core::trace::DeviceKey) {
+        let tracer =
+            gremlin_core::trace::Tracer::new(Arc::new(engine.test_fakes().clock.clone()), None);
+        engine.use_tracer(&tracer);
+        let stick =
+            gremlin_core::trace::parse_uuid(&guid_text(&gremlin_drivers::fakes::stick_guid()))
+                .unwrap();
+        tracer.set_tick(stick, gremlin_core::trace::Kind::Axis, 1, true);
+        (tracer, stick)
+    }
+
+    /// TRACE-WIRE (01 S179): an event the pump makes from a driver item carries the driver's
+    /// call time and the emit time while Timing is on, and none while it is off.
+    #[test]
+    fn the_pump_stamps_a_driver_event_only_while_timing_is_on() {
+        let (engine, dir) = engine("timing-stamp");
+        let (tracer, _) = traced(&engine);
+        let seen: Arc<Mutex<Vec<Event>>> = Arc::default();
+        let sink = Arc::clone(&seen);
+        let _guard = engine.listen.connect_kind(
+            crate::program_bus::Kind::Joystick,
+            Arc::new(move |event: &Event| lock(&sink).push(event.clone())),
+        );
+        let stick = gremlin_drivers::fakes::stick_guid();
+        assert!(engine.deliver(stick, INPUT_AXIS, 1, 1000));
+        tracer.set_timing(true);
+        tracer.set_enabled(true);
+        assert!(engine.deliver(stick, INPUT_AXIS, 1, 2000));
+        let events = lock(&seen).clone();
+        assert_eq!(events.len(), 2);
+        assert!(events[0].t_rx.is_none(), "Timing was off");
+        let Some(gremlin_core::trace_timing::RxStamp(t0, t1)) = events[1].t_rx else {
+            panic!("the pump gave the event no stamp");
+        };
+        assert!(t1 >= t0, "emit after the driver's call");
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// TRACE-WIRE (D-01-TRACE): a ticked axis is traced RAW, the value as the driver sent it
+    /// with its calibrated value, before the claim gate (the watch compares with it).
+    #[test]
+    fn a_ticked_axis_is_traced_raw_with_its_driver_value() {
+        let (engine, dir) = engine("trace-raw");
+        let (tracer, _) = traced(&engine);
+        tracer.set_enabled(true);
+        let stick = gremlin_drivers::fakes::stick_guid();
+        assert!(engine.deliver(stick, INPUT_AXIS, 1, 16000));
+        assert!(
+            engine.deliver(stick, INPUT_AXIS, 2, 16000),
+            "axis 2 is not ticked"
+        );
+        let lines: Vec<(String, String)> = tracer
+            .lines()
+            .into_iter()
+            .filter(|l| l.point == gremlin_core::trace::RAW)
+            .map(|l| (l.control, l.detail))
+            .collect();
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert_eq!(lines[0].0, "Test Stick Axis 1");
+        assert!(
+            lines[0].1.starts_with("raw 16000  calibrated +0."),
+            "{}",
+            lines[0].1
+        );
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// TRACE-WIRE (01 S150): the watch over the program's own devices, driver and input
+    /// module warns when the driver's poll and the last RAW value are apart for over a second.
+    #[test]
+    fn the_watch_over_the_program_warns_when_the_driver_and_the_events_are_apart() {
+        let (engine, dir) = engine("trace-watch");
+        let (tracer, stick_key) = traced(&engine);
+        tracer.set_enabled(true);
+        tracer.set_oos(stick_key, true);
+        let stick = gremlin_drivers::fakes::stick_guid();
+        let at_rest = gremlin_drivers::fakes::stick_axis_raw(0.1);
+        assert!(engine.deliver(stick, INPUT_AXIS, 1, at_rest));
+        let watch = gremlin_core::trace_watch::Watch::new(
+            tracer.clone(),
+            Arc::new(crate::trace_watch_env::AppWatchEnv {
+                source: Arc::clone(&engine.source),
+                sources: engine.sources.clone(),
+                modules: engine.modules.clone(),
+                output: engine.output.clone(),
+            }),
+        );
+        let warnings = || -> Vec<(String, String)> {
+            tracer
+                .lines()
+                .into_iter()
+                .filter(|l| l.point == gremlin_core::trace::OUT_OF_STEP)
+                .map(|l| (l.control, l.detail))
+                .collect()
+        };
+        // The stick in step: the driver reads what the event said.
+        engine.test_fakes().source.set_axis_raw(
+            stick,
+            1,
+            gremlin_drivers::fakes::stick_axis_raw(0.1),
+        );
+        watch.check(Some(0.0));
+        watch.check(Some(3.0));
+        assert!(warnings().is_empty(), "{:?}", warnings());
+        // The driver now reads another value than the program was told.
+        engine.test_fakes().source.set_axis_raw(
+            stick,
+            1,
+            gremlin_drivers::fakes::stick_axis_raw(0.8),
+        );
+        watch.check(Some(4.0));
+        watch.check(Some(5.5));
+        let got = warnings();
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert_eq!(got[0].0, "Test Stick Axis 1");
+        assert!(got[0].1.starts_with("stick reads 0.8"), "{}", got[0].1);
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// TRACE-WIRE (01 S179): a Run start is a named phase on the tracer, so a stall that
+    /// ends the same way says what the input thread waited for.
+    #[test]
+    fn a_run_start_names_the_stall_it_caused() {
+        use gremlin_core::trace_timing::{counter, RxStamp};
+        let (engine, dir) = behaviour_engine("timing-phase", KEY_LOOPBACK);
+        let (tracer, stick_key) = traced(&engine);
+        tracer.set_timing(true);
+        tracer.set_enabled(true);
+        let before = counter();
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        SystemClock.sleep(Duration::from_millis(80));
+        let device = guid_text(&gremlin_drivers::fakes::stick_guid());
+        let mut event = Event::new(
+            InputType::JoystickButton,
+            InputId::Index(1),
+            &device,
+            InputValue::Button(true),
+        );
+        // Queued before the Run start, dispatched after it: the wait covers the phase.
+        event.t_rx = Some(RxStamp(before, before + 1_000));
+        tracer.timing_dispatch(&event);
+        tracer.timing_begin(&event);
+        tracer.timing_end();
+        // A prompt event ends the stall episode, which writes its line.
+        let mut next = event.clone();
+        let now = counter();
+        next.t_rx = Some(RxStamp(now, now));
+        tracer.timing_dispatch(&next);
+        tracer.timing_begin(&next);
+        tracer.timing_end();
+        let _ = stick_key;
+        let lines: Vec<String> = tracer
+            .lines()
+            .into_iter()
+            .filter(|l| l.point == gremlin_core::trace::TIMING && l.warning)
+            .map(|l| l.detail)
+            .collect();
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(
+            lines[0].ends_with("; waited for Run start)"),
+            "{}",
+            lines[0]
+        );
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn a_vjoy_another_program_holds_is_told_once() {
         let (engine, dir) = engine("busy");
         let module = dir.join("modules").join("vJoy 1");
         fs::create_dir_all(&module).unwrap();
         fs::write(module.join("module.json"), VJOY_MODULE).unwrap();
-        engine.vjoy.set_busy(1, true);
+        fs::write(module.join("device.json"), VJOY_1_DEVICE).unwrap();
+        engine.test_fakes().vjoy.set_busy(1, true);
         engine
             .output
             .run_started(gremlin_core::run_scope::RunScope::new());
@@ -2954,12 +5468,80 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    /// SCRIPTS-FIN: a Run reads each script's load error from the one owner by the script's
+    /// id (the engine's own list here), retries one that failed (a start, then the Run's own
+    /// load: its top-level code runs twice), and writes a failure of its own back to it. The
+    /// same as `test/behaviour/test_scripts.py` asks of the whole program.
+    #[test]
+    fn a_run_reads_and_writes_a_scripts_load_error_by_id_in_the_one_owner() {
+        const COUNTS_RUNS: &str = include_str!("../../../../test/behaviour/scripts/counts_runs.py");
+        const FIRST: &str = "5d2e3f4a-6b7c-4d8e-9f0a-1b2c3d4e5f60";
+        const SECOND: &str = "7f4a5b6c-8d9e-4fa0-b1c2-3d4e5f607182";
+        let dir =
+            std::env::temp_dir().join(format!("gremlin-app-script-errors-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let (counted, broken) = (dir.join("counted"), dir.join("broken"));
+        for folder in [&counted, &broken] {
+            fs::create_dir_all(folder).unwrap();
+        }
+        let script = counted.join("counts_runs.py");
+        fs::write(&script, COUNTS_RUNS).unwrap();
+        fs::write(counted.join("fail.flag"), "").unwrap();
+        let still_broken = broken.join("broken.py");
+        fs::write(&still_broken, "def (:\n").unwrap();
+        let entry = |id: &str, path: &Path, name: &str| {
+            format!(
+                "<script id=\"{id}\"><property type=\"path\"><name>path</name><value>{}</value>\
+                 </property><property type=\"string\"><name>name</name><value>{name}</value>\
+                 </property></script>",
+                path.display()
+            )
+        };
+        let profile = format!(
+            "<profile version=\"16\"><inputs/><settings><startup-mode>Default</startup-mode>\
+             <macro-default-delay>0.05</macro-default-delay></settings><library/><modes><mode>Default</mode></modes><scripts>{}{}</scripts></profile>",
+            entry(FIRST, &script, "Counted"),
+            entry(SECOND, &still_broken, "Broken"),
+        );
+        let (engine, dir_again) = behaviour_engine("script-errors", &profile);
+        let errors = Arc::clone(&lock(&engine.script_errors));
+        // The profile load started both without anyone waiting; both say why they failed.
+        let first_error = errors.load_error(FIRST);
+        assert!(first_error.contains("RuntimeError"), "{first_error:?}");
+        assert!(!errors.load_error(SECOND).is_empty());
+        assert_eq!(errors.load_error("no-such-id"), "");
+        // The first is fixed before the Run: retried (a run), then loaded (a second).
+        fs::remove_file(counted.join("fail.flag")).unwrap();
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        assert_eq!(fs::read_to_string(counted.join("runs.txt")).unwrap(), "xx");
+        assert_eq!(errors.load_error(FIRST), "");
+        // The second is still broken at the Run: skipped, the reason kept.
+        assert!(errors.load_error(SECOND).contains("Syntax error"));
+        // A failure of the Run's own load is written to the owner: the first fails at its
+        // second load now.
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+        fs::write(counted.join("fail.flag"), "").unwrap();
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        assert!(errors.load_error(FIRST).contains("RuntimeError"));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+        let _ = fs::remove_dir_all(&dir_again);
+    }
+
     #[test]
     fn a_script_axis_by_linear_index_goes_through_the_output_module() {
         let (engine, dir) = engine("linear");
         let module = dir.join("modules").join("vJoy 1");
         fs::create_dir_all(&module).unwrap();
         fs::write(module.join("module.json"), VJOY_MODULE).unwrap();
+        fs::write(module.join("device.json"), VJOY_1_DEVICE).unwrap();
         engine
             .output
             .run_started(gremlin_core::run_scope::RunScope::new());
@@ -3102,7 +5684,7 @@ mod tests {
     fn an_osc_message_runs_the_binding_found_by_uid_and_a_condition_reads_its_state() {
         let (engine, dir) = osc_engine("binding", &osc_profile());
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         let buttons = |engine: &Engine| engine.vjoy_out.read()["1"]["buttons"].clone();
@@ -3173,7 +5755,7 @@ mod tests {
         );
         let (engine, dir) = osc_engine("macro-osc", &xml);
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         let buttons = |engine: &Engine| engine.vjoy_out.read()["1"]["buttons"].clone();
@@ -3182,7 +5764,7 @@ mod tests {
         // The first step (a uid OSC lacks) plays nothing; the macro then waits its delay.
         engine.settle_keys();
         assert_eq!(buttons(&engine), json!([]));
-        engine.clock.step(Duration::from_millis(100));
+        engine.test_fakes().clock.step(Duration::from_millis(100));
         assert!(
             eventually(&engine, || buttons(&engine) == json!([1])),
             "the OSC input's binding ran: {:?}",
@@ -3211,7 +5793,7 @@ mod tests {
             Some(true)
         );
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         assert_eq!(
@@ -3281,18 +5863,18 @@ mod tests {
             .unwrap();
         assert!((macro_delay(engine.sources.config()) - 0.3).abs() < 1e-9);
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         let buttons = |engine: &Engine| engine.vjoy_out.read()["1"]["buttons"].clone();
         assert!(engine.deliver(stick_guid(), INPUT_BUTTON, 1, 1));
         // The macro runs on its own thread: wait for it to reach its first pause.
         assert!(eventually(&engine, || buttons(&engine) == json!([1])));
-        engine.clock.step(Duration::from_millis(100));
+        engine.test_fakes().clock.step(Duration::from_millis(100));
         engine.settle_keys();
         // The old fixed 0.05 s is long past; the Options' 0.3 s is not.
         assert_eq!(buttons(&engine), json!([1]));
-        engine.clock.step(Duration::from_millis(250));
+        engine.test_fakes().clock.step(Duration::from_millis(250));
         assert!(eventually(&engine, || buttons(&engine) == json!([1, 2])));
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
@@ -3363,11 +5945,11 @@ mod tests {
                 .collect()
         };
         let settle = |engine: &Engine, ms: u64| {
-            engine.clock.step(Duration::from_millis(ms));
+            engine.test_fakes().clock.step(Duration::from_millis(ms));
             engine.input.call_wait(|| (), INPUT_WAIT).unwrap();
         };
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         assert_eq!(
@@ -3418,7 +6000,7 @@ mod tests {
         file["feedback"] = json!([{"id": "f2", "source": {"kind": "mode"}, "address": "/fb/mode"}]);
         fs::write(&path, file.to_string()).unwrap();
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         let addresses = |engine: &Engine| -> Vec<String> {
@@ -3441,7 +6023,7 @@ mod tests {
         fs::write(&path, file.to_string()).unwrap();
         engine.osc_file_changed();
         engine.input.call_wait(|| (), INPUT_WAIT).unwrap();
-        engine.clock.step(Duration::from_millis(30));
+        engine.test_fakes().clock.step(Duration::from_millis(30));
         engine.input.call_wait(|| (), INPUT_WAIT).unwrap();
         assert_eq!(
             addresses(&engine),

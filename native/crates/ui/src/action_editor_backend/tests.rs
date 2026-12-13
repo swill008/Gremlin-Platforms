@@ -115,6 +115,9 @@ impl EditorWorld for FakeWorld {
     fn plugin_file(&self, relative: &str) -> String {
         format!("core_plugins:{relative}")
     }
+    fn qml_file(&self, relative: &str) -> String {
+        format!("qml:{relative}")
+    }
 
     fn create_env(&self, _behavior: InputType) -> CreateEnv {
         CreateEnv::default()
@@ -297,4 +300,151 @@ fn the_icons_are_the_action_types_own() {
     for (tag, want) in expected["world"]["icons"].as_object().unwrap() {
         assert_eq!(icon(tag), want.as_str().unwrap(), "{tag}");
     }
+}
+
+/// The detached Response Curve editor (the Sensitivity window's private data): every call
+/// of `testdata/detached.json` answers as today's Python did, and the data after it is the
+/// same (deadzone, curve points or knots, a Bezier curve's lookup).
+#[test]
+fn a_detached_response_curve_editor_answers_as_python() {
+    use crate::action_editors::curve_json::{rc_curve_of, rc_deadzone_of};
+    let expected: Value = serde_json::from_str(include_str!("testdata/detached.json")).unwrap();
+    let port = Arc::new(FakePort::new(None));
+    let world = Arc::new(FakeWorld {
+        port: Arc::clone(&port),
+        facts: expected["world"].clone(),
+        trace_on: Mutex::new(false),
+    });
+    let backend = RustEditorBackend::new(port.clone(), world.clone());
+    let mut calls = 0;
+    for scenario in expected["scenarios"].as_array().unwrap() {
+        let initial = &scenario["initial"];
+        let curve = rc_curve_of(initial).expect("the initial curve");
+        let handle = backend.open_detached(
+            scenario["id"].as_str().unwrap().to_owned(),
+            curve,
+            rc_deadzone_of(&initial["deadzone"]),
+        );
+        for (i, step) in scenario["steps"].as_array().unwrap().iter().enumerate() {
+            let name = step["name"].as_str().unwrap();
+            let what = format!("{} step {i} {name} {}", scenario["name"], step["args"]);
+            if name == "trace_on" {
+                *world.trace_on.lock().unwrap() = step["answer"] == Value::Bool(true);
+            }
+            let got = backend.call(handle, name, step["args"].as_array().unwrap().clone());
+            match (&got, step.get("answer"), step.get("error")) {
+                (Ok(v), Some(want), None) => assert_eq!(v, want, "{what}"),
+                (Err(e), None, Some(want)) => assert_eq!(&e.to_string(), want, "{what}"),
+                _ => panic!("{what}: got {got:?}, Python {step}"),
+            }
+            assert_eq!(json!(port.take()), step["log"], "{what}: log");
+            // The data the call left, as the window's backend reads it back.
+            let (curve, zone) = backend.detached_data(handle).unwrap();
+            let want = &step["data"];
+            assert_eq!(json!(zone), want["deadzone"], "{what}: deadzone");
+            let mut state = crate::action_editors::curve_json::rc_curve_json(&curve);
+            state.as_object_mut().unwrap().remove("fits");
+            if let (Some(lookup), Some(want)) = (curve.lookup(), want.get("lookup")) {
+                let got: Vec<Value> = lookup
+                    .iter()
+                    .map(|s| Value::Array(s.iter().map(|p| json!([p.0, p.1])).collect()))
+                    .collect();
+                assert_eq!(&Value::Array(got), want, "{what}: lookup");
+            }
+            for key in ["kind", "symmetric", "points", "knots"] {
+                assert_eq!(state.get(key), want.get(key), "{what}: {key}");
+            }
+            calls += 1;
+        }
+        backend.close_editor(handle);
+        assert!(backend.detached_data(handle).is_none());
+    }
+    assert!(calls > 80, "only {calls} calls compared");
+}
+
+/// LOG-ERRS finding 1 (J3-SMOKE2): opening Button 1's pane (Map to Xbox in its tree) logged
+/// `xboxTarget raised: ... 'No action with sequence index None exists'` and `xboxDeviceId
+/// raised: KeyError`. The pane's draft was thrown away (the selection changed) while the
+/// editor object still lived, and the QML read it once more (`Qt.callLater`). Python's
+/// model held its own data object, so that read worked and logged nothing: the same read
+/// here answers nothing, with no error.
+#[test]
+fn an_editor_whose_panes_draft_is_gone_is_read_without_an_error() {
+    struct Pads;
+    impl map_to_xbox::XboxWorld for Pads {
+        fn pads_on(&self) -> Vec<i64> {
+            vec![1]
+        }
+        fn pad_label(&self, pad: i64) -> String {
+            format!("Xbox 360 {pad}")
+        }
+        fn cant_send_text(&self, _pad: i64) -> String {
+            String::new()
+        }
+    }
+    let mut model = fake::load("actions_all.xml");
+    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
+    let keys: Vec<InputKey> = model.inputs().map(InputKey::of).collect();
+    let port = Arc::new(FakePort::new(Some(model)));
+    let world = Arc::new(FakeWorld {
+        port: Arc::clone(&port),
+        facts: json!({}),
+        trace_on: Mutex::new(false),
+    });
+    let backend = RustEditorBackend::new(port.clone(), world);
+    map_to_xbox::register(&backend, Arc::new(Pads));
+    let mut found = None;
+    for key in &keys {
+        let Some(draft) =
+            with_open(&*port, |m| m.open_draft(Some(key), None, None, false).ok()).flatten()
+        else {
+            continue;
+        };
+        let root = with_open(&*port, |m| m.draft(draft).map(|d| d.roots()))
+            .flatten()
+            .and_then(|r| r.into_iter().next());
+        if let Some(root) = root {
+            let at = BindingAt {
+                item: ItemRef::Draft(draft),
+                root,
+            };
+            let nodes = backend.tree(&at).tree().nodes().to_vec();
+            let xbox = nodes.iter().position(|n| {
+                with_open(&*port, |m| {
+                    m.action(&n.action)
+                        .and_then(|a| a.attribute("type").map(str::to_owned))
+                })
+                .flatten()
+                .as_deref()
+                    == Some("map-to-xbox")
+            });
+            if let Some(node) = xbox {
+                found = Some((draft, at, node));
+                break;
+            }
+        }
+        with_open(&*port, |m| m.discard(Some(draft)));
+    }
+    let (draft, at, node) = found.expect("a binding with a Map to Xbox");
+    let handle = backend
+        .open_editor(&at, node, ENUMERATION_INDEX)
+        .expect("the editor");
+    assert!(backend
+        .call(handle, "xboxTarget", vec![])
+        .unwrap()
+        .is_string());
+    assert!(backend
+        .call(handle, "xboxTargetKind", vec![])
+        .unwrap()
+        .is_string());
+    with_open(&*port, |m| m.discard(Some(draft)));
+    assert_eq!(
+        backend.call(handle, "xboxTarget", vec![]).unwrap(),
+        Value::Null
+    );
+    assert_eq!(
+        backend.call(handle, "padChoices", vec![]).unwrap(),
+        Value::Null
+    );
+    assert!(backend.call(handle, "id", vec![]).unwrap().is_null());
 }

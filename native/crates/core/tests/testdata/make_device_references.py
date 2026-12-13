@@ -20,7 +20,8 @@ fake_hardware = importlib.util.module_from_spec(spec)
 sys.modules["test.fake_hardware"] = fake_hardware
 spec.loader.exec_module(fake_hardware)
 fake_hardware.install(vjoy_ids=(1,))
-import joystick_gremlin  # noqa: E402, F401  # isort: skip (side effects; keep first)
+sys.path.insert(0, "test/golden_files")
+import golden_boot  # noqa: E402, F401  # isort: skip (side effects; keep first)
 import gremlin.profile  # noqa: E402  # isort: skip
 from gremlin import swap_devices  # noqa: E402
 
@@ -66,3 +67,6 @@ try:
 except Exception as e:
     out[SCRIPT_PROFILE.name] = "ERR " + repr(e)[:100]
 print(json.dumps(out, indent=1))
+# The program's helper threads would keep the process alive.
+sys.stdout.flush()
+os._exit(0)

@@ -26,10 +26,8 @@ import pytest
 
 _ROOT = Path(__file__).resolve().parents[2]
 _LOCK = _ROOT / "poetry.lock"
-_WORKFLOWS = (
-    _ROOT / ".github" / "workflows" / "ci.yml",
-    _ROOT / ".github" / "workflows" / "release-exe.yml",
-)
+_CI = _ROOT / ".github" / "workflows" / "ci.yml"
+_RELEASE = _ROOT / ".github" / "workflows" / "release-exe.yml"
 
 
 def _locked() -> dict[str, str]:
@@ -70,8 +68,8 @@ def test_every_dependency_is_locked() -> None:
     assert missing == [], f"not in poetry.lock: {missing} (run `poetry lock`)"
 
 
-@pytest.mark.parametrize("workflow", _WORKFLOWS, ids=lambda p: p.name)
-def test_ci_and_the_release_install_exactly_the_lock(workflow: Path) -> None:
+def test_ci_installs_exactly_the_lock() -> None:
+    workflow = _CI
     text = workflow.read_text(encoding="utf-8")
     versions = re.findall(r'poetry-version:\s*"?([^"\s]+)"?', text)
     assert versions == [_lock_poetry()], (
@@ -118,3 +116,11 @@ def test_this_environment_has_the_locked_versions() -> None:
         "installed versions differ from poetry.lock: run `poetry sync`: "
         + ", ".join(wrong)
     )
+
+
+def test_the_release_build_does_not_install_python_packages() -> None:
+    """The J3 release builds the Rust program (tools/package_native.py); it has
+    no Poetry step, so nothing there can pick packages the lock does not hold."""
+    text = _RELEASE.read_text(encoding="utf-8")
+    assert not re.search(r"poetry\s+(install|sync|update|add)\b", text, re.I)
+    assert "pip install" not in text

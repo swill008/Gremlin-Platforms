@@ -149,6 +149,9 @@ pub struct OptionDef {
     pub default: Value,
     pub description: &'static str,
     pub properties: Map<String, Json>,
+    /// The Bool option this one hangs under (a sub-option, 01 S202): its row follows the
+    /// parent's, one step in, and is on only while the parent is on.
+    pub parent: Option<&'static str>,
 }
 
 fn props(v: Json) -> Map<String, Json> {
@@ -170,7 +173,14 @@ fn def(
         default,
         description,
         properties: props(properties),
+        parent: None,
     }
+}
+
+/// `o` as a sub-option of the option named `parent` (a Bool of the same group).
+fn sub(parent: &'static str, mut o: OptionDef) -> OptionDef {
+    o.parent = Some(parent);
+    o
 }
 
 fn text(s: &str) -> Value {
@@ -202,15 +212,19 @@ pub fn options() -> Vec<OptionDef> {
         def("editing", "03-press-to-find", T::Bool, Value::Bool(true),
             "While editing, pressing a button or hat on the device selects its chip and scrolls to it. A control not on the map is shown in the pool.",
             json!({})),
-        def("editing", "04-find-axes", T::Bool, Value::Bool(false),
+        // Find axes only matters with Press to find on (D-07-FIND-POOL-PLACE).
+        sub("03-press-to-find", def("editing", "04-find-axes", T::Bool, Value::Bool(false),
             "Press to find also reacts to an axis pushed past halfway.",
-            json!({})),
+            json!({}))),
         def("editing", "05-mirror-pictures", T::Bool, Value::Bool(false),
             "Mirror Layout and Copy Device Map from Device also mirror pictures. Off, pictures only move, so text in them still reads.",
             json!({})),
         def("editing", "06-chip-only", T::Bool, Value::Bool(false),
             "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader \u{2192} Add Leader, Hotspot \u{2192} Hide Hotspot).",
             json!({})),
+        sub("03-press-to-find", def("editing", "07-find-filters-pool", T::Bool, Value::Bool(false),
+            "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+            json!({}))),
         def("right-click", "01-favourites-shown", T::Int, Value::Int(5),
             "How many favourites the top of the right-click menu shows (0 turns them off). Add one with the \u{2606} on any command's row; remove it with its \u{d7}.",
             json!({"min": 0, "max": 15})),
@@ -884,7 +898,17 @@ pub fn entries(entry_title: &dyn Fn(&str) -> String) -> Vec<Json> {
             o.name,
         )
     });
-    rows.iter()
+    // A sub-option goes right after its parent (kept in name order among its siblings).
+    let mut placed: Vec<&OptionDef> = Vec::with_capacity(rows.len());
+    for o in rows.iter().filter(|o| o.parent.is_none()) {
+        placed.push(o);
+        placed.extend(
+            rows.iter()
+                .filter(|c| c.parent == Some(o.name) && c.group == o.group),
+        );
+    }
+    placed
+        .iter()
         .map(|o| {
             let key = key_of(o.name);
             let shown = match o.kind {
@@ -894,7 +918,7 @@ pub fn entries(entry_title: &dyn Fn(&str) -> String) -> Vec<Json> {
                 _ if key.ends_with("-color") => "color",
                 _ => "text",
             };
-            json!({
+            let mut row = json!({
                 "group": o.group,
                 "key": key,
                 "title": entry_title(o.name),
@@ -903,7 +927,12 @@ pub fn entries(entry_title: &dyn Fn(&str) -> String) -> Vec<Json> {
                 "choices": o.properties.get("valid_options").cloned().unwrap_or_else(|| json!([])),
                 "min": o.properties.get("min").cloned().unwrap_or_else(|| json!(0)),
                 "max": o.properties.get("max").cloned().unwrap_or_else(|| json!(100_000)),
-            })
+            });
+            // Only a sub-option has the key: the QML name of its parent.
+            if let (Some(p), Some(map)) = (o.parent, row.as_object_mut()) {
+                map.insert("parent".to_owned(), json!(key_of(p)));
+            }
+            row
         })
         .collect()
 }

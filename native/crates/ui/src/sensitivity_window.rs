@@ -288,14 +288,6 @@ pub struct Button {
     pub name: String,
 }
 
-/// One "Also use for" row.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AlsoRow {
-    pub key: String,
-    pub name: String,
-    pub ticked: bool,
-}
-
 /// Signals the Python model emits, counted (`changed`, `liveChanged`, `historyChanged`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Signals {
@@ -354,7 +346,6 @@ struct Same {
     precision_on: bool,
     button: Option<String>,
     works: Works,
-    also: Vec<(String, bool)>,
     kind: [Kind; 2],
     advanced: [Option<String>; 2],
 }
@@ -370,12 +361,51 @@ struct Snapshot {
     precision_on: bool,
     button: Option<Button>,
     works: Works,
-    also: Vec<(String, bool)>,
     kind: [Kind; 2],
     advanced: [Option<Advanced>; 2],
     kept: [Option<Kept>; 2],
     dirty: bool,
     same: Same,
+}
+
+/// One axis's unsaved edits, kept while the window shows another axis of the device
+/// (05 S155, D-05-KEPT-EDITS; to-do 159 answer 3a): its settings (with the Advanced curves
+/// and their kept curves per Curve type) and its own Undo/Redo, until Save or Cancel.
+#[derive(Debug, Clone)]
+pub struct Parked {
+    now: Snapshot,
+    undo: Vec<Snapshot>,
+    redo: Vec<Snapshot>,
+    base: Option<Snapshot>,
+}
+
+/// The axis list's rows (`{key, name, has}`) with `edited` added: true on the shown axis
+/// when it has unsaved edits and on every axis whose edits are kept (D-NF2-UNSAVED-MARK).
+pub fn axis_rows(
+    axes: &[serde_json::Value],
+    shown: &str,
+    shown_dirty: bool,
+    kept: &dyn Fn(&str) -> bool,
+) -> Vec<serde_json::Value> {
+    axes.iter()
+        .map(|row| {
+            let mut row = row.clone();
+            let key = row
+                .get("key")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let edited = if key == shown {
+                shown_dirty
+            } else {
+                kept(&key)
+            };
+            if let Some(map) = row.as_object_mut() {
+                map.insert("edited".to_owned(), serde_json::Value::Bool(edited));
+            }
+            row
+        })
+        .collect()
 }
 
 /// The Sensitivity window's state and rules.
@@ -392,7 +422,6 @@ pub struct Rules {
     advanced: [Option<Advanced>; 2],
     seen: [Option<String>; 2],
     preview_switched: bool,
-    also: Vec<AlsoRow>,
     left_out: Vec<String>,
     has: bool,
     dirty: bool,
@@ -551,7 +580,6 @@ impl Rules {
             advanced: [None, None],
             seen: [None, None],
             preview_switched: false,
-            also: Vec::new(),
             left_out: Vec::new(),
             has: false,
             dirty: false,
@@ -622,10 +650,6 @@ impl Rules {
     /// Basic shows this: what the axis's other actions change (`leftOut`).
     pub fn set_left_out(&mut self, names: Vec<String>) {
         self.left_out = names;
-    }
-
-    pub fn set_also_rows(&mut self, rows: Vec<AlsoRow>) {
-        self.also = rows;
     }
 
     pub fn set_has_sensitivity(&mut self, has: bool) {
@@ -818,10 +842,6 @@ impl Rules {
 
     pub fn button(&self) -> Option<&Button> {
         self.button.as_ref()
-    }
-
-    pub fn also_axes(&self) -> &[AlsoRow] {
-        &self.also
     }
 
     pub fn has_sensitivity(&self) -> bool {
@@ -1159,22 +1179,6 @@ impl Rules {
         self.commit_step();
     }
 
-    /// `setAlsoAxis`.
-    pub fn set_also_axis(&mut self, key: &str, ticked: bool) {
-        for i in 0..self.also.len() {
-            if self.also[i].key == key && self.also[i].ticked != ticked {
-                self.commit_step();
-                self.also[i].ticked = ticked;
-                self.trace(format!(
-                    "Apply to {key}: {}",
-                    if ticked { "ticked" } else { "cleared" }
-                ));
-                self.edit();
-                self.commit_step();
-            }
-        }
-    }
-
     /// `_take`: sets the precision button from a press (the capture itself ends in the model).
     pub fn take_button(&mut self, button: Button) {
         self.commit_step();
@@ -1290,13 +1294,6 @@ impl Rules {
     // Window Undo/Redo and the menu actions.
 
     fn snapshot(&self) -> Snapshot {
-        let also: Vec<(String, bool)> = self
-            .also
-            .iter()
-            .map(|r| (r.key.clone(), r.ticked))
-            .collect();
-        let mut sorted = also.clone();
-        sorted.sort();
         let same = Same {
             shape: self.shape,
             gentle_end: self.gentle_end,
@@ -1306,7 +1303,6 @@ impl Rules {
             precision_on: self.precision_on,
             button: self.button.as_ref().map(|b| b.ident.clone()),
             works: self.works,
-            also: sorted,
             kind: self.kind,
             advanced: [
                 self.advanced[0].as_ref().map(Advanced::fingerprint),
@@ -1322,7 +1318,6 @@ impl Rules {
             precision_on: self.precision_on,
             button: self.button.clone(),
             works: self.works,
-            also,
             kind: self.kind,
             advanced: self.advanced.clone(),
             kept: [self.kept_of(Slot::Normal), self.kept_of(Slot::Precision)],
@@ -1348,11 +1343,6 @@ impl Rules {
         }
         self.button = snap.button.clone();
         self.works = snap.works;
-        for row in &mut self.also {
-            if let Some((_, ticked)) = snap.also.iter().find(|(k, _)| *k == row.key) {
-                row.ticked = *ticked;
-            }
-        }
         self.kind = snap.kind;
         for slot in Slot::ALL {
             let i = slot.index();
@@ -1447,6 +1437,62 @@ impl Rules {
         self.base = Some(next.clone());
         self.restore(&next);
         self.emit_history();
+    }
+
+    /// The shown axis's edits taken out to keep while another axis is shown (the device's
+    /// axis list); `None` when it has no unsaved edits (it is read again from the profile).
+    pub fn park(&mut self) -> Option<Parked> {
+        self.commit_step();
+        if !self.dirty {
+            return None;
+        }
+        Some(Parked {
+            now: self.snapshot(),
+            undo: self.undo.clone(),
+            redo: self.redo.clone(),
+            base: self.base.clone(),
+        })
+    }
+
+    /// A kept axis shown again, over its fresh read-back: its edits and its Undo/Redo come
+    /// back as they were left.
+    pub fn unpark(&mut self, parked: Parked) {
+        self.restore(&parked.now);
+        self.undo = parked.undo;
+        self.redo = parked.redo;
+        self.base = parked.base;
+        self.emit_history();
+    }
+
+    /// Copy to other axes (D-SENS-FLOW): the shown axis's settings as another axis's kept
+    /// edits, nothing written until Save. `target` is that axis's kept edits, if any: they
+    /// become one step of its own Undo, so Undo there brings them back; an axis without
+    /// kept edits starts with no Undo (Revert to Saved, or Cancel, gives its saved settings
+    /// back). The shown axis is unchanged.
+    pub fn copy_to(&mut self, target: Option<Parked>) -> Parked {
+        self.commit_step();
+        let mut now = self.snapshot();
+        now.dirty = true;
+        match target {
+            Some(mut kept) => {
+                let before = kept.now;
+                kept.undo.push(before);
+                if kept.undo.len() > UNDO_LIMIT {
+                    let extra = kept.undo.len() - UNDO_LIMIT;
+                    kept.undo.drain(..extra);
+                }
+                kept.redo.clear();
+                kept.base = Some(now.clone());
+                kept.now = now;
+                kept
+            }
+            None => Parked {
+                now: now.clone(),
+                undo: Vec::new(),
+                redo: Vec::new(),
+                base: Some(now),
+            },
+        }
     }
 
     /// `copyCurve`.

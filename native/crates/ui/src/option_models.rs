@@ -5,8 +5,8 @@
 //! log level. Moved from `gremlin/ui/{ui_scale_option,windows_scale_option,
 //! highlight_option,log_option}.py`. The settings themselves live in Python's
 //! `Configuration` (the program's live configuration), so reading and writing them, and
-//! applying a log level to the loggers, come through an [`OptionBackend`] that Python
-//! installs once (`set_option_backend` in `python.rs`). No Qt.
+//! applying a log level to the loggers, come through an [`OptionBackend`]
+//! installed once (`set_option_backend`). No Qt.
 
 use std::sync::{Arc, Mutex};
 

@@ -3,7 +3,7 @@
 //! Response Curve: the axis value through a deadzone, then a curve (Piecewise Linear,
 //! Cubic Spline or Cubic Bezier Spline). The math is `math.rs`.
 
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{Event, InputValue, Value};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
@@ -72,7 +72,7 @@ fn evaluate(
 fn point(text: &str) -> Result<(f64, f64)> {
     let parts: Vec<&str> = text.split(',').collect();
     let bad = || {
-        GremlinError::Profile(format!(
+        GremlinError::profile(format!(
             "Failed parsing property value '{text}' which should be of type 'PropertyType.Point2D"
         ))
     };
@@ -90,7 +90,7 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
     Activation::from_element(element)?;
     let dz = element
         .child("deadzone")
-        .ok_or_else(|| GremlinError::Profile("Missing deadzone node".to_owned()))?;
+        .ok_or_else(|| GremlinError::profile("Missing deadzone node".to_owned()))?;
     let deadzone = [
         float_property(dz, "low")?,
         float_property(dz, "center-low")?,
@@ -99,7 +99,7 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
     ];
     let cp = element
         .child("control-points")
-        .ok_or_else(|| GremlinError::Profile("Missing control-points node".to_owned()))?;
+        .ok_or_else(|| GremlinError::profile("Missing control-points node".to_owned()))?;
     let mut points = Vec::new();
     for property in cp.elements().filter(|e| e.tag == "property") {
         if property.child("name").and_then(Element::text).as_deref() == Some("point") {
@@ -125,7 +125,9 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
 /// The curve as `_from_xml` (:175) builds it: it fails here only where Python's load does;
 /// a curve that Python builds but cannot evaluate is kept ([`Shape`]).
 fn shape_of(kind: &str, points: &[(f64, f64)], symmetric: bool) -> Result<Shape> {
-    let fail = |text: &str| GremlinError::Profile(text.to_owned());
+    // The texts passed are Python's IndexError, KeyError and AttributeError at load.
+    // UNLOGGED: not GremlinErrors in Python (spline.py, response_curve/__init__.py).
+    let fail = |text: &str| GremlinError::Profile(ErrorText::unlogged(text.to_owned()));
     match kind {
         "PiecewiseLinear" | "CubicSpline" => {
             // Symmetric makes at most one point out of none or one: (0, 0), the middle
@@ -138,7 +140,9 @@ fn shape_of(kind: &str, points: &[(f64, f64)], symmetric: bool) -> Result<Shape>
             if count >= 2 {
                 return Curve::from_profile(kind, points, symmetric)
                     .map(Shape::Curve)
-                    .map_err(GremlinError::Profile);
+                    // Only "needs at least two points", which the `count >= 2` test above already excludes.
+                    // UNLOGGED: Rust-only guard, Python has no such error.
+                    .map_err(|text| GremlinError::Profile(ErrorText::unlogged(text)));
             }
             Ok(if kind == "PiecewiseLinear" && count == 1 {
                 Shape::Constant(if symmetric { 0.0 } else { points[0].1 })
@@ -155,7 +159,7 @@ fn shape_of(kind: &str, points: &[(f64, f64)], symmetric: bool) -> Result<Shape>
                 if text == "Cubic Bezier Spline: the middle point has no handles" {
                     fail("'NoneType' object has no attribute 'x'")
                 } else {
-                    GremlinError::Profile(text)
+                    GremlinError::profile(text)
                 }
             }),
         // `lookup[curve-type]` is a KeyError, whose text is the key's repr.

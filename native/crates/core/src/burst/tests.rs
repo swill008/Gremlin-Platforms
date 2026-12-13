@@ -267,7 +267,8 @@ fn a_start_that_failed_is_run_again_by_the_next_watch() {
         Some(Arc::new(move |_| {
             if tries2.fetch_add(1, Ordering::SeqCst) == 0 {
                 Err(crate::error::GremlinError::Gremlin(
-                    "hook raised".to_owned(),
+                    // UNLOGGED: a fake hook raising an arbitrary exception.
+                    crate::error::ErrorText::unlogged("hook raised"),
                 ))
             } else {
                 Ok(())

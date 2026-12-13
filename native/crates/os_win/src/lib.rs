@@ -4,6 +4,7 @@
 
 pub mod codepage;
 pub mod console;
+pub mod cpu_times;
 pub mod crash_dump;
 pub mod device_reset;
 pub mod device_watch_win;
@@ -11,6 +12,7 @@ pub mod diagnostics;
 pub mod dll_search;
 pub mod event_hook;
 pub mod file_identity;
+pub mod foreground_watch; // FG-WATCH: the real foreground-window reader
 pub mod hid_report_scan;
 pub mod http;
 pub mod input_tester_link; // INPUT-TESTER-LINK: gremlin/input_tester_link.py
@@ -30,8 +32,10 @@ pub mod screen_saver_win;
 pub mod sendinput;
 pub mod sound;
 pub mod speech;
+pub mod stall_report; // WATCHDOG: gremlin/watchdog.py (Windows blocks of the freeze report)
 pub mod startup_entry;
 pub mod stderr_pipe;
+pub mod voice_downloads; // VOICE-SETTINGS: the one download owner for voice files (09 S183-S185)
 
 #[cfg(test)]
 mod real_mode_tests; // GUARD-FIX: the real ports refuse while real mode is off

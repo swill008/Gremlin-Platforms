@@ -2,14 +2,14 @@
 
 //! The rules behind the Options window's list models (01 Options): the sections, groups and
 //! settings it lists, its search, the Add Action menu's order, the profile auto-loading
-//! rows, the text-to-speech voice choice and the running-process list. Moved from
+//! rows and the running-process list. Moved from
 //! `ConfigSectionModel`, `ConfigGroupModel`, `ConfigEntryModel`, `ActionSequenceOrdering`,
-//! `ProfileAutoLoadingModel`, `TTSVoiceSelectionModel` (`gremlin/ui/option.py`) and
+//! `ProfileAutoLoadingModel` (`gremlin/ui/option.py`) and
 //! `ProcessListModel` (`gremlin/ui/util.py`). The settings themselves live in Python's
 //! `Configuration` (the program's live configuration) and the option registry
-//! (`MetaConfigOption`), the voices in `TTSManager` and the processes in `process_monitor`,
-//! so reading and writing them comes through an [`OptionsBackend`] that Python installs once
-//! (`set_options_window_backend` in `python.rs`). No Qt.
+//! (`MetaConfigOption`) and the processes in `process_monitor`,
+//! so reading and writing them comes through an [`OptionsBackend`] installed once
+//! (`set_options_window_backend`). No Qt.
 
 use std::sync::{Arc, Mutex};
 
@@ -159,6 +159,14 @@ pub trait OptionsBackend: Send + Sync {
     fn search_text(&self, text: &str) -> String;
     /// Changes a setting; `None` when Python refused (not a stored setting).
     fn set_entry(&self, key: &Key, value: Value) -> Option<bool>;
+    /// `settings_layout.change_setting` as the control API calls it: the owner's error is
+    /// returned, not logged and swallowed as `set_entry` does. `Ok(false)`: not changed
+    /// (a live writer refused).
+    fn change_entry(
+        &self,
+        key: &Key,
+        value: Value,
+    ) -> Result<bool, gremlin_core::error::GremlinError>;
     /// `key` has a rule (`ENABLED_WHEN`) that names `changed` as the setting it depends on.
     fn depends_on(&self, key: &Key, changed: &Key) -> bool;
     /// The Add Action menu's actions in order, with whether each is offered.
@@ -169,12 +177,6 @@ pub trait OptionsBackend: Send + Sync {
     fn auto_loading(&self) -> Vec<(String, String, bool)>;
     /// Saves the profile auto-loading rows.
     fn set_auto_loading(&self, rows: &[AutoLoad]);
-    /// Starts the voice engine and lists the installed voices' names.
-    fn voices(&self) -> Vec<String>;
-    /// The saved voice's name ("" for the system's default).
-    fn saved_voice(&self) -> String;
-    /// Saves the voice ("" for the default) and tells the speech engine.
-    fn set_voice(&self, name: &str);
     /// The names of the running processes (any order).
     fn processes(&self) -> Vec<String>;
 }
@@ -355,41 +357,12 @@ pub fn moved_among(
 }
 
 /// The order and choice a new install starts with: Map to vJoy, Macro and Response Curve
-/// first, the rest by name, every one offered.
-pub fn default_order(rows: &[(String, bool)]) -> Vec<(String, bool)> {
-    const FIRST: [&str; 3] = ["Map to vJoy", "Macro", "Response Curve"];
-    let names: Vec<&str> = rows.iter().map(|(n, _)| n.as_str()).collect();
-    let mut rest: Vec<&str> = names
-        .iter()
-        .copied()
-        .filter(|n| !FIRST.contains(n))
-        .collect();
-    rest.sort_unstable();
-    FIRST
-        .iter()
-        .copied()
-        .filter(|n| names.contains(n))
-        .chain(rest)
-        .map(|n| (n.to_string(), true))
+/// first, the rest by name, every one offered (the list `update_action_priorities` makes).
+pub fn default_order() -> Vec<(String, bool)> {
+    gremlin_actions::plugin_table::plugin_names()
+        .into_iter()
+        .map(|n| (n, true))
         .collect()
-}
-
-// ---- the text-to-speech voice row (TTSVoiceSelectionModel) -------------------------------
-
-/// Row 0 of the voice list: the system's default voice.
-pub const DEFAULT_VOICE: &str = "(default)";
-
-/// The row of the saved voice: its place in the list of installed voices (row 0 is the
-/// default one), or 0 when none is saved or the saved one is no longer installed.
-pub fn voice_row(voices: &[String], saved: &str) -> usize {
-    if saved.is_empty() {
-        return 0;
-    }
-    voices
-        .iter()
-        .skip(1)
-        .position(|v| v == saved)
-        .map_or(0, |p| p + 1)
 }
 
 #[cfg(test)]
@@ -457,38 +430,17 @@ mod tests {
         assert!(moved_among(&rows, &[0, 2], 2, -1).is_none(), "already last");
     }
 
+    /// Reset to Default is the program's own plugin list, whatever the stored list was
+    /// (even a stored empty one): the first three, then the rest by name, all offered.
     #[test]
-    fn defaults_put_three_first_and_offer_every_action() {
-        let rows = pairs(&[
-            ("Zeta", false),
-            ("Macro", false),
-            ("Alpha", true),
-            ("Response Curve", true),
-            ("Map to vJoy", false),
-        ]);
-        let out = default_order(&rows);
+    fn defaults_are_every_plugin_with_three_first_and_all_offered() {
+        let out = default_order();
         assert_eq!(
-            names(&out),
-            ["Map to vJoy", "Macro", "Response Curve", "Alpha", "Zeta"]
+            names(&out)[..4],
+            ["Map to vJoy", "Macro", "Response Curve", "Axis Delta"]
         );
+        assert_eq!(out.len(), gremlin_actions::plugin_table::PLUGINS.len());
         assert!(out.iter().all(|(_, shown)| *shown));
-        // A first-three name that is not installed is not invented.
-        let out = default_order(&pairs(&[("Beta", true), ("Macro", true)]));
-        assert_eq!(names(&out), ["Macro", "Beta"]);
-    }
-
-    #[test]
-    fn voice_row_finds_the_saved_voice_after_the_default_row() {
-        let voices: Vec<String> = [DEFAULT_VOICE, "Anna", "Bob"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect();
-        assert_eq!(voice_row(&voices, "Bob"), 2);
-        assert_eq!(voice_row(&voices, "Anna"), 1);
-        assert_eq!(voice_row(&voices, ""), 0);
-        assert_eq!(voice_row(&voices, "Gone"), 0);
-        // The default row's own name is never a saved voice.
-        assert_eq!(voice_row(&voices, DEFAULT_VOICE), 0);
     }
 
     #[test]
@@ -573,6 +525,13 @@ mod tests {
         fn set_entry(&self, _key: &Key, _value: Value) -> Option<bool> {
             Some(true)
         }
+        fn change_entry(
+            &self,
+            _key: &Key,
+            _value: Value,
+        ) -> Result<bool, gremlin_core::error::GremlinError> {
+            Ok(true)
+        }
         fn depends_on(&self, _key: &Key, _changed: &Key) -> bool {
             false
         }
@@ -584,13 +543,6 @@ mod tests {
             Vec::new()
         }
         fn set_auto_loading(&self, _rows: &[AutoLoad]) {}
-        fn voices(&self) -> Vec<String> {
-            Vec::new()
-        }
-        fn saved_voice(&self) -> String {
-            String::new()
-        }
-        fn set_voice(&self, _name: &str) {}
         fn processes(&self) -> Vec<String> {
             Vec::new()
         }

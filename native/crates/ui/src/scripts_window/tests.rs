@@ -1059,3 +1059,33 @@ fn role_ids_follow_the_python_roles() {
     assert_eq!(role_id("starting"), Some(0x105));
     assert_eq!(role_id("display"), None);
 }
+
+/// 04 S49: a script variable edit refused during a Run writes no ERROR line (the owner's INFO
+/// line is the only record); any other raise still logs once as `<what> raised: ...`. Fails on
+/// the old code, where `logged` wrote `ERROR: set value raised: GremlinError: Edit refused...`.
+#[test]
+fn a_refused_edit_during_a_run_is_not_logged_as_an_error() {
+    crate::test_log::capture_logs();
+    let refused = PyError::new(
+        "GremlinError",
+        gremlin_core::profile_model::EDIT_REFUSED_TEXT,
+    );
+    assert!(refused.is_edit_refusal());
+    log_raise("errg5 refused edit", &refused);
+    log_raise(
+        "errg5 other raise",
+        &PyError::new("GremlinError", "errg5 boom"),
+    );
+    let lines = crate::test_log::lines();
+    assert!(
+        !lines.iter().any(|l| l.contains("errg5 refused edit")),
+        "{lines:?}"
+    );
+    assert_eq!(
+        lines
+            .iter()
+            .filter(|l| *l == "ERROR: errg5 other raise raised: GremlinError: errg5 boom")
+            .count(),
+        1
+    );
+}

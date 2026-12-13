@@ -50,8 +50,6 @@ section 9 questions is decided as its **Recommend** says, listed below.
 
 ## System decisions (system-maps.md)
 
-| ID | Date | Decision | Why / rules out | Spec refs |
-|---|---|---|---|---|
 | D-SYS-CC | 2026-10-06 | Change control: every change to behaviour or the program goes through the plan and the spec in `claude/program-map/`. A change that would alter the spec (a statement or a decision) goes to the user first; the spec is updated with the answer before coding. Functions may change as features are added or removed, but only through this route. | Quick patches kept breaking neighbouring paths; rules out behaviour changes that are not in the spec. | system-maps "The plan", "How we work" |
 | D-SYS-F1 | 2026-10-06 | Device Pack import onto a damaged module file is refused, pointing to Start Fresh. | Every other save refuses a damaged file (recommended); rules out replacing it with a backup. | system-maps F1; 08 Q2 |
 | D-SYS-F2 | 2026-10-06 | Home card positions stay keyed by device name. | (recommended) Rules out re-keying card order by device id. | system-maps F2; 03 Q17 |
@@ -68,8 +66,6 @@ section 9 questions is decided as its **Recommend** says, listed below.
 
 ## 01 App shell (all as recommended, 2026-10-06)
 
-| ID | Date | Decision | Why / rules out | Spec refs |
-|---|---|---|---|---|
 | D-01-Q1 | 2026-10-06 | The X on the main window quits the program (after the usual questions), the same as File -> Exit, even with a tool window open. | Tool windows have no parent, so the program could keep running (recommended). | 01 Q1 |
 | D-01-Q2 | 2026-10-06 | Exit always ends the program, also with Minimize to tray on; check once on a real screen before changing anything. | Help already says so (recommended); rules out Exit just hiding the window. | 01 Q2 |
 | D-01-Q3 | 2026-10-06 | The window's place and size are saved whenever it hides to the tray. | `onClosing` does not run then (recommended). | 01 Q3; test-plan W-21, S-21 |
@@ -89,8 +85,6 @@ section 9 questions is decided as its **Recommend** says, listed below.
 
 ## 02 Devices and input (all as recommended, 2026-10-06)
 
-| ID | Date | Decision | Why / rules out | Spec refs |
-|---|---|---|---|---|
 | D-02-Q1 | 2026-10-06 | The "vJoy as input" tick gets its own signal that refreshes device lists and input claims but never stops or restarts a Run. | (recommended) Rules out a tick restarting or stopping a Run. | 02 Q1; 04 Q12 |
 | D-02-Q2 | 2026-10-06 | Device change behavior shows "Stop" instead of "Disable" on screen; the stored value is kept. | Glossary says Run / Stop (recommended). | 02 Q2 |
 | D-02-Q3 | 2026-10-06 | A stored twin name is used only while the driver's name still matches its base name; entries for names no longer used are dropped. | (recommended) Rules out stale twin names winning forever. | 02 Q3 |
@@ -113,8 +107,6 @@ section 9 questions is decided as its **Recommend** says, listed below.
 
 ## 03 Modules (reviewed, 2026-10-06)
 
-| ID | Date | Decision | Why / rules out | Spec refs |
-|---|---|---|---|---|
 | D-03-Q1 | 2026-10-06 | Module Setup's running note says "Saved changes work at once."; the live behaviour is kept. | The old note was wrong. | 03 Q1; 03 S36 |
 | D-03-Q2 | 2026-10-06 | Module Setup Import Image works like the Button Map: the old picture is put back on Cancel. | Today it saves at once and Cancel cannot undo it. | 03 Q2; 07 Q5 |
 | D-03-Q3 | 2026-10-06 | Save Module copies the photo to the library only when it changed; one write, one History entry. | Library grew by one picture per Save. | 03 Q3 |
@@ -136,8 +128,6 @@ section 9 questions is decided as its **Recommend** says, listed below.
 
 ## 04 Profile and modes (all as recommended, 2026-10-06)
 
-| ID | Date | Decision | Why / rules out | Spec refs |
-|---|---|---|---|---|
 | D-04-Q1 | 2026-10-06 | Load / New lands in the new profile's Startup Mode. Confirm with the HELP-BUG-HANDS-ON check; if it fails, set the open profile first, then work out the mode. | Help says so (recommended). | 04 Q1 |
 | D-04-Q2 | 2026-10-06 | Last Active means the mode last used while running; toolbar picks while stopped do not count. | Matches help (recommended). | 04 Q2 |
 | D-04-Q3 | 2026-10-06 | Auto-load over unsaved edits stops the running profile, as the missing-file case does, unless Keep running is on. | (recommended) Rules out the old profile running for the new program. | 04 Q3; 04 S35, S36 |
@@ -162,8 +152,6 @@ section 9 questions is decided as its **Recommend** says, listed below.
 
 ## 05 Actions and editors (reviewed, 2026-10-06)
 
-| ID | Date | Decision | Why / rules out | Spec refs |
-|---|---|---|---|---|
 | D-05-Q1 | 2026-10-06 | OK on a shared action changes it for every input using it; a shared action is edited as a copy until OK, including Add Action -> Merge Axis "Reuse" (D-SYS-A1, A4). | Rules out OK splitting a shared action. | 05 Q1; 05 S62 |
 | D-05-Q2 | 2026-10-06 | Every built-in action plugin is always loaded; `can_create()` only decides what Add Action offers. Hands-on check on a PC without vJoy first. | Profiles with Map to vJoy failed to open without vJoy. | 05 Q2 |
 | D-05-Q3 | 2026-10-06 | Run skips unfinished actions and logs one line each ("not finished: <action> on <input>"). | Matches what Save leaves out. | 05 Q3 |
@@ -187,8 +175,6 @@ section 9 questions is decided as its **Recommend** says, listed below.
 
 ## 06 Run and outputs (reviewed, 2026-10-06)
 
-| ID | Date | Decision | Why / rules out | Spec refs |
-|---|---|---|---|---|
 | D-06-Q1 | 2026-10-06 | Logical Device values go back to neutral at Stop (D-SYS-R1). | So S85 holds. | 06 Q1; 06 S85 |
 | D-06-Q2 | 2026-10-06 | Release callbacks waiting at Stop are dropped (D-SYS-R2). | Held-output release and the driver reset already let go. | 06 Q2 |
 | D-06-Q3 | 2026-10-06 | The next Run uses the toolbar mode, temporary modes cleared (D-SYS-R3). | Rules out Previous going back to a mode from before Run. | 06 Q3 |
@@ -211,8 +197,6 @@ section 9 questions is decided as its **Recommend** says, listed below.
 
 ## 07 Button Map (all as recommended, 2026-10-06)
 
-| ID | Date | Decision | Why / rules out | Spec refs |
-|---|---|---|---|---|
 | D-07-Q1 | 2026-10-06 | View, zoom and grid stay instant; the print area, print setup and guides become part of the edit (written by Save, taken back by Cancel, undoable). Help says so. | They are part of the map (recommended). | 07 Q1 |
 | D-07-Q2 | 2026-10-06 | A new photo waits beside the old one until Save; only Save writes `image`; History sees one entry per Save. | (recommended) Rules out History entries for unsaved photos. | 07 Q2 |
 | D-07-Q3 | 2026-10-06 | Choose Photo and Clear Photo are undo steps (print area and guides too, per D-07-Q1). | (recommended) | 07 Q3 |
@@ -235,8 +219,6 @@ section 9 questions is decided as its **Recommend** says, listed below.
 
 ## 08 History, Device Pack and Auto Mapper (all as recommended, 2026-10-06)
 
-| ID | Date | Decision | Why / rules out | Spec refs |
-|---|---|---|---|---|
 | D-08-Q1 | 2026-10-06 | Glossary and help text are changed to say when a Restore becomes a History entry (module files and settings at once; input restore at the next Save Profile; whole-profile restore not recorded). | (recommended) Rules out recording unsaved edits. | 08 Q1 |
 | D-08-Q2 | 2026-10-06 | Device Pack import onto a damaged module file is refused, pointing to Start Fresh (D-SYS-F1). | (recommended) | 08 Q2; system-maps F1 |
 | D-08-Q3 | 2026-10-06 | Device Pack import keeps adding (checked controls added, names one by one, chips for the same controls); help and warning say "adds the pack's checked controls". | Safer, nothing lost (recommended). | 08 Q3 |
@@ -264,8 +246,6 @@ section 9 questions is decided as its **Recommend** says, listed below.
 OSC questions (Q1-Q10, Q18) are decided but parked (D-STD-OSC): build them
 only when OSC is picked up.
 
-| ID | Date | Decision | Why / rules out | Spec refs |
-|---|---|---|---|---|
 | D-09-Q1 | 2026-10-06 | OSC (parked): input port 8000, output 9000, one constant each, used by the listener, Options and the Listening box. | (recommended) | 09 Q1; B15 |
 | D-09-Q2 | 2026-10-06 | OSC (parked): hide the Add dialog controls that do nothing and fix the import text; build them later only if needed. | Small and honest (recommended). | 09 Q2; B16, B17 |
 | D-09-Q3 | 2026-10-06 | OSC (parked): hide the output address until something sends OSC. | (recommended) | 09 Q3 |
@@ -289,8 +269,6 @@ only when OSC is picked up.
 
 ## 10 Device Library (approved 2026-10-08)
 
-| ID | Date | Decision | Why / rules out | Spec refs |
-|---|---|---|---|---|
 | D-10-LIBRARY | 2026-10-08 | A Device Library keeps every device the program has known: connected, not connected, deleted, and shared (from someone else's pack, never plugged in here). | Copy, swap and replace need one place to pick any stick from (user) | 10 S6-S9 |
 | D-10-NAMES | 2026-10-08 | Every device and saved setup can be renamed and described; a set-up device has one name (Library and Home card agree). | Tell one stick, setup or set of bindings from another (user) | 10 S7 |
 | D-10-ROWS | 2026-10-08 | A device row opens with a caret to its saved setups, newest first; the user's own and autosaves are marked differently. | User | 10 S10 |
@@ -325,8 +303,6 @@ only when OSC is picked up.
 
 ## Later decisions
 
-| ID | Date | Decision | Why / rules out | Spec refs |
-|---|---|---|---|---|
 | D-06-S39-NORELEASE | 2026-10-06 | An axis-range button sends no release without a press (axis already in range at Run, then leaves: nothing sent) | A release with no press is a stray key-up for key or macro targets | 06 S39, Q13 |
 | D-03-STALEID-ONE | 2026-10-06 | One stale-id rule everywhere: the id of a stick that isn't connected is kept, so the Button Map opens that stick's own module file (as Delete File and Device Pack do). | Rules out name-only lookups mixing twins (user, batch 1) | 03 S2, S9; decision F4 |
 | D-05-DRAFT-OUTDATED | 2026-10-06 | OK in an action editor refuses, with a note, when the input was changed elsewhere (History Restore, Auto Mapper, Device Pack) while the editor was open. Those tools also close the editor first, asking if it has changes (batch 2). | Rules out silently overwriting a newer change (user, batch 1) | 05 Q8 |

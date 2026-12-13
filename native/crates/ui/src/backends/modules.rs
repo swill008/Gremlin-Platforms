@@ -39,7 +39,8 @@ use crate::driver_input_window::{
     apply_claim, save_input_of, DeviceInfo, Key, OscItem, SaveParams,
 };
 use crate::module_window::{
-    apply_view, CantSend, Card, Cards, PhysicalDevice, Status, VJoyDevice, Wire,
+    apply_view, keyboard_guid, logical_guid, osc_guid, xbox_guid, CantSend, Card, Cards,
+    DisconnectedDevice, PhysicalDevice, Status, VJoyDevice, Wire,
 };
 use crate::modules_backend::ModulesBackend;
 
@@ -185,6 +186,14 @@ pub fn status_options() -> Vec<StatusOption> {
             properties: &[],
         },
         StatusOption {
+            name: "show-disconnected",
+            data_type: PropertyType::Bool,
+            initial: CfgValue::Bool(true),
+            description: "Show a card for each device seen before that is not plugged in.",
+            expose: true,
+            properties: &[],
+        },
+        StatusOption {
             name: "split-mode",
             data_type: PropertyType::String,
             initial: CfgValue::Text("none".into()),
@@ -207,30 +216,6 @@ pub fn status_options() -> Vec<StatusOption> {
             "Devices kept visible as stubs after Delete Device.",
         ),
     ]
-}
-
-/// Registers the page's options (the app calls it at start-up; Python did it at the first
-/// read, `_ensure_display_options`). A refusal is logged as Python did.
-pub fn register_status_options(config: &gremlin_core::config::Config) {
-    for option in status_options() {
-        let properties: Map<String, Value> = option
-            .properties
-            .iter()
-            .map(|(k, v)| ((*k).to_owned(), json!(v)))
-            .collect();
-        if let Err(error) = config.register(
-            SECTION,
-            GROUP,
-            option.name,
-            option.data_type,
-            option.initial.clone(),
-            option.description,
-            properties,
-            option.expose,
-        ) {
-            log::warn!(target: "system", "status option {}: {error}", option.name);
-        }
-    }
 }
 
 // ---- Python's text of values ---------------------------------------------------------------
@@ -721,12 +706,12 @@ impl RustModulesBackend {
     /// `rust_install._ModulesBackend.dest_target`: the vJoy id and claim of an output
     /// card's output module, read once per reload.
     fn dest_target(&self, model: u64, slug: &str, name: &str, guid: &str) -> (i64, Claim) {
-        if let Some(found) = lock(&self.caches)
+        let cached = lock(&self.caches)
             .dest
             .get(&model)
             .and_then(|m| m.get(slug))
-            .cloned()
-        {
+            .cloned();
+        if let Some(found) = cached {
             return found;
         }
         let vid = self.world.resolve_vjoy_id(name, guid);
@@ -1017,6 +1002,66 @@ impl Cards for RustModulesBackend {
 
     fn vjoy_devices(&self) -> Vec<VJoyDevice> {
         self.world.vjoy_devices()
+    }
+
+    /// Every input device with a module file that is not plugged in (03 S96): a folder with
+    /// a device id and a module file, whose id no live stick or vJoy has, that is not the
+    /// Keyboard, OSC, the Logical Device or an output.
+    fn disconnected_devices(&self) -> Vec<DisconnectedDevice> {
+        let mut skip: Vec<String> = [keyboard_guid(), osc_guid(), xbox_guid(), logical_guid()]
+            .iter()
+            .map(|g| modules::norm_id(g))
+            .collect();
+        skip.extend(
+            self.world
+                .physical_devices()
+                .iter()
+                .map(|d| modules::norm_id(&d.guid)),
+        );
+        skip.extend(
+            self.world
+                .vjoy_devices()
+                .iter()
+                .map(|d| modules::norm_id(&d.guid)),
+        );
+        let mut found = Vec::new();
+        for (key, dir) in self.store.device_dirs() {
+            // A folder known by name only was made before its stick was ever plugged in.
+            if key.starts_with("name:") || skip.contains(&key) {
+                continue;
+            }
+            let file = gremlin_core::module_pictures::module_file_in(&dir);
+            if !file.is_file() {
+                continue;
+            }
+            let doc = self.read_doc_of(&file).unwrap_or_default();
+            let text = |key: &str| match doc.get(key) {
+                Some(v) if crate::module_window::truthy(v) => {
+                    gremlin_core::py_repr::value_str(v).trim().to_owned()
+                }
+                _ => String::new(),
+            };
+            let own = text("device");
+            let name = if own.is_empty() {
+                text("boundName")
+            } else {
+                own
+            };
+            if name.is_empty()
+                || is_output_name(&name)
+                || text("direction").to_lowercase() == "dest"
+            {
+                continue;
+            }
+            let bound = text("boundGuidLocal");
+            let guid = if bound.is_empty() {
+                key.to_uppercase()
+            } else {
+                bound
+            };
+            found.push(DisconnectedDevice { name, guid });
+        }
+        found
     }
 
     fn card_key(&self, name: &str) -> String {

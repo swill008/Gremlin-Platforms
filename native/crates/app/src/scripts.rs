@@ -14,9 +14,8 @@
 //! Scripts load one at a time, as Python's Run does; each load has its own current host
 //! (thread-local in the scripting crate), so a parallel load would be safe too.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -33,15 +32,14 @@ use gremlin_core::output::{Key, MouseButton};
 use gremlin_core::profile_xml::{Binding, Element, Input, Profile};
 use gremlin_core::run_scope::AtStop;
 use gremlin_core::sync::lock;
-use gremlin_core::threads;
 use gremlin_core::wiring::{
     property_text, Action, ActionContext, ActionFactory, BuildContext, ControlId, InputState,
     LogicalDevice, Request,
 };
 use gremlin_core::Result;
 use gremlin_scripting::{
-    CallbackInfo, Control, ControlValue, InputKind, MacroDescription, MacroRepeat, MacroStep,
-    OscInputs, OscOutput, ScriptApp, ScriptEvent, ScriptHost, ScriptIo, ScriptServices,
+    CallbackInfo, Control, ControlValue, InputKind, LogicalInputs, MacroDescription, MacroRepeat,
+    MacroStep, OscInputs, OscOutput, ScriptApp, ScriptEvent, ScriptHost, ScriptIo, ScriptServices,
     ScriptValue, StepValue, SHORTEST_INTERVAL,
 };
 
@@ -114,83 +112,48 @@ pub fn register(factory: &mut ActionFactory) {
 /// Build hook: hands the Run's scripts the wiring's macro scheduler (Python's one
 /// `MacroManager`), whether or not a callback is bound (a periodic-only script).
 fn take_macro_scheduler(ctx: &BuildContext<'_>) {
-    if let Some(run) = lock(&ACTIVE).clone() {
+    let run = lock(&ACTIVE).clone();
+    if let Some(run) = run {
         *lock(&run.macros) = Some(macro_handle(ctx));
     }
 }
 
-// ---- The profile-load pass ---------------------------------------------------------------
+// ---- Each script's load error ----------------------------------------------------------
 
-/// Whether a script of the open profile failed to load (the profile open, or the last Run).
-enum LoadState {
-    /// Its load at profile load is still going; `true` arrives when it failed.
-    Starting(mpsc::Receiver<bool>),
-    Failed(bool),
-}
-
-/// The scripts of the open profile by id (Python's `Script.load_error`).
-static LOAD_STATES: Mutex<BTreeMap<String, LoadState>> = Mutex::new(BTreeMap::new());
-
-/// How long a Run waits for a script still loading from the profile load: its top-level
+/// How long a Run waits for a script still starting from the profile load: its top-level
 /// limit plus a margin (Python's `load_error` waits up to the time limit).
 const PROFILE_LOAD_WAIT: Duration = Duration::from_secs(7);
 
-fn spec_key(spec: &Spec<'_>) -> String {
-    spec.node
-        .attribute("id")
-        .map_or_else(|| spec.path.to_string_lossy().into_owned(), str::to_owned)
+/// What a Run asks of the one owner of each script's load error (Python's `Script`:
+/// `load_error`, `retry()` and `_failed`; the Scripts list in the program). Scripts are named
+/// by their id in the profile.
+pub trait ScriptErrors: Send + Sync {
+    /// `script.load_error`, waiting for a start still going: "" when it loaded (or the owner
+    /// does not know the script).
+    fn load_error(&self, id: &str) -> String;
+    /// `script.retry()`: a script that failed is started again (its file may have been
+    /// fixed); true when it is loaded now.
+    fn retry(&self, id: &str) -> bool;
+    /// `script._failed(error)`: the Run's own load of the script failed.
+    fn failed(&self, id: &str, error: &str);
 }
 
-/// Profile load (`Script.from_xml` -> `_begin_start`, `user_script.py:807-825`): every script
-/// of the profile starts loading without the program waiting for it; whether it failed is
-/// remembered for the next Run (`CodeRunner._setup_user_scripts`, `code_runner.py:822-824`).
-pub fn begin_profile_load(
-    profile: &Profile,
-    user_folder: &Path,
-    layout: &Arc<dyn KeyLayout + Send + Sync>,
-) {
-    let mut states = BTreeMap::new();
-    for spec in script_specs(profile, user_folder) {
-        let (sender, receiver) = mpsc::channel();
-        let path = spec.path.clone();
-        let services = ScriptServices {
-            key_layout: Arc::clone(layout),
-            ..ScriptServices::default()
-        };
-        let started = threads::start(
-            &format!("script start {}", spec.name),
-            move || {
-                let failed = ScriptHost::load_services(&path, &[], services).is_err();
-                let _ = sender.send(failed);
-            },
-            None,
-        );
-        if started.is_ok() {
-            states.insert(spec_key(&spec), LoadState::Starting(receiver));
-        }
+impl ScriptErrors for gremlin_core::script_list::ScriptList {
+    fn load_error(&self, id: &str) -> String {
+        gremlin_core::script_list::ScriptList::load_error(self, id, PROFILE_LOAD_WAIT)
+            .unwrap_or_default()
     }
-    *lock(&LOAD_STATES) = states;
-}
-
-/// `Script.load_error` is set (it waits for a load still going).
-fn failed_before(key: &str) -> bool {
-    let mut states = lock(&LOAD_STATES);
-    match states.remove(key) {
-        None => false,
-        Some(LoadState::Failed(failed)) => {
-            states.insert(key.to_owned(), LoadState::Failed(failed));
-            failed
-        }
-        Some(LoadState::Starting(receiver)) => {
-            let failed = receiver.recv_timeout(PROFILE_LOAD_WAIT).unwrap_or(true);
-            states.insert(key.to_owned(), LoadState::Failed(failed));
-            failed
-        }
+    fn retry(&self, id: &str) -> bool {
+        gremlin_core::script_list::ScriptList::retry(self, id, PROFILE_LOAD_WAIT)
+    }
+    fn failed(&self, id: &str, error: &str) {
+        self.mark_failed(id, error);
     }
 }
 
-fn remember_failed(key: &str, failed: bool) {
-    lock(&LOAD_STATES).insert(key.to_owned(), LoadState::Failed(failed));
+/// The id a script has in the profile; none for a script the profile gave no id.
+fn script_id<'a>(spec: &'a Spec<'_>) -> Option<&'a str> {
+    spec.node.attribute("id").filter(|id| !id.is_empty())
 }
 
 /// One periodic callback to schedule at Run start.
@@ -222,6 +185,11 @@ pub struct LoadWith {
     /// OSC's inputs, which an `OscInputVariable` resolves its `uid` against
     /// (`script_osc::AppOscInputs`).
     pub osc_inputs: Arc<dyn OscInputs>,
+    /// The Logical Device's controls, which a `LogicalDeviceVariable` looks its control up in
+    /// (`script_logical::AppLogicalInputs`).
+    pub logical_inputs: Arc<dyn LogicalInputs>,
+    /// The one owner of each script's load error (the Scripts list).
+    pub errors: Arc<dyn ScriptErrors>,
 }
 
 /// Loads every script of `profile` one after the other (`_setup_user_scripts`): one that
@@ -272,6 +240,7 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
             io: Arc::clone(&io),
             osc: Arc::clone(&with.osc_output),
             osc_inputs: Arc::clone(&with.osc_inputs),
+            logical_inputs: Arc::clone(&with.logical_inputs),
             app: Arc::clone(&app),
             key_layout: Arc::clone(&with.layout),
             key_tables: Arc::clone(&tables),
@@ -279,39 +248,34 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
             saved_values: values,
             ..ScriptServices::default()
         };
-        // A script that failed at profile load is tried again; one that fails again is
-        // skipped before its folder is added (`code_runner.py:822-824`). Any other has its
-        // folder added even when its load then fails (`code_runner.py:828-833`).
-        let key = spec_key(spec);
-        let retried = failed_before(&key);
-        let folder = spec.path.parent().map(Path::to_path_buf);
-        if !retried {
-            folders.extend(folder.clone());
-        }
-        // `script.retry()` (the load) and then `script.reload()` (the top-level code again,
-        // `code_runner.py:822-833`): a script retried at Run runs its top-level code twice;
-        // any other, once (the load here is its `reload`).
-        let loads = if retried { 2 } else { 1 };
-        let mut loaded = None;
-        for load_number in 1..=loads {
-            if load_number == 2 {
-                remember_failed(&key, false);
-                folders.extend(folder.clone());
+        // A script that failed to load is tried again; one that fails again is skipped before
+        // its folder is added (`code_runner.py:822-824`). Any other has its folder added even
+        // when its load then fails (`code_runner.py:828-833`).
+        let id = script_id(spec);
+        if let Some(id) = id {
+            let error = with.errors.load_error(id);
+            if !error.is_empty() && !with.errors.retry(id) {
+                let error = with.errors.load_error(id);
+                log::warn!(target: "system", "Script '{}' not run: {error}", spec.name);
+                continue;
             }
-            match ScriptHost::load_services(&spec.path, &[], services.clone()) {
-                Ok(host) => loaded = Some(host),
-                Err(error) => {
-                    log::warn!(target: "system", "Script '{}' not run: {error}", spec.name);
-                    remember_failed(&key, true);
-                    loaded = None;
-                    break;
+        }
+        folders.extend(spec.path.parent().map(Path::to_path_buf));
+        // `script.reload()` (the top-level code once more, `code_runner.py:833`): a script
+        // retried above ran its top-level code in the retry too.
+        let loaded = match ScriptHost::load_described(&spec.path, &[], services.clone()) {
+            Ok(host) => Some(host),
+            Err(failure) => {
+                log::warn!(target: "system", "Script '{}' not run: {}", spec.name, failure.described);
+                if let Some(id) = id {
+                    with.errors.failed(id, &failure.described);
                 }
+                None
             }
-        }
+        };
         let Some(host) = loaded else {
             continue;
         };
-        remember_failed(&key, false);
         let index = scripts.len();
         bind_callbacks(&mut out, &host, index, spec, with, &tables, &mut periodics);
         scripts.push(Loaded {
@@ -401,6 +365,25 @@ fn saved_int(text: &str) -> Option<i64> {
     gremlin_core::pyfloat::python_int(text)
 }
 
+/// A `LogicalDeviceVariable`'s saved value: the control the Logical Device found for the
+/// saved reference (its uid, type and number now), else the saved uid and number as they are,
+/// so a control the Logical Device doesn't have stays missing and its last known number is
+/// kept (`_from_xml`'s `_identifier` and `_uid`).
+fn saved_logical(
+    saved_uid: &str,
+    saved_type: InputType,
+    saved_id: u32,
+    found: Option<(String, InputType, u32)>,
+) -> Option<ScriptValue> {
+    let (uid, input_type, id) =
+        found.unwrap_or_else(|| (saved_uid.to_owned(), saved_type, saved_id));
+    Some(ScriptValue::Logical {
+        uid,
+        input_type: member_name(input_type.name())?.to_owned(),
+        input_id: i64::from(id),
+    })
+}
+
 fn flag(text: &str) -> bool {
     text.trim() == "True"
 }
@@ -451,19 +434,17 @@ fn saved_value(
             let input_type = InputType::from_name(&text("input-type")?).ok()?;
             let id = u32::try_from(int("input-id")?).ok()?;
             let uid = node.attribute("uid").unwrap_or_default();
-            // A saved uid the Logical Device doesn't have stays: the control is missing.
-            let found = with.logical.resolve(uid, input_type, id);
-            let uid = match found {
-                Some((t, i)) => with
+            let found = with.logical.resolve(uid, input_type, id).map(|(t, i)| {
+                let found_uid = with
                     .logical
                     .controls()
                     .iter()
                     .find(|c| c.input_type == t && c.id == i)
                     .map(|c| c.uid.clone())
-                    .unwrap_or_default(),
-                None => uid.to_owned(),
-            };
-            ScriptValue::Uid(uid)
+                    .unwrap_or_default();
+                (found_uid, t, i)
+            });
+            saved_logical(uid, input_type, id, found)?
         }
         "osc-input" => ScriptValue::Uid(node.attribute("uid").unwrap_or_default().to_owned()),
         // A selection is saved as an index into the script's own options; the variable
@@ -702,7 +683,8 @@ fn script_event(event: &Event) -> ScriptEvent {
 impl ScriptRun {
     /// Hands what the callbacks asked for to the wiring.
     fn flush(&self, ctx: &mut ActionContext<'_>) {
-        for request in std::mem::take(&mut *lock(&self.requests)) {
+        let requests = std::mem::take(&mut *lock(&self.requests));
+        for request in requests {
             ctx.request(request);
         }
         let ops = std::mem::take(&mut *lock(&self.macro_ops));
@@ -1314,5 +1296,33 @@ mod py_text_tests {
         assert_eq!(saved_int("\u{ff14}\u{ff12}"), Some(42));
         assert_eq!(saved_int(" 1_0 "), Some(10));
         assert_eq!(saved_int("1.5"), None);
+    }
+
+    #[test]
+    fn a_missing_control_keeps_its_saved_number() {
+        let saved = |value: Option<ScriptValue>| value.unwrap();
+        // Found: the uid and number it has now.
+        assert_eq!(
+            saved(saved_logical(
+                "u1",
+                InputType::JoystickButton,
+                3,
+                Some(("u1".into(), InputType::JoystickButton, 5))
+            )),
+            ScriptValue::Logical {
+                uid: "u1".into(),
+                input_type: "JoystickButton".into(),
+                input_id: 5
+            }
+        );
+        // Not found: the saved uid and number stay (D105's missing control).
+        assert_eq!(
+            saved(saved_logical("gone", InputType::JoystickHat, 9, None)),
+            ScriptValue::Logical {
+                uid: "gone".into(),
+                input_type: "JoystickHat".into(),
+                input_id: 9
+            }
+        );
     }
 }

@@ -139,6 +139,9 @@ fn saved_variables(script: &Element) -> Vec<Element> {
         .collect()
 }
 
+/// What a start that has not ended when a wait is over says.
+const START_TIMEOUT: &str = "Its start did not finish in time";
+
 /// `describe_load_error` for a thread that could not start.
 fn thread_failure() -> String {
     "RuntimeError: can't start new thread".to_owned()
@@ -387,6 +390,116 @@ impl ScriptList {
         !st.entries.iter().any(|e| e.starting)
     }
 
+    /// Waits (at most `timeout`) while the script `id` is starting; the guard comes back.
+    fn wait_entry<'a>(
+        &'a self,
+        st: std::sync::MutexGuard<'a, State>,
+        id: &str,
+        timeout: Duration,
+    ) -> std::sync::MutexGuard<'a, State> {
+        self.0
+            .ended
+            .wait_timeout_while(st, timeout, |st| {
+                st.entries.iter().any(|e| e.id == id && e.starting)
+            })
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .0
+    }
+
+    /// `Script.load_error` of the script with this id: "" when it loaded, the reason when it
+    /// did not. It waits (at most `timeout`) for a start still going, as Python's
+    /// `_wait_started` does; a start that has not ended by then reads as failed. `None` when
+    /// the profile has no such script.
+    pub fn load_error(&self, id: &str, timeout: Duration) -> Option<String> {
+        let mut st = lock(&self.0.state);
+        let infos = self.scripts_of()?;
+        self.sync_entries(&mut st, &infos);
+        st.entries.iter().find(|e| e.id == id)?;
+        let st = self.wait_entry(st, id, timeout);
+        let entry = st.entries.iter().find(|e| e.id == id)?;
+        Some(if entry.starting {
+            START_TIMEOUT.to_owned()
+        } else {
+            entry.load_error.clone()
+        })
+    }
+
+    /// `Script.retry()`: a script that could not be loaded is started again from the settings
+    /// the profile has for it (its file may have been fixed), and the call waits for that
+    /// start. True when the script is loaded now (also when it already was); false when it
+    /// fails again or the profile has no such script.
+    pub fn retry(&self, id: &str, timeout: Duration) -> bool {
+        let mut st = lock(&self.0.state);
+        let Some(infos) = self.scripts_of() else {
+            return false;
+        };
+        self.sync_entries(&mut st, &infos);
+        if !st.entries.iter().any(|e| e.id == id) {
+            return false;
+        }
+        let mut st = self.wait_entry(st, id, timeout);
+        let Some(at) = st.entries.iter().position(|e| e.id == id) else {
+            return false;
+        };
+        if st.entries[at].starting {
+            return false;
+        }
+        if st.entries[at].load_error.is_empty() {
+            return true;
+        }
+        let Some(info) = infos.iter().find(|info| info.id == id) else {
+            return false;
+        };
+        let saved = std::mem::take(&mut st.entries[at].saved);
+        st.entries.remove(at);
+        self.begin(&mut st, info, Some(saved));
+        let st = self.wait_entry(st, id, timeout);
+        st.entries
+            .iter()
+            .find(|e| e.id == id)
+            .is_some_and(|e| !e.starting && e.load_error.is_empty())
+    }
+
+    /// `Script._failed(error)` for a failure the Run met (`reload()`): the script keeps the
+    /// settings its variables had (`_saved_variables`), has no variables and says why. The
+    /// page shows it as it shows a start that failed.
+    pub fn mark_failed(&self, id: &str, error: &str) {
+        {
+            let mut st = lock(&self.0.state);
+            let Some(infos) = self.scripts_of() else {
+                return;
+            };
+            self.sync_entries(&mut st, &infos);
+            let Some(at) = st.entries.iter().position(|e| e.id == id) else {
+                return;
+            };
+            let _ = self.with_ctx(|model, ctx| {
+                let entry = &mut st.entries[at];
+                if entry.starting {
+                    return;
+                }
+                let kept: Vec<Element> = entry
+                    .vars
+                    .iter()
+                    .flat_map(|(_, var)| var.to_xml(ctx))
+                    .collect();
+                if !kept.is_empty() || entry.load_error.is_empty() {
+                    entry.saved = kept;
+                }
+                entry.vars.clear();
+                entry.load_error = error.to_owned();
+                if let Some(model) = model {
+                    push_to_model(model, &st.entries[at], ctx);
+                }
+            });
+        }
+        self.0.ended.notify_all();
+        let hooks: Vec<_> = lock(&self.0.started).clone();
+        for hook in hooks {
+            hook();
+        }
+    }
+
     /// Calls `hook` each time a script has finished starting (loaded or failed), on the
     /// thread that started it.
     pub fn on_started(&self, hook: Arc<dyn Fn() + Send + Sync>) {
@@ -435,6 +548,11 @@ impl ScriptList {
         let added = self
             .with_ctx(|model, _| {
                 let model = model.ok_or_else(no_profile)?;
+                // A Run is going: nothing is added and nothing is raised (04 S49, SMOKE4 F2);
+                // `refuse_edit` wrote the one "Edit refused" line.
+                if model.refuse_edit() {
+                    return Ok(None);
+                }
                 let id = model
                     .add_script(path, Vec::new())
                     .map_err(|e| PyFail::from(&e))?;
@@ -484,6 +602,10 @@ impl ScriptList {
         let _st = lock(&self.0.state);
         self.with_ctx(|model, _| {
             let model = model.ok_or_else(no_profile)?;
+            // A Run is going: nothing is renamed and nothing is raised (04 S49).
+            if model.refuse_edit() {
+                return Ok(());
+            }
             // Python raised an `AttributeError` out of `None.name = ..`
             // (PY-RENAME-SCRIPT-NOT-FOUND); the page now hears what `index_of` says.
             model
@@ -526,6 +648,14 @@ impl ScriptList {
         let mut st = lock(&self.0.state);
         let (e, v) = Self::locate(&st, handle).ok_or_else(index_error)?;
         self.with_ctx(|model, ctx| {
+            // A script's settings are not edited while a Run is going (04 S49): the value
+            // stays as it was, in the list and in the profile.
+            if model.as_deref().is_some_and(ProfileModel::refuse_edit) {
+                return Err(PyFail::new(
+                    "GremlinError",
+                    crate::profile_model::EDIT_REFUSED_TEXT,
+                ));
+            }
             let result = f(&mut st.entries[e].vars[v].1, ctx)?;
             match model {
                 Some(m) => push_to_model(m, &st.entries[e], ctx),

@@ -56,7 +56,7 @@
 | `axis-sensitivity-stage2-contract.md` | Contract 2026-12-05 (approved, built): stage 2, the Sensitivity window and Switched on (05 S155-S161, 02 S41a) |
 | `axis-sensitivity-window-redesign.md` + `axis-sensitivity-redesign-contract.md` (+ `axis-sensitivity-mockups/redesign/`) | Plan and contract 2026-12-06 (approved, built): Sensitivity window redesign rounds 1-8 (one chart, live bars, Advanced Response Curve, gripe lists 1-3, nothing moves between Basic and Advanced) |
 | `curve-smooth-and-tracing-contract.md` | Contract 2026-12-06 (approved, built): smooth Advanced curves, error tracing (qt.log in the installed program), default S per Curve type, grab areas, Reset to Default, Shift+drag scaling, kept edits, hover hints, Curvature always lit (05 S155, S169-S181, 01 S98a/S101) |
-| `sensitivity-on-cards-and-disconnected-cards.md` | Plan 2026-12-11 (not approved, planning only): Sensitivity… from the input module card (whole controller) and disconnected device cards with a show/hide filter; open questions 1-6, effort |
+| `sensitivity-on-cards-and-disconnected-cards.md` | Plan 2026-12-11, approved and built 2026-12-13 (D-NF2-BUILD; gaps closed after the user tried the installed build): Sensitivity… from the input module card (whole controller) and disconnected device cards with a show/hide filter; open questions 1-6, effort |
 | `steam-controller-design.md` | Design 2026-11-06 (not approved): Steam Controller (2026) as an input device. **Dropped 2026-12-11, not built** (user: the Steam Controller "will be a dropped feature"); kept as a record only |
 | `rust-port-handover-2026-12-12-b.md` | Rust port handover from 2026-12-12 06:55 (running agents, branches, merge queue, rules learned); continues `rust-port-handover-2026-12-11.md` |
 | `rust-port-temporary-code.md` | Rust port temporary code (user rule 2026-12-12: no dead code in the final product): the `TEMP (TMP-n)` marker format, the tracker table of every bridge, adapter, hybrid test helper and frozen reference with where it is removed, and its guard test `test/unit/test_temporary_code.py` |
@@ -69,3 +69,26 @@
 | `voice-settings.md` | VOICE-STUDY (2026-12-13, batch 10, held): a Voice Settings section for Options from the SC assistant overlay (Windows, Piper, Kokoro, Microsoft online engines; speed, volume, test, downloads): what each engine does, how it fits the Rust program, licences, sizes, privacy, draft spec S-V1..S-V10, 9 questions. To-do 192. |
 | `voice-settings-research.md` | Web research 2026-12-13 for Voice Settings: sherpa-onnx runs Kokoro and Piper from one library (Rust crate, Windows prebuilt), other Rust crates, Edge clients, how other apps download voices on demand. |
 - `sensitivity-window-flow/` — a better flow for the Sensitivity window (mock-up from the user's NF2 screenshot), planning only.
+| `rust-port-sensitivity-backend.md` | Rust port, J3 PACK-SENS: the contract for the Sensitivity window's Rust backend (the `c_*` call list with argument and answer shapes, the golden `backends/sensitivity/testdata/expected.json`, pieces B to F and who owns what) |
+| `action-summary-chips/` | Action summary chips: mock-up and notes (older plan folder, indexed 2026-12-13) |
+| `b3-mode-change-release.md` | B3 plan 2026-11-23: releases after a mode change |
+| `b4-macro-manager.md` | B4 plan 2026-11-23: macro manager rebuilt on upstream's design |
+| `b5-reference-default-profile.md` | B5 plan 2026-11-23: Reference pick list labels; default profile |
+| `control-api-contract.md` | Contract 2026-11-23: the Control API batch |
+| `driver-setup-contract.md` | Contract 2026-11-21: driver setup build |
+| `drivers-batch-2-contract.md` | Contract 2026-11-22: Drivers pages batch 2 |
+| `find-in-profile/` | Find in profile: code facts and UX facts (older) |
+| `oled-idle-watcher-study.md` | Study: idle-timer blockers and an OLED idle watcher |
+| `picture-reset/` | Picture reset: plan folder (older) |
+| `profile-settings-restyle/` | Profile Settings restyle: plan and live pictures (older) |
+| `runtime-parent-row-contract.md` | Contract 2026-11-21: the runtime as a required parent row, layout b |
+| `screen-saver-mode/` | Screen Saver Mode: contracts 1-4 and build notes (2026-11-15 on) |
+| `search-fix-binding-contract.md` | Contract 2026-11-22: fix a binding from Search; name unplugged devices |
+| `search-health-contract.md` | Contract 2026-11-22: Search layout, Health, Turn displays off now |
+| `start-with-windows-contract.md` | Contract 2026-11-22: Start with Windows; Test now ignores mouse movement |
+| `vjoy-axis-picker-contract.md` | Contract 2026-11-21: vJoy axes by name, newest runtime box, prompt in front |
+| `vjoy-button-countdown-contract.md` | Contract 2026-11-21: vJoy button countdown and the "alike" warning |
+| `vjoy-update-keeps-devices-contract.md` | Contract 2026-11-22: a vJoy update keeps the devices |
+| `voice-settings.md` | VOICE-STUDY (2026-12-13): a Voice Settings section for Options from the SC assistant (Windows, Piper, Kokoro, Microsoft online engines; speed, volume, test, downloads), licences, sizes, privacy, 9 questions; decided D-VOICE-SETTINGS. To-do 192. |
+| `voice-settings-contract.md` | Contract 2026-12-13 (V-CONTRACT, New features batch, branch nf-voice): Voice Settings types, speech owner API, settings keys, Speed/Volume rules, sherpa-onnx neural owner, Microsoft online client and confirm, the download owner and pinned manifests, the six-agent file split, the unverified checks. |
+| `rust-port-main-window.md` | Study 2026-12-12 (MAINWIN-STUDY): TMP-83 and TMP-661, the main window's stand-ins and the real engine; the 3 questions answered 2026-12-13 (Q8 mode edits refused while running, Q9 mapper later, Q10 Load Profile via the window) |

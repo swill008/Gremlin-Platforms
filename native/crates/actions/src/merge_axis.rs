@@ -3,7 +3,7 @@
 //! Merge Axis: two axes (read through the input state) merged into one value that goes to
 //! the actions inside. The operations are `math.rs`.
 
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{Event, InputValue, Value};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{
@@ -53,14 +53,16 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     let axis2 = axis_ref(element, "axis2")?;
     let name = required(element, "operation")?;
     let operation = MergeOperation::from_stored(&name).ok_or_else(|| {
-        GremlinError::Gremlin(format!(
+        GremlinError::gremlin(format!(
             "MergeOperation: invalid value in lookup '{}'",
             name.to_lowercase()
         ))
     })?;
-    let actions = element
-        .child("actions")
-        .ok_or_else(|| GremlinError::Profile("Missing 'actions' node".to_owned()))?;
+    let actions = element.child("actions").ok_or_else(|| {
+        // Python's `find("actions")` gives None, then an AttributeError (merge_axis/__init__.py:218).
+        // UNLOGGED: not a GremlinError in Python.
+        GremlinError::Profile(ErrorText::unlogged("Missing 'actions' node".to_owned()))
+    })?;
     let children = ctx.build_ids(&action_ids(actions))?;
     Ok(Some(Box::new(MergeAxis {
         axis1,

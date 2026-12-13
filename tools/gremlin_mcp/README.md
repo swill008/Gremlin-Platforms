@@ -4,7 +4,7 @@ An MCP (Model Context Protocol) server that lets Claude Code read and control a
 running Gremlin-Platforms through its control API. Plan:
 `claude/plans/control-api.md`; contract: `claude/plans/control-api-contract.md`.
 
-- Uses `gremlin_ctl.client` only; it knows nothing about the pipe.
+- Uses `mcp_ctl_client.py` (the one Python pipe client; the behaviour and parity-UI tests use it too) only; it knows nothing about the pipe.
 - stdio transport. Claude Code starts it from the project's `.mcp.json`
   (server name `gremlin`) with the Poetry venv Python.
 - The `mcp` package is a Poetry dev dependency

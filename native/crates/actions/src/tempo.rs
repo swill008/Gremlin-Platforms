@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use crate::action_state::{self, StateSource};
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{Event, HatDirection, InputValue, ModeType, Value};
 use gremlin_core::profile_xml::{parse_py_float, Element};
 use gremlin_core::run_scope::{ActionTimer, AtStop};
@@ -92,21 +92,25 @@ pub(crate) fn seconds(value: f64) -> Duration {
 pub(crate) fn required_float(element: &Element, name: &str) -> Result<f64> {
     let text = required_text(element, name)?;
     parse_py_float(&text)
-        .ok_or_else(|| GremlinError::Profile(format!("Property '{name}' is not a number: {text}")))
+        .ok_or_else(|| GremlinError::profile(format!("Property '{name}' is not a number: {text}")))
 }
 
 /// A required string property (`util._process_property` raises when it is missing).
 pub(crate) fn required_text(element: &Element, name: &str) -> Result<String> {
     property_text(element, name)
-        .ok_or_else(|| GremlinError::Profile(format!("A property named '{name}' is missing.")))
+        .ok_or_else(|| GremlinError::profile(format!("A property named '{name}' is missing.")))
 }
 
 /// The children of the slot element `tag` (`util.read_action_ids(node.find(tag))`; a
 /// missing slot raises in Python).
 pub(crate) fn slot(element: &Element, tag: &str, ctx: &BuildContext<'_>) -> Result<Children> {
-    let node = element
-        .child(tag)
-        .ok_or_else(|| GremlinError::Profile(format!("Action has no '{tag}' element.")))?;
+    let node = element.child(tag).ok_or_else(|| {
+        // Python's `find` gives None, then `read_action_ids` raises an AttributeError.
+        // UNLOGGED: not a GremlinError in Python.
+        GremlinError::Profile(ErrorText::unlogged(format!(
+            "Action has no '{tag}' element."
+        )))
+    })?;
     ctx.build_ids(&action_ids(node))
 }
 
@@ -371,7 +375,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         "press" => ActivateOn::OnPress,
         "release" => ActivateOn::OnRelease,
         other => {
-            return Err(GremlinError::Profile(format!(
+            return Err(GremlinError::profile(format!(
                 "Invalid activate-on value present: {other}"
             )));
         }

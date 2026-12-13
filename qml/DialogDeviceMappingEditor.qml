@@ -1179,6 +1179,51 @@ ApplicationWindow {
         poolFilter = ""
     }
 
+    // Press to find, a pressed control with no chip (07 S163). Option "Filter
+    // the pool to a control that isn't on the map" on: the filter becomes its
+    // name. Off: the filter stays; the pool scrolls to the control's entry and
+    // lights it for about 2 s, and the note says so when the filter hides it.
+    property string poolFlashKey: ""
+    function findInPool(label, kind, hwId) {
+        if (_opts.values["find-filters-pool"] === true) {
+            poolFilter = label
+            return
+        }
+        var e = _ed()
+        var leaf = (e && e.leafKind) ? e.leafKind : function(k) { return k }
+        var at = -1
+        for (var i = 0; i < resItems.length; i++) {
+            var row = resItems[i]
+            if (row && row.hwId === hwId && leaf(row.kind) === leaf(kind)) {
+                at = i
+                break
+            }
+        }
+        if (at < 0) {
+            if (e && (poolFilter || "").trim().length)
+                e.showFindMessage(label + " is not on the map yet: it is in the pool. (clear the filter to see it)")
+            return
+        }
+        poolFlashKey = resItems[at].key
+        _poolFlashTimer.restart()
+        scrollPoolTo(at)
+    }
+
+    // Brings the pool entry at index i into view.
+    function scrollPoolTo(i) {
+        var item = _resRep.itemAt(i)
+        if (!item)
+            return
+        var top = item.y - Style.dp(4)
+        _resFlick.contentY = Math.max(0, Math.min(top, _resFlick.contentHeight - _resFlick.height))
+    }
+
+    Timer {
+        id: _poolFlashTimer
+        interval: 2000
+        onTriggered: _editorWin.poolFlashKey = ""
+    }
+
     function dropPool(vx, vy) {
         var kind = poolKind
         var hw = poolHw
@@ -1268,7 +1313,11 @@ ApplicationWindow {
         for (var i = 0; i < sides.length; i++) {
             var st = _opts.sidePanelState(sides[i][1]) || {}
             // Kept in logical px at 100 % UI scale.
-            sides[i][0].panelWidth = Number(st.width) * Style.dp(1)
+            // A width that isn't a positive number leaves the panel's own width
+            // (a NaN width is ignored by Qt and left the drawer drawn ajar).
+            var kept = Number(st.width)
+            if (kept > 0)
+                sides[i][0].panelWidth = kept * Style.dp(1)
             sides[i][0].pinned = !!st.pinned
             sides[i][0].open = !!st.open
         }
@@ -2295,8 +2344,32 @@ ApplicationWindow {
     // False while Keyboard Shortcuts or Options holds the keyboard. Qt
     // reports one `active` for this window and its transient children, so
     // the child's own focus decides (checked off-screen, 2026-10-11).
-    readonly property bool keysHere: !(_shortcutsWin.visible && _shortcutsWin.contentItem.activeFocus)
-                                     && !(_optionsWin.visible && _optionsWin.contentItem.activeFocus)
+    // A plain property kept by refreshKeysHere (its inputs change as focus moves
+    // between the windows; a binding on them looped with the Shortcut items it
+    // enables, the window audit's K2).
+    property bool keysHere: true
+    function refreshKeysHere() {
+        var here = !(_shortcutsWin.visible && _shortcutsWin.contentItem.activeFocus)
+                   && !(_optionsWin.visible && _optionsWin.contentItem.activeFocus)
+        if (keysHere !== here)
+            keysHere = here
+    }
+    Connections {
+        target: _shortcutsWin
+        function onVisibleChanged() { _editorWin.refreshKeysHere() }
+    }
+    Connections {
+        target: _shortcutsWin.contentItem
+        function onActiveFocusChanged() { _editorWin.refreshKeysHere() }
+    }
+    Connections {
+        target: _optionsWin
+        function onVisibleChanged() { _editorWin.refreshKeysHere() }
+    }
+    Connections {
+        target: _optionsWin.contentItem
+        function onActiveFocusChanged() { _editorWin.refreshKeysHere() }
+    }
     // Back in the Device Mapping Editor (it holds the keyboard again): an unpinned
     // Keyboard Shortcuts window closes (07 S100; its own focus-out isn't
     // reported while it is a transient child of this window).
@@ -2370,12 +2443,15 @@ ApplicationWindow {
         var subs = {}
         var rows = []
         // Each menu that holds command rows gets one hover watcher, which
-        // shows a greyed row's reason (07 S121).
+        // shows a greyed row's reason (07 S121). It sits beside the menu's
+        // list, not in it: a Menu takes every item put in its list as a row,
+        // and a row that fills the list it is laid out in never settles (the
+        // window froze on opening Insert > Shape, F-SHAPE).
         var watched = []
         function watch(m) {
             if (watched.indexOf(m) < 0) {
                 watched.push(m)
-                _cmdWhyComp.createObject(m.contentItem, { list: m.contentItem })
+                _cmdWhyComp.createObject(m.contentItem.parent, { list: m.contentItem })
             }
         }
         var entries = RigCommands.list(_ed()) || []
@@ -2454,14 +2530,14 @@ ApplicationWindow {
             Component.onCompleted: _editorWin.addStar(this, cmdId)
         }
     }
-    // A disabled row gets no hover of its own, so the menu's list watches
+    // A disabled row gets no hover of its own, so an item over the menu's list watches
     // the pointer and shows the reason of the greyed row under it.
     Component {
         id: _cmdWhyComp
         Item {
             objectName: "dmeCmdWhy"
             property var list: null
-            anchors.fill: parent
+            anchors.fill: list
             z: 100
             HoverHandler { id: _whyHover }
             // The reason of the greyed row at (x, y) in this item, or "".
@@ -3971,6 +4047,8 @@ ApplicationWindow {
                                 // Chip only sit under it (07 S132).
                                 Item {
                                     Layout.fillWidth: true
+                                    // Never wider than the panel's inside (its margins are 8 and 10).
+                                    Layout.maximumWidth: Math.max(0, _poolFloat.width - Style.dp(18))
                                     implicitHeight: Style.dp(28)
                                     TextField {
                                         objectName: "poolFilter"
@@ -4027,6 +4105,7 @@ ApplicationWindow {
                                     Item { Layout.fillWidth: true }
                                 }
                                 Flickable {
+                                    id: _resFlick
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     clip: true
@@ -4040,6 +4119,7 @@ ApplicationWindow {
                                         width: parent.width
                                         spacing: Style.dp(6)
                                         Repeater {
+                                            id: _resRep
                                             model: resItems
                                             delegate: Rectangle {
                                                 required property var modelData
@@ -4047,6 +4127,9 @@ ApplicationWindow {
                                                     var t = _editorWin.resTick
                                                     if (!_editorWin.faceLive || !modelData)
                                                         return false
+                                                    // Press to find lit it (S163), for about 2 s.
+                                                    if (_editorWin.poolFlashKey.length && modelData.key === _editorWin.poolFlashKey)
+                                                        return true
                                                     var e = _ed()
                                                     if (!e || !e.litOf)
                                                         return false
@@ -4213,7 +4296,7 @@ ApplicationWindow {
                             function onSelectedChanged() { _editorWin.deferSelected() }
                             function onTickChanged() { _editorWin.resTick++ }
                             function onChipMenuRequested(x, y) { _editorWin.openChipMenu(x, y) }
-                            function onFindNotPlaced(label) { _editorWin.poolFilter = label }
+                            function onFindNotPlaced(label, kind, hwId) { _editorWin.findInPool(label, kind, hwId) }
                             function onEditPlaneChanged() { _editorWin.planeChanged() }
                             function onShowFgFaintChanged() { _editorWin.keepPlaneView("bm-fg-faint") }
                             function onBgViewHiddenChanged() { _editorWin.keepPlaneView("bm-bg-hidden") }

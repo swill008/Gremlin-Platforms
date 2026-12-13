@@ -51,7 +51,8 @@ struct FakePort {
 }
 
 fn hook(text: &str) -> GremlinError {
-    GremlinError::Gremlin(text.to_owned())
+    // UNLOGGED: a fake hook raising whatever exception Python's hook raised.
+    GremlinError::Gremlin(crate::error::ErrorText::unlogged(text))
 }
 
 impl FakePort {
@@ -117,7 +118,7 @@ impl AliasPort for FakePort {
             .config
             .insert("devices/display/aliases".to_owned(), rows.clone());
         let hub = self.hub.lock().unwrap().clone().unwrap();
-        hub.send(Notice::Plain(Topic::ConfigChanged), Origin::Python);
+        hub.send(Notice::Plain(Topic::ConfigChanged), Origin::Rust);
         Ok(())
     }
 
@@ -291,7 +292,7 @@ fn replay(scenario: &Json) -> Vec<Json> {
                     .config
                     .insert("devices/display/aliases".to_owned(), op[1].clone());
                 push(json!(["op", "put_back", op[1]]));
-                hub.send(Notice::Plain(Topic::ConfigChanged), Origin::Python);
+                hub.send(Notice::Plain(Topic::ConfigChanged), Origin::Rust);
                 settle();
             }
             "input_names" => {
@@ -303,7 +304,7 @@ fn replay(scenario: &Json) -> Vec<Json> {
             }
             "emit_config" => {
                 push(json!(["op", "emit_config"]));
-                hub.send(Notice::Plain(Topic::ConfigChanged), Origin::Python);
+                hub.send(Notice::Plain(Topic::ConfigChanged), Origin::Rust);
                 settle();
             }
             "watch" => call("watch", &[], &|| owner.watch().map(Json::Bool)),

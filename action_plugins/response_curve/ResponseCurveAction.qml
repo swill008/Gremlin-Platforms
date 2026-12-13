@@ -35,16 +35,15 @@ Item {
 
     // Host layout options (the Sensitivity window); the defaults are the
     // action editor on Device Bindings.
-    // The X / Y boxes sit left of the grid under a "Chosen Point" heading;
-    // the rest of the editor moves right by pointBoxesWidth.
-    property bool pointBoxesLeft: false
     // False keeps the grid square's room but draws nothing there (no grid,
     // curve, points or live dot, no mouse): the host draws its own chart.
     property bool showGrid: true
-    // Room left of the editor's rows for the X / Y boxes (0 unless
-    // pointBoxesLeft).
-    readonly property int pointBoxesWidth: pointBoxesLeft
-        ? _leftBoxes.implicitWidth + Style.dp(15) : 0
+    // The Sensitivity window splits the editor in two over one model (the
+    // chosen point is the model's): the grid alone on its chart
+    // (controlsShown false), and the curve-type row, the X / Y boxes and the
+    // Deadzone rows alone in its Advanced curve fold (gridRoomShown false).
+    property bool controlsShown: true
+    property bool gridRoomShown: true
     // The grid square in the editor's own coordinates.
     readonly property rect gridRect: Qt.rect(
         _content.x + _visRow.x + _vis.x + _vis.border,
@@ -351,28 +350,22 @@ Item {
         return [new_x, new_y]
     }
 
-    // The X / Y boxes for the chosen point.
+    // The X / Y boxes for the chosen point, on one row under the grid.
     Component {
         id: _pointBoxesComp
 
         GridLayout {
-            columns: 2
+            columns: 5
+            columnSpacing: Style.dp(8)
 
-            // The heading, centred over the boxes (host layout only).
-            Item {
-                visible: _root.pointBoxesLeft
-                implicitWidth: 1
-            }
             Label {
                 objectName: "responseCurveChosenPoint"
-                visible: _root.pointBoxesLeft
-                Layout.alignment: Qt.AlignHCenter
+                Layout.rightMargin: Style.dp(8)
                 text: "Chosen Point"
                 color: _root.enabled ? Style.fgMuted : Style.fgDisabled
             }
 
             Label {
-                Layout.preferredWidth: Style.dp(30)
 
                 text: "X"
             }
@@ -451,25 +444,16 @@ Item {
         }
     }
 
-    Loader {
-        id: _leftBoxes
-        objectName: "responseCurvePointBoxesLeft"
-        active: _root.pointBoxesLeft
-        visible: active
-        x: 0
-        y: _root.gridRect.y
-        sourceComponent: _pointBoxesComp
-    }
-
     ColumnLayout {
         id: _content
 
         anchors.left: parent.left
-        anchors.leftMargin: _root.pointBoxesWidth
         anchors.right: parent.right
 
         // Various controls to configure curve editing
         RowLayout {
+            objectName: "responseCurveTypeRow"
+            visible: _root.controlsShown
             Layout.fillWidth: true
 
             ComboBox {
@@ -510,19 +494,22 @@ Item {
         // Response curve widget
         RowLayout {
             id: _visRow
+            visible: _root.gridRoomShown
             Layout.preferredWidth: _vis.size + Style.dp(25)
 
             Item {
                 id: _vis
                 objectName: "responseCurveVis"
 
-                // Full size when there is room; smaller in a narrow pane
-                // (large UI scales), never below a usable size.
+                // Up to its full size when there is room (D-RC-EDITOR-FIT:
+                // at most 360 dp, so the Chosen Point boxes and Deadzone
+                // under it stay in view); smaller in a narrow pane (large UI
+                // scales), never below a usable size.
                 property int size: _root.fixedSize > 0 ? _root.fixedSize
                     : Math.max(Style.dp(200), Math.min(
-                        Style.dp(450),
-                        (_root.width > 0 ? _root.width : Style.dp(475))
-                            - _root.pointBoxesWidth - Style.dp(25)))
+                        Style.dp(360),
+                        (_root.width > 0 ? _root.width : Style.dp(385))
+                            - Style.dp(25)))
                 property int border: Style.dp(2)
 
                 Component.onCompleted: () => { action.setWidgetSize(size) }
@@ -723,23 +710,26 @@ Item {
                     }
                 }
             }
+        }
 
-            // The X / Y boxes beside the grid (the action editor), unless
-            // the host puts them left of it.
-            Loader {
-                active: !_root.pointBoxesLeft
-                visible: active
-                sourceComponent: _pointBoxesComp
-            }
+        // The chosen point's X / Y boxes under the grid (D-RC-EDITOR-FIT;
+        // beside it they ran off a narrow pane), then Deadzone.
+        Loader {
+            objectName: "responseCurvePointBoxes"
+            active: _root.controlsShown
+            visible: active
+            sourceComponent: _pointBoxesComp
         }
 
         Label {
             objectName: "responseCurveDeadzoneLabel"
+            visible: _root.controlsShown
             text: "Deadzone"
         }
 
         // One row per half: [box] slider [box].
         GridLayout {
+            visible: _root.controlsShown
             columns: 2
             columnSpacing: Style.dp(10)
 

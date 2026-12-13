@@ -29,7 +29,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use crate::error::{GremlinError, Result};
 use crate::event::InputType;
@@ -44,7 +44,8 @@ pub use modes::DeletedMode;
 pub use scripts::ScriptInfo;
 pub use settings::{Settings, LAST_ACTIVE};
 pub use validity::{
-    ActionRules, CreateCtx, CreateEnv, NoWriteEnv, Template, WriteCtx, WriteEnv, WriteHook, Written,
+    ActionDefaults, ActionRules, CreateCtx, CreateEnv, NoWriteEnv, Template, WriteCtx, WriteEnv,
+    WriteHook, Written,
 };
 
 /// Which input: device, type, number, mode (Python's `(device_id, input_type, input_id,
@@ -175,17 +176,38 @@ impl std::fmt::Debug for OscLookup {
 }
 
 /// Edits to what a profile's Save also writes, or to other profiles, that Python counts in
-/// its one global edit count (Logical Device, OSC rows, a scratch library); see
-/// [`note_outside_edit`].
-static OUTSIDE_EDITS: AtomicU64 = AtomicU64::new(0);
+/// its one global edit count (Logical Device, OSC rows, a scratch library). The program has
+/// one ([`OutsideEdits::program`], what [`note_outside_edit`] moves and every model counts
+/// unless given another); a profile owner's world may hand its models a count of their own
+/// (`ProfileEnv::outside_edits`), so that owner's copies and "*" follow only its world.
+#[derive(Debug, Default)]
+pub struct OutsideEdits(AtomicU64);
+
+impl OutsideEdits {
+    /// The program's count.
+    pub fn program() -> Arc<Self> {
+        static PROGRAM: OnceLock<Arc<OutsideEdits>> = OnceLock::new();
+        Arc::clone(PROGRAM.get_or_init(|| Arc::new(Self::default())))
+    }
+
+    /// One edit outside the open profile.
+    pub fn note(&self) {
+        self.0.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn count(&self) -> u64 {
+        self.0.load(Ordering::Relaxed)
+    }
+}
 
 /// Python `edits.note_edit()` called outside the open profile (`logical_device.py`,
-/// `osc_device_model.py`, `binding_edit.py`, user scripts finishing their start): Python's
+/// `binding_edit.py`, user scripts finishing their start; `osc_device_model.note_edit` only
+/// names an edit for the page and counts none, and OSC's rows only set their own dirty flag): Python's
 /// edit count is one global one, so these also move the open profile's count (the title's
 /// "*" works the answer out again and a recovery copy is written). Each model counts its own
 /// edits, plus these.
 pub fn note_outside_edit() {
-    OUTSIDE_EDITS.fetch_add(1, Ordering::Relaxed);
+    OutsideEdits::program().note();
 }
 
 /// Why a profile's text didn't load, as Python's `Profile.from_xml` raised it: the
@@ -377,6 +399,10 @@ pub struct Saved {
 }
 
 type IdSource = Box<dyn FnMut() -> String + Send>;
+/// What a refused edit carries: the program's existing "Edit refused" line (as
+/// `profile_qml::edit_refused` logs it for bindings); no new wording (MODE-LOCK, 2026-12-13).
+pub const EDIT_REFUSED_TEXT: &str = "Edit refused: the profile is running";
+
 type DirtyCheck = Box<dyn Fn() -> bool + Send>;
 
 static NEXT_PROFILE_ID: AtomicU64 = AtomicU64::new(1);
@@ -391,6 +417,8 @@ pub struct ProfileModel {
     fpath: Option<PathBuf>,
     id: u64,
     edits: u64,
+    /// The outside edits this model counts as its own ([`OutsideEdits`]).
+    outside: Arc<OutsideEdits>,
     saved_snapshot: Option<String>,
     unsaved_seen: Option<(u64, bool)>,
     load_warnings: Vec<String>,
@@ -402,6 +430,8 @@ pub struct ProfileModel {
     clash_logged: HashSet<String>,
     new_id: IdSource,
     other_unsaved: Option<DirtyCheck>,
+    /// A Run is going: the profile is not edited (04 S49, D-04-NO-PROFILE-EDITS-RUNNING).
+    edit_lock: Option<DirtyCheck>,
     rules: Option<Arc<ActionRules>>,
     osc: Option<OscLookup>,
     osc_missing: Vec<InputKey>,
@@ -485,7 +515,7 @@ fn is_osc_device(device_id: &str) -> bool {
 }
 
 fn profile_error(text: impl Into<String>) -> GremlinError {
-    GremlinError::Profile(text.into())
+    GremlinError::profile(text)
 }
 
 fn needs_virtual_button(input_type: InputType, behavior: InputType) -> bool {
@@ -705,6 +735,7 @@ impl ProfileModel {
             fpath: None,
             id: NEXT_PROFILE_ID.fetch_add(1, Ordering::Relaxed),
             edits: 0,
+            outside: OutsideEdits::program(),
             saved_snapshot: None,
             unsaved_seen: None,
             load_warnings: Vec::new(),
@@ -714,6 +745,7 @@ impl ProfileModel {
             clash_logged: HashSet::new(),
             new_id: Box::new(random_uuid),
             other_unsaved: None,
+            edit_lock: None,
             rules: None,
             osc: None,
             osc_missing: Vec::new(),
@@ -847,6 +879,39 @@ impl ProfileModel {
         self.other_unsaved = check;
     }
 
+    /// The profile's end of THE one edit lock (04 S49, D-04-NO-PROFILE-EDITS-RUNNING): the
+    /// program's own `editing_locked` (Python `binding_summary.editing_locked`, owned by
+    /// `ProfileHost`), handed over by `ProfileHost::bind`; this is the same lock, not a second
+    /// one. The edit surfaces read it through [`refuse_edit`](Self::refuse_edit): a binding's
+    /// edits, an action's edits and the action tree, the modes, the scripts.
+    pub fn set_edit_lock(&mut self, locked: Option<Box<dyn Fn() -> bool + Send>>) {
+        self.edit_lock = locked;
+    }
+
+    /// A Run is going, so profile edits are refused (see [`set_edit_lock`](Self::set_edit_lock)).
+    pub fn edits_locked(&self) -> bool {
+        self.edit_lock.as_ref().is_some_and(|locked| locked())
+    }
+
+    /// The guard every edit surface passes (04 S49): true while a Run is going, with the
+    /// program's existing log line and nothing else (no new message text anywhere); the
+    /// edit then does nothing.
+    pub fn refuse_edit(&self) -> bool {
+        if !self.edits_locked() {
+            return false;
+        }
+        log::info!(target: "system", "{EDIT_REFUSED_TEXT}");
+        true
+    }
+
+    /// The refusal as an error, for the edits that answer a `Result` (shown nowhere; the
+    /// callers log it).
+    pub(crate) fn refused_error() -> GremlinError {
+        // UNLOGGED: a refused edit is silent apart from the INFO "Edit refused" line
+        // `refuse_edit` writes (04 S49); Python has no error here.
+        GremlinError::Profile(crate::error::ErrorText::unlogged(EDIT_REFUSED_TEXT))
+    }
+
     /// Options > Action > Macro > Default delay, written while the profile follows it.
     pub fn set_options_macro_delay(&mut self, delay: f64) {
         self.options_macro_delay = delay;
@@ -955,7 +1020,13 @@ impl ProfileModel {
     /// This model's edits and the outside ones ([`note_outside_edit`]): Python's global
     /// count.
     pub fn edit_count(&self) -> u64 {
-        self.edits + OUTSIDE_EDITS.load(Ordering::Relaxed)
+        self.edits + self.outside.count()
+    }
+
+    /// The outside edits this model counts (the program's unless set).
+    pub fn set_outside_edits(&mut self, outside: Arc<OutsideEdits>) {
+        self.outside = outside;
+        self.unsaved_seen = None;
     }
 
     /// This model's own edits, without the program-wide outside ones (a test that
@@ -1121,8 +1192,13 @@ impl ProfileModel {
         &self.settings
     }
 
-    /// Changes the settings; counted as an edit.
+    /// Changes the settings; counted as an edit. Does nothing while a Run goes: the Startup
+    /// Mode, the macro delay, the vJoy Behavior and the initial vJoy axis values are saved in
+    /// the profile (04 S49, D-04-NO-PROFILE-EDITS-RUNNING-VJOY).
     pub fn edit_settings(&mut self, change: impl FnOnce(&mut Settings)) {
+        if self.refuse_edit() {
+            return;
+        }
         change(&mut self.settings);
         self.note_edit();
         self.sync();
@@ -1239,6 +1315,9 @@ impl ProfileModel {
 
     /// The user's name for an input (05 Q15).
     pub fn set_action_name(&mut self, key: &InputKey, name: &str) -> Result<()> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         let input = self
             .input_mut(key)
             .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
@@ -1251,6 +1330,9 @@ impl ProfileModel {
     /// Python `InputItem.add_item_binding`: a new binding with a new Root, the input's own
     /// type as behaviour. Returns the root's id.
     pub fn add_binding(&mut self, key: &InputKey) -> String {
+        if self.refuse_edit() {
+            return String::new();
+        }
         self.get_or_create_input(key);
         let id = (self.new_id)();
         self.doc.library.push(actions::new_root(&id));
@@ -1270,6 +1352,9 @@ impl ProfileModel {
     /// Python `InputItem.remove_item_binding`. Its actions stay in the library (Undo) but
     /// are no longer saved.
     pub fn remove_binding(&mut self, key: &InputKey, index: usize) -> Result<()> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         let input = self
             .input_mut(key)
             .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
@@ -1288,6 +1373,9 @@ impl ProfileModel {
     /// Puts a binding back at `index` (clamped to the end; Python `sequences.insert(min(index,
     /// len), binding)`, the undo of [`remove_binding`](Self::remove_binding), `binding_edit`).
     pub fn insert_binding(&mut self, key: &InputKey, index: usize, binding: Binding) -> Result<()> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         let input = self
             .input_mut(key)
             .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
@@ -1306,6 +1394,9 @@ impl ProfileModel {
         index: usize,
         behavior: InputType,
     ) -> Result<()> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         let input = self
             .input_mut(key)
             .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
@@ -1343,6 +1434,9 @@ impl ProfileModel {
         index: usize,
         button: Element,
     ) -> Result<()> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         let binding = self
             .input_mut(key)
             .and_then(|i| i.bindings.get_mut(index))
@@ -1413,6 +1507,13 @@ impl ProfileModel {
         self.release(&roots);
     }
 
+    /// Python `inputs.pop(key)` for every device with no inputs left (`_drop_inputs` and
+    /// `_prune_empty_inputs` in `hardware_profile.py`): the empty groups leave the profile.
+    pub fn drop_empty_devices(&mut self) {
+        self.groups.retain(|(_, items)| !items.is_empty());
+        self.sync();
+    }
+
     /// Records a device's name in the profile's device list.
     pub fn remember_device(&mut self, device_id: &str, name: &str) {
         let device_id = normalize_uuid(device_id);
@@ -1472,8 +1573,8 @@ impl ProfileModel {
         let (first, second) = (normalize_uuid(first), normalize_uuid(second));
         self.note_edit();
         if first == second {
-            return Err(GremlinError::Gremlin(
-                "A device can't be swapped with itself.".into(),
+            return Err(GremlinError::gremlin(
+                "A device can't be swapped with itself.",
             ));
         }
         let take = |groups: &mut Vec<(String, Vec<Input>)>, d: &str| {
@@ -1511,7 +1612,7 @@ impl ProfileModel {
     ) -> Result<SwapResult> {
         let (source, target) = (normalize_uuid(source), normalize_uuid(target));
         if source == target {
-            return Err(GremlinError::Gremlin(format!(
+            return Err(GremlinError::gremlin(format!(
                 "Device {source} can't be swapped with itself"
             )));
         }
@@ -1627,6 +1728,9 @@ impl ProfileModel {
         id: &str,
         change: impl FnOnce(&mut Element) -> T,
     ) -> Option<T> {
+        if self.refuse_edit() {
+            return None;
+        }
         let action = self
             .doc
             .library
@@ -1644,6 +1748,9 @@ impl ProfileModel {
         edits: u64,
         change: impl FnOnce(&mut Element) -> T,
     ) -> Option<T> {
+        if self.refuse_edit() {
+            return None;
+        }
         let action = self
             .doc
             .library
@@ -1784,6 +1891,9 @@ impl ProfileModel {
         selector: &str,
         change: impl FnOnce(&mut Element) -> Result<T>,
     ) -> Result<T> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         let action = self
             .doc
             .library

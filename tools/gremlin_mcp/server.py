@@ -5,8 +5,8 @@
 """MCP server for the Gremlin-Platforms control API (development only).
 
 One tool per API call (spec page 13, S10; no help or call tool). Every call
-goes through gremlin_ctl.client, the only code that knows the pipe's
-protocol; this file knows nothing about pipes. Started by Claude Code from
+goes through mcp_ctl_client (this folder's pipe client, shared with the tests),
+the only code that knows the pipe's protocol; this file knows nothing about pipes. Started by Claude Code from
 the project's .mcp.json over stdio:
 
     python tools/gremlin_mcp/server.py
@@ -28,11 +28,14 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import ConfigDict, Field, model_validator
 
-# gremlin_ctl lives at the repository root; the server may be started from
-# anywhere.
+# gremlin.pipe_wire lives at the repository root; the server may be started
+# from anywhere.
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
+_HERE = str(pathlib.Path(__file__).resolve().parent)
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
 
 
 _INSTRUCTIONS = (
@@ -124,11 +127,11 @@ class _Client(Protocol):
 
 
 def _connect() -> _Client:
-    """A connected gremlin_ctl client (a fresh one per call: the program
+    """A connected control-pipe client (a fresh one per call: the program
     may have restarted since the last call)."""
-    from gremlin_ctl import client
+    import mcp_ctl_client
 
-    return client.connect()
+    return mcp_ctl_client.connect()
 
 
 def _error_text(exc: Exception) -> str:

@@ -267,7 +267,8 @@ fn a_later_subscriber_removed_during_a_send_is_not_called() {
         Delivery::Auto,
         Arc::new(move |_| {
             lock(&first_seen.rows).push(("first".into(), true, plain(Topic::ActionsChanged)));
-            if let Some(id) = *lock(&first_later) {
+            let later_id = *lock(&first_later);
+            if let Some(id) = later_id {
                 first_hub.unsubscribe(id);
             }
         }),
@@ -410,54 +411,6 @@ fn queued_notices_posted_before_a_subscriber_is_removed_still_arrive() {
 }
 
 #[test]
-fn the_bridge_hears_rust_notices_only_and_keeps_its_place_in_the_order() {
-    let (main, hub, seen) = setup();
-    hub.subscribe(
-        Topic::ModeRenamed,
-        Delivery::Auto,
-        recorder(&seen, &main, "rust-1"),
-    );
-    hub.subscribe_bridge(Topic::ModeRenamed, recorder(&seen, &main, "bridge"));
-    hub.subscribe(
-        Topic::ModeRenamed,
-        Delivery::Auto,
-        recorder(&seen, &main, "rust-2"),
-    );
-    let renamed = Notice::ModeRenamed {
-        old: "Default".into(),
-        new: "Flight".into(),
-    };
-    hub.send(renamed.clone(), Origin::Rust);
-    assert_eq!(seen.labels(), ["rust-1", "bridge", "rust-2"]);
-    assert!(seen.rows().iter().all(|r| r.2 == renamed));
-    seen.clear();
-    hub.send(renamed, Origin::Python);
-    assert_eq!(
-        seen.labels(),
-        ["rust-1", "rust-2"],
-        "never echoed to Python"
-    );
-    assert_eq!(hub.subscriber_count(Topic::ModeRenamed), 3);
-}
-
-#[test]
-fn the_bridge_is_auto_queued_from_a_worker() {
-    let (main, hub, seen) = setup();
-    hub.subscribe_bridge(Topic::ShowNotification, recorder(&seen, &main, "bridge"));
-    send_from_worker(
-        &hub,
-        Notice::ShowNotification {
-            title: "t".into(),
-            text: "x".into(),
-        },
-    );
-    assert!(seen.labels().is_empty());
-    main.run_pending();
-    assert_eq!(seen.labels(), ["bridge"]);
-    assert!(seen.rows()[0].1, "on the main thread");
-}
-
-#[test]
 fn close_drops_queued_notices_and_later_sends() {
     let (main, hub, seen) = setup();
     for kind in ALL_KINDS {
@@ -507,7 +460,8 @@ fn a_handler_may_subscribe_and_unsubscribe_itself_without_a_deadlock() {
         Delivery::Auto,
         Arc::new(move |_| {
             lock(&self_seen.rows).push(("once".into(), true, plain(Topic::DeviceNamesChanged)));
-            if let Some(id) = lock(&self_own).take() {
+            let own = lock(&self_own).take();
+            if let Some(id) = own {
                 self_hub.unsubscribe(id);
             }
             self_hub.subscribe(

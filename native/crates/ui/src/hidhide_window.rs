@@ -7,7 +7,7 @@
 //! control, programs, pictures), the Input Tester lines and the path checks. No Qt.
 //!
 //! What stays Python's, behind a [`HidHideBackend`] that Python installs once
-//! (`set_hidhide_backend` in `python.rs`): the HidHide driver client (`gremlin/hidhide_driver.py`,
+//! (`set_hidhide_backend`): the HidHide driver client (`gremlin/hidhide_driver.py`,
 //! not ported yet), the saved HidHide setup (`gremlin/hidhide_setup.py`, kept in the Python
 //! config), the Input Tester link and its datetimes, the process lists (`process_paths`), the
 //! pathlib work on program and picture paths (`resolve`, `stem`, `is_file`), the device list

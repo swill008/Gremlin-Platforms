@@ -688,3 +688,71 @@ fn a_press_reaches_the_profile_before_a_stop_queued_after_it() {
         vec![InputValue::Button(true), InputValue::Button(false)]
     );
 }
+
+#[test]
+fn every_packet_reaches_incoming_once_and_a_dropped_guard_unsubscribes() {
+    let rig = Rig::new();
+    let heard: Arc<Mutex<Vec<(String, usize, SocketAddr)>>> = Arc::default();
+    let sink = Arc::clone(&heard);
+    let guard = rig
+        .host
+        .subscribe_incoming(Arc::new(move |address, args, peer| {
+            lock(&sink).push((address.to_owned(), args.len(), peer));
+        }));
+    // No Run, no row for it: still heard, once (`OscRuntime().incoming`).
+    rig.send("/nothing/here", vec![float(1.0), float(2.0)]);
+    rig.send("/fire", vec![]);
+    {
+        let heard = lock(&heard);
+        assert_eq!(heard.len(), 2);
+        assert_eq!(heard[0].0, "/nothing/here");
+        assert_eq!(heard[0].1, 2);
+        assert_eq!(heard[0].2, "127.0.0.1:9000".parse().unwrap());
+        assert_eq!(heard[1].0, "/fire");
+    }
+    drop(guard);
+    rig.send("/fire", vec![]);
+    assert_eq!(lock(&heard).len(), 2, "the guard unsubscribed");
+}
+
+/// LOCK-FIX2: the mode hook locks other state (the engine's), so `play` and `send_test` read
+/// it before taking the OSC lock. A mode hook that reads the host (as a lock cycle would)
+/// hangs on the old code, which called it under the host lock; the waits here are bounded.
+#[test]
+fn the_mode_is_read_outside_the_osc_lock() {
+    use std::sync::OnceLock;
+    let clock = VirtualClock::starting_now();
+    let input: InputThread<Event> = InputThread::new(Arc::new(clock.clone()) as Arc<dyn Clock>);
+    input.start().unwrap();
+    let cell: Arc<OnceLock<Arc<AppOscHost>>> = Arc::new(OnceLock::new());
+    let c = cell.clone();
+    let host = AppOscHost::new(
+        Arc::new(move || serde_json::from_str(FILE).ok()),
+        Arc::new(move || {
+            // Needs the host's inner lock, as the engine state's lock would in a cycle.
+            if let Some(h) = c.get() {
+                let _ = h.live("fire");
+            }
+            "Default".to_owned()
+        }),
+        Arc::new(input.clone()),
+        trace::global().clone(),
+    );
+    cell.set(host.clone()).ok();
+    host.set_sink(Arc::new(|_| {}));
+    host.run_started();
+    let h = host.clone();
+    let done = gremlin_core::threads::start(
+        "osc-mode-test",
+        move || {
+            assert!(h.play("fire", "button", 1.0));
+            assert!(h.send_test("fire", "press", 1.0));
+        },
+        None,
+    )
+    .unwrap();
+    assert!(
+        done.wait(Duration::from_secs(5)),
+        "the mode was read under the OSC lock"
+    );
+}

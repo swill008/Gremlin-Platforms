@@ -98,7 +98,6 @@ impl DestFacts for Owners {
             claim.clone()
         }
     }
-    fn gremlin_error(&self, _text: &str) {}
 }
 
 impl PairingPort for Owners {

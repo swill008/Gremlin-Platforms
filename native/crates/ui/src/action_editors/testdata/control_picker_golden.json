@@ -1,0 +1,488 @@
+{
+ "cases": [
+  {
+   "kind": "button",
+   "own": null,
+   "target": 1,
+   "missing": false,
+   "controls": [
+    [
+     1,
+     "Button 1"
+    ],
+    [
+     2,
+     "Button 2 \u2014 Fire"
+    ],
+    [
+     3,
+     "Button 3"
+    ],
+    [
+     4,
+     "Button 4"
+    ]
+   ],
+   "choices": [
+    "Button 1",
+    "Button 2 \u2014 Fire",
+    "Button 3",
+    "Button 4"
+   ],
+   "index": 0,
+   "cantSendText": "",
+   "missingLabel": "Button 1",
+   "picks": [
+    null,
+    [
+     "button",
+     1
+    ],
+    [
+     "button",
+     2
+    ],
+    [
+     "button",
+     3
+    ],
+    [
+     "button",
+     4
+    ],
+    null
+   ]
+  },
+  {
+   "kind": "button",
+   "own": [
+    "button",
+    2
+   ],
+   "target": 1,
+   "missing": false,
+   "controls": [
+    [
+     1,
+     "Button 1"
+    ],
+    [
+     2,
+     "Button 2 \u2014 Fire"
+    ],
+    [
+     3,
+     "Button 3"
+    ],
+    [
+     4,
+     "Button 4"
+    ]
+   ],
+   "choices": [
+    "Button 1",
+    "Button 3",
+    "Button 4"
+   ],
+   "index": 0,
+   "cantSendText": "",
+   "missingLabel": "Button 1",
+   "picks": [
+    null,
+    [
+     "button",
+     1
+    ],
+    [
+     "button",
+     3
+    ],
+    [
+     "button",
+     4
+    ],
+    null
+   ]
+  },
+  {
+   "kind": "button",
+   "own": [
+    "button",
+    2
+   ],
+   "target": 2,
+   "missing": false,
+   "controls": [
+    [
+     1,
+     "Button 1"
+    ],
+    [
+     2,
+     "Button 2 \u2014 Fire"
+    ],
+    [
+     3,
+     "Button 3"
+    ],
+    [
+     4,
+     "Button 4"
+    ]
+   ],
+   "choices": [
+    "Button 1",
+    "Button 2 \u2014 Fire (this control: blocked by the loop guard)",
+    "Button 3",
+    "Button 4"
+   ],
+   "index": 1,
+   "cantSendText": "",
+   "missingLabel": "Button 2",
+   "picks": [
+    null,
+    [
+     "button",
+     1
+    ],
+    [
+     "button",
+     2
+    ],
+    [
+     "button",
+     3
+    ],
+    [
+     "button",
+     4
+    ],
+    null
+   ]
+  },
+  {
+   "kind": "button",
+   "own": [
+    "axis",
+    1
+   ],
+   "target": 1,
+   "missing": false,
+   "controls": [
+    [
+     1,
+     "Button 1"
+    ],
+    [
+     2,
+     "Button 2 \u2014 Fire"
+    ],
+    [
+     3,
+     "Button 3"
+    ],
+    [
+     4,
+     "Button 4"
+    ]
+   ],
+   "choices": [
+    "Button 1",
+    "Button 2 \u2014 Fire",
+    "Button 3",
+    "Button 4"
+   ],
+   "index": 0,
+   "cantSendText": "",
+   "missingLabel": "Button 1",
+   "picks": [
+    null,
+    [
+     "button",
+     1
+    ],
+    [
+     "button",
+     2
+    ],
+    [
+     "button",
+     3
+    ],
+    [
+     "button",
+     4
+    ],
+    null
+   ]
+  },
+  {
+   "kind": "axis",
+   "own": null,
+   "target": 2,
+   "missing": false,
+   "controls": [
+    [
+     1,
+     "Axis 1"
+    ],
+    [
+     2,
+     "Axis 2"
+    ],
+    [
+     3,
+     "Axis 3 \u2014 Throttle"
+    ]
+   ],
+   "choices": [
+    "Axis 1",
+    "Axis 2",
+    "Axis 3 \u2014 Throttle"
+   ],
+   "index": 1,
+   "cantSendText": "",
+   "missingLabel": "Axis 2",
+   "picks": [
+    null,
+    [
+     "axis",
+     1
+    ],
+    [
+     "axis",
+     2
+    ],
+    [
+     "axis",
+     3
+    ],
+    null
+   ]
+  },
+  {
+   "kind": "axis",
+   "own": [
+    "axis",
+    3
+   ],
+   "target": 3,
+   "missing": false,
+   "controls": [
+    [
+     1,
+     "Axis 1"
+    ],
+    [
+     2,
+     "Axis 2"
+    ],
+    [
+     3,
+     "Axis 3 \u2014 Throttle"
+    ]
+   ],
+   "choices": [
+    "Axis 1",
+    "Axis 2",
+    "Axis 3 \u2014 Throttle (this control: blocked by the loop guard)"
+   ],
+   "index": 2,
+   "cantSendText": "",
+   "missingLabel": "Axis 3",
+   "picks": [
+    null,
+    [
+     "axis",
+     1
+    ],
+    [
+     "axis",
+     2
+    ],
+    [
+     "axis",
+     3
+    ],
+    null
+   ]
+  },
+  {
+   "kind": "hat",
+   "own": [
+    "hat",
+    1
+   ],
+   "target": 2,
+   "missing": false,
+   "controls": [
+    [
+     1,
+     "Hat 1"
+    ],
+    [
+     2,
+     "Hat 2"
+    ]
+   ],
+   "choices": [
+    "Hat 2"
+   ],
+   "index": 0,
+   "cantSendText": "",
+   "missingLabel": "Hat 2",
+   "picks": [
+    null,
+    [
+     "hat",
+     2
+    ],
+    null
+   ]
+  },
+  {
+   "kind": "button",
+   "own": null,
+   "target": 99,
+   "missing": true,
+   "controls": [
+    [
+     1,
+     "Button 1"
+    ],
+    [
+     2,
+     "Button 2 \u2014 Fire"
+    ],
+    [
+     3,
+     "Button 3"
+    ],
+    [
+     4,
+     "Button 4"
+    ]
+   ],
+   "choices": [
+    "Button 1",
+    "Button 2 \u2014 Fire",
+    "Button 3",
+    "Button 4"
+   ],
+   "index": -1,
+   "cantSendText": "Logical Device Button 99 is not Found.",
+   "missingLabel": "Button 99",
+   "picks": [
+    null,
+    [
+     "button",
+     1
+    ],
+    [
+     "button",
+     2
+    ],
+    [
+     "button",
+     3
+    ],
+    [
+     "button",
+     4
+    ],
+    null
+   ]
+  },
+  {
+   "kind": "button",
+   "own": [
+    "button",
+    4
+   ],
+   "target": 4,
+   "missing": true,
+   "controls": [
+    [
+     1,
+     "Button 1"
+    ],
+    [
+     2,
+     "Button 2 \u2014 Fire"
+    ],
+    [
+     3,
+     "Button 3"
+    ]
+   ],
+   "choices": [
+    "Button 1",
+    "Button 2 \u2014 Fire",
+    "Button 3"
+   ],
+   "index": -1,
+   "cantSendText": "Logical Device Button 4 is not Found.",
+   "missingLabel": "Button 4",
+   "picks": [
+    null,
+    [
+     "button",
+     1
+    ],
+    [
+     "button",
+     2
+    ],
+    [
+     "button",
+     3
+    ],
+    null
+   ]
+  },
+  {
+   "kind": "button",
+   "own": null,
+   "target": 1,
+   "missing": false,
+   "controls": [
+    [
+     1,
+     "Button 1"
+    ],
+    [
+     2,
+     "Button 2 \u2014 Fire"
+    ],
+    [
+     3,
+     "Button 3"
+    ]
+   ],
+   "choices": [
+    "Button 1",
+    "Button 2 \u2014 Fire",
+    "Button 3"
+   ],
+   "index": 0,
+   "cantSendText": "",
+   "missingLabel": "Button 1",
+   "picks": [
+    null,
+    [
+     "button",
+     1
+    ],
+    [
+     "button",
+     2
+    ],
+    [
+     "button",
+     3
+    ],
+    null
+   ]
+  }
+ ]
+}

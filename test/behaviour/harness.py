@@ -7,7 +7,7 @@ process, driven only through the control API (spec 13 S32-S37).
 
 Nothing here imports the program's code: the program is a command line
 (BEHAVIOUR_PROGRAM, default today's Python program) and every check goes
-through gremlin_ctl.client over the pipe, so the same tests can later run
+through tools/gremlin_mcp/mcp_ctl_client.py over the pipe, so the same tests can later run
 against another build of the program (the Rust port) unchanged.
 """
 
@@ -23,13 +23,14 @@ import xml.etree.ElementTree as ElementTree
 from collections.abc import Mapping
 from typing import Any
 
-from gremlin_ctl import client as ctl
+import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp/)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PROFILES = pathlib.Path(__file__).resolve().parent / "profiles"
 USER_SEED = pathlib.Path(__file__).resolve().parent / "user"
 
-# The program to test, as a command line. Empty: today's Python program.
+# The program to test, as a command line. Empty: the Rust program
+# (gremlin_app.exe), found by `rust_program()`.
 PROGRAM_ENV = "GREMLIN_BEHAVIOUR_PROGRAM"
 # The fake stick test mode provides (gremlin/test_api.py; spec 13 S32).
 STICK = "Test Stick"
@@ -39,6 +40,48 @@ START_TIMEOUT_S = 90.0
 # The child's hang watch (test/hang_trace) ends a test program that runs
 # longer than this: the whole session, not one test.
 SESSION_HANG_LIMIT_S = 900
+
+
+def rust_program() -> pathlib.Path:
+    """The Rust program (native/crates/app, `gremlin_app.exe`): in the folder
+    CARGO_TARGET_DIR names, else native/target; release before debug."""
+    folders = []
+    if os.environ.get("CARGO_TARGET_DIR"):
+        folders.append(pathlib.Path(os.environ["CARGO_TARGET_DIR"]))
+    folders.append(ROOT / "native" / "target")
+    for folder in folders:
+        for profile in ("release", "debug"):
+            exe = folder / profile / "gremlin_app.exe"
+            if exe.is_file():
+                return exe
+    raise ProgramNotBuilt(
+        "no Rust program build found (gremlin_app.exe in CARGO_TARGET_DIR or "
+        "native/target); build it, or set GREMLIN_BEHAVIOUR_PROGRAM"
+    )
+
+
+QT_FALLBACK_PLUGINS = pathlib.Path("C:/Qt/6.11.2/msvc2022_64/plugins")
+
+
+def find_qt_plugins(
+    exe: pathlib.Path, environ: Mapping[str, str] | None = None,
+    fallback: pathlib.Path = QT_FALLBACK_PLUGINS,
+) -> pathlib.Path | None:
+    """The Qt plugin folder with the off-screen platform (platforms/qoffscreen.dll),
+    searched like native/crates/app/tests/window_audit.rs `find_plugins`: QT_PLUGIN_PATH,
+    next to the exe, plugins/, qt/plugins/, the Qt install QMAKE names, then the
+    fallback install. A start without it shows a modal Windows error box."""
+    env = os.environ if environ is None else environ
+    options: list[pathlib.Path] = []
+    options += [pathlib.Path(p) for p in env.get("QT_PLUGIN_PATH", "").split(os.pathsep) if p]
+    options += [exe.parent, exe.parent / "plugins", exe.parent / "qt" / "plugins"]
+    if env.get("QMAKE"):
+        options.append(pathlib.Path(env["QMAKE"]).parent.parent / "plugins")
+    options.append(fallback)
+    for folder in options:
+        if (folder / "platforms" / "qoffscreen.dll").is_file():
+            return folder
+    return None
 
 
 def program_command() -> list[str]:
@@ -51,13 +94,15 @@ def program_command() -> list[str]:
             for part in shlex.split(text, posix=(os.name != "nt"))
         ]
     else:
-        command = [sys.executable, str(ROOT / "joystick_gremlin.py")]
+        command = [str(rust_program())]
     if "--test-api" not in command:
         command.append("--test-api")
     return command
 
 
-def program_child_env(home: pathlib.Path) -> dict[str, str]:
+def program_child_env(
+    home: pathlib.Path, plugins: pathlib.Path | None = None
+) -> dict[str, str]:
     """Off-screen, a temporary user folder, test mode, no network; the test
     guards of test/hang_trace kept on (test/child_env.py)."""
     sys.path.insert(0, str(ROOT / "test"))
@@ -88,15 +133,23 @@ def program_child_env(home: pathlib.Path) -> dict[str, str]:
         # client's own time limit instead.
         env["GREMLIN_TEST_STALL_AFTER"] = str(SESSION_HANG_LIMIT_S // 3)
     env.pop(ctl.ENDPOINT_ENV, None)
+    if plugins is not None:
+        env["QT_PLUGIN_PATH"] = str(plugins)
+        env["QT_QPA_PLATFORM_PLUGIN_PATH"] = str(plugins / "platforms")
     return env
 
 
-# What today's program logs when it won't start beside another copy.
+# What the program logs when it won't start beside another copy.
 ANOTHER_COPY = "Another Gremlin-Platforms window is already running"
 
 
 class AnotherCopyOpen(RuntimeError):
     """The program would not start next to the copy the user has open."""
+
+
+class ProgramNotBuilt(AnotherCopyOpen):
+    """No Rust program build was found to test. Skips the tests like an open
+    copy does (the callers catch AnotherCopyOpen)."""
 
 
 class Program:
@@ -111,6 +164,19 @@ class Program:
         self._log: Any = None
 
     def start(self) -> None:
+        command = program_command()  # first: no build, no start
+        plugins = None
+        if not os.environ.get(PROGRAM_ENV, "").strip():
+            # The Rust program: without the off-screen plugin Qt shows a
+            # modal error box on the user's screen, so skip instead.
+            plugins = find_qt_plugins(pathlib.Path(command[0]))
+            if plugins is None:
+                raise ProgramNotBuilt(
+                    "no Qt off-screen plugin (platforms/qoffscreen.dll) found "
+                    "next to gremlin_app.exe, in its plugins/ or qt/plugins/, "
+                    "or in the Qt install (QMAKE, C:/Qt/6.11.2); set "
+                    "QT_PLUGIN_PATH. Not starting the program."
+                )
         sys.path.insert(0, str(ROOT / "test"))
         import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 
@@ -120,7 +186,7 @@ class Program:
         (self.home / ctl.USER_DATA_FOLDER).mkdir(parents=True, exist_ok=True)
         self._log = open(self.log_path, "w", encoding="utf-8", errors="replace")
         self._tree = proc_tree.popen(
-            program_command(), cwd=ROOT, env=program_child_env(self.home),
+            command, cwd=ROOT, env=program_child_env(self.home, plugins),
             stdout=self._log, stderr=self._log,
         )
         self.client = self._connect()

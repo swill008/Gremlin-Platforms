@@ -80,6 +80,14 @@ pub fn autosave(
         Ok(v) => v,
         Err(text) => json!({"ok": false, "error": text}),
     };
+    kept_note(&result, name, &mut |target, outcome| {
+        env.trace("SAVE", "Device Library", trigger, target, outcome);
+    })
+}
+
+/// The end of `_autosave`: what the autosave's answer says. `trace(target, result)` writes the
+/// activity line (`SAVE`, `Device Library`, the trigger, which the caller knows). Why it could not be kept, or "".
+pub fn kept_note(result: &Value, name: &str, trace: &mut dyn FnMut(&str, &str)) -> String {
     let ok = result
         .get("ok")
         .is_some_and(|v| super::pynum::truthy(Some(v)));
@@ -95,10 +103,10 @@ pub fn autosave(
         } else {
             written
         };
-        env.trace("SAVE", "Device Library", trigger, &written, "ok");
+        trace(&written, "ok");
         return String::new();
     }
-    env.trace("SAVE", "Device Library", trigger, name, "error");
+    trace(name, "error");
     let mut error = match result.get("error") {
         Some(v) if result.is_object() => text_of(v),
         _ => String::new(),

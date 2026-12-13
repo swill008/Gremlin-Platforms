@@ -241,7 +241,8 @@ impl std::error::Error for RowsError {}
 
 impl From<RowsError> for crate::error::GremlinError {
     fn from(error: RowsError) -> Self {
-        crate::error::GremlinError::Gremlin(error.value().to_owned())
+        // UNLOGGED: a `RowError` was made (and logged) where Python raised it; this only carries it.
+        crate::error::GremlinError::Gremlin(crate::error::ErrorText::unlogged(error.value()))
     }
 }
 
@@ -1008,7 +1009,11 @@ impl LogicalRows {
             // `InputType.to_enum` lower-cases but doesn't trim.
             Some(Value::String(name)) => {
                 let kind = (strip(name) == name && name.trim() == name)
-                    .then(|| InputType::from_name(name).ok())
+                    .then(|| {
+                        // Quiet: the one ERROR line is the `RowError` below (Python logs once).
+                        let _quiet = crate::error::Quiet::enter();
+                        InputType::from_name(name).ok()
+                    })
                     .flatten()
                     .ok_or_else(|| {
                         LoadFail::Gremlin(RowError::new("Invalid type in lookup".to_owned()))

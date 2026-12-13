@@ -81,7 +81,7 @@ struct NoKeys;
 
 impl KeyFromCode for NoKeys {
     fn key_from_code(&self, _: u32, _: bool) -> Result<Key, GremlinError> {
-        Err(GremlinError::Keyboard("no keys here".into()))
+        Err(GremlinError::keyboard("no keys here"))
     }
 }
 
@@ -90,6 +90,8 @@ struct Fake {
     open: Mutex<bool>,
     changed: Condvar,
     starts: AtomicUsize,
+    /// `bad.py` was fixed: it declares like any other file.
+    fixed: std::sync::atomic::AtomicBool,
 }
 
 impl Fake {
@@ -123,7 +125,9 @@ impl ScriptLoader for Fake {
         }
         drop(open);
         match path.file_name().and_then(|n| n.to_str()).unwrap_or("") {
-            "bad.py" => Err("ValueError: it fails".to_owned()),
+            "bad.py" if !self.fixed.load(Ordering::SeqCst) => {
+                Err("ValueError: it fails".to_owned())
+            }
             "dup.py" => Ok(vec![
                 declared("X", Shape::Bool { value: false }),
                 declared("Y", Shape::Bool { value: false }),
@@ -223,6 +227,7 @@ fn rig(scripts: &[(&str, &str, &str)], gate_open: bool) -> Rig {
         open: Mutex::new(gate_open),
         changed: Condvar::new(),
         starts: AtomicUsize::new(0),
+        fixed: std::sync::atomic::AtomicBool::new(false),
     });
     let ids: crate::osc_rows::IdSource = {
         let n = Arc::new(AtomicU64::new(0));
@@ -342,6 +347,46 @@ fn a_bool_holding_one_is_written_as_true_where_python_failed_the_save() {
     let _ = std::fs::remove_dir_all(&rig.folder);
 }
 
+/// 04 S49 (D-04-NO-PROFILE-EDITS-RUNNING): while a Run goes the scripts list and a script's
+/// settings do nothing (the value stays, in the list and in the profile); after Stop they work.
+#[test]
+fn the_scripts_list_and_settings_do_nothing_while_a_run_goes() {
+    let rig = rig(&[("a.py", "One", "")], true);
+    rig.list.reload();
+    assert!(rig.list.wait_started(WAIT));
+    let flag = handles(&rig, 0)[0];
+    let running = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let flag_on = Arc::clone(&running);
+    rig.model
+        .0
+        .lock()
+        .unwrap()
+        .set_edit_lock(Some(Box::new(move || flag_on.load(Ordering::SeqCst))));
+    let before = saved_xml(&rig);
+    assert!(rig.list.set_value(flag, Value::Int(1)).is_err());
+    // A refused add or rename is silent: no error to log (SMOKE4 F2: "addScript raised: ProfileError").
+    let _ = crate::error::LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()));
+    assert!(rig.list.add_script("b.py").is_ok());
+    assert!(rig.list.rename_script("a.py", "One", "Two").is_ok());
+    assert_eq!(
+        crate::error::LOGGED.with(|l| l.borrow().clone()),
+        Vec::<String>::new(),
+        "no error is made for a refused edit"
+    );
+    rig.list.remove_script("a.py", "One").unwrap();
+    assert_eq!(rig.list.script_count(), 1, "the script stays");
+    assert_eq!(saved_xml(&rig), before, "nothing changed in the profile");
+    assert_ne!(
+        rig.list.value(flag).unwrap(),
+        Value::Bool(true),
+        "nor in the list"
+    );
+    running.store(false, Ordering::SeqCst);
+    rig.list.set_value(flag, Value::Int(1)).unwrap();
+    assert!(saved_xml(&rig).contains("<value>True</value>"));
+    let _ = std::fs::remove_dir_all(&rig.folder);
+}
+
 #[test]
 fn a_script_removed_while_it_starts_is_dropped_and_its_handles_go_stale() {
     let rig = rig(&[("a.py", "One", ""), ("b.py", "Two", "")], false);
@@ -432,5 +477,106 @@ fn race_edits_and_reads_while_other_scripts_start_and_end() {
     for row in 0..21 {
         assert!(!rig.list.script(row).unwrap().starting);
     }
+    let _ = std::fs::remove_dir_all(&rig.folder);
+}
+
+const FIRST_ID: &str = "00000000-0000-4000-8000-000000000001";
+
+#[test]
+fn the_load_error_by_id_waits_for_a_start_and_is_none_for_a_script_not_in_the_profile() {
+    let rig = rig(&[("bad.py", "Broken", ""), ("a.py", "Fine", "")], false);
+    rig.list.reload();
+    let fake = &rig.fake;
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            // Both starts are inside the gate before it opens.
+            for _ in 0..5_000_000 {
+                if fake.starts.load(Ordering::SeqCst) >= 2 {
+                    break;
+                }
+                std::thread::yield_now();
+            }
+            fake.set(true);
+        });
+        // `Script.load_error` waits for the start still going.
+        assert_eq!(
+            rig.list.load_error(FIRST_ID, WAIT).as_deref(),
+            Some("ValueError: it fails")
+        );
+        assert_eq!(
+            rig.list
+                .load_error("00000000-0000-4000-8000-000000000002", WAIT)
+                .as_deref(),
+            Some("")
+        );
+        assert_eq!(rig.list.load_error("no-such-id", WAIT), None);
+    });
+    let _ = std::fs::remove_dir_all(&rig.folder);
+}
+
+#[test]
+fn a_retry_starts_a_failed_script_again_and_a_loaded_one_not_at_all() {
+    let saved = variable(
+        "int",
+        "Old",
+        "<property type=\"int\"><name>value</name><value>4</value></property>",
+    );
+    let rig = rig(
+        &[("bad.py", "Broken", saved.as_str()), ("a.py", "Fine", "")],
+        true,
+    );
+    rig.list.reload();
+    assert!(rig.list.wait_started(WAIT));
+    assert_eq!(rig.fake.starts.load(Ordering::SeqCst), 2);
+    // Still broken: a start, and the reason stays.
+    assert!(!rig.list.retry(FIRST_ID, WAIT));
+    assert_eq!(rig.fake.starts.load(Ordering::SeqCst), 3);
+    assert_eq!(
+        rig.list.script(0).unwrap().load_error,
+        "ValueError: it fails"
+    );
+    // A script that loaded is not started again (`if not self.load_error: return True`).
+    assert!(rig.list.retry("00000000-0000-4000-8000-000000000002", WAIT));
+    assert_eq!(rig.fake.starts.load(Ordering::SeqCst), 3);
+    // Fixed since: it loads now, with its variables, and its row keeps its place.
+    rig.fake.fixed.store(true, Ordering::SeqCst);
+    assert!(rig.list.retry(FIRST_ID, WAIT));
+    let view = rig.list.script(0).unwrap();
+    assert!(view.load_error.is_empty() && !view.starting);
+    assert_eq!(view.name, "Broken");
+    assert_eq!(view.variables.len(), 2);
+    assert!(!rig.list.retry("no-such-id", WAIT));
+    let _ = std::fs::remove_dir_all(&rig.folder);
+}
+
+#[test]
+fn a_failure_the_run_writes_shows_on_the_page_and_keeps_the_variables_it_had() {
+    let flag = variable(
+        "bool",
+        "Flag",
+        "<property type=\"bool\"><name>value</name><value>True</value></property>",
+    );
+    let rig = rig(&[("a.py", "Fine", flag.as_str())], true);
+    rig.list.reload();
+    assert!(rig.list.wait_started(WAIT));
+    rig.hooks.wait_for(1);
+    assert_eq!(rig.list.script(0).unwrap().variables.len(), 2);
+    rig.list.mark_failed(FIRST_ID, "RuntimeError: at run");
+    let view = rig.list.script(0).unwrap();
+    assert_eq!(view.load_error, "RuntimeError: at run");
+    assert!(view.variables.is_empty());
+    assert_eq!(
+        rig.list.load_error(FIRST_ID, WAIT).as_deref(),
+        Some("RuntimeError: at run")
+    );
+    // What it had is what the profile keeps (`_saved_variables`).
+    let text = saved_xml(&rig);
+    assert!(text.contains("<value>Flag</value>") && text.contains("<value>Count</value>"));
+    // The page's models are told, as when a start ends.
+    rig.hooks.wait_for(2);
+    assert_eq!(rig.hooks.count(), 2);
+    // Written again by a later retry that loads.
+    assert!(rig.list.retry(FIRST_ID, WAIT));
+    assert!(rig.list.script(0).unwrap().load_error.is_empty());
     let _ = std::fs::remove_dir_all(&rig.folder);
 }

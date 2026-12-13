@@ -18,7 +18,7 @@ mod ffi;
 pub mod app_ffi;
 
 #[cfg(feature = "qt")]
-pub use ffi::shim::{qt_build_version, qt_version, qtcore_path, set_context_property};
+pub use ffi::shim::{qt_version, set_context_property};
 
 // Stage J1 group H: the Device Mapping Editor's Qt picture work (gap H23-QT-PICTURES).
 #[cfg(feature = "qt")]

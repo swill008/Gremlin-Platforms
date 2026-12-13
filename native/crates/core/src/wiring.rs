@@ -19,18 +19,21 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use crate::clock::Clock;
-use crate::error::{GremlinError, Result};
+use crate::error::{ErrorText, GremlinError, Result};
 use crate::event::{
     normalize_guid, AxisButtonDirection, Event, HatDirection, InputId, InputKey, InputType,
     InputValue, ModeType, Value, UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_VIRTUAL,
 };
+use crate::input_monitor::{callback_text, ActionLabel, Callback as MonitorCallback};
 use crate::keys::{KeyLayout, KeyTables};
 use crate::log::panic_text;
+use crate::modules::TraceTap;
 use crate::output::{Key, OscRuntime, Outputs, VJoyReader};
 use crate::profile_xml::{parse_py_float, Element, Profile};
 use crate::pyfloat::python_float;
 use crate::run_scope::{ActionTimer, ActionTimerFn, AtStop, RunScope};
 use crate::sync::lock;
+use crate::trace::{self, Tracer};
 
 /// How deep containers may nest before the build gives up (a library that loops).
 pub const BUILD_DEPTH_LIMIT: usize = 64;
@@ -311,6 +314,8 @@ pub struct InputStateTable(Arc<Mutex<StateTable>>);
 struct StateTable {
     inputs: HashMap<InputKey, InputValue>,
     switched: HashSet<InputKey>,
+    /// A Run is on: a press switches its button or key (02 S41a).
+    switching: bool,
     connected: HashSet<String>,
     vjoy: HashMap<(u32, InputType, u32), InputValue>,
     /// Inputs named by uid (an OSC input, a Logical Device control): device, type, uid.
@@ -322,11 +327,39 @@ impl InputStateTable {
         Self::default()
     }
 
-    /// Takes the event's value as its input's state; its device counts as plugged in.
+    /// Takes the event's value as its input's state; its device counts as plugged in. While
+    /// a Run is on, a press of a stick button or key (not the release, not a press without
+    /// a release before it) flips its Switched on state (`Button.update`, `Keyboard.update`,
+    /// 02 S41a); one lock keeps a flip and the Run start's reset apart.
     pub fn set(&self, event: &Event) {
+        let key = event.key();
         let mut table = lock(&self.0);
         table.connected.insert(event.device_guid.clone());
-        table.inputs.insert(event.key(), event.value);
+        let switchable = matches!(
+            event.event_type,
+            InputType::JoystickButton | InputType::Keyboard
+        );
+        if table.switching && switchable && event.value == InputValue::Button(true) {
+            let was_pressed = table.inputs.get(&key) == Some(&InputValue::Button(true));
+            if !was_pressed && !table.switched.remove(&key) {
+                table.switched.insert(key.clone());
+            }
+        }
+        table.inputs.insert(key, event.value);
+    }
+
+    /// Run start (`input_cache.reset_switched`, `run_scope.begin`): every stick button and
+    /// key is switched off, and presses switch them from now on (02 S41a).
+    pub fn run_started(&self) {
+        let mut table = lock(&self.0);
+        table.switched.clear();
+        table.switching = true;
+    }
+
+    /// Stop: presses no longer switch anything; the states stay as they are until the next
+    /// Run start.
+    pub fn run_stopped(&self) {
+        lock(&self.0).switching = false;
     }
 
     /// Takes the event's value as its input's state and leaves "connected" alone (Python's
@@ -560,8 +593,8 @@ impl InputState for Inputs {
 enum LoadRefusal {
     /// A `ValueError` of `_load_entry`: its text as is.
     Value(&'static str),
-    /// A `GremlinError`: shown in its repr form (`'text'`), and logged when raised.
-    Gremlin(String),
+    /// A `GremlinError`: shown in its repr form (`'text'`); its text logs when made.
+    Gremlin(crate::error::ErrorText),
     /// A `ValueError` with a text made for the row.
     Text(String),
 }
@@ -571,7 +604,7 @@ impl LoadRefusal {
         match self {
             Self::Value(t) => (*t).to_owned(),
             Self::Text(t) => t.clone(),
-            Self::Gremlin(t) => crate::py_repr::str_repr(t),
+            Self::Gremlin(t) => crate::py_repr::str_repr(t.as_str()),
         }
     }
 }
@@ -594,7 +627,9 @@ fn load_row(
             let ty = (name.trim() == name)
                 .then(|| InputType::from_name(name).ok())
                 .flatten()
-                .ok_or_else(|| LoadRefusal::Gremlin("Invalid type in lookup".to_owned()))?;
+                .ok_or_else(|| {
+                    LoadRefusal::Gremlin(crate::error::ErrorText::made("Invalid type in lookup"))
+                })?;
             if !matches!(
                 ty,
                 InputType::JoystickAxis | InputType::JoystickButton | InputType::JoystickHat
@@ -645,8 +680,8 @@ fn load_row(
         ));
     }
     if !label.is_empty() && labels.contains_key(&label) {
-        return Err(LoadRefusal::Gremlin(format!(
-            "An input named {label} already exists"
+        return Err(LoadRefusal::Gremlin(crate::error::ErrorText::made(
+            format!("An input named {label} already exists"),
         )));
     }
     // A number already used by this type becomes the lowest free one.
@@ -823,10 +858,6 @@ impl LogicalDevice {
             match load_row(row, &controls, &mut labels, &mut names) {
                 Ok(control) => controls.push(control),
                 Err(error) => {
-                    // `GremlinError` logs itself where it is raised (`logging.exception`).
-                    if let LoadRefusal::Gremlin(text) = &error {
-                        log::error!(target: "system", "{text}");
-                    }
                     let mut short = crate::py_repr::value_repr(row);
                     if short.chars().count() > 80 {
                         short = short.chars().take(77).collect::<String>() + "...";
@@ -1000,7 +1031,7 @@ impl ActivationMode {
             "release" => Ok(Self::Release),
             "both" => Ok(Self::Both),
             "disallowed" => Ok(Self::Disallowed),
-            other => Err(GremlinError::Gremlin(format!(
+            other => Err(GremlinError::gremlin(format!(
                 "Invalid action activation mode: {other}"
             ))),
         }
@@ -1036,7 +1067,7 @@ impl Activation {
     /// From the action's `activation-mode` property.
     pub fn from_element(element: &Element) -> Result<Self> {
         let text = property_text(element, "activation-mode").ok_or_else(|| {
-            GremlinError::Profile(format!(
+            GremlinError::profile(format!(
                 "Action {} has no activation-mode",
                 element.attribute("id").unwrap_or("?")
             ))
@@ -1345,10 +1376,11 @@ impl BuildContext<'_> {
         };
         let depth = self.depth.get();
         if depth >= BUILD_DEPTH_LIMIT {
-            return Err(GremlinError::Profile(format!(
+            // UNLOGGED: Rust-only depth limit; Python has none.
+            return Err(GremlinError::Profile(ErrorText::unlogged(format!(
                 "Actions on {} nest deeper than {BUILD_DEPTH_LIMIT}",
                 self.place
-            )));
+            ))));
         }
         self.depth.set(depth + 1);
         let built = builder(element, self);
@@ -1418,7 +1450,7 @@ impl BuildContext<'_> {
 
     fn build_id_unbound(&self, id: &str) -> Result<Option<Box<dyn Action>>> {
         let element = self.profile.action(id).ok_or_else(|| {
-            GremlinError::Profile(format!("{}: no library action {id}", self.place))
+            GremlinError::profile(format!("{}: no library action {id}", self.place))
         })?;
         self.build(element)
     }
@@ -1844,19 +1876,26 @@ impl VirtualButton {
             element
                 .child(tag)
                 .and_then(Element::text)
-                .ok_or_else(|| GremlinError::Profile(format!("<virtual-button> has no <{tag}>")))
+                // Python `read_subelement` raises ProfileError here (logged when made).
+                .ok_or_else(|| GremlinError::profile(format!("<virtual-button> has no <{tag}>")))
         };
         let float = |tag: &str| -> Result<f64> {
             let t = text(tag)?;
             parse_py_float(&t)
-                .ok_or_else(|| GremlinError::Profile(format!("<{tag}> '{t}' is not a number")))
+                // UNLOGGED: Python's `float(x.text)` raises ValueError, not a GremlinError.
+                .ok_or_else(|| {
+                    GremlinError::Profile(ErrorText::unlogged(format!(
+                        "<{tag}> '{t}' is not a number"
+                    )))
+                })
         };
         match input_type {
             InputType::JoystickAxis => Ok(Self::Axis(VirtualAxisButton::new(
                 float("lower-limit")?,
                 float("upper-limit")?,
                 AxisButtonDirection::from_name(&text("axis-button-direction")?)
-                    .map_err(|e| GremlinError::Profile(e.to_string()))?,
+                    // UNLOGGED: `e` is Python's GremlinError from `to_enum`, already logged when made.
+                    .map_err(|e| GremlinError::Profile(ErrorText::unlogged(e.to_string())))?,
             ))),
             InputType::JoystickHat => {
                 let directions = element
@@ -1864,13 +1903,15 @@ impl VirtualButton {
                     .filter(|e| e.tag == "hat-direction")
                     .map(|e| HatDirection::from_name(&e.text().unwrap_or_default()))
                     .collect::<Result<Vec<_>>>()
-                    .map_err(|e| GremlinError::Profile(e.to_string()))?;
+                    // UNLOGGED: `e` is Python's GremlinError from `to_enum`, already logged when made.
+                    .map_err(|e| GremlinError::Profile(ErrorText::unlogged(e.to_string())))?;
                 Ok(Self::Hat(VirtualHatButton::new(directions)))
             }
-            other => Err(GremlinError::Profile(format!(
+            // UNLOGGED: Rust-only guard; Python has no such text.
+            other => Err(GremlinError::Profile(ErrorText::unlogged(format!(
                 "A {} input has no virtual button",
                 other.name()
-            ))),
+            )))),
         }
     }
 
@@ -1913,6 +1954,128 @@ struct Callback {
     /// Taken out while the binding runs, so a Logical Device send can dispatch meanwhile.
     kind: Option<CallbackKind>,
     always_execute: bool,
+    /// What the Input Monitor shows for it.
+    monitor: MonitorBinding,
+}
+
+/// One action of a binding as the Input Monitor names it (`input_monitor.callback_text`:
+/// the action's tag, and for Map to vJoy / Map to Xbox where it sends, read when recorded).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MonitorAction {
+    pub tag: String,
+    /// Map to vJoy: (device, `InputType` value, input id).
+    pub vjoy: Option<(i64, i64, i64)>,
+    /// Map to Xbox: (pad, target as the data holds it).
+    pub xbox: Option<(i64, String)>,
+}
+
+/// What the Input Monitor shows for a binding: a profile binding's own actions (its root's
+/// children, `root_action.get_actions()[0]`), or nothing of its own (an axis or hat used as a
+/// button, Python's `VirtualButtonFunctor`, has no `_binding`: it reads as a script).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MonitorBinding {
+    Script,
+    Actions(Vec<MonitorAction>),
+}
+
+/// The Input Monitor's tap in the event handler (Python `EventHandler.process_event`: the
+/// matching callbacks, then `input_monitor.record(event, callbacks, paused)` while it is on).
+pub trait MonitorTap: Send + Sync {
+    /// `input_monitor.enabled()`: one check per event while off.
+    fn enabled(&self) -> bool;
+    /// One processed event, the bindings that matched it, whether the Run is paused.
+    fn record(&self, event: &Event, callbacks: &[MonitorBinding], paused: bool);
+    /// `input_monitor.callback_text` of each binding, for the Trace tab's WIRING line (01
+    /// S147); "" for a script. The default has no output module to say where Map to vJoy /
+    /// Xbox send, so the program's tap overrides it.
+    fn callback_texts(&self, callbacks: &[MonitorBinding]) -> Vec<String> {
+        plain_texts(callbacks)
+    }
+}
+
+/// [`MonitorTap::callback_texts`] without where the actions send.
+fn plain_texts(callbacks: &[MonitorBinding]) -> Vec<String> {
+    callbacks
+        .iter()
+        .map(|cb| {
+            callback_text(&match cb {
+                MonitorBinding::Script => MonitorCallback::Script,
+                MonitorBinding::Actions(actions) => MonitorCallback::Binding(
+                    actions
+                        .iter()
+                        .map(|a| ActionLabel {
+                            name: crate::health::action_name(&a.tag),
+                            dest: String::new(),
+                        })
+                        .collect(),
+                ),
+            })
+        })
+        .collect()
+}
+
+/// Python's `InputType` value (1 Keyboard ... 7 Invalid).
+fn input_type_value(t: InputType) -> i64 {
+    match t {
+        InputType::Keyboard => 1,
+        InputType::JoystickAxis => 2,
+        InputType::JoystickButton => 3,
+        InputType::JoystickHat => 4,
+        InputType::Mouse => 5,
+        InputType::VirtualButton => 6,
+        InputType::Invalid => 7,
+    }
+}
+
+/// A library action's `<property>` value (`<name>`, `<value>`).
+fn action_property(element: &Element, name: &str) -> Option<String> {
+    element
+        .elements()
+        .filter(|e| e.tag == "property")
+        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
+        .map(|p| p.child("value").and_then(Element::text).unwrap_or_default())
+}
+
+/// The binding's root's actions as the Input Monitor names them.
+fn monitor_binding(profile: &Profile, root_id: &str) -> MonitorBinding {
+    let ids = profile
+        .action(root_id)
+        .and_then(|root| root.child("actions"))
+        .map(action_ids)
+        .unwrap_or_default();
+    let int = |e: &Element, name: &str| -> Option<i64> {
+        action_property(e, name).and_then(|t| t.trim().parse().ok())
+    };
+    let actions = ids
+        .iter()
+        .filter_map(|id| profile.action(id))
+        .map(|element| {
+            let tag = element.attribute("type").unwrap_or_default().to_owned();
+            let vjoy = (tag == "map-to-vjoy").then(|| {
+                let input_type = action_property(element, "vjoy-input-type")
+                    .and_then(|t| InputType::from_name(&t).ok())
+                    .unwrap_or(InputType::JoystickButton);
+                (
+                    int(element, "vjoy-device-id").unwrap_or(0),
+                    input_type_value(input_type),
+                    int(element, "vjoy-input-id").unwrap_or(1),
+                )
+            });
+            let xbox = (tag == "map-to-xbox").then(|| {
+                let target = action_property(element, "xbox-target")
+                    .unwrap_or_default()
+                    .trim()
+                    .to_lowercase()
+                    .replace('-', "_");
+                (
+                    int(element, "xbox-device-id").unwrap_or(1).clamp(1, 4),
+                    target,
+                )
+            });
+            MonitorAction { tag, vjoy, xbox }
+        })
+        .collect();
+    MonitorBinding::Actions(actions)
 }
 
 impl Callback {
@@ -1978,9 +2141,32 @@ struct Dispatch {
     mode_watchers: Vec<(ModeWatchKey, ModeWatcher)>,
     /// Load Profile requests the app has not taken yet.
     profile_loads: Vec<String>,
+    /// The Input Monitor's tap (the app sets it).
+    monitor: Option<Arc<dyn MonitorTap>>,
+    /// The tracer the Timing probes use (none: the program's own).
+    tracer: Option<Tracer>,
+    /// The tracer and control names for the WIRING line and the current input (the app sets
+    /// the module layer's; none: the program's own tracer).
+    trace_tap: TraceTap,
 }
 
 impl Wiring {
+    #[cfg(any(test, feature = "test-rules"))]
+    /// TEST-RULES: what is still held (keys, mouse buttons) and the temporary modes still on
+    /// the mode stack.
+    pub fn rules_state(&self) -> (Vec<String>, Vec<String>, Vec<String>) {
+        let (keys, buttons) = self.outputs.rules_held();
+        let temporary = self
+            .dispatch
+            .modes
+            .stack()
+            .iter()
+            .filter(|m| m.is_temporary)
+            .map(|m| m.name.clone())
+            .collect();
+        (keys, buttons, temporary)
+    }
+
     /// Builds every binding of `profile` (`CodeRunner._setup_profile`) and the lookup with
     /// mode inheritance (`EventHandler.build_event_lookup`).
     pub fn build(profile: &Profile, factory: &ActionFactory) -> Result<Self> {
@@ -2033,7 +2219,11 @@ impl Wiring {
         };
         for input in &profile.inputs {
             let input_type = InputType::from_name(&input.input_type).map_err(|_| {
-                GremlinError::Profile(format!("Bad input type {}", input.input_type))
+                // UNLOGGED: `from_name` already made (and logged) Python's "Invalid type in lookup".
+                GremlinError::Profile(ErrorText::unlogged(format!(
+                    "Bad input type {}",
+                    input.input_type
+                )))
             })?;
             let identifier = InputId::parse(input_type, &input.input_id)?;
             let device_guid = normalize_guid(&input.device_id);
@@ -2063,6 +2253,7 @@ impl Wiring {
                     .build_binding_root(&binding.root_action)?
                     .unwrap_or_else(|| Box::new(ActionSequence::default()));
                 let always_execute = root.always_execute();
+                let monitor = monitor_binding(profile, &binding.root_action);
                 match &binding.virtual_button {
                     Some(element) => {
                         let button = VirtualButton::from_element(input_type, element)?;
@@ -2082,6 +2273,7 @@ impl Wiring {
                             Callback {
                                 kind: Some(CallbackKind::Actions(root)),
                                 always_execute,
+                                monitor,
                             },
                         );
                         add(
@@ -2091,6 +2283,7 @@ impl Wiring {
                             Callback {
                                 kind: Some(CallbackKind::Virtual { button, template }),
                                 always_execute,
+                                monitor: MonitorBinding::Script,
                             },
                         );
                     }
@@ -2101,6 +2294,7 @@ impl Wiring {
                         Callback {
                             kind: Some(CallbackKind::Actions(root)),
                             always_execute,
+                            monitor,
                         },
                     ),
                 }
@@ -2143,6 +2337,9 @@ impl Wiring {
                 logical,
                 mode_watchers: Vec::new(),
                 profile_loads: Vec::new(),
+                monitor: None,
+                tracer: None,
+                trace_tap: TraceTap::default(),
             },
             outputs: Outputs::default(),
         })
@@ -2207,6 +2404,22 @@ impl Wiring {
     /// and a text), once per Run. Without one it is only logged.
     pub fn set_notice_sink(&mut self, sink: NoticeFn) {
         self.dispatch.notice = Some(sink);
+    }
+
+    /// Where each processed event and its matching bindings go while the Input Monitor is on.
+    pub fn set_monitor(&mut self, tap: Arc<dyn MonitorTap>) {
+        self.dispatch.monitor = Some(tap);
+    }
+
+    /// The tracer whose Timing probes this wiring feeds (tests; the program's own by default).
+    pub fn set_tracer(&mut self, tracer: Tracer) {
+        self.dispatch.tracer = Some(tracer);
+    }
+
+    /// Where the Trace tab's WIRING line and current input come from (the module layer's
+    /// tracer and control names; 02 S95).
+    pub fn set_trace_tap(&mut self, tap: TraceTap) {
+        self.dispatch.trace_tap = tap;
     }
 
     /// What actions read of other inputs and outputs (the app sets the real one).
@@ -2290,7 +2503,24 @@ impl Wiring {
     /// Dispatches one event (`EventHandler.process_event`): the pending bindings of an
     /// earlier mode get it first as Foreign, then the current mode's bindings as Native.
     pub fn process_event(&mut self, event: Event) {
+        // Timing probes (01 S179): dispatch start (t2), wiring start (t3), actions done (t4);
+        // one atomic load when off.
+        let timing = {
+            let tracer = self
+                .dispatch
+                .tracer
+                .as_ref()
+                .unwrap_or_else(|| trace::global());
+            tracer.timing_fast().then(|| tracer.clone())
+        };
+        if let Some(tracer) = &timing {
+            tracer.timing_dispatch(&event);
+            tracer.timing_begin(&event);
+        }
         self.dispatch.process_event(&mut self.outputs, event);
+        if let Some(tracer) = &timing {
+            tracer.timing_end();
+        }
     }
 }
 
@@ -2433,7 +2663,81 @@ impl Dispatch {
             event.mode = current.to_owned();
         }
         let natives = self.matching(&event);
+        // Input Monitor (Live Log Reader): read-only, one check when off.
+        if let Some(tap) = self.monitor.as_ref().filter(|tap| tap.enabled()) {
+            let matched: Vec<MonitorBinding> = natives
+                .iter()
+                .map(|&cb| self.callbacks[cb].monitor.clone())
+                .collect();
+            tap.record(&event, &matched, !self.active);
+        }
+        // Trace tab (D-01-TRACE): outputs written from here on belong to this input.
+        let traced = self.trace_ticked(&event);
+        if let Some((device, kind, index)) = traced {
+            self.trace_wiring(&event, device, kind, index, &natives);
+        }
         self.run_callbacks(outputs, &event, &natives);
+        if traced.is_some() {
+            trace::end_input();
+        }
+    }
+
+    /// `trace_ticked`: the stick input's (device, kind, index) when tracing is on and it is
+    /// ticked, or an OSC input while the OSC Inputs area is ticked.
+    fn trace_ticked(&self, event: &Event) -> Option<(trace::DeviceKey, trace::Kind, u32)> {
+        let tracer = self.trace_tap.tracer();
+        if !tracer.enabled() {
+            return None;
+        }
+        let kind = match event.event_type {
+            InputType::JoystickAxis => trace::Kind::Axis,
+            InputType::JoystickButton => trace::Kind::Button,
+            InputType::JoystickHat => trace::Kind::Hat,
+            _ => return None,
+        };
+        let InputId::Index(index) = event.identifier else {
+            return None;
+        };
+        let device = trace::parse_uuid(&event.device_guid)?;
+        (tracer.ticked(device, kind, index) || tracer.osc_input_on(device))
+            .then_some((device, kind, index))
+    }
+
+    /// `EventHandler._trace_wiring`: marks the input and writes "claimed · mode M · ran ...".
+    fn trace_wiring(
+        &self,
+        event: &Event,
+        device: trace::DeviceKey,
+        kind: trace::Kind,
+        index: u32,
+        natives: &[usize],
+    ) {
+        trace::begin_input(device, kind, index);
+        let bindings: Vec<MonitorBinding> = natives
+            .iter()
+            .map(|&cb| self.callbacks[cb].monitor.clone())
+            .collect();
+        let texts = match &self.monitor {
+            Some(tap) => tap.callback_texts(&bindings),
+            None => plain_texts(&bindings),
+        };
+        let ran: Vec<String> = texts.into_iter().filter(|t| !t.is_empty()).collect();
+        let done = if !ran.is_empty() {
+            format!("ran {}", ran.join("; "))
+        } else if !natives.is_empty() {
+            "ran script".to_owned()
+        } else if !self.active {
+            "paused".to_owned()
+        } else {
+            "no actions".to_owned()
+        };
+        self.trace_tap.tracer().wiring(
+            device,
+            kind,
+            index,
+            &format!("claimed · mode {} · {done}", event.mode),
+            || self.trace_tap.label(device, kind, index),
+        );
     }
 
     fn matching(&self, event: &Event) -> Vec<usize> {
@@ -2627,6 +2931,16 @@ mod tests {
         static SEEN: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     }
 
+    thread_local! {
+        /// The input the Trace tab holds as current each time a recorder runs.
+        static SEEN_INPUT: RefCell<Vec<Option<(trace::DeviceKey, trace::Kind, u32)>>> =
+            const { RefCell::new(Vec::new()) };
+    }
+
+    fn seen_input() -> Vec<Option<(trace::DeviceKey, trace::Kind, u32)>> {
+        SEEN_INPUT.with(|s| std::mem::take(&mut *s.borrow_mut()))
+    }
+
     fn seen() -> Vec<String> {
         SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()))
     }
@@ -2650,6 +2964,7 @@ mod tests {
             };
             let line = format!("{} {text} {:?}", self.label, value.mode_type());
             SEEN.with(|s| s.borrow_mut().push(line));
+            SEEN_INPUT.with(|s| s.borrow_mut().push(trace::current_input()));
             true
         }
 
@@ -2836,6 +3151,212 @@ mod tests {
         assert_eq!(seen(), ["parent true Native", "parent false Native"]);
         w.process_event(button(9, true));
         assert!(seen().is_empty());
+    }
+
+    /// 01 S179: an event the pump stamped, handled by the wiring, gives the driver-to-emit,
+    /// queue-wait, gate-to-wiring and actions hops in the 10 s TIMING line; an unstamped
+    /// event counts nowhere.
+    #[test]
+    fn process_event_feeds_the_timing_probes() {
+        use crate::trace_timing::{counter, RxStamp};
+        let clock = crate::clock::VirtualClock::new(
+            SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000),
+            Duration::from_secs(1000),
+        );
+        let tracer = Tracer::new(Arc::new(clock.clone()), None);
+        tracer.set_timing(true);
+        tracer.set_enabled(true);
+        let mut w = wiring(&two_mode_profile(), "Default");
+        w.set_tracer(tracer.clone());
+        let mut stamped = button(1, true);
+        let t0 = counter();
+        stamped.t_rx = Some(RxStamp(t0, t0 + 500_000));
+        w.process_event(stamped);
+        w.process_event(button(2, true)); // not stamped by the pump
+        assert_eq!(seen(), ["parent true Native", "base true Native"]);
+        clock.step(Duration::from_secs(10));
+        let lines: Vec<String> = tracer
+            .lines()
+            .into_iter()
+            .filter(|l| l.point == trace::TIMING)
+            .map(|l| l.detail)
+            .collect();
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(lines[0].contains(" 10 s: 1 events (1 devices) · driver to emit median 0.50 ms"));
+        for hop in ["hand-over", "gate to wiring", "actions"] {
+            assert!(lines[0].contains(hop), "{hop}: {}", lines[0]);
+        }
+        // Timing off: the same call leaves no trace.
+        tracer.set_timing(false);
+        let before = tracer.lines().len();
+        w.process_event(button(1, false));
+        clock.step(Duration::from_secs(20));
+        assert_eq!(tracer.lines().len(), before);
+    }
+
+    /// The Input Monitor tap's records: (event, bindings, paused).
+    #[derive(Default)]
+    struct Tap(Mutex<Vec<(Event, Vec<MonitorBinding>, bool)>>, bool);
+
+    impl MonitorTap for Tap {
+        fn enabled(&self) -> bool {
+            self.1
+        }
+
+        fn record(&self, event: &Event, callbacks: &[MonitorBinding], paused: bool) {
+            lock(&self.0).push((event.clone(), callbacks.to_vec(), paused));
+        }
+    }
+
+    /// A wiring over `two_mode_profile` whose Trace tab is on, with `ticked` buttons ticked.
+    fn traced(ticked: &[u32]) -> (Wiring, Tracer) {
+        let clock = crate::clock::VirtualClock::new(
+            SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000),
+            Duration::from_secs(1000),
+        );
+        let tracer = Tracer::new(Arc::new(clock), None);
+        let device = trace::parse_uuid(STICK).unwrap();
+        for &id in ticked {
+            tracer.set_tick(device, trace::Kind::Button, id, true);
+        }
+        tracer.set_enabled(true);
+        let tap = TraceTap::default();
+        tap.set_tracer(tracer.clone());
+        let mut w = wiring(&two_mode_profile(), "Default");
+        w.set_trace_tap(tap);
+        (w, tracer)
+    }
+
+    fn wiring_lines(tracer: &Tracer) -> Vec<(String, String)> {
+        tracer
+            .lines()
+            .into_iter()
+            .filter(|l| l.point == trace::WIRING)
+            .map(|l| (l.control, l.detail))
+            .collect()
+    }
+
+    /// 02 S95, 01 S147 (TRACE-WIRING-TAP): a ticked control's event writes one WIRING line
+    /// ("claimed · mode M · ran <actions>") and its actions run with that input current; the
+    /// input is let go after. Fails on the old code: no line, no current input.
+    #[test]
+    fn a_ticked_input_writes_the_wiring_line_and_is_current_while_it_runs() {
+        let (mut w, tracer) = traced(&[1]);
+        w.process_event(button(1, true));
+        let device = trace::parse_uuid(STICK).unwrap();
+        assert_eq!(seen_input(), [Some((device, trace::Kind::Button, 1))]);
+        assert_eq!(trace::current_input(), None);
+        let ran = crate::health::action_name("recorder");
+        assert_eq!(
+            wiring_lines(&tracer),
+            [(
+                "Unknown device Button 1".to_owned(),
+                format!("claimed · mode Default · ran {ran}")
+            )]
+        );
+    }
+
+    /// An unticked control writes no WIRING line and no input is current while it runs.
+    /// (Passes on the old code too: the guard against a line for every input.)
+    #[test]
+    fn an_unticked_input_writes_no_wiring_line_and_is_not_current() {
+        let (mut w, tracer) = traced(&[1]);
+        w.process_event(button(2, true));
+        assert_eq!(seen_input(), [None]);
+        assert!(wiring_lines(&tracer).is_empty());
+        // Tracing off: a ticked control writes nothing either.
+        tracer.set_enabled(false);
+        w.process_event(button(1, true));
+        assert_eq!(seen_input(), [None]);
+        assert!(wiring_lines(&tracer).is_empty());
+    }
+
+    /// With no binding the line says so, and a paused Run says "paused" (Python's wording).
+    /// Fails on the old code: no line.
+    #[test]
+    fn the_wiring_line_names_no_actions_and_paused() {
+        let (mut w, tracer) = traced(&[7]);
+        w.process_event(button(7, true));
+        w.apply(Request::Pause);
+        w.process_event(button(7, false));
+        assert_eq!(
+            wiring_lines(&tracer)
+                .into_iter()
+                .map(|(_, detail)| detail)
+                .collect::<Vec<_>>(),
+            [
+                "claimed · mode Default · no actions",
+                "claimed · mode Default · paused"
+            ]
+        );
+    }
+
+    #[test]
+    fn the_input_monitor_sees_each_event_with_its_bindings_actions() {
+        let p = profile(
+            &[("button", "Default", "1", "r1", "")],
+            &[
+                root("r1", &["a1", "v1", "x1"]),
+                recorder("a1", "rec", "both"),
+                action(
+                    "v1",
+                    "map-to-vjoy",
+                    &[
+                        ("vjoy-device-id", "2"),
+                        ("vjoy-input-type", "axis"),
+                        ("vjoy-input-id", "3"),
+                    ],
+                ),
+                action(
+                    "x1",
+                    "map-to-xbox",
+                    &[("xbox-device-id", "1"), ("xbox-target", "Left-Trigger")],
+                ),
+            ],
+            MODES,
+        );
+        let mut w = wiring(&p, "Default");
+        let tap = Arc::new(Tap(Mutex::default(), true));
+        w.set_monitor(Arc::clone(&tap) as Arc<dyn MonitorTap>);
+        w.process_event(button(1, true));
+        w.process_event(button(9, true));
+        let _ = seen();
+        let got = lock(&tap.0);
+        assert_eq!(got.len(), 2);
+        assert_eq!(
+            got[0].1,
+            vec![MonitorBinding::Actions(vec![
+                MonitorAction {
+                    tag: "recorder".into(),
+                    vjoy: None,
+                    xbox: None
+                },
+                MonitorAction {
+                    tag: "map-to-vjoy".into(),
+                    vjoy: Some((2, 2, 3)),
+                    xbox: None
+                },
+                MonitorAction {
+                    tag: "map-to-xbox".into(),
+                    vjoy: None,
+                    xbox: Some((1, "left_trigger".into()))
+                },
+            ])]
+        );
+        assert!(!got[0].2, "not paused");
+        assert_eq!(got[1].1, Vec::new(), "no bindings");
+        // The event is recorded in the current mode.
+        assert_eq!(got[0].0.mode, "Default");
+    }
+
+    #[test]
+    fn the_input_monitor_costs_one_check_while_off() {
+        let mut w = wiring(&two_mode_profile(), "Default");
+        let tap = Arc::new(Tap(Mutex::default(), false));
+        w.set_monitor(Arc::clone(&tap) as Arc<dyn MonitorTap>);
+        w.process_event(button(1, true));
+        let _ = seen();
+        assert!(lock(&tap.0).is_empty());
     }
 
     #[test]
@@ -3796,6 +4317,57 @@ mod tests {
         );
     }
 
+    /// 02 S41a (`Button.update`, `Keyboard.update`, `reset_switched`): a press flips the
+    /// Switched on state only while a Run is on; a release, a press without a release
+    /// before it and an axis flip nothing; the Run start switches every one off.
+    #[test]
+    fn a_press_switches_a_button_or_key_only_while_a_run_is_on() {
+        let table = InputStateTable::new();
+        let key = |pressed: bool| {
+            Event::new(
+                InputType::Keyboard,
+                InputId::Key {
+                    scan_code: 30,
+                    extended: false,
+                },
+                UUID_KEYBOARD,
+                InputValue::Button(pressed),
+            )
+        };
+        let on = |t: &InputStateTable| t.button_switched_on(STICK, &ControlId::Index(2));
+        // No Run: nothing switches.
+        table.set(&button(2, true));
+        table.set(&button(2, false));
+        assert!(!on(&table));
+        table.run_started();
+        table.set(&button(2, true));
+        assert!(on(&table), "a press switches it on");
+        table.set(&button(2, true));
+        assert!(
+            on(&table),
+            "a press with no release before it is not a new press"
+        );
+        table.set(&button(2, false));
+        assert!(on(&table), "a release switches nothing");
+        table.set(&button(2, true));
+        assert!(!on(&table), "the next press switches it off");
+        table.set(&button(2, false));
+        table.set(&key(true));
+        assert!(table.key_switched_on(30, false));
+        table.set(&key(false));
+        table.set(&axis(1, 0.5));
+        table.set(&button(2, true));
+        assert!(on(&table));
+        // Stop: presses switch nothing; the states stay.
+        table.run_stopped();
+        table.set(&button(2, false));
+        table.set(&button(2, true));
+        assert!(on(&table) && table.key_switched_on(30, false));
+        // The next Run starts with every one off.
+        table.run_started();
+        assert!(!on(&table) && !table.key_switched_on(30, false));
+    }
+
     #[test]
     fn set_value_keeps_a_value_and_leaves_connected_alone() {
         let table = InputStateTable::new();
@@ -4313,6 +4885,24 @@ mod tests {
 
     fn kept(ld: &LogicalDevice) -> Vec<(InputType, u32)> {
         ld.controls().iter().map(|c| (c.input_type, c.id)).collect()
+    }
+
+    /// ERR-G1 (D-14-ERRORS-LOG-WHEN-MADE): a refused Logical Device row's `GremlinError` writes
+    /// exactly one ERROR line with Python's text (the hand-written copy is gone, the made text
+    /// logs it). A second copy would make this two.
+    #[test]
+    fn a_refused_logical_row_logs_its_error_once() {
+        let _ = crate::log::tests::test_log();
+        let _ = crate::error::LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()));
+        let _ = load_rows(serde_json::json!([
+            {"type": "button", "id": 1, "label": "errg1-dup-label"},
+            {"type": "button", "id": 2, "label": "errg1-dup-label"}
+        ]));
+        let lines = crate::error::LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()));
+        assert_eq!(
+            lines,
+            ["ERROR: An input named errg1-dup-label already exists"]
+        );
     }
 
     #[test]

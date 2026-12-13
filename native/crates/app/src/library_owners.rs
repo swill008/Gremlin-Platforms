@@ -7,14 +7,9 @@
 //! open profile (through the host) and the disk (`DiskExport`), and the few things only the
 //! running program does ([`LibraryOs`]: forgetting a device, the vJoy numbers, the divider,
 //! moving the Library's folder). Permanent: the J3 assembly builds one over the real owners.
-// TEMP (TMP-64): removed at J3 (the switch): the `allow(dead_code)` below goes at J3: the owners are
-// built and tested here, and the app builds `AppLibraryOwners` over the real ones at J3.
 #![cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "built over the real owners at the switch (J3), TMP-64"
-    )
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
 
 use std::collections::BTreeMap;
@@ -25,10 +20,12 @@ use gremlin_core::clock::Clock;
 use gremlin_core::device_pack::PackImport;
 use gremlin_core::fingerprint::sha1_hex;
 use gremlin_core::history::History;
-use gremlin_core::library::{os_strerror, DeviceRow, HistoryPort, LibResult, OsStyle, GMAP_EXT};
+use gremlin_core::library::{
+    os_strerror, DeviceRow, HistoryPort, LibResult, LibraryRoot, OsStyle, GMAP_EXT,
+};
 use gremlin_core::library_build::{as_uri, DiskExport, Exported};
 use gremlin_core::library_copy::OpResult;
-use gremlin_core::library_profiles::ProfileRow;
+use gremlin_core::library_profiles::{background, ProfileRow};
 use gremlin_core::stores::{DevicePack, PackMembers};
 use gremlin_ui::backends::device_library::{LibraryOwners, Settings, SettingsChange};
 use serde_json::{json, Map, Value};
@@ -49,10 +46,6 @@ pub trait LibraryOs: Send + Sync {
     /// `device_library._move_to(target)`: Move… (S36): the Library goes into a new folder;
     /// `Err((kind, message))` as Python raised it.
     fn move_folder(&self, target: &str) -> Result<(), (String, String)>;
-    /// `library_profiles.responsive()` entered and left (main-thread steps keep the event
-    /// loop going).
-    fn responsive_enter(&self) {}
-    fn responsive_exit(&self) {}
 }
 
 /// The Device Library window's owners over the app's.
@@ -66,7 +59,7 @@ pub struct AppLibraryOwners {
     /// The modules folder.
     modules: PathBuf,
     /// The Library's folder (`device_library.folder()`).
-    folder: PathBuf,
+    folder: LibraryRoot,
     /// Where saved setups' photos are taken out to be shown (not in the Library, so its
     /// size and Tidy never count them).
     photo_cache: PathBuf,
@@ -95,10 +88,21 @@ impl AppLibraryOwners {
             },
             clock,
             modules,
-            folder,
+            folder: LibraryRoot::new(folder),
             photo_cache,
             os,
         }
+    }
+
+    /// The folder the Library's files are read from, shared with them: Move… switches it.
+    #[must_use]
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the program's Library wiring (feature qt)")
+    )]
+    pub fn sharing_root(mut self, root: LibraryRoot) -> Self {
+        self.folder = root;
+        self
     }
 
     /// The module-store side of an operation.
@@ -254,13 +258,13 @@ impl LibraryOwners for AppLibraryOwners {
         Settings {
             keep: s.keep,
             default_parts: s.default_parts,
-            folder: self.folder.display().to_string(),
+            folder: self.folder.get().display().to_string(),
         }
     }
 
     fn set_settings(&self, change: &SettingsChange) -> Result<(), (String, String)> {
         if let Some(target) = &change.folder {
-            if Path::new(target) != self.folder {
+            if Path::new(target) != self.folder.get() {
                 self.os.move_folder(target)?;
             }
         }
@@ -409,14 +413,18 @@ impl LibraryOwners for AppLibraryOwners {
                 ..LibResult::default()
             };
         }
-        let data = match std::fs::read(path) {
+        // `_bg("read device file", path.read_bytes)`: on a program thread inside the Device
+        // Library's changes (10 section 6).
+        let owned = path.to_path_buf();
+        let read = background("read device file", move || {
+            std::fs::read(&owned).map_err(|e| os_strerror(&e, OsStyle::Errno))
+        })
+        .unwrap_or_else(Err);
+        let data = match read {
             Ok(data) => data,
-            Err(e) => {
+            Err(why) => {
                 return LibResult {
-                    error: format!(
-                        "{file_name} could not be read ({}).",
-                        os_strerror(&e, OsStyle::Errno)
-                    ),
+                    error: format!("{file_name} could not be read ({why})."),
                     ..LibResult::default()
                 }
             }
@@ -554,12 +562,14 @@ impl LibraryOwners for AppLibraryOwners {
         self.host.profiles().saved_profiles_using(guids, open_path)
     }
 
+    /// `library_profiles.responsive()` entered: the saved profiles' file work runs on a
+    /// program thread while the Qt thread's event loop goes on (10 section 6).
     fn responsive_enter(&self) {
-        self.os.responsive_enter();
+        gremlin_core::library_profiles::responsive_enter();
     }
 
     fn responsive_exit(&self) {
-        self.os.responsive_exit();
+        gremlin_core::library_profiles::responsive_exit();
     }
 
     fn forget(&self, name: &str, guid: &str) {

@@ -1,0 +1,1205 @@
+{
+  "trace_categories": [
+    "hidhide",
+    "screen-saver-mode",
+    "window",
+    "timing",
+    "osc",
+    "osc/receive",
+    "osc/inputs",
+    "osc/output",
+    "osc/feedback",
+    "osc/setup"
+  ],
+  "settings": [
+    {
+      "key": "global/general/refresh-axis-on-activation",
+      "type": "bool",
+      "value": false,
+      "description": "Refresh axes.",
+      "properties": {}
+    },
+    {
+      "key": "global/general/device-change-behavior",
+      "type": "selection",
+      "value": "Disable",
+      "description": "What a device change does.",
+      "properties": {
+        "valid_options": [
+          "Disable",
+          "Ignore"
+        ]
+      }
+    },
+    {
+      "key": "global/history/keep-days",
+      "type": "int",
+      "value": 30,
+      "description": "Days to keep.",
+      "properties": {
+        "min": 1,
+        "max": 365
+      }
+    },
+    {
+      "key": "ui/general/ui-scale",
+      "type": "float",
+      "value": 1.0,
+      "description": "The scale.",
+      "properties": {
+        "min": 0.5,
+        "max": 2.0
+      }
+    },
+    {
+      "key": "global/history/max-megabytes",
+      "type": "int",
+      "value": 50,
+      "description": "Largest file.",
+      "properties": {
+        "min": 5,
+        "max": 500
+      }
+    },
+    {
+      "key": "global/control/allow-other-programs",
+      "type": "bool",
+      "value": true,
+      "description": "The switch.",
+      "properties": {}
+    },
+    {
+      "key": "global/vjoy/keep-alive",
+      "type": "dict",
+      "value": {},
+      "description": "Keep awake.",
+      "properties": {}
+    },
+    {
+      "key": "profile/automation/no-profile-action",
+      "type": "selection",
+      "value": "stop",
+      "description": "No profile.",
+      "properties": {
+        "valid_options": [
+          "stop",
+          "keep",
+          "default"
+        ]
+      }
+    },
+    {
+      "key": "global/general/debug",
+      "type": "string",
+      "value": "text",
+      "description": "Logs.",
+      "properties": {}
+    }
+  ],
+  "switch_refused": "Only the user can change this setting, in Options › General.",
+  "devices": [
+    {
+      "plugged": [],
+      "known": [],
+      "answer": {
+        "ok": []
+      }
+    },
+    {
+      "plugged": [
+        {
+          "name": "Stick A",
+          "guid": "{6D30B8B5-1111-2222-3333-444455556666}",
+          "virtual": false,
+          "vjoy_id": null,
+          "axes": 6,
+          "buttons": 32,
+          "hats": 1
+        },
+        {
+          "name": "Stick B",
+          "guid": "11111111-2222-3333-4444-555555555555",
+          "virtual": false,
+          "vjoy_id": null,
+          "axes": 2,
+          "buttons": 8,
+          "hats": 0
+        },
+        {
+          "name": "vJoy Device",
+          "guid": "{AAAA0000-1111-2222-3333-444455556666}",
+          "virtual": true,
+          "vjoy_id": 1,
+          "axes": 8,
+          "buttons": 128,
+          "hats": 4
+        }
+      ],
+      "known": [
+        {
+          "name": "Stick A",
+          "guid": "{6D30B8B5-1111-2222-3333-444455556666}",
+          "connected": false
+        },
+        {
+          "name": "Stick B again",
+          "guid": "{11111111-2222-3333-4444-555555555555}",
+          "connected": false
+        },
+        {
+          "name": "Plugged",
+          "guid": "{22222222-2222-3333-4444-555555555555}",
+          "connected": true
+        },
+        {
+          "name": "Old Stick",
+          "guid": "{33333333-2222-3333-4444-555555555555}",
+          "connected": false
+        },
+        {
+          "name": "Old Stick Twin",
+          "guid": "33333333222233334444555555555555",
+          "connected": false
+        },
+        {
+          "name": "Pedals",
+          "guid": "{44444444-2222-3333-4444-555555555555}",
+          "connected": false,
+          "label": "Rudder pedals"
+        },
+        {
+          "name": "No Id",
+          "guid": "",
+          "connected": false
+        },
+        {
+          "name": "Keyboard",
+          "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+          "connected": false
+        },
+        {
+          "name": "vJoy Device 1",
+          "guid": "{55555555-2222-3333-4444-555555555555}",
+          "connected": false
+        },
+        {
+          "name": "Gremlin vJoy",
+          "guid": "{AAAA0000-1111-2222-3333-444455556666}",
+          "connected": false
+        },
+        {
+          "name": "Odd",
+          "guid": "not-a-guid",
+          "connected": false
+        },
+        {
+          "name": "",
+          "guid": "{66666666-2222-3333-4444-555555555555}",
+          "connected": false
+        },
+        {
+          "name": "Urn",
+          "guid": "urn:uuid:77777777-2222-3333-4444-555555555555",
+          "connected": false
+        }
+      ],
+      "answer": {
+        "ok": [
+          {
+            "name": "Stick A",
+            "label": "Stick A",
+            "guid": "6d30b8b5-1111-2222-3333-444455556666",
+            "virtual": false,
+            "vjoy_id": null,
+            "axes": 6,
+            "buttons": 32,
+            "hats": 1,
+            "plugged_in": true
+          },
+          {
+            "name": "Stick B",
+            "label": "Stick B",
+            "guid": "11111111-2222-3333-4444-555555555555",
+            "virtual": false,
+            "vjoy_id": null,
+            "axes": 2,
+            "buttons": 8,
+            "hats": 0,
+            "plugged_in": true
+          },
+          {
+            "name": "vJoy Device",
+            "label": "vJoy Device",
+            "guid": "aaaa0000-1111-2222-3333-444455556666",
+            "virtual": true,
+            "vjoy_id": 1,
+            "axes": 8,
+            "buttons": 128,
+            "hats": 4,
+            "plugged_in": true
+          },
+          {
+            "name": "Old Stick",
+            "label": "Old Stick",
+            "guid": "33333333-2222-3333-4444-555555555555",
+            "virtual": null,
+            "vjoy_id": null,
+            "axes": null,
+            "buttons": null,
+            "hats": null,
+            "plugged_in": false
+          },
+          {
+            "name": "Pedals",
+            "label": "Rudder pedals",
+            "guid": "44444444-2222-3333-4444-555555555555",
+            "virtual": null,
+            "vjoy_id": null,
+            "axes": null,
+            "buttons": null,
+            "hats": null,
+            "plugged_in": false
+          },
+          {
+            "name": "Odd",
+            "label": "Odd",
+            "guid": "not-a-guid",
+            "virtual": null,
+            "vjoy_id": null,
+            "axes": null,
+            "buttons": null,
+            "hats": null,
+            "plugged_in": false
+          },
+          {
+            "name": "",
+            "label": "",
+            "guid": "66666666-2222-3333-4444-555555555555",
+            "virtual": null,
+            "vjoy_id": null,
+            "axes": null,
+            "buttons": null,
+            "hats": null,
+            "plugged_in": false
+          },
+          {
+            "name": "Urn",
+            "label": "Urn",
+            "guid": "77777777-2222-3333-4444-555555555555",
+            "virtual": null,
+            "vjoy_id": null,
+            "axes": null,
+            "buttons": null,
+            "hats": null,
+            "plugged_in": false
+          }
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "call": "options.list",
+      "args": {},
+      "answer": {
+        "ok": [
+          {
+            "key": "global/general/device-change-behavior",
+            "title": "Device change behavior",
+            "section": "General",
+            "group": "Devices",
+            "type": "selection",
+            "value": "Stop",
+            "description": "What a device change does.",
+            "choices": [
+              "Stop",
+              "Ignore"
+            ]
+          },
+          {
+            "key": "global/general/refresh-axis-on-activation",
+            "title": "Refresh axes when Run starts",
+            "section": "General",
+            "group": "Devices",
+            "type": "bool",
+            "value": false,
+            "description": "Refresh axes."
+          },
+          {
+            "key": "global/vjoy/keep-alive",
+            "title": "Keep vJoy devices awake",
+            "section": "General",
+            "group": "vJoy",
+            "type": "dict",
+            "value": {},
+            "description": "Keep awake."
+          },
+          {
+            "key": "global/control/allow-other-programs",
+            "title": "Allow control from other programs",
+            "section": "General",
+            "group": "Control",
+            "type": "bool",
+            "value": true,
+            "description": "The switch."
+          },
+          {
+            "key": "global/general/debug",
+            "title": "Diagnostic logs",
+            "section": "General",
+            "group": "Diagnostics",
+            "type": "string",
+            "value": "text",
+            "description": "Logs."
+          },
+          {
+            "key": "global/history/keep-days",
+            "title": "Days to keep changes",
+            "section": "General",
+            "group": "History",
+            "type": "int",
+            "value": 30,
+            "description": "Days to keep.",
+            "min": 1,
+            "max": 365
+          },
+          {
+            "key": "global/history/max-megabytes",
+            "title": "Largest history file (MB)",
+            "section": "General",
+            "group": "History",
+            "type": "int",
+            "value": 50,
+            "description": "Largest file.",
+            "min": 5,
+            "max": 500
+          },
+          {
+            "key": "ui/general/ui-scale",
+            "title": "UI scale",
+            "section": "Interface",
+            "group": "Display",
+            "type": "float",
+            "value": 1.0,
+            "description": "The scale.",
+            "min": 0.5,
+            "max": 2.0
+          },
+          {
+            "key": "profile/automation/no-profile-action",
+            "title": "When a program with no profile comes to the front",
+            "section": "Profiles",
+            "group": "Auto-load",
+            "type": "selection",
+            "value": "Stop the profile",
+            "description": "No profile.",
+            "choices": [
+              "Stop the profile",
+              "Keep running",
+              "Load the default profile"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "call": "option.get",
+      "args": {
+        "key": "global/general/refresh-axis-on-activation"
+      },
+      "answer": {
+        "ok": {
+          "key": "global/general/refresh-axis-on-activation",
+          "title": "Refresh axes when Run starts",
+          "section": "General",
+          "group": "Devices",
+          "type": "bool",
+          "value": false,
+          "description": "Refresh axes."
+        }
+      }
+    },
+    {
+      "call": "option.get",
+      "args": {
+        "key": "global/general/device-change-behavior"
+      },
+      "answer": {
+        "ok": {
+          "key": "global/general/device-change-behavior",
+          "title": "Device change behavior",
+          "section": "General",
+          "group": "Devices",
+          "type": "selection",
+          "value": "Stop",
+          "description": "What a device change does.",
+          "choices": [
+            "Stop",
+            "Ignore"
+          ]
+        }
+      }
+    },
+    {
+      "call": "option.get",
+      "args": {
+        "key": "global/history/keep-days"
+      },
+      "answer": {
+        "ok": {
+          "key": "global/history/keep-days",
+          "title": "Days to keep changes",
+          "section": "General",
+          "group": "History",
+          "type": "int",
+          "value": 30,
+          "description": "Days to keep.",
+          "min": 1,
+          "max": 365
+        }
+      }
+    },
+    {
+      "call": "option.get",
+      "args": {
+        "key": "ui/general/ui-scale"
+      },
+      "answer": {
+        "ok": {
+          "key": "ui/general/ui-scale",
+          "title": "UI scale",
+          "section": "Interface",
+          "group": "Display",
+          "type": "float",
+          "value": 1.0,
+          "description": "The scale.",
+          "min": 0.5,
+          "max": 2.0
+        }
+      }
+    },
+    {
+      "call": "option.get",
+      "args": {
+        "key": "global/control/allow-other-programs"
+      },
+      "answer": {
+        "ok": {
+          "key": "global/control/allow-other-programs",
+          "title": "Allow control from other programs",
+          "section": "General",
+          "group": "Control",
+          "type": "bool",
+          "value": true,
+          "description": "The switch."
+        }
+      }
+    },
+    {
+      "call": "option.get",
+      "args": {
+        "key": "global/vjoy/keep-alive"
+      },
+      "answer": {
+        "ok": {
+          "key": "global/vjoy/keep-alive",
+          "title": "Keep vJoy devices awake",
+          "section": "General",
+          "group": "vJoy",
+          "type": "dict",
+          "value": {},
+          "description": "Keep awake."
+        }
+      }
+    },
+    {
+      "call": "option.get",
+      "args": {
+        "key": "profile/automation/no-profile-action"
+      },
+      "answer": {
+        "ok": {
+          "key": "profile/automation/no-profile-action",
+          "title": "When a program with no profile comes to the front",
+          "section": "Profiles",
+          "group": "Auto-load",
+          "type": "selection",
+          "value": "Stop the profile",
+          "description": "No profile.",
+          "choices": [
+            "Stop the profile",
+            "Keep running",
+            "Load the default profile"
+          ]
+        }
+      }
+    },
+    {
+      "call": "option.get",
+      "args": {
+        "key": "global/general/debug"
+      },
+      "answer": {
+        "ok": {
+          "key": "global/general/debug",
+          "title": "Diagnostic logs",
+          "section": "General",
+          "group": "Diagnostics",
+          "type": "string",
+          "value": "text",
+          "description": "Logs."
+        }
+      }
+    },
+    {
+      "call": "option.get",
+      "args": {
+        "key": "global/general"
+      },
+      "answer": {
+        "error": "A setting key is \"section/group/name\" (options.list lists them).",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.get",
+      "args": {
+        "key": "global/general/"
+      },
+      "answer": {
+        "error": "A setting key is \"section/group/name\" (options.list lists them).",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.get",
+      "args": {
+        "key": "a/b/c/d"
+      },
+      "answer": {
+        "error": "A setting key is \"section/group/name\" (options.list lists them).",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.get",
+      "args": {
+        "key": "global/general/nothing"
+      },
+      "answer": {
+        "error": "No Options setting 'global/general/nothing' (options.list lists them).",
+        "code": "not_found"
+      }
+    },
+    {
+      "call": "option.get",
+      "args": {
+        "key": "nothing/at/all"
+      },
+      "answer": {
+        "error": "No Options setting 'nothing/at/all' (options.list lists them).",
+        "code": "not_found"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/refresh-axis-on-activation",
+        "value": true
+      },
+      "answer": {
+        "ok": {
+          "key": "global/general/refresh-axis-on-activation",
+          "title": "Refresh axes when Run starts",
+          "section": "General",
+          "group": "Devices",
+          "type": "bool",
+          "value": false,
+          "description": "Refresh axes."
+        },
+        "changed": [
+          [
+            "global/general/refresh-axis-on-activation",
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/refresh-axis-on-activation",
+        "value": "Yes"
+      },
+      "answer": {
+        "ok": {
+          "key": "global/general/refresh-axis-on-activation",
+          "title": "Refresh axes when Run starts",
+          "section": "General",
+          "group": "Devices",
+          "type": "bool",
+          "value": false,
+          "description": "Refresh axes."
+        },
+        "changed": [
+          [
+            "global/general/refresh-axis-on-activation",
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/refresh-axis-on-activation",
+        "value": " off "
+      },
+      "answer": {
+        "ok": {
+          "key": "global/general/refresh-axis-on-activation",
+          "title": "Refresh axes when Run starts",
+          "section": "General",
+          "group": "Devices",
+          "type": "bool",
+          "value": false,
+          "description": "Refresh axes."
+        },
+        "changed": [
+          [
+            "global/general/refresh-axis-on-activation",
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/refresh-axis-on-activation",
+        "value": 1
+      },
+      "answer": {
+        "ok": {
+          "key": "global/general/refresh-axis-on-activation",
+          "title": "Refresh axes when Run starts",
+          "section": "General",
+          "group": "Devices",
+          "type": "bool",
+          "value": false,
+          "description": "Refresh axes."
+        },
+        "changed": [
+          [
+            "global/general/refresh-axis-on-activation",
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/refresh-axis-on-activation",
+        "value": 2
+      },
+      "answer": {
+        "error": "'Refresh axes when Run starts' is on or off: true or false.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/refresh-axis-on-activation",
+        "value": 1.5
+      },
+      "answer": {
+        "error": "'Refresh axes when Run starts' is on or off: true or false.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/refresh-axis-on-activation",
+        "value": "maybe"
+      },
+      "answer": {
+        "error": "'Refresh axes when Run starts' is on or off: true or false.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/refresh-axis-on-activation",
+        "value": [
+          "x"
+        ]
+      },
+      "answer": {
+        "error": "'Refresh axes when Run starts' is on or off: true or false.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/device-change-behavior",
+        "value": "Ignore"
+      },
+      "answer": {
+        "ok": {
+          "key": "global/general/device-change-behavior",
+          "title": "Device change behavior",
+          "section": "General",
+          "group": "Devices",
+          "type": "selection",
+          "value": "Stop",
+          "description": "What a device change does.",
+          "choices": [
+            "Stop",
+            "Ignore"
+          ]
+        },
+        "changed": [
+          [
+            "global/general/device-change-behavior",
+            "Ignore"
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/device-change-behavior",
+        "value": "Stop"
+      },
+      "answer": {
+        "ok": {
+          "key": "global/general/device-change-behavior",
+          "title": "Device change behavior",
+          "section": "General",
+          "group": "Devices",
+          "type": "selection",
+          "value": "Stop",
+          "description": "What a device change does.",
+          "choices": [
+            "Stop",
+            "Ignore"
+          ]
+        },
+        "changed": [
+          [
+            "global/general/device-change-behavior",
+            "Stop"
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/device-change-behavior",
+        "value": "Disable"
+      },
+      "answer": {
+        "error": "'Device change behavior' is one of: Stop, Ignore.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/device-change-behavior",
+        "value": 3
+      },
+      "answer": {
+        "error": "'Device change behavior' is text.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/history/keep-days",
+        "value": 45
+      },
+      "answer": {
+        "ok": {
+          "key": "global/history/keep-days",
+          "title": "Days to keep changes",
+          "section": "General",
+          "group": "History",
+          "type": "int",
+          "value": 30,
+          "description": "Days to keep.",
+          "min": 1,
+          "max": 365
+        },
+        "changed": [
+          [
+            "global/history/keep-days",
+            45
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/history/keep-days",
+        "value": "45"
+      },
+      "answer": {
+        "ok": {
+          "key": "global/history/keep-days",
+          "title": "Days to keep changes",
+          "section": "General",
+          "group": "History",
+          "type": "int",
+          "value": 30,
+          "description": "Days to keep.",
+          "min": 1,
+          "max": 365
+        },
+        "changed": [
+          [
+            "global/history/keep-days",
+            45
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/history/keep-days",
+        "value": " 45 "
+      },
+      "answer": {
+        "ok": {
+          "key": "global/history/keep-days",
+          "title": "Days to keep changes",
+          "section": "General",
+          "group": "History",
+          "type": "int",
+          "value": 30,
+          "description": "Days to keep.",
+          "min": 1,
+          "max": 365
+        },
+        "changed": [
+          [
+            "global/history/keep-days",
+            45
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/history/keep-days",
+        "value": 45.0
+      },
+      "answer": {
+        "ok": {
+          "key": "global/history/keep-days",
+          "title": "Days to keep changes",
+          "section": "General",
+          "group": "History",
+          "type": "int",
+          "value": 30,
+          "description": "Days to keep.",
+          "min": 1,
+          "max": 365
+        },
+        "changed": [
+          [
+            "global/history/keep-days",
+            45
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/history/keep-days",
+        "value": 45.5
+      },
+      "answer": {
+        "error": "'Days to keep changes' is a whole number.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/history/keep-days",
+        "value": 0
+      },
+      "answer": {
+        "error": "'Days to keep changes' is from 1 to 365.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/history/keep-days",
+        "value": 366
+      },
+      "answer": {
+        "error": "'Days to keep changes' is from 1 to 365.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/history/keep-days",
+        "value": "many"
+      },
+      "answer": {
+        "error": "'Days to keep changes' is a whole number.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/history/keep-days",
+        "value": true
+      },
+      "answer": {
+        "error": "'Days to keep changes' is a whole number.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/history/keep-days",
+        "value": "inf"
+      },
+      "answer": {
+        "error": "'Days to keep changes' is a whole number.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/history/max-megabytes",
+        "value": 4
+      },
+      "answer": {
+        "error": "'Largest history file (MB)' is from 5 to 500.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/history/max-megabytes",
+        "value": 5
+      },
+      "answer": {
+        "ok": {
+          "key": "global/history/max-megabytes",
+          "title": "Largest history file (MB)",
+          "section": "General",
+          "group": "History",
+          "type": "int",
+          "value": 50,
+          "description": "Largest file.",
+          "min": 5,
+          "max": 500
+        },
+        "changed": [
+          [
+            "global/history/max-megabytes",
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "ui/general/ui-scale",
+        "value": 1.25
+      },
+      "answer": {
+        "ok": {
+          "key": "ui/general/ui-scale",
+          "title": "UI scale",
+          "section": "Interface",
+          "group": "Display",
+          "type": "float",
+          "value": 1.0,
+          "description": "The scale.",
+          "min": 0.5,
+          "max": 2.0
+        },
+        "changed": [
+          [
+            "ui/general/ui-scale",
+            1.25
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "ui/general/ui-scale",
+        "value": "2"
+      },
+      "answer": {
+        "ok": {
+          "key": "ui/general/ui-scale",
+          "title": "UI scale",
+          "section": "Interface",
+          "group": "Display",
+          "type": "float",
+          "value": 1.0,
+          "description": "The scale.",
+          "min": 0.5,
+          "max": 2.0
+        },
+        "changed": [
+          [
+            "ui/general/ui-scale",
+            2.0
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "ui/general/ui-scale",
+        "value": 0.1
+      },
+      "answer": {
+        "error": "'UI scale' is from 0.5 to 2.0.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "ui/general/ui-scale",
+        "value": 2.5
+      },
+      "answer": {
+        "error": "'UI scale' is from 0.5 to 2.0.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/vjoy/keep-alive",
+        "value": {}
+      },
+      "answer": {
+        "error": "'Keep vJoy devices awake' is changed in Options only.",
+        "code": "refused"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/control/allow-other-programs",
+        "value": false
+      },
+      "answer": {
+        "error": "Only the user can change this setting, in Options › General.",
+        "code": "refused"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/debug",
+        "value": "more"
+      },
+      "answer": {
+        "ok": {
+          "key": "global/general/debug",
+          "title": "Diagnostic logs",
+          "section": "General",
+          "group": "Diagnostics",
+          "type": "string",
+          "value": "text",
+          "description": "Logs."
+        },
+        "changed": [
+          [
+            "global/general/debug",
+            "more"
+          ]
+        ]
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/debug",
+        "value": 5
+      },
+      "answer": {
+        "error": "'Diagnostic logs' is text.",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "global/general/nothing",
+        "value": 5
+      },
+      "answer": {
+        "error": "No Options setting 'global/general/nothing' (options.list lists them).",
+        "code": "not_found"
+      }
+    },
+    {
+      "call": "option.set",
+      "args": {
+        "key": "bad",
+        "value": 5
+      },
+      "answer": {
+        "error": "A setting key is \"section/group/name\" (options.list lists them).",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "trace.on",
+      "args": {
+        "category": "nothing"
+      },
+      "answer": {
+        "error": "No trace category 'nothing' (one of: hidhide, screen-saver-mode, window, timing, osc, osc/receive, osc/inputs, osc/output, osc/feedback, osc/setup).",
+        "code": "bad_args"
+      }
+    },
+    {
+      "call": "trace.off",
+      "args": {
+        "category": "osc/nothing"
+      },
+      "answer": {
+        "error": "No trace category 'osc/nothing' (one of: hidhide, screen-saver-mode, window, timing, osc, osc/receive, osc/inputs, osc/output, osc/feedback, osc/setup).",
+        "code": "bad_args"
+      }
+    }
+  ]
+}

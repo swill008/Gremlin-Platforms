@@ -9,6 +9,7 @@ pub mod action_analysis; // ACT-HOSTS part 3: a binding's sequence warnings (gre
 pub mod action_tree; // ACT-HOSTS: a binding's action tree as the editors see it (gremlin/ui/profile.py)
 pub mod action_write;
 pub mod activity_log; // J1-F: logs.txt, the activity log
+pub mod auto_mapping; // J3 MAPPER: the Auto Mapping Tool's mapper (gremlin/auto_mapping_tool.py)
 pub mod binding_edit;
 pub mod binding_summary; // J1-D2: binding_summary.py, sensitivity_shape.py
 pub mod burst; // J1-D1: BurstNotice (gremlin/notice.py)
@@ -49,6 +50,7 @@ pub mod logical_rows; // J2-W7: the Logical Device rows' rules (LogicalRows)
 pub mod logical_store; // J1-E: Logical Device file owner
 pub mod module_file_io;
 pub mod module_folders;
+pub mod module_import; // GAP-IMPORT: Import from, its Undo and Start Fresh (gremlin/modules/store.py)
 pub mod module_pairing; // LIB-VIEW: the vJoy Viewer's and the Device Mapping Editor's lists
 pub mod module_pictures; // J1-E: the pictures and staged edits of the module store
 pub mod module_store;
@@ -56,15 +58,18 @@ pub mod modules;
 pub mod notices; // J0: the notice hub contract (replaces gremlin.signal)
 pub mod os_errors; // D78: Python's OSError words for every Windows error code
 pub mod osc;
+pub mod osc_bulk; // OSC-GAPS: Bulk capture (gremlin/ui/osc_bulk.py)
 pub mod osc_companion_check;
 pub mod osc_device;
 pub mod osc_device_model;
 pub mod osc_files; // J1-E: OSC file owner (RUST-OSC-FILE-WRITERS)
 pub mod osc_rows;
+pub mod osc_tosc; // OSC-GAPS: the TouchOSC layout reader (gremlin/osc_tosc.py)
 pub mod output;
 pub mod output_devices; // MH-OUTDEV: gremlin/ui/output_modules.py (the Map to vJoy selector's rules)
 pub mod owners; // J0: the file owner traits (one writer per file)
 pub mod pairing; // J1-D1: what drives what, the bindings-changed notice
+pub mod process_monitor; // FG-WATCH: gremlin/process_monitor.py (the foreground-program watcher)
 pub mod profile_model;
 pub mod profile_xml;
 pub mod py_repr;
@@ -75,6 +80,8 @@ pub mod pytime; // Python datetime.fromisoformat (H13)
 pub mod real_mode; // GUARD-FIX: real ports refuse unless the real program enabled real mode
 pub mod recovery;
 pub mod references;
+#[cfg(any(test, feature = "test-rules"))]
+pub mod rules; // TEST-RULES: gremlin/validate.py as test support (never shipped)
 pub mod run_scope;
 pub mod screen_saver;
 pub mod script_list; // WIRE5-SCRIPTS: the open profile's scripts and their variables (ScriptManager, Script)
@@ -88,8 +95,11 @@ pub mod test_drivers; // 13 S47: test mode's fake driver states
 pub mod text_diff; // J2-W8: gremlin/text_diff.py
 pub mod threads;
 pub mod trace;
+pub mod trace_timing; // gremlin/trace_timing.py
+pub mod trace_watch; // gremlin/trace_watch.py
 pub mod updater;
 pub mod usages;
+pub mod voice; // VOICE-SETTINGS: engine ids, voice and download types, Speed/Volume rules (09 S181-S193)
 pub mod wire;
 pub mod wiring;
 

@@ -118,6 +118,7 @@ void gremlin_ui_place_window_set(std::size_t window, int32_t op, int64_t a, int6
     case 3: w->setMinimumWidth(static_cast<int>(a)); break;
     case 4: w->setMinimumHeight(static_cast<int>(a)); break;
     case 5: w->setWidth(static_cast<int>(a)); break;
+    case 7: w->setVisibility(QWindow::Minimized); break; // Backend.minimize (--start-minimized)
     default: w->setHeight(static_cast<int>(a)); break;
     }
 }

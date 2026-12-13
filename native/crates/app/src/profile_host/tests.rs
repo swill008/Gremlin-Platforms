@@ -18,7 +18,7 @@ use gremlin_core::fingerprint::{profile_recovery_key, python_json_dumps_sorted, 
 use gremlin_core::library_profiles::{ProfileFiles, ProfileHistory};
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Topic};
-use gremlin_core::profile_model::note_outside_edit;
+use gremlin_core::profile_model::OutsideEdits;
 use gremlin_core::recovery::{ProfileRecovery, StdFs};
 use gremlin_core::sync::lock;
 use gremlin_core::threads;
@@ -97,6 +97,12 @@ pub(crate) struct TestEnv {
     pub other_unsaved: AtomicBool,
     pub fail: Mutex<serde_json::Map<String, Value>>,
     pub bindings_notified: AtomicUsize,
+    /// This world's outside edit count: other tests in the process don't move it.
+    pub outside: Arc<OutsideEdits>,
+    /// Tells whether a Run is going (`editing_locked`); none: never.
+    pub run_going: Mutex<Option<Arc<dyn Fn() -> bool + Send + Sync>>>,
+    /// The Logical Device control types a new action asked to have made (`ensure_logical`).
+    pub ensured: Mutex<Vec<InputType>>,
 }
 
 impl TestEnv {
@@ -107,6 +113,9 @@ impl TestEnv {
             other_unsaved: AtomicBool::new(false),
             fail: Mutex::new(serde_json::Map::new()),
             bindings_notified: AtomicUsize::new(0),
+            outside: Arc::new(OutsideEdits::default()),
+            run_going: Mutex::new(None),
+            ensured: Mutex::new(Vec::new()),
         })
     }
 
@@ -126,12 +135,21 @@ impl ProfileEnv for TestEnv {
         0.05
     }
 
+    fn ensure_logical(&self, kind: InputType) -> Option<(i64, String)> {
+        lock(&self.ensured).push(kind);
+        None
+    }
+
     fn connected_name(&self, device_id: &str) -> Option<String> {
         (normalize_uuid(device_id) == STICK).then(|| "Test Stick".to_owned())
     }
 
     fn other_unsaved(&self) -> bool {
         self.other_unsaved.load(Ordering::SeqCst)
+    }
+
+    fn editing_locked(&self) -> bool {
+        lock(&self.run_going).as_ref().is_some_and(|going| going())
     }
 
     fn save_other(&self, file: OtherFile) -> Result<(), StepFailure> {
@@ -170,6 +188,10 @@ impl ProfileEnv for TestEnv {
     fn notify_bindings(&self) {
         self.bindings_notified.fetch_add(1, Ordering::SeqCst);
     }
+
+    fn outside_edits(&self) -> Arc<OutsideEdits> {
+        Arc::clone(&self.outside)
+    }
 }
 
 /// History's record and Search's re-read, as events.
@@ -203,6 +225,32 @@ pub(crate) struct World {
     pub hub: Arc<Hub>,
     pub main: Arc<MainJobs>,
     pub host: Arc<ProfileHost>,
+    /// TEST-RULES: see [`World::rules_off`].
+    pub rules_off: std::sync::atomic::AtomicBool,
+}
+
+impl World {
+    /// TEST-RULES: the open profile's rule problems (the library holds what the inputs use,
+    /// the modes and bindings hold together). A test that builds damage on purpose calls
+    /// `rules_off` first.
+    pub(crate) fn rules_problems(&self) -> Vec<String> {
+        self.host.with_open(|model| {
+            gremlin_core::rules::profile_model(model, &gremlin_core::rules::ProfileEnv::default())
+        })
+    }
+
+    /// TEST-RULES: this test builds damage on purpose; the end-of-test check is left out.
+    pub(crate) fn rules_off(&self) {
+        self.rules_off.store(true, Ordering::SeqCst);
+    }
+}
+
+impl Drop for World {
+    fn drop(&mut self) {
+        if !self.rules_off.load(Ordering::SeqCst) {
+            gremlin_core::rules::fail_on_damage(&self.rules_problems(), "in the test's profile");
+        }
+    }
 }
 
 pub(crate) fn world(tag: &str, offset_seconds: i32) -> World {
@@ -244,6 +292,7 @@ pub(crate) fn world(tag: &str, offset_seconds: i32) -> World {
         hub,
         main,
         host,
+        rules_off: std::sync::atomic::AtomicBool::new(false),
     }
 }
 
@@ -661,7 +710,7 @@ fn a_save_during_a_load_writes_one_whole_profile() {
     );
 }
 
-/// An outside edit (`note_outside_edit`: the Logical Device, OSC) while a save runs: the
+/// An outside edit (the Logical Device, OSC: the world's `OutsideEdits`) while a save runs: the
 /// count moves after or before the save, never lost; the "*" is worked out again.
 #[test]
 fn an_outside_edit_while_saving_is_not_lost() {
@@ -670,10 +719,11 @@ fn an_outside_edit_while_saving_is_not_lost() {
         .with_open(|m| m.edit_settings(|s| s.macro_default_delay = Some(0.2)));
     let edits = Arc::new(AtomicUsize::new(0));
     let e = Arc::clone(&edits);
+    let outside = Arc::clone(&w.env.outside);
     let count_before = w.host.with_open(|m| m.edit_count());
     let editor = spawn("outside edits", move || {
         for _ in 0..50 {
-            note_outside_edit();
+            outside.note();
             e.fetch_add(1, Ordering::SeqCst);
         }
     });
@@ -857,6 +907,7 @@ mod hooks {
             Arc::new(w.clock.clone()),
             Arc::new(NoDevices),
             w.dir.0.join("modules"),
+            None,
         );
         let aliases = gremlin_core::device_aliases::DeviceAliases::new(
             Arc::new(Aliases(Mutex::new(serde_json::json!([
@@ -1104,4 +1155,75 @@ fn a_queued_subscriber_reads_the_finished_change() {
     );
     w.main.run_pending();
     assert_eq!(*lock(&seen), vec![Some(0.9)]);
+}
+
+/// TEST-RULES: the profile world's checks name what a test left broken: a library action an
+/// input still uses, deleted (04 S14, S71). The world ends damaged on purpose, so it is
+/// switched off.
+#[test]
+fn the_rule_checks_name_an_action_an_input_uses_that_the_library_lost() {
+    let w = world("rules", 0);
+    assert!(w.rules_problems().is_empty());
+    let key = gremlin_core::profile_model::InputKey::new(
+        STICK,
+        gremlin_core::event::InputType::JoystickButton,
+        1,
+        "Default",
+    );
+    let root = w.host.with_open(|model| {
+        let root = model.add_binding(&key);
+        model.delete_action(&root);
+        root
+    });
+    let found = w.rules_problems();
+    assert!(
+        found
+            .iter()
+            .any(|p| p.starts_with("PROFILE-DANGLING:") && p.contains(&root)),
+        "{found:?}"
+    );
+    w.rules_off();
+}
+
+/// TEST-RULES: the same damage, left in a world whose checks are on, fails the test.
+#[test]
+#[should_panic(expected = "PROFILE-DANGLING")]
+fn a_profile_world_left_damaged_fails_at_its_end() {
+    let w = world("rules-fail", 0);
+    let key = gremlin_core::profile_model::InputKey::new(
+        STICK,
+        gremlin_core::event::InputType::JoystickButton,
+        1,
+        "Default",
+    );
+    w.host.with_open(|model| {
+        let root = model.add_binding(&key);
+        model.delete_action(&root);
+    });
+}
+
+/// 05 (Map to Logical Device create): a new Map to Logical Device asks the program to make
+/// the Logical Device's control of its type first (a key drives a button); no other action
+/// type does. The old host never asked, so an empty Logical Device got no control.
+#[test]
+fn a_new_map_to_logical_device_has_the_logical_device_make_its_control() {
+    let w = world("ensure-logical", 0);
+    w.host
+        .create_action(
+            "map-to-logical-device",
+            InputType::JoystickAxis,
+            None,
+            false,
+        )
+        .unwrap();
+    w.host
+        .create_action("map-to-logical-device", InputType::Keyboard, None, false)
+        .unwrap();
+    w.host
+        .create_action("play-sound", InputType::JoystickButton, None, false)
+        .unwrap();
+    assert_eq!(
+        *lock(&w.env.ensured),
+        [InputType::JoystickAxis, InputType::JoystickButton]
+    );
 }

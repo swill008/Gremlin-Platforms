@@ -17,25 +17,162 @@
 //! folder and the Recent list ([`ProfileFiles`]), the open profile ([`OpenProfile`], with
 //! [`OpenSlot`] as the plain holder) and History's record of a save ([`ProfileHistory`]).
 //!
-//! Threads (10 section 6): Python runs a saved profile's file work on a program thread
-//! while the main thread's event loop goes on (`background()`); here every method is
-//! blocking and the app calls it from the thread it chooses (the traits are `Send + Sync`).
+//! Threads (10 section 6): the open profile and anything shared are touched on the main
+//! thread only. Inside [`responsive_enter`] / [`responsive_exit`] (the Device Library
+//! window's changes, on the Qt thread) a saved profile's file work, reading and writing it,
+//! runs on a program thread through [`background`] while the Qt thread keeps its event loop
+//! going through the [`Pump`] the program installed ([`set_pump`]): the window repaints and
+//! shows it is busy, user input waits. Anywhere else (a program thread, no pump, already
+//! waiting) [`background`] simply runs the step where it is called.
 //!
 //! Left to the app: Python's `profile.library.prune_for_save()` (unfinished actions
 //! leave a profile before it is saved) and `update_for_uuids` (device names, given here
 //! as `name_of`).
 
+use std::cell::Cell;
 use std::collections::HashSet;
 use std::fs;
 use std::io;
+use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::thread::{self, ThreadId};
+use std::time::Duration;
 
 use crate::error::GremlinError;
 use crate::library_copy::{profile_name, uid, BatchResult, ChangeFn, ProfilePort};
 use crate::profile_model::actions::reachable;
 use crate::profile_model::{InputKey, InputSnapshot, LoadContext, ProfileModel};
-use crate::sync::lock;
+use crate::sync::{lock, Event};
+use crate::{clock, threads};
+
+// ---- responsive() and background() (10 section 6) ----------------------------------
+
+/// A step in the background longer than this is given up (`BACKGROUND_LIMIT_S`); the
+/// program thread still ends by itself, and the caller names the step as not done.
+pub const BACKGROUND_LIMIT: Duration = Duration::from_secs(300);
+/// How often the waiting thread looks whether the step is done (`_LOOK_MS`).
+const LOOK: Duration = Duration::from_millis(10);
+
+/// One turn of the event loop without user input (Qt's
+/// `processEvents(ExcludeUserInputEvents)`: repaints, timers, queued calls). False: the
+/// program is closing, stop waiting (Python's nested loop answering -1).
+pub type Pump = Arc<dyn Fn() -> bool + Send + Sync>;
+
+/// The pump and the thread it belongs to (the Qt thread that installed it).
+static PUMP: Mutex<Option<(ThreadId, Pump)>> = Mutex::new(None);
+
+thread_local! {
+    /// `_responsive`: how deep this thread is inside responsive().
+    static RESPONSIVE: Cell<usize> = const { Cell::new(0) };
+    /// `_waiting`: this thread is inside a background() wait (a step started from what
+    /// the pump ran meanwhile runs where it is called).
+    static WAITING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Installs the event-loop pump for the calling thread (the program's Qt thread, at start);
+/// `None` takes it away.
+pub fn set_pump(pump: Option<Pump>) {
+    let mine = pump.map(|p| (thread::current().id(), p));
+    *lock(&PUMP) = mine;
+}
+
+/// The pump is one for the whole process: the tests that install one (here and in the
+/// Library's pack tests) take turns.
+#[cfg(test)]
+pub(crate) static PUMP_TESTS: Mutex<()> = Mutex::new(());
+
+/// `with responsive():` entered on this thread (the Device Library window's changes).
+pub fn responsive_enter() {
+    RESPONSIVE.with(|r| r.set(r.get() + 1));
+}
+
+/// `with responsive():` left.
+pub fn responsive_exit() {
+    RESPONSIVE.with(|r| r.set(r.get().saturating_sub(1)));
+}
+
+/// `_can_wait_here`: the pump, when this thread is inside responsive(), not already
+/// waiting, and is the thread the pump belongs to.
+fn pump_here() -> Option<Pump> {
+    if RESPONSIVE.with(Cell::get) == 0 || WAITING.with(Cell::get) {
+        return None;
+    }
+    let me = thread::current().id();
+    lock(&PUMP)
+        .as_ref()
+        .filter(|(owner, _)| *owner == me)
+        .map(|(_, pump)| Arc::clone(pump))
+}
+
+/// Marks this thread as waiting for as long as it lives (a pump that panics clears it too).
+struct Waiting;
+
+impl Waiting {
+    fn begin() -> Waiting {
+        WAITING.with(|w| w.set(true));
+        Waiting
+    }
+}
+
+impl Drop for Waiting {
+    fn drop(&mut self) {
+        WAITING.with(|w| w.set(false));
+    }
+}
+
+/// `background(name, fn)`: `f()`'s value. Called on the pump's thread inside responsive(),
+/// `f` runs on a program thread (`Device Library <name>`, through the threads owner) while
+/// this thread turns the event loop every [`LOOK`] (bounded waits on the program clock);
+/// anywhere else it simply runs here. `f` must not touch the open profile or anything else
+/// the main thread owns. `Err`: the step didn't finish within [`BACKGROUND_LIMIT`] (or the
+/// program is closing, or no thread could be started); a panic in `f` comes back here.
+pub fn background<T, F>(name: &str, f: F) -> Result<T, String>
+where
+    T: Send + 'static,
+    F: FnOnce() -> T + Send + 'static,
+{
+    let Some(pump) = pump_here() else {
+        return Ok(f());
+    };
+    let done = Arc::new(Event::new());
+    let slot: Arc<Mutex<Option<thread::Result<T>>>> = Arc::new(Mutex::new(None));
+    let (finished, out) = (Arc::clone(&done), Arc::clone(&slot));
+    let started = threads::start(
+        &format!("Device Library {name}"),
+        move || {
+            let value = panic::catch_unwind(AssertUnwindSafe(f));
+            *lock(&out) = Some(value);
+            finished.set();
+        },
+        None,
+    );
+    if let Err(error) = started {
+        log::error!(target: "system", "Device Library: {name} couldn't start: {error}");
+        return Err(format!("{name} couldn't start ({error})"));
+    }
+    {
+        let _waiting = Waiting::begin();
+        let clock = clock::program();
+        let since = clock.monotonic();
+        while !done.is_set() && clock.monotonic().saturating_sub(since) < BACKGROUND_LIMIT {
+            if !pump() {
+                break;
+            }
+            clock.wait_timeout(&done, LOOK);
+        }
+    }
+    if !done.is_set() {
+        log::error!(target: "system", "Device Library: {name} didn't finish in time");
+        return Err(format!("{name} didn't finish in time"));
+    }
+    let value = lock(&slot).take();
+    match value {
+        Some(Ok(value)) => Ok(value),
+        Some(Err(panicked)) => panic::resume_unwind(panicked),
+        None => Err(format!("{name} gave no value")),
+    }
+}
 
 // ---- the ports -------------------------------------------------------------------
 
@@ -219,6 +356,33 @@ fn file_name_of(path: &str) -> String {
     path.rsplit(['/', '\\']).next().unwrap_or(path).to_owned()
 }
 
+/// `_read_here`: `read_profile` on this thread (a file only: safe on a program thread).
+fn load_here(
+    files: &dyn ProfileFiles,
+    ctx: &LoadContext,
+    path: &str,
+) -> Result<ProfileModel, String> {
+    let name = file_name_of(path);
+    if !files.is_file(path) {
+        return Err(format!("{name}: the file isn't there."));
+    }
+    let bytes = files
+        .read(path)
+        .map_err(|e| format!("{name} couldn't be read: {e}"))?;
+    let text = String::from_utf8_lossy(&bytes);
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    ProfileModel::load(text, Some(PathBuf::from(path)), ctx).map_err(|e| {
+        // XML that is not well formed: ElementTree's own words for it.
+        // A `GremlinError` reads as `repr(value)` (`error.GremlinError.__str__`).
+        let reason =
+            crate::device_pack::xml_error::parse_error_text(text).unwrap_or_else(|| match &e {
+                GremlinError::Profile(m) | GremlinError::Gremlin(m) => crate::py_repr::str_repr(m),
+                other => other.to_string(),
+            });
+        format!("{name} couldn't be read: {reason}")
+    })
+}
+
 // ---- Profiles ----------------------------------------------------------------------
 
 /// A connected device's name by id.
@@ -386,38 +550,27 @@ impl Profiles {
         self.load(path)
     }
 
+    /// `read_profile` through `background("read profile", _read_here, path)`: inside the
+    /// Device Library's changes the file is read and parsed on a program thread.
     fn load(&self, path: &str) -> Result<ProfileModel, String> {
+        let files = Arc::clone(&self.files);
+        let ctx = self.ctx.clone();
+        let owned = path.to_owned();
         let name = file_name_of(path);
-        if !self.files.is_file(path) {
-            return Err(format!("{name}: the file isn't there."));
-        }
-        let bytes = self
-            .files
-            .read(path)
-            .map_err(|e| format!("{name} couldn't be read: {e}"))?;
-        let text = String::from_utf8_lossy(&bytes);
-        let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-        ProfileModel::load(text, Some(PathBuf::from(path)), &self.ctx).map_err(|e| {
-            // XML that is not well formed: ElementTree's own words for it.
-            // A `GremlinError` reads as `repr(value)` (`error.GremlinError.__str__`).
-            let reason =
-                crate::device_pack::xml_error::parse_error_text(text).unwrap_or_else(|| match &e {
-                    GremlinError::Profile(m) | GremlinError::Gremlin(m) => {
-                        crate::py_repr::str_repr(m)
-                    }
-                    other => other.to_string(),
-                });
-            format!("{name} couldn't be read: {reason}")
-        })
+        background("read profile", move || load_here(&*files, &ctx, &owned))
+            .unwrap_or_else(|why| Err(format!("{name} couldn't be read: {why}.")))
     }
 
     /// `save_profile`: saves a profile that isn't open, written safely, with a History
     /// entry.
     pub fn save_profile(&self, profile: &mut ProfileModel, path: &str) -> Result<(), GremlinError> {
-        let files = &self.files;
+        // The file is written through background("save profile", ...): a program thread
+        // inside the Device Library's changes.
         let saved = profile.save(Path::new(path), &*self.name_of, |p, bytes| {
-            files
-                .write(&p.to_string_lossy(), bytes)
+            let files = Arc::clone(&self.files);
+            let (target, bytes) = (p.to_string_lossy().into_owned(), bytes.to_vec());
+            background("save profile", move || files.write(&target, &bytes))
+                .unwrap_or_else(|why| Err(io::Error::new(io::ErrorKind::TimedOut, why)))
                 .map_err(|source| GremlinError::Io {
                     context: p.display().to_string(),
                     source,
@@ -957,6 +1110,131 @@ mod tests {
         let good = r.profiles.read_profile("profiles/good.xml").unwrap();
         assert_eq!(left_keys(&good).len(), 9);
         assert!(r.profiles.read_profile("profiles/bom.xml").is_ok());
+    }
+
+    /// Files whose reads and writes wait (bounded) for the event loop's probe to run, noting
+    /// the thread each ran on (a slow disk, for 10 section 6).
+    struct SlowFiles {
+        inner: FakeFiles,
+        busy: Arc<std::sync::atomic::AtomicBool>,
+        release: Arc<Event>,
+        ran_on: Mutex<Vec<ThreadId>>,
+    }
+
+    impl SlowFiles {
+        fn slow<T>(&self, step: impl FnOnce() -> T) -> T {
+            use std::sync::atomic::Ordering::SeqCst;
+            lock(&self.ran_on).push(thread::current().id());
+            self.busy.store(true, SeqCst);
+            // Bounded: when nothing turns the event loop meanwhile, the step goes on anyway.
+            self.release.wait_timeout(Duration::from_secs(2));
+            let out = step();
+            self.release.clear();
+            self.busy.store(false, SeqCst);
+            out
+        }
+    }
+
+    impl ProfileFiles for SlowFiles {
+        fn profile_files(&self) -> io::Result<Vec<String>> {
+            self.inner.profile_files()
+        }
+        fn recent(&self) -> Vec<String> {
+            self.inner.recent()
+        }
+        fn is_file(&self, path: &str) -> bool {
+            self.inner.is_file(path)
+        }
+        fn read(&self, path: &str) -> io::Result<Vec<u8>> {
+            self.slow(|| self.inner.read(path))
+        }
+        fn write(&self, path: &str, bytes: &[u8]) -> io::Result<()> {
+            self.slow(|| self.inner.write(path, bytes))
+        }
+    }
+
+    // C-08 (10 section 6, `library_profiles.responsive()` / `background()`): inside the
+    // Device Library's changes a saved profile is read and written on a program thread while
+    // the waiting thread keeps turning its event loop, and the change's result still arrives.
+    // The old code read and wrote on the calling thread: the loop never turned during either
+    // step (the probe count stays 0) and every step ran on the test's own thread.
+    #[test]
+    fn inside_responsive_saved_profiles_file_work_runs_while_the_event_loop_turns() {
+        use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
+        let _turn = lock(&PUMP_TESTS);
+        let inner = FakeFiles::default();
+        inner.put("profiles/good.xml", XML);
+        let busy = Arc::new(AtomicBool::new(false));
+        let release = Arc::new(Event::new());
+        let files = Arc::new(SlowFiles {
+            inner,
+            busy: Arc::clone(&busy),
+            release: Arc::clone(&release),
+            ran_on: Mutex::default(),
+        });
+        let profiles = Profiles::new(
+            files.clone(),
+            Arc::new(OpenSlot::new(None)),
+            Arc::new(Recorder::default()),
+        );
+        // The Qt-turn probe: counts the turns that came while a file step was under way.
+        let turns_during = Arc::new(AtomicUsize::new(0));
+        let (seen, let_go, turns) = (
+            Arc::clone(&busy),
+            Arc::clone(&release),
+            Arc::clone(&turns_during),
+        );
+        set_pump(Some(Arc::new(move || {
+            if seen.load(SeqCst) {
+                turns.fetch_add(1, SeqCst);
+                let_go.set();
+            }
+            true
+        })));
+        responsive_enter();
+        let result = profiles.batch(&["profiles/good.xml".to_owned()], "Copy", &mut move_left);
+        responsive_exit();
+        set_pump(None);
+
+        let me = thread::current().id();
+        assert!(result.ok, "{}", result.error);
+        assert_eq!(result.changed, vec!["profiles/good.xml"]);
+        assert_ne!(files.inner.get("profiles/good.xml"), XML.as_bytes());
+        let ran_on = lock(&files.ran_on).clone();
+        assert_eq!(ran_on.len(), 2, "one read and one write");
+        assert!(
+            ran_on.iter().all(|t| *t != me),
+            "the file steps ran on the waiting thread"
+        );
+        assert!(
+            turns_during.load(SeqCst) >= 2,
+            "the event loop didn't turn while the file steps ran"
+        );
+
+        // Outside responsive() the step runs where it is called (as Python's background()).
+        lock(&files.ran_on).clear();
+        release.set();
+        assert!(profiles.read_profile("profiles/good.xml").is_ok());
+        assert_eq!(lock(&files.ran_on).as_slice(), &[me]);
+    }
+
+    #[test]
+    fn background_runs_here_without_a_pump_and_brings_a_panic_back() {
+        let _turn = lock(&PUMP_TESTS);
+        // No pump for this thread: it runs here, even inside responsive().
+        let me = thread::current().id();
+        responsive_enter();
+        let ran = background("probe", move || thread::current().id());
+        responsive_exit();
+        assert_eq!(ran, Ok(me));
+        // On the pump's thread, a step that panics panics here too, and the wait ends.
+        set_pump(Some(Arc::new(|| true)));
+        responsive_enter();
+        let caught = panic::catch_unwind(|| background("probe", || -> u8 { panic!("boom") }));
+        responsive_exit();
+        set_pump(None);
+        assert!(caught.is_err());
+        assert!(!WAITING.with(Cell::get), "the wait ended");
     }
 
     // Mirrors ...::test_batch_changes_each_and_names_the_ones_it_cant

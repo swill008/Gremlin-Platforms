@@ -151,13 +151,10 @@ function commandList() {
               if (updater && updater.state !== "downloading" && updater.state !== "ready")
                   updater.check(true)
           } },
+        // The full list of versions in its usual state (01 S203e).
         { id: "help.whatsNew", text: "What's New…", group: "Help", window: true,
           keywords: "release notes changes version",
-          run: function() {
-              if (whatsNew)
-                  whatsNew.showCurrentNotes()
-              openTool("WindowWhatsNew.qml")
-          } },
+          run: function() { openTool("WindowWhatsNew.qml") } },
         { id: "help.diagnostics", text: "Save Diagnostics…", group: "Help", window: true,
           keywords: "zip logs report problem support",
           run: function() { openTool("DialogSaveDiagnostics.qml") } },

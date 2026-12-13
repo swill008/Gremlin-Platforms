@@ -326,7 +326,7 @@ fn setting_of(kind: PropertyType, value: &Value) -> Result<Setting, String> {
 
 /// A converted setting as the JSON `HistoryHost::settings_values` hands to History (and to
 /// a setting's "apply now" callback).
-fn json_of(setting: &Setting) -> Value {
+pub(crate) fn json_of(setting: &Setting) -> Value {
     match setting {
         Setting::Text(s) | Setting::Path(s) => Value::String(s.clone()),
         Setting::Int(i) => Value::from(*i),
@@ -338,7 +338,7 @@ fn json_of(setting: &Setting) -> Value {
 }
 
 /// The setting for a value `settings_values` made.
-fn setting_from_json(kind: PropertyType, value: &Value) -> Setting {
+pub(crate) fn setting_from_json(kind: PropertyType, value: &Value) -> Setting {
     use PropertyType as T;
     match (kind, value) {
         (T::Int, Value::Number(n)) => n
@@ -573,6 +573,12 @@ impl AppHistoryHost {
         entry: &Entry,
         side: Option<&Entry>,
     ) -> Result<(bool, String), String> {
+        // The open profile is not edited while a Run is going (04 S49): nothing is put back
+        // and nothing is said (the program's existing log line only).
+        if t.profile.editing_locked() {
+            log::info!(target: "system", "{}", gremlin_core::profile_model::EDIT_REFUSED_TEXT);
+            return Ok((false, String::new()));
+        }
         let empty = Map::new();
         let subject = entry
             .get("subject")

@@ -23,12 +23,14 @@ pub mod history; // J2-W8
 pub mod rows; // the rows Search and Health share
 pub mod search;
 pub mod viewer; // LIB-VIEW
+pub mod voice_settings; // Voice Settings (09 S181-S193)
 pub mod xbox_setup;
 
 // J2-W1B: Options rows, Options window, Scripts.
 pub mod option;
 pub mod options_window;
 pub mod scripts;
+pub mod sensitivity; // J3 PACK-SENS: the Sensitivity window's backend (pieces B to D)
 
 // J2-W2A (OSC Monitor, OSC card, OSC info, Calibration): one block of its own.
 pub mod calibration; // J2-W2A
@@ -37,6 +39,7 @@ pub mod osc_info; // J2-W2A
 pub mod osc_monitor; // J2-W2A
 pub mod osc_py; // J2-W2A: OSC values as Python's `str` / `repr` show them (shared by Monitor and card)
 pub mod osc_senders; // J2-W2A: `osc_option.add_sender` (shared by Monitor, later the Server section)
+pub mod osc_test; // OSC-SWITCH: OSC test mode's switch, status line and Send test message
 
 // J2-W4A: Reset Devices, Drivers, HidHide, Update, What's New.
 pub mod drivers;
@@ -86,6 +89,9 @@ pub mod map_store; // J2-W9B
 // MAIN-HOSTS (DME-HOST): the Device Mapping Editor's `HardwareProfile` host (the model is `qt_base`).
 #[cfg(feature = "qt_base")]
 pub mod hardware_host;
+// MH-WIN (J3): the window trace and memory release hosts over the window state store.
+#[cfg(feature = "qt_base")]
+pub mod window_trace;
 
 pub mod logical_layout; // J2-W7: the Logical Device page
 

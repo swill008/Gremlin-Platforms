@@ -169,8 +169,25 @@ impl EditorWorld for AppEditorWorld {
             .replace('\\', "/")
     }
 
+    /// The program's `qml` folder sits beside its `action_plugins` folder.
+    fn qml_file(&self, relative: &str) -> String {
+        self.src
+            .plugins_dir
+            .parent()
+            .unwrap_or(&self.src.plugins_dir)
+            .join("qml")
+            .join(relative)
+            .display()
+            .to_string()
+            .replace('\\', "/")
+    }
+
     fn create_env(&self, behavior: InputType) -> CreateEnv {
         self.src.host.create_env(behavior)
+    }
+
+    fn create_env_for(&self, tag: &str, behavior: InputType) -> CreateEnv {
+        self.src.host.create_env_for(tag, behavior)
     }
 
     fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str, item: &ItemRef) {

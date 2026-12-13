@@ -11,12 +11,11 @@
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
 use std::time::Duration;
 
 use sha1::{Digest, Sha1};
 
-use super::{lock, HistoryFiles};
+use super::HistoryFiles;
 use crate::clock::{Clock, SystemClock};
 use crate::py_repr::str_repr;
 
@@ -31,19 +30,16 @@ const SWAP_WAITS: [Duration; 4] = [
 /// Which file a path names (`os.stat`'s `st_ino`, `st_dev`); the OS layer gives it.
 pub type IdentityFn = fn(&Path) -> Option<(u128, u64)>;
 
-/// The History folder. The folder can change (`history.folder()` is read on every call
-/// while the hybrid lives, and the tests point it elsewhere): [`FolderFiles::set_folder`].
-/// It can also be one that could not be made ([`FolderFiles::set_folder_error`]): then
-/// every write fails with that error, as Python's `folder()` raised at write time.
+/// The History folder.
 pub struct FolderFiles {
-    folder: Mutex<Result<PathBuf, String>>,
+    folder: PathBuf,
     identity: Option<IdentityFn>,
 }
 
 impl FolderFiles {
     pub fn new(folder: impl Into<PathBuf>) -> Self {
         FolderFiles {
-            folder: Mutex::new(Ok(folder.into())),
+            folder: folder.into(),
             identity: None,
         }
     }
@@ -55,41 +51,22 @@ impl FolderFiles {
         self
     }
 
-    /// Points the store at another folder (what is written from now on goes there).
-    pub fn set_folder(&self, folder: impl Into<PathBuf>) {
-        *lock(&self.folder) = Ok(folder.into());
+    fn area_path(&self, area: &str) -> PathBuf {
+        self.folder.join(format!("{area}.jsonl"))
     }
 
-    /// The folder can't be made: `error` is Python's `str(exception)`.
-    pub fn set_folder_error(&self, error: impl Into<String>) {
-        *lock(&self.folder) = Err(error.into());
-    }
-
-    fn folder(&self) -> Result<PathBuf, String> {
-        lock(&self.folder).clone()
-    }
-
-    fn area_path(&self, area: &str) -> Result<PathBuf, String> {
-        self.folder().map(|f| f.join(format!("{area}.jsonl")))
-    }
-
-    fn files_dir(&self) -> Result<PathBuf, String> {
-        self.folder().map(|f| f.join("files"))
+    fn files_dir(&self) -> PathBuf {
+        self.folder.join("files")
     }
 
     /// A file name only: a kept name never leaves the files folder.
-    fn kept_path(&self, name: &str) -> Result<PathBuf, String> {
+    fn kept_path(&self, name: &str) -> PathBuf {
         let leaf = Path::new(name)
             .file_name()
             .map(|n| n.to_os_string())
             .unwrap_or_default();
-        self.files_dir().map(|d| d.join(leaf))
+        self.files_dir().join(leaf)
     }
-}
-
-/// The error a write meets when the folder could not be made.
-fn no_folder(text: String) -> io::Error {
-    io::Error::other(text)
 }
 
 /// `str(path)` as Python shows a `Path`.
@@ -219,7 +196,7 @@ fn unlink(path: &Path) -> io::Result<()> {
 
 impl HistoryFiles for FolderFiles {
     fn read_area(&self, area: &str) -> Option<Vec<u8>> {
-        let path = self.area_path(area).ok()?;
+        let path = self.area_path(area);
         // `path.is_file()`: a folder of that name is no file.
         if !path.is_file() {
             return None;
@@ -228,7 +205,7 @@ impl HistoryFiles for FolderFiles {
     }
 
     fn area_stat(&self, area: &str) -> Option<(u128, u64)> {
-        let meta = std::fs::metadata(self.area_path(area).ok()?).ok()?;
+        let meta = std::fs::metadata(self.area_path(area)).ok()?;
         let ns = meta
             .modified()
             .ok()
@@ -238,7 +215,7 @@ impl HistoryFiles for FolderFiles {
     }
 
     fn read_area_from(&self, area: &str, offset: usize) -> Option<Vec<u8>> {
-        let mut f = std::fs::File::open(self.area_path(area).ok()?).ok()?;
+        let mut f = std::fs::File::open(self.area_path(area)).ok()?;
         f.seek(SeekFrom::Start(offset as u64)).ok()?;
         let mut data = Vec::new();
         f.read_to_end(&mut data).ok()?;
@@ -247,7 +224,7 @@ impl HistoryFiles for FolderFiles {
 
     /// `_ends_cut`: the last byte only.
     fn ends_cut(&self, area: &str) -> bool {
-        let Some(Ok(mut f)) = self.area_path(area).ok().map(std::fs::File::open) else {
+        let Ok(mut f) = std::fs::File::open(self.area_path(area)) else {
             return false;
         };
         match f.seek(SeekFrom::End(0)) {
@@ -263,7 +240,7 @@ impl HistoryFiles for FolderFiles {
 
     /// `_append`: the folder made, then `open(path, "a", newline="")` and one write.
     fn append_area(&self, area: &str, text: &str) -> io::Result<()> {
-        let path = self.area_path(area).map_err(no_folder)?;
+        let path = self.area_path(area);
         make_parent(&path)?;
         let mut out = std::fs::OpenOptions::new()
             .create(true)
@@ -275,22 +252,19 @@ impl HistoryFiles for FolderFiles {
     }
 
     fn write_area(&self, area: &str, text: &str) -> io::Result<()> {
-        write_bytes(&self.area_path(area).map_err(no_folder)?, text.as_bytes())
+        write_bytes(&self.area_path(area), text.as_bytes())
     }
 
     fn remove_area(&self, area: &str) -> io::Result<()> {
-        unlink(&self.area_path(area).map_err(no_folder)?)
+        unlink(&self.area_path(area))
     }
 
     fn area_size(&self, area: &str) -> u64 {
-        self.area_path(area)
-            .ok()
-            .and_then(|p| std::fs::metadata(p).ok())
-            .map_or(0, |m| m.len())
+        std::fs::metadata(self.area_path(area)).map_or(0, |m| m.len())
     }
 
     fn kept_read(&self, name: &str) -> Option<Vec<u8>> {
-        let path = self.kept_path(name).ok()?;
+        let path = self.kept_path(name);
         if !path.is_file() {
             return None;
         }
@@ -299,11 +273,11 @@ impl HistoryFiles for FolderFiles {
 
     /// `keep_file`'s write: the files folder made first (`files_folder()`), then the copy.
     fn kept_write(&self, name: &str, data: &[u8]) -> io::Result<()> {
-        write_bytes(&self.kept_path(name).map_err(no_folder)?, data)
+        write_bytes(&self.kept_path(name), data)
     }
 
     fn kept_list(&self) -> Vec<(String, u64)> {
-        let Some(Ok(dir)) = self.files_dir().ok().map(std::fs::read_dir) else {
+        let Ok(dir) = std::fs::read_dir(self.files_dir()) else {
             return Vec::new();
         };
         dir.flatten()
@@ -316,26 +290,21 @@ impl HistoryFiles for FolderFiles {
     }
 
     fn kept_remove(&self, name: &str) -> io::Result<()> {
-        unlink(&self.kept_path(name).map_err(no_folder)?)
+        unlink(&self.kept_path(name))
     }
 
-    /// `str(path)`; when the folder could not be made, Python's `f"{area}.jsonl"`.
+    /// `str(path)`.
     fn area_file(&self, area: &str) -> String {
-        match self.area_path(area) {
-            Ok(path) => shown(&path),
-            Err(_) => format!("{area}.jsonl"),
-        }
+        shown(&self.area_path(area))
     }
 
     fn make_files_folder(&self) {
-        if let Ok(dir) = self.files_dir() {
-            let _ = std::fs::create_dir_all(dir);
-        }
+        let _ = std::fs::create_dir_all(self.files_dir());
     }
 
     fn area_identity(&self, area: &str) -> Option<(u128, u64)> {
         let identity = self.identity?;
-        identity(&self.area_path(area).ok()?)
+        identity(&self.area_path(area))
     }
 }
 

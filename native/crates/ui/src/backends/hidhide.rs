@@ -29,6 +29,7 @@ use gremlin_core::fingerprint::windows_lower;
 use gremlin_core::history_modules::resolve;
 use gremlin_core::py_repr::str_repr;
 use gremlin_core::pytext;
+use gremlin_core::pytime::{datetime_fromisoformat, DateTime};
 use gremlin_drivers::hidhide::{self, HidDevice, HidHide, HidSystem, ERROR_ACCESS_DENIED};
 use gremlin_drivers::hidhide_setup::{
     self, Level, SettingValue, Settings, Setup, SetupEnv, CFG_GROUP, CFG_SECTION, CFG_SPLIT,
@@ -41,8 +42,18 @@ use crate::hidhide_window::{
 };
 use crate::options_window::Value;
 
-mod stamp;
-pub use stamp::{parse_isoformat, Stamp};
+/// The fields of a parsed text as the local time the HidHide code shows and compares.
+fn local_time(when: &DateTime) -> LocalTime {
+    LocalTime {
+        year: when.year,
+        month: when.month,
+        day: when.day,
+        hour: when.hour,
+        minute: when.minute,
+        second: when.second,
+        microsecond: when.microsecond,
+    }
+}
 
 /// What the Input Tester wrote last (`input_tester_link.last_result()`, text fields only).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -622,12 +633,13 @@ impl HidHideBackend for RustHidHideBackend {
         let summary = pytext::strip(&result.summary).to_owned();
         let mut clock = String::new();
         let mut stale = false;
-        if let Some(when) = parse_isoformat(&result.written) {
-            clock = when.time.hhmm();
+        if let Some(when) = datetime_fromisoformat(&result.written) {
+            let local = local_time(&when);
+            clock = local.hhmm();
             // An aware time cannot be compared with a naive one: Python raised `TypeError`
             // there, after the clock text was made.
-            if !when.aware {
-                stale = change.is_some_and(|changed| when.time < changed);
+            if when.tz_offset_us.is_none() {
+                stale = change.is_some_and(|changed| local < changed);
             }
         }
         TesterRead {

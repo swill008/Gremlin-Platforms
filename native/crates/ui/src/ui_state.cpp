@@ -65,43 +65,6 @@ void gremlin_ui_ui_state_deliver(int kind)
     }
 }
 
-void gremlin_ui_ui_state_call(std::size_t address, int slot, const QString& text, int index,
-                              std::size_t object)
-{
-    auto* state = reinterpret_cast<QObject*>(address);
-    switch (slot) {
-    case 0:
-        QMetaObject::invokeMethod(state, "setCurrentDevice", Qt::DirectConnection,
-                                  Q_ARG(QString, text));
-        break;
-    case 1:
-        QMetaObject::invokeMethod(state, "setCurrentInput", Qt::DirectConnection,
-                                  Q_ARG(QVariant, object == 0
-                                                      ? QVariant()
-                                                      : QVariant::fromValue(
-                                                            reinterpret_cast<QObject*>(object))),
-                                  Q_ARG(int, index));
-        break;
-    case 2:
-        QMetaObject::invokeMethod(state, "clearKeyboardInput", Qt::DirectConnection);
-        break;
-    case 3:
-        QMetaObject::invokeMethod(state, "setCurrentMode", Qt::DirectConnection,
-                                  Q_ARG(QString, text));
-        break;
-    case 4:
-        QMetaObject::invokeMethod(state, "setCurrentTab", Qt::DirectConnection,
-                                  Q_ARG(QString, text));
-        break;
-    case 5:
-        QMetaObject::invokeMethod(state, "setCurrentRoom", Qt::DirectConnection,
-                                  Q_ARG(QString, text));
-        break;
-    default:
-        break;
-    }
-}
-
 std::uint64_t gremlin_ui_keep_object(std::size_t address)
 {
     if (address == 0) {

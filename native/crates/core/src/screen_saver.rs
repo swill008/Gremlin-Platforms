@@ -21,7 +21,7 @@ pub mod disabler;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, TryLockError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Value};
@@ -736,8 +736,10 @@ enum Ev {
     Failed(u64, String),
 }
 
-type BeforePowerOff = Box<dyn Fn() -> Option<Arc<dyn PowerOffWait>> + Send>;
-type AfterInput = Box<dyn Fn() + Send>;
+/// The device hook run just before the first power-off of an idle period (S21).
+pub type BeforePowerOff = Box<dyn Fn() -> Option<Arc<dyn PowerOffWait>> + Send>;
+/// The device hook run at the first counted input after it (S23).
+pub type AfterInput = Box<dyn Fn() + Send>;
 type PressListener = Arc<dyn Fn(&str, &str) + Send + Sync>;
 type ActivityListener = Arc<dyn Fn(&str) + Send + Sync>;
 type AwayBase = (f64, u64, f64, f64);
@@ -800,6 +802,15 @@ pub struct ScreenSaverMode {
     output: Arc<dyn OutputInfo>,
     trace: SsmTrace,
     inner: Mutex<Inner>,
+    /// Trace calls made under the lock, sent once it is let go (see [`Self::flush_trace`]).
+    outbox: Mutex<Vec<TraceOut>>,
+}
+
+/// A trace call held until the mode's lock is let go: the tracer may call the mode back (its
+/// snapshot section reads the hold), so the owner never calls it while locked (2026-12-13).
+enum TraceOut {
+    Line(String, bool, Option<SystemTime>),
+    Snapshot,
 }
 
 fn wall_s(t: SystemTime) -> f64 {
@@ -924,6 +935,7 @@ impl ScreenSaverMode {
                 timer_armed: false,
                 deferred: Vec::new(),
             }),
+            outbox: Mutex::new(Vec::new()),
         }
     }
 
@@ -932,7 +944,36 @@ impl ScreenSaverMode {
     }
 
     fn trace(&self, text: &str) {
-        (self.trace.line)(text, true, None);
+        self.line(text, true, None);
+    }
+
+    fn line(&self, text: &str, ring: bool, t: Option<SystemTime>) {
+        self.send(TraceOut::Line(text.to_owned(), ring, t));
+    }
+
+    fn snapshot_changed(&self) {
+        self.send(TraceOut::Snapshot);
+    }
+
+    fn send(&self, out: TraceOut) {
+        lock(&self.outbox).push(out);
+        self.flush_trace();
+    }
+
+    /// Sends the held trace calls, in order, unless the mode's lock is held: its holder
+    /// (this thread inside [`Self::with`], or another) sends them when it lets go.
+    fn flush_trace(&self) {
+        let held = matches!(self.inner.try_lock(), Err(TryLockError::WouldBlock));
+        if held {
+            return;
+        }
+        let outs = std::mem::take(&mut *lock(&self.outbox));
+        for out in outs {
+            match out {
+                TraceOut::Line(text, ring, t) => (self.trace.line)(&text, ring, t),
+                TraceOut::Snapshot => (self.trace.snapshot_changed)(),
+            }
+        }
     }
 
     fn error(&self, text: &str) {
@@ -940,13 +981,15 @@ impl ScreenSaverMode {
         self.trace(text);
     }
 
-    /// Runs `f` under the lock, then the listener calls it deferred.
+    /// Runs `f` under the lock, then (lock let go) the trace calls it made and the listener
+    /// calls it deferred.
     fn with<R>(&self, f: impl FnOnce(&mut Inner) -> R) -> R {
         let (out, deferred) = {
             let mut inner = lock(&self.inner);
             let out = f(&mut inner);
             (out, std::mem::take(&mut inner.deferred))
         };
+        self.flush_trace();
         for call in deferred {
             call();
         }
@@ -1095,42 +1138,47 @@ impl ScreenSaverMode {
 
     /// Listens for presses while the mode is off too (no timers run).
     pub fn start_detection(&self) -> bool {
-        self.with(|i| {
-            if i.detecting || i.running {
-                i.detecting = true;
-                return self.listener.listening();
-            }
+        let already = self.with(|i| {
+            let already = i.detecting || i.running;
             i.detecting = true;
-            self.input.restart();
-            match self.listener.start() {
-                Ok(()) => {
-                    self.trace("listener started for Wake PC");
-                    true
-                }
-                Err(reason) => {
-                    let reason = if reason.is_empty() {
-                        "unknown reason".into()
-                    } else {
-                        reason
-                    };
-                    self.trace(&format!("listener for Wake PC not started: {reason}"));
-                    false
-                }
+            already
+        });
+        if already {
+            return self.listener.listening();
+        }
+        // The listener starts with the mode's lock let go: its thread may call the mode
+        // (LOCK-AUDIT item 3). Python's order of effects is kept.
+        self.input.restart();
+        match self.listener.start() {
+            Ok(()) => {
+                self.trace("listener started for Wake PC");
+                true
             }
-        })
+            Err(reason) => {
+                let reason = if reason.is_empty() {
+                    "unknown reason".into()
+                } else {
+                    reason
+                };
+                self.trace(&format!("listener for Wake PC not started: {reason}"));
+                false
+            }
+        }
     }
 
     pub fn stop_detection(&self) {
-        self.with(|i| {
+        let stop = self.with(|i| {
             if !i.detecting {
-                return;
+                return false;
             }
             i.detecting = false;
-            if !i.running {
-                self.listener.stop();
-                self.trace("listener for Wake PC stopped");
-            }
+            !i.running
         });
+        // With the mode's lock let go (LOCK-AUDIT item 3).
+        if stop {
+            self.listener.stop();
+            self.trace("listener for Wake PC stopped");
+        }
     }
 
     pub fn settings(&self) -> Settings {
@@ -1148,7 +1196,10 @@ impl ScreenSaverMode {
         settings.devices_wait_s = settings
             .devices_wait_s
             .clamp(DEVICES_WAIT_MIN_S, DEVICES_WAIT_MAX_S);
-        self.with(|i| {
+        // Under the lock up to the listener's start; the start runs with the lock let go (its
+        // thread may call the mode, LOCK-AUDIT item 3), then the rest under the lock again.
+        // Python's order of effects is kept.
+        let start = self.with(|i| {
             i.settings = settings.clone();
             i.off_read = None;
             let s = &settings;
@@ -1171,30 +1222,9 @@ impl ScreenSaverMode {
                 i.wakes = 0;
                 i.wakes_total = 0;
                 i.events.clear();
-                self.input.restart();
-                match self.listener.start() {
-                    Ok(()) => {
-                        i.listening = true;
-                        self.trace("listener started");
-                        let notify = self.listener.notify_error();
-                        if !notify.is_empty() {
-                            self.error(&format!("{notify}: the displays can't be kept off"));
-                        }
-                    }
-                    Err(reason) => {
-                        i.listening = false;
-                        let reason = if reason.is_empty() { "unknown reason".into() } else { reason };
-                        if self.listener.hooks_enabled() {
-                            self.error(&format!("listener failed: {reason}"));
-                        } else {
-                            self.trace(&format!("listener not started: {reason}"));
-                        }
-                    }
-                }
-                let now = self.mono();
-                self.new_period(i, self.input.last_input(), now, false);
-                Self::arm(i);
-            } else if !s.enabled && i.running {
+                return true;
+            }
+            if !s.enabled && i.running {
                 self.stop(i);
             } else if i.running {
                 if !s.power_off_on {
@@ -1204,12 +1234,52 @@ impl ScreenSaverMode {
                 self.read_waits(i);
                 self.trace_countdown(i);
             }
-            self.update_status(i, None, "", None);
-            if i.running {
-                let problems = self.problems(i);
-                self.note_problems(i, problems);
-            }
+            self.apply_end(i);
+            false
         });
+        if !start {
+            return;
+        }
+        self.input.restart();
+        let started = self.listener.start();
+        self.with(|i| {
+            match started {
+                Ok(()) => {
+                    i.listening = true;
+                    self.trace("listener started");
+                    let notify = self.listener.notify_error();
+                    if !notify.is_empty() {
+                        self.error(&format!("{notify}: the displays can't be kept off"));
+                    }
+                }
+                Err(reason) => {
+                    i.listening = false;
+                    let reason = if reason.is_empty() {
+                        "unknown reason".into()
+                    } else {
+                        reason
+                    };
+                    if self.listener.hooks_enabled() {
+                        self.error(&format!("listener failed: {reason}"));
+                    } else {
+                        self.trace(&format!("listener not started: {reason}"));
+                    }
+                }
+            }
+            let now = self.mono();
+            self.new_period(i, self.input.last_input(), now, false);
+            Self::arm(i);
+            self.apply_end(i);
+        });
+    }
+
+    /// The end of [`Self::apply`]: the status, and the problems while on.
+    fn apply_end(&self, i: &mut Inner) {
+        self.update_status(i, None, "", None);
+        if i.running {
+            let problems = self.problems(i);
+            self.note_problems(i, problems);
+        }
     }
 
     pub fn shutdown(&self) {
@@ -1240,7 +1310,10 @@ impl ScreenSaverMode {
         if i.detecting {
             self.trace("listener kept for Wake PC");
         } else {
-            self.listener.stop();
+            // Runs once the mode's lock is let go: the stop waits for the listener thread,
+            // which may be waiting on that lock (LOCK-AUDIT item 3).
+            let listener = self.listener.clone();
+            i.deferred.push(Box::new(move || listener.stop()));
         }
         i.listening = false;
         let held = !i.last_hold.is_empty();
@@ -1253,7 +1326,7 @@ impl ScreenSaverMode {
         i.last_reset_traced = None;
         self.trace("listener stopped");
         if held {
-            (self.trace.snapshot_changed)();
+            self.snapshot_changed();
         }
     }
 
@@ -1445,6 +1518,8 @@ impl ScreenSaverMode {
             if i.hooked {
                 i.hooked = false;
                 if let Some(hook) = &i.after_input {
+                    // LOCK-OK: Python runs it here, before the new period and the hold, and its
+                    // trace line sits between theirs; contract: fast, never calls the mode.
                     self.call_hook("after input", hook);
                 }
             }
@@ -1500,7 +1575,7 @@ impl ScreenSaverMode {
         i.hold_program = program;
         i.hold_device = device;
         if hold_changed {
-            (self.trace.snapshot_changed)();
+            self.snapshot_changed();
         }
         self.trace_reset(i);
         if !hold.is_empty() {
@@ -1642,6 +1717,8 @@ impl ScreenSaverMode {
         }
         i.hooked = true;
         let record = match &i.before_power_off {
+            // LOCK-OK: its record decides the rest of this power-off in the same tick
+            // (Python); contract: fast, never calls the mode.
             Some(hook) => self.call_hook("before power off", hook).flatten(),
             None => None,
         };
@@ -2019,16 +2096,16 @@ impl ScreenSaverMode {
     fn drain_events(&self, i: &mut Inner) {
         while let Some((ev, at)) = i.events.pop_front() {
             match ev {
-                Ev::Trace(text) => (self.trace.line)(&text, true, Some(at)),
+                Ev::Trace(text) => self.line(&text, true, Some(at)),
                 Ev::Resend(n, cause) => {
                     let wake = self.wake_text(i, cause, at);
-                    (self.trace.line)(
+                    self.line(
                         &format!("keep off: Windows turned the displays back on, power off sent again (#{n}){wake}"),
                         true,
                         Some(at),
                     );
                 }
-                Ev::Wait => (self.trace.line)(
+                Ev::Wait => self.line(
                     &format!(
                         "keep off: Windows turned the displays back on within {} s of the last \
                          power off: sent again when the gap ends",
@@ -2039,7 +2116,7 @@ impl ScreenSaverMode {
                 ),
                 Ev::Failed(n, text) => {
                     log::warn!(target: "system", "Screen Saver Mode: keep off power off #{n} failed ({text})");
-                    (self.trace.line)(
+                    self.line(
                         &format!("keep off: power off #{n} failed ({text})"),
                         true,
                         Some(at),
@@ -2062,7 +2139,7 @@ impl ScreenSaverMode {
                     } else {
                         name
                     };
-                    (self.trace.line)(
+                    self.line(
                         &format!("not counted: {name} ({}) is not ticked", e.kind),
                         false,
                         None,
@@ -2075,7 +2152,7 @@ impl ScreenSaverMode {
                     } else {
                         name
                     };
-                    (self.trace.line)(&format!("press: {name} ({})", e.kind), false, None);
+                    self.line(&format!("press: {name} ({})", e.kind), false, None);
                     if let Some(l) = i.press_listener.clone() {
                         let (physical, kind) = (e.physical.clone(), e.kind.clone());
                         i.deferred.push(Box::new(move || l(&physical, &kind)));

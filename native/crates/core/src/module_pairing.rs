@@ -16,7 +16,7 @@ use std::collections::HashSet;
 use serde_json::Value as Json;
 
 use crate::dest_text::{axis_short, claim_allows, claim_ids, kind_of_type, vjoy_dest_short};
-use crate::error::{GremlinError, Result};
+use crate::error::{ErrorText, GremlinError, Result};
 use crate::modules::{always_forwarded, guid_key};
 use crate::pairing::{device_label, device_name, identifier_of, maps_of, PairingPort};
 
@@ -89,7 +89,8 @@ pub struct ViewerDevice {
 }
 
 fn raised(class: &str, text: &str) -> GremlinError {
-    GremlinError::Gremlin(format!("{class}: {text}"))
+    // UNLOGGED: `class` is a Python builtin exception (TypeError, ValueError, IndexError...), not a GremlinError.
+    GremlinError::Gremlin(ErrorText::unlogged(format!("{class}: {text}")))
 }
 
 /// `str(value)` of a document field that should be text.

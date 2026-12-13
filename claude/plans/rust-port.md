@@ -144,3 +144,26 @@ Stage H screens (claude/plans/rust-port-screen-order.md):
 - Waiting: 15's OSC device management and bulk capture (need screen 25's InputIdentifier in main).
 Commits since the last push (620d08ac): batches 4, 5a-5j and a map pass, all local. CI runs once at the end of the port (user, 2026-12-11).
 End of port: stage I build, silent install, live test, one push and one CI run, fix what CI finds.
+
+
+## Progress (2026-12-13, 03:05)
+Where the branches are: main branch `rust-port` is at 4b5828953 (through batch 8n, the lane-D merge, plus the lead's handover and timings commits); the assembly branch `fu21-j3` (tip dc359ea99, J3-OWN5) is 175 commits ahead of it and is NOT merged: it joins at the J3 gate (plan: claude/plans/rust-port-j3-assembly.md). CI runs once, at the end of the port.
+
+Built since 2026-12-12 05:10 (on main unless it says fu21-j3):
+- Main: the packaging and safety work (PACK-GUARDS, IMG-PLUGINS: qwebp, qtiff, qwbmp, qicns, qtga shipped in `imageformats/`; Python 3.13.15 embed and VC++ 14.52 pins), real-port guards (GUARD-FIX `real_mode`, GUARD-QT, GUARD-XI), the Qt picture probe (QT-PROBE), script host parts (SCRIPT-HOST, PLAY-THREAD: `PlayingMacro` is a `threading.Thread`), the Xbox target default (XBOX-DEFAULT, D-RUST-XBOX-TARGET-DEFAULT), the Python-style error texts (ERR-TEXT), R22 / R23 (RM-D), and the differences list (14 accepted, rest to review; claude/audits/rust-port-differences.md).
+- fu21-j3 (the J3 batches): the real Run end to end (ENGINE-RUN, MAIN-RUN: toolbar mode, `profile.load` once, Run start and stop events, failed-start message), Health (MAIN-HEALTH), the main window's facts and device names (MAIN-FACTS), the editors install (ACT-WORLDS, WIRE-ACT), Sensitivity (SENS-BD, SENS-WC, SENS-EF, SENS-JOIN), the Scripts page (WIRE-SCRIPTS, SCRIPTS-FIN, LD-LIVE), the control picker (CTRL-PICKER), the Logical Device create decorator (CREATE-DECO), title bars (WIRE-TITLE), audio refresh (AUDIO-REFRESH), the UI contract (UI-CONTRACT: shared significance, `RunPort::should_process`), the model-reset fix (MODEL-RESET), the dialog fix (DIALOG-FIX: `test.answer_dialog` answers the QML Add Script dialog), the key layout fix (FIX-KEYS), the card photo and highlight checks (CARD-PHOTO, FIX-HL: neither a program bug), the Python comparison checks (CHECK-BC), the log-error fixes (LOG-ERRS) and flake fixes (PH-FLAKE, FLAKE-COND), plus the end-to-end Run tests (RUN-E2E).
+- Smoke results (claude/audits/2026-12-12-j3-smoke-results.md, 2026-12-13-j3-smoke2-results.md; SMOKE3 result in the handover): 2 of 6 at first, 6 of 6 after the Run landed; findings A (key layout) fixed, B and C match Python, D and E not bugs; the Map to Xbox pane fix confirmed live; the "disabled" Xbox fields are Qt's own ComboBox text field, as in Python.
+- Incident 5 (2026-12-13 02:57): a smoke check launched the frozen Python program by mistake; the rule "never run the frozen Python program" is in the agents' rules.
+
+User decisions of 2026-12-13 03:05 (all option a except question 8, which is b):
+- Hook feeds (claude/plans/rust-port-hook-feeds.md, section 7): one `ProgramBus`; no recorder use of virtual buttons; unknown mouse buttons dropped; the joystick event before the input-module check; the hook callback wakes the input thread directly; one `no_hooks` switch also for Screen Saver Mode.
+- Response Curve Symmetric read stays as Rust reads it (D105, for review at the J3 gate).
+- Mode edits are refused while a Run is going (04 S49, D-04-NO-MODE-EDITS-RUNNING); switching modes stays allowed.
+- The Auto Mapping Tool's mapper is ported later, as its own batch (claude/todo.md item 169).
+- Load Profile goes through the main window (D-04-LOAD-VIA-WINDOW; TMP-760).
+- The map README's Gaps column counts open gaps only, one per named gap ID (134 now).
+
+Left:
+1. Build: the hook feeds (HOOK-A, HOOK-B, HOOK-C), the mode lock (MODE-LOCK, with `follow_editor` and the stopped-state mode manager, TMP-661), Load Profile through the window (TMP-760), then the mapper as its own batch.
+2. The J3 gate: parity check and families rerun on fu21-j3, the hybrid delete (4 user questions in claude/plans/rust-port-hybrid-delete-list.md), the packaging check, the spec rewording drafts (01 S100, S98a, S182), the differences list with the user (D31 and the undated accepted rows D29, D32, D33, D74, D87), and the key layout re-check (D-J3-TEST-KEY-LAYOUT).
+3. End of the port: build, the lead uninstalls the old Python install by hand, silent install, live test, one push, one CI run, fix what CI finds. No release or install without the user's word.

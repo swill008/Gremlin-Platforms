@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! J3 MAPPER (D-J3-GATE-2026-12-13-B, answer 11; TMP-83): the Auto Mapping Tool's mapper over
+//! the program. The mapping itself is `gremlin_core::auto_mapping::generate` over the open
+//! profile; this file is what it reads from the program ([`AppMapperWorld`]: the module lists,
+//! the plugged-in devices, the vJoy driver, the output module's file) and the one slot the
+//! Tools dialog's `run_mapper` calls ([`MapperSlot`], filled once the runtime is up).
+
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::sync::{Arc, Mutex, OnceLock, Weak};
+
+use gremlin_core::auto_mapping::{self, DestRow, Limits, MapperWorld, Options, SourceRow};
+use gremlin_core::event::InputType;
+use gremlin_core::modules::{Claim, Kind, Module, MODULE_FILE};
+use gremlin_core::owners::ModuleStoreOwner;
+use gremlin_core::profile_model::CreateEnv;
+use gremlin_core::pytext;
+use gremlin_core::sync::lock;
+use gremlin_ui::backends::auto_mapping::{ModuleRegistry, RustAutoMappingBackend};
+use serde_json::{json, Value};
+
+use crate::profile_host::ProfileHost;
+use crate::runtime::devices::DeviceList;
+use crate::test_mode::Engine;
+
+/// `Tools.createMappings`' call into the mapper.
+pub(crate) trait MapperPort: Send + Sync {
+    /// The result line, or the text of the error (the profile is running).
+    fn run(
+        &self,
+        sources: &[String],
+        dests: &[String],
+        options: &Options,
+    ) -> Result<String, String>;
+}
+
+/// Where the program's mapper is put once the runtime is up; the Tools dialog's backend asks it.
+#[derive(Default)]
+pub(crate) struct MapperSlot(Mutex<Option<Arc<dyn MapperPort>>>);
+
+impl MapperSlot {
+    pub(crate) fn install(&self, port: Arc<dyn MapperPort>) {
+        *lock(&self.0) = Some(port);
+    }
+
+    /// `AutoMappingTool(shared_state.current_profile).generate_module_mappings`.
+    pub(crate) fn run(
+        &self,
+        sources: &[String],
+        dests: &[String],
+        options: &Options,
+    ) -> Result<String, String> {
+        // The port is cloned out: the mapper runs with no lock of the slot held.
+        let port = lock(&self.0).clone();
+        match port {
+            Some(port) => port.run(sources, dests, options),
+            None => Err("RuntimeError: the program's open profile is not available".to_owned()),
+        }
+    }
+}
+
+/// The program's slot (made by the main window's types, filled by [`install_program`]).
+pub(crate) fn program_slot() -> Arc<MapperSlot> {
+    static SLOT: OnceLock<Arc<MapperSlot>> = OnceLock::new();
+    Arc::clone(SLOT.get_or_init(Arc::default))
+}
+
+/// What the mapper asks of the devices and the vJoy driver.
+pub(crate) trait MapperFacts: Send + Sync {
+    /// The plugged-in devices that are not vJoy: (name, id), `device_initialization.physical_devices`.
+    fn physical(&self) -> Vec<(String, String)>;
+    /// The vJoy numbers the device list has (`device_initialization.vjoy_devices`).
+    fn listed_vjoy(&self) -> Vec<u32>;
+    /// The vJoy numbers used as outputs (`device_initialization.output_vjoy_devices`).
+    fn output_vjoy(&self) -> Vec<u32>;
+    /// `output.vjoy_driver_ids`: what the driver has of a device and kind.
+    fn driver_ids(&self, vjoy_id: u32, kind: Kind) -> BTreeSet<u32>;
+}
+
+/// The facts over the program's device list and engine.
+pub(crate) struct ProgramFacts {
+    engine: Weak<Engine>,
+    devices: Option<Arc<DeviceList>>,
+}
+
+impl ProgramFacts {
+    pub(crate) fn new(engine: &Arc<Engine>, devices: Option<Arc<DeviceList>>) -> Self {
+        Self {
+            engine: Arc::downgrade(engine),
+            devices,
+        }
+    }
+}
+
+impl MapperFacts for ProgramFacts {
+    fn physical(&self) -> Vec<(String, String)> {
+        self.devices
+            .as_ref()
+            .map(|d| {
+                d.physical_devices()
+                    .into_iter()
+                    .map(|d| (d.name, d.guid))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    fn listed_vjoy(&self) -> Vec<u32> {
+        self.devices
+            .as_ref()
+            .map(|d| {
+                d.vjoy_devices()
+                    .into_iter()
+                    .filter_map(|d| u32::try_from(d.vjoy_id).ok().filter(|id| *id > 0))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    fn output_vjoy(&self) -> Vec<u32> {
+        self.engine
+            .upgrade()
+            .map(|e| e.output_vjoy_ids())
+            .unwrap_or_default()
+    }
+
+    fn driver_ids(&self, vjoy_id: u32, kind: Kind) -> BTreeSet<u32> {
+        self.engine
+            .upgrade()
+            .map(|e| e.vjoy_driver_ids(vjoy_id, kind))
+            .unwrap_or_default()
+    }
+}
+
+/// `_norm_guid`: `str(value or "").strip().strip("{}")`.
+fn norm_guid(value: &str) -> String {
+    pytext::strip(value)
+        .trim_matches(|c| c == '{' || c == '}')
+        .to_owned()
+}
+
+/// What `generate` reads, over the program.
+pub(crate) struct AppMapperWorld {
+    pub lists: RustAutoMappingBackend,
+    pub registry: Arc<dyn ModuleRegistry>,
+    pub store: Arc<dyn ModuleStoreOwner>,
+    pub facts: Arc<dyn MapperFacts>,
+    /// `ProfileHost::create_env`: what a new action reads of OSC, the Logical Device and vJoy.
+    pub create_env: Arc<dyn Fn(InputType) -> CreateEnv + Send + Sync>,
+}
+
+impl MapperWorld for AppMapperWorld {
+    fn input_modules(&self) -> Vec<SourceRow> {
+        let rows = self.lists.input_module_rows().unwrap_or_else(|error| {
+            ::log::error!(target: "system", "Auto Mapping Tool: the input modules: {error}");
+            Vec::new()
+        });
+        rows.into_iter()
+            .map(|m: Module| SourceRow {
+                slug: m.slug,
+                name: m.name,
+                guid: norm_guid(&m.bound_guid),
+                dir: m.dir,
+                claim: m.claim,
+            })
+            .collect()
+    }
+
+    fn output_modules(&self) -> Vec<DestRow> {
+        let rows = self.lists.output_module_rows().unwrap_or_else(|error| {
+            ::log::error!(target: "system", "Auto Mapping Tool: the output modules: {error}");
+            Vec::new()
+        });
+        rows.into_iter()
+            .map(|(vjoy_id, m)| DestRow {
+                path: m.dir.join(MODULE_FILE),
+                slug: m.slug,
+                name: m.name,
+                vjoy_id,
+                claim: m.claim,
+            })
+            .collect()
+    }
+
+    /// The plugged-in devices whose own folder is `dir` (`store.device_dir(name, guid)`).
+    fn devices_in_folder(&self, dir: &Path) -> Vec<String> {
+        self.facts
+            .physical()
+            .into_iter()
+            .filter(|(name, guid)| {
+                let text = gremlin_core::pairing::guid_text(guid).unwrap_or_else(|| guid.clone());
+                self.registry.device_dir(name, &text) == dir
+            })
+            .map(|(_, guid)| guid)
+            .collect()
+    }
+
+    /// `_vjoy_limits`: None for a vJoy the program reads back as an input (GL-313).
+    fn vjoy_limits(&self, vjoy_id: u32) -> Option<Limits> {
+        if self.facts.listed_vjoy().contains(&vjoy_id)
+            && !self.facts.output_vjoy().contains(&vjoy_id)
+        {
+            return None;
+        }
+        Some(Limits {
+            axes: self.facts.driver_ids(vjoy_id, Kind::Axis),
+            buttons: self.facts.driver_ids(vjoy_id, Kind::Button),
+            hats: self.facts.driver_ids(vjoy_id, Kind::Hat),
+        })
+    }
+
+    /// `merge_claim_into_output`'s write: the file as it is now, so nothing saved since is
+    /// overwritten; a damaged file is refused and left alone (03 Q15).
+    fn write_claim(&self, dest: &DestRow, merged: &Claim) -> bool {
+        let claim = claim_json(merged);
+        let result = self.store.update_path(
+            &dest.path,
+            &mut |doc| {
+                doc.insert("claim".to_owned(), claim.clone());
+                true
+            },
+            "Auto Mapping Tool",
+            true,
+        );
+        matches!(result, Ok(true))
+    }
+
+    fn create_env(&self, behavior: InputType) -> CreateEnv {
+        (self.create_env)(behavior)
+    }
+}
+
+/// The `claim` of a module file as the mapper writes it: no `keysChosen`.
+fn claim_json(claim: &Claim) -> Value {
+    let list = |ids: &BTreeSet<u32>| Value::from(ids.iter().copied().collect::<Vec<_>>());
+    json!({
+        "buttons": list(&claim.buttons),
+        "axes": list(&claim.axes),
+        "hats": list(&claim.hats),
+        "keys": claim.keys,
+        "friendly": claim.friendly,
+    })
+}
+
+/// The mapper over the open profile.
+pub(crate) struct AppMapper {
+    profile: Arc<ProfileHost>,
+    world: AppMapperWorld,
+}
+
+impl AppMapper {
+    pub(crate) fn new(profile: Arc<ProfileHost>, world: AppMapperWorld) -> Self {
+        Self { profile, world }
+    }
+}
+
+impl MapperPort for AppMapper {
+    fn run(
+        &self,
+        sources: &[String],
+        dests: &[String],
+        options: &Options,
+    ) -> Result<String, String> {
+        self.profile
+            .with_open(|model| auto_mapping::generate(model, &self.world, sources, dests, options))
+    }
+}
+
+/// What the program gives the mapper (the runtime's owners).
+pub(crate) struct MapperInputs {
+    pub profile: Arc<ProfileHost>,
+    pub registry: Arc<dyn ModuleRegistry>,
+    pub store: Arc<dyn ModuleStoreOwner>,
+    pub facts: Arc<dyn MapperFacts>,
+}
+
+/// Fills the program's slot: the Tools dialog's Create 1:1 Actions maps in the open profile.
+pub(crate) fn install_program(inputs: MapperInputs) {
+    let MapperInputs {
+        profile,
+        registry,
+        store,
+        facts,
+    } = inputs;
+    let for_env = Arc::clone(&profile);
+    let world = AppMapperWorld {
+        lists: RustAutoMappingBackend::new(Arc::clone(&registry)),
+        registry,
+        store,
+        facts,
+        create_env: Arc::new(move |behavior| for_env.create_env(behavior)),
+    };
+    program_slot().install(Arc::new(AppMapper::new(profile, world)));
+}
+
+#[cfg(test)]
+mod tests;

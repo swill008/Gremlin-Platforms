@@ -18,6 +18,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use gremlin_core::config::Config;
 use gremlin_core::output::{
     CommandLauncher, OscRequest, OscSender, PlaybackMode, SoundPlayer, SoundRequest,
     SpeechQueueMode, SpeechRequest, SpeechService,
@@ -47,15 +48,47 @@ impl Host {
         if on && !was {
             self.hosts.sound_run.start();
             self.hosts.speech_run.start();
+            self.hosts.osc_run.start();
         } else if was && !on {
             self.hosts.sound_run.stop();
             self.hosts.speech_run.stop();
+            self.hosts.osc_run.stop();
         }
+    }
+
+    /// `AudioPlayer.refresh`: the player reads the saved playback mode again. Nothing else
+    /// changes: sounds already playing go on, and the next sound uses the new mode.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the main window (feature qt)")
+    )]
+    pub(crate) fn refresh_audio(&self, config: &Config) {
+        (self.hosts.sound)()
+            .set_playback_mode(crate::runtime::hosts::playback_mode_setting(config));
     }
 
     /// Quit (shutdown step S8): the speech engine is released. Main thread.
     pub(crate) fn close_speech(&self) {
         self.hosts.speech_run.close();
+    }
+
+    /// Voice Settings' engines and files (Options > Voice Settings); None in test mode.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Options window (feature qt)")
+    )]
+    pub(crate) fn voice_parts(&self) -> Option<crate::runtime::hosts::VoiceParts> {
+        self.hosts.voice.clone()
+    }
+
+    /// Whether Windows speech can be used (`TTSManager.speech_available`): the speech host's
+    /// answer, cached by it after the first ask.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the action editors (feature qt)")
+    )]
+    pub(crate) fn speech_available(&self) -> bool {
+        self.hosts.availability.available()
     }
 
     fn running(&self) -> bool {
@@ -77,8 +110,8 @@ impl SoundPlayer for Host {
 }
 
 impl SpeechService for Host {
-    fn set_voice(&mut self, name: &str) {
-        (self.hosts.speech)().set_voice(name);
+    fn set_voice_settings(&mut self, settings: gremlin_core::voice::VoiceSettings) {
+        (self.hosts.speech)().set_voice_settings(settings);
     }
 
     fn speak(&mut self, request: SpeechRequest, mode: SpeechQueueMode) {
@@ -204,5 +237,148 @@ mod tests {
         );
         assert_eq!(*lock(&spoken_on), vec![std::thread::current().id()]);
         assert_ne!(from, std::thread::current().id());
+    }
+
+    // ---- the playback mode's refresh (`AudioPlayer.refresh`) ----
+
+    fn mode_config(tag: &str, mode: &str) -> Config {
+        use gremlin_core::clock::VirtualClock;
+        let dir = std::env::temp_dir().join(format!("gremlin-host-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let config = Config::open(
+            dir.join("configuration.json"),
+            Arc::new(VirtualClock::starting_now()),
+        );
+        let here = dir.display().to_string();
+        gremlin_core::settings_registry::register_with(&config, &here, &here).unwrap();
+        set_mode(&config, mode);
+        config
+    }
+
+    fn set_mode(config: &Config, mode: &str) {
+        config
+            .set(
+                "action",
+                "play-sound",
+                "playback-mode",
+                gremlin_core::config::Value::Text(mode.into()),
+            )
+            .unwrap();
+    }
+
+    /// Test mode's recording host: a changed setting is read by the refresh, and the next
+    /// sound is recorded under the new mode (no device is involved).
+    #[test]
+    fn a_refresh_gives_the_next_sound_the_saved_mode() {
+        let (host, _, recorder, _) = host();
+        host.set_run(true);
+        let config = mode_config("refresh-rec", "Sequential");
+        let sound = SoundRequest {
+            file: "a.wav".into(),
+            volume: 50,
+        };
+        let mut player = host.clone();
+        player.play(sound.clone()).unwrap();
+        set_mode(&config, "Interrupt");
+        host.refresh_audio(&config);
+        player.play(sound.clone()).unwrap();
+        assert_eq!(
+            recorder.take(),
+            vec![
+                HostCall::Sound(sound.clone(), PlaybackMode::Sequential),
+                HostCall::Sound(sound, PlaybackMode::Interrupt)
+            ]
+        );
+    }
+
+    /// The real player (over a fake device): the sound playing is not stopped by the refresh,
+    /// and the next one, now in Interrupt, cancels it.
+    #[test]
+    fn the_real_player_takes_the_new_mode_for_the_next_sound() {
+        use gremlin_os_win::sound::{Sample, SoundBackend, SoundHost};
+        use std::sync::atomic::AtomicUsize;
+        use std::time::Duration;
+
+        #[derive(Default)]
+        struct Fake {
+            cancelled: AtomicBool,
+        }
+        impl Sample for Fake {
+            fn start(&self) -> Result<(), String> {
+                Ok(())
+            }
+            fn cancel(&self) {
+                self.cancelled.store(true, Ordering::SeqCst);
+            }
+            fn is_done(&self) -> bool {
+                self.cancelled.load(Ordering::SeqCst)
+            }
+            fn wait_done(&self, timeout: Duration) -> bool {
+                gremlin_core::sync::Event::new()
+                    .wait_timeout(timeout.min(Duration::from_millis(5)));
+                self.is_done()
+            }
+            fn close(&self) {}
+        }
+        #[derive(Default)]
+        struct Backend {
+            opened: AtomicUsize,
+            samples: std::sync::Mutex<Vec<Arc<Fake>>>,
+        }
+        impl SoundBackend for Backend {
+            fn open(&self, _file: &str, _volume: i32) -> Result<Arc<dyn Sample>, String> {
+                let sample = Arc::new(Fake::default());
+                self.opened.fetch_add(1, Ordering::SeqCst);
+                lock(&self.samples).push(Arc::clone(&sample));
+                Ok(sample)
+            }
+        }
+        fn until(what: &str, mut done: impl FnMut() -> bool) {
+            // At most about 5 s of 5 ms waits.
+            for _ in 0..1000 {
+                if done() {
+                    return;
+                }
+                gremlin_core::sync::Event::new().wait_timeout(Duration::from_millis(5));
+            }
+            panic!("timed out: {what}");
+        }
+
+        let backend = Arc::new(Backend::default());
+        let sound = SoundHost::with_backend(
+            Arc::clone(&backend) as Arc<dyn SoundBackend>,
+            PlaybackMode::Overlap,
+        );
+        let (recording, ..) = host();
+        let mut hosts = recording.hosts.clone();
+        let (made, run) = (sound.clone(), sound);
+        hosts.sound = Arc::new(move || Box::new(made.clone()) as Box<dyn SoundPlayer>);
+        hosts.sound_run = Arc::new(run);
+        let mut host = Host::new(hosts);
+        host.set_run(true);
+        let sound_a = SoundRequest {
+            file: "a.wav".into(),
+            volume: 50,
+        };
+        host.play(sound_a.clone()).unwrap();
+        until("the first sound opened", || {
+            backend.opened.load(Ordering::SeqCst) == 1
+        });
+        let config = mode_config("refresh-real", "Interrupt");
+        host.refresh_audio(&config);
+        let first = Arc::clone(&lock(&backend.samples)[0]);
+        assert!(
+            !first.cancelled.load(Ordering::SeqCst),
+            "a refresh does not stop the sound playing"
+        );
+        host.play(sound_a).unwrap();
+        until("the second sound opened", || {
+            backend.opened.load(Ordering::SeqCst) == 2
+        });
+        until("the first sound was interrupted", || {
+            first.cancelled.load(Ordering::SeqCst)
+        });
+        host.set_run(false);
     }
 }

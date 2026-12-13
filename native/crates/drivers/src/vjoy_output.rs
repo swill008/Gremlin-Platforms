@@ -20,6 +20,10 @@ pub const STATUS_OWNED: i32 = 0;
 pub const STATUS_FREE: i32 = 1;
 pub const STATUS_BUSY: i32 = 2;
 pub const STATUS_MISSING: i32 = 3;
+/// `VJD_STAT_UNKN`.
+pub const STATUS_UNKNOWN: i32 = 4;
+/// The vJoy device ids there can be (Python `range(1, 17)`).
+pub const MAX_DEVICES: u32 = 16;
 /// Oldest vJoy the program runs with (2.1.8).
 pub const MIN_VERSION: i16 = 0x218;
 
@@ -100,9 +104,13 @@ impl DllVJoy {
         }
     }
 
+    /// A `VJoyError` Python logs twice: `vjoy.py` writes `logging.getLogger("system").error(msg)`
+    /// itself and then raises, and `GremlinError.__init__` logs the text again. This line is
+    /// Python's own explicit call; the constructor writes the second. Errors Python only raises
+    /// use `GremlinError::vjoy` alone.
     fn fail(message: String) -> GremlinError {
         ::log::error!(target: "system", "{message}");
-        GremlinError::VJoy(message)
+        GremlinError::vjoy(message)
     }
 
     /// The driver checks, once per process (Python `VJoy._driver_verified`).
@@ -125,6 +133,57 @@ impl DllVJoy {
         Ok(())
     }
 
+    /// Python `vjoy.held_by_another_program`: the device's status is busy and its owner is
+    /// not this process.
+    pub fn held_by_another_program(&self, vjoy_id: u32) -> bool {
+        let f = self.vjoy.functions();
+        // SAFETY: plain argument and return values.
+        let busy = unsafe { (f.get_vjd_status)(vjoy_id) } == STATUS_BUSY;
+        // SAFETY: as above.
+        busy && i64::from(unsafe { (f.get_owner_pid)(vjoy_id) }) != i64::from(std::process::id())
+    }
+
+    /// Python `output.vjoy_ids`: the devices 1-16 whose status is neither missing nor
+    /// unknown (`vjoy.device_exists`).
+    pub fn device_ids(&self) -> Vec<u32> {
+        let f = self.vjoy.functions();
+        (1..=MAX_DEVICES)
+            .filter(|&id| {
+                // SAFETY: plain argument and return value.
+                let status = unsafe { (f.get_vjd_status)(id) };
+                status != STATUS_MISSING && status != STATUS_UNKNOWN
+            })
+            .collect()
+    }
+
+    /// Python `output.vjoy_layout`: (axes, buttons, hats) of the device.
+    pub fn layout(&self, vjoy_id: u32) -> (u32, u32, u32) {
+        let f = self.vjoy.functions();
+        // SAFETY: plain arguments and return values.
+        let (axes, buttons, hats) = unsafe {
+            let axes = (1..=AXIS_COUNT)
+                .filter(|&n| is_true((f.get_vjd_axis_exist)(vjoy_id, axis_usage(n))))
+                .count();
+            (
+                axes,
+                (f.get_vjd_button_number)(vjoy_id),
+                (f.get_vjd_cont_pov_number)(vjoy_id),
+            )
+        };
+        (
+            u32::try_from(axes).unwrap_or(0),
+            u32::try_from(buttons).unwrap_or(0),
+            u32::try_from(hats).unwrap_or(0),
+        )
+    }
+
+    /// Python `vjoy.hat_configuration_valid`: continuous hats at least as many as discrete.
+    pub fn hats_continuous(&self, vjoy_id: u32) -> bool {
+        let f = self.vjoy.functions();
+        // SAFETY: plain arguments and return values.
+        unsafe { (f.get_vjd_cont_pov_number)(vjoy_id) >= (f.get_vjd_disc_pov_number)(vjoy_id) }
+    }
+
     /// Reads the device's axes, buttons and hats (Python `_init_axes` / `_init_hats`).
     fn describe(&self, vjoy_id: u32) -> Result<Acquired> {
         let f = self.vjoy.functions();
@@ -145,7 +204,8 @@ impl DllVJoy {
                 continue;
             }
             if min != 0 {
-                return Err(Self::fail(format!(
+                // Python `Axis.__init__` raises without its own log line.
+                return Err(GremlinError::vjoy(format!(
                     "vJoy axis minimum value is not 0  - {}",
                     error_text(vjoy_id, usage, min)
                 )));
@@ -244,7 +304,7 @@ impl DllVJoy {
     }
 
     fn not_acquired(vjoy_id: u32) -> GremlinError {
-        GremlinError::VJoy(format!("vJoy device {vjoy_id} is not acquired"))
+        GremlinError::vjoy(format!("vJoy device {vjoy_id} is not acquired"))
     }
 }
 
@@ -259,7 +319,7 @@ impl VJoyOutput for DllVJoy {
             // SAFETY: as above.
             let owner = unsafe { (f.get_owner_pid)(vjoy_id) };
             if i64::from(owner) == i64::from(std::process::id()) {
-                return Err(GremlinError::VJoyConcurrency(format!(
+                return Err(GremlinError::vjoy_concurrency(format!(
                     "vJoy device {vjoy_id} is already acquired by this process"
                 )));
             }
@@ -313,7 +373,7 @@ impl VJoyOutput for DllVJoy {
             .get_mut(&vjoy_id)
             .ok_or_else(|| Self::not_acquired(vjoy_id))?;
         let Some(&max) = device.axis_max.get(&axis) else {
-            return Err(GremlinError::VJoy(format!(
+            return Err(GremlinError::vjoy(format!(
                 "Invalid axis index requested - {}",
                 error_text(vjoy_id, axis, "")
             )));
@@ -328,7 +388,7 @@ impl VJoyOutput for DllVJoy {
         let value = value.clamp(-1.0, 1.0);
         device.state.axes.insert(axis, value);
         if !self.write_axis(vjoy_id, axis, max, value) {
-            return Err(GremlinError::VJoy(format!(
+            return Err(GremlinError::vjoy(format!(
                 "Failed setting axis value - {}",
                 error_text(vjoy_id, axis_usage(axis), value)
             )));
@@ -349,7 +409,7 @@ impl VJoyOutput for DllVJoy {
             device.state.buttons.remove(&button);
         }
         if !self.write_button(vjoy_id, button, pressed) {
-            return Err(GremlinError::VJoy(format!(
+            return Err(GremlinError::vjoy(format!(
                 "Failed setting button value - {}",
                 error_text(vjoy_id, button, pressed)
             )));
@@ -366,7 +426,7 @@ impl VJoyOutput for DllVJoy {
         self.ensure_ownership(vjoy_id)?;
         device.state.hats.insert(hat, direction);
         if !self.write_hat(vjoy_id, hat, direction) {
-            return Err(GremlinError::VJoy(format!(
+            return Err(GremlinError::vjoy(format!(
                 "Failed to set hat direction - {}",
                 error_text(vjoy_id, hat, format!("{direction:?}"))
             )));
@@ -395,6 +455,22 @@ mod tests {
         assert_eq!(axis_raw(0.5, 32767), 24575);
         assert_eq!(axis_raw(-0.5, 32767), 8192);
         assert_eq!(axis_raw(2.0, 32767), 32767);
+    }
+
+    /// D-14-ERRORS-LOG-WHEN-MADE: `fail` is Python's explicit `.error(msg)` line plus the line
+    /// `GremlinError.__init__` writes (two lines, as Python); an error Python only raises
+    /// (`GremlinError::vjoy`) is one line. Pins the rule after the sweep (the axis-minimum
+    /// error moved from `fail` to the plain constructor; `DllVJoy` needs the real DLL, so
+    /// that path is not driven here).
+    #[test]
+    fn explicit_log_calls_and_made_errors_each_log_once() {
+        crate::test_log::capture_logs();
+        let _ = DllVJoy::fail("g4 explicit and made".into());
+        let _ = GremlinError::vjoy("g4 made only");
+        let lines = crate::test_log::lines();
+        let count = |text: &str| lines.iter().filter(|l| l.as_str() == text).count();
+        assert_eq!(count("ERROR: g4 explicit and made"), 2);
+        assert_eq!(count("ERROR: g4 made only"), 1);
     }
 
     #[test]

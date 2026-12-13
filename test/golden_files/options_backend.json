@@ -64,18 +64,6 @@
   },
   {
    "key": [
-    "action",
-    "text-to-speech",
-    "voice"
-   ],
-   "type": "string",
-   "value": "",
-   "description": "Name of the TTS voice to use for all Text to Speech actions.",
-   "properties": {},
-   "expose": false
-  },
-  {
-   "key": [
     "auto-mapping-tool",
     "mapper",
     "overwrite-used-inputs"
@@ -314,6 +302,18 @@
    "type": "bool",
    "value": false,
    "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "07-find-filters-pool"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
    "properties": {},
    "expose": true
   },
@@ -1005,6 +1005,18 @@
    "type": "bool",
    "value": true,
    "description": "Check online for a new version when the program starts.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "show-whats-new-after-update"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "After an update, show a bar that says what changed. The notes are always in Help › What's New.",
    "properties": {},
    "expose": true
   },
@@ -1834,6 +1846,79 @@
     "max": 200
    },
    "expose": true
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "engine"
+   ],
+   "type": "selection",
+   "value": "windows",
+   "description": "The engine that speaks every Text to Speech action.",
+   "properties": {
+    "valid_options": [
+     "windows",
+     "piper",
+     "kokoro",
+     "edge"
+    ]
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "online-confirmed"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Microsoft online voices were confirmed once.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "speed"
+   ],
+   "type": "float",
+   "value": 1.0,
+   "description": "Speed of every Text to Speech action; each action's own rate scales it.",
+   "properties": {
+    "min": 0.5,
+    "max": 2.0
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "voice"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "The voice of the chosen engine.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "volume"
+   ],
+   "type": "int",
+   "value": 100,
+   "description": "Volume of every Text to Speech action; each action's own volume scales it.",
+   "properties": {
+    "min": 0,
+    "max": 100
+   },
+   "expose": true
   }
  ],
  "rows": [
@@ -1850,10 +1935,10 @@
    "key": [
     "action",
     "text-to-speech",
-    "voice-selection"
+    "voice-settings-pointer"
    ],
-   "description": "Voices available for use with Text to Speech actions.",
-   "qml": "file:///qml:OptionTTSVoiceSelection.qml"
+   "description": "Voice settings are in Voice Settings.",
+   "qml": "file:///qml:OptionVoiceSettingsPointer.qml"
   },
   {
    "key": [
@@ -1926,6 +2011,15 @@
    ],
    "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
    "qml": "file:///qml:OptionUiScale.qml"
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "voice-settings"
+   ],
+   "description": "Engine, voice, speed and volume for every Text to Speech action.",
+   "qml": "file:///qml:OptionVoiceSettings.qml"
   }
  ],
  "sections": [
@@ -1939,6 +2033,11 @@
        "global",
        "general",
        "check-for-updates"
+      ],
+      [
+       "global",
+       "general",
+       "show-whats-new-after-update"
       ],
       [
        "global",
@@ -2118,7 +2217,22 @@
       [
        "action",
        "text-to-speech",
-       "voice-selection"
+       "voice-settings-pointer"
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Voice Settings",
+   [
+    [
+     "",
+     [
+      [
+       "voice",
+       "general",
+       "voice-settings"
       ]
      ]
     ]
@@ -2285,6 +2399,11 @@
       [
        "global",
        "general",
+       "show-whats-new-after-update"
+      ],
+      [
+       "global",
+       "general",
        "minimize-to-tray"
       ],
       [
@@ -2378,6 +2497,11 @@
        "global",
        "general",
        "check-for-updates"
+      ],
+      [
+       "global",
+       "general",
+       "show-whats-new-after-update"
       ],
       [
        "global",
@@ -2602,7 +2726,7 @@
       [
        "action",
        "text-to-speech",
-       "voice-selection"
+       "voice-settings-pointer"
       ]
      ]
     ]
@@ -2658,7 +2782,7 @@
       [
        "action",
        "text-to-speech",
-       "voice-selection"
+       "voice-settings-pointer"
       ]
      ],
      "Text to Speech"
@@ -3104,6 +3228,45 @@
      "general"
     ]
    ]
+  },
+  {
+   "section": "",
+   "groups": [
+    [
+     "",
+     [
+      [
+       "voice",
+       "general",
+       "voice-settings"
+      ]
+     ]
+    ]
+   ],
+   "out": [
+    [
+     "",
+     [
+      [
+       "voice",
+       "general",
+       "voice-settings"
+      ]
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "section": "voice",
+   "groups": null,
+   "out": [
+    [
+     "general",
+     null,
+     "general"
+    ]
+   ]
   }
  ],
  "entry_keys": [
@@ -3115,6 +3278,11 @@
      "global",
      "general",
      "check-for-updates"
+    ],
+    [
+     "global",
+     "general",
+     "show-whats-new-after-update"
     ],
     [
      "global",
@@ -3137,6 +3305,11 @@
      "global",
      "general",
      "check-for-updates"
+    ],
+    [
+     "global",
+     "general",
+     "show-whats-new-after-update"
     ],
     [
      "global",
@@ -3430,14 +3603,14 @@
     [
      "action",
      "text-to-speech",
-     "voice-selection"
+     "voice-settings-pointer"
     ]
    ],
    "out": [
     [
      "action",
      "text-to-speech",
-     "voice-selection"
+     "voice-settings-pointer"
     ]
    ]
   },
@@ -3727,7 +3900,7 @@
     [
      "action",
      "text-to-speech",
-     "voice-selection"
+     "voice-settings-pointer"
     ]
    ]
   },
@@ -3792,6 +3965,11 @@
      "device-mapping-editor",
      "editing",
      "06-chip-only"
+    ],
+    [
+     "device-mapping-editor",
+     "editing",
+     "07-find-filters-pool"
     ]
    ]
   },
@@ -3936,6 +4114,11 @@
      "global",
      "general",
      "refresh-axis-on-mode-change"
+    ],
+    [
+     "global",
+     "general",
+     "show-whats-new-after-update"
     ],
     [
      "global",
@@ -4103,6 +4286,36 @@
      "ui-scale"
     ]
    ]
+  },
+  {
+   "section": "",
+   "group": "",
+   "keys": [
+    [
+     "voice",
+     "general",
+     "voice-settings"
+    ]
+   ],
+   "out": [
+    [
+     "voice",
+     "general",
+     "voice-settings"
+    ]
+   ]
+  },
+  {
+   "section": "voice",
+   "group": "general",
+   "keys": null,
+   "out": [
+    [
+     "voice",
+     "general",
+     "voice-settings"
+    ]
+   ]
   }
  ],
  "entry_values": [
@@ -4214,19 +4427,19 @@
    "key": [
     "action",
     "text-to-speech",
-    "voice-selection"
+    "voice-settings-pointer"
    ],
    "roles": {
-    "name": "Voice selection",
+    "name": "Voice",
     "enabled": true,
-    "description": "Voices available for use with Text to Speech actions.",
-    "value": "file:///qml:OptionTTSVoiceSelection.qml",
+    "description": "Voice settings are in Voice Settings.",
+    "value": "file:///qml:OptionVoiceSettingsPointer.qml",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "Voices available for use with Text to Speech actions.",
-   "full_title": "Voice selection",
-   "title": "Voice selection"
+   "description": "Voice settings are in Voice Settings.",
+   "full_title": "Voice",
+   "title": "Voice"
   },
   {
    "key": [
@@ -4380,6 +4593,24 @@
    "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
    "full_title": "Chip only",
    "title": "Chip only"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "07-find-filters-pool"
+   ],
+   "roles": {
+    "name": "Filter the pool to a control that isn't on the map",
+    "enabled": true,
+    "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+   "full_title": "Filter the pool to a control that isn't on the map",
+   "title": "Filter the pool to a control that isn't on the map"
   },
   {
    "key": [
@@ -4648,7 +4879,7 @@
     "allow-other-programs"
    ],
    "roles": {
-    "name": "Allow other programs",
+    "name": "Allow control from other programs",
     "enabled": true,
     "description": "Lets the gremlin-ctl command line and other programs on this PC read and control Gremlin-Platforms.",
     "value": false,
@@ -4657,7 +4888,7 @@
    },
    "description": "Lets the gremlin-ctl command line and other programs on this PC read and control Gremlin-Platforms.",
    "full_title": "Allow control from other programs",
-   "title": "Allow other programs"
+   "title": "Allow control from other programs"
   },
   {
    "key": [
@@ -4852,6 +5083,24 @@
    "description": "Check online for a new version when the program starts.",
    "full_title": "Check for updates",
    "title": "Check for updates"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "show-whats-new-after-update"
+   ],
+   "roles": {
+    "name": "Show What's New after an update",
+    "enabled": true,
+    "description": "After an update, show a bar that says what changed. The notes are always in Help › What's New.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "After an update, show a bar that says what changed. The notes are always in Help › What's New.",
+   "full_title": "Show What's New after an update",
+   "title": "Show What's New after an update"
   },
   {
    "key": [
@@ -5070,7 +5319,7 @@
     "controller-hold-min"
    ],
    "roles": {
-    "name": "Controller hold min",
+    "name": "Hold for",
     "enabled": true,
     "description": "Screen Saver Mode: how many minutes the hold lasts after the last game controller button press or movement.",
     "value": 5,
@@ -5082,7 +5331,7 @@
    },
    "description": "Screen Saver Mode: how many minutes the hold lasts after the last game controller button press or movement.",
    "full_title": "Hold for",
-   "title": "Controller hold min"
+   "title": "Hold for"
   },
   {
    "key": [
@@ -5091,7 +5340,7 @@
     "controller-movement-pct"
    ],
    "roles": {
-    "name": "Controller movement pct",
+    "name": "Movement needed",
     "enabled": true,
     "description": "Screen Saver Mode: how far an axis must move within 1 second, in percent of its range, to count as game controller use.",
     "value": 5,
@@ -5103,7 +5352,7 @@
    },
    "description": "Screen Saver Mode: how far an axis must move within 1 second, in percent of its range, to count as game controller use.",
    "full_title": "Movement needed",
-   "title": "Controller movement pct"
+   "title": "Movement needed"
   },
   {
    "key": [
@@ -5112,7 +5361,7 @@
     "devices"
    ],
    "roles": {
-    "name": "Devices",
+    "name": "Saved Devices list",
     "enabled": true,
     "description": "Screen Saver Mode: the devices Refresh Devices found; the Automatic ones are disabled while the displays are off.",
     "value": [],
@@ -5121,7 +5370,7 @@
    },
    "description": "Screen Saver Mode: the devices Refresh Devices found; the Automatic ones are disabled while the displays are off.",
    "full_title": "Saved Devices list",
-   "title": "Devices"
+   "title": "Saved Devices list"
   },
   {
    "key": [
@@ -5151,7 +5400,7 @@
     "enabled"
    ],
    "roles": {
-    "name": "Enabled",
+    "name": "Screen Saver Mode",
     "enabled": true,
     "description": "Screen Saver Mode: keep the program's own idle time from the keyboard and mouse only, and start the screen saver and power off the displays when their waits run out.",
     "value": false,
@@ -5160,7 +5409,7 @@
    },
    "description": "Screen Saver Mode: keep the program's own idle time from the keyboard and mouse only, and start the screen saver and power off the displays when their waits run out.",
    "full_title": "Screen Saver Mode",
-   "title": "Enabled"
+   "title": "Screen Saver Mode"
   },
   {
    "key": [
@@ -5169,7 +5418,7 @@
     "hold-controller"
    ],
    "roles": {
-    "name": "Hold controller",
+    "name": "Hold off while a game controller is in use",
     "enabled": true,
     "description": "Screen Saver Mode: hold off while a game controller is in use.",
     "value": true,
@@ -5178,7 +5427,7 @@
    },
    "description": "Screen Saver Mode: hold off while a game controller is in use.",
    "full_title": "Hold off while a game controller is in use",
-   "title": "Hold controller"
+   "title": "Hold off while a game controller is in use"
   },
   {
    "key": [
@@ -5187,7 +5436,7 @@
     "hold-fullscreen"
    ],
    "roles": {
-    "name": "Hold fullscreen",
+    "name": "Hold off during full-screen programs",
     "enabled": true,
     "description": "Screen Saver Mode: hold off during full-screen programs.",
     "value": true,
@@ -5196,7 +5445,7 @@
    },
    "description": "Screen Saver Mode: hold off during full-screen programs.",
    "full_title": "Hold off during full-screen programs",
-   "title": "Hold fullscreen"
+   "title": "Hold off during full-screen programs"
   },
   {
    "key": [
@@ -5205,7 +5454,7 @@
     "power-off-on"
    ],
    "roles": {
-    "name": "Power off on",
+    "name": "Power off displays",
     "enabled": true,
     "description": "Screen Saver Mode: power off the displays.",
     "value": true,
@@ -5214,7 +5463,7 @@
    },
    "description": "Screen Saver Mode: power off the displays.",
    "full_title": "Power off displays",
-   "title": "Power off on"
+   "title": "Power off displays"
   },
   {
    "key": [
@@ -5223,7 +5472,7 @@
     "power-off-wait-s"
    ],
    "roles": {
-    "name": "Power off wait s",
+    "name": "Power off wait",
     "enabled": true,
     "description": "Screen Saver Mode's power off wait in seconds; 0 uses Windows' display-off time.",
     "value": 0,
@@ -5235,7 +5484,7 @@
    },
    "description": "Screen Saver Mode's power off wait in seconds; 0 uses Windows' display-off time.",
    "full_title": "Power off wait",
-   "title": "Power off wait s"
+   "title": "Power off wait"
   },
   {
    "key": [
@@ -5244,7 +5493,7 @@
     "screen-saver-on"
    ],
    "roles": {
-    "name": "Screen saver on",
+    "name": "Screen saver",
     "enabled": true,
     "description": "Screen Saver Mode: start the screen saver chosen in Windows.",
     "value": true,
@@ -5253,7 +5502,7 @@
    },
    "description": "Screen Saver Mode: start the screen saver chosen in Windows.",
    "full_title": "Screen saver",
-   "title": "Screen saver on"
+   "title": "Screen saver"
   },
   {
    "key": [
@@ -5262,7 +5511,7 @@
     "screen-saver-wait-s"
    ],
    "roles": {
-    "name": "Screen saver wait s",
+    "name": "Screen saver wait",
     "enabled": true,
     "description": "Screen Saver Mode's screen saver wait in seconds; 0 uses Windows' screen saver wait.",
     "value": 0,
@@ -5274,7 +5523,7 @@
    },
    "description": "Screen Saver Mode's screen saver wait in seconds; 0 uses Windows' screen saver wait.",
    "full_title": "Screen saver wait",
-   "title": "Screen saver wait s"
+   "title": "Screen saver wait"
   },
   {
    "key": [
@@ -5283,7 +5532,7 @@
     "wake-pc"
    ],
    "roles": {
-    "name": "Wake pc",
+    "name": "Wake PC list",
     "enabled": true,
     "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the ticked ones' input counts.",
     "value": [],
@@ -5292,7 +5541,7 @@
    },
    "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the ticked ones' input counts.",
    "full_title": "Wake PC list",
-   "title": "Wake pc"
+   "title": "Wake PC list"
   },
   {
    "key": [
@@ -5301,7 +5550,7 @@
     "keep-alive"
    ],
    "roles": {
-    "name": "Keep alive",
+    "name": "Keep vJoy devices awake",
     "enabled": true,
     "description": "For older vJoy versions that stop responding when idle. Each reset counts as input, so Windows turns the displays on about once a minute.",
     "value": false,
@@ -5310,7 +5559,7 @@
    },
    "description": "For older vJoy versions that stop responding when idle. Each reset counts as input, so Windows turns the displays on about once a minute.",
    "full_title": "Keep vJoy devices awake",
-   "title": "Keep alive"
+   "title": "Keep vJoy devices awake"
   },
   {
    "key": [
@@ -5524,6 +5773,109 @@
    "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
    "full_title": "UI scale",
    "title": "UI scale"
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "engine"
+   ],
+   "roles": {
+    "name": "Voice engine",
+    "enabled": true,
+    "description": "The engine that speaks every Text to Speech action.",
+    "value": "windows",
+    "data_type": "selection",
+    "properties": {
+     "valid_options": [
+      "windows",
+      "piper",
+      "kokoro",
+      "edge"
+     ]
+    }
+   },
+   "description": "The engine that speaks every Text to Speech action.",
+   "full_title": "Voice engine",
+   "title": "Voice engine"
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "speed"
+   ],
+   "roles": {
+    "name": "Voice speed",
+    "enabled": true,
+    "description": "Speed of every Text to Speech action; each action's own rate scales it.",
+    "value": 1.0,
+    "data_type": "float",
+    "properties": {
+     "min": 0.5,
+     "max": 2.0
+    }
+   },
+   "description": "Speed of every Text to Speech action; each action's own rate scales it.",
+   "full_title": "Voice speed",
+   "title": "Voice speed"
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "voice-settings"
+   ],
+   "roles": {
+    "name": "Voice settings",
+    "enabled": true,
+    "description": "Engine, voice, speed and volume for every Text to Speech action.",
+    "value": "file:///qml:OptionVoiceSettings.qml",
+    "data_type": "meta_option",
+    "properties": null
+   },
+   "description": "Engine, voice, speed and volume for every Text to Speech action.",
+   "full_title": "Voice settings",
+   "title": "Voice settings"
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "voice"
+   ],
+   "roles": {
+    "name": "Voice",
+    "enabled": true,
+    "description": "The voice of the chosen engine.",
+    "value": "",
+    "data_type": "string",
+    "properties": {}
+   },
+   "description": "The voice of the chosen engine.",
+   "full_title": "Voice",
+   "title": "Voice"
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "volume"
+   ],
+   "roles": {
+    "name": "Voice volume",
+    "enabled": true,
+    "description": "Volume of every Text to Speech action; each action's own volume scales it.",
+    "value": 100,
+    "data_type": "int",
+    "properties": {
+     "min": 0,
+     "max": 100
+    }
+   },
+   "description": "Volume of every Text to Speech action; each action's own volume scales it.",
+   "full_title": "Voice volume",
+   "title": "Voice volume"
   }
  ],
  "depends_on": [
@@ -5727,9 +6079,13 @@
    "name": "",
    "key": "",
    "out": ""
+  },
+  {
+   "name": "voice-settings-pointer",
+   "key": "",
+   "out": "Voice"
   }
  ],
  "priorities": [],
- "auto_loading": [],
- "saved_voice": ""
+ "auto_loading": []
 }

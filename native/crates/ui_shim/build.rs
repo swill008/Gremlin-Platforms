@@ -15,7 +15,8 @@ fn main() {
             .files(["src/ffi.rs"])
             .file("src/app_ffi.rs")
             .cpp_file("src/shim.cpp")
-            .cpp_file("src/app.cpp");
+            .cpp_file("src/app.cpp")
+            .cpp_file("src/debug_frame.cpp");
 
         // Group H (Qt pictures): its bridge and C++ files, and the Qt modules they use: Gui
         // (images), Quick (the window grab), Widgets and PrintSupport (the print dialog).

@@ -49,7 +49,8 @@ impl FakeOscFiles {
     }
 
     fn failure(&self) -> OscResult<()> {
-        match lock(&self.fail).clone() {
+        let fail = lock(&self.fail).clone();
+        match fail {
             Some(error) => Err(error),
             None => Ok(()),
         }

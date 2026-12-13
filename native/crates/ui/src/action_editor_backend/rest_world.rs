@@ -57,11 +57,24 @@ pub struct IdFields {
     pub id: Value,
 }
 
+/// What the control picker's rules need from the program (Python `ControlPicker._choices`
+/// and `output.logical_cant_send_text`): the Logical Device's own answers.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PickerFacts {
+    /// The Logical Device's controls of the action's type, in the list's order: number and
+    /// `choice_label`.
+    pub controls: Vec<(i64, String)>,
+    /// The Logical Device control this action sits on (None: another device's input).
+    pub own: Option<(InputType, i64)>,
+    /// The saved control is not on the Logical Device (`logical_missing`).
+    pub missing: bool,
+}
+
 /// The `InputIdentifier` objects the editors make and read (Python `input_identifier`).
 pub trait Identifiers: Send + Sync {
     /// `input_identifier.make(guid, kind, id, parent=editor)`: a new identifier owned by the
-    /// editor; its address.
-    fn make(&self, guid: Option<&str>, kind: Option<InputType>, id: &Value) -> u64;
+    /// editor `handle`; its address.
+    fn make(&self, handle: Handle, guid: Option<&str>, kind: Option<InputType>, id: &Value) -> u64;
     /// The one identifier of an axis pair editor's axis `idx` (1 or 2), made when first
     /// asked (`axis_pair_view._view`); its address.
     fn view(&self, handle: Handle, idx: i64) -> u64;
@@ -71,6 +84,15 @@ pub trait Identifiers: Send + Sync {
     fn set_fields(&self, address: u64, fields: IdFields);
     /// Map to Logical Device's control picker object of this editor (made with the editor).
     fn control_picker(&self, record: &Record) -> u64;
+    /// What the picker's rules read for the editor's action, which drives control `id` of
+    /// `kind` (`uid`: its saved permanent id, if any).
+    fn picker_facts(
+        &self,
+        record: &Record,
+        kind: InputType,
+        id: i64,
+        uid: Option<&str>,
+    ) -> PickerFacts;
 }
 
 /// Python's name of an `InputType` (`InputType.name`).

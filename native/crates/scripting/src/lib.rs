@@ -45,6 +45,7 @@ use std::sync::{mpsc, Arc, Condvar, Mutex, PoisonError};
 use std::thread::{self, ThreadId};
 use std::time::Duration;
 
+use gremlin_core::error::ErrorText;
 use gremlin_core::script_list::Declared;
 use gremlin_core::sync::lock;
 use gremlin_core::{threads, GremlinError, Result};
@@ -55,14 +56,15 @@ use pyo3::types::{PyDict, PyList, PyModule};
 const TYPES_SRC: &str = include_str!("stubs/types.py");
 const ERROR_SRC: &str = include_str!("stubs/error.py");
 const OSC_ROWS_SRC: &str = include_str!("stubs/osc_rows.py");
+const LOGICAL_DEVICE_SRC: &str = include_str!("stubs/logical_device.py");
 const DECORATOR_SRC: &str = include_str!("stubs/decorator.py");
 
 pub use io::{
-    Control, ControlValue, NoOscInputs, NullIo, NullOsc, OscArg, OscInput, OscInputs, OscOutput,
-    ScriptIo,
+    Control, ControlValue, LogicalInput, LogicalInputs, LogicalState, NoLogicalInputs, NoOscInputs,
+    NullIo, NullOsc, OscArg, OscInput, OscInputs, OscOutput, ScriptIo,
 };
 pub use macros::{MacroDescription, MacroRepeat, MacroStep, StepValue};
-pub use services::{NullApp, ScriptApp, ScriptServices, TOP_LEVEL_TIME_LIMIT};
+pub use services::{NullApp, NullKeyLayout, ScriptApp, ScriptServices, TOP_LEVEL_TIME_LIMIT};
 pub use variables::{InputKind, ScriptValue};
 
 /// Resets `sys.path` to the standard library plus the host's folders. Run once after start-up.
@@ -419,12 +421,20 @@ fn io_class(error: &std::io::Error) -> &'static str {
     }
 }
 
+/// A `GremlinError` Python never makes at this point: Rust plumbing around the embedding
+/// (a failed import, a missing callback, a bad start-up). Not logged.
+fn plumbing(text: impl Into<String>) -> GremlinError {
+    // UNLOGGED: Rust-only plumbing; Python has no GremlinError with these texts.
+    GremlinError::Gremlin(ErrorText::unlogged(text))
+}
+
 fn py_err(context: &str, err: PyErr) -> GremlinError {
-    GremlinError::Gremlin(format!("{context}: {err}"))
+    // The Python exception was made (and logged, if it is a GremlinError) where it was raised.
+    plumbing(format!("{context}: {err}"))
 }
 
 fn c_string(text: &str) -> Result<CString> {
-    CString::new(text).map_err(|e| GremlinError::Gremlin(format!("NUL in Python source: {e}")))
+    CString::new(text).map_err(|e| plumbing(format!("NUL in Python source: {e}")))
 }
 
 /// Runs `src` in a new module `name` and enters it in `sys.modules`.
@@ -570,13 +580,13 @@ fn start_python(search_path: &[PathBuf]) -> Result<()> {
         match *state {
             StartState::Started => return Ok(()),
             StartState::Starting(id) if id == me => {
-                return Err(GremlinError::Gremlin(
-                    "Python start-up called again from inside start-up".into(),
+                return Err(plumbing(
+                    "Python start-up called again from inside start-up",
                 ))
             }
             StartState::Starting(_) => {
                 debug_assert!(timeout.timed_out());
-                return Err(GremlinError::Gremlin(format!(
+                return Err(plumbing(format!(
                     "Python start-up on another thread did not finish within {} s",
                     START_WAIT.as_secs()
                 )));
@@ -591,6 +601,23 @@ fn start_python(search_path: &[PathBuf]) -> Result<()> {
     *lock(&START) = StartState::Started;
     drop(claim);
     Ok(())
+}
+
+/// The embedded interpreter's version as Python's `sys.version.split()[0]` ("3.13.1"), read
+/// without starting it (Save Diagnostics, D-J3-DIAG-VERSIONS).
+#[allow(
+    unsafe_code,
+    reason = "Py_GetVersion: a static text, documented as safe before Py_Initialize"
+)]
+pub fn python_version() -> String {
+    // SAFETY: `Py_GetVersion` takes nothing and returns a pointer to a static NUL-terminated
+    // text that lives for the whole process; it may be called before the interpreter starts.
+    let text = unsafe { std::ffi::CStr::from_ptr(pyo3::ffi::Py_GetVersion()) };
+    text.to_string_lossy()
+        .split_whitespace()
+        .next()
+        .unwrap_or_default()
+        .to_owned()
 }
 
 /// The start-up itself; runs on one thread at a time (`start_python`).
@@ -623,6 +650,13 @@ fn start_interpreter(search_path: &[PathBuf]) -> Result<()> {
         let error = stub_module(py, "gremlin.error", ERROR_SRC)?;
         package
             .setattr("error", error)
+            .map_err(|e| py_err("gremlin", e))?;
+        let logical_device = stub_module(py, "gremlin.logical_device", LOGICAL_DEVICE_SRC)?;
+        wrap_pyfunction!(variables::_host_row, &logical_device)
+            .and_then(|function| logical_device.add_function(function))
+            .map_err(|e| py_err("gremlin", e))?;
+        package
+            .setattr("logical_device", logical_device)
             .map_err(|e| py_err("gremlin", e))?;
         let osc_rows = stub_module(py, "gremlin.osc_rows", OSC_ROWS_SRC)?;
         package
@@ -734,7 +768,7 @@ fn exec_script(
             .map_err(|e| LoadFailure::plain(py_err(context, e)))?;
         let dispatch = dispatch
             .cast::<Dispatch>()
-            .map_err(|e| LoadFailure::plain(GremlinError::Gremlin(format!("{context}: {e}"))))?;
+            .map_err(|e| LoadFailure::plain(plumbing(format!("{context}: {e}"))))?;
         let registry = Bound::new(py, Registry::default())
             .map_err(|e| LoadFailure::plain(py_err(context, e)))?;
         dispatch.get().enter(registry.clone().unbind());
@@ -797,7 +831,8 @@ impl ScriptHost {
     ) -> std::result::Result<Self, LoadFailure> {
         start_python(search_path).map_err(LoadFailure::plain)?;
         let source = std::fs::read_to_string(path).map_err(|e| LoadFailure {
-            error: GremlinError::Gremlin(format!("{}: {e}", path.display())),
+            // A read failure is an OSError in Python (not a GremlinError), so nothing is logged.
+            error: plumbing(format!("{}: {e}", path.display())),
             described: if path.is_file() {
                 format!("{}: {e}", io_class(&e))
             } else {
@@ -847,15 +882,14 @@ impl ScriptHost {
                     limit = limit.as_secs_f64()
                 );
                 Err(LoadFailure {
-                    error: GremlinError::Gremlin(format!("Script: {described}")),
+                    // Python `_TopLevel.finish`: a GremlinError with this text (logged when made).
+                    error: GremlinError::gremlin(format!("Script: {described}")),
                     described,
                 })
             }
-            Err(mpsc::RecvTimeoutError::Disconnected) => {
-                Err(LoadFailure::plain(GremlinError::Gremlin(format!(
-                    "{file_name}: the script's thread ended without a result"
-                ))))
-            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(LoadFailure::plain(plumbing(
+                format!("{file_name}: the script's thread ended without a result"),
+            ))),
         }
     }
 
@@ -894,7 +928,9 @@ impl ScriptHost {
                 };
                 for var in vars {
                     variables::apply(var, value)
-                        .map_err(|e| GremlinError::Gremlin(format!("Script: {}", e.value(py))))?;
+                        // Python `Script._apply_saved`: a GremlinError ("Script: Type mismatch ..."),
+                        // logged when made.
+                        .map_err(|e| GremlinError::gremlin(format!("Script: {}", e.value(py))))?;
                 }
             }
             Ok(())
@@ -960,7 +996,7 @@ impl ScriptHost {
             .entries
             .inputs
             .get(id)
-            .ok_or_else(|| GremlinError::Gremlin(format!("no script callback {id}")))?;
+            .ok_or_else(|| plumbing(format!("no script callback {id}")))?;
         self.invoke(&entry.callback, Some(event))
     }
 
@@ -970,7 +1006,7 @@ impl ScriptHost {
             .entries
             .keys
             .get(id)
-            .ok_or_else(|| GremlinError::Gremlin(format!("no key callback {id}")))?;
+            .ok_or_else(|| plumbing(format!("no key callback {id}")))?;
         self.invoke(&entry.callback, Some(event))
     }
 
@@ -980,7 +1016,7 @@ impl ScriptHost {
             .entries
             .periodics
             .get(id)
-            .ok_or_else(|| GremlinError::Gremlin(format!("no periodic callback {id}")))?;
+            .ok_or_else(|| plumbing(format!("no periodic callback {id}")))?;
         self.invoke(&entry.callback, None)
     }
 
@@ -1241,5 +1277,21 @@ mod start_tests {
         *lock(&GATE) = None;
         // Start-up ran once and finished: the package is there for both.
         assert!(ScriptHost::gremlin_names("types").is_ok());
+    }
+}
+
+#[cfg(test)]
+mod version_tests {
+    #[test]
+    fn the_embedded_version_reads_as_python_shows_it() {
+        let v = super::python_version();
+        let parts: Vec<&str> = v.split('.').collect();
+        assert!(parts.len() >= 2 && parts[0] == "3", "{v}");
+        assert!(
+            parts
+                .iter()
+                .all(|p| p.chars().next().is_some_and(|c| c.is_ascii_digit())),
+            "{v}"
+        );
     }
 }

@@ -15,6 +15,7 @@ pub mod axis_pair;
 pub mod base;
 pub mod condition;
 pub mod curve;
+pub mod curve_json;
 pub mod r#macro;
 pub mod map_to_keyboard;
 pub mod reference;
@@ -93,7 +94,9 @@ impl SlotError {
     }
 
     /// `GremlinError(value)`: `str()` is `repr(value)`; making it logs `value` at ERROR on
-    /// the "system" logger (the slot's outcome carries that as an [`Effect::Log`]).
+    /// the "system" logger. The slot is pure, so the outcome carries that line as an
+    /// [`Effect::Log`] (the recorded Python effect lists compare it) and the replay writes it
+    /// once; nothing here makes a logging `GremlinError` (ERR-G5: no second copy exists).
     pub fn gremlin(value: impl Into<String>) -> Self {
         let value = value.into();
         SlotError {

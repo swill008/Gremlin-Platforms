@@ -126,9 +126,12 @@ impl Rig {
         let (reader, failing) = (Arc::clone(&doc), Arc::clone(&fail));
         let poster = input.clone();
         let feedback = OscFeedback::new(
-            Arc::new(move || match lock(&failing).clone() {
-                Some(error) => Err(error),
-                None => Ok(Some(lock(&reader).clone())),
+            Arc::new(move || {
+                let failed = lock(&failing).clone();
+                match failed {
+                    Some(error) => Err(error),
+                    None => Ok(Some(lock(&reader).clone())),
+                }
             }),
             fake.clone(),
             Arc::new(input.clone()),

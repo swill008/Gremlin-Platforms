@@ -270,10 +270,3 @@ fn the_module_file_is_read_and_stamped_through_the_owner() {
     assert!(pairing.read_doc("Stick", "g").is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }
-
-#[test]
-fn a_made_error_is_logged_to_the_system_log() {
-    crate::test_log::capture_logs();
-    pairing_over(None, PathBuf::new()).gremlin_error("Invalid device map entry");
-    assert!(crate::test_log::logged("ERROR: Invalid device map entry"));
-}

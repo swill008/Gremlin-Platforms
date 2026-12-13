@@ -181,14 +181,11 @@ fn the_lists_read_again_on_the_three_hub_notices_and_no_others() {
         hub.send(Notice::Plain(topic), Origin::Rust);
     }
     assert_eq!(sink.0.load(Ordering::SeqCst), 3);
-    // A Python-origin notice (the hybrid) reaches the lists too.
-    hub.send(Notice::Plain(Topic::ProfileChanged), Origin::Python);
-    assert_eq!(sink.0.load(Ordering::SeqCst), 4);
     for id in ids {
         hub.unsubscribe(id);
     }
     hub.send(Notice::Plain(Topic::ProfileChanged), Origin::Rust);
-    assert_eq!(sink.0.load(Ordering::SeqCst), 4);
+    assert_eq!(sink.0.load(Ordering::SeqCst), 3);
 }
 
 #[test]

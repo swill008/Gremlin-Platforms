@@ -78,7 +78,7 @@ impl Key {
     /// Sets the lookup name; once only (Python raises `KeyboardError`).
     pub fn set_lookup_name(&mut self, name: &str) -> Result<()> {
         if self.lookup_name.is_some() {
-            return Err(GremlinError::Keyboard(
+            return Err(GremlinError::keyboard(
                 "Setting lookup name repeatedly".to_string(),
             ));
         }
@@ -270,7 +270,7 @@ impl KeyTables {
         let Some((scan, ext)) = unicode_to_key(layout, name) else {
             let msg = format!("Invalid key name specified: {name}.");
             ::log::warn!(target: "system", "{msg}");
-            return Err(GremlinError::Keyboard(msg));
+            return Err(GremlinError::keyboard(msg));
         };
         let key = self.key_from_code(layout, scan, ext)?;
         self.by_name.insert(key_name, key.clone());
@@ -304,7 +304,7 @@ impl KeyTables {
                 if is_extended { "True" } else { "False" }
             );
             ::log::warn!(target: "system", "{msg}");
-            return Err(GremlinError::Keyboard(msg));
+            return Err(GremlinError::keyboard(msg));
         }
         let key = Key::new(&name, scan_code, is_extended, virtual_code);
         self.by_scan.insert((scan_code, is_extended), key.clone());

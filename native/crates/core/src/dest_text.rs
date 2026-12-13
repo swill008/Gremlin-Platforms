@@ -12,6 +12,8 @@
 
 use serde_json::Value;
 
+use crate::error::ErrorText;
+
 /// `wiring.NOT_CLAIMED`.
 pub const NOT_CLAIMED: &str = "(not claimed)";
 /// `wiring.NO_MODULE`.
@@ -39,9 +41,6 @@ pub trait DestFacts {
     fn vjoy_module_name(&self, vjoy_id: i64) -> String;
     /// `output.vjoy_claim(vjoy_id)`: the claim dict, `{}` when none.
     fn vjoy_claim(&self, vjoy_id: i64) -> Value;
-    /// A `GremlinError(text)` was made: Python logs it to the system log
-    /// (`logging.getLogger("system").exception(text)`).
-    fn gremlin_error(&self, text: &str);
 }
 
 /// Python's type name of a JSON value, as `TypeError` texts give it (a held big integer is
@@ -292,14 +291,25 @@ pub fn xbox_short_name(value: &str) -> Option<&'static str> {
 /// `wiring.xbox_dest(pad, target, short=True)` for a text target: "Xbox 1 LT"; an unknown
 /// target shows its first three characters (lower case), "xb" when empty. Python first asks
 /// `XboxTarget.from_string` for the long label, whose `XboxError` for an unknown target is
-/// logged ([`DestFacts::gremlin_error`]) though the short form doesn't use it.
-pub fn xbox_dest_short(facts: &dyn DestFacts, pad: i64, target: &str) -> String {
+/// made (so logged) though the short form doesn't use it.
+pub fn xbox_dest_short(pad: i64, target: &str) -> String {
     let value = crate::pytext::lower(target);
     let key = crate::pytext::lower(crate::pytext::strip(&value)).replace('-', "_");
     if xbox_short_name(&key).is_none() {
-        facts.gremlin_error(&format!("Unknown Xbox target '{value}'"));
+        // The text is made where Python raises it; the error itself is dropped.
+        let _ = ErrorText::made(format!("Unknown Xbox target '{value}'"));
     }
-    let short = match xbox_short_name(&value) {
+    xbox_dest_text(pad, &value)
+}
+
+/// [`xbox_dest_short`] for a target that already has a label: Python doesn't ask
+/// `XboxTarget.from_string` then, so nothing is made or logged.
+pub fn xbox_dest_labelled(pad: i64, target: &str) -> String {
+    xbox_dest_text(pad, &crate::pytext::lower(target))
+}
+
+fn xbox_dest_text(pad: i64, value: &str) -> String {
+    let short = match xbox_short_name(value) {
         Some(s) => s.to_owned(),
         None => {
             let head: String = value.chars().take(3).collect();

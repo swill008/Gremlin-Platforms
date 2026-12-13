@@ -121,35 +121,7 @@ mod tests {
 
     const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
-    static LOGGED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-
-    struct Capture;
-
-    impl log::Log for Capture {
-        fn enabled(&self, _: &log::Metadata<'_>) -> bool {
-            true
-        }
-        fn log(&self, record: &log::Record<'_>) {
-            LOGGED
-                .lock()
-                .unwrap()
-                .push(format!("{}: {}", record.target(), record.args()));
-        }
-        fn flush(&self) {}
-    }
-
-    /// Records every log line of the process (the test names its own unique texts).
-    fn capture_logs() {
-        static ONCE: std::sync::Once = std::sync::Once::new();
-        ONCE.call_once(|| {
-            let _ = log::set_logger(&Capture);
-            log::set_max_level(log::LevelFilter::Trace);
-        });
-    }
-
-    fn logged() -> Vec<String> {
-        LOGGED.lock().unwrap().clone()
-    }
+    use crate::test_log::{capture_logs, logged};
 
     fn prop(name: &str, value: &str) -> String {
         format!("<property type=\"string\"><name>{name}</name><value>{value}</value></property>")

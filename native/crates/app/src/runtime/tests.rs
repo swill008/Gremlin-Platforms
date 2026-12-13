@@ -15,14 +15,10 @@ use std::time::Duration;
 use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
 use gremlin_core::config::{Config, Value as Setting};
 use gremlin_core::error::Result as GResult;
-use gremlin_core::history::Entry;
 use gremlin_core::modules::guid_key;
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::{Delivery, MainThread, Notice, NoticeHub, Origin, Topic};
-use gremlin_core::osc_files::OscResult;
-use gremlin_core::owners::{
-    ConfigOwner, Doc, FileOwner, HistoryOwner, LogicalStoreOwner, ModuleStoreOwner, OscFilesOwner,
-};
+use gremlin_core::owners::{ConfigOwner, Doc, FileOwner, ModuleStoreOwner};
 use gremlin_core::sync::lock;
 use log::Level;
 use serde_json::{json, Value};
@@ -32,7 +28,6 @@ use super::devices::{
 };
 use super::main_jobs::MainJobs;
 use super::{Options, Part, Parts, Runtime, Step};
-use crate::context::{AppContext, Mode};
 use crate::server::{ControlSwitch, OpenPipe, PipeOpener, SWITCH_KEY};
 
 /// Real time (the hot-plug timer and the threads run on it).
@@ -439,6 +434,14 @@ fn a_scan_still_running_is_waited_for_and_then_reported() {
     let second = list.initialize();
     let error = second.unwrap_err().to_string();
     assert_eq!(error, "The device scan is still busy after 0 s.");
+    // D-14-ERRORS-LOG-WHEN-MADE: the error's own constructor writes the one ERROR line; the
+    // environment's log (the old hand-written copy) gets none. Fails on the old code, which
+    // wrote the line through `env.log` as well.
+    let log = fake.take_record().log;
+    assert!(
+        !log.iter().any(|l| l.to_string().contains("still busy")),
+        "{log:?}"
+    );
     gate.set();
     first.join().unwrap().unwrap();
     // Released: a later scan runs.
@@ -989,25 +992,6 @@ impl FileOwner for NoFiles {
     fn flush(&self) {}
 }
 
-impl HistoryOwner for NoFiles {
-    fn entries(&self, _area: Option<&str>) -> Vec<Entry> {
-        Vec::new()
-    }
-    fn summary(&self) -> (u64, u64) {
-        (0, 0)
-    }
-    fn clear_all(&self) -> (bool, String, u64, u64) {
-        (true, String::new(), 0, 0)
-    }
-    fn begin_group(&self, _title: &str, _area: &str, _extra: Option<Entry>) -> String {
-        String::new()
-    }
-    fn end_group(&self, _token: &str) {}
-    fn add_written_listener(&self, _listener: Box<dyn Fn() + Send>) {}
-    fn add_cleared_listener(&self, _listener: Box<dyn Fn() + Send>) {}
-    fn close(&self) {}
-}
-
 impl ModuleStoreOwner for NoFiles {
     fn read_path(&self, _path: &Path) -> Doc {
         Doc::new()
@@ -1037,90 +1021,34 @@ impl ModuleStoreOwner for NoFiles {
     fn sync_dir_name(&self, _name: &str, _guid: &str) {}
 }
 
-impl LogicalStoreOwner for NoFiles {
-    fn memento(&self) -> Doc {
-        Doc::new()
-    }
-    fn restore(&self, _memo: &Doc) {}
-    fn create_many(&self, _kind: &str, _count: u32, _group: &str, _label: &str) -> Vec<String> {
-        Vec::new()
-    }
-    fn set_user_label(&self, _label: &str, _text: &str) -> GResult<()> {
-        Ok(())
-    }
-    fn delete(&self, _label: &str) -> GResult<()> {
-        Ok(())
-    }
-    fn delete_group(&self, _name: &str) {}
-    fn place(&self, _label: &str, _group: &str, _before: Option<&str>) -> GResult<()> {
-        Ok(())
-    }
-    fn sort_within(&self, _key_name: &str) {}
-    fn sort_groups(&self) {}
-}
-
-impl OscFilesOwner for NoFiles {
-    fn read_server(&self) -> OscResult<Doc> {
-        Ok(Doc::new())
-    }
-    fn read_targets(&self) -> OscResult<Vec<Doc>> {
-        Ok(Vec::new())
-    }
-    fn read_feedback(&self) -> OscResult<Vec<Doc>> {
-        Ok(Vec::new())
-    }
-    fn read_inputs(&self) -> OscResult<Vec<Doc>> {
-        Ok(Vec::new())
-    }
-    fn write_server(&self, _settings: &Doc, _who: &str) -> OscResult<bool> {
-        Ok(false)
-    }
-    fn write_targets(&self, _targets: &[Doc], _who: &str) -> OscResult<bool> {
-        Ok(false)
-    }
-    fn write_feedback(&self, _rows: &[Doc], _who: &str) -> OscResult<bool> {
-        Ok(false)
-    }
-    fn save_if_dirty(&self, _who: &str) -> OscResult<bool> {
-        Ok(false)
-    }
-    fn new_id(&self) -> OscResult<String> {
-        Ok(String::new())
-    }
-}
-
-fn test_context(dir: &Path, main: &Arc<MainJobs>) -> AppContext {
+/// Test mode's runtime as the program builds it (`Runtime::build_test_mode`).
+fn test_runtime(dir: &Path) -> Runtime {
+    let main = Arc::new(MainJobs::default());
     let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
     let config = Arc::new(Config::open(
         dir.join("configuration.json"),
         Arc::clone(&clock),
     ));
-    let files = Arc::new(NoFiles);
-    AppContext {
-        mode: Mode::Test,
-        clock,
-        config,
-        history: files.clone(),
-        notices: Arc::new(Hub::new(Arc::clone(main) as Arc<dyn MainThread>)),
-        module_store: files.clone(),
-        logical_store: files.clone(),
-        osc_files: files,
-    }
+    let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::clone(&main) as Arc<dyn MainThread>));
+    Runtime::build_test_mode(
+        super::TestInputs {
+            clock,
+            config,
+            notices,
+            main,
+        },
+        &Options {
+            user_folder: dir.to_path_buf(),
+            folders: None,
+        },
+    )
+    .unwrap()
 }
 
 #[test]
 fn test_mode_builds_lists_the_fake_devices_and_matches_its_vjoy() {
     let dir = temp_dir("build");
-    let main = Arc::new(MainJobs::default());
-    let context = test_context(&dir, &main);
-    let runtime = Runtime::build(
-        &context,
-        Options {
-            no_hooks: true,
-            user_folder: dir.clone(),
-        },
-    )
-    .unwrap();
+    let runtime = test_runtime(&dir);
     assert_eq!(runtime.device_error(), None);
     let devices = runtime.devices().unwrap();
     let names: Vec<(String, i32)> = devices
@@ -1141,33 +1069,101 @@ fn test_mode_builds_lists_the_fake_devices_and_matches_its_vjoy() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// HOOK-E: the keyboard hook starts once where `Step::EventListener` is built (not at the
+/// engine's build) and stops with that step at quit; over a `FakeHooks`, never a real hook.
 #[test]
-fn normal_mode_is_not_built_yet() {
-    let dir = temp_dir("normal");
+fn the_event_listener_step_starts_the_keyboard_hook_once_and_quit_stops_it() {
+    let dir = temp_dir("hook-step");
     let main = Arc::new(MainJobs::default());
-    let mut context = test_context(&dir, &main);
-    context.mode = Mode::Normal;
-    let error = Runtime::build(&context, Options::default()).err().unwrap();
-    assert!(matches!(
-        error,
-        gremlin_core::error::GremlinError::MissingImplementation(_)
+    let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
+    let config = Arc::new(Config::open(
+        dir.join("configuration.json"),
+        Arc::clone(&clock),
     ));
+    let fake = crate::hook_host::FakeHooks::default();
+    let engine =
+        crate::test_mode::Engine::with_hook_port(&dir, Box::new(fake.clone()), false).unwrap();
+    assert!(fake.calls().is_empty(), "the engine's build starts no hook");
+    let runtime = Runtime::build_over(
+        engine,
+        clock,
+        config as Arc<dyn ConfigOwner>,
+        Arc::new(Hub::new(main as Arc<dyn MainThread>)),
+        Arc::new(NoFiles),
+        &Options {
+            user_folder: dir.clone(),
+            folders: None,
+        },
+    )
+    .unwrap();
+    assert_eq!(fake.calls(), ["start_keys"], "started once at the step");
+    runtime.shutdown(Duration::from_secs(2));
+    assert_eq!(fake.calls(), ["start_keys", "stop_keys"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn normal_modes_path_over_the_fakes_has_no_test_calls_and_control_follows_options() {
+    let dir = temp_dir("normal-path");
+    let main = Arc::new(MainJobs::default());
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let config = Arc::new(Config::open(
+        dir.join("configuration.json"),
+        Arc::clone(&clock),
+    ));
+    let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::clone(&main) as Arc<dyn MainThread>));
+    let runtime = Runtime::build_with(
+        super::TestInputs {
+            clock,
+            config,
+            notices,
+            main,
+        },
+        super::drivers::Drivers::fakes_as_normal(&crate::test_mode::VJOY_IDS),
+        &Options {
+            user_folder: dir.clone(),
+            folders: None,
+        },
+    )
+    .unwrap();
+    // The same device scan as test mode, through the drivers it was given.
+    assert_eq!(runtime.device_error(), None);
+    let names: Vec<String> = runtime
+        .devices()
+        .unwrap()
+        .joystick_devices()
+        .into_iter()
+        .map(|d| d.name)
+        .collect();
+    assert_eq!(
+        names,
+        vec!["Test Stick".to_owned(), "vJoy Device".to_owned()]
+    );
+    let api = runtime.control_api().unwrap();
+    let calls = api.calls_list().to_string();
+    assert!(calls.contains("\"run.start\""), "{calls}");
+    assert!(
+        !calls.contains("\"test."),
+        "normal mode has no test calls: {calls}"
+    );
+    // 13 S55: loopback OSC is a test call too, refused outside test mode.
+    let loop_on = api.dispatch("test.osc_loopback", Some(&serde_json::json!({"on": true})));
+    assert_eq!(
+        loop_on["code"],
+        serde_json::json!("unknown_call"),
+        "{loop_on}"
+    );
+    runtime.after_window();
+    // Options' "Allow control from other programs" is off by default: no pipe.
+    assert!(!crate::server::endpoint_path(&dir).exists());
+    runtime.shutdown(Duration::from_secs(2));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn shutdown_while_a_run_is_starting_ends_within_its_limits() {
     let dir = temp_dir("run-race");
-    let main = Arc::new(MainJobs::default());
-    let context = test_context(&dir, &main);
-    let runtime = Runtime::build(
-        &context,
-        Options {
-            no_hooks: true,
-            user_folder: dir.clone(),
-        },
-    )
-    .unwrap();
+    let runtime = test_runtime(&dir);
     let profile = dir.join("p.xml");
     std::fs::write(
         &profile,
@@ -1218,4 +1214,36 @@ fn a_devices_names_come_from_the_list_with_the_vjoy_number() {
     assert!(list.device_by_guid(gone).is_none());
     assert_eq!(list.device_name(gone), "");
     assert_eq!(list.shown_name(gone), "");
+}
+
+/// LOCK-FIX2: the pipe opens outside the switch's state lock. An opener that asks the switch
+/// (`running`) or stops it hangs on the old code, which opened under that lock; the waits are
+/// bounded. A stop during the open leaves the pipe closed.
+#[test]
+fn the_pipe_opens_outside_the_switch_lock() {
+    use std::sync::OnceLock;
+    let dir = temp_dir("switch-open-outside");
+    let config = config_in(&dir);
+    let hub = Arc::new(SentNotices::default());
+    let closed = Arc::new(AtomicUsize::new(0));
+    let cell: Arc<OnceLock<Arc<ControlSwitch>>> = Arc::new(OnceLock::new());
+    let (c, k) = (Arc::clone(&cell), Arc::clone(&closed));
+    let open: PipeOpener = Box::new(move || {
+        if let Some(switch) = c.get() {
+            assert!(!switch.running());
+            switch.stop();
+        }
+        Ok(Box::new(FakePipe(Arc::clone(&k))) as Box<dyn OpenPipe>)
+    });
+    let switch = ControlSwitch::with_opener(open, config as Arc<dyn ConfigOwner>, hub, &dir, true);
+    cell.set(Arc::clone(&switch)).ok();
+    let s = Arc::clone(&switch);
+    let done = gremlin_core::threads::start("switch-open-test", move || s.start(), None).unwrap();
+    assert!(
+        done.wait(Duration::from_secs(5)),
+        "the pipe opened under the switch lock"
+    );
+    assert!(!switch.running(), "stopped while it opened");
+    assert_eq!(closed.load(Ordering::SeqCst), 1);
+    let _ = std::fs::remove_dir_all(&dir);
 }

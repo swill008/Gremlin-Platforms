@@ -82,7 +82,7 @@ fn tag_of(action: &Element) -> &str {
 }
 
 fn gremlin(text: impl Into<String>) -> GremlinError {
-    GremlinError::Gremlin(text.into())
+    GremlinError::gremlin(text)
 }
 
 /// The fixed (selector, XML tag) pairs of an action type, in `_valid_selectors` order.

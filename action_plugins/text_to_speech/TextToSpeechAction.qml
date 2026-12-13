@@ -124,6 +124,12 @@ Item {
                     onValueModified: (val) => { _root.action.playbackPitch = val }
                 }
             }
+
+            Label {
+                objectName: "pitchNote"
+                text: "Only Windows voices use Pitch."
+                color: Style.fgMuted
+            }
         }
     }
 }

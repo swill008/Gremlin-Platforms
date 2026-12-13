@@ -14,19 +14,24 @@ from collections.abc import Iterator
 
 import pytest
 
-import dill
-import gremlin.config
-import gremlin.device_initialization
-import gremlin.event_handler
+from test import program_gate
 
-# Import creates required user profile directory.
-import joystick_gremlin
-from test import fake_hardware
+# The frozen Python program (reference/python/) needs gremlin_ui.pyd, which
+# nothing builds any more (J3 gate): without it the program's fixtures below do
+# nothing and only the tests that don't need the program can run.
+if program_gate.available():
+    import dill
+    import gremlin.config
+    import gremlin.device_initialization
+    import gremlin.event_handler
 
-# The fake joystick driver and vJoy from the start: the unit tests never
-# read the real joysticks or vJoy (same results on every PC, and no clash
-# with a Gremlin-Platforms open on this one).
-fake_hardware.install(vjoy_ids=(1,))
+    from test import fake_hardware
+    from test.unit import program_options
+
+    # The fake joystick driver and vJoy from the start: the unit tests never
+    # read the real joysticks or vJoy (same results on every PC, and no clash
+    # with a Gremlin-Platforms open on this one).
+    fake_hardware.install(vjoy_ids=(1,))
 
 
 def get_fake_device_raw_guid(is_virtual: bool) -> dill._GUID:
@@ -45,6 +50,7 @@ def _make_fake_device(is_virtual: bool) -> dill.DeviceSummary:
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _settings_kept() -> Iterator[None]:
     """A test that makes its own Configuration (a fresh settings file) must
     not leave it behind: the program's settings, registered when modules
@@ -87,6 +93,7 @@ def _settings_kept() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _logical_device_kept() -> Iterator[None]:
     """The Logical Device is one shared layout now (D-04-LD-FILE): no profile
     load resets it, so a test that adds controls must not leave them for a
@@ -104,6 +111,7 @@ def _logical_device_kept() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _osc_rows_kept() -> Iterator[None]:
     """OSC's address list is shared too (D-09-OSC-FILE): a test that adds or
     changes OSC inputs must not leave them, or their unsaved mark, behind."""
@@ -202,21 +210,20 @@ def _check_state_leaks(item: pytest.Item) -> None:
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _no_real_clipboard(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
-    """The Input Tester's and Search's Copy never reach the real clipboard in
-    a test: it is the user's, and under a full run it crashed the part
-    (access violation in setText, twice on 2026-10-10; Search's copy test on
-    2026-10-12)."""
-    from gremlin.input_tester import model
+    """Search's Copy never reaches the real clipboard in a test: it is the
+    user's, and under a full run it crashed the part (access violation in
+    setText, twice on 2026-10-10; Search's copy test on 2026-10-12)."""
     from gremlin.ui import search_model
 
     copied: list[str] = []
-    monkeypatch.setattr(model, "_set_clipboard", copied.append)
     monkeypatch.setattr(search_model, "_set_clipboard", copied.append)
     yield copied
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _device_names_state_kept() -> Iterator[None]:
     """The device-names module remembers the names it last announced
     (device_aliases._ANNOUNCED_RAW) and the last scan; a test that writes the
@@ -233,6 +240,7 @@ def _device_names_state_kept() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _trace_off_after() -> Iterator[None]:
     """Tracing is program-wide (D-01-TRACE): a test that turns it on must not
     leave it on, its ticks or its notice for the next test. The change hooks
@@ -249,6 +257,7 @@ def _trace_off_after() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _home_models_quiet() -> Iterator[None]:
     """A Home card list a test makes stays alive after it, connected to the
     program-wide notices, so a later profileChanged ran its 200 ms reload
@@ -265,6 +274,7 @@ def _home_models_quiet() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _backends_stop_ticking() -> Iterator[None]:
     """A Backend a test makes (Backend.klass, not the shared instance) stays
     alive after it, and its 60 s recovery timer (04 S94) then serialised a
@@ -294,12 +304,10 @@ def _backends_stop_ticking() -> Iterator[None]:
         for be in made:
             with contextlib.suppress(RuntimeError):  # deleted by the test
                 be.release()  # type: ignore[attr-defined]
-        from test.unit import backend_fakes
-
-        backend_fakes.release_all()
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _layout_models_quiet() -> Iterator[None]:
     """A page model (ControlLayoutModel) a test makes outlives it when it is
     only deleteLater'd (no event loop runs the deletion), and it still
@@ -356,6 +364,7 @@ def _layout_models_quiet() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _no_settings_notice_left() -> Iterator[None]:
     """A test that reads a damaged settings file must not leave the
     'Settings Reset' notice for a later test that builds the app."""
@@ -364,14 +373,16 @@ def _no_settings_notice_left() -> Iterator[None]:
 
 
 @pytest.fixture(scope="package", autouse=True)
+@program_gate.program_only
 def register_config_options() -> None:
     """The program's settings, registered first as at start (items 31, 47):
     the fixtures below read them (twin device names), and pytest doesn't
     set up autouse fixtures in the order they are written."""
-    joystick_gremlin.register_config_options()
+    program_options.register_config_options()
 
 
 @pytest.fixture(scope="package", autouse=True)
+@program_gate.program_only
 def joystick_init(register_config_options: None) -> None:
     # The program's settings come first, as at start: device names read the
     # twin names, and an unregistered one only logs a GremlinError (item 31).
@@ -384,6 +395,7 @@ def joystick_init(register_config_options: None) -> None:
 
 
 @pytest.fixture(scope="package", autouse=True)
+@program_gate.program_only
 def event_listener(
     register_config_options: None,
 ) -> Iterator[gremlin.event_handler.EventListener]:
@@ -460,6 +472,7 @@ def xml_dir(unit_test_dir: pathlib.Path, tmp_path: pathlib.Path) -> pathlib.Path
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _no_held_layouts_left() -> Iterator[None]:
     """A layout held for File › Save (CS1, AD4: a new key is one) must not
     reach the next test, where it would make the profile look unsaved."""

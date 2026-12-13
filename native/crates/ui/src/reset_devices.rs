@@ -7,7 +7,7 @@
 //! The device work itself (listing the USB game controllers, the elevated `pnputil`
 //! restart, the running games, system.log, Trace and `expected.json`) is Python's
 //! `gremlin.device_reset` and `gremlin.device_reset_log`, which come through a
-//! [`ResetBackend`] that Python installs once (`set_reset_devices_backend` in `python.rs`).
+//! [`ResetBackend`] installed once (`set_reset_devices_backend`).
 //! No Qt.
 
 use std::collections::HashMap;

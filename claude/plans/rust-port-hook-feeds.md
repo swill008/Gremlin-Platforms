@@ -154,3 +154,16 @@ Must run after J3-WIRE merges both branches (the two bus designs live on separat
 4. Joystick emit point: listentray emits BEFORE the input module gate, actworlds AFTER it. Python emitted once (driver callback). Which is the spec? (page 02/14 section 12 decision needed; this study did not find a decision.)
 5. Wake of the input thread from the hook thread: allow a `sync::Event::set()` inside the hook callback (short mutex, `try_lock`-style push already) or use a 20 ms polling pump (no work inside the hook, up to 20 ms latency)? Recommended: wake (Python ran the whole handler inside the hook callback, so this is lighter).
 6. Off-screen/no_hooks: Python also makes Screen Saver Mode raw input answer "input hooks are off" (`screen_saver_mode.py:1424`). Confirm `no_hooks` should feed both (SSM already exists in `ssm.rs`).
+
+## 7. Decisions (user, 2026-12-13 03:05, all option a, "approved as recommended")
+
+| Q | Decision | Recorded |
+|---|---|---|
+| 1 | One `ProgramBus` for the four `EventListener` signals (joystick, keyboard, mouse, virtual), merging `ListenBus` and `EventFeed` | 14 s12 D-RUST-HOOKS-ONE-BUS |
+| 2 | The recorder does not listen to virtual buttons; the `virtual` stream is reserved for Run | 14 s12 D-RUST-HOOKS-VIRTUAL |
+| 3 | Mouse events with an unknown button (`button == None`) are dropped in the bus | 14 s12 D-RUST-HOOKS-MOUSE-UNKNOWN |
+| 4 | The joystick event reaches the listener and recorder BEFORE the input-module check, as Python's driver callback did | 02 s12 and 14 s12 D-RUST-HOOKS-JOYSTICK-EMIT |
+| 5 | The hook callback wakes the input thread directly (short, non-blocking set); no polling pump | 14 s12 D-RUST-HOOKS-WAKE |
+| 6 | One `no_hooks` switch also drives Screen Saver Mode's "input hooks are off" answer | 14 s12 D-RUST-HOOKS-NO-HOOKS-SSM |
+
+Build: split in section 5 (A bus, B HookHost, C OSC incoming, D recorder hooks and highlight owner, E engine wiring, F tests, G docs); gap HOOK-FEEDS on page 14 section 10. Not built yet.

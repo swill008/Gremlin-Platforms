@@ -49,18 +49,6 @@ fn floats(v: &Value) -> Vec<f64> {
     v.as_array().expect("list").iter().map(num).collect()
 }
 
-fn also_rows(v: &Value) -> Vec<AlsoRow> {
-    v.as_array()
-        .expect("rows")
-        .iter()
-        .map(|r| AlsoRow {
-            key: r["key"].as_str().unwrap().to_owned(),
-            name: r["name"].as_str().unwrap().to_owned(),
-            ticked: r["ticked"].as_bool().unwrap(),
-        })
-        .collect()
-}
-
 struct Harness {
     rules: Rules,
     pressed: Rc<Cell<bool>>,
@@ -134,18 +122,6 @@ impl Harness {
                 self.rules.signals.live += 1;
             }
             "flush_live" => self.rules.flush_live(op[1].as_f64().unwrap()),
-            "also_rows" => self.rules.set_also_rows(
-                op[1]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .map(|r| AlsoRow {
-                        key: r["key"].as_str().unwrap().to_owned(),
-                        name: r["name"].as_str().unwrap().to_owned(),
-                        ticked: r["ticked"].as_bool().unwrap(),
-                    })
-                    .collect(),
-            ),
             "pane" => {
                 let on = op[1].as_bool().unwrap();
                 self.rules.set_pane_holds(on);
@@ -186,7 +162,6 @@ impl Harness {
             "set_precision_on" => self.rules.set_precision_on(op[1].as_bool().unwrap()),
             "set_works" => self.rules.set_works(s(1)),
             "quick_pick" => self.rules.quick_pick(s(1), s(2)),
-            "set_also_axis" => self.rules.set_also_axis(s(1), op[2].as_bool().unwrap()),
             "copy_curve" => self.rules.copy_curve(s(1), s(2)),
             "reset_to_linear" => self.rules.reset_to_linear(s(1)),
             "reset_basic_to_default" => self.rules.reset_basic_to_default(s(1)),
@@ -309,8 +284,6 @@ fn check_state(r: &Rules, want: &Value, at: &str) {
         Err(e) => assert_error(e, &want["outputTip"], &format!("{at} outputTip")),
         Ok(got) => assert_eq!(got, text("outputTip"), "{at} outputTip"),
     }
-    let rows = also_rows(&want["alsoAxes"]);
-    assert_eq!(r.also_axes(), rows.as_slice(), "{at} alsoAxes");
     let signals = &want["signals"];
     assert_eq!(
         (r.signals.changed, r.signals.live, r.signals.history),
@@ -466,4 +439,207 @@ fn the_faint_other_curve_raises_where_python_does() {
         .unwrap()
         .value(0.0)
         .is_nan());
+}
+
+/// The window opened for a whole device (to-do 159 answer 3a, D-05-KEPT-EDITS): an axis
+/// left for another keeps its edits, its Advanced curve and its Undo until Save or Cancel;
+/// an axis with no edits is not kept (it is read again). Fails on the old code: `Rules` had
+/// no `park` / `unpark` (switching axes read the profile again and lost the edits).
+#[test]
+fn an_axis_left_for_another_keeps_its_edits_and_undo() {
+    let mut h = Harness::new();
+    // Nothing edited: nothing to keep.
+    h.rules.finish_read();
+    h.rules.clear_history();
+    assert!(h.rules.park().is_none());
+
+    // X: a curvature, Precision mode on, then an Advanced Precision curve: three steps
+    // (each choice commits its own step, as the window's Undo does today).
+    h.rules.set_normal_curvature(40);
+    h.rules.commit_step();
+    h.rules.set_precision_on(true);
+    h.rules.set_kind("precision", "advanced");
+    h.rules.commit_step();
+    let adv = h
+        .rules
+        .advanced(Slot::Precision)
+        .expect("advanced")
+        .fingerprint();
+    let kept = h.rules.park().expect("X has edits");
+
+    // Y is read from the profile (nothing saved there) and shown.
+    h.rules.reset_values();
+    h.rules.finish_read();
+    h.rules.clear_history();
+    h.rules.events.clear();
+    assert_eq!(h.rules.normal_curvature(), 0);
+    assert!(!h.rules.dirty());
+    assert!(!h.rules.can_undo());
+
+    // Back to X: read again, then its kept edits on top.
+    h.rules.reset_values();
+    h.rules.finish_read();
+    h.rules.clear_history();
+    h.rules.events.clear();
+    h.rules.unpark(kept);
+    assert_eq!(h.rules.normal_curvature(), 40);
+    assert!(h.rules.precision_on());
+    assert_eq!(h.rules.kind(Slot::Precision), Kind::Advanced);
+    assert_eq!(
+        h.rules.advanced(Slot::Precision).map(Advanced::fingerprint),
+        Some(adv)
+    );
+    assert!(h.rules.dirty());
+    // The editor of the kept Advanced curve is made again.
+    assert!(h
+        .rules
+        .events
+        .contains(&Ev::Editor(EditorEvent::New(Slot::Precision))));
+    // Its own three Undo steps came back with it, and nothing more.
+    assert_eq!(h.rules.undo_depth(), 3);
+    h.rules.undo();
+    assert_eq!(h.rules.kind(Slot::Precision), Kind::Basic);
+    assert!(h.rules.precision_on());
+    assert_eq!(h.rules.normal_curvature(), 40);
+    h.rules.undo();
+    assert!(!h.rules.precision_on());
+    assert_eq!(h.rules.normal_curvature(), 40);
+    h.rules.undo();
+    assert_eq!(h.rules.normal_curvature(), 0);
+    assert!(!h.rules.can_undo());
+}
+
+/// D-NF2-UNSAVED-MARK: the axis list marks the shown axis while it has unsaved edits and
+/// every axis whose edits are kept; an axis undone back to its saved state is not kept and
+/// not marked. Fails on the old code: there was no `axis_rows` (rows had no `edited`).
+#[test]
+fn the_axis_list_marks_axes_with_unsaved_edits() {
+    let axes = vec![
+        serde_json::json!({"key": "parent:axis:1", "name": "X Axis", "has": true}),
+        serde_json::json!({"key": "parent:axis:2", "name": "Y Axis", "has": false}),
+        serde_json::json!({"key": "parent:axis:3", "name": "Z Axis", "has": false}),
+    ];
+    let edited = |rows: Vec<Value>| -> Vec<bool> {
+        rows.iter()
+            .map(|r| r["edited"].as_bool().unwrap())
+            .collect()
+    };
+    // X shown with edits, Z's edits kept.
+    let kept = |key: &str| key == "parent:axis:3";
+    let rows = axis_rows(&axes, "parent:axis:1", true, &kept);
+    assert_eq!(edited(rows.clone()), vec![true, false, true]);
+    assert_eq!(rows[0]["has"], serde_json::json!(true));
+    // Saved (nothing kept, X clean): no marks.
+    let none = |_: &str| false;
+    assert_eq!(
+        edited(axis_rows(&axes, "parent:axis:1", false, &none)),
+        vec![false; 3]
+    );
+
+    // Undone back to the saved state: not kept, so not marked when left.
+    let mut h = Harness::new();
+    h.rules.finish_read();
+    h.rules.clear_history();
+    h.rules.set_normal_curvature(30);
+    h.rules.commit_step();
+    assert!(h.rules.dirty());
+    h.rules.undo();
+    assert!(!h.rules.dirty());
+    assert!(h.rules.park().is_none());
+}
+
+/// Reads an axis afresh from the profile (nothing saved on it), as the model does before it
+/// puts an axis's kept edits on top.
+fn read_fresh(h: &mut Harness) {
+    h.rules.reset_values();
+    h.rules.finish_read();
+    h.rules.clear_history();
+    h.rules.events.clear();
+}
+
+/// D-SENS-FLOW, Copy to other axes…: an axis with no kept edits gets the shown axis's
+/// settings (Advanced curve, Precision button and Hold / Toggle included) as its kept edits,
+/// marked edited, nothing written; the shown axis keeps its own edits and Undo. Fails on the
+/// old code: `Rules` had no `copy_to` (the window only had the Apply to other axes ticks).
+#[test]
+fn copy_to_gives_another_axis_this_axis_settings_as_kept_edits() {
+    let mut h = Harness::new();
+    h.rules.finish_read();
+    h.rules.clear_history();
+    h.rules.set_shape("one-end");
+    h.rules.commit_step();
+    h.rules.set_normal_curvature(40);
+    h.rules.commit_step();
+    h.rules.set_precision_on(true);
+    let button = h.rules.make_button("button:stick:3", "Button 3");
+    h.rules.take_button(button);
+    h.rules.set_works("switched");
+    h.rules.set_kind("precision", "advanced");
+    h.rules.commit_step();
+    let adv = h
+        .rules
+        .advanced(Slot::Precision)
+        .expect("advanced")
+        .fingerprint();
+    let depth = h.rules.undo_depth();
+
+    let copied = h.rules.copy_to(None);
+    // The shown axis is as it was.
+    assert_eq!(h.rules.undo_depth(), depth);
+    assert!(h.rules.dirty());
+    assert_eq!(h.rules.normal_curvature(), 40);
+
+    // The other axis, shown later: read afresh, then the copy on top.
+    read_fresh(&mut h);
+    assert_eq!(h.rules.normal_curvature(), 0);
+    h.rules.unpark(copied);
+    assert!(h.rules.dirty(), "a copied axis is edited until Save");
+    assert_eq!(h.rules.shape(), "one-end");
+    assert_eq!(h.rules.normal_curvature(), 40);
+    assert!(h.rules.precision_on());
+    assert_eq!(h.rules.button_text(), "Button 3");
+    assert_eq!(h.rules.works(), "switched");
+    assert_eq!(h.rules.kind(Slot::Precision), Kind::Advanced);
+    assert_eq!(
+        h.rules.advanced(Slot::Precision).map(Advanced::fingerprint),
+        Some(adv)
+    );
+    // No Undo of its own: Revert to Saved or Cancel gives its saved settings back.
+    assert!(!h.rules.can_undo());
+}
+
+/// D-SENS-FLOW: copying onto an axis that already has kept edits replaces them, as one step
+/// of that axis's own Undo (Undo there brings its edits back), and drops its Redo. Fails on
+/// the old code: `Rules` had no `copy_to`.
+#[test]
+fn copy_to_an_axis_with_kept_edits_is_one_undo_step_there() {
+    let mut h = Harness::new();
+    // Y: curvature -20, kept.
+    h.rules.finish_read();
+    h.rules.clear_history();
+    h.rules.set_normal_curvature(-20);
+    h.rules.commit_step();
+    let y_kept = h.rules.park().expect("Y has edits");
+    assert_eq!(y_kept.undo.len(), 1);
+
+    // X shown: output range 60, copied onto Y.
+    read_fresh(&mut h);
+    h.rules.set_normal_output(60);
+    h.rules.commit_step();
+    let y_copied = h.rules.copy_to(Some(y_kept));
+    assert_eq!(y_copied.undo.len(), 2);
+    assert!(y_copied.redo.is_empty());
+
+    // Y shown again: X's settings; one Undo gives Y's own edits back.
+    read_fresh(&mut h);
+    h.rules.unpark(y_copied);
+    assert_eq!(h.rules.normal_curvature(), 0);
+    assert_eq!(h.rules.normal_output(), 60);
+    assert!(h.rules.dirty());
+    h.rules.undo();
+    assert_eq!(h.rules.normal_curvature(), -20);
+    assert_eq!(h.rules.normal_output(), 100);
+    h.rules.undo();
+    assert_eq!(h.rules.normal_curvature(), 0);
+    assert!(!h.rules.can_undo());
 }

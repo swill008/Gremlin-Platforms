@@ -1391,7 +1391,8 @@ impl SearchIndex {
 
 impl Drop for SearchIndex {
     fn drop(&mut self) {
-        if let Some(timer) = lock(&self.follow).take() {
+        let follow = lock(&self.follow).take();
+        if let Some(timer) = follow {
             timer.cancel();
         }
         lock(&self.state).stop.set();

@@ -1,29 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! cxx-qt backend objects for the QML UI. The Qt parts are behind the `qt` feature; without
+//! cxx-qt backend objects for the QML UI. The Qt parts are behind the `qt_base` feature; without
 //! it only the Qt-free logic builds (the start-up guard's comparison, the What's New version
 //! choice, the release-notes renderer) and its tests need no Qt.
 //!
-//! Features (stage J0, claude/plans/rust-port-j0-contract.md section 5): `qt` is
-//! `qt_base` (the Qt code) plus `pyext` (the Python extension and its adapters). Every Qt
-//! model below is behind `pyext` today because it still holds a Python adapter; a J2 batch
-//! moves a model to `qt_base` when its Rust backend replaces the adapter, and its
-//! `build.rs` line from `PYEXT_FILES` to `QT_FILES` in the same commit.
-//!
-//! Building the Python module (dev flow, CI and the installer):
-//! `python tools/build_ui.py` runs `cargo build --release -p gremlin_ui --features qt`
-//! (`QMAKE` names the Qt to compile against, the same version as PySide6; `PYO3_PYTHON` is
-//! the running Python) and copies `target/release/gremlin_ui.dll` to
-//! `gremlin/gremlin_ui.pyd`. Python imports it as `gremlin.gremlin_ui` through
-//! `gremlin/rust_ui.py` (`load()`), the app at start-up and the tests alike; PyInstaller
-//! finds it as an extension module of the `gremlin` package. `gremlin/gremlin_ui.pyi` is
-//! its typed interface. Feature tests (`cargo test -p gremlin_ui --features qt`) need the
-//! Qt `bin` folder on `PATH`.
-//!
-//! Stage H runs these objects inside the PySide6 process: this crate is also the `gremlin_ui`
-//! Python extension module (`python.rs`). Python adds PySide6's folder with
-//! `os.add_dll_directory` before importing it, so it binds to PySide6's Qt DLLs, then calls
-//! `check_qt` (the start-up guard) and `init_qml` before any QML engine loads.
+//! The Rust program (`native/crates/app`, feature `qt`) links this crate with `qt_base`:
+//! the QML types registered under [`QML_URI`] and the C++ shim, no Python. Feature tests
+//! (`cargo test -p gremlin_ui --features qt_base`) need the Qt `bin` folder on `PATH`.
 //!
 //! QML module naming plan:
 //! - cxx-qt-build 0.10 builds one QML module per crate (`CxxQtBuilder` holds a single
@@ -54,7 +37,7 @@ pub mod device_pack_window; // H23B: Export / Import Device model rules
 pub mod diagnostics_window; // H16: Save Diagnostics and red debug mode rules
 pub mod driver_input_window; // H22: Configure Module input list rules
 pub mod drivers_window; // H8: Drivers window rules
-pub mod facade; // J0: the hybrid facades' error mapping (D-RUST-J-HANDOVER)
+pub mod facade; // J0: the facades' error mapping (D-RUST-J-HANDOVER)
 pub mod folder_memory; // MAIN-HOSTS: the last folder per kind of file (FolderMemory's rules)
 pub mod health_window; // H11: Health window rules
 pub mod hidhide_window; // H9: HidHide window rules
@@ -76,9 +59,7 @@ pub mod osc_feedback_window; // H15: OSC Module Setup Feedback section rules
 pub mod osc_monitor_window; // H15: OSC Monitor, card line and Add window text rules
 pub mod osc_server_window; // H15: OSC Module Setup server section rules
 pub mod profile_qml; // QML-PROFILE: the Gremlin.Profile models' rules (ui/profile.py)
-pub mod py_log; // Rust log records into Python's logging
 pub mod py_value; // H15: Python ints and floats held in JSON values
-pub mod qt_guard;
 #[cfg(feature = "qt_base")]
 pub mod qt_picture_probe; // R26: Qt's picture header reader for the module store (`StoreEnv::picture_probe`)
 pub mod reset_devices; // H6: Reset Devices window rules
@@ -132,6 +113,10 @@ pub mod reset_devices_model;
 #[cfg(feature = "qt_base")]
 pub mod options_window_model;
 
+// Voice Settings (09 S181-S193): the Options section's panel model.
+#[cfg(feature = "qt_base")]
+pub mod voice_settings_model;
+
 // H8 (Drivers window); J2-W4A: no Python adapter of its own.
 #[cfg(feature = "qt_base")]
 pub mod drivers_model;
@@ -140,28 +125,23 @@ pub mod drivers_model;
 #[cfg(feature = "qt_base")]
 pub mod hidhide_model;
 // H11 (Health window)
-#[cfg(feature = "pyext")]
-mod action_editor_python;
 #[cfg(feature = "qt_base")]
 pub mod health_model; // J2-W1A: Rust backend `backends::health`, no Python adapter
-#[cfg(feature = "pyext")]
-mod health_python;
-// H26: window plumbing (Python entry points, C++ bridge)
-#[cfg(feature = "pyext")]
-mod window_plumbing_python;
-// H26: the system tray (Python entry points, C++ bridge)
-#[cfg(feature = "pyext")]
-mod system_tray_python;
+#[cfg(feature = "qt_base")]
+pub mod system_tray;
+#[cfg(feature = "qt_base")]
+// 01 S57: the title bars' Qt part, started by the Rust program
+pub mod title_bars;
+// H26 / LISTEN-TRAY: the tray's flow over a TrayBackend (no Python inside)
 // H10 (Search window)
 #[cfg(feature = "qt_base")]
-pub mod search_model; // J2-W1A: Rust backend `backends::search`, no Python adapter
-#[cfg(feature = "pyext")]
-mod search_python;
+// J2-W1A: Rust backend `backends::search`, no Python adapter
+pub mod search_model;
 // H12 (History window); J2-W8: Rust backend `backends::history`, no Python adapter inside
 #[cfg(feature = "qt_base")]
 pub mod history_model;
-// Screen 25 (the input listener)
-#[cfg(feature = "pyext")]
+// Screen 25 (the input listener): Rust relay
+#[cfg(feature = "qt_base")]
 pub mod input_listener_model;
 // H23 (Device Mapping Editor)
 // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
@@ -173,8 +153,6 @@ pub mod device_photo_model;
 // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod hardware_profile_model;
-#[cfg(feature = "pyext")]
-pub mod hardware_store;
 // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod mapped_model;
@@ -215,17 +193,21 @@ pub mod live_debug_model;
 #[cfg(feature = "qt_base")]
 pub mod trace_model;
 
-// H19 (Xbox page)
+// H19 (Xbox page); J3 WIRE-3: Rust backend `backends::xbox_page`, no Python adapter
 // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod xbox_device_model;
 
-#[cfg(feature = "pyext")]
-pub mod device_pack_model; // H23B
+#[cfg(feature = "qt_base")]
+pub mod device_pack_model; // H23B; J3 PACK-SENS: no Python adapter inside
 
 // H15 (OSC Monitor, Home OSC card line, Add window text); J2-W2A: no Python adapter inside
 #[cfg(feature = "qt_base")]
 pub mod osc_card_model;
+
+// OSC-SWITCH (OSC test mode); no Python anywhere
+#[cfg(feature = "qt_base")]
+pub mod osc_test_model;
 
 #[cfg(feature = "qt_base")]
 pub mod osc_companion_model; // J2-W3A: no Python adapter inside
@@ -248,59 +230,55 @@ pub mod input_viewer_model;
 // MAIN-HOSTS (J3): no Python inside the models (the backend is a trait).
 #[cfg(feature = "qt_base")]
 pub mod module_model;
-#[cfg(feature = "pyext")]
-mod module_python;
 
 // H24 (binding pages); MAIN-HOSTS (J3): `EditLock` has no Python adapter (J2-W6 backend).
 #[cfg(feature = "qt_base")]
 pub mod binding_catalog;
-#[cfg(feature = "pyext")]
+// J3 WIRE-PAGES: the four pages' models make their backends through `layout_pages` (no Python).
+#[cfg(feature = "qt_base")]
 pub mod control_layout_model; // H24 part A: the binding pages' base QObject
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod hardware_layout_model; // H24 part D: the Device Bindings page's QObject
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod keyboard_layout_model; // H24 part C: the Keyboard page's QObject
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
+pub mod layout_pages; // J3 WIRE-PAGES: what the program makes for a new page model
+#[cfg(feature = "qt_base")]
 pub mod logical_layout_model; // H24 part b: the Logical Device page's QObject
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod osc_layout_model; // OSC page: the page's QObject
 
-// H21 part b (Sensitivity window)
-#[cfg(feature = "pyext")]
+// H21 part b (Sensitivity window); J3 PACK-SENS: the model builds with `qt_base`, over the
+// backend port (`sensitivity_backend`).
+pub mod sensitivity_backend;
+#[cfg(feature = "qt_base")]
 pub mod sensitivity_model;
-#[cfg(feature = "pyext")]
-mod sensitivity_python;
+// J3 PACK-SENS piece E: the window's Qt side (the page, the timers, the feed, the editors' objects).
+#[cfg(feature = "qt_base")]
+pub mod sensitivity_world;
 
 // H25 (Tools)
 // MAIN-HOSTS (J3): no Python inside (the backend is a trait).
 #[cfg(feature = "qt_base")]
 pub mod tools_model;
-#[cfg(feature = "pyext")]
-mod tools_python;
 // MAIN-HOSTS (J3): no Python adapter inside (the backend is a trait).
 #[cfg(feature = "qt_base")]
 pub mod window_placement_model;
-#[cfg(feature = "pyext")]
-mod window_placement_python;
 
 // H25 part b (the main window's models); MAIN-HOSTS (J3): the models read installed hosts
-// (`main_window::hosts`), so they build with `qt_base`; Python's hosts stay `pyext`.
+// (`main_window::hosts`), so they build with `qt_base`.
 #[cfg(feature = "qt_base")]
 pub mod axis_series_model;
 #[cfg(feature = "qt_base")]
 pub mod backend_model;
-#[cfg(feature = "pyext")]
-pub mod backend_python;
+#[cfg(feature = "qt_base")]
+pub mod control_picker_model;
 #[cfg(feature = "qt_base")]
 pub mod device_list_model;
 #[cfg(feature = "qt_base")]
 pub mod device_model;
-#[cfg(feature = "pyext")]
-pub mod device_models_python;
 #[cfg(feature = "qt_base")]
 pub mod input_identifier_model;
-#[cfg(feature = "pyext")]
-pub mod input_identifier_python;
 #[cfg(feature = "qt_base")]
 pub mod logical_selector_model;
 #[cfg(feature = "qt_base")]
@@ -315,14 +293,37 @@ pub mod input_tester_link_model;
 pub mod osc_setup_link_model;
 #[cfg(feature = "qt_base")]
 pub mod output_devices_model; // MH-OUTDEV
+                              // QML-TYPES: DeviceNames, OscDeviceManagementModel, OscBulkCapture
+#[cfg(all(test, feature = "qt_base"))]
+mod config_group_heading_qml_tests;
+#[cfg(feature = "qt_base")]
+pub mod device_names_model;
+#[cfg(all(test, feature = "qt_base"))]
+mod find_pool_qml_tests; // FIND-POOL: Press to find for a control with no chip, as QML runs it
+#[cfg(all(test, feature = "qt_base"))]
+mod layout_qml_tests; // W-LAYOUT: narrow rows stay inside the window
+#[cfg(feature = "qt_base")]
+pub mod osc_device_model_qt;
+pub mod osc_model_host;
 #[cfg(feature = "qt_base")]
 pub mod program_types;
+#[cfg(test)]
+mod qml_types_guard; // QML-TYPES: every type the QML files make is registered
+#[cfg(all(test, feature = "qt_base"))]
+mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen
+#[cfg(all(test, feature = "qt_base"))]
+mod side_panel_state_qml_tests; // SIDE-PANELS: the kept side-panel state as QML reads it
+#[cfg(all(test, feature = "qt_base"))]
+mod sub_option_qml_tests; // SUB-OPTIONS: a sub-option's row under its parent, off while the parent is off
+#[cfg(test)]
+mod window_loops_tests; // WIN-LOOPS: two binding loops and the pool filter overflow, pinned in the QML sources // F-UI17: Options group headings keep their capitals
+
 // MAIN-HOSTS (J3): the `signal` context property over the notice hub.
 #[cfg(feature = "qt_base")]
 pub mod signal_object;
-
-#[cfg(feature = "pyext")]
-mod python;
+// MH-WIN (J3): the `memoryRelease` and `windowTrace` context properties (hosts are traits).
+#[cfg(feature = "qt_base")]
+pub mod window_trace_model;
 
 /// URI of the QML module this crate registers (must match `build.rs`).
 pub const QML_URI: &str = "Gremlin.Backend";

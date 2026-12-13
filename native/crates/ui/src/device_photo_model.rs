@@ -56,6 +56,9 @@ pub mod qobject {
         /// The running maker is `id` no more (closed).
         #[cxx_name = "gremlin_ui_photo_unregister"]
         fn photo_unregister(id: u64);
+        /// The maker becomes a child of `parent` and follows `signal`'s `moduleFilesChanged()`.
+        #[cxx_name = "gremlin_ui_photo_follow"]
+        fn photo_follow(maker: u64, parent: u64, signal: u64);
     }
 
     #[auto_cxx_name]
@@ -213,9 +216,18 @@ impl cxx_qt::Initialize for qobject::DevicePhotoMaker {
     }
 }
 
-/// A new maker for Python (not a QML type until the switch commit).
+/// A new maker (the program uses [`new_following`]).
 pub fn new_address() -> usize {
     qobject::new_device_photo_maker() as usize
+}
+
+/// The program's `devicePhotoMaker` (`rust_install.new_device_photo_maker`): a new maker, a child
+/// of the QObject at `parent`, following the `moduleFilesChanged()` signal of the QObject at
+/// `signal` (the `signal` context property's object) with `check_all`, as long as it lives.
+pub fn new_following(parent: u64, signal: u64) -> usize {
+    let address = new_address();
+    qobject::photo_follow(address as u64, parent, signal);
+    address
 }
 
 /// `device_photo.want(name, guid)`: the running maker's `request`; false without one.
@@ -374,3 +386,6 @@ impl qobject::DevicePhotoMaker {
         self.perform(effects);
     }
 }
+
+#[cfg(test)]
+mod tests;

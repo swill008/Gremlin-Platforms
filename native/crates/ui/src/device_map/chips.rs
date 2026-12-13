@@ -57,8 +57,6 @@ pub trait Pairing {
     fn vjoy_module_name(&self, vjoy_id: i64) -> String;
     /// `output.vjoy_claim(vjoy_id)`: the claim dict.
     fn vjoy_claim(&self, vjoy_id: i64) -> Value;
-    /// A `GremlinError(text)` was made: logged to the system log.
-    fn gremlin_error(&self, text: &str);
     /// `store.read(name, guid)`: the module file's document.
     fn read_doc(&self, name: &str, guid: &str) -> Map<String, Value>;
     /// `store.device_input_ids(guid)`: what the connected device reports.
@@ -82,9 +80,6 @@ impl DestFacts for Facts<'_> {
     }
     fn vjoy_claim(&self, vjoy_id: i64) -> Value {
         self.0.vjoy_claim(vjoy_id)
-    }
-    fn gremlin_error(&self, text: &str) {
-        self.0.gremlin_error(text);
     }
 }
 
@@ -140,7 +135,7 @@ pub fn labels_of(refs: &[Ref], p: &dyn Pairing) -> Vec<String> {
                 }
                 dest_text::vjoy_dest_short(&Facts(p), *id, *kind, *control)
             }
-            Target::Xbox(pad, target) => Ok(dest_text::xbox_dest_short(&Facts(p), *pad, target)),
+            Target::Xbox(pad, target) => Ok(dest_text::xbox_dest_short(*pad, target)),
             _ => continue,
         };
         if let Ok(text) = text {

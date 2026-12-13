@@ -118,3 +118,12 @@ fn the_local_address_list_does_not_ask_the_network() {
         vec!["127.0.0.1".to_owned(), "0.0.0.0".to_owned()]
     );
 }
+
+#[test]
+fn the_foreground_watcher_reads_nothing() {
+    // FG-WATCH: an unguarded port would answer this test's own program path.
+    use gremlin_core::process_monitor::ForegroundSource;
+    let port = crate::foreground_watch::WinForeground;
+    assert_eq!(port.foreground_pid(), 0);
+    assert_eq!(port.image_path(std::process::id()), "");
+}

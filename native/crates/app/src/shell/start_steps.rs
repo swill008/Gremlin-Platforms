@@ -1,0 +1,498 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The start-up steps `JoystickGremlinApp.__init__` takes around the owners (HYBRID-AUDIT
+//! G2-G6; spec 01 S7-S11, S26, S85, S126, S186, S194; Python `joystick_gremlin.py`). Each step
+//! is one owner call, in Python's order:
+//!
+//! * [`register_settings`], then [`tidy_settings`]: every setting registered and the data
+//!   folders made; the trace's own settings attached before `purge_unused` (or the saved ticks
+//!   go), then `purge_unused`.
+//! * [`restore_trace`]: Keep tracing on turns tracing back on (S186), once the logs are open.
+//! * [`apply_hidhide_on_start`]: the saved HidHide setup, unless off-screen.
+//! * [`process_cmd_args`], [`announce_start_notices`]: after `Main.qml` loads, the command line
+//!   (`--profile`, `--enable`, `--start-minimized`; S7-S10, S85, S194) then the notices of the
+//!   settings owner and the folders owner (S11, S26, S126). The update check (S11) is the
+//!   program's own call of the Update model's `startup`. A command line `argparse` would refuse
+//!   ends the start with its usage text and exit code 2 ([`read_command_line`]); a failed call of
+//!   the command line ends it with the "could not start" box (Python let the exception out of
+//!   `__init__`).
+
+use std::io::Write;
+use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
+
+use ::log::{error, info, warn};
+use gremlin_core::config::{Config, Notice as ConfigNotice, Value};
+use gremlin_core::data_folder::DataFolders;
+use gremlin_core::notices::{Notice, NoticeHub, Origin};
+use gremlin_core::trace::Tracer;
+use gremlin_drivers::hidhide::HidHide;
+use gremlin_drivers::hidhide_setup::Setup;
+
+use super::{ShellOs, StartupError};
+use crate::runtime::device_env::HidHideLog;
+
+/// What the program was started with (Python's `argparse` over `--profile`, `--enable` and
+/// `--start-minimized`; every other argument is Qt's or `--test-api`'s).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct StartArgs {
+    /// `--profile PATH`, as given.
+    pub profile: Option<String>,
+    /// `--enable`: Run starts once the window is up.
+    pub enable: bool,
+    /// `--start-minimized`: the window starts minimized (the Windows sign-in entry, S194).
+    pub start_minimized: bool,
+}
+
+/// The long options Python's parser knows (`--test-api` is the program's own; `--help` is
+/// argparse's own).
+const OPTIONS: [&str; 5] = [
+    "--profile",
+    "--enable",
+    "--start-minimized",
+    "--test-api",
+    "--help",
+];
+
+/// The option an argument names: exactly, or by a prefix that is one option's only match
+/// (argparse's `allow_abbrev`).
+fn option_named(name: &str) -> Option<&'static str> {
+    if let Some(exact) = OPTIONS.iter().copied().find(|o| *o == name) {
+        return Some(exact);
+    }
+    if name.len() <= 2 {
+        return None;
+    }
+    let mut matches = OPTIONS.iter().copied().filter(|o| o.starts_with(name));
+    match (matches.next(), matches.next()) {
+        (Some(only), None) => Some(only),
+        _ => None,
+    }
+}
+
+/// What `argparse` refused: its message (the text after `error: `).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct UsageError(pub String);
+
+/// `-5` and `-.5` are values for argparse, not options (no option looks like a number).
+fn negative_number(arg: &str) -> bool {
+    let Some(rest) = arg.strip_prefix('-') else {
+        return false;
+    };
+    let (whole, fraction) = rest
+        .split_once('.')
+        .map_or((rest, None), |(w, f)| (w, Some(f)));
+    let digits = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit());
+    match fraction {
+        None => digits(whole),
+        Some(f) => (whole.is_empty() || digits(whole)) && digits(f),
+    }
+}
+
+/// Whether argparse reads `arg` as an option (it cannot be an option's value).
+fn option_like(arg: &str) -> bool {
+    if !arg.starts_with('-') || arg.len() == 1 {
+        return false;
+    }
+    let name = arg.split('=').next().unwrap_or(arg);
+    if option_named(name).is_some() || matches!(name, "-h" | "--help" | "--") {
+        return true;
+    }
+    !negative_number(arg) && !arg.contains(' ')
+}
+
+impl StartArgs {
+    /// Python `parse_known_args`: `argv` is the whole command line, the program first. What
+    /// argparse refuses is an error: `--profile` with no value (or an option where the value
+    /// should be), and a value given to a switch (`--enable=1`).
+    #[cfg(test)]
+    pub(crate) fn parse(argv: &[String]) -> Result<Self, UsageError> {
+        Self::scan(argv).map(|(args, _)| args)
+    }
+
+    /// [`Self::parse`] and whether `-h` / `--help` was met (argparse prints its help and exits
+    /// at that argument, so an argument refused before it is an error first).
+    fn scan(argv: &[String]) -> Result<(Self, bool), UsageError> {
+        let mut args = Self::default();
+        let mut rest = argv.iter().skip(1).peekable();
+        while let Some(arg) = rest.next() {
+            if arg == "--" {
+                break;
+            }
+            if arg == "-h" {
+                return Ok((args, true));
+            }
+            if !arg.starts_with("--") {
+                continue;
+            }
+            let (name, value) = match arg.split_once('=') {
+                Some((name, value)) => (name, Some(value.to_owned())),
+                None => (arg.as_str(), None),
+            };
+            match option_named(name) {
+                Some("--profile") => {
+                    let given = match value {
+                        Some(value) => value,
+                        None => match rest.next_if(|next| !option_like(next)) {
+                            Some(next) => next.clone(),
+                            None => {
+                                return Err(UsageError(
+                                    "argument --profile: expected one argument".to_owned(),
+                                ))
+                            }
+                        },
+                    };
+                    args.profile = Some(given);
+                }
+                Some(switch @ ("--enable" | "--start-minimized" | "--test-api" | "--help")) => {
+                    if let Some(value) = value {
+                        return Err(UsageError(format!(
+                            "argument {switch}: ignored explicit argument '{value}'"
+                        )));
+                    }
+                    match switch {
+                        "--enable" => args.enable = true,
+                        "--start-minimized" => args.start_minimized = true,
+                        "--help" => return Ok((args, true)),
+                        _ => {}
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok((args, false))
+    }
+}
+
+/// argparse's usage text for the program called `prog`, wrapped as it wraps at 80 columns
+/// (width 78): the lines of `usage: PROG [-h] [--profile PROFILE] ...`, ending in a newline.
+pub(crate) fn usage_text(prog: &str) -> String {
+    const WIDTH: usize = 78;
+    const PREFIX: &str = "usage: ";
+    let parts = [
+        prog,
+        "[-h]",
+        "[--profile PROFILE]",
+        "[--enable]",
+        "[--start-minimized]",
+        "[--test-api]",
+    ];
+    let one_line = parts.join(" ");
+    if PREFIX.len() + one_line.len() <= WIDTH {
+        return format!("{PREFIX}{one_line}\n");
+    }
+    // argparse's `get_lines`: continuation lines are indented under the first option.
+    let indent = " ".repeat(PREFIX.len() + prog.len() + 1);
+    let mut lines: Vec<String> = Vec::new();
+    let mut line: Vec<&str> = Vec::new();
+    let mut line_len = PREFIX.len() - 1;
+    for part in parts {
+        if line_len + 1 + part.len() > WIDTH && !line.is_empty() {
+            lines.push(format!("{indent}{}", line.join(" ")));
+            line.clear();
+            line_len = indent.len() - 1;
+        }
+        line.push(part);
+        line_len += part.len() + 1;
+    }
+    if !line.is_empty() {
+        lines.push(format!("{indent}{}", line.join(" ")));
+    }
+    let first = lines[0].trim_start_matches(' ').to_owned();
+    lines[0] = first;
+    format!("{PREFIX}{}\n", lines.join("\n"))
+}
+
+/// argparse's `format_help()` for the program called `prog` (the text `-h` prints), wrapped at
+/// 78 columns: the usage, a blank line, then the options with their help in one column.
+pub(crate) fn help_text(prog: &str) -> String {
+    format!(
+        "{}\noptions:\n  -h, --help         show this help message and exit\n  \
+         --profile PROFILE  Path to the profile to load on startup\n  \
+         --enable           Enable Gremlin-Platforms upon launch\n  \
+         --start-minimized  Start Gremlin-Platforms minimized\n  \
+         --test-api         Test mode: fake drivers and clock, test.* control calls\n",
+        usage_text(prog)
+    )
+}
+
+/// The program's name as argparse shows it (`os.path.basename(sys.argv[0])`).
+fn program_name(argv: &[String]) -> String {
+    argv.first()
+        .and_then(|arg| Path::new(arg).file_name())
+        .map_or_else(
+            || "joystick_gremlin.py".to_owned(),
+            |name| name.to_string_lossy().into_owned(),
+        )
+}
+
+/// Python's `ArgumentParser.parse_known_args` at the top of `JoystickGremlinApp.__init__`: a
+/// command line argparse refuses prints the usage and `PROG: error: MESSAGE` to `err` and ends
+/// the process with exit code 2 (a `SystemExit`, which `main` does not catch), before Qt or the
+/// window exists. `-h` / `--help` prints the help to `out` and ends the process with exit code
+/// 0 (argparse's help action). Returns `None` after asking `os` to exit (in the program that
+/// call does not return).
+pub(crate) fn read_command_line(
+    argv: &[String],
+    os: &dyn ShellOs,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> Option<StartArgs> {
+    match StartArgs::scan(argv) {
+        Ok((_, true)) => {
+            let _ = out.write_all(help_text(&program_name(argv)).as_bytes());
+            let _ = out.flush();
+            os.exit_process(0);
+            None
+        }
+        Ok((args, false)) => Some(args),
+        Err(UsageError(message)) => {
+            let prog = program_name(argv);
+            let _ = writeln!(err, "{}{prog}: error: {message}", usage_text(&prog));
+            let _ = err.flush();
+            os.exit_process(2);
+            None
+        }
+    }
+}
+
+/// Python `os.path.normpath`: `.` and `..` folded away, one separator.
+pub(crate) fn normpath(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    let mut rooted = false;
+    for part in path.components() {
+        match part {
+            Component::Prefix(_) => out.push(part.as_os_str()),
+            Component::RootDir => {
+                rooted = true;
+                out.push(part.as_os_str());
+            }
+            Component::CurDir => {}
+            Component::ParentDir => {
+                let last_is_name =
+                    matches!(out.components().next_back(), Some(Component::Normal(_)));
+                if last_is_name {
+                    out.pop();
+                } else if !rooted {
+                    out.push("..");
+                }
+            }
+            Component::Normal(name) => out.push(name),
+        }
+    }
+    if out.as_os_str().is_empty() {
+        out.push(".");
+    }
+    out
+}
+
+/// The main window's `Backend`, as the command line uses it (Python `self.backend`).
+pub(crate) trait StartWindow {
+    /// `loadProfile(path)`.
+    fn load_profile(&mut self, path: &str) -> Result<(), CallFailed>;
+    /// `openLastProfile(path)`.
+    fn open_last_profile(&mut self, path: &str) -> Result<(), CallFailed>;
+    /// `activate_gremlin(activate)`.
+    fn activate_gremlin(&mut self, activate: bool) -> Result<(), CallFailed>;
+    /// `minimize()`.
+    fn minimize(&mut self) -> Result<(), CallFailed>;
+}
+
+/// A Backend call of the command line that raised (Python: the exception left `__init__`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CallFailed {
+    /// The call's name.
+    pub call: String,
+    /// The exception's class name.
+    pub class: String,
+    /// The exception's text.
+    pub message: String,
+}
+
+impl From<CallFailed> for StartupError {
+    /// What `main` shows for an exception that is not a `StartupError`: `Class: text`.
+    fn from(failed: CallFailed) -> Self {
+        Self::new(
+            format!("{}: {}", failed.class, failed.message),
+            format!("Start: {} failed: {}", failed.call, failed.message),
+        )
+    }
+}
+
+/// The profile last used, as the settings hold it ("" for none).
+fn last_profile(config: &Config) -> String {
+    match config.value("global", "internal", "last-profile") {
+        Ok(Value::Text(text) | Value::Path(text)) => text,
+        _ => String::new(),
+    }
+}
+
+/// Python `process_cmd_args` (S7-S10, S85, S194): `--profile` (a path relative to where the
+/// program was launched) opens that profile; a path that is not a file says "Profile not found."
+/// and the last profile opens instead; with no `--profile` the last profile opens. Then
+/// `--enable` starts Run and `--start-minimized` minimizes. A call that fails ends the steps
+/// and the start (`Err`), as the exception did in Python.
+pub(crate) fn process_cmd_args(
+    args: &StartArgs,
+    launch_dir: &Path,
+    config: &Config,
+    notices: &dyn NoticeHub,
+    window: &mut dyn StartWindow,
+) -> Result<(), StartupError> {
+    let mut profile: Option<String> = None;
+    if let Some(given) = &args.profile {
+        let path = normpath(&launch_dir.join(given));
+        if path.is_file() {
+            profile = Some(path.display().to_string());
+        } else {
+            let path = path.display().to_string();
+            warn!(target: "system", "--profile not found: {path}");
+            // No last profile: the new one stays open (04 Q16).
+            let instead = if last_profile(config).is_empty() {
+                "A new profile is open."
+            } else {
+                "The last profile used was opened instead."
+            };
+            notices.send(
+                Notice::ShowError {
+                    message: "Profile not found.".to_owned(),
+                    details: format!("{path}\n\n{instead}"),
+                },
+                Origin::Rust,
+            );
+        }
+    }
+    match profile {
+        Some(path) => window.load_profile(&path)?,
+        None => {
+            let last = last_profile(config);
+            if !last.is_empty() {
+                window.open_last_profile(&last)?;
+            }
+        }
+    }
+    if args.enable {
+        window.activate_gremlin(true)?;
+    }
+    if args.start_minimized {
+        window.minimize()?;
+    }
+    Ok(())
+}
+
+fn show(notices: &dyn NoticeHub, notice: ConfigNotice) {
+    notices.send(
+        Notice::ShowNotification {
+            title: notice.title,
+            text: notice.message,
+        },
+        Origin::Rust,
+    );
+}
+
+/// `announce_damaged_settings()` then `announce_folder_fallbacks()` (S11, S26, S126): the
+/// settings reset and the folder that could not be reached, each told once, once the window is
+/// up. From here a failed settings write is told the moment it happens (Python's
+/// `_tell_write_failure` emitted the notice itself), through the same hub; the sink is set
+/// first, so a failure between the two steps is not lost.
+pub(crate) fn announce_start_notices(
+    config: &Config,
+    folders: &DataFolders,
+    notices: &Arc<dyn NoticeHub>,
+) {
+    let hub = Arc::clone(notices);
+    config.use_on_notice(Some(Arc::new(move |notice| show(hub.as_ref(), notice))));
+    for notice in config.take_notices() {
+        show(notices.as_ref(), notice);
+    }
+    if let Some(notice) = folders.announce_folder_fallbacks() {
+        show(notices.as_ref(), notice);
+    }
+}
+
+/// `register_config_options` and the data folders (S25, S26). The settings are registered
+/// first because the folders read their own settings.
+pub(crate) fn register_settings(
+    config: &Arc<Config>,
+    folders: &DataFolders,
+) -> Result<(), StartupError> {
+    gremlin_core::settings_registry::register_all(config, folders).map_err(|error| {
+        StartupError::new("The settings could not be registered.", error.to_string())
+    })?;
+    folders.ensure_data_folders();
+    Ok(())
+}
+
+/// The trace's own settings, then `purge_unused`: attached before the purge, so a saved tick or
+/// Keep tracing on is not taken for a setting nobody registered.
+pub(crate) fn tidy_settings(
+    config: &Arc<Config>,
+    tracer: &Tracer,
+    version: &str,
+) -> Result<(), StartupError> {
+    tracer.attach_config(Arc::clone(config));
+    // Python let an error here end the start (it raised inside the app's construction).
+    config.purge_unused(version).map_err(|error| {
+        StartupError::new("The settings could not be tidied.", error.to_string())
+    })?;
+    update_action_priorities(config);
+    Ok(())
+}
+
+/// The Add Action menu's list after a start (`update_action_priorities`, 05 S7): every action
+/// type the program has is on it (a new one shown, at the end), and a name no action type has
+/// any more is gone; the order and choice of the rest are kept. A stored list that is not a
+/// list is left alone.
+pub(crate) fn update_action_priorities(config: &Config) {
+    let key = ("action", "general", "action-priorities");
+    let stored = match config.value(key.0, key.1, key.2) {
+        Ok(Value::Json(serde_json::Value::Array(rows))) => rows,
+        Ok(_) | Err(_) => return,
+    };
+    let names = gremlin_actions::plugin_table::plugin_names();
+    let name_of = |row: &serde_json::Value| -> Option<String> {
+        row.as_array()?.first()?.as_str().map(str::to_owned)
+    };
+    let mut rows: Vec<serde_json::Value> = stored
+        .iter()
+        .filter(|row| name_of(row).is_some_and(|n| names.contains(&n)))
+        .cloned()
+        .collect();
+    for name in &names {
+        if !stored
+            .iter()
+            .any(|row| name_of(row).as_deref() == Some(name))
+        {
+            rows.push(serde_json::json!([name, true]));
+        }
+    }
+    if let Err(error) = config.set(
+        key.0,
+        key.1,
+        key.2,
+        Value::Json(serde_json::Value::Array(rows)),
+    ) {
+        error!(target: "system", "The Add Action list could not be saved: {error}");
+    }
+}
+
+/// `trace_model.start()` (S186): with Keep tracing on, tracing and its rows come back.
+pub(crate) fn restore_trace(tracer: &Tracer) {
+    tracer.restore_at_start();
+}
+
+/// `hidhide_setup.apply_on_start()`: HidHide settings are for the whole PC, so not for an
+/// off-screen run. A failure is logged and the start goes on.
+pub(crate) fn apply_hidhide_on_start(config: &Config, driver: &dyn HidHide, off_screen: bool) {
+    if off_screen {
+        info!(target: "system", "HidHide start skipped (off-screen)");
+        return;
+    }
+    let env = HidHideLog::plain();
+    if let Err(failed) = Setup::new(config, driver, &env).apply_on_start() {
+        error!(target: "system", "HidHide start: {failed}");
+    }
+}
+
+#[cfg(test)]
+mod tests;

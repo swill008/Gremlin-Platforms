@@ -252,24 +252,19 @@ impl Inner {
         }
     }
 
-    /// Closes the devices of sounds that ended (`_close_finished`).
+    /// Closes the devices of sounds that ended (`_close_finished`). A sound leaves the list
+    /// before its device closes, so a stop arriving meanwhile cannot cancel it a second time.
     fn close_finished(&self) {
-        let playing = lock(&self.state).playing.clone();
-        let closed: Vec<Arc<dyn Sample>> = playing
-            .into_iter()
-            .filter(|sample| {
-                if sample.is_done() {
-                    sample.close();
-                    true
-                } else {
-                    false
-                }
-            })
-            .collect();
-        if !closed.is_empty() {
-            lock(&self.state)
-                .playing
-                .retain(|sample| !closed.iter().any(|gone| Arc::ptr_eq(gone, sample)));
+        let finished: Vec<Arc<dyn Sample>> = {
+            let mut state = lock(&self.state);
+            let (done, running) = std::mem::take(&mut state.playing)
+                .into_iter()
+                .partition(|sample| sample.is_done());
+            state.playing = running;
+            done
+        };
+        for sample in finished {
+            sample.close();
         }
     }
 
