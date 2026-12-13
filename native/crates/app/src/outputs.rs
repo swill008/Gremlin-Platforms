@@ -230,6 +230,10 @@ impl VJoyDevices for VJoyOut {
         self.fake.state(vjoy_id).is_some_and(|s| s.owned)
     }
 
+    fn held_elsewhere(&self, vjoy_id: u32) -> bool {
+        self.fake.held_by_another_program(vjoy_id)
+    }
+
     /// `dev.is_axis_valid(linear_index=)` / `dev.axis_id(linear_index)`: the axes the device
     /// has in order of their ids (the fake has them all, so place n is axis n).
     fn axis_at(&self, vjoy_id: u32, linear_index: u32) -> Option<u32> {

@@ -1712,6 +1712,40 @@ impl InputModules {
     }
 }
 
+/// `gate.dest_last_change`: the first output change worth showing on a Status card's last
+/// line: a button that went on (above 0.5 from at most 0.5, a missing one counting as 0),
+/// else an axis or hat that moved more than 0.04. None while either state is empty.
+pub fn dest_last_change(
+    previous: &[(Kind, u32, f64)],
+    current: &[(Kind, u32, f64)],
+) -> Option<(Kind, u32)> {
+    const AXIS_EPS: f64 = 0.04;
+    if previous.is_empty() || current.is_empty() {
+        return None;
+    }
+    let was = |kind: Kind, id: u32| {
+        previous
+            .iter()
+            .find(|(k, i, _)| *k == kind && *i == id)
+            .map(|(_, _, v)| *v)
+    };
+    for &(kind, id, value) in current {
+        if kind == Kind::Button && value > 0.5 && was(kind, id).unwrap_or(0.0) <= 0.5 {
+            return Some((kind, id));
+        }
+    }
+    for &(kind, id, value) in current {
+        if matches!(kind, Kind::Axis | Kind::Hat) {
+            if let Some(old) = was(kind, id) {
+                if (value - old).abs() > AXIS_EPS {
+                    return Some((kind, id));
+                }
+            }
+        }
+    }
+    None
+}
+
 // ---- The output module ---------------------------------------------------------------------
 
 /// Why a vJoy device didn't open.
@@ -1744,6 +1778,11 @@ pub trait VJoyDevices: Send + Sync {
     fn write(&self, vjoy_id: u32, write: VJoyWrite) -> Result<(), String>;
     /// What the held device's control holds now.
     fn value(&self, vjoy_id: u32, kind: Kind, id: u32) -> Option<InputValue>;
+    /// Another program holds the device: its status is busy and the owner isn't this
+    /// process (`vjoy.held_by_another_program`).
+    fn held_elsewhere(&self, _vjoy_id: u32) -> bool {
+        false
+    }
     /// Sends what the device holds again (the keep-alive, `VJoy.reset`).
     fn refresh(&self, vjoy_id: u32) -> Result<(), String>;
     /// The vJoy driver is installed and running (`output.vjoy_driver_found`). A vJoy the
@@ -2369,6 +2408,42 @@ impl OutputModule {
             return neutral;
         }
         self.vjoy.value(vjoy_id, kind, id).unwrap_or(neutral)
+    }
+
+    /// Another program holds this vJoy, so the program can't use it (`output.vjoy_in_use_elsewhere`).
+    pub fn vjoy_in_use_elsewhere(&self, vjoy_id: u32) -> bool {
+        self.vjoy.held_elsewhere(vjoy_id)
+    }
+
+    /// The values of the claimed controls of a vJoy the program holds: axes (-1..1) then
+    /// buttons (1.0 pressed, else 0.0), each only when the device has it. Empty when the
+    /// program doesn't hold the device: a viewer never opens one (`output.vjoy_state`, hats
+    /// not asked for).
+    pub fn vjoy_state(&self, vjoy_id: u32, claim: &Claim) -> Vec<(Kind, u32, f64)> {
+        if !self.vjoy_held(vjoy_id) {
+            return Vec::new();
+        }
+        let mut state = Vec::new();
+        for &axis in &claim.axes {
+            if self.vjoy.has(vjoy_id, Kind::Axis, axis) {
+                // A value the driver doesn't give is the axis's rest (`getattr(axis, "_value", 0.0)`).
+                let value = match self.vjoy.value(vjoy_id, Kind::Axis, axis) {
+                    Some(InputValue::Axis(v)) => v,
+                    _ => 0.0,
+                };
+                state.push((Kind::Axis, axis, value));
+            }
+        }
+        for &button in &claim.buttons {
+            if self.vjoy.has(vjoy_id, Kind::Button, button) {
+                let pressed = matches!(
+                    self.vjoy.value(vjoy_id, Kind::Button, button),
+                    Some(InputValue::Button(true))
+                );
+                state.push((Kind::Button, button, if pressed { 1.0 } else { 0.0 }));
+            }
+        }
+        state
     }
 
     /// Sends a value to an Xbox control (`output.write_xbox`): a pass-through to ViGEm, to
@@ -3038,6 +3113,9 @@ mod tests {
                 _ => None,
             })
         }
+        fn held_elsewhere(&self, vjoy_id: u32) -> bool {
+            lock(&self.busy).contains(&vjoy_id) && !lock(&self.held).contains(&vjoy_id)
+        }
         fn refresh(&self, vjoy_id: u32) -> Result<(), String> {
             lock(&self.refreshed).push(vjoy_id);
             Ok(())
@@ -3179,6 +3257,72 @@ mod tests {
         assert!(lock(&r.devices.held).is_empty());
         assert!(r.pads.plugged().is_empty());
         assert!(!r.module.write_vjoy(1, VJoyWrite::Button(1, true)));
+    }
+
+    // G6 (03 S41): Home's card says "vJoy in use by another program" from the driver's answer
+    // and only for a device the program does not hold itself. Fails on old code: the world
+    // answered false for every id (`vjoy_in_use_elsewhere` had no owner here).
+    #[test]
+    fn a_vjoy_another_program_holds_is_told_by_the_output_module() {
+        let r = rig("elsewhere");
+        assert!(!r.module.vjoy_in_use_elsewhere(1));
+        lock(&r.devices.busy).insert(1);
+        assert!(r.module.vjoy_in_use_elsewhere(1));
+        assert!(!r.module.vjoy_in_use_elsewhere(2));
+    }
+
+    // G6: the claimed controls of a held vJoy, axes then buttons, as `output.vjoy_state`
+    // reads them; nothing for a device the program does not hold. Fails on old code: the
+    // world's `vjoy_state` answered null for every device.
+    #[test]
+    fn the_claimed_values_of_a_held_vjoy_are_read_axes_then_buttons() {
+        let mut r = rig("state");
+        let claim = Claim {
+            buttons: [1, 2].into(),
+            axes: [1].into(),
+            ..Claim::default()
+        };
+        assert!(r.module.vjoy_state(1, &claim).is_empty());
+        assert_eq!(r.module.run_started(r.scope.clone()), vec![1]);
+        assert!(r.module.write_vjoy(1, VJoyWrite::Button(2, true)));
+        assert_eq!(
+            r.module.vjoy_state(1, &claim),
+            vec![
+                (Kind::Axis, 1, 0.0),
+                (Kind::Button, 1, 0.0),
+                (Kind::Button, 2, 1.0)
+            ]
+        );
+        r.module.run_stopped();
+        assert!(r.module.vjoy_state(1, &claim).is_empty());
+    }
+
+    // G6: `gate.dest_last_change`: a button that went on first, then an axis that moved more
+    // than 0.04; nothing while either state is empty (the first poll). Fails on old code: the
+    // world answered None always, so a card's last line never named an output change.
+    #[test]
+    fn the_last_change_of_an_output_is_the_first_button_on_else_the_first_axis_moved() {
+        let before = [(Kind::Axis, 1, 0.0), (Kind::Button, 1, 0.0)];
+        assert_eq!(dest_last_change(&[], &before), None);
+        assert_eq!(dest_last_change(&before, &[]), None);
+        let both = [(Kind::Axis, 1, 0.5), (Kind::Button, 1, 1.0)];
+        assert_eq!(dest_last_change(&before, &both), Some((Kind::Button, 1)));
+        let axis = [(Kind::Axis, 1, 0.5), (Kind::Button, 1, 0.0)];
+        assert_eq!(dest_last_change(&before, &axis), Some((Kind::Axis, 1)));
+        // Within the 0.04 step, or a button already on: no change.
+        let small = [(Kind::Axis, 1, 0.04), (Kind::Button, 1, 0.0)];
+        assert_eq!(dest_last_change(&before, &small), None);
+        let held = [(Kind::Axis, 1, 0.0), (Kind::Button, 1, 1.0)];
+        assert_eq!(dest_last_change(&held, &held), None);
+        // A button missing from the old state counts as off; an axis missing is skipped.
+        assert_eq!(
+            dest_last_change(&[(Kind::Axis, 1, 0.0)], &[(Kind::Axis, 1, 0.0), (Kind::Button, 3, 1.0)]),
+            Some((Kind::Button, 3))
+        );
+        assert_eq!(
+            dest_last_change(&[(Kind::Button, 1, 0.0)], &[(Kind::Axis, 1, 0.9)]),
+            None
+        );
     }
 
     // output.xbox_slot (02 S105, S106): the bus's 0-based user index plus 1; nothing for a pad

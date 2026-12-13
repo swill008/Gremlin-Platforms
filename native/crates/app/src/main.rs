@@ -94,6 +94,8 @@ mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
 mod mode_manager; // MODE-LOCK: the stopped program's mode, the stored last mode per profile
 mod module_sources;
 #[cfg(feature = "qt")]
+mod modules_feed; // J3: the live presses on Home's cards and in Configure Module's list (03 S41)
+#[cfg(feature = "qt")]
 mod modules_world; // J3: what Home's cards and Configure Module ask of the program
 #[cfg_attr(
     not(feature = "qt"),

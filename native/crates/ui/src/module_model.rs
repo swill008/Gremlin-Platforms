@@ -55,6 +55,9 @@ pub mod qobject {
         /// slot raised there).
         #[cxx_name = "gremlin_ui_modules_throw"]
         fn modules_throw(model: &ModuleListModel);
+        /// A text box of this program has the keyboard focus (`_typing_in_a_text_box`).
+        #[cxx_name = "gremlin_ui_modules_typing"]
+        fn modules_typing() -> bool;
         #[cxx_name = "gremlin_ui_modules_deliver"]
         fn modules_deliver(cls: i32, kind: &QString, a: &QString, b: &QString, n: f64) -> bool;
     }
@@ -551,6 +554,12 @@ pub struct Notice {
     a: String,
     b: String,
     n: f64,
+}
+
+/// `module_model._typing_in_a_text_box()`: a text box of this program has the keyboard focus
+/// (those keys are text, not presses for Keyboard Module Setup, 03 Q16). Main thread.
+pub fn typing_in_a_text_box() -> bool {
+    qobject::modules_typing()
 }
 
 /// Delivers a Python notice to every live model of `cls` (0 Home, 1 Configure Module list,

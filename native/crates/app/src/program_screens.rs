@@ -246,7 +246,30 @@ pub(crate) fn install_modules(
         Arc::clone(activity),
         hardware,
         user_folder.to_path_buf(),
+        crate::modules_world::Seams {
+            // The divider is kept in the program's settings (`pane-splits`), as the HidHide
+            // window's is.
+            splits: Arc::new(gremlin_ui::backends::hidhide::PlacementSplits(Arc::new(
+                gremlin_ui::window_placement::BackendStore(Arc::new(
+                    crate::main_window::AppPlacement {
+                        config: Arc::clone(config),
+                        main_window: Arc::default(),
+                    },
+                )),
+            ))),
+            typing: Arc::new(gremlin_ui::module_model::typing_in_a_text_box),
+        },
     );
+    // Live presses (03 S41): Home from the module feed, Configure Module's list from the
+    // program bus's raw streams, each queued to the models' thread (`_ModulesFeed`).
+    let deliver: crate::modules_feed::Deliver = Arc::new(|class, kind, a, b, n| {
+        gremlin_ui::module_model::notice(class, kind, a, b, n, true);
+    });
+    world.hold_feed(crate::modules_feed::follow(
+        engine,
+        &engine.program_bus(),
+        &deliver,
+    ));
     let backend = Arc::new(RustModulesBackend::new(
         Arc::clone(store) as Arc<dyn gremlin_core::module_pictures::ModulePicturesOwner>,
         Arc::clone(config) as Arc<dyn ConfigOwner>,

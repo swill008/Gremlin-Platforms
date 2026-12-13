@@ -49,6 +49,10 @@ pub(crate) trait VJoyDriver: VJoyOutput {
     fn hats_continuous(&self, _vjoy_id: u32) -> bool {
         true
     }
+    /// Python `vjoy.held_by_another_program`.
+    fn held_by_another_program(&self, _vjoy_id: u32) -> bool {
+        false
+    }
 }
 
 impl VJoyDriver for DllVJoy {
@@ -66,6 +70,10 @@ impl VJoyDriver for DllVJoy {
 
     fn hats_continuous(&self, vjoy_id: u32) -> bool {
         DllVJoy::hats_continuous(self, vjoy_id)
+    }
+
+    fn held_by_another_program(&self, vjoy_id: u32) -> bool {
+        DllVJoy::held_by_another_program(self, vjoy_id)
     }
 }
 
@@ -94,6 +102,10 @@ impl VJoyDriver for FakeVJoy {
 
     fn axis_raw_value(&self, vjoy_id: u32, axis: u32) -> Option<i32> {
         FakeVJoy::axis_raw_value(self, vjoy_id, axis)
+    }
+
+    fn held_by_another_program(&self, vjoy_id: u32) -> bool {
+        FakeVJoy::held_by_another_program(self, vjoy_id)
     }
 }
 

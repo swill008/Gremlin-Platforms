@@ -6,7 +6,6 @@
 //! (the activity log, the settings notice, the error dialog). Python:
 //! `rust_install._ModulesBackend` over `gremlin.ui.module_model`.
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
 
@@ -14,25 +13,38 @@ use gremlin_core::activity_log::{self, ActivityLog};
 use gremlin_core::device_aliases::DeviceAliases;
 use gremlin_core::event::InputType;
 use gremlin_core::module_file_io::ModuleFileDamaged;
-use gremlin_core::modules::{guid_key, vjoy_id_from_name, Claim, Kind};
+use gremlin_core::modules::{dest_last_change, guid_key, vjoy_id_from_name, Claim, Kind};
 use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::references::Target;
 use gremlin_core::sync::lock;
 use gremlin_core::usages::iter_usages;
 use gremlin_ui::backends::hardware_host::RustHardwareHost;
+use gremlin_ui::backends::hidhide::SplitShares;
 use gremlin_ui::backends::modules::ModulesWorld;
 use gremlin_ui::driver_input_window::{DeviceInfo, Key, OscItem};
 use gremlin_ui::module_window::{CantSend, PhysicalDevice, VJoyDevice, Wire};
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::profile_host::ProfileHost;
+use crate::program_bus::Guard;
 use crate::program_owners::ProgramOwners;
 use crate::runtime::devices::{DeviceInfo as ListedDevice, DeviceList};
 use crate::test_mode::Engine;
 
 /// `module_model`'s logical file, below the user folder (D-04-LD-FILE).
 const LOGICAL_DEVICE_FILE: [&str; 3] = ["modules", "Logical Device", "module.json"];
+
+/// What the world reads from the window side of the program.
+pub(crate) struct Seams {
+    /// The saved pane dividers (`window_placement.split_ratio` / `save_split`).
+    pub(crate) splits: Arc<dyn SplitShares>,
+    /// A text box of this program has the keyboard focus (`module_model._typing_in_a_text_box`).
+    pub(crate) typing: Arc<dyn Fn() -> bool + Send + Sync>,
+}
+
+/// The name Home's divider is saved under (`window_placement.split_ratio("home", ..)`).
+const HOME_SPLIT: &str = "home";
 
 /// The cards' world over the program's owners.
 pub(crate) struct ProgramModulesWorld {
@@ -46,7 +58,9 @@ pub(crate) struct ProgramModulesWorld {
     /// The Device Mapping Editor's host: the cards' photos.
     hardware: Arc<RustHardwareHost>,
     user_folder: PathBuf,
-    splits: Mutex<HashMap<String, f64>>,
+    seams: Seams,
+    /// The program bus connections of the live presses (`modules_feed::follow`).
+    feed: Mutex<Vec<Guard>>,
 }
 
 impl ProgramModulesWorld {
@@ -61,6 +75,7 @@ impl ProgramModulesWorld {
         activity: Arc<ActivityLog>,
         hardware: Arc<RustHardwareHost>,
         user_folder: PathBuf,
+        seams: Seams,
     ) -> Self {
         Self {
             engine: Arc::downgrade(engine),
@@ -72,8 +87,14 @@ impl ProgramModulesWorld {
             activity,
             hardware,
             user_folder,
-            splits: Mutex::default(),
+            seams,
+            feed: Mutex::default(),
         }
+    }
+
+    /// Keeps the live-press connections for as long as the program.
+    pub(crate) fn hold_feed(&self, guards: Vec<Guard>) {
+        lock(&self.feed).extend(guards);
     }
 
     /// `hardware.device_info(guid)`: the connected device with this id.
@@ -88,6 +109,34 @@ impl ProgramModulesWorld {
             .chain(self.devices.vjoy_devices())
             .find(|d| guid_key(&d.guid) == key)
     }
+}
+
+/// The vJoy state as `[kind, id, value]` triples (the snapshot `dest_poll` keeps).
+fn state_json(state: &[(Kind, u32, f64)]) -> Value {
+    Value::Array(
+        state
+            .iter()
+            .map(|(kind, id, value)| json!([kind.name(), id, value]))
+            .collect(),
+    )
+}
+
+/// The triples back from a snapshot; anything else (`{}`, null) is an empty state.
+fn state_of(snap: &Value) -> Vec<(Kind, u32, f64)> {
+    let Some(rows) = snap.as_array() else {
+        return Vec::new();
+    };
+    rows.iter()
+        .filter_map(|row| {
+            let kind = match row.first()?.as_str()? {
+                "axis" => Kind::Axis,
+                "button" => Kind::Button,
+                "hat" => Kind::Hat,
+                _ => return None,
+            };
+            Some((kind, u32::try_from(row.get(1)?.as_u64()?).ok()?, row.get(2)?.as_f64()?))
+        })
+        .collect()
 }
 
 fn physical(d: &ListedDevice) -> PhysicalDevice {
@@ -211,9 +260,12 @@ impl ModulesWorld for ProgramModulesWorld {
             .collect()
     }
 
-    // TEMP (TMP-319): removed at J3 (the output module's other-program check)
-    fn vjoy_in_use_elsewhere(&self, _id: i64) -> bool {
-        false
+    /// `output.vjoy_in_use_elsewhere(id)`: the driver says another program holds it.
+    fn vjoy_in_use_elsewhere(&self, id: i64) -> bool {
+        let (Some(engine), Ok(id)) = (self.engine.upgrade(), u32::try_from(id)) else {
+            return false;
+        };
+        engine.output_module().vjoy_in_use_elsewhere(id)
     }
 
     /// `id(shared_state.current_profile)`: the open profile's serial.
@@ -247,18 +299,29 @@ impl ModulesWorld for ProgramModulesWorld {
         }
     }
 
-    // TEMP (TMP-319): removed at J3 (the output module's claimed values and the gate's
-    // last-change rule)
-    fn vjoy_state(&self, _vjoy_id: i64, _claim: &Claim) -> Value {
-        Value::Null
+    /// `output.vjoy_state(vjoy_id, claim)`: the claimed values of a vJoy the program holds, as
+    /// `[kind, id, value]` triples, axes then buttons (`[]` when it holds none).
+    fn vjoy_state(&self, vjoy_id: i64, claim: &Claim) -> Value {
+        let (Some(engine), Ok(id)) = (self.engine.upgrade(), u32::try_from(vjoy_id)) else {
+            return json!([]);
+        };
+        state_json(&engine.output_module().vjoy_state(id, claim))
     }
 
-    fn dest_last_change(&self, _prev: &Value, _snap: &Value) -> Option<(String, i64)> {
-        None
+    /// `gate.dest_last_change(prev, snap)`: the (kind, id) that changed.
+    fn dest_last_change(&self, prev: &Value, snap: &Value) -> Option<(String, i64)> {
+        let (kind, id) = dest_last_change(&state_of(prev), &state_of(snap))?;
+        Some((kind.name().to_owned(), i64::from(id)))
     }
 
-    fn last_from_hid(&self, _direction: &str) -> bool {
-        false
+    /// `gate.status_last_from_hid(direction)`: an input card may use module events; an output
+    /// ("dest", "target", "output") never reads the hardware.
+    fn last_from_hid(&self, direction: &str) -> bool {
+        let direction = if direction.is_empty() { "source" } else { direction };
+        !matches!(
+            direction.trim().to_lowercase().as_str(),
+            "dest" | "target" | "output"
+        )
     }
 
     fn axis_short(&self, number: i64) -> String {
@@ -322,11 +385,9 @@ impl ModulesWorld for ProgramModulesWorld {
             })
     }
 
-    /// `module_model._typing_in_a_text_box()`: the focus item of the window; the key-grab
-    /// pages read it from QML, so a program-side answer is "no".
-    // TEMP (TMP-319): removed at J3 (the window plumbing's focus item)
+    /// `module_model._typing_in_a_text_box()`: a text box of this program has the focus.
     fn typing_in_a_text_box(&self) -> bool {
-        false
+        (self.seams.typing)()
     }
 
     fn persist_log(&self, line: &str) {
@@ -363,13 +424,14 @@ impl ModulesWorld for ProgramModulesWorld {
         );
     }
 
-    // TEMP (TMP-319): removed at J3 (MAIN-HOSTS' window placement store)
+    /// `window_placement.split_ratio("home", old)`: the divider's saved share.
     fn split_ratio(&self, old: f64) -> f64 {
-        lock(&self.splits).get("home").copied().unwrap_or(old)
+        self.seams.splits.ratio(HOME_SPLIT, old)
     }
 
+    /// `window_placement.save_split("home", ratio)`: kept in the program's settings.
     fn save_split(&self, ratio: f64) -> Result<(), String> {
-        lock(&self.splits).insert("home".to_owned(), ratio);
+        self.seams.splits.save(HOME_SPLIT, ratio);
         Ok(())
     }
 
@@ -381,10 +443,15 @@ impl ModulesWorld for ProgramModulesWorld {
 
     /// The store's import and undo half (`module_file_names`, `import_module_file`,
     /// `import_can_undo`, `drop_import_undo`, `undo_last_import`, `delete_preview`,
-    /// `delete_device`, `start_fresh`, `delete_module_file`): J2W9A-IMPORT-STORE has no Rust
-    /// owner yet, so each answers `null` (as an unknown slot).
-    // TEMP (TMP-319): removed at J3 (the module store's import and undo half)
+    /// `delete_device`, `start_fresh`, `delete_module_file`): core has no import or undo of a
+    /// module file or `move_aside` yet (J2W9A-IMPORT-STORE), and Delete needs the automatic
+    /// copy (TMP-312), so each answers `null` (as an unknown slot).
+    // TEMP (TMP-319): removed at J3 (J2W9A-IMPORT-STORE: the module store's import and undo
+    // half, then the Delete Device env over TMP-312's automatic copy)
     fn store_call(&self, _name: &str, _args: &[&str]) -> Value {
         Value::Null
     }
 }
+
+#[cfg(test)]
+mod tests;

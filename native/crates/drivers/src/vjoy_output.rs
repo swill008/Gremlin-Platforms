@@ -133,6 +133,16 @@ impl DllVJoy {
         Ok(())
     }
 
+    /// Python `vjoy.held_by_another_program`: the device's status is busy and its owner is
+    /// not this process.
+    pub fn held_by_another_program(&self, vjoy_id: u32) -> bool {
+        let f = self.vjoy.functions();
+        // SAFETY: plain argument and return values.
+        let busy = unsafe { (f.get_vjd_status)(vjoy_id) } == STATUS_BUSY;
+        // SAFETY: as above.
+        busy && i64::from(unsafe { (f.get_owner_pid)(vjoy_id) }) != i64::from(std::process::id())
+    }
+
     /// Python `output.vjoy_ids`: the devices 1-16 whose status is neither missing nor
     /// unknown (`vjoy.device_exists`).
     pub fn device_ids(&self) -> Vec<u32> {
