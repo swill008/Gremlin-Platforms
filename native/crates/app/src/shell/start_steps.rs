@@ -12,8 +12,12 @@
 //! * [`process_cmd_args`], [`announce_start_notices`]: after `Main.qml` loads, the command line
 //!   (`--profile`, `--enable`, `--start-minimized`; S7-S10, S85, S194) then the notices of the
 //!   settings owner and the folders owner (S11, S26, S126). The update check (S11) is the
-//!   program's own call of the Update model's `startup`.
+//!   program's own call of the Update model's `startup`. A command line `argparse` would refuse
+//!   ends the start with its usage text and exit code 2 ([`read_command_line`]); a failed call of
+//!   the command line ends it with the "could not start" box (Python let the exception out of
+//!   `__init__`).
 
+use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
@@ -25,7 +29,7 @@ use gremlin_core::trace::Tracer;
 use gremlin_drivers::hidhide::HidHide;
 use gremlin_drivers::hidhide_setup::Setup;
 
-use super::StartupError;
+use super::{ShellOs, StartupError};
 use crate::runtime::device_env::HidHideLog;
 
 /// What the program was started with (Python's `argparse` over `--profile`, `--enable` and
@@ -59,12 +63,46 @@ fn option_named(name: &str) -> Option<&'static str> {
     }
 }
 
+/// What `argparse` refused: its message (the text after `error: `).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct UsageError(pub String);
+
+/// `-5` and `-.5` are values for argparse, not options (no option looks like a number).
+fn negative_number(arg: &str) -> bool {
+    let Some(rest) = arg.strip_prefix('-') else {
+        return false;
+    };
+    let (whole, fraction) = rest.split_once('.').map_or((rest, None), |(w, f)| (w, Some(f)));
+    let digits = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit());
+    match fraction {
+        None => digits(whole),
+        Some(f) => (whole.is_empty() || digits(whole)) && digits(f),
+    }
+}
+
+/// Whether argparse reads `arg` as an option (it cannot be an option's value).
+fn option_like(arg: &str) -> bool {
+    if !arg.starts_with('-') || arg.len() == 1 {
+        return false;
+    }
+    let name = arg.split('=').next().unwrap_or(arg);
+    if option_named(name).is_some() || matches!(name, "-h" | "--help" | "--") {
+        return true;
+    }
+    !negative_number(arg) && !arg.contains(' ')
+}
+
 impl StartArgs {
-    /// Python `parse_known_args`: `argv` is the whole command line, the program first.
-    pub(crate) fn parse(argv: &[String]) -> Self {
+    /// Python `parse_known_args`: `argv` is the whole command line, the program first. What
+    /// argparse refuses is an error: `--profile` with no value (or an option where the value
+    /// should be), and a value given to a switch (`--enable=1`).
+    pub(crate) fn parse(argv: &[String]) -> Result<Self, UsageError> {
         let mut args = Self::default();
-        let mut rest = argv.iter().skip(1);
+        let mut rest = argv.iter().skip(1).peekable();
         while let Some(arg) = rest.next() {
+            if arg == "--" {
+                break;
+            }
             if !arg.starts_with("--") {
                 continue;
             }
@@ -74,14 +112,106 @@ impl StartArgs {
             };
             match option_named(name) {
                 Some("--profile") => {
-                    args.profile = value.or_else(|| rest.next().cloned());
+                    let given = match value {
+                        Some(value) => value,
+                        None => match rest.next_if(|next| !option_like(next)) {
+                            Some(next) => next.clone(),
+                            None => {
+                                return Err(UsageError(
+                                    "argument --profile: expected one argument".to_owned(),
+                                ))
+                            }
+                        },
+                    };
+                    args.profile = Some(given);
                 }
-                Some("--enable") if value.is_none() => args.enable = true,
-                Some("--start-minimized") if value.is_none() => args.start_minimized = true,
+                Some(switch @ ("--enable" | "--start-minimized" | "--test-api")) => {
+                    if let Some(value) = value {
+                        return Err(UsageError(format!(
+                            "argument {switch}: ignored explicit argument '{value}'"
+                        )));
+                    }
+                    match switch {
+                        "--enable" => args.enable = true,
+                        "--start-minimized" => args.start_minimized = true,
+                        _ => {}
+                    }
+                }
                 _ => {}
             }
         }
-        args
+        Ok(args)
+    }
+}
+
+/// argparse's usage text for the program called `prog`, wrapped as it wraps at 80 columns
+/// (width 78): the lines of `usage: PROG [-h] [--profile PROFILE] ...`, ending in a newline.
+pub(crate) fn usage_text(prog: &str) -> String {
+    const WIDTH: usize = 78;
+    const PREFIX: &str = "usage: ";
+    let parts = [
+        prog,
+        "[-h]",
+        "[--profile PROFILE]",
+        "[--enable]",
+        "[--start-minimized]",
+        "[--test-api]",
+    ];
+    let one_line = parts.join(" ");
+    if PREFIX.len() + one_line.len() <= WIDTH {
+        return format!("{PREFIX}{one_line}\n");
+    }
+    // argparse's `get_lines`: continuation lines are indented under the first option.
+    let indent = " ".repeat(PREFIX.len() + prog.len() + 1);
+    let mut lines: Vec<String> = Vec::new();
+    let mut line: Vec<&str> = Vec::new();
+    let mut line_len = PREFIX.len() - 1;
+    for part in parts {
+        if line_len + 1 + part.len() > WIDTH && !line.is_empty() {
+            lines.push(format!("{indent}{}", line.join(" ")));
+            line.clear();
+            line_len = indent.len() - 1;
+        }
+        line.push(part);
+        line_len += part.len() + 1;
+    }
+    if !line.is_empty() {
+        lines.push(format!("{indent}{}", line.join(" ")));
+    }
+    let first = lines[0].trim_start_matches(' ').to_owned();
+    lines[0] = first;
+    format!("{PREFIX}{}\n", lines.join("\n"))
+}
+
+/// The program's name as argparse shows it (`os.path.basename(sys.argv[0])`).
+fn program_name(argv: &[String]) -> String {
+    argv.first()
+        .and_then(|arg| Path::new(arg).file_name())
+        .map_or_else(
+            || "joystick_gremlin.py".to_owned(),
+            |name| name.to_string_lossy().into_owned(),
+        )
+}
+
+/// Python's `ArgumentParser.parse_known_args` at the top of `JoystickGremlinApp.__init__`: a
+/// command line argparse refuses prints the usage and `PROG: error: MESSAGE` to `err` and ends
+/// the process with exit code 2 (a `SystemExit`, which `main` does not catch), before Qt or the
+/// window exists. Returns `None` after asking `os` to exit (in the program that call does not
+/// return).
+pub(crate) fn read_command_line(
+    argv: &[String],
+    os: &dyn ShellOs,
+    err: &mut dyn Write,
+) -> Option<StartArgs> {
+    match StartArgs::parse(argv) {
+        Ok(args) => Some(args),
+        Err(UsageError(message)) => {
+            let prog = program_name(argv);
+            let _ = write!(err, "{}{prog}: error: {message}\n", usage_text(&prog));
+            let _ = err.flush();
+            os.exit_process(2);
+            None
+        }
     }
 }
 
@@ -117,13 +247,34 @@ pub(crate) fn normpath(path: &Path) -> PathBuf {
 /// The main window's `Backend`, as the command line uses it (Python `self.backend`).
 pub(crate) trait StartWindow {
     /// `loadProfile(path)`.
-    fn load_profile(&mut self, path: &str);
+    fn load_profile(&mut self, path: &str) -> Result<(), CallFailed>;
     /// `openLastProfile(path)`.
-    fn open_last_profile(&mut self, path: &str);
+    fn open_last_profile(&mut self, path: &str) -> Result<(), CallFailed>;
     /// `activate_gremlin(activate)`.
-    fn activate_gremlin(&mut self, activate: bool);
+    fn activate_gremlin(&mut self, activate: bool) -> Result<(), CallFailed>;
     /// `minimize()`.
-    fn minimize(&mut self);
+    fn minimize(&mut self) -> Result<(), CallFailed>;
+}
+
+/// A Backend call of the command line that raised (Python: the exception left `__init__`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CallFailed {
+    /// The call's name.
+    pub call: String,
+    /// The exception's class name.
+    pub class: String,
+    /// The exception's text.
+    pub message: String,
+}
+
+impl From<CallFailed> for StartupError {
+    /// What `main` shows for an exception that is not a `StartupError`: `Class: text`.
+    fn from(failed: CallFailed) -> Self {
+        Self::new(
+            format!("{}: {}", failed.class, failed.message),
+            format!("Start: {} failed: {}", failed.call, failed.message),
+        )
+    }
 }
 
 /// The profile last used, as the settings hold it ("" for none).
@@ -137,14 +288,15 @@ fn last_profile(config: &Config) -> String {
 /// Python `process_cmd_args` (S7-S10, S85, S194): `--profile` (a path relative to where the
 /// program was launched) opens that profile; a path that is not a file says "Profile not found."
 /// and the last profile opens instead; with no `--profile` the last profile opens. Then
-/// `--enable` starts Run and `--start-minimized` minimizes.
+/// `--enable` starts Run and `--start-minimized` minimizes. A call that fails ends the steps
+/// and the start (`Err`), as the exception did in Python.
 pub(crate) fn process_cmd_args(
     args: &StartArgs,
     launch_dir: &Path,
     config: &Config,
     notices: &dyn NoticeHub,
     window: &mut dyn StartWindow,
-) {
+) -> Result<(), StartupError> {
     let mut profile: Option<String> = None;
     if let Some(given) = &args.profile {
         let path = normpath(&launch_dir.join(given));
@@ -169,20 +321,21 @@ pub(crate) fn process_cmd_args(
         }
     }
     match profile {
-        Some(path) => window.load_profile(&path),
+        Some(path) => window.load_profile(&path)?,
         None => {
             let last = last_profile(config);
             if !last.is_empty() {
-                window.open_last_profile(&last);
+                window.open_last_profile(&last)?;
             }
         }
     }
     if args.enable {
-        window.activate_gremlin(true);
+        window.activate_gremlin(true)?;
     }
     if args.start_minimized {
-        window.minimize();
+        window.minimize()?;
     }
+    Ok(())
 }
 
 fn show(notices: &dyn NoticeHub, notice: ConfigNotice) {
@@ -197,17 +350,21 @@ fn show(notices: &dyn NoticeHub, notice: ConfigNotice) {
 
 /// `announce_damaged_settings()` then `announce_folder_fallbacks()` (S11, S26, S126): the
 /// settings reset and the folder that could not be reached, each told once, once the window is
-/// up.
+/// up. From here a failed settings write is told the moment it happens (Python's
+/// `_tell_write_failure` emitted the notice itself), through the same hub; the sink is set
+/// first, so a failure between the two steps is not lost.
 pub(crate) fn announce_start_notices(
     config: &Config,
     folders: &DataFolders,
-    notices: &dyn NoticeHub,
+    notices: &Arc<dyn NoticeHub>,
 ) {
+    let hub = Arc::clone(notices);
+    config.use_on_notice(Some(Arc::new(move |notice| show(hub.as_ref(), notice))));
     for notice in config.take_notices() {
-        show(notices, notice);
+        show(notices.as_ref(), notice);
     }
     if let Some(notice) = folders.announce_folder_fallbacks() {
-        show(notices, notice);
+        show(notices.as_ref(), notice);
     }
 }
 

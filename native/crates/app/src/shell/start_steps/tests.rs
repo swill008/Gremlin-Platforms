@@ -15,6 +15,7 @@ use gremlin_core::data_folder::DataFolders;
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
 use gremlin_core::trace::Tracer;
 use gremlin_drivers::hidhide::FakeHidHide;
+use ::log::Level;
 
 use super::*;
 
@@ -49,23 +50,56 @@ impl Sent {
     }
 }
 
-/// The calls the command line made on the main window, in order.
+/// The calls the command line made on the main window, in order; `fail` names a call that
+/// raises (Python's `Backend._call` raising).
 #[derive(Default)]
-struct Calls(Vec<String>);
+struct Calls {
+    seen: Vec<String>,
+    fail: Option<&'static str>,
+}
+
+impl Calls {
+    fn make(&mut self, call: &'static str, text: String) -> Result<(), CallFailed> {
+        self.seen.push(text);
+        if self.fail == Some(call) {
+            return Err(CallFailed {
+                call: call.to_owned(),
+                class: "RuntimeError".to_owned(),
+                message: "boom".to_owned(),
+            });
+        }
+        Ok(())
+    }
+}
 
 impl StartWindow for Calls {
-    fn load_profile(&mut self, path: &str) {
-        self.0.push(format!("load {path}"));
+    fn load_profile(&mut self, path: &str) -> Result<(), CallFailed> {
+        self.make("load_profile", format!("load {path}"))
     }
-    fn open_last_profile(&mut self, path: &str) {
-        self.0.push(format!("last {path}"));
+    fn open_last_profile(&mut self, path: &str) -> Result<(), CallFailed> {
+        self.make("open_last_profile", format!("last {path}"))
     }
-    fn activate_gremlin(&mut self, activate: bool) {
-        self.0.push(format!("activate {activate}"));
+    fn activate_gremlin(&mut self, activate: bool) -> Result<(), CallFailed> {
+        self.make("activate_gremlin", format!("activate {activate}"))
     }
-    fn minimize(&mut self) {
-        self.0.push("minimize".to_owned());
+    fn minimize(&mut self) -> Result<(), CallFailed> {
+        self.make("minimize", "minimize".to_owned())
     }
+}
+
+/// A shell that records the exit code instead of ending the process.
+#[derive(Default)]
+struct Exits(Mutex<Vec<i32>>);
+
+impl ShellOs for Exits {
+    fn message_box(&self, _: &str, _: &str, _: u32) -> i32 {
+        1
+    }
+    fn end_at_once(&self, _: u32) {}
+    fn exit_process(&self, code: i32) {
+        self.0.lock().unwrap().push(code);
+    }
+    fn log(&self, _: Level, _: &str) {}
 }
 
 fn registered(dir: &std::path::Path) -> (Arc<Config>, DataFolders) {
@@ -87,7 +121,8 @@ fn the_command_line_is_read_the_way_argparse_reads_it() {
         "--enable",
         "--start-minimized",
         "--test-api",
-    ]));
+    ]))
+    .unwrap();
     assert_eq!(
         parsed,
         StartArgs {
@@ -97,14 +132,93 @@ fn the_command_line_is_read_the_way_argparse_reads_it() {
         }
     );
     // `--profile=PATH`, and an abbreviation that names one option only.
-    let parsed = StartArgs::parse(&strings(&["gremlin.exe", "--profile=b.xml", "--start-min"]));
+    let parsed =
+        StartArgs::parse(&strings(&["gremlin.exe", "--profile=b.xml", "--start-min"])).unwrap();
     assert_eq!(parsed.profile.as_deref(), Some("b.xml"));
     assert!(parsed.start_minimized && !parsed.enable);
     // Nothing given: nothing asked.
     assert_eq!(
-        StartArgs::parse(&strings(&["gremlin.exe"])),
+        StartArgs::parse(&strings(&["gremlin.exe"])).unwrap(),
         StartArgs::default()
     );
+    // A value that looks like a number or holds a space is a value, as argparse reads it.
+    let parsed = StartArgs::parse(&strings(&["g.exe", "--profile", "-5"])).unwrap();
+    assert_eq!(parsed.profile.as_deref(), Some("-5"));
+    let parsed = StartArgs::parse(&strings(&["g.exe", "--profile", "-my file.xml"])).unwrap();
+    assert_eq!(parsed.profile.as_deref(), Some("-my file.xml"));
+    // `--` ends the options.
+    assert_eq!(
+        StartArgs::parse(&strings(&["g.exe", "--", "--enable"])).unwrap(),
+        StartArgs::default()
+    );
+}
+
+/// Python: argparse prints its usage and exits with code 2 for these (fails on the old parser,
+/// which took no value and went on).
+#[test]
+fn a_command_line_argparse_refuses_is_an_error() {
+    let error = |argv: &[&str]| StartArgs::parse(&strings(argv)).unwrap_err().0;
+    let expected = "argument --profile: expected one argument";
+    assert_eq!(error(&["g.exe", "--profile"]), expected);
+    assert_eq!(error(&["g.exe", "--profile", "--enable"]), expected);
+    assert_eq!(error(&["g.exe", "--prof", "-platform"]), expected);
+    assert_eq!(
+        error(&["g.exe", "--enable=1"]),
+        "argument --enable: ignored explicit argument '1'"
+    );
+    assert_eq!(
+        error(&["g.exe", "--start-min=yes"]),
+        "argument --start-minimized: ignored explicit argument 'yes'"
+    );
+    assert_eq!(
+        error(&["g.exe", "--test-api=x"]),
+        "argument --test-api: ignored explicit argument 'x'"
+    );
+}
+
+#[test]
+fn the_usage_text_wraps_as_argparse_wraps_it() {
+    assert_eq!(
+        usage_text("joystick_gremlin.py"),
+        format!(
+            "usage: joystick_gremlin.py [-h] [--profile PROFILE] [--enable]\n{}[--start-minimized] [--test-api]\n",
+            " ".repeat(27)
+        )
+    );
+    // A one-letter name fits one line (78 columns); "g.exe" does not (indent 13).
+    assert_eq!(
+        usage_text("g"),
+        "usage: g [-h] [--profile PROFILE] [--enable] [--start-minimized] [--test-api]\n"
+    );
+    assert_eq!(
+        usage_text("g.exe"),
+        format!(
+            "usage: g.exe [-h] [--profile PROFILE] [--enable] [--start-minimized]\n{}[--test-api]\n",
+            " ".repeat(13)
+        )
+    );
+}
+
+#[test]
+fn a_refused_command_line_prints_usage_and_exits_with_code_2() {
+    let os = Exits::default();
+    let mut err: Vec<u8> = Vec::new();
+    let got = read_command_line(&strings(&["C:\\apps\\g.exe", "--profile"]), &os, &mut err);
+    assert!(got.is_none());
+    assert_eq!(*os.0.lock().unwrap(), [2]);
+    assert_eq!(
+        String::from_utf8(err).unwrap(),
+        format!(
+            "{}g.exe: error: argument --profile: expected one argument\n",
+            usage_text("g.exe")
+        )
+    );
+    // A good line exits nothing and prints nothing.
+    let os = Exits::default();
+    let mut err: Vec<u8> = Vec::new();
+    let got = read_command_line(&strings(&["g.exe", "--enable"]), &os, &mut err);
+    assert!(got.is_some_and(|a| a.enable));
+    assert!(os.0.lock().unwrap().is_empty() && err.is_empty());
 }
 
 #[test]
@@ -131,9 +245,9 @@ fn with_no_profile_given_the_last_profile_opens_and_enable_and_minimize_follow()
         enable: true,
         start_minimized: true,
     };
-    process_cmd_args(&args, &dir, &config, &hub, &mut window);
+    process_cmd_args(&args, &dir, &config, &hub, &mut window).unwrap();
     // Python's order: the profile, then Run, then minimize.
-    assert_eq!(window.0, ["last L.xml", "activate true", "minimize"]);
+    assert_eq!(window.seen, ["last L.xml", "activate true", "minimize"]);
     assert!(hub.all().is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -144,8 +258,8 @@ fn with_no_last_profile_nothing_opens() {
     let (config, _) = registered(&dir);
     let hub = Sent::default();
     let mut window = Calls::default();
-    process_cmd_args(&StartArgs::default(), &dir, &config, &hub, &mut window);
-    assert!(window.0.is_empty());
+    process_cmd_args(&StartArgs::default(), &dir, &config, &hub, &mut window).unwrap();
+    assert!(window.seen.is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -164,8 +278,8 @@ fn a_profile_path_is_read_from_the_launch_folder_and_opens_in_place_of_the_last_
         profile: Some("sub/../p.xml".to_owned()),
         ..StartArgs::default()
     };
-    process_cmd_args(&args, &dir, &config, &hub, &mut window);
-    assert_eq!(window.0, [format!("load {}", dir.join("p.xml").display())]);
+    process_cmd_args(&args, &dir, &config, &hub, &mut window).unwrap();
+    assert_eq!(window.seen, [format!("load {}", dir.join("p.xml").display())]);
     assert!(hub.all().is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -183,8 +297,8 @@ fn a_profile_that_is_not_there_says_so_and_the_last_profile_opens_instead() {
         profile: Some("gone.xml".to_owned()),
         ..StartArgs::default()
     };
-    process_cmd_args(&args, &dir, &config, &hub, &mut window);
-    assert_eq!(window.0, ["last L.xml"]);
+    process_cmd_args(&args, &dir, &config, &hub, &mut window).unwrap();
+    assert_eq!(window.seen, ["last L.xml"]);
     let path = dir.join("gone.xml").display().to_string();
     assert_eq!(
         hub.all(),
@@ -199,8 +313,8 @@ fn a_profile_that_is_not_there_says_so_and_the_last_profile_opens_instead() {
         .unwrap();
     let hub = Sent::default();
     let mut window = Calls::default();
-    process_cmd_args(&args, &dir, &config, &hub, &mut window);
-    assert!(window.0.is_empty());
+    process_cmd_args(&args, &dir, &config, &hub, &mut window).unwrap();
+    assert!(window.seen.is_empty());
     assert_eq!(
         hub.all(),
         vec![Notice::ShowError {
@@ -208,6 +322,41 @@ fn a_profile_that_is_not_there_says_so_and_the_last_profile_opens_instead() {
             details: format!("{path}\n\nA new profile is open."),
         }]
     );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Python: an exception out of a command-line call left `__init__`, so the start ended with the
+/// "could not start" box (`Class: text`) and the later steps never ran (fails on the old code,
+/// which logged the failure and went on).
+#[test]
+fn a_failed_call_ends_the_start_and_skips_the_rest() {
+    let dir = temp("failed");
+    let (config, _) = registered(&dir);
+    config
+        .set("global", "internal", "last-profile", Value::Text("L.xml".to_owned()))
+        .unwrap();
+    let hub = Sent::default();
+    let mut window = Calls {
+        fail: Some("open_last_profile"),
+        ..Calls::default()
+    };
+    let args = StartArgs {
+        enable: true,
+        start_minimized: true,
+        ..StartArgs::default()
+    };
+    let error = process_cmd_args(&args, &dir, &config, &hub, &mut window).unwrap_err();
+    assert_eq!(error.summary, "RuntimeError: boom");
+    assert!(error.details.contains("open_last_profile"), "{}", error.details);
+    // Run was not started and the window not minimized.
+    assert_eq!(window.seen, ["last L.xml"]);
+    // The same for a later call.
+    let mut window = Calls {
+        fail: Some("activate_gremlin"),
+        ..Calls::default()
+    };
+    assert!(process_cmd_args(&args, &dir, &config, &hub, &mut window).is_err());
+    assert_eq!(window.seen, ["last L.xml", "activate true"]);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -230,8 +379,8 @@ fn a_damaged_settings_file_and_an_unreachable_folder_are_told_once_at_start() {
         )
         .unwrap();
     let _ = folders.data_folder();
-    let hub = Sent::default();
-    announce_start_notices(&config, &folders, &hub);
+    let hub = Arc::new(Sent::default());
+    announce_start_notices(&config, &folders, &(Arc::clone(&hub) as Arc<dyn NoticeHub>));
     let sent = hub.all();
     assert_eq!(sent.len(), 2, "{sent:?}");
     match (&sent[0], &sent[1]) {
@@ -246,9 +395,46 @@ fn a_damaged_settings_file_and_an_unreachable_folder_are_told_once_at_start() {
         other => panic!("{other:?}"),
     }
     // Once: a second call has nothing to say.
-    let again = Sent::default();
-    announce_start_notices(&config, &folders, &again);
+    let again = Arc::new(Sent::default());
+    announce_start_notices(&config, &folders, &(Arc::clone(&again) as Arc<dyn NoticeHub>));
     assert!(again.all().is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Python told "Settings Not Saved" the moment a write failed (`_tell_write_failure` emitted
+/// `showNotification`), once per session. After the start the notice goes through the hub at
+/// once (fails on the old code: `take_notices` was read only at start, so a failure later in
+/// the session was never shown); a failure before the start waits for the start's hand-over.
+#[test]
+fn a_failed_settings_write_after_the_start_is_told_at_once_and_once() {
+    let dir = temp("write-failed");
+    let (config, folders) = registered(&dir);
+    config.use_writer(Some(Arc::new(|_: &std::path::Path, _: &str| Err(std::io::Error::other("disk full")))));
+    let hub = Arc::new(Sent::default());
+    let as_hub = || Arc::clone(&hub) as Arc<dyn NoticeHub>;
+    announce_start_notices(&config, &folders, &as_hub());
+    assert!(hub.all().is_empty());
+    assert!(config.save_now().is_err());
+    assert!(config.save_now().is_err());
+    assert_eq!(
+        hub.all(),
+        vec![Notice::ShowNotification {
+            title: "Settings Not Saved".to_owned(),
+            text: "Settings could not be saved: disk full".to_owned(),
+        }]
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+
+    // Failed before the start: told by the start's hand-over, not twice.
+    let dir = temp("write-failed-early");
+    let (config, folders) = registered(&dir);
+    config.use_writer(Some(Arc::new(|_: &std::path::Path, _: &str| Err(std::io::Error::other("disk full")))));
+    assert!(config.save_now().is_err());
+    let hub = Arc::new(Sent::default());
+    announce_start_notices(&config, &folders, &(Arc::clone(&hub) as Arc<dyn NoticeHub>));
+    assert_eq!(hub.all().len(), 1);
+    assert!(config.save_now().is_err());
+    assert_eq!(hub.all().len(), 1);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -305,6 +491,8 @@ fn the_programs_start_calls_each_step() {
         "start_steps::apply_hidhide_on_start(",
         "start_steps::process_cmd_args(",
         "start_steps::announce_start_notices(",
+        "start_steps::read_command_line(",
+        "runtime.announce_vjoy()",
         "invoke_json(updater, \"startup\"",
         "trace::init_global(",
     ] {
@@ -317,4 +505,16 @@ fn the_programs_start_calls_each_step() {
     assert!(at("start_steps::restore_trace(") < at("start_steps::apply_hidhide_on_start("));
     assert!(at("start_steps::process_cmd_args(") < at("invoke_json(updater, \"startup\""));
     assert!(at("invoke_json(updater, \"startup\"") < at("start_steps::announce_start_notices("));
+    // The command line is read before Qt starts (argparse ran first in `__init__`), a failed
+    // call ends the start, and the vJoy notice comes right after the start notices and before
+    // the window trace, the debug frame and the tray (Python: `announce_vjoy_problems` then
+    // `window_trace_install`, `debug_mode.install`, the tray).
+    assert!(at("start_steps::read_command_line(") < at("QtApplication::create("));
+    assert!(program.contains("self.after_main_loaded(&config, &notices, &start_args)"));
+    let vjoy = at("runtime.announce_vjoy()");
+    assert!(at("self.after_main_loaded(") < vjoy);
+    assert!(vjoy < at("window_trace_attach("));
+    assert!(vjoy < at("debug_frame_install("));
+    assert!(vjoy < at("tray_wiring::make("));
+    assert_eq!(program.matches("announce_vjoy()").count(), 1);
 }

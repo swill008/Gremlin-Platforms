@@ -34,7 +34,7 @@ use super::startup::{
     self, restart_command, running_offscreen, spawn_detached, windows_scaling_disabled,
     RestartCommand, HIGHDPI_VARIABLE, IDENTITY, USER_DATA_FOLDER,
 };
-use super::start_steps::{self, StartArgs, StartWindow};
+use super::start_steps::{self, CallFailed, StartArgs, StartWindow};
 use super::window_calls;
 use super::{Program, ShellOs, StartupError, WindowsOs};
 use crate::context::Mode;
@@ -945,6 +945,13 @@ impl Program for AppProgram {
     }
 
     fn build_app(&mut self) -> Result<App, StartupError> {
+        // The command line is read first, as `JoystickGremlinApp.__init__` reads it: one argparse
+        // refuses ends the process here (usage on stderr, exit code 2), before Qt or a window.
+        let Some(start_args) =
+            start_steps::read_command_line(&self.argv, &*self, &mut std::io::stderr())
+        else {
+            return Err(StartupError::new("The command line was not understood.", ""));
+        };
         set_qt_environment();
         let qt = QtApplication::create(&self.argv, self.scaling_off, None).ok_or_else(|| {
             StartupError::new("Qt could not start.", "an application exists already")
@@ -1031,11 +1038,17 @@ impl Program for AppProgram {
             let window = app_shim::engine_root_window(engine);
             self.main_window_address
                 .store(window, std::sync::atomic::Ordering::SeqCst);
-            // Python's order: the command line, the update check and the start notices come
-            // before the window trace, the debug frame and the tray (a window that did not
-            // load ends the start below).
+            // Python's order: the command line, the update check, the start notices and the vJoy
+            // notice come before the window trace, the debug frame and the tray (a window that
+            // did not load ends the start below). A failed call of the command line ends the
+            // start, as the exception ended Python's.
             if roots > 0 {
-                self.after_main_loaded(&config, &notices);
+                if let Err(error) = self.after_main_loaded(&config, &notices, &start_args) {
+                    self.runtime = Some(runtime);
+                    return Err(error);
+                }
+                // Step 77: the vJoy notice (`announce_vjoy_problems`).
+                runtime.announce_vjoy();
             }
             // The window trace's taps on the main window (MH-WIN).
             if window != 0 {
@@ -1095,7 +1108,6 @@ impl Program for AppProgram {
                 super::profile_calls::register(api, Arc::clone(engine), backend);
             }
         }
-        // Step 77: the vJoy notice once the window is up.
         if let (Some(activity), Some(folders)) = (runtime.activity(), self.folders.as_ref()) {
             // `activity_log.start()`.
             self.activity = Some(crate::activity::ActivityWriter::start(
@@ -1103,7 +1115,6 @@ impl Program for AppProgram {
                 &folders.logs_dir(),
             ));
         }
-        runtime.announce_vjoy();
         self.runtime = Some(runtime);
         // Test runs end by the session limit, through the ordinary quit.
         let limit = std::env::var(HANG_LIMIT_ENV)
@@ -1122,7 +1133,12 @@ impl Program for AppProgram {
 
     /// Python's steps once `Main.qml` is up (`process_cmd_args`, the update check, the settings
     /// and folder notices; the vJoy notice follows in `build_app`): HYBRID-AUDIT G2-G4.
-    fn after_main_loaded(&self, config: &Arc<Config>, notices: &Arc<dyn NoticeHub>) {
+    fn after_main_loaded(
+        &self,
+        config: &Arc<Config>,
+        notices: &Arc<dyn NoticeHub>,
+        args: &StartArgs,
+    ) -> Result<(), StartupError> {
         let backend = self.main_window.as_ref().map_or(0, |w| w.installed.backend);
         if backend != 0 {
             let mut window = MainBackend {
@@ -1130,12 +1146,12 @@ impl Program for AppProgram {
                 window: self.main_window_address.load(std::sync::atomic::Ordering::SeqCst),
             };
             start_steps::process_cmd_args(
-                &StartArgs::parse(&self.argv),
+                args,
                 &self.launch_dir,
                 config,
                 notices.as_ref(),
                 &mut window,
-            );
+            )?;
         }
         // `update_model.startup(self.updater)`: said after a failed update, then the check when
         // the user wants one (01 S11); called at once, as Python's was.
@@ -1146,8 +1162,9 @@ impl Program for AppProgram {
             ::log::error!(target: "system", "Update: the model has no startup call");
         }
         if let Some(folders) = self.folders.as_ref() {
-            start_steps::announce_start_notices(config, folders, notices.as_ref());
+            start_steps::announce_start_notices(config, folders, notices);
         }
+        Ok(())
     }
 
     fn start_osc_discovery(&mut self) -> Result<(), String> {
@@ -1272,31 +1289,47 @@ struct MainBackend {
 }
 
 impl MainBackend {
-    fn call(&self, name: &str, args: serde_json::Value) {
+    /// The call's answer; an error is Python's raised exception (`Backend._call`).
+    fn call(&self, name: &str, args: serde_json::Value) -> Result<(), CallFailed> {
         let answer = gremlin_ui::backend_model::call_address(self.backend, name, &args);
-        if let Some(error) = answer.get("error") {
-            ::log::error!(target: "system", "Start: {name} failed: {error}");
+        match answer.get("error") {
+            None => Ok(()),
+            Some(error) => {
+                let text = |key: &str| {
+                    error
+                        .get(key)
+                        .and_then(serde_json::Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned()
+                };
+                Err(CallFailed {
+                    call: name.to_owned(),
+                    class: text("class"),
+                    message: text("message"),
+                })
+            }
         }
     }
 }
 
 impl StartWindow for MainBackend {
-    fn load_profile(&mut self, path: &str) {
-        self.call("load_profile", serde_json::json!([path]));
+    fn load_profile(&mut self, path: &str) -> Result<(), CallFailed> {
+        self.call("load_profile", serde_json::json!([path]))
     }
 
-    fn open_last_profile(&mut self, path: &str) {
-        self.call("open_last_profile", serde_json::json!([path]));
+    fn open_last_profile(&mut self, path: &str) -> Result<(), CallFailed> {
+        self.call("open_last_profile", serde_json::json!([path]))
     }
 
-    fn activate_gremlin(&mut self, activate: bool) {
-        self.call("activate_gremlin", serde_json::json!([activate]));
+    fn activate_gremlin(&mut self, activate: bool) -> Result<(), CallFailed> {
+        self.call("activate_gremlin", serde_json::json!([activate]))
     }
 
-    fn minimize(&mut self) {
+    fn minimize(&mut self) -> Result<(), CallFailed> {
         if self.window != 0 {
             gremlin_ui::window_placement_model::minimize_window_at(self.window);
         }
+        Ok(())
     }
 }
 
