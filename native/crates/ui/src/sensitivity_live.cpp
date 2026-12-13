@@ -18,6 +18,10 @@ struct State {
     QPointer<QObject> layout;
     QMetaObject::Connection pane;
     QMetaObject::Connection activity;
+    // The Run starting and stopping (Python: code_runner.run_control()'s runStarted and
+    // runStopped), as the Backend re-announces them.
+    QMetaObject::Connection started;
+    QMetaObject::Connection stopped;
 };
 
 std::map<std::size_t, State>& states()
@@ -80,9 +84,20 @@ bool gremlin_ui_sens_follow_activity(std::size_t model, std::size_t owner)
     }
     auto& state = states()[model];
     QObject::disconnect(state.activity);
-    state.activity = QObject::connect(reinterpret_cast<QObject*>(owner),
-                                      SIGNAL(activityChanged()), object, SLOT(refresh()));
-    return static_cast<bool>(state.activity);
+    QObject::disconnect(state.started);
+    QObject::disconnect(state.stopped);
+    auto* backend = reinterpret_cast<QObject*>(owner);
+    state.activity =
+        QObject::connect(backend, SIGNAL(activityChanged()), object, SLOT(refresh()));
+    // Python also refreshed on the Run's own start and stop signals, before the Backend's
+    // `activityChanged`: here the Backend re-announces them as `runStartHandled` and
+    // `runStopHandled` (a stop met while a start is pending is announced only by the latter).
+    state.started =
+        QObject::connect(backend, SIGNAL(runStartHandled(bool, QString)), object, SLOT(refresh()));
+    state.stopped =
+        QObject::connect(backend, SIGNAL(runStopHandled()), object, SLOT(refresh()));
+    return static_cast<bool>(state.activity) && static_cast<bool>(state.started) &&
+           static_cast<bool>(state.stopped);
 }
 
 QVariant gremlin_ui_sens_page_invoke(std::size_t model, const QString& name,

@@ -12,6 +12,7 @@ use serde_json::Value;
 
 use super::side::{QtPage, SensitivityQt};
 use crate::action_editor_host::{Handle, PyError};
+use crate::backends::hardware_layout::{set_page_pending_edit, PendingEdit};
 use crate::backends::sensitivity::{EditorViews, SensitivityPage, SensitivityRust};
 use crate::sensitivity_backend::SensitivityBackend;
 
@@ -72,6 +73,12 @@ impl SensitivityPage for QtPage {
 
     fn device_name(&self) -> String {
         QtPage::device_name(self)
+    }
+
+    /// `backend.pending_edit = edit` of the page model's own backend (the model's address
+    /// the window got in `set_layout`).
+    fn set_pending_edit(&self, edit: Option<PendingEdit>) {
+        set_page_pending_edit(self.address(), edit);
     }
 }
 

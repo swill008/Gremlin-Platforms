@@ -4,10 +4,10 @@
 //! `_SensitivityBackend` answered, asked of the page and logged, step by step; see
 //! `test/golden_files/make_sensitivity_backend_expected.py`).
 //!
-//! Pieces B and D replay their calls (reads, the open pane, the Precision button, the
-//! Advanced curves' editors, trace). A step of Save or Remove (`save_write`, `remove_write`:
-//! piece C) is not called here: the profile is set to the XML the golden recorded after it,
-//! so the reads that follow are checked over the same profile Python had.
+//! All 59 steps run through the backend: the reads, the open pane, the Precision button, the
+//! Advanced curves' editors, trace, and the 10 writes (`save_write`, `remove_write`), whose
+//! profile is compared with the XML the golden recorded after each, so the reads that follow
+//! are checked over the profile the Rust writes made.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
@@ -22,7 +22,9 @@ use serde_json::{json, Value};
 
 use super::*;
 use crate::action_editors::curve::Curve;
-use crate::backends::layout_profile::test_world::{load_context, ScenarioFacts, TestWorld};
+use crate::backends::layout_profile::test_world::{
+    load_context, python_ids, ScenarioFacts, TestWorld,
+};
 
 const GOLDEN: &str = include_str!("testdata/expected.json");
 
@@ -38,6 +40,11 @@ struct FakePage {
     items: Vec<Value>,
     can_delete: Mutex<BTreeSet<String>>,
     dirty: Mutex<bool>,
+}
+
+thread_local! {
+    /// The page's pending edit (an `Rc`: the page model is main-thread only).
+    static PENDING: std::cell::RefCell<Option<PendingEdit>> = const { std::cell::RefCell::new(None) };
 }
 
 impl FakePage {
@@ -91,8 +98,15 @@ impl SensitivityPage for FakePage {
         self.ask("endPane", &[]);
     }
 
-    fn apply_edit(&self, _key: &str, _label: &str) -> bool {
-        false
+    /// The generator's page ran the pending edit inside `applyEdit`.
+    fn apply_edit(&self, key: &str, label: &str) -> bool {
+        self.ask("applyEdit", &[json!(key), json!(label)]);
+        let edit = PENDING.with(|p| p.borrow().clone());
+        edit.is_some_and(|edit| edit().is_ok())
+    }
+
+    fn set_pending_edit(&self, edit: Option<PendingEdit>) {
+        PENDING.with(|p| *p.borrow_mut() = edit);
     }
 
     fn device_name(&self) -> String {
@@ -278,6 +292,8 @@ struct Rig {
 
 fn rig(golden: &Value, xml: &str) -> Rig {
     let inner = TestWorld::from_xml(&whole(xml));
+    // New ids must not meet the loaded ones (the ids are compared by order of appearance).
+    inner.run_model(|model| python_ids(model, 100));
     inner.set_facts(ScenarioFacts::from_spec(
         &json!({}),
         &json!({"30,False": "A"}),
@@ -349,13 +365,6 @@ fn the_golden_replays_over_the_backend() {
         let name = step["name"].as_str().unwrap_or_default();
         let what = format!("step {index} {name} {}", step["args"]);
         page_before(&rig.page, index);
-        if matches!(name, "save_write" | "remove_write") {
-            // Piece C's calls: the profile as Python left it.
-            if let Some(xml) = step["xml"].as_str() {
-                rig.world.inner.replace(Some(model_of(xml)));
-            }
-            continue;
-        }
         lock(&rig.log).clear();
         lock(&rig.world.lines).clear();
         let args = step["args"].as_array().cloned().unwrap_or_default();
@@ -388,11 +397,19 @@ fn the_golden_replays_over_the_backend() {
             })
             .unwrap_or_default();
         assert_eq!(lines, wanted, "{what}: INFO Sensitivity lines");
+        if let Some(xml) = step["xml"].as_str().filter(|_| name.ends_with("_write")) {
+            // The write made the profile Python saved (ids by order of first appearance).
+            assert_eq!(
+                write::tests::normalised(&rig.world.inner.xml()),
+                write::tests::normalised(xml),
+                "{what}: the profile"
+            );
+        }
         compared += 1;
     }
-    // 59 steps; the 10 of Save and Remove are piece C's.
+    // All 59 steps, the 10 of Save and Remove included, run through the backend.
     assert_eq!(steps.len(), 59);
-    assert_eq!(compared, 49);
+    assert_eq!(compared, 59);
 }
 
 #[test]
@@ -506,4 +523,90 @@ fn idents_are_json_text_as_python_writes_them() {
         .ident(),
         "[\"key\", null, null, [30, true]]"
     );
+}
+
+/// Python's `AxisSensitivityData._from_xml`: an unknown shape or gentle end reads as the
+/// default and out-of-range numbers are set to the nearest end (S151). A profile file can
+/// hold any text, so the read applies the same rules.
+#[test]
+fn an_axis_sensitivity_in_the_file_reads_as_python_loads_it() {
+    use crate::action_editor_backend::fields::set_property;
+    let golden = golden();
+    let rig = rig(&golden, &start_xml(&golden));
+    // Step 16 of the golden: the window writes a Basic Axis Sensitivity on X.
+    let write = &golden["scenarios"][0]["steps"][16];
+    assert_eq!(write["name"], "save_write");
+    let args = write["args"].as_array().cloned().expect("args");
+    assert_eq!(rig.backend.call(1, "save_write", args), Ok(json!(true)));
+    let touched = rig
+        .world
+        .inner
+        .run_model(|model| {
+            let id = model
+                .library()
+                .iter()
+                .find(|a| a.attribute("type") == Some("axis-sensitivity"))
+                .and_then(|a| a.attribute("id").map(str::to_owned))
+                .expect("the written Axis Sensitivity");
+            model.edit_action(&id, |action| {
+                set_property(action, "shape", "string", "bogus");
+                set_property(action, "gentle-end", "string", "bogus");
+                set_property(action, "curvature", "int", "500");
+                set_property(action, "output-range", "int", "5");
+            })
+        })
+        .flatten();
+    assert!(touched.is_some());
+    let answer = rig
+        .backend
+        .call(1, "read", vec![json!("parent:axis:1")])
+        .expect("read");
+    assert_eq!(
+        answer["normal"],
+        json!({"kind": "basic", "shape": "center", "gentle_end": "start",
+               "curvature": 100, "output_range": 10})
+    );
+    // Words that are known stay.
+    rig.world.inner.run_model(|model| {
+        let id = model
+            .library()
+            .iter()
+            .find(|a| a.attribute("type") == Some("axis-sensitivity"))
+            .and_then(|a| a.attribute("id").map(str::to_owned))
+            .expect("the Axis Sensitivity");
+        model.edit_action(&id, |action| {
+            set_property(action, "shape", "string", "one-end");
+            set_property(action, "gentle-end", "string", "end");
+            set_property(action, "curvature", "int", "-500");
+            set_property(action, "output-range", "int", "500");
+        });
+    });
+    let answer = rig
+        .backend
+        .call(1, "read", vec![json!("parent:axis:1")])
+        .expect("read");
+    assert_eq!(
+        answer["normal"],
+        json!({"kind": "basic", "shape": "one-end", "gentle_end": "end",
+               "curvature": -100, "output_range": 100})
+    );
+}
+
+/// Python's `_sens_data` and `_fill` keep an infinite coordinate in the curve (probed with
+/// the program's own `spline` classes: Piecewise Linear, Cubic Spline and Bezier all
+/// give the point back as it was); `_sens_adv` then sends it as "inf" / "-inf".
+#[test]
+fn an_infinite_coordinate_stays_in_an_advanced_curve() {
+    for adv in [
+        json!({"deadzone": [-1.0, 0.0, 0.0, 1.0], "kind": "PiecewiseLinear",
+               "points": [[-1.0, -1.0], [0.0, "inf"], [1.0, 1.0]], "symmetric": false}),
+        json!({"deadzone": [-1.0, 0.0, 0.0, 1.0], "kind": "CubicSpline",
+               "points": [[-1.0, -1.0], [0.0, "-inf"], [1.0, 1.0]], "symmetric": false}),
+        json!({"deadzone": [-1.0, 0.0, 0.0, 1.0], "kind": "CubicBezierSpline",
+               "points": [[-1.0, -1.0], [-0.5, "inf"], [-0.2, "-inf"], [0.0, 0.0],
+                          [0.2, 0.1], [0.6, 0.9], [1.0, 1.0]], "symmetric": false}),
+    ] {
+        let (curve, deadzone) = read::curve_of_adv(&adv).expect("the curve");
+        assert_eq!(read::adv_of_curve(&curve, &deadzone), adv);
+    }
 }

@@ -258,8 +258,8 @@ def state(**changes: Any) -> dict[str, Any]:  # noqa: ANN401
         "precision_on": False,
         "button": None,
         "works": "held",
-        "shape": "linear",
-        "gentle_end": "centre",
+        "shape": "center",
+        "gentle_end": "start",
         "normal": [0, 100],
         "precision": [0, 50],
         "kind": {"normal": "basic", "precision": "basic"},
@@ -302,10 +302,10 @@ def scenario_axis() -> dict[str, Any]:
     call("read", key_of(9))
     call("read", "nonsense")
     # Basic write on the axis, and on Y as an "Also use for" axis.
-    call("save_write", [key_of(1)], state(shape="curve", normal=[30, 80]), xml=True)
+    call("save_write", [key_of(1)], state(shape="one-end", normal=[30, 80]), xml=True)
     call("read", key_of(1))
     call("read", key_of(2))
-    call("save_write", [key_of(1), key_of(2)], state(shape="curve", normal=[30, 80]), xml=True)
+    call("save_write", [key_of(1), key_of(2)], state(shape="one-end", normal=[30, 80]), xml=True)
     call("read", key_of(1))
     call("read", key_of(2))
     call("read", key_of(3))

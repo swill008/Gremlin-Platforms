@@ -6,6 +6,7 @@
 //! `core::binding_summary::recognise`), each slot as Basic values or an Advanced curve
 //! copy, the other actions the window leaves out, and the "Also use for" axes.
 
+use gremlin_actions::math::{clamp_curvature, clamp_output_range};
 use gremlin_core::binding_summary::{action_name, recognise, InputName, Shape};
 use gremlin_core::event::InputType;
 use gremlin_core::profile_model::{normalize_uuid, InputKey, ProfileModel};
@@ -160,12 +161,19 @@ fn read_curve(action: &Element) -> Result<Value, PyError> {
             .and_then(|text| text.trim().parse::<i64>().ok())
             .unwrap_or(default)
     };
+    // `AxisSensitivityData._from_xml`: an unknown shape or gentle end reads as the default,
+    // and out-of-range numbers are set to the nearest end (S151).
+    let word = |name: &str, known: [&str; 2], default: &str| {
+        prop(action, name)
+            .filter(|text| known.contains(&text.as_str()))
+            .unwrap_or_else(|| default.to_owned())
+    };
     Ok(json!({
         "kind": "basic",
-        "shape": prop(action, "shape").unwrap_or_else(|| "center".to_owned()),
-        "gentle_end": prop(action, "gentle-end").unwrap_or_else(|| "start".to_owned()),
-        "curvature": int("curvature", 0),
-        "output_range": int("output-range", 100),
+        "shape": word("shape", ["center", "one-end"], "center"),
+        "gentle_end": word("gentle-end", ["start", "end"], "start"),
+        "curvature": clamp_curvature(int("curvature", 0) as f64),
+        "output_range": clamp_output_range(int("output-range", 100) as f64),
     }))
 }
 
@@ -245,8 +253,12 @@ fn float_of(value: &Value) -> Result<f64, PyError> {
     }
 }
 
-/// A coordinate for the curve fill: a float; NaN crosses as null (`curve_json`'s rule).
+/// A coordinate for the curve fill: a float; NaN crosses as null and an infinite one as
+/// "inf" / "-inf" (`curve_json`'s rule), so a curve keeps the coordinate it was given.
 fn fill_number(value: f64) -> Value {
+    if value.is_infinite() {
+        return json!(if value > 0.0 { "inf" } else { "-inf" });
+    }
     serde_json::Number::from_f64(value).map_or(Value::Null, Value::Number)
 }
 

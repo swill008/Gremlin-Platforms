@@ -35,6 +35,7 @@ use serde_json::{json, Value};
 
 use crate::action_editor_host::{Handle, PyError};
 use crate::action_editors::curve::{Curve, Kind};
+use crate::backends::hardware_layout::PendingEdit;
 use crate::binding_pages::control_layout::parent_key;
 use crate::sensitivity_backend::SensitivityBackend;
 
@@ -42,6 +43,7 @@ mod button;
 mod read;
 #[cfg(test)]
 mod tests;
+mod write;
 
 pub use button::Button;
 
@@ -119,6 +121,9 @@ pub trait SensitivityPage: Send + Sync {
     fn apply_edit(&self, key: &str, label: &str) -> bool;
     /// The page's `deviceName` property.
     fn device_name(&self) -> String;
+    /// `backend.pending_edit = edit` on the page's own backend (None clears it): what
+    /// `applyEdit` then runs as one Undo step.
+    fn set_pending_edit(&self, edit: Option<PendingEdit>);
 }
 
 /// What the backend asks of the program (the open profile through [`LayoutWorld`], and
@@ -420,13 +425,53 @@ impl SensitivityRust {
                 arg_str(args, 0)?,
                 arg_str(args, 1)?
             ))),
-            // Piece C: "save_write", "remove_write". Piece E wraps this backend for
-            // "created", "set_layout", "connect_feed", "cached_live" and "timer".
+            "save_write" => {
+                let keys = arg_keys(args, 0)?;
+                let state = args
+                    .get(1)
+                    .ok_or_else(|| py_error("TypeError", "missing state"))?;
+                self.with_write_env(handle, |env| write::save_write(env, &keys, state))
+                    .map(|done| json!(done))
+            }
+            "remove_write" => {
+                let label = args.get(1).and_then(Value::as_str);
+                self.with_write_env(handle, |env| {
+                    write::remove_write(env, arg_str(args, 0)?, label)
+                })
+                .map(|done| json!(done))
+            }
+            // Piece E wraps this backend for "created", "set_layout", "connect_feed",
+            // "cached_live" and "timer".
             other => Err(py_error(
                 "AttributeError",
                 format!("'_SensitivityBackend' object has no attribute 'c_{other}'"),
             )),
         }
+    }
+
+    /// `f` over the write's environment: the open profile, the page as the write asks it, the
+    /// window's private Advanced curves and the buttons it made.
+    fn with_write_env<T>(
+        &self,
+        handle: u64,
+        f: impl FnOnce(&write::WriteEnv) -> Result<T, PyError>,
+    ) -> Result<T, PyError> {
+        let page = PageForWrite(self.page(handle));
+        let world: Arc<dyn LayoutWorld> = self.world.clone();
+        let data = |slot: &str| {
+            let editor = self.record(handle, |rec| rec.editors[slot_index(slot).ok()?])?;
+            self.editors.data(editor)
+        };
+        let button = |ident: &str| {
+            self.button(handle, ident)
+                .and_then(|_| write::ButtonInput::of_ident(ident))
+        };
+        f(&write::WriteEnv {
+            world,
+            page: &page,
+            data: &data,
+            button: &button,
+        })
     }
 
     // ---- the open pane ---------------------------------------------------------------
@@ -520,6 +565,59 @@ pub(crate) fn kind_word(kind: Kind) -> &'static str {
         Kind::PiecewiseLinear => "PiecewiseLinear",
         Kind::CubicSpline => "CubicSpline",
         Kind::CubicBezierSpline => "CubicBezierSpline",
+    }
+}
+
+/// The page as a write asks it ([`write::WritePage`]) over the page the window sits beside;
+/// with no page every ask answers nothing, as Python's `_layout(rec) is None` did.
+struct PageForWrite(Option<Arc<dyn SensitivityPage>>);
+
+impl write::WritePage for PageForWrite {
+    fn item_info(&self, key: &str) -> Option<PageItem> {
+        let text = self.0.as_ref()?.item_info(key);
+        if text.is_empty() {
+            return None;
+        }
+        PageItem::from_json(&serde_json::from_str(&text).ok()?).ok()
+    }
+
+    fn device_uuid(&self) -> String {
+        self.0.as_ref().map(|p| p.device_uuid()).unwrap_or_default()
+    }
+
+    fn mode(&self) -> String {
+        let state = self.0.as_ref().map(|p| p.layout_state());
+        state
+            .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+            .and_then(|v| v.get("mode").and_then(Value::as_str).map(str::to_owned))
+            .filter(|mode| !mode.is_empty())
+            .unwrap_or_else(|| "Default".to_owned())
+    }
+
+    fn ordered_items(&self) -> Vec<PageItem> {
+        let Some(page) = &self.0 else {
+            return Vec::new();
+        };
+        serde_json::from_str::<Value>(&page.ordered_items())
+            .ok()
+            .and_then(|v| {
+                v.as_array().map(|l| {
+                    l.iter()
+                        .filter_map(|i| PageItem::from_json(i).ok())
+                        .collect()
+                })
+            })
+            .unwrap_or_default()
+    }
+
+    fn set_pending_edit(&self, edit: Option<PendingEdit>) {
+        if let Some(page) = &self.0 {
+            page.set_pending_edit(edit);
+        }
+    }
+
+    fn apply_edit(&self, key: &str, label: &str) -> Result<bool, PyError> {
+        Ok(self.0.as_ref().is_some_and(|p| p.apply_edit(key, label)))
     }
 }
 

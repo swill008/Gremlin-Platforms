@@ -68,6 +68,8 @@ impl EditorWorld for World {
 /// nothing; each call is noted, and when the page is set the probes run.
 struct Router {
     qt: Arc<SensitivityQt>,
+    /// The Backend (bare: its signals only) the window follows.
+    owner: usize,
     log: Mutex<Vec<String>>,
 }
 
@@ -104,6 +106,26 @@ impl Router {
         }
         self.qt.drop_editor_object(handle, editor);
         backend.close_editor(editor);
+        // The Run's activity, start and stop each refresh the model (Python: the Backend's
+        // `activityChanged` and the Run control's `runStarted` / `runStopped`).
+        let refreshes = || {
+            self.log
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|l| l.starts_with("running ["))
+                .count()
+        };
+        let owner = self.owner;
+        for (signal, args) in [
+            ("activityChanged", Vec::new()),
+            ("runStartHandled", vec!["True".to_owned(), String::new()]),
+            ("runStopHandled", Vec::new()),
+        ] {
+            let before = refreshes();
+            crate::backend_model::emit_bare(owner, signal, &args);
+            self.note(format!("{signal} refreshed: {}", refreshes() - before));
+        }
     }
 }
 
@@ -190,12 +212,16 @@ fn the_window_s_qt_side_works_on_the_real_objects_off_screen() {
     let port = Arc::new(FakePort::new(None));
     backend::install(Arc::new(RustEditorBackend::new(port, Arc::new(World))));
     let world = Arc::new(FakeWorld::default());
+    let owner = crate::backend_model::bare_address();
+    assert_ne!(owner, 0);
+    world.set_owner(owner);
     let qt = SensitivityQt::new_real(world, Arc::new(VirtualClock::starting_now()));
     let gone = Arc::new(Mutex::new(Vec::new()));
     let sink = Arc::clone(&gone);
     qt.on_gone(Arc::new(move |handle| sink.lock().unwrap().push(handle)));
     let router = Arc::new(Router {
         qt: Arc::clone(&qt),
+        owner,
         log: Mutex::default(),
     });
     sensitivity_backend::install(router.clone());
@@ -226,6 +252,12 @@ fn the_window_s_qt_side_works_on_the_real_objects_off_screen() {
         "{log:?}"
     );
     assert!(log.contains(&"edited emitted".to_owned()), "{log:?}");
+    for signal in ["activityChanged", "runStartHandled", "runStopHandled"] {
+        assert!(
+            log.contains(&format!("{signal} refreshed: 1")),
+            "{signal} refreshes the model once: {log:?}"
+        );
+    }
     // The QML engine is gone, and its model with it: the record is forgotten.
     assert_eq!(gone.lock().unwrap().len(), 1, "{log:?}");
     assert!(qt

@@ -33,7 +33,8 @@ pub trait QtOps: Send + Sync {
     fn alive(&self, model: usize) -> bool;
     /// The page's `paneModelChanged()` calls the model's `onPaneChanged` (0: none).
     fn set_layout(&self, model: usize, layout: usize) -> bool;
-    /// The Backend's `activityChanged()` calls the model's `refresh`.
+    /// The Backend's `activityChanged()`, `runStartHandled(ok, error)` and `runStopHandled()`
+    /// each call the model's `refresh`.
     fn follow_activity(&self, model: usize, owner: usize) -> bool;
     /// The page's slot by name (None: the page is gone or has no such slot).
     fn page_invoke(&self, model: usize, name: &str, args: &[Value]) -> Option<Value>;
@@ -348,7 +349,8 @@ impl SensitivityQt {
         });
         lock(&self.records).insert(handle, side);
         self.ops.watch(model, handle);
-        // Run and Stop are announced by the Backend (`activityChanged`).
+        // Run and Stop are announced by the Backend (`activityChanged`, `runStartHandled`,
+        // `runStopHandled`: Python also refreshed on the Run control's own signals).
         let owner = self.world.activity_owner();
         if owner != 0 && !self.ops.follow_activity(model, owner) {
             log::error!("Sensitivity: the window could not follow the Run's activity");

@@ -97,7 +97,10 @@ impl Detached {
         }
         let wanted = state.get("curve").ok_or_else(|| key_error("curve"))?;
         let kind = if replace {
-            let name = wanted.get("kind").and_then(Value::as_str).unwrap_or_default();
+            let name = wanted
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
             Kind::from_name(name).ok_or_else(|| key_error(name))?
         } else {
             // `_fill` reads the points its own curve class keeps: a state of another curve

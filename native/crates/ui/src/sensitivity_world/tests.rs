@@ -115,6 +115,13 @@ pub(super) struct FakeWorld {
     owner: Mutex<usize>,
 }
 
+impl FakeWorld {
+    /// The Backend the window follows (the Qt test's own).
+    pub(super) fn set_owner(&self, owner: usize) {
+        *self.owner.lock().unwrap() = owner;
+    }
+}
+
 impl WindowWorld for FakeWorld {
     fn editing_locked(&self) -> bool {
         *self.locked.lock().unwrap()

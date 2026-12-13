@@ -139,7 +139,9 @@ use cxx_qt::casting::Upcast;
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QList, QString, QVariant};
 
-use crate::backends::hardware_layout::{AnnouncedInputs, RustHardwareBackend};
+use crate::backends::hardware_layout::{
+    forget_page_edit, register_page_edit, AnnouncedInputs, RustHardwareBackend,
+};
 use crate::backends::layout_profile::RustLayoutProfile;
 use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::hardware_layout::{HardwareBackend, HardwarePage, TYPE_FILTERS};
@@ -155,6 +157,16 @@ pub struct HardwareLayoutModelRust {
     inputs: AnnouncedInputs,
     /// True while this model emits `inputItemChanged`: its own listener ignores it.
     announcing: Cell<bool>,
+    /// This model's `QObject*` address in the pending-edit registry (0: none).
+    address: Cell<usize>,
+}
+
+impl Drop for HardwareLayoutModelRust {
+    fn drop(&mut self) {
+        if self.address.get() != 0 {
+            forget_page_edit(self.address.get());
+        }
+    }
 }
 
 impl cxx_qt::Initialize for qobject::HardwareLayoutModel {
@@ -174,6 +186,18 @@ impl cxx_qt::Initialize for qobject::HardwareLayoutModel {
             rust.driver = Some(driver.clone());
             rust.inputs = inputs;
         }
+        // The Sensitivity window sets this page's pending edit by the model's address.
+        let address = std::ptr::from_ref::<qobject::HardwareLayoutModel>(&*self) as usize;
+        self.rust().address.set(address);
+        let page = Rc::downgrade(&driver);
+        register_page_edit(
+            address,
+            Box::new(move |edit| {
+                if let Some(driver) = page.upgrade() {
+                    driver.read(|e| e.page.b.set_pending_edit(edit));
+                }
+            }),
+        );
         let layout_driver: Rc<dyn LayoutDriver> = driver;
         base(self).install(layout_driver, made.host);
     }
