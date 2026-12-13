@@ -1929,3 +1929,11 @@ Traced from `main()` (feature `qt`: `shell::program::run` -> `shell::startup::ru
 
 - Section 2 (files): `native/crates/ui/src/backends/map_store/tests.rs` and `modules/tests.rs`. `StoreEnv::saved` is gone (HYB-CORE); the real path is `HostHooks::saved` = `refresh_output()` then `notify_module_files()`. The golden files (`test/golden_files/map_store_expected.json`, modules, unchanged: Python's truth) record `["saved"]` where Python's `_saved` ran.
 - Section 11 (tests): the test `Env`s record `["saved"]` in `refresh_output` (only `HostHooks::saved` calls it); the map-store `Env` drops the one `notify_module_files` that directly follows it (Python's patched `_saved` hid it inside the `saved` event). Written without cargo; the batch build must run both golden tests.
+
+## F-DEVCHANGE (2026-12-13; Spec: 02 S32, S33)
+
+- Section 2 (files): `native/crates/app/src/main_window.rs` (`wire_device_change`: the engine's `follow_device_changes`, each change queued to the Qt main thread); `native/crates/ui/src/backends/main_backend.rs` (`device_change(backend)`, a free function, replaces the method `Installed::device_change`, which had no caller).
+- Section 4 (entry points): `main_window::build` connects the window to the engine's device changes after `main_backend::install` (Python `backend.py:335`, `EventListener().device_change_event.connect(self._relay.device_change)`, and the device models' connections).
+- Section 5 (talks to): the hot-plug (`runtime/devices.rs` `HotPlug` -> `EngineHotPlug::device_change` -> `Engine::tell_device_listeners`) -> `QtMainThread.post` -> `ui_state_model`, `device_list_model`, `device_model`, `logical_selector_model` deliveries, then the Backend's `device_change` call (`BackendRules::device_change`: Reload / Ignore / Disable over `MainRun`).
+- Section 10 (gaps): MAIN-HOSTS-SIGNALS narrowed: the runtime's device change now reaches `Installed` (closed by F-DEVCHANGE; page 02 section 10).
+- Section 11 (tests): `app::main_window::tests::a_plug_or_unplug_reaches_the_window_and_the_run_follows_device_change_behavior`. Written without cargo; the batch build must run it.

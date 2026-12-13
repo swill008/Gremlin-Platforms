@@ -866,19 +866,21 @@ pub struct Installed {
     subscriptions: Vec<gremlin_core::notices::SubscriptionId>,
 }
 
+/// `EventListener.device_change_event`, to everything Python connected to it, in Python's
+/// connection order: the UIState (02 S33), the device list, the device models, the Logical
+/// Device selector, then the Backend at `backend`'s `_device_change` (02 S32). Main thread
+/// only (the app queues each device change here).
+#[cfg(feature = "qt_base")]
+pub fn device_change(backend: usize) {
+    crate::ui_state_model::deliver(0);
+    crate::device_list_model::deliver(0);
+    crate::device_model::deliver(0, 0);
+    crate::logical_selector_model::deliver(2, 1);
+    crate::backend_model::call_address(backend, "device_change", &json!([]));
+}
+
 #[cfg(feature = "qt_base")]
 impl Installed {
-    /// `EventListener.device_change_event`, to everything Python connected to it, in
-    /// Python's connection order: the UIState, the device list, the device models, the axis
-    /// series, then the Backend's `_device_change`.
-    pub fn device_change(&self) {
-        crate::ui_state_model::deliver(0);
-        crate::device_list_model::deliver(0);
-        crate::device_model::deliver(0, 0);
-        crate::logical_selector_model::deliver(2, 1);
-        self.call("device_change", &json!([]));
-    }
-
     /// A Backend call by name (`run_started`: `on_run_started` [ok, error]; `on_run_stopped`;
     /// `on_mode_changed` [name]; `active_process_changed` [path]; `run_profile` [path];
     /// `open_last_profile` [path]; `command_list`; `api_command_run` [{"id"}]; ...): the
