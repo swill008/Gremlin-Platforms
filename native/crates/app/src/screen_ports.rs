@@ -21,12 +21,14 @@ use gremlin_os_win::osc_discovery::mdns::{MdnsTransport, SystemHost};
 use gremlin_os_win::osc_discovery::{
     Announcement, Browser, Discovery, Session, Settings, Sink, Transport,
 };
+use gremlin_os_win::osc_manager::OscManager;
 use gremlin_ui::backends::calibration::{self, CalibrationWorld};
 use gremlin_ui::backends::osc_feedback::{self, LogicalControls, StatefulActions, VjoyIds};
 use gremlin_ui::backends::osc_server::{self, Clipboard, DiscoveryPort, RealDiscovery};
 use gremlin_ui_shim::app_ffi::app_shim;
 use serde_json::Value;
 
+use crate::osc_host::AppOscHost;
 use crate::runtime::{Part, Runtime, Step};
 use crate::test_mode::Engine;
 
@@ -242,6 +244,69 @@ impl Part for DiscoveryPart {
     }
 }
 
+/// The runtime's OSC always-listen step (S6 at quit, step 87 at start): the port is open
+/// whenever "Listen for OSC messages" is on and the program is open (09 S172a), and follows
+/// OSC's file: a changed host, port or allow-list rebinds (`oscServerSettingsChanged` ->
+/// `sync_bind`), read afresh each time (`server_settings()`); the open profile's OSC inputs
+/// follow the file too (`ProfileModel::refresh_osc_items`, the profile host's own hooks).
+pub(crate) struct OscListenPart {
+    host: Arc<AppOscHost>,
+    manager: OscManager,
+    hub: Arc<dyn NoticeHub>,
+    subscriptions: Mutex<Vec<SubscriptionId>>,
+}
+
+impl OscListenPart {
+    pub(crate) fn new(host: Arc<AppOscHost>, manager: OscManager, hub: Arc<dyn NoticeHub>) -> Self {
+        Self {
+            host,
+            manager,
+            hub,
+            subscriptions: Mutex::new(Vec::new()),
+        }
+    }
+}
+
+impl Part for OscListenPart {
+    /// `_osc_open_always()`; `oscServerSettingsChanged`, `oscDeviceModified` and
+    /// `oscDeviceReloaded` read the file again and rebind.
+    fn start(&self) -> Result<(), String> {
+        {
+            let mut held = lock(&self.subscriptions);
+            if held.is_empty() {
+                for topic in [
+                    Topic::OscServerSettingsChanged,
+                    Topic::OscDeviceModified,
+                    Topic::OscDeviceReloaded,
+                ] {
+                    let host = Arc::clone(&self.host);
+                    let manager = self.manager.clone();
+                    held.push(self.hub.subscribe(
+                        topic,
+                        Delivery::Auto,
+                        Arc::new(move |_| {
+                            host.reload();
+                            manager.sync_bind();
+                        }),
+                    ));
+                }
+            }
+        }
+        self.host.reload();
+        self.manager.open_always();
+        Ok(())
+    }
+
+    /// `close_always()` at quit: the port closes unless something else still holds it.
+    fn stop(&self, _limit: Duration) -> Result<(), String> {
+        for id in std::mem::take(&mut *lock(&self.subscriptions)) {
+            self.hub.unsubscribe(id);
+        }
+        self.manager.close_always();
+        Ok(())
+    }
+}
+
 // ---- The install ----------------------------------------------------------------------
 
 /// Installs the Calibration, OSC Server and OSC Feedback backends over the runtime's owners
@@ -271,6 +336,16 @@ pub(crate) fn install(
     } else {
         Arc::new(MdnsTransport)
     };
+    // OSC's own errors reach the window (`showError`), and its port follows the program.
+    engine.osc_host().set_notices(Arc::clone(notices));
+    runtime.add_part(
+        Step::OscAlwaysListen,
+        Arc::new(OscListenPart::new(
+            engine.osc_host(),
+            engine.osc_manager(),
+            Arc::clone(notices),
+        )),
+    );
     let discovery = make_discovery(transport, Arc::clone(&files), Arc::clone(notices));
     runtime.add_part(
         Step::OscDiscovery,

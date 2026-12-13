@@ -1929,3 +1929,13 @@ Traced from `main()` (feature `qt`: `shell::program::run` -> `shell::startup::ru
 
 - Section 2 (files): `native/crates/ui/src/backends/map_store/tests.rs` and `modules/tests.rs`. `StoreEnv::saved` is gone (HYB-CORE); the real path is `HostHooks::saved` = `refresh_output()` then `notify_module_files()`. The golden files (`test/golden_files/map_store_expected.json`, modules, unchanged: Python's truth) record `["saved"]` where Python's `_saved` ran.
 - Section 11 (tests): the test `Env`s record `["saved"]` in `refresh_output` (only `HostHooks::saved` calls it); the map-store `Env` drops the one `notify_module_files` that directly follows it (Python's patched `_saved` hid it inside the `saved` event). Written without cargo; the batch build must run both golden tests.
+
+## F-OSC (2026-12-13; Spec: 09 S172a, S18, S142, D-09-OSC-FILE; matches Python; audit C-01, C-02, C-03, C-06, C-07)
+
+- Section 2 (files): `app/src/screen_ports.rs` (`OscListenPart`, registered by `install` for `Step::OscAlwaysListen`; `install` also gives the OSC host the hub), `app/src/osc_host.rs` (`set_notices`, `OscHost::show_error` sends `Notice::ShowError`), `app/src/search_health.rs` (`follow_osc`, called by `install_program`), `app/src/runtime/hosts.rs` (`LiveOsc::with_tracer`, `read_routes`), `os_win/src/osc_manager.rs` (the unused `trace_settings` and its test removed).
+- Section 3 (owns): the always-listen part owns the port's start-up open, the quit close and the three OSC notices (`oscServerSettingsChanged`, `oscDeviceModified`, `oscDeviceReloaded`: the host reads OSC's file again, then `sync_bind`). The open profile follows the last two (`refresh_osc_items`). `LiveOsc` writes the settings Trace line.
+- Section 4 (entry points): `Runtime::start_step(Step::OscAlwaysListen)` (from `ProgramShell::open_osc_always`) now finds a part.
+- Section 5 (talks to): the hub (`Topic::ShowError`, the three OSC topics), `OscManager`, `ProfileHost::with_open`.
+- Section 10 (known gaps): audit C-01, C-02, C-03, C-06, C-07 closed (page 09).
+- Section 11 (tests): see page 09 section 11 (four tests, written without cargo; each fails to compile or fails on the old code: no part for the step, no subscriber, `show_error` the default, no settings line).
+

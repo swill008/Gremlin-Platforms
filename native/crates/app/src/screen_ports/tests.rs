@@ -242,3 +242,108 @@ fn the_install_adds_discovery_and_the_world_and_ports_answer_over_the_fake_drive
     runtime.shutdown(Duration::from_secs(2));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A port the OS had free a moment ago (loopback, picked by the OS).
+fn free_port() -> u16 {
+    std::net::UdpSocket::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
+}
+
+fn osc_doc(port: u16) -> Value {
+    json!({"server": {"enabled": true, "host": "127.0.0.1", "port": port}})
+}
+
+/// Python opens the port at start (`_osc_open_always`, step 87), follows
+/// `oscServerSettingsChanged` (`sync_bind`, the settings read afresh) and closes at quit
+/// (`close_always`). Fails on the old code: nothing registered a part for the step, so the
+/// port never opened at start and a settings change never rebound it.
+#[test]
+fn the_osc_port_opens_at_start_follows_the_settings_and_closes_at_quit() {
+    use gremlin_core::event::Event;
+    use gremlin_core::input_thread::InputThread;
+    let main = Arc::new(MainJobs::default());
+    let hub = hub_over(&main);
+    let doc_now = Arc::new(Mutex::new(osc_doc(free_port())));
+    let source = Arc::clone(&doc_now);
+    let clock = gremlin_core::clock::VirtualClock::starting_now();
+    let input: InputThread<Event> = InputThread::new(Arc::new(clock) as Arc<dyn Clock>);
+    let host = AppOscHost::new(
+        Arc::new(move || Some(lock(&source).clone())),
+        Arc::new(|| "Default".to_owned()),
+        Arc::new(input),
+        trace::global().clone(),
+    );
+    let manager = OscManager::new(host.clone(), trace::global().clone(), false);
+    let part = OscListenPart::new(host, manager.clone(), Arc::clone(&hub));
+    assert!(!manager.is_open());
+    part.start().unwrap();
+    assert!(manager.is_open(), "listening with no Run");
+    let first = manager.bound_addr().unwrap().port();
+    assert_eq!(manager.listen_info().port, first);
+    // OSC Module Setup changes the port: the open port moves to it.
+    let second = free_port();
+    *lock(&doc_now) = osc_doc(second);
+    hub.send(Notice::Plain(Topic::OscServerSettingsChanged), Origin::Rust);
+    main.run_pending();
+    assert_eq!(manager.bound_addr().unwrap().port(), second);
+    part.stop(Duration::from_secs(2)).unwrap();
+    assert!(!manager.is_open(), "quit closes it");
+    // Stopped: the settings are no longer followed.
+    *lock(&doc_now) = osc_doc(free_port());
+    hub.send(Notice::Plain(Topic::OscServerSettingsChanged), Origin::Rust);
+    main.run_pending();
+    assert!(!manager.is_open());
+}
+
+/// The program's install registers the always-listen step and gives the OSC host the hub,
+/// so a failure to open reaches the window (`showError`). Fails on the old code: no part
+/// for `Step::OscAlwaysListen` (its start read nothing) and `show_error` was the default.
+#[test]
+fn the_install_registers_the_osc_step_and_osc_errors_reach_the_hub() {
+    use gremlin_os_win::osc_manager::OscHost;
+    let dir = temp_dir("osc-step");
+    let main = Arc::new(MainJobs::default());
+    let hub = hub_over(&main);
+    let (runtime, config) = runtime_in(&dir, &hub, &main);
+    install(&runtime, &config, &hub, true);
+    let shown: Arc<Mutex<Vec<(String, String)>>> = Arc::default();
+    let sink = Arc::clone(&shown);
+    hub.subscribe(
+        Topic::ShowError,
+        Delivery::Direct,
+        Arc::new(move |notice| {
+            if let Notice::ShowError { message, details } = notice {
+                lock(&sink).push((message.clone(), details.clone()));
+            }
+        }),
+    );
+    let engine = Arc::clone(runtime.engine().unwrap());
+    // The step's start reads OSC's file again (the host made before the file existed).
+    let osc_dir = dir.join("modules").join("osc");
+    std::fs::create_dir_all(&osc_dir).unwrap();
+    std::fs::write(
+        osc_dir.join("device.json"),
+        json!({"id": gremlin_core::modules::UUID_OSC}).to_string(),
+    )
+    .unwrap();
+    std::fs::write(osc_dir.join("module.json"), osc_doc(9123).to_string()).unwrap();
+    assert_ne!(engine.osc_host().settings().port, 9123);
+    runtime.start_step(Step::OscAlwaysListen).unwrap();
+    assert_eq!(engine.osc_host().settings().port, 9123);
+
+    engine
+        .osc_host()
+        .show_error("Could not start OSC listener.", "Port 9123 is in use.");
+    assert_eq!(
+        *lock(&shown),
+        vec![(
+            "Could not start OSC listener.".to_owned(),
+            "Port 9123 is in use.".to_owned()
+        )]
+    );
+    runtime.shutdown(Duration::from_secs(2));
+    let _ = std::fs::remove_dir_all(&dir);
+}

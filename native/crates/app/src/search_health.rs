@@ -617,6 +617,24 @@ fn follow_program(index: &Arc<SearchIndex>, hub: &dyn NoticeHub) -> Vec<Subscrip
     .collect()
 }
 
+/// `Profile._osc_changed` (`profile.py:98-99`): `oscDeviceModified` and `oscDeviceReloaded`
+/// make the open profile's OSC inputs take their uid's current number again, or go missing
+/// (D-09-OSC-FILE decision 2).
+pub(crate) fn follow_osc(profile: &Arc<ProfileHost>, hub: &dyn NoticeHub) -> Vec<SubscriptionId> {
+    [Topic::OscDeviceModified, Topic::OscDeviceReloaded]
+        .into_iter()
+        .map(|topic| {
+            let profile = Arc::downgrade(profile);
+            let handler: Handler = Arc::new(move |_| {
+                if let Some(profile) = profile.upgrade() {
+                    profile.with_open(ProfileModel::refresh_osc_items);
+                }
+            });
+            hub.subscribe(topic, Delivery::Auto, handler)
+        })
+        .collect()
+}
+
 /// Installs the Search and Health backends (before any QML loads).
 pub(crate) fn install(parts: Parts<'_>) {
     let Some(engine) = parts.runtime.engine() else {
@@ -708,6 +726,7 @@ pub(crate) fn install_program(
         folders,
         clock,
     );
+    follow_osc(&profile, notices.as_ref());
     install(Parts {
         runtime,
         config,

@@ -41,6 +41,7 @@ use gremlin_core::clock::Clock;
 use gremlin_core::event::{Event, InputId, InputType, InputValue};
 use gremlin_core::input_thread::InputThread;
 use gremlin_core::modules::UUID_OSC;
+use gremlin_core::notices::{Notice, NoticeHub, Origin};
 use gremlin_core::osc::{self, norm_text, norm_value, Norm, Pattern, Value};
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::run_scope::{HostTimer, TimerHost};
@@ -567,6 +568,8 @@ pub struct AppOscHost {
     /// The `incoming` subscribers (`OscRuntime().incoming.connect`), by id.
     incoming: Mutex<Vec<(u64, Incoming)>>,
     next_incoming: AtomicU64,
+    /// Where an error to show goes (`showError`); None until the program sets it.
+    notices: Mutex<Option<Arc<dyn NoticeHub>>>,
 }
 
 impl AppOscHost {
@@ -592,6 +595,7 @@ impl AppOscHost {
             sink_now: Mutex::new(None),
             incoming: Mutex::new(Vec::new()),
             next_incoming: AtomicU64::new(0),
+            notices: Mutex::new(None),
             inner: Mutex::new(Inner {
                 rows: OscRows::default(),
                 settings: OscServerSettings::default(),
@@ -619,6 +623,11 @@ impl AppOscHost {
         let mut inner = lock(&self.inner);
         inner.rows = rows;
         inner.settings = settings;
+    }
+
+    /// The hub an error to show goes to (`ui_signal.showError`, osc.py:755, 1026).
+    pub fn set_notices(&self, notices: Arc<dyn NoticeHub>) {
+        *lock(&self.notices) = Some(notices);
     }
 
     /// The Run's thread, where a Run started on it applies each message's inputs
@@ -1525,6 +1534,20 @@ fn round_half_even(value: f64) -> i64 {
 }
 
 impl OscHost for AppOscHost {
+    /// `showError`: "Could not start OSC listener." and a bind failure reach the window.
+    fn show_error(&self, title: &str, detail: &str) {
+        let hub = lock(&self.notices).clone();
+        if let Some(hub) = hub {
+            hub.send(
+                Notice::ShowError {
+                    message: title.to_owned(),
+                    details: detail.to_owned(),
+                },
+                Origin::Rust,
+            );
+        }
+    }
+
     fn incoming(&self, address: &str, args: &[Value], peer: SocketAddr) {
         let hearers: Vec<Incoming> = lock(&self.incoming)
             .iter()

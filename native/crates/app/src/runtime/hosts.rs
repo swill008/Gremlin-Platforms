@@ -31,7 +31,8 @@ use gremlin_core::output::{
 };
 use gremlin_core::sync::lock;
 use gremlin_os_win::launcher::Launcher;
-use gremlin_os_win::osc_net::{OscRoutes, OscShared, UdpOscSender};
+use gremlin_core::trace::Tracer;
+use gremlin_os_win::osc_net::{trace_settings_read, OscRoutes, OscShared, UdpOscSender};
 use gremlin_os_win::sound::SoundHost;
 use gremlin_os_win::speech::SpeechHost;
 
@@ -296,14 +297,29 @@ pub(crate) type RoutesFn = Arc<dyn Fn() -> OscRoutes + Send + Sync>;
 pub(crate) struct LiveOsc {
     sender: Arc<Mutex<Option<UdpOscSender>>>,
     routes: RoutesFn,
+    /// Where the Setup line "settings read from OSC/module.json (N targets)" goes.
+    tracer: Tracer,
 }
 
 impl LiveOsc {
     pub(crate) fn new(routes: RoutesFn) -> Self {
+        Self::with_tracer(routes, gremlin_core::trace::global().clone())
+    }
+
+    /// As [`new`](Self::new), writing the settings line to `tracer`.
+    pub(crate) fn with_tracer(routes: RoutesFn, tracer: Tracer) -> Self {
         Self {
             sender: Arc::default(),
             routes,
+            tracer,
         }
+    }
+
+    /// Reads the routes and writes the settings line (`osc_output._settings`, osc_output.py:163).
+    fn read_routes(&self) -> OscRoutes {
+        let routes = (self.routes)();
+        trace_settings_read(&self.tracer, &routes);
+        routes
     }
 
     /// The OSC manager exists: sends go out from now on.
@@ -313,7 +329,7 @@ impl LiveOsc {
 
     /// OSC's file changed (`osc_output.invalidate`): the routes are read again.
     pub(crate) fn refresh_routes(&self) {
-        let routes = (self.routes)();
+        let routes = self.read_routes();
         if let Some(sender) = lock(&self.sender).as_mut() {
             sender.set_routes(routes);
         }
@@ -334,7 +350,7 @@ impl OscSender for LiveOsc {
 
 impl RunLifecycle for LiveOsc {
     fn start(&self) {
-        let routes = (self.routes)();
+        let routes = self.read_routes();
         if let Some(sender) = lock(&self.sender).as_mut() {
             sender.set_routes(routes);
             sender.set_running(true);
@@ -376,5 +392,39 @@ mod tests {
         live.refresh_routes();
         // The routes are read at each Run start and file change.
         assert_eq!(reads.load(Ordering::SeqCst), 2);
+    }
+
+    /// Python writes "settings read from OSC/module.json (N targets)" each time osc_output
+    /// reads the file (osc_output.py:163): at a Run's start and when the file changes. Fails
+    /// on the old code: `LiveOsc` read the routes and wrote no line (nothing called
+    /// `trace_settings_read`).
+    #[test]
+    fn osc_output_writes_the_settings_line_when_it_reads_the_routes() {
+        use gremlin_core::clock::VirtualClock;
+        use std::time::{Duration, UNIX_EPOCH};
+        let clock = VirtualClock::new(
+            UNIX_EPOCH + Duration::from_secs(1_700_000_000),
+            Duration::from_secs(1000),
+        );
+        let dir = std::env::temp_dir().join(format!("gremlin_fosc_trace_{}", std::process::id()));
+        let tracer = Tracer::new(Arc::new(clock), Some(dir));
+        tracer.set_enabled(true);
+        tracer.set_osc_all(true);
+        let live = LiveOsc::with_tracer(Arc::new(OscRoutes::default), tracer.clone());
+        let lines = |tracer: &Tracer| {
+            tracer
+                .lines()
+                .into_iter()
+                .filter(|l| l.control == "OSC Setup")
+                .map(|l| l.detail)
+                .collect::<Vec<_>>()
+        };
+        live.start();
+        assert_eq!(
+            lines(&tracer),
+            vec!["settings read from OSC/module.json (0 targets)".to_owned()]
+        );
+        live.refresh_routes();
+        assert_eq!(lines(&tracer).len(), 2, "the file changed: read again");
     }
 }
