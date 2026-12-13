@@ -45,3 +45,5 @@ Recheck 14:00: started by hand (Start menu path, real profile), the installed 2.
 normally (pid 28580: "Initializing joystick devices", OSC, control pipe, Screen Saver Mode helper). The user reports it
 also started normally when they restarted it. So the failure is tied to that one start at sign-in after the restart;
 the user's guess: the program was hanging and that stopped the load. Still open: whether a start at sign-in repeats it.
+
+Closed 14:01 (user: "its fine"): a one-off at the sign-in start after the restart; not repeated by hand. Follow-up kept as an idea, not a task: show the Windows error code in the could-not-start box.
