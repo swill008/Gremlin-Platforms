@@ -90,6 +90,8 @@ struct Fake {
     open: Mutex<bool>,
     changed: Condvar,
     starts: AtomicUsize,
+    /// `bad.py` was fixed: it declares like any other file.
+    fixed: std::sync::atomic::AtomicBool,
 }
 
 impl Fake {
@@ -123,7 +125,9 @@ impl ScriptLoader for Fake {
         }
         drop(open);
         match path.file_name().and_then(|n| n.to_str()).unwrap_or("") {
-            "bad.py" => Err("ValueError: it fails".to_owned()),
+            "bad.py" if !self.fixed.load(Ordering::SeqCst) => {
+                Err("ValueError: it fails".to_owned())
+            }
             "dup.py" => Ok(vec![
                 declared("X", Shape::Bool { value: false }),
                 declared("Y", Shape::Bool { value: false }),
@@ -223,6 +227,7 @@ fn rig(scripts: &[(&str, &str, &str)], gate_open: bool) -> Rig {
         open: Mutex::new(gate_open),
         changed: Condvar::new(),
         starts: AtomicUsize::new(0),
+        fixed: std::sync::atomic::AtomicBool::new(false),
     });
     let ids: crate::osc_rows::IdSource = {
         let n = Arc::new(AtomicU64::new(0));
@@ -432,5 +437,105 @@ fn race_edits_and_reads_while_other_scripts_start_and_end() {
     for row in 0..21 {
         assert!(!rig.list.script(row).unwrap().starting);
     }
+    let _ = std::fs::remove_dir_all(&rig.folder);
+}
+
+const FIRST_ID: &str = "00000000-0000-4000-8000-000000000001";
+
+#[test]
+fn the_load_error_by_id_waits_for_a_start_and_is_none_for_a_script_not_in_the_profile() {
+    let rig = rig(&[("bad.py", "Broken", ""), ("a.py", "Fine", "")], false);
+    rig.list.reload();
+    let fake = Arc::clone(&rig.fake);
+    let opener = std::thread::spawn(move || {
+        // Both starts are inside the gate before it opens.
+        for _ in 0..5_000_000 {
+            if fake.starts.load(Ordering::SeqCst) >= 2 {
+                break;
+            }
+            std::thread::yield_now();
+        }
+        fake.set(true);
+    });
+    // `Script.load_error` waits for the start still going.
+    assert_eq!(
+        rig.list.load_error(FIRST_ID, WAIT).as_deref(),
+        Some("ValueError: it fails")
+    );
+    assert_eq!(
+        rig.list
+            .load_error("00000000-0000-4000-8000-000000000002", WAIT)
+            .as_deref(),
+        Some("")
+    );
+    assert_eq!(rig.list.load_error("no-such-id", WAIT), None);
+    opener.join().unwrap();
+    let _ = std::fs::remove_dir_all(&rig.folder);
+}
+
+#[test]
+fn a_retry_starts_a_failed_script_again_and_a_loaded_one_not_at_all() {
+    let saved = variable(
+        "int",
+        "Old",
+        "<property type=\"int\"><name>value</name><value>4</value></property>",
+    );
+    let rig = rig(
+        &[("bad.py", "Broken", saved.as_str()), ("a.py", "Fine", "")],
+        true,
+    );
+    rig.list.reload();
+    assert!(rig.list.wait_started(WAIT));
+    assert_eq!(rig.fake.starts.load(Ordering::SeqCst), 2);
+    // Still broken: a start, and the reason stays.
+    assert!(!rig.list.retry(FIRST_ID, WAIT));
+    assert_eq!(rig.fake.starts.load(Ordering::SeqCst), 3);
+    assert_eq!(
+        rig.list.script(0).unwrap().load_error,
+        "ValueError: it fails"
+    );
+    // A script that loaded is not started again (`if not self.load_error: return True`).
+    assert!(rig.list.retry("00000000-0000-4000-8000-000000000002", WAIT));
+    assert_eq!(rig.fake.starts.load(Ordering::SeqCst), 3);
+    // Fixed since: it loads now, with its variables, and its row keeps its place.
+    rig.fake.fixed.store(true, Ordering::SeqCst);
+    assert!(rig.list.retry(FIRST_ID, WAIT));
+    let view = rig.list.script(0).unwrap();
+    assert!(view.load_error.is_empty() && !view.starting);
+    assert_eq!(view.name, "Broken");
+    assert_eq!(view.variables.len(), 2);
+    assert!(!rig.list.retry("no-such-id", WAIT));
+    let _ = std::fs::remove_dir_all(&rig.folder);
+}
+
+#[test]
+fn a_failure_the_run_writes_shows_on_the_page_and_keeps_the_variables_it_had() {
+    let flag = variable(
+        "bool",
+        "Flag",
+        "<property type=\"bool\"><name>value</name><value>True</value></property>",
+    );
+    let rig = rig(&[("a.py", "Fine", flag.as_str())], true);
+    rig.list.reload();
+    assert!(rig.list.wait_started(WAIT));
+    rig.hooks.wait_for(1);
+    assert_eq!(rig.list.script(0).unwrap().variables.len(), 2);
+    rig.list.mark_failed(FIRST_ID, "RuntimeError: at run");
+    let view = rig.list.script(0).unwrap();
+    assert_eq!(view.load_error, "RuntimeError: at run");
+    assert!(view.variables.is_empty());
+    assert_eq!(
+        rig.list.load_error(FIRST_ID, WAIT).as_deref(),
+        Some("RuntimeError: at run")
+    );
+    // What it had is what the profile keeps (`_saved_variables`).
+    let text = saved_xml(&rig);
+    assert!(text.contains("<value>Flag</value>") && text.contains("<value>Count</value>"));
+    // The page's models are told, as when a start ends.
+    rig.hooks.wait_for(2);
+    assert_eq!(rig.hooks.count(), 2);
+    // Written again by a later retry that loads.
+    assert!(rig.list.retry(FIRST_ID, WAIT));
+    assert!(rig.list.script(0).unwrap().load_error.is_empty());
     let _ = std::fs::remove_dir_all(&rig.folder);
 }

@@ -211,8 +211,8 @@ pub(crate) struct ScriptsWiringParts<'a> {
 }
 
 /// Installs the Scripts page's backend over the program's owners, makes the list follow the
-/// open profile (it starts the open profile's scripts now), and gives the engine OSC's targets
-/// from the program's file owner. Main thread.
+/// open profile (it starts the open profile's scripts now), gives the engine the list as the
+/// owner of each script's load error and OSC's targets from the program's file owner. Main thread.
 #[cfg(feature = "qt")]
 pub(crate) fn install_program(parts: ScriptsWiringParts<'_>) {
     use gremlin_core::owners::OscFilesOwner as _;
@@ -234,6 +234,10 @@ pub(crate) fn install_program(parts: ScriptsWiringParts<'_>) {
     list.reload();
     // The subscription lives as long as the hub (the program).
     let _ = follow_profile(&*parts.notices, follow_of(&parts.profile, &list));
+    // A Run reads each script's load error from this list and writes its own failures to it.
+    if let Some(engine) = parts.runtime.engine() {
+        engine.set_script_errors(Arc::new(list.clone()));
+    }
     if let (Some(engine), Some(files)) = (parts.runtime.engine(), parts.runtime.osc_files()) {
         let files = Arc::clone(files);
         engine.set_script_targets(owner_targets(Arc::new(move || files.read_targets())));

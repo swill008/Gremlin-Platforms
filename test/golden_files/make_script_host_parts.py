@@ -39,6 +39,7 @@ import gremlin.windows_event_hook as _hooks  # noqa: E402
 _hooks.enabled = False
 
 from gremlin import macro, threads, user_script  # noqa: E402
+from gremlin.logical_device import LogicalDevice  # noqa: E402
 from gremlin.osc_rows import OscRow  # noqa: E402
 from gremlin.types import AxisMode, InputType, MouseButton  # noqa: E402
 
@@ -188,8 +189,74 @@ def thread_cases() -> dict:
     return {"running": running, "ended": ended, "renamed": thread.name}
 
 
+def logical_cases() -> dict:
+    """What `LogicalDeviceVariable.value` and `is_missing` answer for the Logical Device's
+    controls: found by uid, by the last known number once the uid is gone, and with nothing
+    to find. The controls are made here; `host_golden_body.py` asks the host over the same
+    ones."""
+    device = LogicalDevice()
+    button = device.create(InputType.JoystickButton, 3, uid="b3uid", user_label="Fire")
+    axis = device.create(InputType.JoystickAxis, 2, uid="a2uid", group="Wing")
+    hat = device.create(InputType.JoystickHat, 1, uid="h1uid")
+    button.update(True)
+    axis.update(0.25)
+
+    def shown(entry: object) -> dict:
+        return {
+            "uid": entry.uid,
+            "id": entry.id,
+            "type": entry.type.name,
+            "identifier": [entry.identifier.type.name, entry.identifier.id],
+            "label": entry.label,
+            "user_label": entry.user_label,
+            "group": entry.group,
+            "hide_system": entry.hide_system,
+            "system_name": entry.system_name,
+            "second_name": entry.second_name,
+            "row_title": entry.row_title,
+            "choice_label": entry.choice_label,
+            "key": entry.key(),
+        }
+
+    def variable(types: list, uid: str | None) -> user_script.LogicalDeviceVariable:
+        var = user_script.LogicalDeviceVariable("v", "d", False, types)
+        var.uid = uid
+        return var
+
+    out: dict = {}
+    for name, types, uid in (
+        ("button", [InputType.JoystickButton], "b3uid"),
+        ("axis", [InputType.JoystickAxis], "a2uid"),
+        ("hat", [InputType.JoystickHat], "h1uid"),
+        ("gone", [InputType.JoystickButton], "nope"),
+    ):
+        var = variable(types, uid)
+        case = {"is_missing": var.is_missing()}
+        try:
+            case["value"] = shown(var.value)
+        except Exception as error:  # noqa: BLE001 - the answer is the error
+            case["value"] = [type(error).__name__, str(error)]
+        out[name] = case
+    # A missing uid keeps the last known number (`_current`).
+    var = variable([InputType.JoystickButton], "b3uid")
+    var.value = button.identifier
+    var.uid = "nope"
+    out["last_known"] = {"is_missing": var.is_missing(), "value": shown(var.value)}
+    # Setting `value` takes the control's uid.
+    var = variable([InputType.JoystickButton], None)
+    var.value = LogicalDevice.Input.Identifier(InputType.JoystickAxis, 2)
+    out["set_value"] = {"uid": var.uid, "is_missing": var.is_missing()}
+    out["states"] = {
+        "button": button.is_pressed,
+        "axis": axis.value,
+        "hat": hat.direction.name,
+    }
+    return out
+
+
 def main() -> None:
     golden = {
+        "logical": logical_cases(),
         "thread": thread_cases(),
         **lookups(),
         "osc_rows": row_cases(),
