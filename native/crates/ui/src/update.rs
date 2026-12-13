@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+pub use gremlin_core::updater::FoundRelease;
 use gremlin_core::updater::{
     self, CheckInput, CheckOutcome, DownloadDecision, InstallKind, PendingStore, Release,
     ReleaseFetcher, SetupRunner, TransferEnd,
@@ -79,6 +80,79 @@ pub fn set_backend(backend: Arc<dyn UpdateBackend>) {
 /// The installed backend, `None` before Python installs one.
 pub fn backend() -> Option<Arc<dyn UpdateBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// At most this many found releases are kept (the releases list the check reads has 30).
+const MAX_FOUND: usize = 30;
+
+type FoundListener = Arc<dyn Fn() + Send + Sync>;
+
+/// The releases newer than the running version that the update checks of this session found,
+/// newest first (01 S203c), and who wants to hear when they change. Process-wide
+/// ([`found_releases`], [`on_found_releases_changed`]): the What's New window reads it, the
+/// Update window's checks fill it from the data they already fetched.
+pub struct FoundReleases {
+    list: Mutex<Vec<FoundRelease>>,
+    listeners: Mutex<Vec<FoundListener>>,
+}
+
+impl FoundReleases {
+    const fn new() -> Self {
+        Self {
+            list: Mutex::new(Vec::new()),
+            listeners: Mutex::new(Vec::new()),
+        }
+    }
+
+    fn get(&self) -> Vec<FoundRelease> {
+        self.list.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    fn on_changed(&self, listener: FoundListener) {
+        self.listeners
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(listener);
+    }
+
+    /// Keeps `found` as the list and tells the listeners, unless it is empty (a check that
+    /// asked for no notes found nothing new to say) or the same as before. The listeners are
+    /// called on the calling thread, with no lock held.
+    fn replace(&self, mut found: Vec<FoundRelease>) {
+        found.truncate(MAX_FOUND);
+        if found.is_empty() {
+            return;
+        }
+        {
+            let mut list = self.list.lock().unwrap_or_else(|e| e.into_inner());
+            if *list == found {
+                return;
+            }
+            *list = found;
+        }
+        let listeners = self
+            .listeners
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        for listener in listeners {
+            listener();
+        }
+    }
+}
+
+static FOUND: FoundReleases = FoundReleases::new();
+
+/// Every release newer than the running version that an update check found during this
+/// session, newest first, each with its date and notes; empty when no check found one.
+pub fn found_releases() -> Vec<FoundRelease> {
+    FOUND.get()
+}
+
+/// Calls `f` after each check that changes [`found_releases`], on the thread that finished the
+/// check (any thread).
+pub fn on_found_releases_changed(f: Box<dyn Fn() + Send + Sync>) {
+    FOUND.on_changed(Arc::from(f));
 }
 
 /// The verified installer waiting for the program to end (it outlives the QML engine:
@@ -305,6 +379,8 @@ pub struct UpdateState {
     retry: bool,
     /// The notes kept for the session: (newest version, HTML) (D-01-UPDATE-NOTES-CACHE).
     notes_cache: Option<(String, String)>,
+    /// Where the releases a check finds are kept for the What's New window (01 S203c).
+    found: &'static FoundReleases,
 }
 
 impl UpdateState {
@@ -322,6 +398,7 @@ impl UpdateState {
             manual: false,
             retry: false,
             notes_cache: None,
+            found: &FOUND,
         }
     }
 
@@ -444,7 +521,7 @@ impl UpdateState {
             }
             CheckOutcome::Offer {
                 release,
-                notes,
+                found,
                 from_list,
             } => {
                 let retry = std::mem::take(&mut self.retry);
@@ -461,7 +538,12 @@ impl UpdateState {
                         ..Effects::default()
                     };
                 }
-                self.offer(&notes, from_list)
+                let entries: Vec<(String, String)> = found
+                    .iter()
+                    .map(|f| (f.version.clone(), f.notes.clone()))
+                    .collect();
+                self.found.replace(found);
+                self.offer(&entries, from_list)
             }
         }
     }
@@ -909,6 +991,125 @@ mod tests {
         let outcome = run(st.begin_check(&backend, true), &backend).unwrap();
         st.finish_check(outcome);
         assert!(st.notes.contains("listed") && backend.fetched.lock().unwrap().len() == 5);
+    }
+
+    /// A state whose found releases go to a list of its own, so tests do not share the process's.
+    fn state_with_own_found() -> (UpdateState, &'static FoundReleases) {
+        let sink: &'static FoundReleases = Box::leak(Box::new(FoundReleases::new()));
+        let mut st = state();
+        st.found = sink;
+        (st, sink)
+    }
+
+    fn dated(version: &str, day: &str) -> serde_json::Value {
+        let mut doc: serde_json::Value =
+            serde_json::from_slice(&release_json(version, 10, DIGEST)).unwrap();
+        doc["published_at"] = serde_json::json!(format!("{day}T09:30:00Z"));
+        doc
+    }
+
+    #[test]
+    fn a_check_keeps_every_newer_release_with_its_date_for_the_whats_new_window() {
+        // 01 S203c: the releases the check found (the skipped ones too), newest first, with the
+        // date from the data it already fetched (two requests, none of the window's own), and a
+        // notice only when the list changes. Fails on the old code: nothing was kept.
+        let backend = fake("found");
+        let (mut st, sink) = state_with_own_found();
+        let calls = Arc::new(Mutex::new(0u32));
+        let seen = Arc::clone(&calls);
+        sink.on_changed(Arc::new(move || *seen.lock().unwrap() += 1));
+        assert!(sink.get().is_empty());
+        let list = serde_json::json!([dated("1.0.2", "2026-12-06"), dated("1.0.1", "2026-11-30"),]);
+        backend.replies.lock().unwrap().insert(
+            updater::feed_url(""),
+            Ok(dated("1.0.2", "2026-12-06").to_string().into_bytes()),
+        );
+        backend
+            .replies
+            .lock()
+            .unwrap()
+            .insert(list_url(), Ok(list.to_string().into_bytes()));
+        let outcome = run(st.begin_check(&backend, true), &backend).unwrap();
+        st.finish_check(outcome);
+        let found = sink.get();
+        let shown: Vec<(&str, Option<&str>)> = found
+            .iter()
+            .map(|f| (f.version.as_str(), f.date.as_deref()))
+            .collect();
+        assert_eq!(
+            shown,
+            vec![("1.0.2", Some("2026-12-06")), ("1.0.1", Some("2026-11-30"))]
+        );
+        assert!(found[0].notes.contains("shiny"), "{}", found[0].notes);
+        assert_eq!(backend.fetched.lock().unwrap().len(), 2);
+        assert_eq!(*calls.lock().unwrap(), 1);
+        // The same version again: the notes are kept, no list is asked for, nothing changes.
+        let outcome = run(st.begin_check(&backend, true), &backend).unwrap();
+        st.finish_check(outcome);
+        assert_eq!(sink.get(), found);
+        assert_eq!(*calls.lock().unwrap(), 1, "no notice for no change");
+        // A newer release replaces the list and says so.
+        backend.replies.lock().unwrap().insert(
+            updater::feed_url(""),
+            Ok(dated("1.0.3", "2026-12-10").to_string().into_bytes()),
+        );
+        let list = serde_json::json!([
+            dated("1.0.3", "2026-12-10"),
+            dated("1.0.2", "2026-12-06"),
+            dated("1.0.1", "2026-11-30"),
+        ]);
+        backend
+            .replies
+            .lock()
+            .unwrap()
+            .insert(list_url(), Ok(list.to_string().into_bytes()));
+        let outcome = run(st.begin_check(&backend, true), &backend).unwrap();
+        st.finish_check(outcome);
+        let versions: Vec<String> = sink.get().into_iter().map(|f| f.version).collect();
+        assert_eq!(versions, ["1.0.3", "1.0.2", "1.0.1"]);
+        assert_eq!(*calls.lock().unwrap(), 2);
+    }
+
+    #[test]
+    fn a_check_with_nothing_to_offer_leaves_the_found_releases_alone() {
+        // Up to date, or a failed check: the list and its listeners are not touched.
+        let backend = fake("found-none");
+        let (mut st, sink) = state_with_own_found();
+        let calls = Arc::new(Mutex::new(0u32));
+        let seen = Arc::clone(&calls);
+        sink.on_changed(Arc::new(move || *seen.lock().unwrap() += 1));
+        backend.replies.lock().unwrap().insert(
+            updater::feed_url(""),
+            Ok(dated("1.0.0", "2026-10-01").to_string().into_bytes()),
+        );
+        let outcome = run(st.begin_check(&backend, true), &backend).unwrap();
+        st.finish_check(outcome);
+        assert_eq!(st.phase, Phase::UpToDate);
+        st.finish_check(CheckOutcome::Failed("no".into()));
+        assert!(sink.get().is_empty());
+        assert_eq!(*calls.lock().unwrap(), 0);
+    }
+
+    #[test]
+    fn the_found_releases_are_bounded_and_the_public_names_are_the_contract() {
+        let sink = FoundReleases::new();
+        let many: Vec<FoundRelease> = (0..MAX_FOUND + 10)
+            .map(|n| FoundRelease {
+                version: format!("1.0.{n}"),
+                date: None,
+                notes: String::new(),
+            })
+            .collect();
+        sink.replace(many);
+        assert_eq!(sink.get().len(), MAX_FOUND);
+        sink.replace(Vec::new());
+        assert_eq!(
+            sink.get().len(),
+            MAX_FOUND,
+            "an empty answer keeps the list"
+        );
+        let _: fn() -> Vec<FoundRelease> = found_releases;
+        let _: fn(Box<dyn Fn() + Send + Sync>) = on_found_releases_changed;
     }
 
     #[test]

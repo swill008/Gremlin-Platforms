@@ -336,6 +336,16 @@
  },
  {
   "section": "global",
+  "group": "general",
+  "name": "show-whats-new-after-update",
+  "type": "bool",
+  "default": true,
+  "description": "After an update, show a bar that says what changed. The notes are always in Help › What's New.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
   "group": "internal",
   "name": "skipped-update-version",
   "type": "string",

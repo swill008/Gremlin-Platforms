@@ -207,6 +207,33 @@ fn the_sections_are_what_python_listed() {
 }
 
 #[test]
+fn show_whats_new_after_an_update_is_the_row_below_check_for_updates() {
+    // 01 S204 (D-WN-CHANGELOG): Options > General > Startup and Tray, directly below Check for
+    // updates, named as the spec says, with the sentence that explains it. Fails on the old
+    // code: there was no such row.
+    let r = rig("whats_new_row");
+    let startup = r
+        .backend
+        .sections()
+        .into_iter()
+        .next()
+        .and_then(|s| s.groups)
+        .and_then(|groups| groups.into_iter().find(|g| g.title == "Startup and Tray"))
+        .expect("the General section's Startup and Tray group");
+    let names: Vec<&str> = startup.keys.iter().map(|k| k.2.as_str()).collect();
+    assert_eq!(
+        &names[..2],
+        ["check-for-updates", "show-whats-new-after-update"]
+    );
+    let k = key("global", "general", "show-whats-new-after-update");
+    assert_eq!(layout::row_name(&k), "Show What's New after an update");
+    assert_eq!(
+        r.backend.entry_description(&k),
+        "After an update, show a bar that says what changed. The notes are always in Help \u{203a} What's New."
+    );
+}
+
+#[test]
 fn the_group_rows_are_what_python_listed() {
     let r = rig("group_rows");
     for case in golden()["group_rows"].as_array().expect("cases") {

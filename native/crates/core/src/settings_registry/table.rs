@@ -290,6 +290,16 @@ pub(super) const TABLE: &[Spec] = &[
     },
     Spec {
         section: "global",
+        group: "general",
+        name: "show-whats-new-after-update",
+        kind: PropertyType::Bool,
+        default: Def::Bool(true),
+        description: "After an update, show a bar that says what changed. The notes are always in Help › What's New.",
+        properties: "",
+        expose: true,
+    },
+    Spec {
+        section: "global",
         group: "internal",
         name: "skipped-update-version",
         kind: PropertyType::String,

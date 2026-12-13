@@ -49,6 +49,10 @@ const ENTRY_TITLES: &[(&str, &str)] = &[
     ("action-list", "Actions offered"),
     ("action-priorities", "Actions offered"),
     ("voice-settings-pointer", "Voice"),
+    (
+        "show-whats-new-after-update",
+        "Show What's New after an update",
+    ),
 ];
 
 /// `KEY_TITLES`: names that are only right for one group, by full key.
@@ -111,6 +115,7 @@ const LAYOUT: &[(&str, &[(&str, &[Row])])] = &[
                 "Startup and Tray",
                 &[
                     ("global", "general", "check-for-updates"),
+                    ("global", "general", "show-whats-new-after-update"),
                     ("global", "general", "minimize-to-tray"),
                     ("global", "general", "start-with-windows"),
                     ("global", "general", "hidhide-start"),
