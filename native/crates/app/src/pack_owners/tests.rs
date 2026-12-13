@@ -466,3 +466,51 @@ fn the_export_thread_writes_while_an_import_runs() {
     assert_eq!(written["ok"], json!(true), "{written}");
     assert!(Path::new(&dest).is_file());
 }
+
+/// Export Device, then an Import preview, of a device known only by its module file (not
+/// plugged in, not in the open profile; walk C's OSC device), over the program's own owners
+/// (the module store over `ProgramOutside`, the one open profile). Fails (times out) on the
+/// old code: the plan runs with the open profile lent out (`AppPackOwners::with_profile`),
+/// asks the store for the device by name, and the store's known devices read the open
+/// profile's device list through `ProfileHost::with_open` again on the same thread, which
+/// waited forever on the lock it already held (F-EXPORTHANG; the Qt thread froze and every
+/// other thread waited on it). The Import preview's target match took the same path. Over
+/// the running program's owners, so built with the Qt program (feature qt).
+#[cfg(feature = "qt")]
+#[test]
+fn a_device_known_only_by_its_module_file_exports_and_previews_without_hanging() {
+    let w = crate::program_screens::tests::world("pack-unplugged");
+    let library = w.install();
+    let folder = w.dir.join("modules").join("OSC");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("module.json"),
+        r#"{"kind": "control.hardware", "device": "OSC", "direction": "source", "inputs": []}"#,
+    )
+    .unwrap();
+    let dest = w.dir.join("osc.gmap").display().to_string();
+    let backend = RustPackBackend::new(Arc::clone(&library.pack_owners) as Arc<dyn PackOwners>);
+    let (tx, rx) = std::sync::mpsc::channel();
+    let worker = Arc::clone(&backend);
+    let worker_dest = dest.clone();
+    std::thread::spawn(move || {
+        let planned = worker.plan_pack("OSC", None, &Map::new(), "");
+        let written = match planned {
+            Ok(Assembled::Built(plan)) => worker.write_pack(plan, &worker_dest),
+            other => Err(format!("the plan: {other:?}")),
+        };
+        let selection = doc_of(&json!(
+            r#"{"items": [], "outputs": {}, "createLogical": false}"#
+        ));
+        let previewed = worker.preview_import(&worker_dest, "OSC", &selection, "");
+        let _ = tx.send((written, previewed));
+    });
+    let (written, previewed) = rx
+        .recv_timeout(std::time::Duration::from_secs(20))
+        .expect("Export and the Import preview returned (not waiting on the lent profile)");
+    let written = written.unwrap();
+    assert_eq!(written["ok"], json!(true), "{written}");
+    assert!(Path::new(&dest).is_file());
+    assert!(previewed.is_ok(), "{previewed:?}");
+    w.finish();
+}

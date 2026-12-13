@@ -1953,3 +1953,11 @@ Traced from `main()` (feature `qt`: `shell::program::run` -> `shell::startup::ru
 - Section 10 (known gaps): audit C-01, C-02, C-03, C-06, C-07 closed (page 09).
 - Section 11 (tests): see page 09 section 11 (four tests, written without cargo; each fails to compile or fails on the old code: no part for the step, no subscriber, `show_error` the default, no settings line).
 
+### F-EXPORTHANG (2026-12-13; Spec: 08 S107, S57): Export Device no longer freezes the program (behaviour walk C FAIL 1)
+
+- Root cause (stack read from the hung batch 8 program with dbghelp and its .pdb): on the Qt thread `exportPackAsync` -> `RustPackBackend::plan_pack` -> `AppPackOwners::with_profile` -> `ProfileHost::with_open` (holds `slots`) -> `PackExport::plan_pack` -> `LibraryStore::match_known_device` -> `known_devices` -> `ProgramOutside::profile_devices` -> `ProfileHost::with_open` -> `Mutex::lock_contended` on `slots`, held by the same thread. In the program, not the test dialog answer: any Export of a device that is not plugged in and not in the profile, and any Import preview / import onto one (`preview_import`, `apply_zip` match the target the same way).
+- Section 2 (files): `app/src/profile_host.rs` (`lend`, `profile_devices`, thread-local `LENT`, `Lent`; `with_open`, `OpenProfile::with`, `ScriptProfile::with_profile` lend through `lend`; `profile_names` reads `profile_devices`), `app/src/library_wiring.rs` (`ProgramOutside::profile_devices` calls `ProfileHost::profile_devices`).
+- Section 3 (owns): `ProfileHost` owns the rule that a read of the open profile's device list on a thread that has it lent is answered from the lend (the list as lent), never a second lock.
+- Section 5 (talks to): unchanged.
+- Section 10 (known gaps): F-EXPORTHANG closed (pages 04 and 08). Not changed: a closure under a lend that adds a device and then asks the store sees the list from before its own change (before the fix it froze).
+- Section 11 (tests): `rs:app::pack_owners::tests::a_device_known_only_by_its_module_file_exports_and_previews_without_hanging` (fails on the old code by timing out after 20 s; the stuck thread holds the lock, so the test panics without its clean-up).
