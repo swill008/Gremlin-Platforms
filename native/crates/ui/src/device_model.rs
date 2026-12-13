@@ -129,7 +129,7 @@ pub mod qobject {
     impl cxx_qt::Initialize for Device {}
 }
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::pin::Pin;
 
 use cxx_qt::CxxQtType;
@@ -153,7 +153,13 @@ pub struct DeviceRust {
     rules: Option<DeviceRules>,
     /// The identifier objects made, by what they name (`fields`): kept handles.
     identifiers: HashMap<Vec<String>, u64>,
+    /// A reset is open: a change that arrives meanwhile waits in `queued`.
+    resetting: bool,
+    queued: VecDeque<Change>,
 }
+
+/// One change of the rules, made between `beginResetModel` and `endResetModel`.
+type Change = Box<dyn FnOnce(&mut DeviceRules) -> Result<(), PyError>>;
 
 impl cxx_qt::Initialize for qobject::Device {
     fn initialize(mut self: Pin<&mut Self>) {
@@ -190,21 +196,35 @@ impl qobject::Device {
         }
     }
 
-    /// `beginResetModel`, the change, `endResetModel` (not after a raise), the other signals.
+    /// `beginResetModel`, the change, `endResetModel`, the other signals. The reset is
+    /// always closed, also when the change raised (Python left it open, and Qt warned
+    /// "beginResetModel called ... without calling endResetModel first" at the next one:
+    /// MODEL-RESET); a change that arrives while a reset is open waits and runs after it, so
+    /// resets never nest.
     fn reset_with(
         mut self: Pin<&mut Self>,
-        change: impl FnOnce(&mut DeviceRules) -> Result<(), PyError>,
+        change: impl FnOnce(&mut DeviceRules) -> Result<(), PyError> + 'static,
     ) {
-        self.as_mut().begin_reset_model();
-        let result = match self.as_mut().rust_mut().rules.as_mut() {
-            Some(rules) => change(rules),
-            None => Ok(()),
-        };
-        match result {
-            Ok(()) => self.as_mut().end_reset_model(),
-            Err(e) => report(&e),
+        if self.rust().resetting {
+            self.as_mut().rust_mut().queued.push_back(Box::new(change));
+            return;
         }
-        self.flush();
+        self.as_mut().rust_mut().resetting = true;
+        let mut next: Option<Change> = Some(Box::new(change));
+        while let Some(change) = next {
+            self.as_mut().begin_reset_model();
+            let result = match self.as_mut().rust_mut().rules.as_mut() {
+                Some(rules) => change(rules),
+                None => Ok(()),
+            };
+            self.as_mut().end_reset_model();
+            if let Err(e) = result {
+                report(&e);
+            }
+            self.as_mut().flush();
+            next = self.as_mut().rust_mut().queued.pop_front();
+        }
+        self.as_mut().rust_mut().resetting = false;
     }
 
     fn get_guid(&self) -> QString {
@@ -220,7 +240,7 @@ impl qobject::Device {
         if self.rules().is_none_or(|r| r.guid_is_current(&guid)) {
             return;
         }
-        self.reset_with(|rules| rules.set_guid(facts().device(), &guid));
+        self.reset_with(move |rules| rules.set_guid(facts().device(), &guid));
     }
 
     fn row_count(&self, _parent: &QModelIndex) -> i32 {
@@ -350,3 +370,6 @@ pub fn deliver(kind: i32, index: i32) {
 pub fn identifier_address(address: usize, index: i32) -> usize {
     qobject::device_identifier(address, index)
 }
+
+#[cfg(test)]
+mod tests; // MODEL-RESET: a change that raises still closes its reset
