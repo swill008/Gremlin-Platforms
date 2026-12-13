@@ -48,7 +48,7 @@ impl Settings {
     pub fn check_element(node: &Element) -> crate::error::Result<()> {
         let missing = |parent: &Element, tag: &str| {
             if parent.child(tag).is_none() {
-                Err(crate::error::GremlinError::Profile(format!(
+                Err(crate::error::GremlinError::profile(format!(
                     "Element {} has no subelement with name {tag}",
                     parent.tag
                 )))

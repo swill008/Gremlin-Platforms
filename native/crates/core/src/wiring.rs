@@ -1001,7 +1001,7 @@ impl ActivationMode {
             "release" => Ok(Self::Release),
             "both" => Ok(Self::Both),
             "disallowed" => Ok(Self::Disallowed),
-            other => Err(GremlinError::Gremlin(format!(
+            other => Err(GremlinError::gremlin(format!(
                 "Invalid action activation mode: {other}"
             ))),
         }
@@ -1037,7 +1037,7 @@ impl Activation {
     /// From the action's `activation-mode` property.
     pub fn from_element(element: &Element) -> Result<Self> {
         let text = property_text(element, "activation-mode").ok_or_else(|| {
-            GremlinError::Profile(format!(
+            GremlinError::profile(format!(
                 "Action {} has no activation-mode",
                 element.attribute("id").unwrap_or("?")
             ))
@@ -1346,7 +1346,7 @@ impl BuildContext<'_> {
         };
         let depth = self.depth.get();
         if depth >= BUILD_DEPTH_LIMIT {
-            return Err(GremlinError::Profile(format!(
+            return Err(GremlinError::profile(format!(
                 "Actions on {} nest deeper than {BUILD_DEPTH_LIMIT}",
                 self.place
             )));
@@ -1419,7 +1419,7 @@ impl BuildContext<'_> {
 
     fn build_id_unbound(&self, id: &str) -> Result<Option<Box<dyn Action>>> {
         let element = self.profile.action(id).ok_or_else(|| {
-            GremlinError::Profile(format!("{}: no library action {id}", self.place))
+            GremlinError::profile(format!("{}: no library action {id}", self.place))
         })?;
         self.build(element)
     }
@@ -1845,19 +1845,22 @@ impl VirtualButton {
             element
                 .child(tag)
                 .and_then(Element::text)
-                .ok_or_else(|| GremlinError::Profile(format!("<virtual-button> has no <{tag}>")))
+                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G1): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                .ok_or_else(|| GremlinError::profile(format!("<virtual-button> has no <{tag}>")))
         };
         let float = |tag: &str| -> Result<f64> {
             let t = text(tag)?;
             parse_py_float(&t)
-                .ok_or_else(|| GremlinError::Profile(format!("<{tag}> '{t}' is not a number")))
+                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G1): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                .ok_or_else(|| GremlinError::profile(format!("<{tag}> '{t}' is not a number")))
         };
         match input_type {
             InputType::JoystickAxis => Ok(Self::Axis(VirtualAxisButton::new(
                 float("lower-limit")?,
                 float("upper-limit")?,
                 AxisButtonDirection::from_name(&text("axis-button-direction")?)
-                    .map_err(|e| GremlinError::Profile(e.to_string()))?,
+                    // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G1): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                    .map_err(|e| GremlinError::profile(e.to_string()))?,
             ))),
             InputType::JoystickHat => {
                 let directions = element
@@ -1865,10 +1868,11 @@ impl VirtualButton {
                     .filter(|e| e.tag == "hat-direction")
                     .map(|e| HatDirection::from_name(&e.text().unwrap_or_default()))
                     .collect::<Result<Vec<_>>>()
-                    .map_err(|e| GremlinError::Profile(e.to_string()))?;
+                    // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G1): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                    .map_err(|e| GremlinError::profile(e.to_string()))?;
                 Ok(Self::Hat(VirtualHatButton::new(directions)))
             }
-            other => Err(GremlinError::Profile(format!(
+            other => Err(GremlinError::profile(format!(
                 "A {} input has no virtual button",
                 other.name()
             ))),
@@ -2149,7 +2153,7 @@ impl Wiring {
         };
         for input in &profile.inputs {
             let input_type = InputType::from_name(&input.input_type).map_err(|_| {
-                GremlinError::Profile(format!("Bad input type {}", input.input_type))
+                GremlinError::profile(format!("Bad input type {}", input.input_type))
             })?;
             let identifier = InputId::parse(input_type, &input.input_id)?;
             let device_guid = normalize_guid(&input.device_id);

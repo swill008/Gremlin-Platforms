@@ -246,7 +246,7 @@ impl MacroWorld for AppMacroWorld {
             .key_from_code(self.src.layout.as_ref(), scan, extended)
             .map(|key| key.name().to_owned())
             .map_err(|e| match e {
-                gremlin_core::GremlinError::Keyboard(text) => text,
+                gremlin_core::GremlinError::Keyboard(text) => text.into_string(),
                 other => other.to_string(),
             })
     }

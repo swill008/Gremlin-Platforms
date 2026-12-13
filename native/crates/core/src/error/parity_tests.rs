@@ -19,15 +19,15 @@ fn golden() -> serde_json::Value {
 fn make(class: &str, text: &str) -> GremlinError {
     let t = text.to_owned();
     match class {
-        "GremlinError" => GremlinError::Gremlin(t),
-        "ProfileError" => GremlinError::Profile(t),
-        "KeyboardError" => GremlinError::Keyboard(t),
-        "MouseError" => GremlinError::Mouse(t),
-        "MissingImplementationError" => GremlinError::MissingImplementation(t),
-        "VJoyError" => GremlinError::VJoy(t),
+        "GremlinError" => GremlinError::gremlin(t),
+        "ProfileError" => GremlinError::profile(t),
+        "KeyboardError" => GremlinError::keyboard(t),
+        "MouseError" => GremlinError::mouse(t),
+        "MissingImplementationError" => GremlinError::missing_implementation(t),
+        "VJoyError" => GremlinError::vjoy(t),
         "VJoyBusyError" => GremlinError::VJoyBusy(t),
-        "VJoyConcurrencyError" => GremlinError::VJoyConcurrency(t),
-        "PluginError" => GremlinError::Plugin(t),
+        "VJoyConcurrencyError" => GremlinError::vjoy_concurrency(t),
+        "PluginError" => GremlinError::plugin(t),
         other => panic!("no Rust variant for {other}"),
     }
 }

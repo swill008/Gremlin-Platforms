@@ -53,14 +53,15 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     let axis2 = axis_ref(element, "axis2")?;
     let name = required(element, "operation")?;
     let operation = MergeOperation::from_stored(&name).ok_or_else(|| {
-        GremlinError::Gremlin(format!(
+        GremlinError::gremlin(format!(
             "MergeOperation: invalid value in lookup '{}'",
             name.to_lowercase()
         ))
     })?;
     let actions = element
         .child("actions")
-        .ok_or_else(|| GremlinError::Profile("Missing 'actions' node".to_owned()))?;
+        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+        .ok_or_else(|| GremlinError::profile("Missing 'actions' node".to_owned()))?;
     let children = ctx.build_ids(&action_ids(actions))?;
     Ok(Some(Box::new(MergeAxis {
         axis1,

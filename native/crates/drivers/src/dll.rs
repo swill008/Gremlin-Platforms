@@ -53,9 +53,11 @@ impl From<DllError> for GremlinError {
                 }
         );
         if vjoy {
-            GremlinError::VJoy(err.to_string())
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            GremlinError::vjoy(err.to_string())
         } else {
-            GremlinError::Gremlin(err.to_string())
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            GremlinError::gremlin(err.to_string())
         }
     }
 }

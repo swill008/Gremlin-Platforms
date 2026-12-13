@@ -856,7 +856,7 @@ fn bound_to(root: &str, library: &str, kind: &str, id: u32) -> String {
 
 fn load_error(text: &str) -> String {
     match ProfileModel::load(text, None, &LoadContext::default()) {
-        Err(crate::error::GremlinError::Profile(message)) => message,
+        Err(crate::error::GremlinError::Profile(message)) => message.into_string(),
         other => panic!("{other:?}"),
     }
 }

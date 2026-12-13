@@ -22,7 +22,7 @@ use crate::main_thread_qt::{next_turn, QtMainThread};
 /// A call on the hooks object whose answer the owner needs: a hook that raised gives an
 /// error (the exception itself is kept for the facade function to raise).
 pub(crate) fn failed() -> GremlinError {
-    GremlinError::Gremlin("a hook raised".to_owned())
+    GremlinError::gremlin("a hook raised".to_owned())
 }
 
 /// Builds a call's arguments: `args!(py; a, b)`.

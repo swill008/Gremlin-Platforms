@@ -42,7 +42,7 @@ type Raised = Arc<Mutex<Option<PyErr>>>;
 fn raise(py: Python<'_>, error: &GremlinError) -> PyErr {
     let (module, class) = python_exception(error);
     let text = match error {
-        GremlinError::Gremlin(text) => text.clone(),
+        GremlinError::Gremlin(text) => text.as_str().to_owned(),
         other => other.to_string(),
     };
     py.import(module)

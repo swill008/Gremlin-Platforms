@@ -265,7 +265,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         "exclusive" => ActivateOn::Exclusive,
         "combined" => ActivateOn::Combined,
         other => {
-            return Err(GremlinError::Profile(format!(
+            return Err(GremlinError::profile(format!(
                 "Invalid activat-on value present: {other}"
             )));
         }

@@ -403,7 +403,7 @@ impl FakeVJoy {
             .get_mut(&vjoy_id)
             .filter(|device| device.owned)
             .and_then(f)
-            .ok_or_else(|| GremlinError::VJoy(failure()))
+            .ok_or_else(|| GremlinError::vjoy(failure()))
     }
 }
 
@@ -411,12 +411,12 @@ impl VJoyOutput for FakeVJoy {
     fn acquire(&self, vjoy_id: u32) -> Result<()> {
         let mut devices = lock(&self.devices);
         let Some(device) = devices.get_mut(&vjoy_id) else {
-            return Err(GremlinError::VJoy(format!(
+            return Err(GremlinError::vjoy(format!(
                 "Requested vJoy device is not available - vid: {vjoy_id}"
             )));
         };
         if device.owned {
-            return Err(GremlinError::VJoyConcurrency(format!(
+            return Err(GremlinError::vjoy_concurrency(format!(
                 "vJoy device {vjoy_id} is already acquired by this process"
             )));
         }

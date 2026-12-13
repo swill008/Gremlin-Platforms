@@ -28,7 +28,7 @@ pub fn axis_value(ctx: &ActionContext<'_>, axis: &AxisRef) -> f64 {
 /// `util.read_property` without a default: the text, or Python's ProfileError.
 pub fn required(element: &Element, name: &str) -> Result<String> {
     property_text(element, name)
-        .ok_or_else(|| GremlinError::Profile(format!("A property named '{name}' is missing.")))
+        .ok_or_else(|| GremlinError::profile(format!("A property named '{name}' is missing.")))
 }
 
 /// A Float property (`float(text)`).
@@ -53,14 +53,14 @@ pub fn bool_property(element: &Element, name: &str, default: bool) -> Result<boo
     match text.to_lowercase().as_str() {
         "true" | "1" => Ok(true),
         "false" | "0" => Ok(false),
-        _ => Err(GremlinError::Profile(format!(
+        _ => Err(GremlinError::profile(format!(
             "Invalid bool type/value used: {text}"
         ))),
     }
 }
 
 fn failed(text: &str, kind: &str) -> GremlinError {
-    GremlinError::Profile(format!(
+    GremlinError::profile(format!(
         "Failed parsing property value '{text}' which should be of type '{}",
         crate::props::type_repr(kind).unwrap_or(kind)
     ))

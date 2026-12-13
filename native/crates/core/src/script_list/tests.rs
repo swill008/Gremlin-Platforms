@@ -81,7 +81,7 @@ struct NoKeys;
 
 impl KeyFromCode for NoKeys {
     fn key_from_code(&self, _: u32, _: bool) -> Result<Key, GremlinError> {
-        Err(GremlinError::Keyboard("no keys here".into()))
+        Err(GremlinError::keyboard("no keys here"))
     }
 }
 

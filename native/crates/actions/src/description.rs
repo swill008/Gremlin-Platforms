@@ -25,7 +25,7 @@ impl Action for Description {
 /// "description" property; a missing one raises a ProfileError there, so it fails here.
 fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     if property_text(element, "description").is_none() {
-        return Err(GremlinError::Profile(
+        return Err(GremlinError::profile(
             "A property named 'description' is missing.".to_owned(),
         ));
     }

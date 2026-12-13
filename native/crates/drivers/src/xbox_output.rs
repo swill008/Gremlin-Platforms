@@ -40,7 +40,7 @@ pub(crate) fn check_pad_id(pad_id: u32) -> Result<()> {
     if (1..=MAX_PADS).contains(&pad_id) {
         Ok(())
     } else {
-        Err(GremlinError::Gremlin(format!(
+        Err(GremlinError::gremlin(format!(
             "Xbox pad id must be 1-{MAX_PADS}, got {pad_id}"
         )))
     }
@@ -128,8 +128,8 @@ impl DllXbox {
             return Ok(bus);
         }
         if gremlin_core::real_mode::refused() {
-            return Err(GremlinError::Gremlin(
-                gremlin_core::real_mode::REFUSED_TEXT.into(),
+            return Err(GremlinError::gremlin(
+                gremlin_core::real_mode::REFUSED_TEXT,
             ));
         }
         let f = self.vigem.functions();
@@ -138,12 +138,12 @@ impl DllXbox {
         let bus = unsafe {
             let bus = (f.vigem_alloc)();
             if bus.is_null() {
-                return Err(GremlinError::Gremlin("vigem_alloc failed".into()));
+                return Err(GremlinError::gremlin("vigem_alloc failed"));
             }
             let err = (f.vigem_connect)(bus);
             if err != VIGEM_OK {
                 (f.vigem_free)(bus);
-                return Err(GremlinError::Gremlin(format!(
+                return Err(GremlinError::gremlin(format!(
                     "ViGEmBus isn't installed or isn't running (error {err:#x}), so Xbox \
                      outputs can't work. Install ViGEmBus 1.22 \
                      (github.com/nefarius/ViGEmBus/releases), then restart Gremlin-Platforms."
@@ -168,7 +168,7 @@ impl DllXbox {
         let target = unsafe {
             let target = (f.vigem_target_x360_alloc)();
             if target.is_null() {
-                return Err(GremlinError::Gremlin(format!(
+                return Err(GremlinError::gremlin(format!(
                     "Xbox pad {pad_id}: target alloc failed"
                 )));
             }
@@ -177,7 +177,7 @@ impl DllXbox {
             });
             if err != VIGEM_OK {
                 (f.vigem_target_free)(target);
-                return Err(GremlinError::Gremlin(format!(
+                return Err(GremlinError::gremlin(format!(
                     "Xbox pad {pad_id}: plug-in failed ({err:#x})"
                 )));
             }

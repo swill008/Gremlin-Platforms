@@ -37,7 +37,7 @@ impl Comparator {
     /// `AbstractCondition._comparator_from_xml` (condition.py:574).
     fn from_condition(node: &Element) -> Result<Self> {
         let comp = node.child("comparator").ok_or_else(|| {
-            GremlinError::Profile(
+            GremlinError::profile(
                 "ConditionAction: Missing comparator node in condition XML.".to_owned(),
             )
         })?;
@@ -65,13 +65,14 @@ impl Comparator {
                         let text = p.child("value").and_then(Element::text).unwrap_or_default();
                         directions.push(
                             HatDirection::from_name(&text)
-                                .map_err(|e| GremlinError::Profile(e.to_string()))?,
+                                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                                .map_err(|e| GremlinError::profile(e.to_string()))?,
                         );
                     }
                 }
                 Ok(Self::Direction(directions))
             }
-            other => Err(GremlinError::Profile(format!(
+            other => Err(GremlinError::profile(format!(
                 "ConditionAction: Unable to create comparator of type \"{other}\"."
             ))),
         }
@@ -159,7 +160,7 @@ impl ConditionType {
             "current_input" => Ok(Self::CurrentInput),
             "vjoy" => Ok(Self::VJoy),
             "logical_device" => Ok(Self::LogicalDevice),
-            other => Err(GremlinError::Gremlin(format!(
+            other => Err(GremlinError::gremlin(format!(
                 "Invalid condition operator type: {other}"
             ))),
         }
@@ -386,11 +387,13 @@ impl Check {
         let comparator = Comparator::from_condition(node)?;
         let input_type = |e: &Element| -> Result<InputType> {
             InputType::from_name(&read_named(e, "input-type", "input_type")?)
-                .map_err(|err| GremlinError::Profile(err.to_string()))
+                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                .map_err(|err| GremlinError::profile(err.to_string()))
         };
         let number = |e: &Element, name: &str| -> Result<u32> {
             let n = read_int(e, name)?;
-            u32::try_from(n).map_err(|_| GremlinError::Profile(format!("Bad {name} {n}")))
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            u32::try_from(n).map_err(|_| GremlinError::profile(format!("Bad {name} {n}")))
         };
         let inputs = || node.elements().filter(|e| e.tag == "input");
         let states = match kind {
@@ -675,7 +678,7 @@ fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) ->
     let activation = Activation::from_element(element)?;
     let list = |tag: &str| -> Result<Vec<Box<dyn Action>>> {
         let node = element.child(tag).ok_or_else(|| {
-            GremlinError::Profile(format!(
+            GremlinError::profile(format!(
                 "Condition {}: no <{tag}>",
                 element.attribute("id").unwrap_or("?")
             ))
@@ -688,7 +691,7 @@ fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) ->
         "any" => Operator::Any,
         "all" => Operator::All,
         other => {
-            return Err(GremlinError::Gremlin(format!(
+            return Err(GremlinError::gremlin(format!(
                 "Invalid logical operator type: {other}"
             )));
         }

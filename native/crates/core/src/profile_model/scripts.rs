@@ -161,7 +161,7 @@ impl ProfileModel {
                 return Ok(candidate);
             }
         }
-        Err(GremlinError::Gremlin(format!(
+        Err(GremlinError::gremlin(format!(
             "Unablle to find a valid default name for {path}"
         )))
     }
@@ -249,7 +249,7 @@ impl ProfileModel {
             return Ok(());
         }
         let at = self.script_index(path, old_name).ok_or_else(|| {
-            GremlinError::Gremlin(format!(
+            GremlinError::gremlin(format!(
                 "Unable to find script {path} with name '{old_name}'"
             ))
         })?;
@@ -280,7 +280,7 @@ impl ProfileModel {
     /// No such script.
     pub fn script_position(&self, path: &str, name: &str) -> Result<usize> {
         let at = self.script_index(path, name).ok_or_else(|| {
-            GremlinError::Gremlin(format!("Unable to find script {path} with name '{name}'"))
+            GremlinError::gremlin(format!("Unable to find script {path} with name '{name}'"))
         })?;
         Ok(self.doc.scripts.children[..at]
             .iter()
@@ -303,7 +303,7 @@ impl ProfileModel {
             return Err(Self::refused_error());
         }
         let at = self.script_index(path, name).ok_or_else(|| {
-            GremlinError::Gremlin(format!("Unable to find script {path} with name '{name}'"))
+            GremlinError::gremlin(format!("Unable to find script {path} with name '{name}'"))
         })?;
         if let Node::Element(script) = &mut self.scripts_mut()[at] {
             script

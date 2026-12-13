@@ -190,7 +190,7 @@ impl ModuleStoreOwner for PyStore {
             .take();
         result.ok_or_else(|| {
             let _ = &raised;
-            GremlinError::Gremlin("the module store failed".to_owned())
+            GremlinError::gremlin("the module store failed".to_owned())
         })
     }
 
@@ -214,7 +214,7 @@ impl ModuleStoreOwner for PyStore {
 /// `facade/module_store.rs`).
 impl PyStore {
     fn not_here(what: &str) -> GremlinError {
-        GremlinError::MissingImplementation(format!("the module store's {what} (not asked here)"))
+        GremlinError::missing_implementation(format!("the module store's {what} (not asked here)"))
     }
 }
 

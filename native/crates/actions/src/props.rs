@@ -18,19 +18,19 @@ pub fn find<'a>(element: &'a Element, name: &str) -> Option<&'a Element> {
 /// `_process_property` up to the conversion: the value text (None for an empty value).
 fn value_of(element: &Element, name: &str, types: &[&str]) -> Result<Option<String>> {
     let property = find(element, name)
-        .ok_or_else(|| GremlinError::Profile(format!("A property named '{name}' is missing.")))?;
+        .ok_or_else(|| GremlinError::profile(format!("A property named '{name}' is missing.")))?;
     let value = property.child("value").ok_or_else(|| {
-        GremlinError::Profile(format!("Value element of property '{name}' is missing"))
+        GremlinError::profile(format!("Value element of property '{name}' is missing"))
     })?;
     let kind = property.attribute("type").ok_or_else(|| {
-        GremlinError::Profile("Property element is missing the 'type' attribute.".to_owned())
+        GremlinError::profile("Property element is missing the 'type' attribute.".to_owned())
     })?;
     // `PropertyType.to_enum(text)` lower-cases it and raises for a type it doesn't know.
     let found = type_repr(&kind.to_lowercase())
-        .ok_or_else(|| GremlinError::Gremlin("Invalid PropertyType in lookup".to_owned()))?;
+        .ok_or_else(|| GremlinError::gremlin("Invalid PropertyType in lookup".to_owned()))?;
     if !types.iter().any(|t| type_repr(t) == Some(found)) {
         let expected: Vec<&str> = types.iter().filter_map(|t| type_repr(t)).collect();
-        return Err(GremlinError::Profile(format!(
+        return Err(GremlinError::profile(format!(
             "Property type mismatch, got '{found}' expected one of: [{}]",
             expected.join(", ")
         )));
@@ -69,7 +69,7 @@ pub(crate) fn type_repr(kind: &str) -> Option<&'static str> {
 
 /// Python's text for a value that does not parse (the closing quote is missing there too).
 pub(crate) fn failed(text: &Option<String>, kind: &str) -> GremlinError {
-    GremlinError::Profile(format!(
+    GremlinError::profile(format!(
         "Failed parsing property value '{}' which should be of type '{}",
         text.as_deref().unwrap_or("None"),
         type_repr(kind).unwrap_or(kind)

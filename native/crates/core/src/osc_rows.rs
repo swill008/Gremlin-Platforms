@@ -8,16 +8,16 @@
 //! named in `load_warnings` and kept in `unreadable` with its place, for Save to write back.
 //! Addresses fold with `core::pytext::casefold`, as Python's `casefold`.
 //!
-//! A `GremlinError` Python makes is a [`RowError`]: it logs when it is made unless the
-//! thread is [`Quiet`] (the Python `quiet()`), and reads as `repr(value)` as Python's
+//! A `GremlinError` Python makes is a [`RowError`]: its text is made by `ErrorText::made`, which logs
+//! unless the thread is [`Quiet`] (the Python `quiet()`), and reads as `repr(value)` as Python's
 //! `str(error)` does. A load that fails for another reason (`AttributeError`, `ValueError`
 //! of `int(...)`) is a [`Fail::Python`] with Python's text.
 
-use std::cell::Cell;
 use std::sync::Arc;
 
 use serde_json::{Map, Number, Value};
 
+use crate::error::{ErrorText, Quiet};
 use crate::event::InputType;
 use crate::osc;
 use crate::py_repr::str_repr;
@@ -50,33 +50,6 @@ pub const SETTING_KEYS: [&str; 14] = [
     "enc_accel",
 ];
 
-thread_local! {
-    static QUIET: Cell<u32> = const { Cell::new(0) };
-}
-
-#[cfg(test)]
-thread_local! {
-    /// The error lines this thread logged (tests read them; the process logger is shared).
-    pub(crate) static LOGGED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
-}
-
-/// `gremlin.error.quiet()`: `GremlinError`s made on this thread while it lives are not logged
-/// (for callers that catch them and say why themselves).
-pub struct Quiet;
-
-impl Quiet {
-    pub fn enter() -> Self {
-        QUIET.with(|q| q.set(q.get() + 1));
-        Quiet
-    }
-}
-
-impl Drop for Quiet {
-    fn drop(&mut self) {
-        QUIET.with(|q| q.set(q.get().saturating_sub(1)));
-    }
-}
-
 /// `_reindex`'s answer: the exact rows by casefolded address, the pattern rows compiled.
 type RowIndex<'a> = (
     Vec<(String, Vec<&'a OscRow>)>,
@@ -91,12 +64,10 @@ pub struct RowError {
 
 impl RowError {
     pub fn new(value: String) -> Self {
-        if QUIET.with(Cell::get) == 0 {
-            log::error!(target: "system", "{value}");
-            #[cfg(test)]
-            LOGGED.with(|l| l.borrow_mut().push(format!("ERROR: {value}")));
+        // The made `ErrorText` writes the line (unless quiet): `crate::error` owns it.
+        Self {
+            value: ErrorText::made(value).into_string(),
         }
-        Self { value }
     }
 }
 

@@ -475,7 +475,7 @@ const RELOAD_SKIP: Duration = Duration::from_secs(1);
 const VERSION_KEY: (&str, &str, &str) = ("global", "internal", "settings-version");
 
 fn err(message: impl Into<String>) -> GremlinError {
-    GremlinError::Gremlin(message.into())
+    GremlinError::gremlin(message)
 }
 
 /// Python's `str(key)` for the key tuple: `('a', 'b', 'c')`.

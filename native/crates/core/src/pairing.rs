@@ -179,7 +179,7 @@ pub fn labels_of(port: &dyn PairingPort, refs: &[RefRow]) -> Result<Vec<String>>
         };
         // A fact that raised stops the steps after it, as the exception did.
         if port.failed() {
-            return Err(crate::error::GremlinError::Gremlin(
+            return Err(crate::error::GremlinError::gremlin(
                 "a hook raised".to_owned(),
             ));
         }
@@ -330,7 +330,7 @@ pub fn mapped_rows(port: &dyn PairingPort, guid: &str, input_type: i64) -> Resul
         let vjoy_maps: Vec<Mapping> = match maps_of(&refs) {
             Ok(maps) => maps.into_iter().filter(|m| m.1.is_some()).collect(),
             Err(raise) => {
-                return Err(crate::error::GremlinError::Gremlin(format!(
+                return Err(crate::error::GremlinError::gremlin(format!(
                     "{}: {}",
                     raise.class, raise.text
                 )))

@@ -210,7 +210,7 @@ fn claim_json(claim: &Claim) -> Json {
 }
 
 fn raised(class: &str, text: &str) -> GremlinError {
-    GremlinError::Gremlin(format!("{class}: {text}"))
+    GremlinError::gremlin(format!("{class}: {text}"))
 }
 
 /// `_Rules.items`: an input as the port reads it: its `InputType` value and `int(input_id)`

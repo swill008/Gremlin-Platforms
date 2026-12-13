@@ -892,7 +892,7 @@ pub struct Loaded {
 
 fn error_text(e: crate::error::GremlinError) -> String {
     match e {
-        crate::error::GremlinError::Gremlin(m) => m,
+        crate::error::GremlinError::Gremlin(m) => m.into_string(),
         other => other.to_string(),
     }
 }

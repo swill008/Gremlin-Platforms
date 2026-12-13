@@ -153,7 +153,8 @@ impl ConfigOwner for Settings {
         lock(&self.0)
             .get(&(section.into(), group.into(), name.into()))
             .cloned()
-            .ok_or_else(|| GremlinError::Gremlin("no such entry".into()))
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G5): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            .ok_or_else(|| GremlinError::gremlin("no such entry"))
     }
     fn set(&self, section: &str, group: &str, name: &str, value: ConfigValue) -> Result<()> {
         lock(&self.0).insert((section.into(), group.into(), name.into()), value);
@@ -178,7 +179,7 @@ impl ConfigOwner for Settings {
         Ok(gremlin_core::owners::Doc::new())
     }
     fn data_type(&self, _s: &str, _g: &str, _n: &str) -> Result<PropertyType> {
-        Err(GremlinError::Gremlin("unused".into()))
+        Err(GremlinError::gremlin("unused"))
     }
 }
 

@@ -241,7 +241,7 @@ impl std::error::Error for RowsError {}
 
 impl From<RowsError> for crate::error::GremlinError {
     fn from(error: RowsError) -> Self {
-        crate::error::GremlinError::Gremlin(error.value().to_owned())
+        crate::error::GremlinError::gremlin(error.value().to_owned())
     }
 }
 

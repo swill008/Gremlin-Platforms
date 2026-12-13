@@ -68,10 +68,10 @@ mod tests {
     #[test]
     fn gremlin_errors_keep_their_python_class() {
         let cases = [
-            (GremlinError::Profile("x".into()), "ProfileError"),
+            (GremlinError::profile("x"), "ProfileError"),
             (GremlinError::VJoyBusy("x".into()), "VJoyBusyError"),
             (
-                GremlinError::MissingImplementation("x".into()),
+                GremlinError::missing_implementation("x"),
                 "MissingImplementationError",
             ),
         ];

@@ -218,8 +218,8 @@ struct FakeKeys;
 impl KeyLookup for FakeKeys {
     fn key_from_code(&self, scan: u32, extended: bool) -> Result<Key, GremlinError> {
         if scan == 0xFF {
-            return Err(GremlinError::Keyboard(
-                "Invalid scan code specified: (255, False)".into(),
+            return Err(GremlinError::keyboard(
+                "Invalid scan code specified: (255, False)",
             ));
         }
         Ok(Key::new("A", scan, extended, 0x41))

@@ -275,13 +275,15 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     let saved_id = read_int(element, "logical-input-id")?;
     let saved_type =
         InputType::from_name(&read_named(element, "logical-input-type", "input_type")?)
-            .map_err(|e| GremlinError::Profile(e.to_string()))?;
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            .map_err(|e| GremlinError::profile(e.to_string()))?;
     let uid = match property_text(element, "logical-input-uid") {
         Some(_) => crate::props::read_string(element, "logical-input-uid")?,
         None => String::new(),
     };
     let saved_id = u32::try_from(saved_id)
-        .map_err(|_| GremlinError::Profile(format!("Bad logical-input-id {saved_id}")))?;
+        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+        .map_err(|_| GremlinError::profile(format!("Bad logical-input-id {saved_id}")))?;
     let logical = ctx.logical_device().clone();
     let control = logical.resolve(&uid, saved_type, saved_id);
     let input_type = control.map_or(saved_type, |(t, _)| t);
@@ -296,7 +298,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
             "absolute" => AxisMode::Absolute,
             "relative" => AxisMode::Relative,
             _ => {
-                return Err(GremlinError::Profile(
+                return Err(GremlinError::profile(
                     "Failed parsing property value which should be of type 'axis_mode'".to_owned(),
                 ));
             }
