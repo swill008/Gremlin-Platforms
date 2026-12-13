@@ -741,8 +741,7 @@ Before or during the build (who checks):
 9. The Edge protocol today: endpoint, `TrustedClientToken`, `Sec-MS-GEC` algorithm and
    `Sec-MS-GEC-Version`, frame format; the voice-list URL (V-EDGE from edge-tts / msedge-tts
    source text the lead provides; a hand test by the user).
-10. The Edge service's terms of use for a released program (the user decides; the study
-    flagged it).
+10. ~~The Edge service's terms of use for a released program~~ Settled 2026-12-13 (D-VOICE-MS-TERMS): the user allows it; the SC assistant already ships it.
 11. CPU and first-phrase time of Kokoro/Piper on a game PC (user, live test).
 12. Whether WinRT's voice list misses voices the user has (decision 8a: "check WinRT list
     first"; the user, about 5 min, before deciding SAPI later).
