@@ -35,6 +35,7 @@ pub mod speech;
 pub mod stall_report; // WATCHDOG: gremlin/watchdog.py (Windows blocks of the freeze report)
 pub mod startup_entry;
 pub mod stderr_pipe;
+pub mod voice_downloads; // VOICE-SETTINGS: the one download owner for voice files (09 S183-S185)
 
 #[cfg(test)]
 mod real_mode_tests; // GUARD-FIX: the real ports refuse while real mode is off

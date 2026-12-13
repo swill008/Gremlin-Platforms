@@ -55,6 +55,10 @@ cxx-qt-build = "0.10.0"
 mdns-sd = "0.22.1"
 # Play Sound (os_win sound.rs, group C): playback only, the four formats Python's miniaudio plays.
 rodio = { version = "0.23.0", default-features = false, features = ["playback", "wav", "mp3", "vorbis", "flac"] }
+# Voice Settings downloads (os_win voice_downloads.rs): .tar.bz2 unpacking; bzip2's default
+# backend is libbz2-rs-sys (pure Rust, no C build). No xattr (tar's Unix-only default).
+tar = { version = "0.4.46", default-features = false }
+bzip2 = "0.6.1"
 windows = { version = "0.62.2", features = [
     "Win32_Foundation",
     "Win32_Globalization",

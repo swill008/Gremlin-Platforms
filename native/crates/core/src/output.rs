@@ -16,6 +16,7 @@ use std::collections::HashMap;
 
 use crate::event::{HatDirection, InputType, InputValue};
 use crate::sync::lock;
+use crate::voice::VoiceSettings;
 
 /// One vJoy write: axis -1..1, button pressed, hat direction (Python `write_vjoy` kinds).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -240,9 +241,9 @@ pub struct SpeechRequest {
 /// The speech engine. The app's implementation hands the request to the main thread
 /// (`TTSManager.enqueue`); the engine is a Qt object of that thread.
 pub trait SpeechService: Send {
-    /// The option `action/text-to-speech/voice` changed; "" is the system voice
-    /// (`TTSManager.update_voice`).
-    fn set_voice(&mut self, _name: &str) {}
+    /// Voice Settings changed (engine, voice, Speed or Volume; 09 S58, S187): used from the
+    /// next phrase, also while a Run is on.
+    fn set_voice_settings(&mut self, _settings: VoiceSettings) {}
     fn speak(&mut self, request: SpeechRequest, mode: SpeechQueueMode);
 }
 
@@ -333,7 +334,8 @@ pub trait CommandLauncher: Send {
 pub enum HostCall {
     /// The mode the player had when it was asked.
     Sound(SoundRequest, PlaybackMode),
-    Voice(String),
+    /// Voice Settings handed to the speech service.
+    Voice(VoiceSettings),
     Speech(SpeechRequest, SpeechQueueMode),
     Osc(OscRequest),
     Command(String, Vec<String>),
@@ -418,8 +420,8 @@ impl SoundPlayer for HostRecorder {
 }
 
 impl SpeechService for HostRecorder {
-    fn set_voice(&mut self, name: &str) {
-        self.push(HostCall::Voice(name.to_owned()));
+    fn set_voice_settings(&mut self, settings: VoiceSettings) {
+        self.push(HostCall::Voice(settings));
     }
 
     fn speak(&mut self, request: SpeechRequest, mode: SpeechQueueMode) {

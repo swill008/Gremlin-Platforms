@@ -172,3 +172,37 @@ fn find_filters_pool_option_is_off_by_default() {
         .expect("the table has the setting");
     assert!(matches!(spec.default, Def::Bool(false)), "off by default");
 }
+
+/// 09 S193 (D-VOICE-SETTINGS 9a): the old voice setting is gone with no migration, and Voice
+/// Settings' five keys are registered with the contract's defaults and limits (section 4).
+/// Fails on the old code: `action/text-to-speech/voice` was registered and no `voice/*` key.
+#[test]
+fn voice_settings_replace_the_old_voice_key() {
+    let find = |section: &str, group: &str, name: &str| {
+        SPECS
+            .iter()
+            .find(|s| s.section == section && s.group == group && s.name == name)
+    };
+    assert!(find("action", "text-to-speech", "voice").is_none());
+    let engine = find("voice", "general", "engine").expect("engine");
+    assert!(matches!(engine.default, Def::Text("windows")));
+    assert_eq!(
+        engine.properties,
+        "{\"valid_options\": [\"windows\", \"piper\", \"kokoro\", \"edge\"]}"
+    );
+    assert!(matches!(
+        find("voice", "general", "voice").expect("voice").default,
+        Def::Text("")
+    ));
+    let speed = find("voice", "general", "speed").expect("speed");
+    assert!(matches!(speed.default, Def::Float(f) if f == 1.0));
+    assert_eq!(speed.properties, "{\"min\": 0.5, \"max\": 2.0}");
+    let volume = find("voice", "general", "volume").expect("volume");
+    assert!(matches!(volume.default, Def::Int(100)));
+    let confirmed = find("voice", "general", "online-confirmed").expect("confirmed");
+    assert!(matches!(confirmed.default, Def::Bool(false)));
+    assert!(
+        !confirmed.expose,
+        "the one-time confirm is never shown as a row"
+    );
+}

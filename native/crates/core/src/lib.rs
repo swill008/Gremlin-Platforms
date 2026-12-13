@@ -99,6 +99,7 @@ pub mod trace_timing; // gremlin/trace_timing.py
 pub mod trace_watch; // gremlin/trace_watch.py
 pub mod updater;
 pub mod usages;
+pub mod voice; // VOICE-SETTINGS: engine ids, voice and download types, Speed/Volume rules (09 S181-S193)
 pub mod wire;
 pub mod wiring;
 

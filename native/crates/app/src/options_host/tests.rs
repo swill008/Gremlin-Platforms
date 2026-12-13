@@ -12,7 +12,7 @@ use gremlin_core::output::{HostCall, HostRecorder};
 use gremlin_ui::options_window::{EntryRole, Key, OptionsBackend, Value};
 
 use super::*;
-use crate::runtime::hosts::{Hosts, FAKE_VOICES};
+use crate::runtime::hosts::Hosts;
 use crate::runtime::main_jobs::MainJobs;
 
 /// A Run key and Startup Apps record in memory that count their calls.
@@ -147,16 +147,47 @@ fn recording_host() -> (Host, HostRecorder) {
     (Host::new(hosts), recorder)
 }
 
+/// Test mode's Voice Settings panel (contract section 10): two made-up Windows voices, no
+/// engine, no downloads, nothing spoken; saved settings are only recorded. Fails on the old
+/// code: there was no `ProgramVoice` (only `ProgramSpeech` with voice names).
 #[test]
-fn test_mode_speech_lists_made_up_voices_and_only_records_the_voice() {
+fn test_mode_voice_panel_lists_made_up_voices_and_only_records_the_settings() {
+    use gremlin_core::voice::{EngineId, VoiceSettings};
+    use gremlin_ui::backends::voice_settings::VoicePanel;
+
     let (host, recorder) = recording_host();
-    let speech = ProgramSpeech::new(host);
-    assert_eq!(speech.voices(), FAKE_VOICES.map(String::from).to_vec());
-    speech.update_voice("Test Voice 2");
+    let panel = ProgramVoice::new(host, VoiceSettings::default());
+    let ids: Vec<String> = panel
+        .voices(EngineId::Windows)
+        .into_iter()
+        .map(|v| v.id)
+        .collect();
+    assert_eq!(ids, FAKE_VOICES.map(String::from).to_vec());
+    assert!(panel.voices(EngineId::Piper).is_empty());
+    let engines: Vec<EngineId> = panel.engines().into_iter().map(|row| row.id).collect();
+    assert_eq!(engines, EngineId::ALL.to_vec());
+    assert_eq!(panel.plan(EngineId::Piper, ""), None);
+    assert!(panel
+        .start_download(EngineId::Piper, "", Arc::new(|_| {}))
+        .is_err());
+    assert!(panel.remove(EngineId::Piper, "").is_err());
+    let answers = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&answers);
+    panel.test_voice(Arc::new(move |r| lock(&sink).push(r)));
+    assert_eq!(lock(&answers).len(), 1, "answered at once");
+    assert!(lock(&answers)[0].is_err(), "test mode speaks nothing");
+    assert!(!panel.is_testing());
     assert_eq!(
-        recorder.calls(),
-        vec![HostCall::Voice("Test Voice 2".into())]
+        panel.note(EngineId::Windows),
+        "Voices installed in Windows. Nothing is downloaded or sent."
     );
+    let settings = VoiceSettings {
+        engine: EngineId::Piper,
+        voice: "en_GB-alba-medium".into(),
+        ..VoiceSettings::default()
+    };
+    panel.settings_changed(settings.clone());
+    assert_eq!(recorder.calls(), vec![HostCall::Voice(settings)]);
 }
 
 struct Listed(Vec<&'static str>);
@@ -235,40 +266,20 @@ fn the_window_backend_over_test_mode_reads_and_writes_only_fakes() {
         dir.join("configuration.json"),
         Arc::new(SystemClock) as Arc<dyn Clock>,
     ));
-    // The program registers no settings yet (page 14, WIRE-5 gap); this test registers the two
+    // The program registers no settings yet (page 14, WIRE-5 gap); this test registers the one
     // it touches, as Python's modules do.
-    for (group, name, kind, value) in [
-        (
+    config
+        .register(
+            "global",
             "general",
             "start-with-windows",
             PropertyType::Bool,
             Setting::Bool(false),
-        ),
-        (
-            "text-to-speech",
-            "voice",
-            PropertyType::String,
-            Setting::Text(String::new()),
-        ),
-    ] {
-        let section = if group == "general" {
-            "global"
-        } else {
-            "action"
-        };
-        config
-            .register(
-                section,
-                group,
-                name,
-                kind,
-                value,
-                "",
-                Default::default(),
-                true,
-            )
-            .unwrap();
-    }
+            "",
+            Default::default(),
+            true,
+        )
+        .unwrap();
     let main = Arc::new(MainJobs::default());
     let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::clone(&main) as Arc<dyn MainThread>));
     let (host, recorder) = recording_host();
@@ -281,13 +292,8 @@ fn the_window_backend_over_test_mode_reads_and_writes_only_fakes() {
         true,
     );
 
-    assert_eq!(backend.voices(), FAKE_VOICES.map(String::from).to_vec());
     assert_eq!(backend.processes(), vec!["C:/Games/Test Game/game.exe"]);
-    backend.set_voice("Test Voice 1");
-    assert_eq!(
-        recorder.calls(),
-        vec![HostCall::Voice("Test Voice 1".into())]
-    );
+    assert!(recorder.calls().is_empty());
 
     let key: Key = (
         "global".into(),

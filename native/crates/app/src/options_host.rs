@@ -7,8 +7,10 @@
 //! - [`ProgramStartup`]: Start with Windows over `os_win::startup_entry` (Python
 //!   `settings_layout._start_with_windows_*`). Test mode never touches the real Run key or
 //!   Windows' Settings: an in-memory entry and a recording opener stand in.
-//! - [`ProgramSpeech`]: the voices and `update_voice` over the program's speech host
-//!   ([`Host`]); test mode lists two made-up voices and speaks nothing.
+//! - [`ProgramVoice`]: Voice Settings' panel (09 S181-S193; `VoicePanel`) over the program's
+//!   speech host, Microsoft online's factory and the voice files' owner
+//!   (`runtime::hosts::VoiceParts`); test mode lists two made-up Windows voices, has no
+//!   engine and no downloads, and only records the settings.
 //! - [`ProgramProcesses`]: `process_monitor.list_current_processes` over
 //!   `os_win::process_paths`; test mode lists one made-up program.
 //! - [`rows`]: the registered `MetaConfigOption` rows (the `MetaConfigOption().register(..)`
@@ -26,21 +28,29 @@
 
 use std::io;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::output::SpeechService;
 use gremlin_core::owners::ConfigOwner;
 use gremlin_core::sync::lock;
+use gremlin_core::voice::{
+    catalogue_voices, default_voice, manifest, parts_to_remove, EngineId, Part, VoiceInfo,
+    VoiceManifest, VoiceSettings,
+};
 use gremlin_os_win::process_paths::{self, LocalTime, ProcessSource, Program, WinProcesses};
 use gremlin_os_win::startup_entry::{
     self, ApprovedRun, ApprovedStore, Opener, RunStore, ShellOpener, State, Store,
 };
+use gremlin_os_win::voice_downloads::{DownloadEvent, DownloadPlan};
 use gremlin_ui::backends::options_window::{
-    ProcessList, RowOption, RustOptionsWindowBackend, Speech, StartupEntry,
+    ProcessList, RowOption, RustOptionsWindowBackend, StartupEntry,
 };
+use gremlin_ui::backends::voice_settings::{EngineRow, RustVoiceSettingsBackend, VoicePanel};
 
 use crate::host::Host;
+use crate::runtime::hosts::{voice_settings, VoiceParts};
 
 // ---- Start with Windows --------------------------------------------------------------------
 
@@ -184,26 +194,214 @@ impl StartupEntry for ProgramStartup {
     }
 }
 
-// ---- Text to Speech voices -----------------------------------------------------------------
+// ---- Voice Settings ------------------------------------------------------------------------
 
-/// The voices and the saved voice over the program's speech host.
-pub(crate) struct ProgramSpeech {
+/// Test mode's voices: two made-up Windows voices, so nothing asks Windows' speech engine
+/// (D-13).
+pub(crate) const FAKE_VOICES: [&str; 2] = ["Test Voice 1", "Test Voice 2"];
+
+/// The note line of each engine when nothing went wrong (contract section 10).
+fn engine_note(engine: EngineId) -> &'static str {
+    match engine {
+        EngineId::Windows => "Voices installed in Windows. Nothing is downloaded or sent.",
+        EngineId::Piper => {
+            "Runs on this PC. Voices are public domain, CC0 or CC-BY 4.0 (credits in Help). \
+             espeak-ng is GPL-3.0."
+        }
+        EngineId::Kokoro => {
+            "Runs on this PC and uses more processor time. Model and voices Apache-2.0; \
+             espeak-ng GPL-3.0."
+        }
+        EngineId::Edge => {
+            "Online: every phrase is sent to Microsoft. If it fails, a Windows voice speaks."
+        }
+    }
+}
+
+/// A voice's manifest; "" is the engine's default voice.
+fn manifest_of(engine: EngineId, voice_id: &str) -> Option<VoiceManifest> {
+    let voice = if voice_id.is_empty() {
+        default_voice(engine)
+    } else {
+        voice_id
+    };
+    manifest(engine, voice)
+}
+
+/// Voice Settings' panel over the program (`VoicePanel`, contract section 10).
+pub(crate) struct ProgramVoice {
+    /// The settings go to the speech service through the host (recorded in test mode).
     host: Host,
+    /// None in test mode.
+    parts: Option<VoiceParts>,
+    /// The settings as last saved (the chosen engine's note line).
+    settings: Mutex<VoiceSettings>,
+    /// Microsoft online's voice list was asked for once since its confirm.
+    edge_refreshed: AtomicBool,
 }
 
-impl ProgramSpeech {
-    pub(crate) fn new(host: Host) -> Self {
-        Self { host }
+impl ProgramVoice {
+    pub(crate) fn new(host: Host, settings: VoiceSettings) -> Self {
+        let parts = host.voice_parts();
+        Self {
+            host,
+            parts,
+            settings: Mutex::new(settings),
+            edge_refreshed: AtomicBool::new(false),
+        }
+    }
+
+    /// Test mode's voice rows.
+    fn fake_voices(engine: EngineId) -> Vec<VoiceInfo> {
+        if engine != EngineId::Windows {
+            return Vec::new();
+        }
+        FAKE_VOICES
+            .iter()
+            .map(|name| VoiceInfo {
+                id: (*name).to_owned(),
+                name: (*name).to_owned(),
+                detail: "en-US".to_owned(),
+                language: "en-US".to_owned(),
+                needs_download: false,
+                download_bytes: 0,
+            })
+            .collect()
+    }
+
+    /// Bytes still to download before the engine can speak: 0 when one of its voices is
+    /// ready, else what its default voice needs (S182).
+    fn engine_missing(parts: &VoiceParts, engine: EngineId) -> u64 {
+        if !engine.needs_files() {
+            return 0;
+        }
+        let ready = catalogue_voices(engine)
+            .into_iter()
+            .filter_map(|(id, _, _)| manifest(engine, id))
+            .any(|m| parts.downloads.missing_bytes(&m) == 0);
+        if ready {
+            return 0;
+        }
+        manifest_of(engine, "").map_or(0, |m| parts.downloads.missing_bytes(&m))
     }
 }
 
-impl Speech for ProgramSpeech {
-    fn voices(&self) -> Vec<String> {
-        self.host.voice_names()
+impl VoicePanel for ProgramVoice {
+    fn engines(&self) -> Vec<EngineRow> {
+        EngineId::ALL
+            .into_iter()
+            .map(|engine| EngineRow {
+                id: engine,
+                label: engine.label().to_owned(),
+                online: engine.online(),
+                needs_files: engine.needs_files(),
+                download_bytes: self
+                    .parts
+                    .as_ref()
+                    .map_or(0, |parts| Self::engine_missing(parts, engine)),
+            })
+            .collect()
     }
 
-    fn update_voice(&self, name: &str) {
-        self.host.clone().set_voice(name);
+    fn voices(&self, engine: EngineId) -> Vec<VoiceInfo> {
+        let Some(parts) = &self.parts else {
+            return Self::fake_voices(engine);
+        };
+        match engine {
+            EngineId::Windows => {
+                parts.speech.prepare_engine();
+                parts.speech.voices(engine)
+            }
+            EngineId::Edge => parts.edge.voices(),
+            EngineId::Piper | EngineId::Kokoro => parts.speech.voices(engine),
+        }
+    }
+
+    fn plan(&self, engine: EngineId, voice_id: &str) -> Option<DownloadPlan> {
+        let parts = self.parts.as_ref()?;
+        let m = manifest_of(engine, voice_id)?;
+        let plan = parts.downloads.plan(&m);
+        if plan.refused.is_none() && parts.downloads.missing_bytes(&m) == 0 {
+            return None; // everything is there
+        }
+        Some(plan)
+    }
+
+    fn start_download(
+        &self,
+        engine: EngineId,
+        voice_id: &str,
+        events: Arc<dyn Fn(DownloadEvent) + Send + Sync>,
+    ) -> Result<(), String> {
+        let parts = self.parts.as_ref().ok_or("Test mode downloads nothing.")?;
+        let m = manifest_of(engine, voice_id).ok_or("This voice has nothing to download.")?;
+        parts.downloads.start(m, events)
+    }
+
+    fn cancel_download(&self) {
+        if let Some(parts) = &self.parts {
+            parts.downloads.cancel();
+        }
+    }
+
+    /// S185: the voice's files, and the shared parts no other ready voice needs. The engine's
+    /// speech stops first (a model in use can't be deleted).
+    fn remove(&self, engine: EngineId, voice_id: &str) -> Result<(), String> {
+        let parts = self.parts.as_ref().ok_or("Test mode has no voice files.")?;
+        let m = manifest_of(engine, voice_id).ok_or("This voice has no files.")?;
+        let downloads = Arc::clone(&parts.downloads);
+        let gone = parts_to_remove(&m, &|part: &Part| downloads.is_ready(part));
+        for neural in EngineId::ALL.into_iter().filter(|e| e.needs_files()) {
+            parts.speech.release(neural);
+        }
+        parts.downloads.remove(&gone)
+    }
+
+    /// Toggles: a running test stops; otherwise one starts (S188).
+    fn test_voice(&self, done: Arc<dyn Fn(Result<(), String>) + Send + Sync>) {
+        let Some(parts) = &self.parts else {
+            done(Err("Test mode speaks nothing.".to_owned()));
+            return;
+        };
+        if parts.speech.is_testing() {
+            parts.speech.stop_test();
+        } else {
+            parts.speech.test_voice(done);
+        }
+    }
+
+    fn is_testing(&self) -> bool {
+        self.parts
+            .as_ref()
+            .is_some_and(|parts| parts.speech.is_testing())
+    }
+
+    /// The chosen engine's last fallback reason while it applies, else the engine's note.
+    fn note(&self, engine: EngineId) -> String {
+        let chosen = lock(&self.settings).engine;
+        if engine == chosen {
+            if let Some(reason) = self.parts.as_ref().and_then(|p| p.speech.last_fallback()) {
+                return reason;
+            }
+        }
+        engine_note(engine).to_owned()
+    }
+
+    /// The backend saved new settings: the speech host uses them from the next phrase;
+    /// Microsoft online learns the confirm and reads its voice list the first time it is
+    /// chosen after it (S190).
+    fn settings_changed(&self, settings: VoiceSettings) {
+        if let Some(parts) = &self.parts {
+            parts.edge.set_confirmed(settings.online_confirmed);
+            if settings.engine == EngineId::Edge
+                && settings.online_confirmed
+                && !self.edge_refreshed.swap(true, Ordering::SeqCst)
+            {
+                parts.edge.refresh_voices();
+            }
+        }
+        *lock(&self.settings) = settings.clone();
+        self.host.clone().set_voice_settings(settings);
     }
 }
 
@@ -264,9 +462,9 @@ const ROWS: &[((&str, &str, &str), &str, &str)] = &[
         "file:///qml:OptionActionSequenceOrdering.qml",
     ),
     (
-        ("action", "text-to-speech", "voice-selection"),
-        "Voices available for use with Text to Speech actions.",
-        "file:///qml:OptionTTSVoiceSelection.qml",
+        ("action", "text-to-speech", "voice-settings-pointer"),
+        "Voice settings are in Voice Settings.",
+        "file:///qml:OptionVoiceSettingsPointer.qml",
     ),
     (
         ("device-mapping-editor", "library", "saved-styles-and-templates"),
@@ -307,6 +505,11 @@ const ROWS: &[((&str, &str, &str), &str, &str)] = &[
         ("ui", "general", "ui-scale"),
         "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
         "file:///qml:OptionUiScale.qml",
+    ),
+    (
+        ("voice", "general", "voice-settings"),
+        "Engine, voice, speed and volume for every Text to Speech action.",
+        "file:///qml:OptionVoiceSettings.qml",
     ),
 ];
 
@@ -360,12 +563,17 @@ pub(crate) fn backend(
     } else {
         Arc::new(ProgramProcesses::real())
     };
+    // Voice Settings' panel (09 S181): its own backend over the same settings.
+    let voice = ProgramVoice::new(host, voice_settings(&*config));
+    gremlin_ui::voice_settings_model::set_backend(Arc::new(RustVoiceSettingsBackend::new(
+        Arc::clone(&config),
+        Arc::new(voice) as Arc<dyn VoicePanel>,
+    )));
     Arc::new(RustOptionsWindowBackend::new(
         config,
         rows_in(root),
         notices,
         startup,
-        Arc::new(ProgramSpeech::new(host)),
         processes,
     ))
 }

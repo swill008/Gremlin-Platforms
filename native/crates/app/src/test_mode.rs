@@ -823,7 +823,19 @@ impl Engine {
         };
         let loopback_of: Arc<OnceLock<OscManager>> = Arc::default();
         let (hosts, spoken_on) = if live.is_some() {
-            (Hosts::real(&config, main_thread, &live_osc), Arc::default())
+            // Voice Settings' files live in the data folder fixed at start (09 S185).
+            let data_folder = match &folders {
+                Some(folders) => folders.data_folder(),
+                None => gremlin_core::data_folder::DataFolders::new(
+                    user_folder.parent().unwrap_or(user_folder),
+                    Some(Arc::clone(&config)),
+                )
+                .data_folder(),
+            };
+            (
+                Hosts::real(&config, main_thread, &live_osc, Path::new(&data_folder)),
+                Arc::default(),
+            )
         } else {
             let (hosts, spoken_on) = Hosts::recording(&recorder, main_thread);
             let manager = Arc::clone(&loopback_of);

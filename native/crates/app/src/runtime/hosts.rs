@@ -13,12 +13,18 @@
 //! (`code_runner._start`), sound then speech at its Stop (the NEUTRAL stage), and the
 //! speech engine's `close` at quit (S8).
 //!
+//! Voice Settings (09 S181-S193): normal mode's speech host speaks with the engine chosen
+//! there ([`ProgramEngines`]: Windows, Piper, Kokoro, Microsoft online), its voice files kept
+//! by one [`VoiceDownloads`] under `<data folder>\voices`; [`VoiceParts`] is what the Options
+//! panel (`options_host::ProgramVoice`) asks them. Test mode has none (nothing speaks).
+//!
 //! `app::host::Host` keeps the rules of the Run every program has (sound and OSC are dropped
 //! while no Run is on; a command has no Run check). Speech's rules are `TTSManager`'s and so
 //! the speech host's own (dropped while stopped, handed to the main thread, dropped there if
 //! the Run ended on the way). Test mode installs [`Hosts::recording`]: every request is
 //! recorded and nothing plays, speaks, starts or is sent.
 
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::ThreadId;
@@ -29,12 +35,21 @@ use gremlin_core::output::{
     CommandLauncher, HostRecorder, OscRequest, OscSender, PlaybackMode, SoundPlayer,
     SpeechQueueMode, SpeechRequest, SpeechService,
 };
+use gremlin_core::owners::ConfigOwner;
 use gremlin_core::sync::lock;
 use gremlin_core::trace::Tracer;
+use gremlin_core::voice::{EngineId, VoiceSettings};
+use gremlin_os_win::http::HttpClient;
 use gremlin_os_win::launcher::Launcher;
 use gremlin_os_win::osc_net::{trace_settings_read, OscRoutes, OscShared, UdpOscSender};
 use gremlin_os_win::sound::SoundHost;
-use gremlin_os_win::speech::SpeechHost;
+use gremlin_os_win::speech::edge::EdgeFactory;
+use gremlin_os_win::speech::kokoro::KokoroVoices;
+use gremlin_os_win::speech::neural::NeuralFactory;
+use gremlin_os_win::speech::piper::PiperVoices;
+use gremlin_os_win::speech::winrt::WinrtFactory;
+use gremlin_os_win::speech::{EngineFactory, EngineSet, SpeechHost};
+use gremlin_os_win::voice_downloads::VoiceDownloads;
 
 /// Makes a service handle for one call.
 pub(crate) type Make<T> = Arc<dyn Fn() -> Box<T> + Send + Sync>;
@@ -53,30 +68,59 @@ pub(crate) trait SpeechLifecycle: RunLifecycle {
     fn close(&self);
 }
 
-/// The services one program uses.
-/// The installed speech voices, for the Options window's voice list (`TTSManager.
-/// available_voices` after `prepare_engine`).
-pub(crate) trait VoiceList: Send + Sync {
-    /// Makes the engine if there is none and lists the voices' names. Main thread.
-    fn names(&self) -> Vec<String>;
+/// Every engine's factory in normal mode (Voice Settings, S182).
+pub(crate) struct ProgramEngines {
+    windows: Arc<WinrtFactory>,
+    piper: Arc<NeuralFactory>,
+    kokoro: Arc<NeuralFactory>,
+    edge: Arc<EdgeFactory>,
 }
 
-impl VoiceList for SpeechHost {
-    fn names(&self) -> Vec<String> {
-        self.prepare_engine();
-        self.available_voices()
+impl EngineSet for ProgramEngines {
+    fn factory(&self, engine: EngineId) -> Arc<dyn EngineFactory> {
+        match engine {
+            EngineId::Windows => Arc::clone(&self.windows) as Arc<dyn EngineFactory>,
+            EngineId::Piper => Arc::clone(&self.piper) as Arc<dyn EngineFactory>,
+            EngineId::Kokoro => Arc::clone(&self.kokoro) as Arc<dyn EngineFactory>,
+            EngineId::Edge => Arc::clone(&self.edge) as Arc<dyn EngineFactory>,
+        }
     }
 }
 
-/// Test mode's voices: two made-up names, so nothing asks Windows' speech engine (D-13).
-pub(crate) const FAKE_VOICES: [&str; 2] = ["Test Voice 1", "Test Voice 2"];
+/// What the Options panel's Voice Settings use in normal mode: the speech host (voices,
+/// Test voice, settings), Microsoft online's factory (its confirm and voice list) and the
+/// voice files' owner (downloads, Remove).
+#[derive(Clone)]
+pub(crate) struct VoiceParts {
+    pub speech: SpeechHost,
+    pub edge: Arc<EdgeFactory>,
+    pub downloads: Arc<VoiceDownloads>,
+}
 
-struct FakeVoices;
-
-impl VoiceList for FakeVoices {
-    fn names(&self) -> Vec<String> {
-        FAKE_VOICES.iter().map(|v| (*v).to_owned()).collect()
-    }
+/// Voice Settings as saved (the `voice/general/*` settings, contract section 4); a missing
+/// or unreadable value is its default.
+pub(crate) fn voice_settings(config: &dyn ConfigOwner) -> VoiceSettings {
+    let value = |name: &str| config.value("voice", "general", name).ok();
+    let defaults = VoiceSettings::default();
+    let text = |name: &str| match value(name) {
+        Some(ConfigValue::Text(text)) => text,
+        _ => String::new(),
+    };
+    let speed = match value("speed") {
+        Some(ConfigValue::Float(f)) => f,
+        Some(ConfigValue::Int(i)) => i as f64,
+        _ => defaults.speed,
+    };
+    let volume = match value("volume") {
+        Some(ConfigValue::Int(i)) => i,
+        _ => i64::from(defaults.volume_percent),
+    };
+    let confirmed = matches!(value("online-confirmed"), Some(ConfigValue::Bool(true)));
+    let engine = match text("engine") {
+        e if e.is_empty() => defaults.engine.key().to_owned(),
+        e => e,
+    };
+    VoiceSettings::from_stored(&engine, &text("voice"), speed, volume, confirmed)
 }
 
 /// The one answer to "can Windows speech be used" (`TTSManager.speech_available`).
@@ -105,8 +149,8 @@ pub(crate) struct Hosts {
     pub sound_run: Arc<dyn RunLifecycle>,
     pub speech: Make<dyn SpeechService>,
     pub speech_run: Arc<dyn SpeechLifecycle>,
-    /// The speech engine's voices (Options > Text to Speech).
-    pub voices: Arc<dyn VoiceList>,
+    /// Voice Settings' engines and files (Options > Voice Settings); None in test mode.
+    pub voice: Option<VoiceParts>,
     /// Whether speech can be used (Text to Speech's editor warning).
     pub availability: Arc<dyn SpeechAvailability>,
     pub launcher: Make<dyn CommandLauncher>,
@@ -144,7 +188,7 @@ impl Hosts {
             sound_run: Arc::new(NoLifecycle),
             speech: Arc::new(move || Box::new(s.clone()) as Box<dyn SpeechService>),
             speech_run: Arc::new(speech),
-            voices: Arc::new(FakeVoices),
+            voice: None,
             availability: Arc::new(FakeAvailability(true)),
             launcher: Arc::new(move || Box::new(r2.clone()) as Box<dyn CommandLauncher>),
             osc: Arc::new(move || Box::new(r3.clone()) as Box<dyn OscSender>),
@@ -229,8 +273,8 @@ struct RecordingSpeech {
 }
 
 impl SpeechService for RecordingSpeech {
-    fn set_voice(&mut self, name: &str) {
-        self.recorder.set_voice(name);
+    fn set_voice_settings(&mut self, settings: VoiceSettings) {
+        self.recorder.set_voice_settings(settings);
     }
 
     /// `enqueue`: dropped while stopped, else handed to the main thread (`threads.main_call`)
@@ -322,18 +366,45 @@ pub(crate) fn playback_mode_setting(config: &Config) -> PlaybackMode {
 
 impl Hosts {
     /// Normal mode (J1-C2's hosts): sound on the default audio device in the saved playback
-    /// mode (`AudioPlayer`), speech in the saved voice (`TTSManager`), the program launcher.
+    /// mode (`AudioPlayer`), speech with the saved Voice Settings (`TTSManager` and the
+    /// engines of S182, voice files under `<data_folder>\voices`), the program launcher.
     /// OSC output is [`LiveOsc`], which sends once the OSC manager's shared state is attached.
-    pub(crate) fn real(config: &Config, main: Arc<dyn MainThread>, osc: &LiveOsc) -> Self {
+    pub(crate) fn real(
+        config: &Config,
+        main: Arc<dyn MainThread>,
+        osc: &LiveOsc,
+        data_folder: &Path,
+    ) -> Self {
         let sound = SoundHost::new(playback_mode_setting(config));
-        let voice = text_setting(config, "action", "text-to-speech", "voice");
-        let speech = SpeechHost::new(Arc::new(SpeechMain(main)), &voice);
+        let settings = voice_settings(config);
+        let offline = std::env::var_os("GREMLIN_OFFLINE").is_some_and(|v| !v.is_empty());
+        let downloads =
+            VoiceDownloads::new(data_folder.join("voices"), HttpClient::system(offline));
+        let edge = EdgeFactory::new(HttpClient::system(offline), data_folder);
+        edge.set_confirmed(settings.online_confirmed);
+        let engines = ProgramEngines {
+            windows: Arc::new(WinrtFactory),
+            piper: Arc::new(NeuralFactory::new(
+                Arc::new(PiperVoices),
+                Arc::clone(&downloads),
+            )),
+            kokoro: Arc::new(NeuralFactory::new(
+                Arc::new(KokoroVoices),
+                Arc::clone(&downloads),
+            )),
+            edge: Arc::clone(&edge),
+        };
+        let speech = SpeechHost::new(Arc::new(SpeechMain(main)), Arc::new(engines), settings);
         let (s, v, o) = (sound.clone(), speech.clone(), osc.clone());
         Self {
             sound: Arc::new(move || Box::new(s.clone()) as Box<dyn SoundPlayer>),
             sound_run: Arc::new(sound),
             speech: Arc::new(move || Box::new(v.clone()) as Box<dyn SpeechService>),
-            voices: Arc::new(speech.clone()),
+            voice: Some(VoiceParts {
+                speech: speech.clone(),
+                edge,
+                downloads,
+            }),
             availability: Arc::new(speech.clone()),
             speech_run: Arc::new(speech),
             launcher: Arc::new(|| Box::new(Launcher::new()) as Box<dyn CommandLauncher>),
@@ -598,6 +669,57 @@ mod tests {
             .count();
         assert_eq!(recorded, 1, "only the send to this PC is recorded");
         hosts.osc_run.stop();
+    }
+
+    /// 09 S58, S193 (contract section 4): normal mode's speech host is made from the five
+    /// `voice/general/*` settings; registered defaults read as Windows at 1.0x and 100%, a
+    /// saved Piper voice is read with its engine, and the old plain voice name is not read.
+    /// Fails on the old code: the host read `action/text-to-speech/voice` (no
+    /// `voice_settings`).
+    #[test]
+    fn voice_settings_are_read_from_the_voice_keys() {
+        use gremlin_core::clock::VirtualClock;
+        let dir = std::env::temp_dir().join(format!("gremlin_voice_keys_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        // A virtual clock never fires the deferred save, so nothing is written.
+        let config = Config::open(
+            dir.join("configuration.json"),
+            Arc::new(VirtualClock::starting_now()),
+        );
+        gremlin_core::settings_registry::register_with(&config, "D", "P").expect("register");
+        assert_eq!(voice_settings(&config), VoiceSettings::default());
+        for (name, value) in [
+            ("engine", ConfigValue::Text("piper".into())),
+            ("voice", ConfigValue::Text("piper:en_GB-alba-medium".into())),
+            ("speed", ConfigValue::Float(1.25)),
+            ("volume", ConfigValue::Int(70)),
+            ("online-confirmed", ConfigValue::Bool(true)),
+        ] {
+            config.set("voice", "general", name, value).expect("set");
+        }
+        assert_eq!(
+            voice_settings(&config),
+            VoiceSettings {
+                engine: EngineId::Piper,
+                voice: "en_GB-alba-medium".into(),
+                speed: 1.25,
+                volume_percent: 70,
+                online_confirmed: true,
+            }
+        );
+        config
+            .set(
+                "voice",
+                "general",
+                "voice",
+                ConfigValue::Text("Microsoft David Desktop".into()),
+            )
+            .expect("set");
+        assert_eq!(
+            voice_settings(&config).voice,
+            "",
+            "no migration of a plain name"
+        );
     }
 
     struct NoMain;

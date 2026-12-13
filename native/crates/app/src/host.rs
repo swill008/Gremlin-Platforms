@@ -72,13 +72,13 @@ impl Host {
         self.hosts.speech_run.close();
     }
 
-    /// The speech engine's voices (Options > Text to Speech); main thread.
+    /// Voice Settings' engines and files (Options > Voice Settings); None in test mode.
     #[cfg_attr(
         not(feature = "qt"),
         allow(dead_code, reason = "the Options window (feature qt)")
     )]
-    pub(crate) fn voice_names(&self) -> Vec<String> {
-        self.hosts.voices.names()
+    pub(crate) fn voice_parts(&self) -> Option<crate::runtime::hosts::VoiceParts> {
+        self.hosts.voice.clone()
     }
 
     /// Whether Windows speech can be used (`TTSManager.speech_available`): the speech host's
@@ -110,8 +110,8 @@ impl SoundPlayer for Host {
 }
 
 impl SpeechService for Host {
-    fn set_voice(&mut self, name: &str) {
-        (self.hosts.speech)().set_voice(name);
+    fn set_voice_settings(&mut self, settings: gremlin_core::voice::VoiceSettings) {
+        (self.hosts.speech)().set_voice_settings(settings);
     }
 
     fn speak(&mut self, request: SpeechRequest, mode: SpeechQueueMode) {
