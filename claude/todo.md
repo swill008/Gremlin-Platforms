@@ -116,12 +116,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     The rest of item 106 (device folders, planes, questions a, c, d, e, and the spec wording) is built or closed; the one-time code OT-2 and OT-2b is tracked in item 109.
     Kept: the user's decision (one of the "Planes, open for the user" questions from 2026-10-11).
 
-159. PLANNED (checked 2026-12-11) **SENSITIVITY-FROM-CARD** A Sensitivity… entry on the input module card's right-click menu, to set every axis of the controller in one window with the axis list on the left.
+159. IN PROGRESS (D-NF2-BUILD, 2026-12-13; spec written, batch NF2 building) **SENSITIVITY-FROM-CARD** A Sensitivity… entry on the input module card's right-click menu, to set every axis of the controller in one window with the axis list on the left.
     The axis row's own right-click Sensitivity… stays. Open questions 1-3: where the settings are kept, how the axes are shown, and what happens to edits when switching axes.
     Plan `claude/plans/sensitivity-on-cards-and-disconnected-cards.md`; map 05 sections 9 and 10.
     Kept: the user's request of 2026-12-11 ("lets save this as the next set of features in the program map"); waits for the user's answers.
 
-160. PLANNED (checked 2026-12-11) **DISCONNECTED-CARDS** Show the module cards of unplugged devices on Home, with a show/hide filter.
+160. IN PROGRESS (D-NF2-BUILD, 2026-12-13; spec written, batch NF2 building) **DISCONNECTED-CARDS** Show the module cards of unplugged devices on Home, with a show/hide filter.
     It changes 03 S96 (and the wording of Q10 and S81) once the user answers questions 4-6.
     Plan `claude/plans/sensitivity-on-cards-and-disconnected-cards.md`; map 03 sections 9 and 10.
     Kept: the user's request of 2026-12-11 (same request as 159); waits for the user's answers.
