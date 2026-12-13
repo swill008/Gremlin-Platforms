@@ -606,3 +606,18 @@ fn the_step_list_calls_note_no_edit_as_python_changed_the_list_unnoted() {
     call(&backend, h, "macro_remove", vec![json!(0)]);
     assert_eq!(edits(), before);
 }
+
+/// ERR-G5 double-log test: a macro lookup that raises `GremlinError` writes exactly one ERROR
+/// line with its text (Python's `GremlinError.__init__`). Fails on the old code, where the
+/// raise was a bare `PyError` and wrote none.
+#[test]
+fn a_macro_gremlin_error_logs_once_when_made() {
+    crate::test_log::capture_logs();
+    let raised = gremlin_error("errg5 unique macro lookup");
+    assert_eq!(raised.class, "GremlinError");
+    let n = crate::test_log::lines()
+        .iter()
+        .filter(|l| *l == "ERROR: errg5 unique macro lookup")
+        .count();
+    assert_eq!(n, 1);
+}

@@ -1083,14 +1083,22 @@ impl OptionsWindowBackend for PyOptionsWindowBackend {
         // raises (the Rust owner splits the two).
         with_gil(|py| {
             let value = py_of_value(py, &value)
-                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G5): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-                .map_err(|e| gremlin_core::error::GremlinError::gremlin(e.to_string()))?;
+                // UNLOGGED: wraps the PyErr; a GremlinError raised in Python logged itself when made there.
+                .map_err(|e| {
+                    gremlin_core::error::GremlinError::Gremlin(
+                        gremlin_core::error::ErrorText::unlogged(e.to_string()),
+                    )
+                })?;
             self.backend
                 .bind(py)
                 .call_method1("set_entry", (key.clone(), value))
                 .and_then(|v| v.is_truthy())
-                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G5): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-                .map_err(|e| gremlin_core::error::GremlinError::gremlin(e.to_string()))
+                // UNLOGGED: wraps the PyErr; a GremlinError raised in Python logged itself when made there.
+                .map_err(|e| {
+                    gremlin_core::error::GremlinError::Gremlin(
+                        gremlin_core::error::ErrorText::unlogged(e.to_string()),
+                    )
+                })
         })
     }
 
@@ -5389,7 +5397,10 @@ impl PyPairing {
                         .and_then(|v| v.extract::<String>())
                         .or_else(|_| value.str().map(|s| s.to_string()))
                         .unwrap_or_default();
-                    gremlin_core::error::GremlinError::gremlin(text)
+                    // UNLOGGED: wraps the backend's Python exception, which logged itself when made there.
+                    gremlin_core::error::GremlinError::Gremlin(
+                        gremlin_core::error::ErrorText::unlogged(text),
+                    )
                 })
         })
     }
@@ -5451,8 +5462,12 @@ impl crate::device_map::options::Settings for PyPairing {
     ) -> gremlin_core::Result<gremlin_core::config::Value> {
         let got = self.settings_call("cfg_value", (section, group, name))?;
         let (type_name, text): (String, String) = with_gil(|py| got.bind(py).extract())
-            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G5): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-            .map_err(|e: PyErr| gremlin_core::error::GremlinError::gremlin(e.to_string()))?;
+            // UNLOGGED: wraps the PyErr; the Python side logged what it raised.
+            .map_err(|e: PyErr| {
+                gremlin_core::error::GremlinError::Gremlin(
+                    gremlin_core::error::ErrorText::unlogged(e.to_string()),
+                )
+            })?;
         let json = gremlin_core::pyjson::parse(&text).unwrap_or(serde_json::Value::Null);
         // A Path setting holds Python's Path: its text as str(Path) prints it.
         if type_name == "path" {
@@ -5472,7 +5487,10 @@ impl crate::device_map::options::Settings for PyPairing {
         let got = self.settings_call("cfg_data_type", (section, group, name))?;
         let name: String = with_gil(|py| got.bind(py).extract()).unwrap_or_default();
         gremlin_core::config::PropertyType::from_name(&name).ok_or_else(|| {
-            gremlin_core::error::GremlinError::gremlin(format!("unknown data type {name}"))
+            // UNLOGGED: a name Python's `PropertyType` never sent; bridge plumbing with no Python GremlinError.
+            gremlin_core::error::GremlinError::Gremlin(gremlin_core::error::ErrorText::unlogged(
+                format!("unknown data type {name}"),
+            ))
         })
     }
 }
@@ -5519,10 +5537,6 @@ impl crate::device_map::chips::Pairing for PyPairing {
             serde_json::Value::Null => serde_json::json!({}),
             v => v,
         }
-    }
-
-    fn gremlin_error(&self, text: &str) {
-        self.run("gremlin_error", (text,));
     }
 
     fn read_doc(&self, name: &str, guid: &str) -> serde_json::Map<String, serde_json::Value> {

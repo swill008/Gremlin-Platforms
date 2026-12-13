@@ -24,7 +24,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use gremlin_core::config::{HatDirection, PropertyType, Value as Setting};
-use gremlin_core::error::{GremlinError, Result as OwnerResult};
+use gremlin_core::error::{ErrorText, GremlinError, Result as OwnerResult};
 use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
 use gremlin_core::owners::ConfigOwner;
 use serde_json::Value as Json;
@@ -342,10 +342,11 @@ impl RustOptionsWindowBackend {
             match value {
                 Value::Text(text) => Setting::path(text),
                 other => {
-                    return Err(GremlinError::gremlin(format!(
+                    // UNLOGGED: Python's `Path(value)` raises a TypeError here, not a GremlinError.
+                    return Err(GremlinError::Gremlin(ErrorText::unlogged(format!(
                         "expected str, bytes or os.PathLike object, not {}",
                         python_kind(other)
-                    )))
+                    ))));
                 }
             }
         } else {

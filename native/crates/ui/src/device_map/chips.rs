@@ -57,8 +57,6 @@ pub trait Pairing {
     fn vjoy_module_name(&self, vjoy_id: i64) -> String;
     /// `output.vjoy_claim(vjoy_id)`: the claim dict.
     fn vjoy_claim(&self, vjoy_id: i64) -> Value;
-    /// A `GremlinError(text)` was made: logged to the system log.
-    fn gremlin_error(&self, text: &str);
     /// `store.read(name, guid)`: the module file's document.
     fn read_doc(&self, name: &str, guid: &str) -> Map<String, Value>;
     /// `store.device_input_ids(guid)`: what the connected device reports.

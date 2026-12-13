@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 
 use gremlin_core::config::{PropertyType, Value as ConfigValue};
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::modules::ConnectedDevice;
 use gremlin_core::owners::FileOwner;
 use gremlin_core::sync::lock;
@@ -153,8 +153,8 @@ impl ConfigOwner for Settings {
         lock(&self.0)
             .get(&(section.into(), group.into(), name.into()))
             .cloned()
-            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G5): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-            .ok_or_else(|| GremlinError::gremlin("no such entry"))
+            // UNLOGGED: a missing entry is a KeyError in Python's config, not a GremlinError.
+            .ok_or_else(|| GremlinError::Gremlin(ErrorText::unlogged("no such entry")))
     }
     fn set(&self, section: &str, group: &str, name: &str, value: ConfigValue) -> Result<()> {
         lock(&self.0).insert((section.into(), group.into(), name.into()), value);

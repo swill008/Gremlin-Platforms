@@ -209,8 +209,11 @@ fn arg_str(args: &[Value], i: usize) -> Result<&str, PyError> {
         .ok_or_else(|| py_error("TypeError", format!("argument {i} must be str")))
 }
 
+/// `GremlinError(text)`: Python logs the text at ERROR when it is made, and this raise stands
+/// for it (D-14-ERRORS-LOG-WHEN-MADE), so it is made once here and never logged again.
 fn gremlin_error(text: &str) -> PyError {
-    gremlin_py_error("GremlinError", text)
+    let made = gremlin_core::error::GremlinError::gremlin(text);
+    gremlin_py_error("GremlinError", &made.to_string())
 }
 
 /// Python equality of two JSON values (`1 == 1.0 == True`).
