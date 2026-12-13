@@ -2652,3 +2652,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | Lead: Sensitivity window flow mock-up (Pillow drawing, user OK) | lead mock-up | no data | 6 min | 14:58-15:04 |
 | 2026-12-13 | SENS-UI-SPEC: new Sensitivity layout and Copy to other axes… in 05 S155-S156, glossary 5 rows; fu21-sensuispec be58141fa | spec (Sonnet) | 5-10 min | 3 min | 15:01-15:04 |
 | 2026-12-13 | SENS-UI-SPEC follow-up: S159 Remove from <axis> neutral, S155 fold scroll; fu21-sensuispec 535104742 | spec (Sonnet) | 2-4 min | 2 min | 15:04-15:06 |
+| 2026-12-13 | SENS-UI: Sensitivity window rebuilt to the mock-up (QML), Copy action + Apply-to removal (Rust, unbuilt), Response Curve editor fit, Help, 2 Rust + 6 Python tests, screenshots; not committed (user review) | agent redesign (Opus), live QML checks | rough guess 20-40 min | 18 min | 15:01-15:19 |
