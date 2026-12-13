@@ -469,15 +469,66 @@ manifest (bytes of parts already ready are skipped). New dependencies: `tar`, `b
 
 ### 8.3 The manifests to build with (sherpa-onnx route, section 1.1)
 
-All [TO-PIN] values are filled by someone with network access (question 3, section 12),
+All [TO-PIN] values are filled in 8.3a (2026-12-13, D-VOICE-Q3); the text below is how they were to be found:
 from the release page, then checked by downloading once and hashing. URLs must name a fixed
 release tag (GitHub) or revision (Hugging Face).
 
 | Part id | What | URL [unverified] | Size | sha256 | Licence | Scope |
 |---|---|---|---|---|---|---|
 | `runtime/sherpa-onnx` | sherpa-onnx shared C API + onnxruntime for Windows x64 | `https://github.com/k2-fsa/sherpa-onnx/releases/download/v<VER>/sherpa-onnx-v<VER>-win-x64-shared.tar.bz2` | TO-PIN (~24.5 MB binaries [unverified]) | TO-PIN | Apache-2.0 (sherpa-onnx), MIT (onnxruntime) [unverified] | Neural |
-| `piper/<key>` (17, from 8.4 list) | sherpa-onnx's converted Piper voice: `<key>.onnx`, `tokens.txt`, `espeak-ng-data/` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-<key>.tar.bz2` | TO-PIN | TO-PIN | the voice's dataset licence from 8.4 + espeak-ng GPL-3.0 | Voice |
+| `piper/<key>` (16, from 8.4 list; not mike, 8.3a) | sherpa-onnx's converted Piper voice: `<key>.onnx`, `tokens.txt`, `espeak-ng-data/` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-<key>.tar.bz2` | see 8.3a | see 8.3a | the voice's dataset licence from 8.4 + espeak-ng GPL-3.0 | Voice |
 | `kokoro/model` | sherpa-onnx's Kokoro v1.0 archive (int8 if offered): `model.onnx`, `voices.bin`, `tokens.txt`, `espeak-ng-data/`, lexicons | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2` (or the English-only v1.0 archive if one exists) | TO-PIN (~132 MB per lead's research [unverified]) | TO-PIN | Apache-2.0 (Kokoro) + espeak-ng GPL-3.0 | Engine |
+
+#### 8.3a The pins (filled 2026-12-13 by the lead, D-VOICE-Q3)
+
+Read from GitHub's release metadata (`api.github.com/repos/k2-fsa/sherpa-onnx/releases`, the `size` and `digest` of each asset), not by downloading. These replace every [TO-PIN] in 8.3. `en_US-mike-medium` has no `vits-piper-en_US-mike-medium.tar.bz2` in the `tts-models` release, so it is not offered (16 Piper voices). `tts-models` is a release sherpa-onnx keeps adding to, not a versioned tag: if an archive is ever replaced, its checksum no longer matches and the download owner refuses it (the voice then shows the checksum error), which is the intended guard. The files inside each archive are still [unverified] (they can only be seen after a download; V-PIPER/V-KOKORO check them in the batch build's live test).
+
+| Part id | URL | Size (bytes) | sha256 |
+|---|---|---|---|
+| `runtime/sherpa-onnx` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MD-Release.tar.bz2` | 28718737 | 5a1ad01f99cc4ccb4dfd2078d55bd96a3b22b369e9c55d293202f5851919a84a |
+| `piper/en_GB-alba-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-alba-medium.tar.bz2` | 67212349 | fcd45962906933eec4431d3688f7d74aaac8713c87c6717f91fd3b23463aa1a1 |
+| `piper/en_GB-aru-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-aru-medium.tar.bz2` | 80309222 | 15b6e7a545d899167a688a054b95730ec8cdfd35d27d00bab1dc5234c4a451a0 |
+| `piper/en_GB-cori-high` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-cori-high.tar.bz2` | 115574061 | 42922f07738fcde2e49eed4e959635692f73b933de35a6b7c1010162ff566292 |
+| `piper/en_GB-cori-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-cori-medium.tar.bz2` | 67257412 | 49c9a5361bbdd95d7ca9687c4de11e5908481f65e7c7c368960df79949fdac2b |
+| `piper/en_GB-vctk-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-vctk-medium.tar.bz2` | 80488085 | abafd35bdab0a72a3c6b947228ae3cccdf3624db83313c77d1abb5cbc75e1f64 |
+| `piper/en_US-bryce-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-bryce-medium.tar.bz2` | 67278133 | f35bb77ddecdf229798e850d1c77ded839d4179879be8b90da5f82e7beb538f2 |
+| `piper/en_US-joe-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-joe-medium.tar.bz2` | 67169394 | 261b903a1fb2ce621e2b5b14233cd41223c3b9f9590f896c11daee4df22d9bd3 |
+| `piper/en_US-john-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-john-medium.tar.bz2` | 67249181 | d90362cfa48e429d3096f644785184446145b6e38216f2eaf4c0601b8aad5a36 |
+| `piper/en_US-kathleen-low` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-kathleen-low.tar.bz2` | 67118360 | 3dd0adaf077e19de32876608c3ac3d4a0a46a6f06310cc7a5633b3b47d762cde |
+| `piper/en_US-kristin-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-kristin-medium.tar.bz2` | 67259230 | c2206f572df2956c50b1ae3367eebce3853c663e890cba8048cd62b1e4dbe6c7 |
+| `piper/en_US-libritts-high` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-libritts-high.tar.bz2` | 131033598 | d9d35056703fd38ed38e95c202a50f603fefdc8a92a7b6332c4f1a41616eac72 |
+| `piper/en_US-libritts_r-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-libritts_r-medium.tar.bz2` | 82038311 | 10dc268f3e371696d721486123e2705a9fc1faa113491979fde4d88dba1f1b1c |
+| `piper/en_US-ljspeech-high` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-ljspeech-high.tar.bz2` | 115817679 | 00c6408d2409050312193b0d40ae07fde28af7d3d45a56efcc55440db516b935 |
+| `piper/en_US-ljspeech-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-ljspeech-medium.tar.bz2` | 67169893 | 3dfb4b759d8be032a4903a9538d128b0fda2a06ab1de6cbc2d93a97e2dd83dba |
+| `piper/en_US-norman-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-norman-medium.tar.bz2` | 67203672 | 1f32065d480abe9abc7c7f91442125d0b34c1cc065d1e600466cac408eabf3b8 |
+| `piper/en_US-reza_ibrahim-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-reza_ibrahim-medium.tar.bz2` | 67214755 | 025f5702bf39722782937aef5bc4ff9a1ef67fb0f1d0c0952c9c4ead25be19cc |
+| `kokoro/model` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2` | 132353410 | 72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653 |
+
+Runtime: v2.0.4 (published 2026-12-09), the `MD-Release` shared build (needs the Visual C++ runtime, which the installer already ships). The archive's contents (`sherpa-onnx-c-api.dll`, `onnxruntime.dll`) and the C API names for v2.0.4 stay [unverified] until the batch build.
+
+#### 8.3b Credits for Help (from each voice's MODEL_CARD at the SC revision `b4e358ff...`)
+
+| Voice | Dataset | Licence |
+|---|---|---|
+| en_GB-alba-medium | https://datashare.ed.ac.uk/handle/10283/3270 | https://creativecommons.org/licenses/by/4.0/ |
+| en_GB-aru-medium | https://www.liverpool.ac.uk/architecture/research/acoustics-research-unit/speech-corpus/ | https://creativecommons.org/licenses/by/4.0/ |
+| en_GB-cori-high | https://librivox.org | public domain |
+| en_GB-cori-medium | https://librivox.org | public domain |
+| en_GB-vctk-medium | https://datashare.ed.ac.uk/handle/10283/3443 | https://creativecommons.org/licenses/by/4.0/ |
+| en_US-bryce-medium | (no dataset URL in the card) | public domain |
+| en_US-joe-medium | https://github.com/OHF-Voice/voice-datasets | CC0 |
+| en_US-john-medium | https://librivox.org | public domain |
+| en_US-kathleen-low | https://github.com/rhasspy/dataset-voice-kathleen | CC0 |
+| en_US-kristin-medium | https://librivox.org | public domain |
+| en_US-libritts-high | http://www.openslr.org/60/ | CC BY 4.0 |
+| en_US-libritts_r-medium | http://www.openslr.org/141/ | CC BY 4.0 |
+| en_US-ljspeech-high | https://keithito.com/LJ-Speech-Dataset/ | public domain |
+| en_US-ljspeech-medium | https://keithito.com/LJ-Speech-Dataset/ | public domain |
+| en_US-norman-medium | https://librivox.org | public domain |
+| en_US-reza_ibrahim-medium | https://huggingface.co/datasets/mah92/Hedayatfar-Persian-Quran-Audio-Dataset, https://huggingface.co/datasets/mah92/Ibrahim-Walk-English-Quran-Audio-Dataset | CC0 |
+| Kokoro (28 voices) | hexgrad/Kokoro-82M (model and voices) | Apache-2.0 |
+
+All Piper archives also carry espeak-ng's data (GPL-3.0); licences/ gets the espeak-ng and sherpa-onnx (Apache-2.0) texts (V-OPTIONS).
 
 Kokoro voices are then `Scope::Voice` with no part of their own (`parts` = runtime + model):
 all 28 are ready once the archive is. Offer only the 28 SC voices (8.4) that the archive
