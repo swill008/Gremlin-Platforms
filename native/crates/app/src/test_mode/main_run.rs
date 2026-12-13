@@ -179,7 +179,8 @@ impl Engine {
     fn run_snapshot_here(&self, snapshot: &str, path: Option<&Path>, mode: &str) {
         // `CodeRunner.start`: a Run never stopped (Run pressed twice) ends first; that is
         // not a Stop the window hears.
-        self.stop_here();
+        let restarting = lock(&self.state).running;
+        self.stop_with(restarting);
         let started = read_snapshot(snapshot).and_then(|profile| {
             {
                 let mut state = lock(&self.state);
@@ -187,7 +188,7 @@ impl Engine {
                 state.path = path.map(|p| p.display().to_string()).unwrap_or_default();
                 state.paused = false;
             }
-            self.start_here(Some(mode))
+            self.start_as(Some(mode), restarting)
         });
         let error = match started {
             Ok(()) => String::new(),

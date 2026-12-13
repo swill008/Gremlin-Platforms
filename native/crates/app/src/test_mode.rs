@@ -220,6 +220,15 @@ pub fn read_logical_device(user_folder: &Path) -> LogicalDevice {
     LogicalDevice::from_rows(rows.map_or(&[][..], Vec::as_slice)).0
 }
 
+/// How many bindings (action sequences) the profile's inputs hold.
+fn binding_count(profile: &Profile) -> usize {
+    profile
+        .inputs
+        .iter()
+        .map(|input| input.bindings.len())
+        .sum()
+}
+
 /// The mode a Run starts in: the profile's start-up mode when it names one of its modes,
 /// else its first mode.
 pub fn startup_mode(profile: &Profile) -> String {
@@ -389,6 +398,7 @@ impl HotPlugSink for EngineHotPlug {
     )
 )]
 pub(crate) mod main_run; // ENGINE-RUN (J3): the engine's side of the main window's Run
+mod run_log; // LOG (J3): what a Run start and stop write to the logs (06 S190, 01 S184)
 mod screens;
 mod sensitivity_feed; // PACK-SENS (J3): the input cache's axis for the Sensitivity window
 #[cfg(test)]
@@ -1413,6 +1423,10 @@ impl Engine {
         // Feedback resends at each mode change of a Run (`_on_mode_changed`); the window
         // hears each one (`ModeManager.mode_changed`, queued to `Backend._on_mode_changed`).
         for name in mode_changes {
+            if running {
+                // `_refresh_on_mode_change`: listened to from the Run's own mode start on.
+                self.tracer().event(&format!("Mode changed to {name}"));
+            }
             self.feedback.mode_changed();
             self.tell(move |events| events.on_mode_changed(&name));
         }
@@ -1495,17 +1509,30 @@ impl Engine {
     }
 
     fn stop_here(&self) {
+        self.stop_with(false);
+    }
+
+    /// Stop; `restarting`: a Run start ends the Run going first, which writes no "Profile
+    /// stopped" trace line (`CodeRunner._restarting`).
+    fn stop_with(&self, restarting: bool) {
         let tracer = self.tracer();
         tracer.timing_phase_begin("Run stop");
-        self.stop_run();
+        self.stop_run(restarting);
         tracer.timing_phase_end();
     }
 
-    fn stop_run(&self) {
+    fn stop_run(&self, restarting: bool) {
+        let mut marks = run_log::Marks::new(Arc::clone(&self.time));
         self.input.set_handler(None);
         let mut slot = lock(&self.wiring);
         let running = lock(&self.state).running;
         if running {
+            // Every start has its stop in the system log, a restart too (06 S190).
+            let name = run_log::profile_name(&lock(&self.state).path);
+            log::info!(target: "system", "Profile stopped ({name})");
+            if !restarting {
+                self.tracer().event("Profile stopped");
+            }
             // CUT_INPUT, first: OSC Feedback stops (nothing is sent after this).
             self.feedback.stop();
             if let Some(wiring) = slot.as_mut() {
@@ -1539,20 +1566,41 @@ impl Engine {
             // `mode_manager.flush_last_modes`, on the input thread).
             self.flush_last_modes();
         }
+        marks.mark("stop stages");
+        marks.report("stop", &self.tracer());
     }
 
     /// Runs the open profile in `mode` (the toolbar mode, `RunControl.start`), or, without
     /// one, its start-up mode (the headless test mode's `run.start` and Load Profile).
     fn start_here(&self, mode: Option<&str>) -> Result<(), String> {
+        self.start_as(mode, false)
+    }
+
+    /// `restarting`: a Run was going and ended just before (the trace says "restarted").
+    fn start_as(&self, mode: Option<&str>, restarting: bool) -> Result<(), String> {
         // Timing probes (01 S179): names the stall line's "waited for" (`RunControl.start`).
         let tracer = self.tracer();
         tracer.timing_phase_begin("Run start");
+        let already = lock(&self.state).running;
         let result = self.start_run(mode);
         tracer.timing_phase_end();
+        match &result {
+            Ok(()) if !already && lock(&self.state).running => {
+                let (name, mode) = {
+                    let state = lock(&self.state);
+                    (run_log::profile_name(&state.path), state.mode.clone())
+                };
+                log::info!(target: "system", "Profile started ({name})");
+                tracer.event(&run_log::started_event(restarting, &mode));
+            }
+            Err(error) => tracer.event(&format!("Profile start failed: {error}")),
+            Ok(()) => {}
+        }
         result
     }
 
     fn start_run(&self, mode: Option<&str>) -> Result<(), String> {
+        let mut marks = run_log::Marks::new(Arc::clone(&self.time));
         let (mut profile, mode) = {
             let state = lock(&self.state);
             if state.running {
@@ -1573,6 +1621,7 @@ impl Engine {
         self.osc.reload();
         self.osc.set_uses_osc(osc_host::profile_uses_osc(&profile));
         let missing = osc_host::refresh_osc_items(&mut profile, &self.osc.rows());
+        marks.mark("OSC reload");
         if missing > 0 {
             log::warn!(
                 target: "system",
@@ -1603,6 +1652,7 @@ impl Engine {
                 errors: Arc::clone(&lock(&self.script_errors)),
             },
         );
+        marks.mark("user scripts");
         scripts::set_active(Some(Arc::clone(&loading.run)));
         let built = Wiring::build_with_logical_device(
             &loading.profile,
@@ -1611,6 +1661,15 @@ impl Engine {
         );
         scripts::set_active(None);
         let mut wiring = built.map_err(|e| e.to_string())?;
+        marks.mark("profile setup");
+        // Status, not a problem: Info, so it is not in a Warning log (`CodeRunner._start`). The
+        // script callbacks are the bindings the scripts added to the profile.
+        let sequences = binding_count(&profile);
+        let callbacks = binding_count(&loading.profile).saturating_sub(sequences);
+        log::info!(
+            target: "system",
+            "Gremlin start: {sequences} UI sequences, {callbacks} script callbacks, mode={mode}"
+        );
         wiring.set_outputs(self.outputs());
         wiring.set_input_state(Box::new(self.app_inputs()));
         // The Logical Device Loop notice, once per Run (logged and kept: test mode has no
@@ -1632,10 +1691,12 @@ impl Engine {
         }));
         // Output modules read, claimed vJoy devices opened, before any input (06 S106).
         self.output.run_started(wiring.run_scope().clone());
+        marks.mark("open outputs");
         // Sound and speech take requests from the Run's start (`AudioPlayer.start`,
         // `TTSManager.start`, before the mode starts).
         self.host.set_run(true);
         wiring.start(&mode);
+        marks.mark("mode start");
         scripts::start_periodics(&loading.run, &loading.periodics, wiring.run_scope());
         let loads = self.after(&mut wiring);
         *lock(&self.wiring) = Some(wiring);
@@ -1649,6 +1710,7 @@ impl Engine {
         // `OscRuntime().start()`: the Run's input state starts fresh and OSC counts as running.
         self.osc.run_started();
         self.osc_manager.start();
+        marks.mark("OSC start");
         // `_refresh_axes`: the vJoy Initial Values, always (06 S8), then the axes sent
         // again when the switch is on (02 S42).
         axis_refresh::write_initial_values(&profile, &self.output);
@@ -1660,9 +1722,12 @@ impl Engine {
             }
         }
         // After the Initial Values: the first resend shows them (D-09-OSC-FEEDBACK).
+        marks.mark("initial values");
         let path = lock(&self.state).path.clone();
         self.feedback
             .start((!path.is_empty()).then_some(path.as_str()));
+        marks.mark("OSC feedback");
+        marks.report("start", &self.tracer());
         self.load_requested(loads);
         Ok(())
     }
@@ -3543,6 +3608,52 @@ pub(crate) mod tests {
             engine.sent.keys().as_array().map(Vec::len),
             Some(2),
             "the press and the release were sent"
+        );
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// LOG (06 S190): a Run's trace lines: "Profile started (mode X)", a restart says
+    /// "restarted" and writes no "Profile stopped" for the Run it ends, a mode change says
+    /// "Mode changed to X", and the Stop writes "Profile stopped". Old code wrote none.
+    #[test]
+    fn a_run_writes_its_start_restart_mode_and_stop_trace_lines() {
+        let (engine, dir) = behaviour_engine("runlog", KEY_LOOPBACK);
+        let tracer =
+            gremlin_core::trace::Tracer::new(Arc::new(engine.test_fakes().clock.clone()), None);
+        engine.use_tracer(&tracer);
+        tracer.set_enabled(true);
+        let events = |tracer: &gremlin_core::trace::Tracer| -> Vec<String> {
+            tracer
+                .lines()
+                .into_iter()
+                .filter(|l| l.point == gremlin_core::trace::EVENT)
+                .map(|l| l.detail)
+                .collect()
+        };
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        let mode = engine.run_mode();
+        assert_eq!(
+            events(&tracer),
+            vec![format!("Profile started (mode {mode})")]
+        );
+        // The window's Run pressed again: the Run going ends first, then starts again.
+        engine.run_snapshot(KEY_LOOPBACK.to_owned(), None, mode.clone());
+        assert!(engine.wait_input(RUN_WAIT));
+        assert_eq!(
+            events(&tracer),
+            vec![
+                format!("Profile started (mode {mode})"),
+                format!("Profile restarted (mode {mode})")
+            ]
+        );
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+        assert_eq!(
+            events(&tracer).last().map(String::as_str),
+            Some("Profile stopped")
         );
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);

@@ -90,7 +90,7 @@ impl Rig {
         let notices: Arc<dyn NoticeHub> =
             Arc::new(Hub::new(engine.main_thread() as Arc<dyn MainThread>));
         let config = crate::mode_manager::tests::config(&tag);
-        let modes = Arc::new(crate::mode_manager::ModeManager::new(Arc::clone(&config)));
+        let modes = crate::mode_manager::ModeManager::new(Arc::clone(&config));
         let run = MainRun::new(MainRunParts {
             engine: Some(Arc::clone(&engine)),
             profile: Arc::clone(&host.host),
