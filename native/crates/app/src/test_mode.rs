@@ -39,11 +39,14 @@ use gremlin_drivers::source::JoystickSource;
 use gremlin_drivers::vjoy_output::AXIS_COUNT;
 use serde_json::{json, Map, Value};
 
-use gremlin_os_win::event_hook::{drain_key_events, KeyEvent, KeyboardHook, Shared as HookQueue};
+use gremlin_os_win::event_hook::{drain_key_events, KeyEvent, Shared as HookQueue, Wake};
 use gremlin_os_win::osc_manager::OscManager;
 use gremlin_os_win::sendinput::{WinKeySender, WinMouse, SENDER_FLUSH};
 
 use crate::axis_refresh;
+#[cfg(test)]
+use crate::hook_host::HookPort;
+use crate::hook_host::{HookHost, MouseFeed, NoHooks};
 use crate::host::Host;
 use crate::module_sources::{ModuleSources, Told};
 use crate::osc_feedback::{AppFeedbackSources, OscFeedback};
@@ -416,25 +419,38 @@ pub(crate) type ModuleEventListener = Arc<dyn Fn(&Event) + Send + Sync>;
 /// synthetic.
 pub(crate) type KeyEventListener = Arc<dyn Fn(i64, bool, bool) + Send + Sync>;
 
-/// Starts the low-level keyboard hook (normal mode, Python `KeyboardHook`): every key it hears
-/// goes where the fake send function's keys go (`heard`: the hook queue, drained on the input
-/// thread). The forwarding thread ends when the hook stops and its queue closes.
-fn start_keyboard_hook(heard: Arc<dyn Fn(KeyEvent) + Send + Sync>) -> Result<KeyboardHook, String> {
-    let mut hook = KeyboardHook::new();
-    let Some(rx) = hook.start(QUEUE_CAPACITY).map_err(|e| e.to_string())? else {
-        return Ok(hook);
+/// Where the hook callbacks' wake goes: one drain job on the input thread at a time (a wake
+/// while one is queued adds none; the queue is bounded, a full one leaves the events in the
+/// hook's own bounded queue for the next wake). Runs inside the Windows hook call: a flag swap
+/// and a bounded `try_send`, nothing waits (D-HOOK-WAKE-DIRECT).
+fn request_drain(cell: &OnceLock<Weak<Engine>>, pending: &Arc<AtomicBool>) {
+    if pending.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let Some(engine) = cell.get().and_then(Weak::upgrade) else {
+        pending.store(false, Ordering::SeqCst);
+        return;
     };
-    threads::start(
-        "keyboard hook forward",
-        move || {
-            while let Ok(event) = rx.recv() {
-                heard(event);
-            }
-        },
-        None,
-    )
-    .map_err(|e| e.to_string())?;
-    Ok(hook)
+    let (weak, flag) = (Arc::downgrade(&engine), Arc::clone(pending));
+    // Ends quietly when the input thread has stopped.
+    let queued = engine.input.call(move || {
+        flag.store(false, Ordering::SeqCst);
+        if let Some(engine) = weak.upgrade() {
+            engine.drain_hooks();
+        }
+    });
+    if queued.is_err() {
+        pending.store(false, Ordering::SeqCst);
+    }
+}
+
+/// Which port the engine's hook host runs over.
+enum HookChoice {
+    /// The drivers say: the real hooks in the real program, none otherwise.
+    Drivers,
+    /// A test's port (a `FakeHooks`) and its `no_hooks`; never a real hook.
+    #[cfg(test)]
+    Port(Box<dyn HookPort>, bool),
 }
 
 /// The program's engine (test mode on the fakes, normal mode on the real drivers): devices, the
@@ -452,8 +468,9 @@ pub struct Engine {
     monitor: Arc<InputMonitor>,
     /// Normal mode's OSC output (its routes follow OSC's file).
     live_osc: Option<LiveOsc>,
-    /// Normal mode's low-level keyboard hook (none off-screen and in test mode).
-    keyboard_hook: Mutex<Option<KeyboardHook>>,
+    /// The keyboard and mouse hooks' one owner (HOOK-E): started at the event listener step,
+    /// stopped at quit; the hook callbacks wake the input thread, which drains it.
+    hooks: Arc<HookHost>,
     input: InputThread<Event>,
     /// Behind a lock: the Options default macro delay is set at each Run start.
     factory: Mutex<ActionFactory>,
@@ -478,7 +495,8 @@ pub struct Engine {
     sent: Sent,
     /// The key sender the actions write to: its queue and thread over the fake send function.
     keys: SharedKeys,
-    /// The keyboard hook's queue (a fake hook fills it) and its input side.
+    /// Test mode's fake keyboard hook queue (`fake_key_send` fills it) and its input side;
+    /// drained on the input thread with the real hooks' keys (`drain_hooks`).
     hook_queue: Arc<HookQueue<KeyEvent>>,
     hook_rx: Mutex<Receiver<KeyEvent>>,
     /// Sound, speech, OSC and commands, recorded (`host`), and the main thread's jobs.
@@ -572,6 +590,32 @@ impl Engine {
         main: Arc<MainJobs>,
         config: Option<Arc<Config>>,
     ) -> Result<Arc<Self>, String> {
+        Self::build(drivers, user_folder, main, config, HookChoice::Drivers)
+    }
+
+    /// The engine over the fakes and a test's hook port (a `FakeHooks`; never a real hook).
+    #[cfg(test)]
+    pub(crate) fn with_hook_port(
+        user_folder: &Path,
+        port: Box<dyn HookPort>,
+        no_hooks: bool,
+    ) -> Result<Arc<Self>, String> {
+        Self::build(
+            Drivers::fakes(&VJOY_IDS),
+            user_folder,
+            Arc::new(MainJobs::default()),
+            None,
+            HookChoice::Port(port, no_hooks),
+        )
+    }
+
+    fn build(
+        drivers: Drivers,
+        user_folder: &Path,
+        main: Arc<MainJobs>,
+        config: Option<Arc<Config>>,
+        hook_choice: HookChoice,
+    ) -> Result<Arc<Self>, String> {
         let Drivers {
             clock,
             source,
@@ -623,27 +667,34 @@ impl Engine {
         let hook_queue = Arc::new(HookQueue::<KeyEvent>::new());
         let hook_rx = hook_queue.open(QUEUE_CAPACITY);
         let me_cell: Arc<OnceLock<Weak<Engine>>> = Arc::default();
+        // The hook callbacks' wake: one drain job on the input thread (D-HOOK-WAKE-DIRECT).
+        let drain_pending = Arc::new(AtomicBool::new(false));
+        let wake: Wake = {
+            let (cell, pending) = (Arc::clone(&me_cell), Arc::clone(&drain_pending));
+            Arc::new(move || request_drain(&cell, &pending))
+        };
+        let listen = crate::program_bus::ProgramBus::new();
+        let feed: Arc<dyn MouseFeed> = Arc::clone(&listen) as Arc<dyn MouseFeed>;
+        // The real hooks only in the real program with hooks on (`Live.hooks`, the program's
+        // one `no_hooks` switch); test mode and every test: none, or a test's port.
+        let hooks = match hook_choice {
+            HookChoice::Drivers => match live {
+                Some(Live { hooks }) => HookHost::for_program(!hooks, feed, Arc::clone(&wake)),
+                None => HookHost::new(Box::new(NoHooks), feed, true, Arc::clone(&wake)),
+            },
+            #[cfg(test)]
+            HookChoice::Port(port, no_hooks) => {
+                HookHost::new(port, feed, no_hooks, Arc::clone(&wake))
+            }
+        };
+        // Test mode's fake `keybd_event` remembers a key and the fake keyboard hook hears it.
         let heard: Arc<dyn Fn(KeyEvent) + Send + Sync> = {
             let (queue, cell) = (Arc::clone(&hook_queue), Arc::clone(&me_cell));
             Arc::new(move |event| {
                 if queue.push(event) {
-                    if let Some(engine) = cell.get().and_then(Weak::upgrade) {
-                        let weak = Arc::downgrade(&engine);
-                        // Ends quietly when the input thread has stopped.
-                        let _ = engine.input.call(move || {
-                            if let Some(engine) = weak.upgrade() {
-                                engine.drain_keys();
-                            }
-                        });
-                    }
+                    request_drain(&cell, &drain_pending);
                 }
             })
-        };
-        // Normal mode: keys go out through SendInput and the keyboard hook hears every key
-        // (the program's own marked); test mode: the fake send function above.
-        let keyboard_hook = match live {
-            Some(Live { hooks: true }) => Some(start_keyboard_hook(Arc::clone(&heard))?),
-            _ => None,
         };
         let keys = SharedKeys(Arc::new(match live {
             Some(_) => WinKeySender::real(),
@@ -751,7 +802,7 @@ impl Engine {
             ),
             live_osc,
             own_pads,
-            keyboard_hook: Mutex::new(keyboard_hook),
+            hooks,
             input,
             factory: Mutex::new(factory),
             logical,
@@ -778,7 +829,7 @@ impl Engine {
             device_listeners: Mutex::new(Vec::new()),
             module_listeners: Mutex::new(Vec::new()),
             key_listeners: Mutex::new(Vec::new()),
-            listen: crate::program_bus::ProgramBus::new(),
+            listen,
             feedback,
             osc,
             osc_manager,
@@ -896,13 +947,15 @@ impl Engine {
         self.own_pads.clone()
     }
 
-    /// Takes the keyboard hook out (normal mode); its forwarding thread ends with it.
-    fn stop_keyboard_hook(&self) {
-        if let Some(mut hook) = lock(&self.keyboard_hook).take() {
-            if !hook.stop() {
-                ::log::warn!(target: "system", "The keyboard hook did not stop in time");
-            }
-        }
+    /// The keyboard and mouse hooks' one owner: the program keeps it for the Macro recorder's
+    /// and the listener's mouse hook (`hook_host::set_program_hooks`).
+    pub(crate) fn hook_host(&self) -> Arc<HookHost> {
+        Arc::clone(&self.hooks)
+    }
+
+    /// Step 55 (`EventListener.__init__`): the keyboard hook starts, unless `no_hooks`. Once.
+    pub(crate) fn start_listener(&self) {
+        self.hooks.start();
     }
 
     /// Test mode's fakes (the tests).
@@ -913,7 +966,7 @@ impl Engine {
 
     /// Ends the input thread (bounded).
     pub fn shutdown(&self) {
-        self.stop_keyboard_hook();
+        self.hooks.stop();
         self.screen_saver.end();
         self.keys.0.stop();
         self.hook_queue.close();
@@ -1676,14 +1729,18 @@ impl Engine {
         }
     }
 
-    /// The input thread's side of the keyboard hook's queue (`EventHandler._keyboard_handler`).
-    fn drain_keys(&self) {
-        let queue = lock(&self.hook_rx);
-        drain_key_events(
-            &queue,
-            || lock(&self.state).running,
-            |event| self.key_heard(&event),
-        );
+    /// The input thread's side of a hook wake (`EventHandler._keyboard_handler`,
+    /// `_mouse_handler`): the keys of test mode's fake hook, the real hooks' keys and the mouse
+    /// events (to the program bus).
+    fn drain_hooks(&self) {
+        let run_on = || lock(&self.state).running;
+        {
+            let queue = lock(&self.hook_rx);
+            drain_key_events(&queue, run_on, |event| self.key_heard(&event));
+        }
+        self.hooks
+            .drain_keys(run_on, |event| self.key_heard(&event));
+        self.hooks.drain_mouse();
     }
 
     /// A key heard by the keyboard hook: a press of a key already down within the repeat
@@ -1977,7 +2034,7 @@ impl Engine {
 
     /// S3 (`EventListener.terminate`): the hooks stop and the driver calls nothing more.
     pub(crate) fn close_listener(&self) {
-        self.stop_keyboard_hook();
+        self.hooks.stop();
         self.hook_queue.close();
         self.source.stop();
     }
@@ -3221,15 +3278,172 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(engine.hook_queue.push(own));
-        engine.on_input(Engine::drain_keys, INPUT_WAIT).unwrap();
+        engine.on_input(Engine::drain_hooks, INPUT_WAIT).unwrap();
         assert!(!engine.table.key_pressed(37, false), "skipped in a Run");
         assert!(lock(&engine.key_times).is_empty());
         assert!(engine.vjoy_out.read()["1"]["buttons"] == json!([]));
         engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
         // No Run: the key is heard (and would be marked synthetic).
         assert!(engine.hook_queue.push(own));
-        engine.on_input(Engine::drain_keys, INPUT_WAIT).unwrap();
+        engine.on_input(Engine::drain_hooks, INPUT_WAIT).unwrap();
         assert!(engine.table.key_pressed(37, false));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// The engine over a `FakeHooks` port (never a real hook), and the fake to drive it.
+    fn hooked_engine(
+        tag: &str,
+        no_hooks: bool,
+    ) -> (Arc<Engine>, crate::hook_host::FakeHooks, PathBuf) {
+        let dir =
+            std::env::temp_dir().join(format!("gremlin-app-hooked-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let fake = crate::hook_host::FakeHooks::default();
+        let engine = Engine::with_hook_port(&dir, Box::new(fake.clone()), no_hooks).unwrap();
+        (engine, fake, dir)
+    }
+
+    /// Polls (real time, at most 5 s) until `check` holds.
+    fn wait_for(check: impl Fn() -> bool) -> bool {
+        let tick = Signal::new();
+        for _ in 0..1000 {
+            if check() {
+                return true;
+            }
+            tick.wait_timeout(Duration::from_millis(5));
+        }
+        check()
+    }
+
+    fn hook_key(scan_code: u32, is_pressed: bool) -> KeyEvent {
+        KeyEvent {
+            scan_code,
+            is_extended: false,
+            is_pressed,
+            is_injected: false,
+            is_own: false,
+        }
+    }
+
+    /// HOOK-E: a key the keyboard hook queues wakes the input thread, which drains it into
+    /// `key_heard` and so onto the program bus (the callback sets the wake, no pump thread).
+    #[test]
+    fn a_hook_key_wakes_the_input_thread_and_reaches_the_bus() {
+        use crate::program_bus::Kind;
+        let (engine, fake, dir) = hooked_engine("key", false);
+        engine.start_listener();
+        let heard: Arc<Mutex<Vec<String>>> = Arc::default();
+        let sink = Arc::clone(&heard);
+        let _guard = engine.program_bus().connect_kind(
+            Kind::Keyboard,
+            Arc::new(move |event| lock(&sink).push(format!("{}", event.identifier))),
+        );
+        assert!(fake.press_key(hook_key(30, true)));
+        assert!(wait_for(|| lock(&heard).len() == 1));
+        assert!(engine.table.key_pressed(30, false));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// HOOK-E: a mouse event the mouse hook queues reaches the bus's mouse stream (device
+    /// `UUID_KEYBOARD`, the button as the id); one with no known button is dropped.
+    #[test]
+    fn a_hook_mouse_event_reaches_the_bus() {
+        use crate::program_bus::Kind;
+        use gremlin_core::output::MouseButton;
+        use gremlin_os_win::event_hook::MouseEvent;
+        let (engine, fake, dir) = hooked_engine("mouse", false);
+        let heard: Arc<Mutex<Vec<Event>>> = Arc::default();
+        let sink = Arc::clone(&heard);
+        let _guard = engine.program_bus().connect_kind(
+            Kind::Mouse,
+            Arc::new(move |event| lock(&sink).push(event.clone())),
+        );
+        engine.hook_host().mouse_acquire();
+        assert!(fake.click(MouseEvent {
+            button: None,
+            is_pressed: true
+        }));
+        assert!(fake.click(MouseEvent {
+            button: Some(MouseButton::Right),
+            is_pressed: true
+        }));
+        assert!(wait_for(|| !lock(&heard).is_empty()));
+        let got = lock(&heard).clone();
+        assert_eq!(got.len(), 1, "the unknown button was dropped: {got:?}");
+        assert_eq!(got[0].event_type, InputType::Mouse);
+        assert_eq!(got[0].device_guid, UUID_KEYBOARD);
+        assert_eq!(got[0].identifier, InputId::Index(2));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// HOOK-E: `no_hooks` starts nothing: no keyboard hook at the listener step, no mouse hook
+    /// for a Listen.
+    #[test]
+    fn no_hooks_starts_nothing() {
+        let (engine, fake, dir) = hooked_engine("off", true);
+        engine.start_listener();
+        engine.hook_host().mouse_acquire();
+        assert!(fake.calls().is_empty(), "{:?}", fake.calls());
+        assert!(!fake.press_key(hook_key(30, true)));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// HOOK-E: the keyboard hook starts once at the listener step and stops at S3 (and the
+    /// engine's shutdown after it stops nothing twice).
+    #[test]
+    fn the_keyboard_hook_starts_once_and_stops_at_the_listener_step() {
+        let (engine, fake, dir) = hooked_engine("once", false);
+        assert!(fake.calls().is_empty(), "nothing starts at build");
+        engine.start_listener();
+        engine.start_listener();
+        assert_eq!(fake.calls(), ["start_keys"]);
+        engine.close_listener();
+        engine.shutdown();
+        assert_eq!(fake.calls(), ["start_keys", "stop_keys"]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// HOOK-E: a slow input thread does not block the hook side: the callback's push and wake
+    /// return at once, only one drain job is queued however many keys come, and the hook's own
+    /// queue is bounded (the overflow is dropped, as Python's `put_nowait` did).
+    #[test]
+    fn a_slow_input_thread_does_not_block_the_hook_side() {
+        use crate::program_bus::Kind;
+        let (engine, fake, dir) = hooked_engine("slow", false);
+        engine.start_listener();
+        let count = Arc::new(AtomicUsize::new(0));
+        let sink = Arc::clone(&count);
+        let _guard = engine.program_bus().connect_kind(
+            Kind::Keyboard,
+            Arc::new(move |_| {
+                sink.fetch_add(1, Ordering::SeqCst);
+            }),
+        );
+        let gate = Arc::new(Signal::new());
+        let hold = Arc::clone(&gate);
+        engine
+            .input
+            .call(move || {
+                hold.wait_timeout(Duration::from_secs(10));
+            })
+            .unwrap();
+        let capacity = gremlin_os_win::event_hook::QUEUE_CAPACITY;
+        let accepted = (0..capacity + 500)
+            .filter(|i| fake.press_key(hook_key(30, i % 2 == 0)))
+            .count();
+        // Every push and wake returned with the input thread held: the hook side never waited.
+        assert_eq!(accepted, capacity, "the queue is bounded");
+        gate.set();
+        assert!(
+            wait_for(|| count.load(Ordering::SeqCst) == capacity),
+            "heard {}",
+            count.load(Ordering::SeqCst)
+        );
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }

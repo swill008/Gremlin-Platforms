@@ -520,6 +520,9 @@ impl Runtime {
         // Step 55: the event listener and its hot-plug.
         let hot_plug = HotPlug::new(Arc::clone(&devices), engine.hot_plug_sink());
         engine.set_hot_plug(Arc::clone(&hot_plug));
+        // The keyboard hook starts here (`EventListener.__init__`), unless `no_hooks`; it stops
+        // with the part below (S3).
+        engine.start_listener();
         let mut parts = Parts::default();
         let (e, h) = (Arc::clone(&engine), Arc::clone(&hot_plug));
         parts.insert(

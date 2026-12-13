@@ -1142,6 +1142,36 @@ fn test_mode_builds_lists_the_fake_devices_and_matches_its_vjoy() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// HOOK-E: the keyboard hook starts once where `Step::EventListener` is built (not at the
+/// engine's build) and stops with that step at quit; over a `FakeHooks`, never a real hook.
+#[test]
+fn the_event_listener_step_starts_the_keyboard_hook_once_and_quit_stops_it() {
+    let dir = temp_dir("hook-step");
+    let main = Arc::new(MainJobs::default());
+    let context = test_context(&dir, &main);
+    let fake = crate::hook_host::FakeHooks::default();
+    let engine =
+        crate::test_mode::Engine::with_hook_port(&dir, Box::new(fake.clone()), false).unwrap();
+    assert!(fake.calls().is_empty(), "the engine's build starts no hook");
+    let runtime = Runtime::build_over(
+        engine,
+        Arc::clone(&context.clock),
+        Arc::clone(&context.config) as Arc<dyn ConfigOwner>,
+        Arc::clone(&context.notices),
+        Arc::clone(&context.module_store),
+        &Options {
+            no_hooks: false,
+            user_folder: dir.clone(),
+            folders: None,
+        },
+    )
+    .unwrap();
+    assert_eq!(fake.calls(), ["start_keys"], "started once at the step");
+    runtime.shutdown(Duration::from_secs(2));
+    assert_eq!(fake.calls(), ["start_keys", "stop_keys"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn normal_modes_path_over_the_fakes_has_no_test_calls_and_control_follows_options() {
     let dir = temp_dir("normal-path");
