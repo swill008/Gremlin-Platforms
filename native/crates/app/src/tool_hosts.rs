@@ -18,7 +18,7 @@
 
 mod drivers_tool;
 mod hidhide_tool;
-mod placement;
+pub(crate) mod placement;
 mod reset;
 mod update_tool;
 pub(crate) use reset::NoProcesses;

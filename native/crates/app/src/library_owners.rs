@@ -20,7 +20,9 @@ use gremlin_core::clock::Clock;
 use gremlin_core::device_pack::PackImport;
 use gremlin_core::fingerprint::sha1_hex;
 use gremlin_core::history::History;
-use gremlin_core::library::{os_strerror, DeviceRow, HistoryPort, LibResult, OsStyle, GMAP_EXT};
+use gremlin_core::library::{
+    os_strerror, DeviceRow, HistoryPort, LibResult, LibraryRoot, OsStyle, GMAP_EXT,
+};
 use gremlin_core::library_build::{as_uri, DiskExport, Exported};
 use gremlin_core::library_copy::OpResult;
 use gremlin_core::library_profiles::ProfileRow;
@@ -61,7 +63,7 @@ pub struct AppLibraryOwners {
     /// The modules folder.
     modules: PathBuf,
     /// The Library's folder (`device_library.folder()`).
-    folder: PathBuf,
+    folder: LibraryRoot,
     /// Where saved setups' photos are taken out to be shown (not in the Library, so its
     /// size and Tidy never count them).
     photo_cache: PathBuf,
@@ -90,10 +92,17 @@ impl AppLibraryOwners {
             },
             clock,
             modules,
-            folder,
+            folder: LibraryRoot::new(folder),
             photo_cache,
             os,
         }
+    }
+
+    /// The folder the Library's files are read from, shared with them: Move… switches it.
+    #[must_use]
+    pub fn sharing_root(mut self, root: LibraryRoot) -> Self {
+        self.folder = root;
+        self
     }
 
     /// The module-store side of an operation.
@@ -249,13 +258,13 @@ impl LibraryOwners for AppLibraryOwners {
         Settings {
             keep: s.keep,
             default_parts: s.default_parts,
-            folder: self.folder.display().to_string(),
+            folder: self.folder.get().display().to_string(),
         }
     }
 
     fn set_settings(&self, change: &SettingsChange) -> Result<(), (String, String)> {
         if let Some(target) = &change.folder {
-            if Path::new(target) != self.folder {
+            if Path::new(target) != self.folder.get() {
                 self.os.move_folder(target)?;
             }
         }

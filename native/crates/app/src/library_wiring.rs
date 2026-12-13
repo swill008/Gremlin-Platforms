@@ -9,16 +9,19 @@
 //! ([`crate::program_history::bind`]).
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Weak};
 
 use gremlin_core::activity_log::{self, ActivityLog};
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::device_aliases::DeviceAliases;
-use gremlin_core::device_pack::{LiveDevice, OscIdent, PackWorld};
+use gremlin_core::device_forget::{self, ForgetPort, Key};
+use gremlin_core::device_pack::{LiveDevice, OscIdent, PackImport, PackWorld};
 use gremlin_core::device_zip::{OscResolved, WireEnv};
 use gremlin_core::event::InputType;
-use gremlin_core::library::DiskFs;
+use gremlin_core::fingerprint::plain_slug;
+use gremlin_core::history::{History, HistoryHost};
+use gremlin_core::library::{DiskFs, LibraryRoot};
 use gremlin_core::library_profiles::ProfileHistory;
 use gremlin_core::logical_rows::{Ident, Ref as LogicalRef};
 use gremlin_core::modules::{DeviceContext, Kind};
@@ -27,9 +30,12 @@ use gremlin_core::osc_rows::SETTING_KEYS;
 use gremlin_core::owners::Doc;
 use gremlin_core::store_host::StoreHost;
 use gremlin_ui::backends::device_pack::Changed;
-use serde_json::Value;
+use gremlin_ui::backends::hidhide::{PlacementSplits, SplitShares};
+use gremlin_ui::window_placement::BackendStore;
+use serde_json::{json, Map, Value};
 
-use crate::library_host::{HistorySteps, LibraryHost};
+use crate::history_host::{json_of, setting_from_json, AppHistoryHost};
+use crate::library_host::{HistorySteps, LibraryHost, StoreWorld};
 use crate::library_owners::{AppLibraryOwners, LibraryOs};
 use crate::library_store::{EnvOf, LibraryStore, Moment, Outside, OutsideDevice};
 use crate::pack_owners::{AppPackOwners, PackOs};
@@ -38,6 +44,7 @@ use crate::program_history::{key_label, ProgramHistory};
 use crate::program_owners::ProgramOwners;
 use crate::runtime::devices::DeviceList;
 use crate::test_mode::Engine;
+use crate::tool_hosts::placement::AppPlacement;
 use crate::xbox_wiring::{xbox_driver_problem, Desktop};
 use gremlin_drivers::xbox_output::XboxOutput;
 
@@ -448,19 +455,104 @@ fn civil_from_days(days: i64) -> (i32, u32, u32) {
     )
 }
 
+/// `device_forget`'s port over the program's owners: the settings, the device names, History
+/// and the "settings changed" notice (`gremlin/device_forget.py` `_Hooks`).
+struct ProgramForget {
+    config: Arc<Config>,
+    aliases: Arc<DeviceAliases>,
+    history: Arc<History>,
+    host: Arc<AppHistoryHost>,
+    notices: Arc<dyn NoticeHub>,
+}
+
+impl ForgetPort for ProgramForget {
+    /// `store.card_key(name)`: the device's own name's slug, "device" when it has none.
+    fn card_key(&self, name: &str) -> gremlin_core::error::Result<String> {
+        let slug = plain_slug(name);
+        Ok(if slug.is_empty() {
+            "device".to_owned()
+        } else {
+            slug
+        })
+    }
+
+    fn exists(&self, key: &Key) -> gremlin_core::error::Result<bool> {
+        Ok(self.config.exists(&key.0, &key.1, &key.2))
+    }
+
+    fn value(&self, key: &Key) -> gremlin_core::error::Result<Value> {
+        self.config
+            .value(&key.0, &key.1, &key.2)
+            .map(|value| json_of(&value))
+    }
+
+    fn entries(&self, section: &str, group: &str) -> gremlin_core::error::Result<Vec<String>> {
+        Ok(self.config.entries(section, group, false))
+    }
+
+    fn set(&self, key: &Key, value: &Value) -> gremlin_core::error::Result<()> {
+        let kind = self.config.data_type(&key.0, &key.1, &key.2)?;
+        self.config
+            .set(&key.0, &key.1, &key.2, setting_from_json(kind, value))
+    }
+
+    fn alias_rows(&self) -> gremlin_core::error::Result<Value> {
+        self.aliases.stored_raw()
+    }
+
+    fn alias_forget(&self, device_id: &str) -> gremlin_core::error::Result<bool> {
+        self.aliases.forget(&|uid| Ok(uid == device_id))
+    }
+
+    fn history_title(&self, keys: &[String]) -> gremlin_core::error::Result<String> {
+        Ok(HistoryHost::settings_history_title(&*self.host, keys))
+    }
+
+    fn history_record(
+        &self,
+        title: &str,
+        keys: &[String],
+        before: &Map<String, Value>,
+        after: &Map<String, Value>,
+    ) -> gremlin_core::error::Result<()> {
+        // These settings aren't shown in Options, so a save leaves them out of History
+        // (`config._view_entry`): recorded here.
+        let _entry = self.history.record(
+            "settings",
+            title,
+            json!({ "keys": keys }),
+            Value::Object(before.clone()),
+            Value::Object(after.clone()),
+            "save",
+        );
+        Ok(())
+    }
+
+    fn config_changed(&self) -> gremlin_core::error::Result<()> {
+        self.notices
+            .send(Notice::Plain(Topic::ConfigChanged), Origin::Rust);
+        Ok(())
+    }
+}
+
 /// What only the running program does for the Device Library window.
 pub(crate) struct ProgramLibraryOs {
     engine: Weak<Engine>,
-    splits: Mutex<std::collections::HashMap<String, f64>>,
+    /// The divider positions, in the window placement settings (`pane-splits`).
+    splits: Arc<dyn SplitShares>,
+    host: Arc<LibraryHost>,
+    /// The Library's folder, shared with its files (Move… switches it).
+    root: LibraryRoot,
+    config: Arc<Config>,
+    forget: ProgramForget,
 }
 
 impl LibraryOs for ProgramLibraryOs {
-    // TEMP (TMP-311): removed at J3 (`device_forget::forget_device` over a `ForgetPort`)
+    /// `device_forget.forget_device(name, guid)`.
     fn forget(&self, name: &str, guid: &str) {
-        log::error!(
-            target: "system",
-            "TODO (TMP-311): Forget {name} ({guid}) has no owner in the program yet"
-        );
+        if let Err(error) = device_forget::forget_device(&self.forget, name, guid) {
+            log::error!(target: "system", "Forget {name} ({guid}) failed: {error}");
+        }
     }
 
     fn vjoy_ids(&self) -> Vec<i64> {
@@ -470,32 +562,37 @@ impl LibraryOs for ProgramLibraryOs {
             .unwrap_or_default()
     }
 
-    // TEMP (TMP-311): removed at J3 (the window placement store, MAIN-HOSTS' `AppPlacement`)
     fn split_ratio(&self, name: &str, default: f64) -> f64 {
-        self.splits
-            .lock()
-            .ok()
-            .and_then(|splits| splits.get(name).copied())
-            .unwrap_or(default)
+        self.splits.ratio(name, default)
     }
 
     fn save_split(&self, name: &str, value: f64) {
-        if let Ok(mut splits) = self.splits.lock() {
-            splits.insert(name.to_owned(), value);
-        }
+        self.splits.save(name, value);
     }
 
-    // TEMP (TMP-311): removed at J3 (J2W8-LIB-MOVE: the Library's owner moves its folder)
-    fn move_folder(&self, _target: &str) -> Result<(), (String, String)> {
-        Err((
-            "OSError".to_owned(),
-            "The Device Library's folder cannot be moved here yet.".to_owned(),
-        ))
+    /// `device_library._move_to(target)`: the Library's owner copies its files, then the
+    /// folder setting and the files' root switch.
+    fn move_folder(&self, target: &str) -> Result<(), (String, String)> {
+        let config = Arc::clone(&self.config);
+        self.host
+            .library()
+            .move_to(&self.root, Path::new(target), &move |folder: &Path| {
+                config
+                    .set(
+                        "global",
+                        "files",
+                        "device-library-folder",
+                        gremlin_core::config::Value::path(&folder.display().to_string()),
+                    )
+                    .map_err(|error| error.to_string())
+            })
     }
 }
 
 /// What only the running program does for Export / Import Device.
 pub(crate) struct ProgramPackOs {
+    host: Arc<LibraryHost>,
+    store: Arc<LibraryStore>,
     notices: Arc<dyn NoticeHub>,
     activity: Arc<ActivityLog>,
     desktop: Arc<dyn Desktop>,
@@ -505,9 +602,37 @@ pub(crate) struct ProgramPackOs {
 const PACK_WHO: &str = "Export / Import Device";
 
 impl PackOs for ProgramPackOs {
-    // TEMP (TMP-312): removed at J3 (`hardware_profile._autosave`'s owner)
-    fn autosave(&self, _name: &str, _guid: &str, _label: &str) -> String {
-        "The automatic copy cannot be made here yet.".to_owned()
+    /// `hardware_profile._autosave(name, guid, "pack", label, _open_profile_paths())`: why it
+    /// was not kept, or "".
+    fn autosave(&self, name: &str, guid: &str, label: &str) -> String {
+        let profile = self.host.profile();
+        // `_open_profile_paths`: the open profile's file, an empty path (the Library's mark
+        // for the open profile) when it has never been saved.
+        let paths = vec![profile
+            .profile_path()
+            .map(|path| path.display().to_string())
+            .unwrap_or_default()];
+        let packs = PackImport::new(&*self.store, &*self.store);
+        let world = StoreWorld {
+            packs: &packs,
+            sticks: &*self.store,
+            swap: &*self.store,
+            gmap: &*self.store,
+        };
+        let answer = self.host.autosave(&world, name, guid, "pack", label, &paths);
+        gremlin_ui::device_map::delete::kept_note(
+            &json!({"ok": answer.ok, "error": answer.error, "paths": answer.paths}),
+            name,
+            &mut |target, result| {
+                self.activity.push(activity_log::line(
+                    "SAVE",
+                    "Device Library",
+                    "pack",
+                    target,
+                    result,
+                ));
+            },
+        )
     }
 
     fn show_folder(&self, folder_url: &str) {
@@ -590,7 +715,7 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
         Arc::clone(&parts.profile),
         parts.version,
         Arc::clone(&parts.clock),
-        parts.aliases,
+        Arc::clone(&parts.aliases),
         Arc::clone(&parts.owners),
     ));
     let store = Arc::new(LibraryStore::new(
@@ -599,9 +724,11 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
         outside,
     ));
     let library_dir = parts.folders.library_dir();
+    let disk = DiskFs::new(library_dir.clone());
+    let root = disk.root().clone();
     let history = Arc::clone(&parts.history.history);
     let host = Arc::new(LibraryHost::new(
-        Box::new(DiskFs::new(library_dir.clone())),
+        Box::new(disk),
         Box::new(EnvOf(Arc::clone(&store))),
         Arc::clone(&parts.clock),
         Arc::clone(&parts.profile),
@@ -628,9 +755,22 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
         photo_cache,
         Arc::new(ProgramLibraryOs {
             engine: Arc::downgrade(parts.engine),
-            splits: Mutex::default(),
+            splits: Arc::new(PlacementSplits(Arc::new(BackendStore(Arc::new(
+                AppPlacement::new(Arc::clone(parts.config)),
+            ))))),
+            host: Arc::clone(&host),
+            root: root.clone(),
+            config: Arc::clone(parts.config),
+            forget: ProgramForget {
+                config: Arc::clone(parts.config),
+                aliases: parts.aliases,
+                history: Arc::clone(&parts.history.history),
+                host: Arc::clone(&parts.history.host),
+                notices: Arc::clone(&parts.notices),
+            },
         }),
-    ));
+    )
+    .sharing_root(root));
     let pack_owners = Arc::new(AppPackOwners::new(
         Arc::clone(&store),
         parts.profile,
@@ -638,12 +778,13 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
         parts.folders.export_dir(),
         parts.install_root,
         Arc::new(ProgramPackOs {
+            host: Arc::clone(&host),
+            store: Arc::clone(&store),
             notices: parts.notices,
             activity: parts.activity,
             desktop: parts.desktop,
         }),
     ));
-    let _ = parts.config;
     ProgramLibrary {
         owners: parts_owners,
         store,
