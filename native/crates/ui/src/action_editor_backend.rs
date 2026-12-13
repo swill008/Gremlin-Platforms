@@ -44,9 +44,9 @@ use crate::profile_qml::action_tree::BindingTree;
 use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::{with_open, ProfilePort};
 
-pub mod detached;
 pub mod axis_pair;
 pub mod condition;
+pub mod detached;
 pub mod fields;
 pub mod macro_tag;
 pub mod map_to_keyboard;

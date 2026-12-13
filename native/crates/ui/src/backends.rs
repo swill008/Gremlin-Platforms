@@ -29,6 +29,7 @@ pub mod xbox_setup;
 pub mod option;
 pub mod options_window;
 pub mod scripts;
+pub mod sensitivity; // J3 PACK-SENS: the Sensitivity window's backend (pieces B to D)
 
 // J2-W2A (OSC Monitor, OSC card, OSC info, Calibration): one block of its own.
 pub mod calibration; // J2-W2A

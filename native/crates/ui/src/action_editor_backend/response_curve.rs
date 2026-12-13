@@ -267,7 +267,7 @@ fn point_property(p: &P) -> Node {
 }
 
 /// `_to_xml`: the curve and the deadzone into the action.
-fn write_data(action: &mut Element, curve: Option<&Curve>, deadzone: &[f64; 4]) {
+pub(crate) fn write_data(action: &mut Element, curve: Option<&Curve>, deadzone: &[f64; 4]) {
     for node in &mut action.children {
         if let Node::Element(e) = node {
             if e.tag == "deadzone" {

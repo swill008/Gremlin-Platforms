@@ -95,3 +95,25 @@ The model's own callbacks Python made through `rust_action_editors.invoke(model,
 Rules for every piece: no Python in the Rust program; tests Rust-only, replaying `expected.json`; a TMP row for any
 temporary code (numbers from 410 up; next free); page 05 section 2 and page 14 updated in the commit; commit with a
 `Spec:` line; run tests only through `cargo test`.
+
+## Piece C, done (SENS-WC, 2026-12-12): how to plug `save_write` and `remove_write` in
+
+`ui/src/backends/sensitivity/write.rs` has free functions, no backend struct needed:
+
+- `save_write(&WriteEnv, keys: &[String], state: &Value) -> Result<bool, PyError>` and
+  `remove_write(&WriteEnv, key: &str, label: Option<&str>) -> Result<bool, PyError>`; the `call` dispatch passes the
+  args as given in the table (`state` is the JSON object).
+- `WriteEnv { world: Arc<dyn LayoutWorld>, page: &dyn WritePage, data: &dyn Fn(slot) -> Option<CurveData>, button:
+  &dyn Fn(ident) -> Option<ButtonInput> }`. `data` is the record's private Advanced curve of the slot (`(Curve, [f64; 4])`,
+  from `detached_data` of the slot's editor handle); `button` answers for an ident the record made
+  (`ButtonInput::of_ident(ident)` builds it from the ident's JSON text, so piece D only has to say whether the ident is known).
+- `WritePage` is what the write asks the page, in the golden's order: `item_info(key)`, `device_uuid()`, `mode()`
+  (`layoutState`), `ordered_items()`, `set_pending_edit(Option<PendingEdit>)` and `apply_edit(key, label)`. Piece E
+  implements it over the page model: the first four are the model's invokables, `set_pending_edit` calls
+  `backends::hardware_layout::set_page_pending_edit(address, edit)` (address = the page model's `QObject*` the window
+  got in `set_layout`; the registry is filled by `HardwareLayoutModel::initialize`), `apply_edit` is the `applyEdit` invokable.
+  Piece B's `SensitivityPage` trait can extend or replace it: the four asks are the same.
+- The edit asks the page nothing while it runs (the page's step holds it); the write reads the page first.
+- `backends/sensitivity.rs` here only has `pub mod write;`: B/D add their modules and the struct when they merge.
+- Tests: `write/tests.rs` replays the golden's 10 write steps (answer, page asks, profile text with ids compared by order of
+  first appearance).
