@@ -104,7 +104,9 @@ REDIST_TOOLSET = (14, 52)
 INSTALL_PREFIX = "C:\\Program Files\\Gremlin Platforms\\"
 MAX_INSTALLED_PATH = 240
 
-DATA_DIRS = ("gfx", "qml", "theme", "licenses", "release-notes")
+# action_plugins: the action editors' QML, JS and SVG, read from <root>/action_plugins at run
+# time (app/src/shell/program.rs "core_plugins" path); no Python file is used from it.
+DATA_DIRS = ("gfx", "qml", "theme", "action_plugins", "licenses", "release-notes")
 DATA_FILES = ("device_db.json", "version.json")
 # Loaded by full path (libloading); no root copies (those existed for PATH lookup).
 DRIVER_DLLS = ("dill/dill.dll", "vjoy/vJoyInterface.dll", "vigem/ViGEmClient.dll")

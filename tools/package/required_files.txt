@@ -42,6 +42,8 @@ dll Qt6Charts.dll  # gremlin_ui links Qt Charts (main-window charts; qml QtChart
 dir gfx
 dir qml
 dir theme
+dir action_plugins
+file action_plugins/chain/ChainAction.qml
 dir licenses
 dir release-notes
 file device_db.json
