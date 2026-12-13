@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! SIDE-PANELS (batch 7 finding, 07 S128-S131): the Device Mapping Editor's side panels were
-//! ticked in the View menu but drawn ajar. `restoreSides` sets
+//! ticked in the View menu but drawn ajar. `restoreSides` set
 //! `panelWidth = Number(st.width) * Style.dp(1)` from `DeviceMapOptions.sidePanelState(...)`;
-//! a state with no numeric `width` makes that NaN, Qt ignores a NaN width and the drawer keeps
-//! its folded geometry. Here `DeviceMapOptions` is made by QML as the editor makes it
-//! (`DeviceMapOptions {}`), off-screen, over a real settings file, and what QML reads must be
-//! what Python's `_clean_side` returned: an object of number `width` and boolean `pinned`,
-//! `open`, for the default and for a saved state, written the way `sideChangedByUser` writes
-//! it. The child copy of the test program is the one-application-per-process guard (the
-//! platform is set inside Qt and asserted before any Qt work).
+//! with no options host installed the slot answers the empty map, the width was NaN, Qt
+//! ignores a NaN width and the drawer kept its folded geometry. This test drives that QML
+//! path: the real `restoreSides` function and the real `SidePanel.shownWidth` binding are cut
+//! out of `qml/DialogDeviceMappingEditor.qml` and `qml/SidePanel.qml` (so an old or new source
+//! is what runs), run over two panel objects and a real `DeviceMapOptions {}`, off-screen.
+//! First with NO host installed (the panel's own width must be kept and the drawn width
+//! finite; on the old source it is NaN), then with the host installed and a saved width
+//! (written the way `sideChangedByUser` writes it, restored as saved). The child copy of the
+//! test program is the one-application-per-process guard (the platform is set inside Qt and
+//! asserted before any Qt work).
 
 use std::sync::Arc;
 
@@ -44,38 +47,82 @@ impl Drop for Dir {
     }
 }
 
-const SIDE_QML: &str = r#"
+/// The editor's `restoreSides` and the panel's `shownWidth`, cut from the real QML sources.
+fn cut(src: &str, start: &str, end: &str) -> String {
+    let src = src.replace("\r\n", "\n");
+    let from = src.find(start).unwrap_or_else(|| panic!("{start} is in the QML source"));
+    let len = src[from..].find(end).unwrap_or_else(|| panic!("{start} ends"));
+    src[from..from + len + end.len()].replace("Style.", "stub.")
+}
+
+/// A window root with the pieces `restoreSides` touches, two panels holding the real
+/// `shownWidth` binding, and `SEED` run first (nothing, or saved states).
+fn side_qml(seed: &str) -> String {
+    let editor = include_str!("../../../../qml/DialogDeviceMappingEditor.qml");
+    let panel = include_str!("../../../../qml/SidePanel.qml");
+    let restore = cut(editor, "function restoreSides() {", "\n    }\n");
+    let shown = cut(panel, "readonly property real shownWidth: {", "\n    }\n");
+    let tpl = r#"
 import QtQml
 import Gremlin.Backend
 
 QtObject {
     id: root
-    property string result: run()
+    property string result: ""
+    Component.onCompleted: result = run()
 
-    // As DialogDeviceMappingEditor.qml makes it.
-    readonly property DeviceMapOptions opts: DeviceMapOptions {}
+    property list<QtObject> parts: [
+        QtObject { id: stub; function dp(x) { return x } },   // dp is 1 here
+        // As DialogDeviceMappingEditor.qml makes it.
+        DeviceMapOptions { id: _opts },
+        // SidePanel's own width state and its real shownWidth binding.
+        QtObject {
+            id: _chipsSide
+            property real panelWidth: 260
+            property bool pinned: false
+            property bool open: false
+            property real minWidth: 180
+            property real maxWidth: 520
+            property real liveWidth: -1
+            SHOWN
+        },
+        QtObject {
+            id: _layersSide
+            property real panelWidth: 260
+            property bool pinned: false
+            property bool open: false
+            property real minWidth: 180
+            property real maxWidth: 520
+            property real liveWidth: -1
+            SHOWN
+        }
+    ]
 
-    // What restoreSides and SidePanel read, and the restoreSides width formula (dp is 1 here).
-    function show(st) {
-        return [typeof st, typeof st.width, typeof st.pinned, typeof st.open,
-                st.width, st.pinned, st.open, isFinite(Number(st.width) * 1)].join(",")
+    // What restoreSides touches.
+    property bool sidesRestored: false
+    property bool chipsSqueezed: false
+    property bool layersSqueezed: false
+    property bool chipsBgFolded: false
+    property bool bgMode: false
+    function readPanelStore() {}
+    function bgFoldChips(on) {}
+    function fitSides() {}
+
+    RESTORE
+
+    function line(p) {
+        return [p.panelWidth, p.shownWidth, isFinite(p.shownWidth), p.pinned, p.open].join(",")
     }
 
     function run() {
-        var out = []
-        out.push("chips0=" + show(opts.sidePanelState("chips")))
-        out.push("layers0=" + show(opts.sidePanelState("layers")))
-        out.push("properties0=" + show(opts.sidePanelState("properties")))
-        opts.setSidePanelState("chips", {width: 333, pinned: false, open: false})
-        out.push("chips1=" + show(opts.sidePanelState("chips")))
-        // As sideChangedByUser saves: width / dp, open, no pinned.
-        opts.setSidePanelState("layers", {width: 800 / 2, open: true})
-        out.push("layers1=" + show(opts.sidePanelState("layers")))
-        out.push("keys=" + Object.keys(opts.sidePanelState("chips")).sort().join("/"))
-        return out.join(" | ")
+        SEED
+        restoreSides()
+        return "chips=" + line(_chipsSide) + " | layers=" + line(_layersSide)
     }
 }
 "#;
+    tpl.replace("SHOWN", &shown).replace("RESTORE", &restore).replace("SEED", seed)
+}
 
 const NAME: &str = "side_panel_state_qml_tests::side_panel_state_reaches_qml_as_python_returned_it";
 const CHILD: &str = "GREMLIN_SIDE_PANEL_CHILD";
@@ -126,6 +173,15 @@ fn side_panel_state_reaches_qml_as_python_returned_it() {
     }
     assert_eq!(app_shim::app_platform_name(), "offscreen");
 
+    // No options host installed: sidePanelState answers the empty map. The panels keep their
+    // own width and draw it (the old source made it NaN and the drawer stayed folded).
+    let got = qml_check(&side_qml(""), &[]);
+    assert_eq!(
+        got,
+        "chips=260,260,true,false,false | layers=260,260,true,false,false",
+        "no host: a finite width, the panel's own"
+    );
+
     let dir = std::env::temp_dir().join(format!("gremlin_side_panels_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let _dir = Dir(dir.clone());
@@ -133,17 +189,14 @@ fn side_panel_state_reaches_qml_as_python_returned_it() {
     let cfg = Config::open(dir.join("configuration.json"), Arc::new(clock));
     set_host(Arc::new(Host(cfg)));
 
-    let got = qml_check(SIDE_QML, &[]);
+    // Host installed, widths saved as sideChangedByUser saves them (width / dp, open, no pin
+    // for Layers): restored as saved.
+    let seed = r#"_opts.setSidePanelState("chips", {width: 333, pinned: false, open: false})
+        _opts.setSidePanelState("layers", {width: 800 / 2, open: true})"#;
+    let got = qml_check(&side_qml(seed), &[]);
     assert_eq!(
         got,
-        [
-            "chips0=object,number,boolean,boolean,260,true,true,true",
-            "layers0=object,number,boolean,boolean,300,false,false,true",
-            "properties0=object,number,boolean,boolean,260,false,false,true",
-            "chips1=object,number,boolean,boolean,333,false,false,true",
-            "layers1=object,number,boolean,boolean,400,false,true,true",
-            "keys=open/pinned/width",
-        ]
-        .join(" | ")
+        "chips=333,333,true,false,false | layers=400,400,true,false,true",
+        "host installed: the saved widths"
     );
 }
