@@ -3550,24 +3550,24 @@ mod tests {
         crate::threads::start(
             "Pump test change",
             move || {
-            let turns = Arc::new(AtomicU32::new(0));
-            let (refresh, counted) = (Arc::clone(&lib), Arc::clone(&turns));
-            set_pump(Some(Arc::new(move || {
-                let _ = refresh.devices();
-                counted.fetch_add(1, Ordering::SeqCst);
-                release.set();
-                true
-            })));
-            responsive_enter();
-            let out = change(&lib);
-            responsive_exit();
-            set_pump(None);
-            let _ = tx.send(Pumped {
-                out,
-                turns: turns.load(Ordering::SeqCst),
-                caller: std::thread::current().id(),
-            });
-        },
+                let turns = Arc::new(AtomicU32::new(0));
+                let (refresh, counted) = (Arc::clone(&lib), Arc::clone(&turns));
+                set_pump(Some(Arc::new(move || {
+                    let _ = refresh.devices();
+                    counted.fetch_add(1, Ordering::SeqCst);
+                    release.set();
+                    true
+                })));
+                responsive_enter();
+                let out = change(&lib);
+                responsive_exit();
+                set_pump(None);
+                let _ = tx.send(Pumped {
+                    out,
+                    turns: turns.load(Ordering::SeqCst),
+                    caller: std::thread::current().id(),
+                });
+            },
             None,
         )
         .expect("the change's thread starts");
