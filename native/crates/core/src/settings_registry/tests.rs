@@ -21,7 +21,7 @@ fn golden() -> Vec<Json> {
 
 fn config() -> Config {
     // A virtual clock never fires the deferred save, so nothing is written.
-    Config::unloaded(
+    Config::open(
         std::env::temp_dir().join("gremlin-settings-registry-never-written.json"),
         Arc::new(VirtualClock::starting_now()),
     )

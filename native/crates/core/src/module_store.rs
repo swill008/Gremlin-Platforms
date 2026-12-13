@@ -139,8 +139,7 @@ fn text_or_empty(value: Option<&Value>) -> String {
 
 /// What a write needs of History (the four calls `_write` makes on `history_modules`). The
 /// store never holds the History owner itself: [`FolderModuleHistory`] is the Rust
-/// implementation over `core::history::History`; a test, or the hybrid while History is
-/// still Python's, gives its own (J1-E, user ruling 2026-12-12).
+/// implementation over `core::history::History`; a test, or test mode, gives its own.
 pub trait ModuleHistoryPort: Send + Sync {
     /// `history_modules.is_module_file(path)`.
     fn is_module_file(&self, path: &Path) -> bool;

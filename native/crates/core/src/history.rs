@@ -98,21 +98,6 @@ fn is_area(area: &str) -> bool {
 thread_local! {
     static BY: RefCell<Option<String>> = const { RefCell::new(None) };
     static CAPTURE: RefCell<Option<Vec<Entry>>> = const { RefCell::new(None) };
-    static AT: RefCell<Option<f64>> = const { RefCell::new(None) };
-}
-
-/// Runs `f` with entries made on this thread stamped `at` (seconds since the epoch) instead
-/// of the store's clock: the caller's clock (Python's `clock.now()` while the hybrid lives,
-/// which tests replace). Work [`History::later`] queues from inside it keeps the time.
-pub fn at_time<R>(at: f64, f: impl FnOnce() -> R) -> R {
-    let previous = AT.with(|a| a.replace(Some(at)));
-    let out = f();
-    AT.with(|a| *a.borrow_mut() = previous);
-    out
-}
-
-fn current_at() -> Option<f64> {
-    AT.with(|a| *a.borrow())
 }
 
 /// Runs `f` with entries recorded on this thread marked as made by `who`
@@ -583,9 +568,6 @@ impl History {
     }
 
     fn now(&self) -> f64 {
-        if let Some(at) = current_at() {
-            return at;
-        }
         self.clock
             .now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -690,14 +672,9 @@ impl History {
 
     /// Runs `work` on the writer (the next `flush`), so the save stays quick.
     pub fn later(&self, work: impl FnOnce(&History) + Send + 'static) {
-        let at = current_at();
         let work: Box<dyn FnOnce(&History) + Send> = match current_by() {
             Some(who) => Box::new(move |h: &History| made_by(&who, || work(h))),
             None => Box::new(work),
-        };
-        let work: Box<dyn FnOnce(&History) + Send> = match at {
-            Some(at) => Box::new(move |h: &History| at_time(at, || work(h))),
-            None => work,
         };
         let Some(item) = self.held(Item::Work(work)) else {
             return;
@@ -1465,7 +1442,7 @@ impl History {
         })
     }
 
-    // ---- the writer, for the facade and the tests ------------------------------------------
+    // ---- the writer, for the tests ------------------------------------------
 
     /// The entry `record` would queue (`_make`), not queued.
     pub fn make_entry(
@@ -2386,7 +2363,7 @@ fn file_refs(value: &Value, found: &mut HashSet<String>) {
     }
 }
 
-// ---- the file texts the clean-up and Clear History write (J1-F2 facade) -------------
+// ---- the file texts the clean-up and Clear History write -------------
 
 /// A History line Python can't write: `json.dumps(ensure_ascii=False)` keeps a lone
 /// surrogate, and encoding the line as UTF-8 raises `UnicodeEncodeError` at it.
@@ -3775,8 +3752,7 @@ mod py_text_tests {
 
 #[cfg(test)]
 mod facade_rules_tests {
-    //! J1-F2: the rules `gremlin.history` calls through the facade (the golden run in
-    //! test/unit/test_history_facade.py checks them against the Python module).
+    //! The clean-up and Clear History file-text rules.
     use super::*;
 
     const NOW: f64 = 1_765_000_000.25;
