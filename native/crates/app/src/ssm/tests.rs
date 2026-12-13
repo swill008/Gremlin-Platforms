@@ -53,12 +53,20 @@ fn folder(tag: &str) -> std::path::PathBuf {
     dir
 }
 
+fn no_feeds() -> Feeds {
+    Feeds {
+        output: Arc::new(gremlin_core::screen_saver::NoOutput),
+        describe: Box::new(|_| None),
+    }
+}
+
 fn build(live: Option<bool>, tag: &str) -> Arc<Ssm> {
     Ssm::build(
         Arc::new(VirtualClock::starting_now()),
         Arc::new(MainJobs::default()),
         live,
         &folder(tag),
+        no_feeds(),
     )
 }
 
@@ -186,4 +194,315 @@ fn device_changes_during_connect_and_disconnect_never_deadlock() {
         after,
         "no slot after disconnect"
     );
+}
+
+// ---- The controller feed (RUST-SSM-CONTROLLER-FEED) over fakes ----
+
+use gremlin_core::event::{Event as JoyEvent, InputId};
+use gremlin_core::screen_saver::Settings;
+use gremlin_drivers::abi::Guid;
+use gremlin_drivers::fakes::{stick_guid, vjoy_guid, FakeJoystickSource, STICK_NAME};
+use gremlin_drivers::source::JoystickSource;
+
+const XBOX_VENDOR: u32 = 0x045E;
+const XBOX_PRODUCT: u32 = 0x028E;
+
+/// A device list that tests change: the fake driver's Test Stick and vJoy 1, plus a "real" Xbox
+/// pad and Gremlin's own Xbox pad (both with the Xbox 360 hardware id).
+struct Rig {
+    clock: VirtualClock,
+    ssm: Arc<Ssm>,
+    devices: Arc<Mutex<Vec<DeviceSummary>>>,
+    pads: Arc<OwnPads>,
+    real_pad: String,
+    own_pad: String,
+}
+
+fn pad(guid: Guid, name: &str) -> DeviceSummary {
+    let mut summary = FakeJoystickSource::new().devices()[0];
+    summary.device_guid = guid;
+    summary.vendor_id = XBOX_VENDOR;
+    summary.product_id = XBOX_PRODUCT;
+    summary.name = [0; 260];
+    for (slot, byte) in summary.name.iter_mut().zip(name.bytes()) {
+        *slot = byte as std::ffi::c_char;
+    }
+    summary
+}
+
+fn rig(tag: &str) -> Rig {
+    let clock = VirtualClock::new(std::time::UNIX_EPOCH, Duration::from_secs(1000));
+    let source = FakeJoystickSource::with_vjoy(&[1]);
+    let real = pad(gremlin_drivers::fakes::test_guid(0x50, false), "Real Pad");
+    let own = pad(
+        gremlin_drivers::fakes::test_guid(0x51, false),
+        "Xbox 360 Controller",
+    );
+    let mut list = source.devices();
+    list.push(real);
+    list.push(own);
+    let devices = Arc::new(Mutex::new(list));
+    let present_list = Arc::clone(&devices);
+    let own_key = crate::test_mode::guid_text(&own.device_guid);
+    let real_key = crate::test_mode::guid_text(&real.device_guid);
+    // Gremlin's pad was plugged in before this run and the settings remember it.
+    let pads = Arc::new(OwnPads::new(
+        Arc::new(clock.clone()),
+        [own_key.clone()],
+        Box::new(move || {
+            lock(&present_list)
+                .iter()
+                .filter(|d| gremlin_drivers::xbox_own_pads::has_xbox_id(d.vendor_id, d.product_id))
+                .map(|d| {
+                    gremlin_drivers::xbox_own_pads::key(&crate::test_mode::guid_text(
+                        &d.device_guid,
+                    ))
+                })
+                .collect()
+        }),
+        Box::new(|_| {}),
+    ));
+    let list_for_describe = Arc::clone(&devices);
+    let feeds = Feeds {
+        output: Arc::new(gremlin_core::screen_saver::NoOutput),
+        describe: describer(
+            Arc::new(move || lock(&list_for_describe).clone()),
+            Some(Arc::clone(&pads)),
+        ),
+    };
+    let ssm = Ssm::build(
+        Arc::new(clock.clone()),
+        Arc::new(MainJobs::default()),
+        None,
+        &folder(tag),
+        feeds,
+    );
+    Rig {
+        clock,
+        ssm,
+        devices,
+        pads,
+        real_pad: real_key,
+        own_pad: own_key,
+    }
+}
+
+fn on(hold_s: i64, hold_controller: bool) -> Settings {
+    Settings {
+        enabled: true,
+        hold_controller,
+        controller_hold_s: hold_s,
+        ..Settings::default()
+    }
+}
+
+fn press(guid: &str) -> JoyEvent {
+    JoyEvent::new(
+        InputType::JoystickButton,
+        InputId::Index(1),
+        guid,
+        InputValue::Button(true),
+    )
+}
+
+fn axis(guid: &str, value: f64) -> JoyEvent {
+    JoyEvent::new(
+        InputType::JoystickAxis,
+        InputId::Index(1),
+        guid,
+        InputValue::Axis(value),
+    )
+}
+
+fn hold(r: &Rig) -> (String, String) {
+    r.ssm.mode().tick();
+    r.ssm.mode().hold_now()
+}
+
+fn stick() -> String {
+    crate::test_mode::guid_text(&stick_guid())
+}
+
+fn vjoy() -> String {
+    crate::test_mode::guid_text(&vjoy_guid(1))
+}
+
+#[test]
+fn a_controller_press_holds_until_hold_for_has_passed() {
+    let r = rig("hold");
+    r.ssm.mode().apply(&on(60, true));
+    assert!(r.ssm.activity().attached());
+    assert_eq!(hold(&r), (String::new(), String::new()), "no use yet");
+    r.ssm.joystick_event(&press(&stick()));
+    assert_eq!(hold(&r), ("controller".into(), STICK_NAME.into()));
+    r.clock.step(Duration::from_secs(59));
+    assert_eq!(hold(&r).0, "controller", "59 s after the press");
+    r.clock.step(Duration::from_secs(1));
+    assert_eq!(hold(&r).0, "", "60 s after: the hold ends");
+    r.ssm.end();
+}
+
+#[test]
+fn nothing_is_fed_while_the_hold_is_off_or_the_mode_is_off() {
+    let r = rig("off");
+    // Mode off: the slot is not connected.
+    r.ssm.joystick_event(&press(&stick()));
+    assert!(!r.ssm.activity().attached());
+    assert!(!r.ssm.activity().in_use().0);
+    // Mode on, hold off: not connected either.
+    r.ssm.mode().apply(&on(60, false));
+    r.ssm.joystick_event(&press(&stick()));
+    assert!(!r.ssm.activity().in_use().0);
+    // Hold turned on: connected; turned off again: disconnected and cleared.
+    r.ssm.mode().apply(&on(60, true));
+    r.ssm.joystick_event(&press(&stick()));
+    assert!(r.ssm.activity().in_use().0);
+    r.ssm.mode().apply(&on(60, false));
+    assert!(!r.ssm.activity().attached());
+    assert!(
+        !r.ssm.activity().in_use().0,
+        "cleared when the hold goes off"
+    );
+    r.ssm.end();
+}
+
+#[test]
+fn own_vjoy_and_own_xbox_pads_never_hold_but_a_real_pad_does() {
+    let r = rig("own");
+    r.ssm.mode().apply(&on(60, true));
+    r.ssm.joystick_event(&press(&vjoy()));
+    r.ssm.joystick_event(&press(&r.own_pad));
+    assert_eq!(
+        hold(&r).0,
+        "",
+        "Gremlin's own outputs are not a controller in use"
+    );
+    r.ssm.joystick_event(&press(&r.real_pad));
+    assert_eq!(hold(&r), ("controller".into(), "Real Pad".into()));
+    r.ssm.end();
+}
+
+#[test]
+fn a_pad_gremlin_plugs_in_just_now_is_its_own() {
+    let r = rig("plugging");
+    r.ssm.mode().apply(&on(60, true));
+    // The real pad appeared right after Gremlin said it was about to plug one in, and it was
+    // not there before: it is Gremlin's (Python `own_pads.note_device`), so it never holds.
+    lock(&r.devices).retain(|d| crate::test_mode::guid_text(&d.device_guid) != r.real_pad);
+    r.pads.before_plug();
+    let real = pad(gremlin_drivers::fakes::test_guid(0x50, false), "Real Pad");
+    lock(&r.devices).push(real);
+    r.ssm.joystick_event(&press(&r.real_pad));
+    assert_eq!(hold(&r).0, "");
+    r.ssm.end();
+}
+
+#[test]
+fn devices_tab_controllers_never_hold() {
+    let r = rig("ignored");
+    r.ssm.mode().apply(&on(60, true));
+    r.ssm
+        .mode()
+        .set_controller_ignored(&["HID\\VID_7E57&PID_0001&MI_00\\7&1".to_owned()]);
+    r.ssm.joystick_event(&press(&stick()));
+    assert_eq!(hold(&r).0, "");
+    r.ssm.mode().set_controller_ignored(&[]);
+    r.ssm.joystick_event(&press(&stick()));
+    assert_eq!(hold(&r).0, "controller");
+    r.ssm.end();
+}
+
+#[test]
+fn axis_movement_counts_only_when_big_and_quick_and_a_resting_axis_never() {
+    let r = rig("axis");
+    r.ssm.mode().apply(&on(60, true));
+    let id = stick();
+    r.ssm.joystick_event(&axis(&id, 0.0));
+    r.clock.step(Duration::from_millis(500));
+    r.ssm.joystick_event(&axis(&id, 0.05)); // 2.5 % of the range: under Movement needed (5 %)
+    assert_eq!(hold(&r).0, "");
+    r.ssm.joystick_event(&axis(&id, 0.2)); // 10 % from the anchor, inside 1 s
+    assert_eq!(hold(&r).0, "controller");
+    r.ssm.end();
+}
+
+#[test]
+fn a_hat_off_centre_counts_and_a_release_or_centred_hat_does_not() {
+    let r = rig("hat");
+    r.ssm.mode().apply(&on(60, true));
+    let id = stick();
+    let hat = |direction| {
+        JoyEvent::new(
+            InputType::JoystickHat,
+            InputId::Index(1),
+            &id,
+            InputValue::Hat(direction),
+        )
+    };
+    let mut release = press(&id);
+    release.value = InputValue::Button(false);
+    r.ssm.joystick_event(&release);
+    r.ssm.joystick_event(&hat(HatDirection::Center));
+    assert_eq!(hold(&r).0, "");
+    r.ssm.joystick_event(&hat(HatDirection::North));
+    assert_eq!(hold(&r).0, "controller");
+    r.ssm.end();
+}
+
+/// Race: events arrive on the pump thread while the settings change on the main thread
+/// (attach, detach, clear, Movement needed, Hold for, the ignored list). No deadlock, and once
+/// the settings settle on "hold on" the next press holds and a device-wait hold ends on time.
+#[test]
+fn events_arriving_while_settings_change_never_deadlock_and_settle() {
+    let r = rig("race");
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let fed = Arc::new(AtomicUsize::new(0));
+    let started = Arc::new(Event::new());
+    let feeder = {
+        let started = Arc::clone(&started);
+        let (ssm, stop, fed, id) = (
+            Arc::clone(&r.ssm),
+            Arc::clone(&stop),
+            Arc::clone(&fed),
+            stick(),
+        );
+        threads::start(
+            "test joystick feed",
+            move || {
+                let mut value = 0.0;
+                while !stop.load(Ordering::SeqCst) {
+                    value = if value > 0.5 { -0.5 } else { value + 0.3 };
+                    ssm.joystick_event(&axis(&id, value));
+                    ssm.joystick_event(&press(&id));
+                    fed.fetch_add(1, Ordering::SeqCst);
+                    started.set();
+                }
+            },
+            None,
+        )
+        .expect("thread")
+    };
+    // The feeder is running before the settings start to change (bounded wait).
+    assert!(
+        started.wait_timeout(Duration::from_secs(10)),
+        "the feeder started"
+    );
+
+    for round in 0..300_i64 {
+        r.ssm.mode().apply(&on(60 + round % 100, round % 3 != 0));
+        r.ssm
+            .mode()
+            .set_controller_ignored(&[format!("HID\\VID_7E57&PID_{:04X}\\1", round % 4)]);
+    }
+    stop.store(true, Ordering::SeqCst);
+    assert!(feeder.wait(Duration::from_secs(10)), "the feeder ended");
+    assert!(fed.load(Ordering::SeqCst) > 0, "events were fed");
+    r.ssm.mode().set_controller_ignored(&[]);
+    r.ssm.mode().apply(&on(60, true));
+    r.ssm.activity().clear();
+    r.ssm.joystick_event(&press(&stick()));
+    assert_eq!(hold(&r).0, "controller");
+    r.clock.step(Duration::from_secs(60));
+    assert_eq!(hold(&r).0, "");
+    r.ssm.end();
 }

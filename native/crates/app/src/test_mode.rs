@@ -356,6 +356,8 @@ impl HotPlugSink for EngineHotPlug {
     }
 }
 
+#[cfg(test)]
+mod ssm_feeds_tests; // SSM-GAPS: the engine's feeds into Screen Saver Mode
 mod screens; // WIRE-6: what the Calibration, OSC Server and Feedback screens ask of the engine
 
 /// The names the Input Monitor shows: the device as every screen shows it, the key's name.
@@ -663,7 +665,16 @@ impl Engine {
         factory.set_osc_runtime(osc.clone());
         let clock_for_monitor = Arc::clone(&clock);
         let me_cell_monitor = Arc::clone(&me_cell);
-        // Screen Saver Mode: its device journal is in the data folder (Python `util.data_folder`).
+        // Screen Saver Mode: its device journal is in the data folder (Python `util.data_folder`);
+        // its feeds are the output module's facts and the driver's device list.
+        let feeds = crate::ssm::Feeds::of(
+            &output,
+            {
+                let sources = sources.clone();
+                Arc::new(move || sources.devices())
+            },
+            own_pads.clone(),
+        );
         let screen_saver = crate::ssm::Ssm::build(
             Arc::clone(&clock),
             Arc::clone(&main) as Arc<dyn MainThread>,
@@ -675,6 +686,7 @@ impl Engine {
                 )
                 .data_folder(),
             ),
+            feeds,
         );
         scripts::register(&mut factory);
         let engine = Arc::new_cyclic(|me| Self {
@@ -1387,6 +1399,9 @@ impl Engine {
                 continue;
             };
             self.table.set(&event);
+            // `joystick_event.emit` reaches Screen Saver Mode's controller tracker (DirectConnection)
+            // before any input module's gate.
+            self.screen_saver.joystick_event(&event);
             if !self.modules.forward_joystick(
                 &event.device_guid,
                 event.event_type,
@@ -2465,7 +2480,7 @@ mod tests {
         assert!(raw_value("axis", &json!("x")).is_err());
     }
 
-    fn engine(tag: &str) -> (Arc<Engine>, PathBuf) {
+    pub(super) fn engine(tag: &str) -> (Arc<Engine>, PathBuf) {
         let dir =
             std::env::temp_dir().join(format!("gremlin-app-engine-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
@@ -2499,11 +2514,11 @@ mod tests {
     const LOGICAL_DEVICE: &str = include_str!(
         "../../../../test/behaviour/user/Gremlin Platforms/modules/Logical Device/device.json"
     );
-    const KEY_LOOPBACK: &str = include_str!("../../../../test/behaviour/profiles/key_loopback.xml");
+    pub(super) const KEY_LOOPBACK: &str = include_str!("../../../../test/behaviour/profiles/key_loopback.xml");
 
     /// The behaviour suite's user folder (the Test Stick's and vJoy 1's modules) under a
     /// fresh engine, a profile file in it opened.
-    fn behaviour_engine(tag: &str, profile: &str) -> (Arc<Engine>, PathBuf) {
+    pub(super) fn behaviour_engine(tag: &str, profile: &str) -> (Arc<Engine>, PathBuf) {
         let dir = std::env::temp_dir().join(format!(
             "gremlin-app-behaviour-{tag}-{}",
             std::process::id()
@@ -3051,7 +3066,7 @@ mod tests {
     }
 
     /// Polls (real time, bounded) until `check` holds.
-    fn eventually(engine: &Engine, check: impl Fn() -> bool) -> bool {
+    pub(super) fn eventually(engine: &Engine, check: impl Fn() -> bool) -> bool {
         for _ in 0..200 {
             if check() {
                 return true;

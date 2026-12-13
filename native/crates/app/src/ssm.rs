@@ -27,17 +27,24 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use gremlin_core::clock::Clock;
+use gremlin_core::event::{Event, HatDirection, InputType, InputValue};
+use gremlin_core::modules::OutputModule;
 use gremlin_core::notices::MainThread;
+use gremlin_core::screen_saver::controller_activity::{
+    ControllerActivity, ControllerEvent, ControllerInfo, ControllerTracker, Describe,
+};
 use gremlin_core::screen_saver::disabler::{
     self, ArrivalFn, DeviceDisabler, DeviceWatch, DisablerSeams, HelperListener, HelperProcess,
     LaunchError,
 };
 use gremlin_core::screen_saver::{
-    InputClock, Listener, MainTimer, NoOutput, ScreenSaverMode, SsmTrace, WindowsApi,
+    InputClock, Listener, MainTimer, OutputInfo, ScreenSaverMode, SsmTrace, WindowsApi,
 };
 use gremlin_core::sync::lock;
 use gremlin_core::threads::{self, TimerHandle};
 use gremlin_core::trace;
+use gremlin_drivers::abi::DeviceSummary;
+use gremlin_drivers::xbox_own_pads::OwnPads;
 use gremlin_os_win::screen_saver_win::{RawListener, RealDisablerSeams, WinApi};
 use serde_json::Value;
 
@@ -193,6 +200,79 @@ impl MainTimer for MainTick {
     }
 }
 
+/// The output module's facts for the wake line (Python `screen_saver_mode._output_ids`,
+/// `_output_write_age_s`: `output.held_vjoy_ids`, `plugged_xbox_pads`, `last_write_age_s`).
+struct OwnOutput(OutputModule);
+
+impl OutputInfo for OwnOutput {
+    fn held_vjoy_ids(&self) -> Vec<u32> {
+        self.0.held_vjoy_ids()
+    }
+    fn plugged_xbox_pads(&self) -> Vec<u32> {
+        self.0.plugged_xbox_pads()
+    }
+    fn last_write_age_s(&self) -> Option<f64> {
+        self.0.last_write_age().map(|age| age.as_secs_f64())
+    }
+}
+
+/// The driver's device list as the controller tracker reads it.
+pub(crate) type DeviceList = Arc<dyn Fn() -> Vec<DeviceSummary> + Send + Sync>;
+
+/// vJoy's vendor and product id (Python `dill.DeviceSummary.is_virtual`).
+const VJOY_VENDOR: u32 = 0x1234;
+const VJOY_PRODUCT: u32 = 0xBEAD;
+
+/// What the tracker asks about a device once (Python `controller_activity._describe`: the
+/// driver's summary through `hardware.device_info`; `own` for vJoy, then for a pad Gremlin
+/// plugged in, `vigem.ids.is_vigem_xbox_summary`). None when the device isn't listed now.
+pub(crate) fn describer(devices: DeviceList, own_pads: Option<Arc<OwnPads>>) -> Describe {
+    Box::new(move |id: &str| {
+        let wanted = gremlin_core::modules::guid_key(id);
+        let found = devices().into_iter().find(|summary| {
+            gremlin_core::modules::guid_key(&crate::test_mode::guid_text(&summary.device_guid))
+                == wanted
+        })?;
+        let own = (found.vendor_id == VJOY_VENDOR && found.product_id == VJOY_PRODUCT)
+            || own_pads.as_ref().is_some_and(|pads| {
+                pads.note_device(
+                    found.vendor_id,
+                    found.product_id,
+                    &crate::test_mode::guid_text(&found.device_guid),
+                )
+            });
+        Some(ControllerInfo {
+            name: crate::test_mode::device_name(&found),
+            vendor_id: u16::try_from(found.vendor_id).unwrap_or(0),
+            product_id: u16::try_from(found.product_id).unwrap_or(0),
+            own,
+        })
+    })
+}
+
+/// One joystick event as the tracker's slot sees it (Python `_on_event`: an axis with a
+/// number and a value, a button, a hat; keyboard and other events are not the tracker's).
+fn controller_event(event: &Event) -> Option<ControllerEvent> {
+    match (event.event_type, &event.value) {
+        (InputType::JoystickAxis, InputValue::Axis(value)) => {
+            let gremlin_core::event::InputId::Index(axis) = event.identifier else {
+                return None;
+            };
+            Some(ControllerEvent::Axis {
+                axis,
+                value: *value,
+            })
+        }
+        (InputType::JoystickButton, InputValue::Button(pressed)) => {
+            Some(ControllerEvent::Button { pressed: *pressed })
+        }
+        (InputType::JoystickHat, InputValue::Hat(direction)) => Some(ControllerEvent::Hat {
+            centred: *direction == HatDirection::Center,
+        }),
+        _ => None,
+    }
+}
+
 /// The program's calls on Screen Saver Mode (the window backend's `program` part, set by the
 /// Qt shell).
 pub(crate) trait SsmProgram: Send + Sync {
@@ -232,14 +312,39 @@ pub(crate) enum Layer {
     Real,
 }
 
+/// What the mode is fed from the engine: the output module's facts and the driver's device list.
+pub(crate) struct Feeds {
+    pub(crate) output: Arc<dyn OutputInfo>,
+    pub(crate) describe: Describe,
+}
+
+impl Feeds {
+    /// Over the engine's output module, device list and own Xbox pads.
+    pub(crate) fn of(
+        output: &OutputModule,
+        devices: DeviceList,
+        own_pads: Option<Arc<OwnPads>>,
+    ) -> Self {
+        Self {
+            output: Arc::new(OwnOutput(output.clone())),
+            describe: describer(devices, own_pads),
+        }
+    }
+}
+
 /// The one Screen Saver Mode and its device disabler.
 pub(crate) struct Ssm {
     mode: Arc<ScreenSaverMode>,
+    /// The game controller tracker (Python `controller_activity.tracker()`).
+    activity: Arc<ControllerActivity>,
     disabler: DeviceDisabler,
     windows: Arc<dyn WindowsApi>,
     tick: Arc<MainTick>,
     #[cfg(test)]
     layer: Layer,
+    /// What the mode reads of the output module (the tests read it back).
+    #[cfg(test)]
+    output: Arc<dyn OutputInfo>,
     program: Mutex<Option<Arc<dyn SsmProgram>>>,
     arrivals: Slots,
 }
@@ -253,6 +358,7 @@ impl Ssm {
         main: Arc<dyn MainThread>,
         live: Option<bool>,
         data_folder: &Path,
+        feeds: Feeds,
     ) -> Arc<Ssm> {
         let journal = disabler::journal_path(data_folder);
         let key = disabler::key_path(data_folder);
@@ -282,13 +388,15 @@ impl Ssm {
                 Arc::new(NoHelper),
             ),
         };
+        let activity = Arc::new(ControllerActivity::new(Arc::clone(&clock), feeds.describe));
+        let output = feeds.output;
         let mode = Arc::new(ScreenSaverMode::new(
             Arc::clone(&clock),
             Arc::clone(&windows),
             input,
             Arc::clone(&listener),
-            None,
-            Arc::new(NoOutput),
+            Some(Arc::clone(&activity) as Arc<dyn ControllerTracker>),
+            Arc::clone(&output),
             SsmTrace::tracer(trace::global()),
         ));
         *lock(&tick.mode) = Arc::downgrade(&mode);
@@ -306,9 +414,12 @@ impl Ssm {
         );
         Arc::new(Ssm {
             mode,
+            activity,
             disabler,
             windows,
             tick,
+            #[cfg(test)]
+            output,
             #[cfg(test)]
             layer: if raw.is_some() {
                 Layer::Real
@@ -318,6 +429,29 @@ impl Ssm {
             program: Mutex::new(None),
             arrivals: Slots::default(),
         })
+    }
+
+    /// `EventListener().joystick_event` for the controller tracker (Python `attach` connects its
+    /// slot, `detach` disconnects it): every joystick event the driver sent, calibrated, before
+    /// any input module's gate, on the pump thread. Does nothing while the tracker isn't
+    /// attached (the mode is off or Hold while a game controller is in use is off).
+    pub(crate) fn joystick_event(&self, event: &Event) {
+        if !self.activity.attached() {
+            return;
+        }
+        if let Some(seen) = controller_event(event) {
+            self.activity.on_event(&event.device_guid, seen);
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn output_info(&self) -> &Arc<dyn OutputInfo> {
+        &self.output
+    }
+
+    #[cfg(test)]
+    pub(crate) fn activity(&self) -> &Arc<ControllerActivity> {
+        &self.activity
     }
 
     #[cfg(test)]
