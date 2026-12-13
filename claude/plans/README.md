@@ -49,3 +49,23 @@
 | `rust-port-spec-rewording-draft.md` | DRAFT 2026-12-12 (J3 gate, DOCS-J3; not approved, spec pages not edited): current text and proposed Rust-program wording for 01 S100 (minidump), S98a (window-code errors and QML warnings) and S182 (input thread never waits on the window), with why and open points |
 | `rust-port-hybrid-delete-list.md` | List 2026-12-12 (J3 gate, DOCS-J3; nothing deleted): every file, feature and test that goes with the hybrid, grouped by area from the temporary-code tracker, with nine flagged rows still used by the Rust program or by the golden generators, and four questions for the user |
 | `rust-port-sensitivity-backend.md` | Rust port, J3 PACK-SENS: the contract for the Sensitivity window's Rust backend (the `c_*` call list with argument and answer shapes, the golden `backends/sensitivity/testdata/expected.json`, pieces B to F and who owns what) |
+| `action-summary-chips/` | Action summary chips: mock-up and notes (older plan folder, indexed 2026-12-13) |
+| `b3-mode-change-release.md` | B3 plan 2026-11-23: releases after a mode change |
+| `b4-macro-manager.md` | B4 plan 2026-11-23: macro manager rebuilt on upstream's design |
+| `b5-reference-default-profile.md` | B5 plan 2026-11-23: Reference pick list labels; default profile |
+| `control-api-contract.md` | Contract 2026-11-23: the Control API batch |
+| `driver-setup-contract.md` | Contract 2026-11-21: driver setup build |
+| `drivers-batch-2-contract.md` | Contract 2026-11-22: Drivers pages batch 2 |
+| `find-in-profile/` | Find in profile: code facts and UX facts (older) |
+| `oled-idle-watcher-study.md` | Study: idle-timer blockers and an OLED idle watcher |
+| `picture-reset/` | Picture reset: plan folder (older) |
+| `profile-settings-restyle/` | Profile Settings restyle: plan and live pictures (older) |
+| `runtime-parent-row-contract.md` | Contract 2026-11-21: the runtime as a required parent row, layout b |
+| `screen-saver-mode/` | Screen Saver Mode: contracts 1-4 and build notes (2026-11-15 on) |
+| `search-fix-binding-contract.md` | Contract 2026-11-22: fix a binding from Search; name unplugged devices |
+| `search-health-contract.md` | Contract 2026-11-22: Search layout, Health, Turn displays off now |
+| `start-with-windows-contract.md` | Contract 2026-11-22: Start with Windows; Test now ignores mouse movement |
+| `vjoy-axis-picker-contract.md` | Contract 2026-11-21: vJoy axes by name, newest runtime box, prompt in front |
+| `vjoy-button-countdown-contract.md` | Contract 2026-11-21: vJoy button countdown and the "alike" warning |
+| `vjoy-update-keeps-devices-contract.md` | Contract 2026-11-22: a vJoy update keeps the devices |
+| `rust-port-main-window.md` | Study 2026-12-12 (MAINWIN-STUDY): TMP-83 and TMP-661, the main window's stand-ins and the real engine; the 3 questions answered 2026-12-13 (Q8 mode edits refused while running, Q9 mapper later, Q10 Load Profile via the window) |
