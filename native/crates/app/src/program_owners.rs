@@ -81,9 +81,10 @@ static PROGRAM: std::sync::OnceLock<Arc<ProgramOwners>> = std::sync::OnceLock::n
 /// Keeps the program's owners (once): the main window's ports and the quit read them.
 pub(crate) fn set_program(owners: Arc<ProgramOwners>) {
     // A test's owners are never the process's: other tests read `program()` for none.
-    if !cfg!(test) {
-        let _ = PROGRAM.set(owners);
-    }
+    #[cfg(not(test))]
+    let _ = PROGRAM.set(owners);
+    #[cfg(test)]
+    drop(owners);
 }
 
 /// The program's owners; `None` before the shell built them.
