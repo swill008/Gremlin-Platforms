@@ -34,6 +34,7 @@ pub(crate) mod feed;
 pub(crate) mod lists;
 pub(crate) mod macro_world;
 pub(crate) mod objects;
+pub(crate) mod picker;
 #[cfg(test)]
 pub(crate) mod testkit;
 
@@ -43,6 +44,7 @@ use feed::EventFeed;
 use lists::{AppIdentifiers, AppLists};
 use macro_world::{AppMacroWorld, MacroSources, OscRecording, RecorderHooks};
 use objects::EditorObjects;
+use picker::AppPickerSource;
 
 /// The program's one key layout as the Map to Keyboard editor reads it
 /// (`SharedLayout`: a [`KeyLayout`] that can go to the key sender's thread).
@@ -120,14 +122,16 @@ pub(crate) struct InstalledEditors {
         allow(dead_code, reason = "the Condition model calls it at the switch (J3)")
     )]
     pub(crate) notices: Arc<ConditionNotices>,
-    subscription: SubscriptionId,
+    subscriptions: Vec<SubscriptionId>,
     hub: Arc<dyn NoticeHub>,
 }
 
 impl InstalledEditors {
-    /// Program end: the device-names notice stops reaching the editors.
+    /// Program end: the notices stop reaching the editors.
     pub(crate) fn close(&self) {
-        self.hub.unsubscribe(self.subscription);
+        for subscription in &self.subscriptions {
+            self.hub.unsubscribe(*subscription);
+        }
     }
 }
 
@@ -176,7 +180,13 @@ pub(crate) fn install_editors(
         )),
         layout: Arc::new(ProgramKeyLayout(inputs.layout)),
         lists: Arc::new(AppLists::new(Arc::clone(&objects))),
-        ids: Arc::new(AppIdentifiers::new(objects)),
+        ids: Arc::new(AppIdentifiers::new(
+            Arc::clone(&objects),
+            Arc::new(AppPickerSource::new(
+                Arc::clone(&src.host),
+                Arc::clone(&src.logical),
+            )),
+        )),
     };
     let (backend, registered) = install(inputs.profile, src, worlds);
     macro_world.bind(&registered.macro_tag);
@@ -185,14 +195,24 @@ pub(crate) fn install_editors(
         backend: Arc::clone(&backend),
     });
     let again = Arc::clone(&wired);
-    let subscription = notices.subscribe(
+    let mut subscriptions = vec![notices.subscribe(
         Topic::DeviceNamesChanged,
         Delivery::Auto,
         Arc::new(move |_| again.device_names_changed()),
-    );
+    )];
+    // Map to Logical Device's control picker follows the Logical Device's controls and what
+    // can't be sent (`ControlPicker.__init__`'s two connections).
+    for topic in [Topic::LogicalDeviceModified, Topic::CantSendChanged] {
+        let objects = Arc::clone(&objects);
+        subscriptions.push(notices.subscribe(
+            topic,
+            Delivery::Auto,
+            Arc::new(move |_| objects.pickers_changed()),
+        ));
+    }
     InstalledEditors {
         notices: wired,
-        subscription,
+        subscriptions,
         hub: Arc::clone(notices),
     }
 }

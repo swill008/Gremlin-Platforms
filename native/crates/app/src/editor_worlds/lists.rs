@@ -11,11 +11,14 @@ use std::sync::{Arc, Mutex};
 use serde_json::Value;
 
 use gremlin_core::event::InputType;
-use gremlin_ui::action_editor_backend::rest_world::{IdFields, Identifiers, SelectionLists};
+use gremlin_ui::action_editor_backend::rest_world::{
+    IdFields, Identifiers, PickerFacts, SelectionLists,
+};
 use gremlin_ui::action_editor_backend::Record;
 use gremlin_ui::action_editor_host::Handle;
 
 use super::objects::EditorObjects;
+use super::picker::PickerSource;
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -136,13 +139,15 @@ impl SelectionLists for AppLists {
 /// The identifier objects of the editors.
 pub(crate) struct AppIdentifiers {
     objects: Arc<dyn EditorObjects>,
+    picker: Arc<dyn PickerSource>,
     views: Mutex<HashMap<(Handle, i64), u64>>,
 }
 
 impl AppIdentifiers {
-    pub(crate) fn new(objects: Arc<dyn EditorObjects>) -> Self {
+    pub(crate) fn new(objects: Arc<dyn EditorObjects>, picker: Arc<dyn PickerSource>) -> Self {
         Self {
             objects,
+            picker,
             views: Mutex::new(HashMap::new()),
         }
     }
@@ -193,17 +198,28 @@ impl Identifiers for AppIdentifiers {
         self.objects.identifier_set(address, &fields);
     }
 
-    /// Map to Logical Device's control picker is a QObject of its own (Python's
-    /// `ControlPicker`); the Rust program has no such class yet (gap ACTWORLDS-PICKER): 0,
-    /// and the failure is logged.
-    // TEMP (TMP-480): removed at J3 (the Rust `ControlPicker` model of Map to Logical Device)
+    /// Map to Logical Device's control picker: a QObject of its own, the editor's child
+    /// (Python `ControlPicker`), made when first asked and the editor's own after.
     fn control_picker(&self, record: &Record) -> u64 {
-        ::log::error!(
-            target: "system",
-            "Map to Logical Device: the control picker of editor {} is not built",
-            record.handle
-        );
-        0
+        let Some(parent) = self.objects.editor(record.handle) else {
+            ::log::error!(
+                target: "system",
+                "Map to Logical Device: editor {} has no object for its control picker",
+                record.handle
+            );
+            return 0;
+        };
+        self.objects.control_picker_new(parent, record.handle)
+    }
+
+    fn picker_facts(
+        &self,
+        record: &Record,
+        kind: InputType,
+        id: i64,
+        uid: Option<&str>,
+    ) -> PickerFacts {
+        self.picker.facts(record, kind, id, uid)
     }
 }
 

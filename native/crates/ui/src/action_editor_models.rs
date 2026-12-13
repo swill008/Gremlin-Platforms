@@ -4670,6 +4670,20 @@ fn set_logical_identifier(handle: Handle, address: usize, value: &QVariant) {
     }
 }
 
+/// The control picker's `pick`: Map to Logical Device's editor `handle` drives control `id` of
+/// the type `kind` (`set_target`: the identifier setter's own rule, so the same signals).
+pub fn set_logical_target(handle: Handle, kind: &str, id: i64) {
+    if let Some(address) = editor_model_address(handle) {
+        simple_call(
+            handle,
+            address,
+            "map_to_logical_device",
+            "setLogicalInputIdentifier",
+            &[Val::S(kind.to_owned()), Val::I(id)],
+        );
+    }
+}
+
 /// QML's value for a slot argument or a setter, as the table's rules take it.
 // Used by the generated editors per property and slot type (gen_bridge.py).
 #[allow(dead_code)]

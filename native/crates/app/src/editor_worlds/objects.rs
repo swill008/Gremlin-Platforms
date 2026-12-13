@@ -33,6 +33,12 @@ pub(crate) trait EditorObjects: Send + Sync {
     ) -> u64;
     /// The list's selected row as QML last set it (None: no such object).
     fn list_index(&self, address: u64) -> Option<i64>;
+    /// Map to Logical Device's control picker of the editor `handle`, a child of the QObject
+    /// at `parent` (the editor's); the editor's one when it has it already (0: no parent).
+    fn control_picker_new(&self, parent: u64, handle: Handle) -> u64;
+    /// `signal.logicalDeviceModified` / `signal.cantSendChanged`: every control picker reads
+    /// its list again (`ControlPicker.refresh`).
+    fn pickers_changed(&self);
     /// `deleteLater` of the object.
     fn delete_later(&self, address: u64);
     /// Runs `job` on the Qt main thread once the current slot has returned.
@@ -149,6 +155,15 @@ mod qt {
                 .map(i64::from)
         }
 
+        fn control_picker_new(&self, parent: u64, handle: Handle) -> u64 {
+            let parent = usize::try_from(parent).unwrap_or(0);
+            gremlin_ui::control_picker_model::picker_address(parent, handle) as u64
+        }
+
+        fn pickers_changed(&self) {
+            gremlin_ui::control_picker_model::changed_all();
+        }
+
         fn delete_later(&self, address: u64) {
             if let Ok(address) = usize::try_from(address) {
                 models::delete_later(address);
@@ -198,6 +213,8 @@ mod fake {
         orphans: Vec<(Handle, String, Value)>,
         live: Vec<(Handle, f64)>,
         parents: HashMap<u64, u64>,
+        pickers: HashMap<u64, u64>,
+        picker_refreshes: usize,
     }
 
     /// Qt objects as numbers: nothing is made, everything is written down.
@@ -257,6 +274,11 @@ mod fake {
 
         pub(crate) fn live(&self) -> Vec<(Handle, f64)> {
             self.st().live.clone()
+        }
+
+        /// How many times every control picker was asked to read its list again.
+        pub(crate) fn picker_refreshes(&self) -> usize {
+            self.st().picker_refreshes
         }
 
         pub(crate) fn parent_of(&self, address: u64) -> Option<u64> {
@@ -327,6 +349,25 @@ mod fake {
 
         fn list_index(&self, address: u64) -> Option<i64> {
             self.st().lists.get(&address).map(|l| l.2)
+        }
+
+        fn control_picker_new(&self, parent: u64, _handle: Handle) -> u64 {
+            let mut st = self.st();
+            if parent == 0 {
+                return 0;
+            }
+            if let Some(found) = st.pickers.get(&parent) {
+                return *found;
+            }
+            st.next += 1;
+            let address = 7000 + st.next;
+            st.pickers.insert(parent, address);
+            st.parents.insert(address, parent);
+            address
+        }
+
+        fn pickers_changed(&self) {
+            self.st().picker_refreshes += 1;
         }
 
         fn delete_later(&self, address: u64) {
