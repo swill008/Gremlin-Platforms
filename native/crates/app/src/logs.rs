@@ -21,14 +21,14 @@ use gremlin_core::log::{level_name, stamp};
 use gremlin_core::log_feed::{self, LiveFeed};
 use gremlin_core::log_file::{FileMode, LogFile};
 use gremlin_core::sync::lock;
+use gremlin_ui::diagnostics_window::normalize_level; // one owner of `log_level.normalize_level`
 
 /// `RotatingFileHandler(maxBytes=1 MB, backupCount=1)`.
 const ROTATE: FileMode = FileMode::Rotate {
     max_bytes: 1024 * 1024,
     backups: 1,
 };
-/// `LEVEL_NAMES` and `DEFAULT_LEVEL`.
-pub(crate) const LEVEL_NAMES: [&str; 5] = ["Off", "ALL", "Info", "Warning", "Error"];
+/// `DEFAULT_LEVEL`.
 pub(crate) const DEFAULT_LEVEL: &str = "Warning";
 
 #[derive(Clone, Copy)]
@@ -123,31 +123,6 @@ impl ProgramLogs {
     }
 }
 
-/// `normalize_level`: one of [`LEVEL_NAMES`] ("debug" and "all" are ALL, "Warn" is Warning,
-/// anything else the default).
-pub(crate) fn normalize_level(value: &str) -> &'static str {
-    let raw = value.trim();
-    let raw = if raw.is_empty() { DEFAULT_LEVEL } else { raw };
-    let lower = raw.to_lowercase();
-    if lower == "debug" || lower == "all" {
-        return "ALL";
-    }
-    let title = lower
-        .chars()
-        .enumerate()
-        .map(|(i, c)| if i == 0 { c.to_ascii_uppercase() } else { c })
-        .collect::<String>();
-    let title = if title == "Warn" {
-        "Warning".to_owned()
-    } else {
-        title
-    };
-    LEVEL_NAMES
-        .into_iter()
-        .find(|n| *n == title)
-        .unwrap_or(DEFAULT_LEVEL)
-}
-
 impl Log for ProgramLogs {
     fn enabled(&self, metadata: &Metadata<'_>) -> bool {
         let (_, gated) = self.by_target(metadata.target());
@@ -209,7 +184,7 @@ pub(crate) fn install() -> Result<(), String> {
     let logs = Arc::new(ProgramLogs::new());
     let feed = LiveFeed::new(
         Arc::new(SystemClock),
-        Box::new(|| normalize_level(&saved_level()).to_owned()),
+        Box::new(|| normalize_level(Some(&saved_level()))),
         Box::new(::log::set_max_level as fn(LevelFilter)),
     );
     log_feed::install(Arc::clone(&logs) as Arc<dyn Log>, Arc::clone(&feed))
@@ -234,7 +209,7 @@ pub(crate) fn open(folder: &Path, config: &Arc<Config>) -> std::io::Result<()> {
 /// `apply_log_level(value)`.
 pub(crate) fn apply(value: &str) {
     if let Some(installed) = INSTALLED.get() {
-        installed.feed.apply_level(normalize_level(value));
+        installed.feed.apply_level(&normalize_level(Some(value)));
     }
 }
 
@@ -265,18 +240,20 @@ mod tests {
 
     #[test]
     fn level_names_normalise_as_python() {
-        for (raw, want) in [
-            ("", "Warning"),
-            ("debug", "ALL"),
-            ("ALL", "ALL"),
-            ("info", "Info"),
-            ("WARN", "Warning"),
-            ("error", "Error"),
-            ("off", "Off"),
-            ("loud", "Warning"),
-            ("  Info ", "Info"),
-        ] {
-            assert_eq!(normalize_level(raw), want, "{raw:?}");
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../test/golden_files/parity_helpers_expected.json"
+        );
+        let golden: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let rows = golden["levels"].as_array().unwrap();
+        assert!(rows.len() > 30);
+        for row in rows {
+            assert_eq!(
+                normalize_level(row[0].as_str()),
+                row[1].as_str().unwrap(),
+                "{row}"
+            );
         }
     }
 
