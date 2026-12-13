@@ -2536,3 +2536,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | F-OSC: always-listen step part, rebind on settings notices, error dialog, profile OSC refresh, settings trace line; fu21-fosc 126341133 | agent write-only (Sonnet) | 15-25 min | 4 min | 09:24-09:28 |
 | 2026-12-13 | F-SEARCH: Device Library source registered in the search index once the Library exists; TMP-90 removed; fu21-fsearch bece08acd | agent write-only (Sonnet) | 3-10 min | 2 min | 09:27-09:29 |
 | 2026-12-13 | F-DEFAULTS: action priorities filled at start + Reset to Default, new-action defaults from Options, Map to Logical Device makes its control; fu21-fdefaults be77e1bde | agent write-only (Sonnet) | 15-20 min | 4 min | 09:25-09:29 |
+| 2026-12-13 | F-SOURCES: Told sends cantSendChanged/showError/showNotification via hub, 6 triggers, Send OSC + Xbox editors follow 3 notices; fu21-fsources e533cb280 | agent write-only (Sonnet) | 15-25 min | 5 min | 09:25-09:30 |
