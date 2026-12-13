@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use gremlin_core::dest_text::{self, DestFacts};
 use gremlin_core::event::Event;
-use gremlin_core::input_monitor::{ActionLabel, Callback, InputMonitor};
+use gremlin_core::input_monitor::{callback_text, ActionLabel, Callback, InputMonitor};
 use gremlin_core::modules::{Kind, OutputModule};
 use gremlin_core::wiring::{MonitorAction, MonitorBinding, MonitorTap};
 use serde_json::{json, Map, Value};
@@ -24,6 +24,22 @@ pub(crate) struct EngineMonitorTap {
 impl EngineMonitorTap {
     pub(crate) fn new(monitor: Arc<InputMonitor>, output: OutputModule) -> Self {
         Self { monitor, output }
+    }
+}
+
+impl EngineMonitorTap {
+    /// Each binding named by its actions, with where Map to vJoy / Xbox send now.
+    fn named(&self, callbacks: &[MonitorBinding]) -> Vec<Callback> {
+        let facts = Dest(&self.output);
+        callbacks
+            .iter()
+            .map(|cb| match cb {
+                MonitorBinding::Script => Callback::Script,
+                MonitorBinding::Actions(actions) => {
+                    Callback::Binding(actions.iter().map(|a| label(a, &facts)).collect())
+                }
+            })
+            .collect()
     }
 }
 
@@ -78,16 +94,10 @@ impl MonitorTap for EngineMonitorTap {
     }
 
     fn record(&self, event: &Event, callbacks: &[MonitorBinding], paused: bool) {
-        let facts = Dest(&self.output);
-        let named: Vec<Callback> = callbacks
-            .iter()
-            .map(|cb| match cb {
-                MonitorBinding::Script => Callback::Script,
-                MonitorBinding::Actions(actions) => {
-                    Callback::Binding(actions.iter().map(|a| label(a, &facts)).collect())
-                }
-            })
-            .collect();
-        self.monitor.record(event, &named, paused);
+        self.monitor.record(event, &self.named(callbacks), paused);
+    }
+
+    fn callback_texts(&self, callbacks: &[MonitorBinding]) -> Vec<String> {
+        self.named(callbacks).iter().map(callback_text).collect()
     }
 }
