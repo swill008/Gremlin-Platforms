@@ -413,3 +413,6 @@ fn a_run_that_fails_to_start_shows_pythons_error_message() {
     );
     w.engine.run_stop();
 }
+
+#[cfg(feature = "qt")]
+mod e2e;
