@@ -495,6 +495,22 @@ pub trait Seam {
     /// Running QML Timers under the window fired once (only `name` when not empty); None
     /// when the window is gone.
     fn fire_timers(&self, window: usize, name: &str) -> Option<i64>;
+    /// `window.close`: closes the window; whether it is still shown afterwards.
+    fn close_window(&self, window: usize) -> bool;
+    /// `window.press`: queues a click on item `id` (the answer does not wait for it).
+    fn press_later(&self, id: usize);
+    /// The item's text: None when the item is gone, Some(None) when it has none.
+    fn field_text(&self, id: usize) -> Option<Option<String>>;
+    /// Selects all and types `text` into the field as key events.
+    fn type_keys(&self, id: usize, text: &str);
+    /// Puts the field's text back.
+    fn set_text(&self, id: usize, text: &str);
+    /// Finishes the edit (a spin box also takes Enter).
+    fn finish_edit(&self, id: usize, in_spin_box: bool);
+    /// `QFileInfo(path).absoluteDir()`: (exists, absolute folder).
+    fn folder_of(&self, path: &str) -> (bool, String);
+    /// `grabWindow()` saved to `path`: "null", "nosave" or "<width>x<height>".
+    fn grab(&self, window: usize, path: &str) -> String;
 }
 
 /// A call's answer and the system log line it writes (" by API" is the caller's).
@@ -727,6 +743,18 @@ pub fn set_kind(item: &Item) -> Option<i32> {
     .map(|(_, k)| k)
 }
 
+/// Python's truth of a `details` flag.
+fn truthy(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(o) => !o.is_empty(),
+    }
+}
+
 fn value_text(v: &Value) -> String {
     match v {
         Value::String(s) => s.clone(),
@@ -822,6 +850,248 @@ fn read_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallE
     )
 }
 
+// ---- window.open, close, press, type, screenshot and the plain read (13 S18, S25-S29) ---------
+
+/// A main window menu command as `window.open` needs it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Command {
+    pub id: String,
+    /// The command opens a window (`"window": true` in the list).
+    pub window: bool,
+}
+
+/// The main window's menu commands (Python: `Backend.command_list` / `run_command_id`).
+pub trait Commands {
+    fn list(&self) -> Result<Vec<Command>, CallError>;
+    /// Runs a command by id; false when it can't be used now.
+    fn run(&self, id: &str) -> Result<bool, CallError>;
+}
+
+/// `window.open`: runs a main window command whose row says it opens a window.
+pub fn open_call(commands: &dyn Commands, args: &Value) -> Result<Done, CallError> {
+    let id = text_arg(args, "id", "window.open")?;
+    let rows = commands.list()?;
+    if rows.is_empty() {
+        return Err(err(
+            "The menu commands aren't ready yet.".into(),
+            "not_ready",
+        ));
+    }
+    let Some(row) = rows.iter().find(|r| r.id == id) else {
+        return Err(err(
+            format!("No command called {}.", cw::q(id)),
+            "not_found",
+        ));
+    };
+    if !row.window {
+        return Err(err(
+            format!(
+                "{} opens no window; run it with command.run (gremlin-ctl run-command).",
+                cw::q(id)
+            ),
+            "refused",
+        ));
+    }
+    if !commands.run(id)? {
+        return Err(err(
+            format!("{} can't be used now.", cw::q(id)),
+            "not_ready",
+        ));
+    }
+    done(
+        json!({"ran": true}),
+        Some(format!("Ran menu command {}", cw::q(id))),
+    )
+}
+
+fn close_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+    let win = find(seam, args, "window.close", program)?;
+    if win.main {
+        return Err(err(
+            "The API doesn't close the main window.".into(),
+            "refused",
+        ));
+    }
+    if seam.close_window(win.ptr) {
+        return Err(err(
+            format!(
+                "{} stayed open; it may be asking about unsaved changes in the program.",
+                cw::q(&win.title)
+            ),
+            "refused",
+        ));
+    }
+    done(
+        json!({"closed": win.title}),
+        Some(format!("Closed window {}", cw::q(&win.title))),
+    )
+}
+
+/// The tree's item `id`: its ancestors, whether it sits in a spin box.
+fn in_spin_box(up: &[&Item]) -> bool {
+    up.last()
+        .is_some_and(|p| p.classes & cw::class::SPIN_BOX != 0)
+}
+
+fn press_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+    let win = find(seam, args, "window.press", program)?;
+    let tree = tree_of(seam, &win)?;
+    let wanted = text_arg(args, "button", "window.press")?;
+    let id = cw::pick(
+        &tree.root,
+        wanted,
+        &[Kind::Button, Kind::Check],
+        "button",
+        &win.title,
+    )?;
+    let (item, _) = tree.find(id).ok_or_else(|| {
+        err(
+            format!("No button {} in {}.", cw::q(wanted), cw::q(&win.title)),
+            "not_found",
+        )
+    })?;
+    let inside = cw::text_inside(item);
+    let text = if inside.is_empty() {
+        item.object_name.clone()
+    } else {
+        inside
+    };
+    if !item.enabled {
+        return Err(err(
+            format!("{} is turned off in {}.", cw::q(&text), cw::q(&win.title)),
+            "refused",
+        ));
+    }
+    // Queued: a button that opens a dialog or runs long doesn't hold the reply.
+    seam.press_later(id);
+    done(
+        json!({"pressed": text}),
+        Some(format!("Pressed {} in {}", cw::q(&text), cw::q(&win.title))),
+    )
+}
+
+fn type_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+    let win = find(seam, args, "window.type", program)?;
+    let tree = tree_of(seam, &win)?;
+    let wanted = text_arg(args, "field", "window.type")?;
+    let id = cw::pick(&tree.root, wanted, &[Kind::Field], "field", &win.title)?;
+    let text = match args.get("text") {
+        None | Some(Value::Null) => return Err(bad("window.type needs text.".into())),
+        Some(v) => value_text(v),
+    };
+    let (item, up) = tree.find(id).ok_or_else(|| {
+        err(
+            format!("No field {} in {}.", cw::q(wanted), cw::q(&win.title)),
+            "not_found",
+        )
+    })?;
+    let own = cw::name(item, &up);
+    let name = if own.is_empty() {
+        cw::plain(item.placeholder.as_deref())
+    } else {
+        own
+    };
+    if !item.enabled {
+        return Err(err(
+            format!("{} is turned off in {}.", cw::q(&name), cw::q(&win.title)),
+            "refused",
+        ));
+    }
+    let spin = in_spin_box(&up);
+    let shown = |seam: &dyn Seam| seam.field_text(id).flatten();
+    let old = shown(seam);
+    seam.type_keys(id, &text);
+    let kept = cw::kept(shown(seam).as_deref(), &text, spin);
+    let ok = kept && {
+        seam.finish_edit(id, spin);
+        cw::kept(shown(seam).as_deref(), &text, spin)
+    };
+    if !kept {
+        seam.set_text(id, old.as_deref().unwrap_or(""));
+    }
+    if !ok {
+        return Err(err(
+            format!(
+                "{} in {} doesn't take {}.",
+                cw::q(&name),
+                cw::q(&win.title),
+                cw::q(&text)
+            ),
+            "refused",
+        ));
+    }
+    done(
+        json!({"text": cw::plain(shown(seam).as_deref())}),
+        Some(format!(
+            "Typed into {} in {}",
+            cw::q(&name),
+            cw::q(&win.title)
+        )),
+    )
+}
+
+fn screenshot_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+    let win = find(seam, args, "window.screenshot", program)?;
+    let path = text_arg(args, "path", "window.screenshot")?;
+    if !std::path::Path::new(path).is_absolute() {
+        return Err(bad("Give the full path.".into()));
+    }
+    if !path.to_lowercase().ends_with(".png") {
+        return Err(bad("The picture path must end in .png.".into()));
+    }
+    let (exists, folder) = seam.folder_of(path);
+    if !exists {
+        return Err(err(format!("No folder {}.", cw::q(&folder)), "not_found"));
+    }
+    if !win.visible {
+        return Err(err(
+            format!("{} isn't shown.", cw::q(&win.title)),
+            "not_ready",
+        ));
+    }
+    let grabbed = seam.grab(win.ptr, path);
+    match grabbed.as_str() {
+        "null" => Err(err(
+            format!("Couldn't take a picture of {}.", cw::q(&win.title)),
+            "failed",
+        )),
+        "nosave" => Err(err(format!("Couldn't write {}.", cw::q(path)), "failed")),
+        size => {
+            let (w, h) = size
+                .split_once('x')
+                .and_then(|(w, h)| Some((w.parse::<i64>().ok()?, h.parse::<i64>().ok()?)))
+                .unwrap_or((0, 0));
+            done(json!({"path": path, "width": w, "height": h}), None)
+        }
+    }
+}
+
+/// `window.read` without details: the shown text, buttons, checks and fields.
+fn read_plain_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+    let win = find(seam, args, "window.read", program)?;
+    let rows: Vec<Value> = seam
+        .items(win.ptr)
+        .map(|tree| cw::read_items(&tree.root))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|r| {
+            let mut row = Map::new();
+            row.insert("kind".into(), json!(r.kind.as_str()));
+            row.insert("name".into(), json!(r.name));
+            row.insert("text".into(), json!(r.text));
+            row.insert("enabled".into(), json!(r.enabled));
+            if let Some(checked) = r.checked {
+                row.insert("checked".into(), json!(checked));
+            }
+            if let Some(placeholder) = r.placeholder {
+                row.insert("placeholder".into(), json!(placeholder));
+            }
+            Value::Object(row)
+        })
+        .collect();
+    done(json!({"title": win.title, "items": rows}), None)
+}
+
 fn clipboard_call(seam: &dyn Seam, args: &Value) -> Result<Done, CallError> {
     // QT TEST PLATFORM rule: the platform first, before any clipboard step.
     if seam.platform() != "offscreen" {
@@ -863,7 +1133,11 @@ fn fire_timers_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done
 }
 
 /// The window tools' names (S39-S44) and the test-mode one (S45).
-pub const WINDOW_CALLS: [&str; 5] = [
+pub const WINDOW_CALLS: [&str; 9] = [
+    "window.close",
+    "window.press",
+    "window.type",
+    "window.screenshot",
     "window.key",
     "window.click",
     "window.drag",
@@ -881,7 +1155,12 @@ pub fn call(seam: &dyn Seam, name: &str, args: &Value, program: &str) -> Result<
         "window.drag" => drag_call(seam, args, program),
         "window.resize" => resize_call(seam, args, program),
         "window.set" => set_call(seam, args, program),
-        "window.read" => read_call(seam, args, program),
+        "window.close" => close_call(seam, args, program),
+        "window.press" => press_call(seam, args, program),
+        "window.type" => type_call(seam, args, program),
+        "window.screenshot" => screenshot_call(seam, args, program),
+        "window.read" if args.get("details").is_some_and(truthy) => read_call(seam, args, program),
+        "window.read" => read_plain_call(seam, args, program),
         "test.clipboard" => clipboard_call(seam, args),
         "test.fire_timers" => fire_timers_call(seam, args, program),
         _ => Err(err(
@@ -895,6 +1174,7 @@ pub fn call(seam: &dyn Seam, name: &str, args: &Value, program: &str) -> Result<
 pub mod qt {
     //! [`Seam`] over the Qt shim (`gremlin_ui_shim::window_tools_ffi`).
 
+    use gremlin_core::notices::MainThread;
     use gremlin_ui_shim::window_tools_ffi as ffi;
     use serde_json::Value;
 
@@ -992,6 +1272,55 @@ pub mod qt {
         fn clipboard_text(&self) -> Option<String> {
             let mut out = String::new();
             ffi::clipboard_text(&mut out).then_some(out)
+        }
+
+        fn close_window(&self, window: usize) -> bool {
+            ffi::close_window(window)
+        }
+
+        fn press_later(&self, id: usize) {
+            let Ok(id) = i32::try_from(id) else { return };
+            let held = ffi::hold_item(id);
+            // The reply goes first; the click runs on Qt's main thread once it is back there.
+            crate::main_thread_qt::QtMainThread.post(Box::new(move || {
+                if !ffi::click_held(held) {
+                    // Python's wrapper raised a shiboken warning here (no traceback, 2026-12-12).
+                    ::log::warn!(target: "system", "API press: the item was gone before the click.");
+                }
+            }));
+        }
+
+        fn field_text(&self, id: usize) -> Option<Option<String>> {
+            let v = parse(&ffi::field_text(i32::try_from(id).ok()?))?;
+            Some(v.get(0)?.as_str().map(str::to_owned))
+        }
+
+        fn type_keys(&self, id: usize, text: &str) {
+            if let Ok(id) = i32::try_from(id) {
+                ffi::type_keys(id, text);
+            }
+        }
+
+        fn set_text(&self, id: usize, text: &str) {
+            if let Ok(id) = i32::try_from(id) {
+                ffi::set_text(id, text);
+            }
+        }
+
+        fn finish_edit(&self, id: usize, in_spin_box: bool) {
+            if let Ok(id) = i32::try_from(id) {
+                ffi::finish_edit(id, in_spin_box);
+            }
+        }
+
+        fn folder_of(&self, path: &str) -> (bool, String) {
+            let text = ffi::folder_of(path);
+            let (flag, rest) = text.split_at(1.min(text.len()));
+            (flag == "1", rest.to_owned())
+        }
+
+        fn grab(&self, window: usize, path: &str) -> String {
+            ffi::grab_window(window, path)
         }
 
         fn clipboard_set(&self, text: &str) -> bool {

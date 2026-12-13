@@ -16,6 +16,12 @@ struct Fake {
     focused: Option<usize>,
     sent: RefCell<Vec<String>>,
     clipboard: RefCell<String>,
+    /// The spin box's field text.
+    field: RefCell<String>,
+    /// `close_window` says the window stayed open.
+    stuck: bool,
+    /// `grab`'s answer.
+    grabbed: String,
 }
 
 fn n(id: u64, classes: u32, name: &str, text: Option<&str>, children: Vec<Value>) -> Value {
@@ -105,6 +111,9 @@ fn fake() -> Fake {
         focused: Some(9),
         sent: RefCell::new(Vec::new()),
         clipboard: RefCell::new(String::new()),
+        field: RefCell::new("3".into()),
+        stuck: false,
+        grabbed: "640x480".into(),
     }
 }
 
@@ -172,6 +181,41 @@ impl Seam for Fake {
             .borrow_mut()
             .push(format!("timers {window} {name:?}"));
         Some(if name == "none" { 0 } else { 2 })
+    }
+    fn close_window(&self, window: usize) -> bool {
+        self.sent.borrow_mut().push(format!("close {window}"));
+        self.stuck
+    }
+    fn press_later(&self, id: usize) {
+        self.sent.borrow_mut().push(format!("press {id}"));
+    }
+    fn field_text(&self, _id: usize) -> Option<Option<String>> {
+        Some(Some(self.field.borrow().clone()))
+    }
+    fn type_keys(&self, id: usize, text: &str) {
+        self.sent.borrow_mut().push(format!("type {id} {text:?}"));
+        if text != "nope" {
+            *self.field.borrow_mut() = text.to_owned();
+        }
+    }
+    fn set_text(&self, id: usize, text: &str) {
+        self.sent
+            .borrow_mut()
+            .push(format!("settext {id} {text:?}"));
+        *self.field.borrow_mut() = text.to_owned();
+    }
+    fn finish_edit(&self, id: usize, in_spin_box: bool) {
+        self.sent
+            .borrow_mut()
+            .push(format!("finish {id} {in_spin_box}"));
+    }
+    fn folder_of(&self, path: &str) -> (bool, String) {
+        let (folder, _) = path.rsplit_once(['/', '\\']).unwrap_or(("", path));
+        (!folder.contains("missing"), folder.to_owned())
+    }
+    fn grab(&self, window: usize, path: &str) -> String {
+        self.sent.borrow_mut().push(format!("grab {window} {path}"));
+        self.grabbed.clone()
     }
     fn clipboard_set(&self, text: &str) -> bool {
         if self.platform != "offscreen" {
@@ -569,4 +613,287 @@ fn fire_timers_fires_the_windows_timers_or_one_by_name() {
         (e.text.as_str(), e.code),
         ("No running timer 'none' in 'History'.", "not_found")
     );
+}
+
+// ---- window.open, close, press, type, screenshot and the plain read ------------------------
+
+struct FakeCommands {
+    rows: Vec<Command>,
+    runs: RefCell<Vec<String>>,
+    usable: bool,
+}
+
+impl Commands for FakeCommands {
+    fn list(&self) -> Result<Vec<Command>, CallError> {
+        Ok(self.rows.clone())
+    }
+    fn run(&self, id: &str) -> Result<bool, CallError> {
+        self.runs.borrow_mut().push(id.to_owned());
+        Ok(self.usable)
+    }
+}
+
+fn commands(usable: bool) -> FakeCommands {
+    let row = |id: &str, window: bool| Command {
+        id: id.into(),
+        window,
+    };
+    FakeCommands {
+        rows: vec![row("tools.options", true), row("file.save", false)],
+        runs: RefCell::new(Vec::new()),
+        usable,
+    }
+}
+
+fn open(c: &FakeCommands, args: Value) -> Result<Done, CallError> {
+    open_call(c, &args)
+}
+
+#[test]
+fn window_open_runs_a_window_command_and_logs_it() {
+    let c = commands(true);
+    let done = open(&c, json!({"id": "tools.options"})).unwrap();
+    assert_eq!(done.result, json!({"ran": true}));
+    assert_eq!(
+        done.log.as_deref(),
+        Some("Ran menu command 'tools.options'")
+    );
+    assert_eq!(*c.runs.borrow(), vec!["tools.options".to_owned()]);
+}
+
+#[test]
+fn window_open_refuses_what_opens_no_window_and_unknown_ids() {
+    let c = commands(true);
+    let code = |id: Value| {
+        let e = open(&c, json!({ "id": id })).unwrap_err();
+        (e.text, e.code)
+    };
+    assert_eq!(
+        code(json!("file.save")),
+        (
+            "'file.save' opens no window; run it with command.run (gremlin-ctl run-command)."
+                .to_owned(),
+            "refused"
+        )
+    );
+    assert_eq!(
+        code(json!("nope")),
+        ("No command called 'nope'.".to_owned(), "not_found")
+    );
+    assert_eq!(
+        code(json!(" ")),
+        ("window.open needs id.".to_owned(), "bad_args")
+    );
+    assert!(c.runs.borrow().is_empty());
+    let none = FakeCommands {
+        rows: Vec::new(),
+        runs: RefCell::new(Vec::new()),
+        usable: true,
+    };
+    let e = open(&none, json!({"id": "tools.options"})).unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        ("The menu commands aren't ready yet.", "not_ready")
+    );
+    let busy = commands(false);
+    let e = open(&busy, json!({"id": "tools.options"})).unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        ("'tools.options' can't be used now.", "not_ready")
+    );
+}
+
+#[test]
+fn window_close_closes_but_never_the_main_window_or_one_that_stays() {
+    let f = fake();
+    let done = run(&f, "window.close", json!({"window": "history"})).unwrap();
+    assert_eq!(done.result, json!({"closed": "History"}));
+    assert_eq!(done.log.as_deref(), Some("Closed window 'History'"));
+    assert_eq!(*f.sent.borrow(), vec!["close 22".to_owned()]);
+    let e = run(&f, "window.close", json!({"window": "Main"})).unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        ("The API doesn't close the main window.", "refused")
+    );
+    let mut stuck = fake();
+    stuck.stuck = true;
+    let e = run(&stuck, "window.close", json!({"window": "History"})).unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        (
+            "'History' stayed open; it may be asking about unsaved changes in the program.",
+            "refused"
+        )
+    );
+}
+
+#[test]
+fn window_press_queues_the_click_and_answers_the_button() {
+    let f = fake();
+    let done = run(
+        &f,
+        "window.press",
+        json!({"window": "History", "button": "apply"}),
+    )
+    .unwrap();
+    assert_eq!(done.result, json!({"pressed": "Apply"}));
+    assert_eq!(done.log.as_deref(), Some("Pressed 'Apply' in 'History'"));
+    assert_eq!(*f.sent.borrow(), vec!["press 1".to_owned()]);
+}
+
+#[test]
+fn window_press_refuses_a_turned_off_button_and_an_unknown_one() {
+    let f = fake();
+    let e = run(
+        &f,
+        "window.press",
+        json!({"window": "History", "button": "Locked"}),
+    )
+    .unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        ("'Locked' is turned off in 'History'.", "refused")
+    );
+    let e = run(
+        &f,
+        "window.press",
+        json!({"window": "History", "button": "Nothing"}),
+    )
+    .unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        ("No button 'Nothing' in 'History'.", "not_found")
+    );
+    assert!(f.sent.borrow().is_empty());
+}
+
+#[test]
+fn window_type_types_finishes_and_answers_the_shown_text() {
+    let f = fake();
+    let done = run(
+        &f,
+        "window.type",
+        json!({"window": "History", "field": "count", "text": "7"}),
+    )
+    .unwrap();
+    assert_eq!(done.result, json!({"text": "7"}));
+    assert_eq!(done.log.as_deref(), Some("Typed into 'count' in 'History'"));
+    assert_eq!(
+        *f.sent.borrow(),
+        vec!["type 9 \"7\"".to_owned(), "finish 9 true".to_owned()]
+    );
+}
+
+#[test]
+fn window_type_puts_the_old_text_back_when_the_field_turns_it_away() {
+    let f = fake();
+    let e = run(
+        &f,
+        "window.type",
+        json!({"window": "History", "field": "count", "text": "nope"}),
+    )
+    .unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        ("'count' in 'History' doesn't take 'nope'.", "refused")
+    );
+    assert_eq!(
+        *f.sent.borrow(),
+        vec!["type 9 \"nope\"".to_owned(), "settext 9 \"3\"".to_owned()]
+    );
+    assert_eq!(*f.field.borrow(), "3");
+    let e = run(
+        &f,
+        "window.type",
+        json!({"window": "History", "field": "count"}),
+    )
+    .unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        ("window.type needs text.", "bad_args")
+    );
+}
+
+#[test]
+fn window_screenshot_checks_the_path_then_answers_the_size() {
+    let f = fake();
+    let shot = |path: &str| {
+        run(
+            &f,
+            "window.screenshot",
+            json!({"window": "History", "path": path}),
+        )
+    };
+    let e = shot("shot.png").unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        ("Give the full path.", "bad_args")
+    );
+    let e = shot("C:/pics/shot.jpg").unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        ("The picture path must end in .png.", "bad_args")
+    );
+    let e = shot("C:/missing/shot.png").unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        ("No folder 'C:/missing'.", "not_found")
+    );
+    let done = shot("C:/pics/Shot.PNG").unwrap();
+    assert_eq!(
+        done.result,
+        json!({"path": "C:/pics/Shot.PNG", "width": 640, "height": 480})
+    );
+    assert!(done.log.is_none());
+    let mut hidden = fake();
+    hidden.windows[1].visible = false;
+    let e = run(
+        &hidden,
+        "window.screenshot",
+        json!({"window": "History", "path": "C:/pics/a.png"}),
+    )
+    .unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        ("'History' isn't shown.", "not_ready")
+    );
+    for (grabbed, text) in [
+        ("null", "Couldn't take a picture of 'History'."),
+        ("nosave", "Couldn't write 'C:/pics/a.png'."),
+    ] {
+        let mut bad = fake();
+        bad.grabbed = grabbed.into();
+        let e = run(
+            &bad,
+            "window.screenshot",
+            json!({"window": "History", "path": "C:/pics/a.png"}),
+        )
+        .unwrap_err();
+        assert_eq!((e.text.as_str(), e.code), (text, "failed"));
+    }
+}
+
+#[test]
+fn window_read_without_details_is_the_plain_rows() {
+    let f = fake();
+    let done = run(&f, "window.read", json!({"window": "History"})).unwrap();
+    assert_eq!(done.result["title"], json!("History"));
+    assert!(done.result.get("geometry").is_none());
+    let rows = done.result["items"].as_array().unwrap();
+    assert_eq!(
+        rows[0],
+        json!({"kind": "button", "name": "", "text": "Apply", "enabled": true})
+    );
+    let field = rows.iter().find(|r| r["kind"] == "field").unwrap();
+    assert_eq!(
+        field,
+        &json!({"kind": "field", "name": "count", "text": "3", "enabled": true, "placeholder": ""})
+    );
+    let flagged = run(
+        &f,
+        "window.read",
+        json!({"window": "History", "details": false}),
+    )
+    .unwrap();
+    assert_eq!(flagged.result, done.result);
 }

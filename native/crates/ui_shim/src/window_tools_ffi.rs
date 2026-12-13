@@ -40,6 +40,24 @@ pub mod ffi {
         fn fire_timers(window: usize, name: &str) -> i32;
         /// `test.answer_dialog`: answers each shown QML file or folder dialog (test mode).
         fn dialog_watch_install();
+        /// `window.close`: closes the window; true when it is still shown afterwards.
+        fn close_window(window: usize) -> bool;
+        /// `window.press`: holds item `id` (last walk) for a queued click; its handle.
+        fn hold_item(id: i32) -> i32;
+        /// Clicks a held item (its handle is used up); false when it is gone.
+        fn click_held(held: i32) -> bool;
+        /// The item's text as JSON `[text]`, "null" when the item is gone.
+        fn field_text(id: i32) -> String;
+        /// `window.type`: selects all and types the text as key events.
+        fn type_keys(id: i32, text: &str);
+        /// Puts the field's text back.
+        fn set_text(id: i32, text: &str);
+        /// Finishes the edit (a spin box also takes Enter).
+        fn finish_edit(id: i32, in_spin_box: bool);
+        /// `QFileInfo(path).absoluteDir()`: "1" or "0" (it exists), then the folder.
+        fn folder_of(path: &str) -> String;
+        /// `window.screenshot`: "null", "nosave" or "<width>x<height>".
+        fn grab_window(window: usize, path: &str) -> String;
     }
 
     extern "Rust" {
@@ -50,9 +68,10 @@ pub mod ffi {
 }
 
 pub use ffi::{
-    activate, clipboard_set_text, clipboard_text, dialog_watch_install, fire_timers, focus_item,
-    focused_id, items_json, key, mouse, platform_name, resize, set_value, window_geometry,
-    windows_json,
+    activate, click_held, clipboard_set_text, clipboard_text, close_window, dialog_watch_install,
+    field_text, finish_edit, fire_timers, focus_item, focused_id, folder_of, grab_window,
+    hold_item, items_json, key, mouse, platform_name, resize, set_text, set_value, type_keys,
+    window_geometry, windows_json,
 };
 
 use std::collections::VecDeque;

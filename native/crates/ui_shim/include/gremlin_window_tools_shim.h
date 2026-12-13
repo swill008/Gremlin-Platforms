@@ -63,4 +63,24 @@ std::int32_t fire_timers(std::size_t window, rust::Str name);
 // cancelled. Once; test mode only (the caller's check).
 void dialog_watch_install();
 
+// window.close: closes the window; whether it is still shown afterwards (it asked first).
+bool close_window(std::size_t window);
+// window.press: holds item `id` of the last walk for a queued click; its handle.
+std::int32_t hold_item(std::int32_t id);
+// Clicks a held item as the user's click would (its click(), else a press and release at its
+// centre); false when it is gone. The handle is used up.
+bool click_held(std::int32_t held);
+// window.type: item `id`'s text as JSON [text] ([null] when it has none), "null" when gone.
+rust::String field_text(std::int32_t id);
+// Selects all and types `text` into the field as key events (empty: Delete).
+void type_keys(std::int32_t id, rust::Str text);
+// Puts the field's text back.
+void set_text(std::int32_t id, rust::Str text);
+// Finishes the edit (editingFinished; a spin box also takes Enter).
+void finish_edit(std::int32_t id, bool in_spin_box);
+// QFileInfo(path).absoluteDir(): "1" or "0" (exists) then the absolute folder.
+rust::String folder_of(rust::Str path);
+// window.screenshot: grabWindow() saved to `path`: "null", "nosave" or "<width>x<height>".
+rust::String grab_window(std::size_t window, rust::Str path);
+
 }  // namespace gremlin_window_tools
