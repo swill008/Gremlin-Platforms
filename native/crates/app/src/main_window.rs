@@ -6,10 +6,10 @@
 //! asks for, and installs the two objects (`main_backend::install`); the shell sets them as the
 //! engine's context properties before `Main.qml` loads.
 //!
+//! The Run, the modes and input highlighting are `main_run::MainRun` over the engine; Health's
+//! count and the can't-send list are `main_health`'s; the device facts are `main_facts`'.
 //! What the app does not own yet answers loudly (`TODO (TMP-83)` on the system log, the
-//! default value): the Run, the modes and input highlighting (the runtime's Run over the
-//! `ProfileHost` is J3 assembly's), History's record of a save (J3-HISTORY), Health's count,
-//! the Logical Device and OSC files' reload, the device facts other than the device lists.
+//! default value): the audio player's refresh, the Auto Mapping Tool's mapper.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -21,13 +21,14 @@ use gremlin_core::notices::NoticeHub;
 use gremlin_core::owners::ConfigOwner;
 use gremlin_core::sync::lock;
 use gremlin_ui::backends::main_backend::{
-    self, Installed, MainPorts, ProfilePort, ProgramPort, Restored, RunPort, RustFacts,
+    self, Installed, MainPorts, ProfilePort, ProgramPort, Restored, RustFacts,
 };
-use gremlin_ui::main_window::backend::{InputCommand, SaveIssue};
+use gremlin_ui::main_window::backend::SaveIssue;
 use gremlin_ui::main_window::device::{DeviceRow, DeviceSource};
 use gremlin_ui::main_window::PyError;
 use serde_json::Value;
 
+use crate::listener_host::HighlightHolds;
 use crate::profile_host::{ProfileHost, RestoreOutcome};
 use crate::runtime::devices::{DeviceInfo, DeviceList};
 
@@ -43,14 +44,6 @@ fn todo(what: &str) {
             "TODO (TMP-83): the main window's {what} is not wired to its Rust owner yet (J3)"
         );
     }
-}
-
-fn not_built<T>(what: &str) -> Result<T, PyError> {
-    todo(what);
-    Err(PyError::new(
-        "RuntimeError",
-        format!("TODO (TMP-83): {what} is not built in the Rust program yet"),
-    ))
 }
 
 // ---- the open profile ----------------------------------------------------------------
@@ -132,75 +125,24 @@ impl ProfilePort for AppProfile {
     fn adopt_restored(&self) {
         self.0.adopt_restored();
     }
+    /// `output.cant_send_bindings(loaded)`: the open profile's uses that can't be sent.
     fn cant_send_bindings(&self) -> Result<Vec<Value>, PyError> {
-        not_built("cant-send check (output.cant_send_bindings)")
+        let Some(engine) = crate::listener_host::program_engine() else {
+            return Ok(Vec::new());
+        };
+        let document = self.0.with_open(|model| model.document().clone());
+        Ok(
+            crate::main_health::cant_send_bindings(&document, &*engine.program_facts())
+                .iter()
+                .map(crate::main_health::CantSendBinding::to_value)
+                .collect(),
+        )
     }
     fn binding_device_name(&self, guid: &str) -> String {
         self.0.connected_name(guid).unwrap_or_default()
     }
     fn unfinished_actions(&self) -> Result<Vec<String>, PyError> {
         Ok(self.0.unfinished_actions())
-    }
-}
-
-// ---- the Run (not wired yet) -----------------------------------------------------------
-
-/// The Run, the modes and input highlighting: the runtime's Run is not over the
-/// `ProfileHost` yet (J3 assembly). Nothing runs; the modes are the open profile's.
-// TEMP (TMP-83): removed at J3 (the runtime's Run and mode manager wired)
-struct NoRun {
-    profile: Arc<ProfileHost>,
-    held: Mutex<Vec<String>>,
-}
-
-impl RunPort for NoRun {
-    fn is_running(&self) -> bool {
-        false
-    }
-    fn paused(&self) -> bool {
-        false
-    }
-    fn current_mode(&self) -> String {
-        todo("mode manager");
-        self.profile
-            .mode_names()
-            .into_iter()
-            .next()
-            .unwrap_or_else(|| "Default".to_owned())
-    }
-    fn reset_modes(&self) -> String {
-        self.current_mode()
-    }
-    fn input_is_running(&self) -> bool {
-        false
-    }
-    fn input_is_inline(&self) -> bool {
-        false
-    }
-    fn input_call(&self, _command: &InputCommand) -> Result<(), PyError> {
-        not_built("Run (input thread)")
-    }
-    fn run_direct(&self, _command: &InputCommand) -> Result<(), PyError> {
-        not_built("Run")
-    }
-    fn hold_highlight(&self, holder: &str) {
-        let mut held = lock(&self.held);
-        if !held.iter().any(|h| h == holder) {
-            held.push(holder.to_owned());
-        }
-    }
-    fn release_highlight(&self, holder: &str) {
-        lock(&self.held).retain(|h| h != holder);
-    }
-    fn suspend_highlight(&self) -> bool {
-        !lock(&self.held).is_empty()
-    }
-    fn devices_switching(&self) -> bool {
-        false
-    }
-    fn should_process(&self) -> bool {
-        todo("input highlight's significance check");
-        false
     }
 }
 
@@ -214,6 +156,8 @@ struct AppProgram {
     profiles_dir: PathBuf,
     scripts_dir: PathBuf,
     config: Arc<Config>,
+    /// The program's one open profile (the Run follows it).
+    profile: Arc<ProfileHost>,
     script_path: Mutex<Vec<String>>,
     restart_on_exit: Arc<std::sync::atomic::AtomicBool>,
     /// The Device Bindings page's unsaved layouts.
@@ -242,8 +186,7 @@ impl ProgramPort for AppProgram {
             .flatten()
     }
     fn health_broken_count(&self) -> i32 {
-        todo("Health count");
-        0
+        crate::main_health::program_health().map_or(0, |health| health.count())
     }
     fn ui_scale(&self) -> i32 {
         match self.config.value("ui", "general", "ui-scale") {
@@ -295,6 +238,20 @@ impl ProgramPort for AppProgram {
         // saved variables of a profile before) are the Run's and the Scripts list's here; the
         // list starts the new profile's scripts when its `profileChanged` is heard
         // (`scripts_wiring::follow_profile`), and a Run has its own callbacks and timers.
+        // The engine follows the window's copy of the open profile (it reads no file): its
+        // vJoy read-back, input modules, can't-send check and scripts, and the start mode.
+        let Some(engine) = crate::listener_host::program_engine() else {
+            return;
+        };
+        match self.profile.snapshot_text() {
+            Ok(text) => engine.follow_open_profile(text, self.profile.profile_path()),
+            Err(error) => ::log::warn!(
+                target: "system",
+                "The Run could not follow the open profile: {}: {}",
+                error.class,
+                error.text
+            ),
+        }
     }
     /// `_logical_unsaved()`: the Logical Device has edits its file doesn't have yet.
     fn logical_unsaved(&self) -> bool {
@@ -351,14 +308,26 @@ fn row(device: &DeviceInfo) -> DeviceRow {
 /// `device_initialization`'s lists over the runtime's device list.
 struct AppDevices {
     list: Arc<DeviceList>,
+    /// The open profile, for the vJoy devices it marks as inputs.
+    profile: Arc<ProfileHost>,
 }
 
 impl DeviceSource for AppDevices {
     fn input_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
         // `input_devices`: the physical devices and the vJoy devices the open profile marks as
         // inputs; a new profile marks none.
-        todo("vJoy as input (profile settings)");
-        Ok(self.list.physical_devices().iter().map(row).collect())
+        let as_input: std::collections::BTreeSet<i64> = self
+            .profile
+            .with_open(|model| model.settings().vjoy_inputs())
+            .into_iter()
+            .collect();
+        Ok(self
+            .list
+            .joystick_devices()
+            .iter()
+            .filter(|d| !d.is_virtual() || as_input.contains(&i64::from(d.vjoy_id)))
+            .map(row)
+            .collect())
     }
     fn physical_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
         Ok(self.list.physical_devices().iter().map(row).collect())
@@ -387,10 +356,8 @@ impl DeviceSource for AppDevices {
         Ok(match found {
             Some(d) if d.is_virtual() && d.vjoy_id > 0 => format!("{} {}", d.name, d.vjoy_id),
             Some(d) => d.name,
-            None => {
-                todo("unplugged device names");
-                String::new()
-            }
+            // Unplugged: the driver's name, else the one the open profile stored.
+            None => self.list.shown_name(guid),
         })
     }
 }
@@ -428,6 +395,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
     let source: Arc<dyn DeviceSource + Send + Sync> = match inputs.devices {
         Some(list) => Arc::new(AppDevices {
             list: Arc::clone(list),
+            profile: Arc::clone(&profile),
         }),
         None => Arc::new(NoDevices),
     };
@@ -436,12 +404,23 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         Arc::clone(&profile),
     ));
     let restart_on_exit = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    // The Run over the engine the listeners were installed over; the highlight holds are the
+    // program's one set (`listener_host::install`).
+    let engine = crate::listener_host::program_engine();
+    let holds = crate::listener_host::program_holds()
+        .unwrap_or_else(|| Arc::new(HighlightHolds::new(Arc::clone(&inputs.clock))));
+    let backend_at = Arc::new(crate::main_run::BackendAt::default());
+    let run = crate::main_run::MainRun::new(crate::main_run::MainRunParts {
+        engine: engine.clone(),
+        profile: Arc::clone(&profile),
+        holds,
+        window: Arc::clone(&backend_at) as _,
+        waits: crate::main_run::program_waits(),
+        clock: Arc::clone(&inputs.clock),
+    });
     let ports = MainPorts {
         profile: Arc::new(AppProfile(Arc::clone(&profile))),
-        run: Arc::new(NoRun {
-            profile: Arc::clone(&profile),
-            held: Mutex::new(Vec::new()),
-        }),
+        run,
         program: Arc::new(AppProgram {
             version: inputs.version,
             exe: inputs.exe.display().to_string(),
@@ -451,6 +430,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
             profiles_dir: inputs.folders.profiles_dir(),
             scripts_dir: inputs.folders.scripts_dir(),
             config: Arc::clone(inputs.config),
+            profile: Arc::clone(&profile),
             script_path: Mutex::new(Vec::new()),
             restart_on_exit: Arc::clone(&restart_on_exit),
         }),
@@ -465,6 +445,18 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         }),
     };
     let installed = main_backend::install(ports, 0);
+    backend_at.set(installed.backend);
+    // Health's number and its change notice (`health.on_changed(self._healthPoked.emit)`);
+    // `state.health` reads the same count.
+    if let Some(health) = crate::main_health::program_health() {
+        let backend = installed.backend;
+        wire_health(
+            &health,
+            engine.as_ref(),
+            Arc::new(gremlin_ui::main_thread_qt::QtMainThread),
+            Arc::new(move || gremlin_ui::backend_model::emit_address(backend, "healthChanged", &[])),
+        );
+    }
     // The pages' edit lock (06 S13) follows the Backend's `activityChanged`.
     crate::program_screens::set_backend_owner(installed.backend);
     MainWindow {
@@ -472,6 +464,24 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         profile,
         restart_on_exit,
     }
+}
+
+/// Health's number for the engine's `state` and its change notice for the Backend
+/// (`health.on_changed(self._healthPoked.emit)`): each change of the results is queued to `main`
+/// and `emit` (`healthChanged`) runs there.
+fn wire_health(
+    health: &Arc<crate::main_health::HealthCount>,
+    engine: Option<&Arc<crate::test_mode::Engine>>,
+    main: Arc<dyn gremlin_core::notices::MainThread>,
+    emit: gremlin_core::search_index::Callback,
+) {
+    if let Some(engine) = engine {
+        let count = Arc::clone(health);
+        engine.set_health_count(Arc::new(move || {
+            usize::try_from(count.count()).unwrap_or_default()
+        }));
+    }
+    health.follow(main, emit);
 }
 
 /// No device list (the scan failed: `MainFailure.qml` shows instead).
@@ -794,3 +804,6 @@ impl gremlin_ui::tools_window::ToolsBackend for AppTools {
         self.flag("overwrite-used-inputs")
     }
 }
+
+#[cfg(test)]
+mod tests;

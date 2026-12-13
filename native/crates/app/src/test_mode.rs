@@ -367,12 +367,11 @@ impl HotPlugSink for EngineHotPlug {
     }
 }
 
-// TEMP (TMP-761): removed at MAIN-RUN (the main window's `MainRun` calls the Run entry points)
 #[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "the main window's Run (MAIN-RUN) calls it")
+    not(feature = "qt"),
+    allow(dead_code, reason = "the main window's Run (`crate::main_run`, feature qt) calls it")
 )]
-mod main_run; // ENGINE-RUN (J3): the engine's side of the main window's Run
+pub(crate) mod main_run; // ENGINE-RUN (J3): the engine's side of the main window's Run
 mod screens;
 mod sensitivity_feed; // PACK-SENS (J3): the input cache's axis for the Sensitivity window
 #[cfg(test)]

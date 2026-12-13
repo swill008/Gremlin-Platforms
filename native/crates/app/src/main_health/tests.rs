@@ -21,12 +21,12 @@ use super::*;
 const REALISTIC: &str = include_str!("../../../../../test/unit/xml/profile_realistic.xml");
 
 /// The program's facts: every vJoy is turned off (or none is).
-struct FakeFacts {
+pub(crate) struct FakeFacts {
     vjoy_off: AtomicBool,
 }
 
 impl FakeFacts {
-    fn new(vjoy_off: bool) -> Arc<Self> {
+    pub(crate) fn new(vjoy_off: bool) -> Arc<Self> {
         Arc::new(Self {
             vjoy_off: AtomicBool::new(vjoy_off),
         })
@@ -88,12 +88,12 @@ impl UsageFacts for FakeFacts {}
 
 /// A main thread that runs what was posted when the test says so.
 #[derive(Default)]
-struct Queue {
+pub(crate) struct Queue {
     jobs: Mutex<Vec<Box<dyn FnOnce() + Send>>>,
 }
 
 impl Queue {
-    fn drain(&self) {
+    pub(crate) fn drain(&self) {
         let jobs: Vec<_> = lock(&self.jobs).drain(..).collect();
         for job in jobs {
             job();
@@ -115,18 +115,18 @@ fn profile() -> Profile {
 }
 
 /// The open profile's rows and a library copy of them (never counted).
-fn rows(facts: &dyn UsageFacts, source: &str) -> Vec<SearchRow> {
+pub(crate) fn rows(facts: &dyn UsageFacts, source: &str) -> Vec<SearchRow> {
     profile_rows(&profile(), facts, source, "Realistic", "realistic.xml", "")
 }
 
-struct Made {
-    index: Arc<SearchIndex>,
-    results: Arc<HealthResults>,
-    facts: Arc<FakeFacts>,
-    count: Arc<HealthCount>,
+pub(crate) struct Made {
+    pub(crate) index: Arc<SearchIndex>,
+    pub(crate) results: Arc<HealthResults>,
+    pub(crate) facts: Arc<FakeFacts>,
+    pub(crate) count: Arc<HealthCount>,
 }
 
-fn index_over(facts: &Arc<FakeFacts>, open: Vec<SearchRow>, library: Vec<SearchRow>) -> Made {
+pub(crate) fn index_over(facts: &Arc<FakeFacts>, open: Vec<SearchRow>, library: Vec<SearchRow>) -> Made {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let folder = std::env::temp_dir().join(format!(
         "gp-main-health-{}-{}",
@@ -159,7 +159,7 @@ fn index_over(facts: &Arc<FakeFacts>, open: Vec<SearchRow>, library: Vec<SearchR
     }
 }
 
-fn replace_open(made: &Made, open: Vec<SearchRow>) {
+pub(crate) fn replace_open(made: &Made, open: Vec<SearchRow>) {
     let open = Arc::new(Mutex::new(open));
     made.index
         .register_source("Open", Arc::new(move || Ok(lock(&open).clone())));
