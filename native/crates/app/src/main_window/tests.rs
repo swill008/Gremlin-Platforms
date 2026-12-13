@@ -144,6 +144,9 @@ fn a_plug_or_unplug_reaches_the_window_and_the_run_follows_device_change_behavio
 
     const WAIT: std::time::Duration = std::time::Duration::from_secs(10);
     let w = crate::program_screens::tests::world("mainwin-devchange");
+    // Options > Device change behavior is a registered option; the test world doesn't register it.
+    let here = w.dir.display().to_string();
+    gremlin_core::settings_registry::register_with(&w.config, &here, &here).unwrap();
     let engine = Arc::clone(w.runtime.engine().unwrap());
     let host = crate::profile_host::tests::world("mainwin-devchange", 0);
     host.host.open_new();
