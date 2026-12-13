@@ -947,6 +947,25 @@ impl qobject::SensitivityWindowModel {
         be(handle, "open", "trace_opened", vec![json!(title)]);
     }
 
+    /// The kept axes' keys in write order: the list's order, then any kept key the list no
+    /// longer holds (it still gets written).
+    fn kept_keys(&self) -> Vec<String> {
+        let mut keys: Vec<String> = self
+            .axis_keys()
+            .into_iter()
+            .filter(|key| self.rust().parked.contains_key(key))
+            .collect();
+        let extra: Vec<String> = self
+            .rust()
+            .parked
+            .keys()
+            .filter(|key| !keys.contains(*key))
+            .cloned()
+            .collect();
+        keys.extend(extra);
+        keys
+    }
+
     /// The device's axis keys in the list's order.
     fn axis_keys(&self) -> Vec<String> {
         self.rust()
@@ -1477,22 +1496,27 @@ impl qobject::SensitivityWindowModel {
             self.saved(false);
             return false;
         }
+        // The kept axes' axis rows and open action editors too (asked here only, not live).
+        let handle = self.handle();
+        let mut written = Vec::new();
+        if self.rust().rules.dirty() {
+            written.push(self.rust().key.clone());
+        }
+        written.extend(self.kept_keys());
+        let problem = win::kept_write_problem(
+            &self.rust().axes,
+            &written,
+            &mut |key| be_bool(handle, "save", "item_present", vec![json!(key)]),
+            &mut |key| be_bool(handle, "save", "pane_holds", vec![json!([key])]),
+        );
+        if !problem.is_empty() {
+            log::info!("Sensitivity: not saved: {problem}");
+            self.saved(false);
+            return false;
+        }
         let shown = self.rust().key.clone();
         self.as_mut().park_shown();
-        let mut keys: Vec<String> = self
-            .axis_keys()
-            .into_iter()
-            .filter(|key| self.rust().parked.contains_key(key))
-            .collect();
-        // A kept key the list no longer holds still gets written.
-        let extra: Vec<String> = self
-            .rust()
-            .parked
-            .keys()
-            .filter(|key| !keys.contains(*key))
-            .cloned()
-            .collect();
-        keys.extend(extra);
+        let keys = self.kept_keys();
         for key in keys {
             self.as_mut().show_axis(&key);
             if !self.as_mut().save_shown(false) {

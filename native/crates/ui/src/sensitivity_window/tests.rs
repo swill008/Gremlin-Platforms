@@ -750,3 +750,37 @@ fn running_has_no_axis_name() {
     );
     assert_eq!(axis_problem("X Axis", RUNNING), RUNNING);
 }
+
+/// D-SENS-CLEANUP 2a: before Save writes anything, every axis it would write is asked for its
+/// axis row and an open action editor with changes; the first with a problem is named. Fails
+/// on the old code: `kept_write_problem` did not exist, and `save()` found a kept axis's open
+/// editor only after it had written the axes before it (a partial save).
+#[test]
+fn a_kept_axis_with_its_editor_open_or_its_row_gone_stops_save_by_name() {
+    let axes = three_axes();
+    let keys: Vec<String> = ["parent:axis:1", "parent:axis:2", "parent:axis:3"]
+        .iter()
+        .map(|k| (*k).to_owned())
+        .collect();
+    let mut asked = Vec::new();
+    // Y's action editor is open with changes.
+    let got = kept_write_problem(
+        &axes,
+        &keys,
+        &mut |_| true,
+        &mut |k| {
+            asked.push(k.to_owned());
+            k == "parent:axis:2"
+        },
+    );
+    assert_eq!(got, "Y Axis: close its action editor first.");
+    assert_eq!(asked, vec!["parent:axis:1", "parent:axis:2"], "stops at the first");
+    // Z's row is gone.
+    let got = kept_write_problem(&axes, &keys, &mut |k| k != "parent:axis:3", &mut |_| false);
+    assert_eq!(got, "Z Axis: not found.");
+    // Nothing wrong.
+    assert_eq!(
+        kept_write_problem(&axes, &keys, &mut |_| true, &mut |_| false),
+        ""
+    );
+}

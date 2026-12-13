@@ -121,6 +121,28 @@ pub fn axis_name(axes: &[serde_json::Value], key: &str) -> String {
         .unwrap_or_else(|| key.to_owned())
 }
 
+/// What stops a kept axis being written, asked of the page only at Save (05 S156,
+/// D-SENS-CLEANUP 2a): its axis row is gone, or its action editor is open with changes. `keys`
+/// are the kept axes in write order; the first with a problem is named, "" when none has one.
+pub fn kept_write_problem(
+    axes: &[serde_json::Value],
+    keys: &[String],
+    present: &mut dyn FnMut(&str) -> bool,
+    pane_open: &mut dyn FnMut(&str) -> bool,
+) -> String {
+    for key in keys {
+        let reason = if !present(key) {
+            NO_AXIS
+        } else if pane_open(key) {
+            PANE_OPEN
+        } else {
+            continue;
+        };
+        return axis_problem(&axis_name(axes, key), reason);
+    }
+    String::new()
+}
+
 /// Why Save is off for the whole window, as the sentence ("" when it can run): the shown axis's
 /// reason (`shown_reason`, from `Rules::problem_live`) comes first, then the kept axes
 /// (`kept`) in the axis list's order that have Precision on and no button (05 S155, S156;
