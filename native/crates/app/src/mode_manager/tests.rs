@@ -32,7 +32,7 @@ pub(crate) fn config(tag: &str) -> Arc<Config> {
 
 /// A manager over its own configuration file.
 pub(crate) fn manager(tag: &str) -> Arc<ModeManager> {
-    Arc::new(ModeManager::new(config(tag)))
+    ModeManager::new(config(tag))
 }
 
 fn names(list: &[&str]) -> Vec<String> {
@@ -165,4 +165,41 @@ fn the_window_follow_is_called() {
     }));
     m.follow_editor("A", "B");
     assert_eq!(*heard.lock().unwrap(), ["A>B"]);
+}
+
+/// 04 S55: a last mode kept in memory is saved an hour after the last change even when no Run
+/// stop or quit comes (`deferred_write.schedule("last-mode", .., 3_600_000, hold=True)`); each
+/// change moves the hour later. On the old code nothing ever saved it before a flush.
+#[test]
+fn a_changed_last_mode_is_saved_an_hour_after_the_last_change() {
+    let clock = Arc::new(VirtualClock::starting_now());
+    let m = ModeManager::with_clock(config("hourly"), clock.clone());
+    m.note_mode(FILE, "Flight");
+    assert!(m.saved().is_empty(), "kept in memory first");
+    clock.step(Duration::from_secs(3000));
+    // A later change moves the hour: 3000 s after the first, 600 s after the second would
+    // have saved the first alone.
+    m.note_mode(FILE, "Combat");
+    clock.step(Duration::from_secs(3000));
+    assert!(
+        m.saved().is_empty(),
+        "the hour restarted at the second change"
+    );
+    clock.step(Duration::from_secs(700));
+    assert_eq!(
+        m.saved().get(FILE).and_then(Value::as_str),
+        Some("Combat"),
+        "saved an hour after the last change"
+    );
+}
+
+/// 04 S55: a flush (Run stop, quit) saves at once and the hour's timer does not save again.
+#[test]
+fn a_flush_cancels_the_hours_safety_flush() {
+    let clock = Arc::new(VirtualClock::starting_now());
+    let m = ModeManager::with_clock(config("hourly-flush"), clock.clone());
+    m.note_mode(FILE, "Flight");
+    m.flush();
+    assert_eq!(m.saved().get(FILE).and_then(Value::as_str), Some("Flight"));
+    assert_eq!(clock.timers(), 0, "no timer waits after the flush");
 }

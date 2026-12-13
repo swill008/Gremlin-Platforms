@@ -477,6 +477,18 @@ impl AppProgram {
             &self.clock,
             &profile_owners,
         );
+        // The Program section reads the open profile and the Run from here on.
+        if let Some(host) = &profile {
+            let host = Arc::clone(host);
+            let engine = runtime.engine().map(Arc::clone);
+            crate::trace_program::set_open_profile(Arc::new(move || {
+                let path = host
+                    .profile_path()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_default();
+                (Some(path), engine.as_ref().is_some_and(|e| e.run_active()))
+            }));
+        }
         // The settings' trace, titles and History (`config.use`).
         crate::program_screens::install_config_hooks(runtime, config);
         // The Input Tester's link and the HidHide watch over the program's one HidHide driver.
@@ -1000,6 +1012,13 @@ impl Program for AppProgram {
         }
         // Keep tracing on (01 S186), then the saved HidHide setup (Python's order after
         // `apply_log_level`); not in test mode, whose driver is a fake.
+        // The Program section of the state snapshot, before the snapshot "start" writes it.
+        crate::trace_program::register(
+            trace::global(),
+            Arc::clone(&config),
+            self.version.clone(),
+            crate::trace_program::build_of(&self.root),
+        );
         start_steps::restore_trace(trace::global());
         let driver = gremlin_drivers::hidhide::real();
         start_steps::apply_hidhide_on_start(

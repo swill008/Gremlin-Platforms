@@ -119,6 +119,7 @@ Who else changes profile data (not single-owner)
 | File › Save Profile As… / Load Profile… choosers | `FilePicker` "profile" (`Main.qml` `_saveProfileFileDialog` / `_loadProfileFileDialog`) | `FolderMemory` | `saveProfileChecked` / `backend.loadProfile` |
 | Options › Auto-load: remove | `autoLoadRemove` → `askRemove` → `Confirm.ask` (red Remove Entry) | | `ProfileAutoLoadingModel.removeEntry` (Rust, H7) | `ModeHierarchyModel.undoDelete` → `ui/profile.undo_delete_mode` (notice when it can't) |
 | Hourly safety flush | `deferred_write.schedule("last-mode", ...)` | | `flush_last_modes` |
+| Hourly safety flush (Rust, F-LOG 2026-12-13, S55) | `ModeManager::note_mode` arms a one-shot timer on the program clock (`Clock::call_after`, 3600 s, each change moves it) | | `ModeManager::flush` (also cancels the timer); tests `rs:app::mode_manager::tests::a_changed_last_mode_is_saved_an_hour_after_the_last_change`, `a_flush_cancels_the_hours_safety_flush` |
 
 ## 5. Talks to
 

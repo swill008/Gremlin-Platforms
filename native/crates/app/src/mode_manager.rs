@@ -11,19 +11,23 @@
 //!   row of the mode list).
 //! - The stored last mode per profile (setting `last-mode-per-profile`, one entry per file,
 //!   matched with `same_path`): kept in memory while a Run goes ([`ModeManager::note_mode`]:
-//!   only a mode that is not temporary) and saved at Run stop and quit ([`ModeManager::flush`]).
+//!   only a mode that is not temporary) and saved at Run stop and quit ([`ModeManager::flush`]), and an hour after the last change at
+//!   the latest (S55, the safety net).
 //! - A rename or delete of a mode, which only happens while stopped (modes are not edited
 //!   while a Run is going, 04 S49, D-04-NO-PROFILE-EDITS-RUNNING), rewrites the stored last mode
 //!   ([`ModeManager::rename_stored`], [`ModeManager::drop_stored`]); the window's mode follows
 //!   ([`ModeManager::follow_editor`]).
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
+use std::time::Duration;
 
+use gremlin_core::clock::{self, Clock};
 use gremlin_core::config::{Config, Value as Setting};
 use gremlin_core::profile_model::LAST_ACTIVE;
 use gremlin_core::references::path_key;
 use gremlin_core::sync::lock;
+use gremlin_core::threads::TimerHandle;
 use serde_json::Value;
 
 use crate::profile_host::ProfileHost;
@@ -31,6 +35,11 @@ use crate::profile_host::ProfileHost;
 const SECTION: &str = "global";
 const GROUP: &str = "internal";
 const NAME: &str = "last-mode-per-profile";
+
+/// How long a changed last mode may wait in memory before it is saved anyway
+/// (`deferred_write.schedule("last-mode", .., 3_600_000, hold=True)`, S55): the Run's end or
+/// quit saves it; an hour is only a safety net.
+const SAFETY_FLUSH: Duration = Duration::from_secs(3600);
 
 /// `util.same_path(a, b)`: the same file however written; an empty path is none.
 fn same_path(a: &str, b: &str) -> bool {
@@ -46,6 +55,8 @@ struct State {
     stopped_mode: String,
     /// Last modes changed since the last flush, by profile file (`_pending_last`).
     pending: Vec<(String, String)>,
+    /// The hour's safety flush, moved later by each change (`deferred_write` key "last-mode").
+    flush_timer: Option<TimerHandle>,
 }
 
 /// The program's mode manager while stopped, and the stored last mode per profile.
@@ -53,22 +64,31 @@ pub(crate) struct ModeManager {
     config: Arc<Config>,
     state: Mutex<State>,
     follow: Mutex<Option<Follow>>,
+    clock: Arc<dyn Clock>,
+    me: Weak<ModeManager>,
 }
 
 static PROGRAM: OnceLock<Arc<ModeManager>> = OnceLock::new();
 
 /// The program's one mode manager (made by whichever asks first).
 pub(crate) fn program(config: &Arc<Config>) -> Arc<ModeManager> {
-    Arc::clone(PROGRAM.get_or_init(|| Arc::new(ModeManager::new(Arc::clone(config)))))
+    Arc::clone(PROGRAM.get_or_init(|| ModeManager::new(Arc::clone(config))))
 }
 
 impl ModeManager {
-    pub(crate) fn new(config: Arc<Config>) -> Self {
-        Self {
+    pub(crate) fn new(config: Arc<Config>) -> Arc<Self> {
+        Self::with_clock(config, clock::program())
+    }
+
+    /// A manager whose hour's safety flush runs on `clock`.
+    pub(crate) fn with_clock(config: Arc<Config>, clock: Arc<dyn Clock>) -> Arc<Self> {
+        Arc::new_cyclic(|me| Self {
             config,
             state: Mutex::new(State::default()),
             follow: Mutex::new(None),
-        }
+            clock,
+            me: me.clone(),
+        })
     }
 
     /// The saved last modes, by profile file (the setting as it stands).
@@ -136,10 +156,29 @@ impl ModeManager {
         let mut state = lock(&self.state);
         state.pending.retain(|(p, _)| !same_path(p, path));
         state.pending.push((path.to_owned(), name.to_owned()));
+        // Saved at Run stop or quit; an hour is only a safety net (S55): each change moves it
+        // later.
+        let me = self.me.clone();
+        let timer = self.clock.call_after(
+            "last-mode",
+            SAFETY_FLUSH,
+            Box::new(move || {
+                if let Some(modes) = me.upgrade() {
+                    modes.flush();
+                }
+            }),
+        );
+        if let Some(old) = state.flush_timer.replace(timer) {
+            old.cancel();
+        }
     }
 
     /// `flush_last_modes()`: saves the last modes kept in memory (Run stop, quit).
     pub(crate) fn flush(&self) {
+        let waiting = lock(&self.state).flush_timer.take();
+        if let Some(timer) = waiting {
+            timer.cancel();
+        }
         if lock(&self.state).pending.is_empty() {
             return;
         }
