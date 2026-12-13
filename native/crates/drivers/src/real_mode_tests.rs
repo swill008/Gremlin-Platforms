@@ -13,3 +13,12 @@ fn the_hidhide_driver_is_not_opened() {
         Ok(_) => panic!("the HidHide driver was opened"),
     }
 }
+
+#[test]
+fn the_xinput_dll_is_not_loaded() {
+    assert!(gremlin_core::real_mode::refused());
+    // Every Windows install has xinput1_4.dll, so an unguarded load would be `Some`.
+    let reader = crate::tester_probe::XInputReader::load();
+    assert!(!reader.is_loaded());
+    assert!(reader.state(1).is_none());
+}

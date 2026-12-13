@@ -98,8 +98,12 @@ pub struct XInputReader {
 }
 
 impl XInputReader {
-    /// Loads XInput; with none present every pad reads as not connected.
+    /// Loads XInput; with none present every pad reads as not connected. While real mode is
+    /// off (a test, test mode, a test exe) nothing is loaded and the answer is the same.
     pub fn load() -> Self {
+        if gremlin_core::real_mode::refused() {
+            return Self { loaded: None };
+        }
         for name in ["xinput1_4.dll", "xinput9_1_0.dll"] {
             // SAFETY: loading a Windows system DLL by name; its initialisation is Windows'.
             let Ok(library) = (unsafe { Library::new(name) }) else {
@@ -115,6 +119,12 @@ impl XInputReader {
             }
         }
         Self { loaded: None }
+    }
+
+    /// True when an XInput DLL was loaded.
+    #[cfg(test)]
+    pub(crate) fn is_loaded(&self) -> bool {
+        self.loaded.is_some()
     }
 
     /// The state of pad 1 to 4; `None` when no pad is connected there.
