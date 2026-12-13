@@ -49,6 +49,7 @@ pub(crate) fn world(tag: &str) -> World {
         &Options {
             user_folder: dir.clone(),
             folders: Some(Arc::clone(&folders)),
+            version: "test".to_owned(),
         },
     )
     .unwrap();

@@ -229,6 +229,9 @@ pub(crate) struct Options {
     /// The data folders (History's and the profiles folder follow the settings); None (the
     /// tests): the folders below the user folder.
     pub folders: Option<Arc<DataFolders>>,
+    /// The program's version, read once at start-up from `version.json`
+    /// (`shell::program::code_version`); the control API's `state` and `hello` report it.
+    pub version: String,
 }
 
 /// Runs one step; a failure (an error or a panic) is logged as `name` with the reason on
@@ -547,7 +550,7 @@ impl Runtime {
                 Ok(())
             }),
         );
-        let api = crate::test_mode::control_api(&engine);
+        let api = crate::test_mode::control_api(&engine, &options.version);
         parts.insert(
             Step::ControlApi,
             ControlSwitch::new(

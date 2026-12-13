@@ -1040,6 +1040,7 @@ fn test_runtime(dir: &Path) -> Runtime {
         &Options {
             user_folder: dir.to_path_buf(),
             folders: None,
+            version: "test".to_owned(),
         },
     )
     .unwrap()
@@ -1093,6 +1094,7 @@ fn the_event_listener_step_starts_the_keyboard_hook_once_and_quit_stops_it() {
         &Options {
             user_folder: dir.clone(),
             folders: None,
+            version: "test".to_owned(),
         },
     )
     .unwrap();
@@ -1123,6 +1125,7 @@ fn normal_modes_path_over_the_fakes_has_no_test_calls_and_control_follows_option
         &Options {
             user_folder: dir.clone(),
             folders: None,
+            version: "test".to_owned(),
         },
     )
     .unwrap();
@@ -1171,7 +1174,7 @@ fn shutdown_while_a_run_is_starting_ends_within_its_limits() {
     )
     .unwrap();
     let engine = Arc::clone(runtime.engine().unwrap());
-    let api = crate::test_mode::control_api(&engine);
+    let api = crate::test_mode::control_api(&engine, "test");
     let call = |name: &str, args: Value| api.handle_request(&json!({"call": name, "args": args}));
     let _ = call("profile.load", json!({"path": profile.to_string_lossy()}));
     let starter = {

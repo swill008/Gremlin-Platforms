@@ -653,6 +653,8 @@ pub struct Engine {
     /// The program's Health count (`health.broken_count`), once the program hands it over;
     /// unset: `state` counts the engine's own copy.
     health_count: OnceLock<main_run::HealthCount>,
+    /// The program's version for `state`, set once by `control_api` (the caller's string).
+    version: OnceLock<String>,
     me: Weak<Engine>,
 }
 
@@ -997,6 +999,7 @@ impl Engine {
             own_scripts: Mutex::new(Some(own_scripts)),
             run_events: Mutex::new(None),
             health_count: OnceLock::new(),
+            version: OnceLock::new(),
             me: me.clone(),
         });
         // The program's own keys come back as keyboard input (Python test mode's
@@ -1922,6 +1925,11 @@ impl Engine {
         }
     }
 
+    /// The program's version `state` reports; the first call wins (`control_api` makes it).
+    pub(crate) fn set_version(&self, version: &str) {
+        let _ = self.version.set(version.to_owned());
+    }
+
     pub(crate) fn state(&self) -> Value {
         // Health reads the open profile; taken before `state` so the facts (which read
         // the output module, not the state) never wait on it.
@@ -1937,7 +1945,7 @@ impl Engine {
             .map(|s| s.to_string_lossy().into_owned())
             .unwrap_or_default();
         json!({
-            "version": env!("CARGO_PKG_VERSION"),
+            "version": self.version.get().cloned().unwrap_or_default(),
             "api_version": gremlin_core::control::PROTOCOL_VERSION,
             "profile": state.path,
             "profile_name": name,
@@ -3316,12 +3324,11 @@ fn windows_spec() -> CallSpec {
 }
 
 /// The control API in test mode: control counted as on, `hello` and the calls above.
-pub fn control_api(engine: &Arc<Engine>) -> Arc<ControlApi> {
-    let api = ControlApi::new(
-        Arc::new(SystemClock) as Arc<dyn Clock>,
-        || true,
-        env!("CARGO_PKG_VERSION"),
-    );
+/// `version` is the program's (from `version.json`, read once at start-up); `hello` and
+/// `state` both report it.
+pub fn control_api(engine: &Arc<Engine>, version: &str) -> Arc<ControlApi> {
+    engine.set_version(version);
+    let api = ControlApi::new(Arc::new(SystemClock) as Arc<dyn Clock>, || true, version);
     register_calls(&api, engine);
     api
 }
@@ -4461,6 +4468,7 @@ pub(crate) mod tests {
             &crate::runtime::Options {
                 user_folder: dir.clone(),
                 folders: None,
+                version: "test".to_owned(),
             },
         )
         .unwrap();
@@ -4668,12 +4676,31 @@ pub(crate) mod tests {
         }
     }
 
+    /// 13 S10: `state` and `hello` report the version the caller gave (the program's, from
+    /// `version.json`), not the crate's `CARGO_PKG_VERSION` (0.0.0).
+    #[test]
+    fn state_and_hello_report_the_version_given_at_construction() {
+        let (runtime, engine, dir) = runtime_engine("version");
+        let api = control_api(&engine, "1.2.3");
+        let state = api.dispatch("state", None);
+        assert_eq!(state["result"]["version"], "1.2.3", "{state}");
+        let hello = api.dispatch("hello", None);
+        assert_eq!(hello["result"]["program_version"], "1.2.3", "{hello}");
+        assert_ne!(env!("CARGO_PKG_VERSION"), "1.2.3");
+        // The program's own API (built by the runtime from `Options::version`).
+        let own = runtime.control_api().expect("the runtime's control API");
+        let hello = own.dispatch("hello", None);
+        assert_eq!(hello["result"]["program_version"], "test", "{hello}");
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     /// `test.osc_loopback` (13 S55, D-OSC-TEST-LOOPBACK): off by default; on opens the real OSC
     /// listener on 127.0.0.1, a packet reaches the Monitor's receive path; off closes it.
     #[test]
     fn osc_loopback_call_opens_and_closes_the_real_port() {
         let (runtime, engine, dir) = runtime_engine("osc-loopback");
-        let api = control_api(&engine);
+        let api = control_api(&engine, "test");
         assert!(!engine.osc_manager.is_open(), "off by default");
         let on = api.dispatch("test.osc_loopback", Some(&json!({"on": true})));
         let port = on["result"]["port"].as_u64().expect("a port") as u16;
@@ -4726,7 +4753,7 @@ pub(crate) mod tests {
     #[test]
     fn plug_unplug_and_driver_states_through_the_test_calls() {
         let (runtime, engine, dir) = runtime_engine("plug");
-        let api = control_api(&engine);
+        let api = control_api(&engine, "test");
         let plugged = api.dispatch(
             "test.plug",
             Some(&json!({"name": "Twin Stick", "axes": 3, "buttons": 12, "hats": 1})),
@@ -4783,7 +4810,7 @@ pub(crate) mod tests {
     #[test]
     fn set_windows_and_set_scans_through_the_test_calls() {
         let (runtime, engine, dir) = runtime_engine("set-windows");
-        let api = control_api(&engine);
+        let api = control_api(&engine, "test");
         let windows = engine.screen_saver().windows();
         assert_eq!(windows.screen_saver_wait_s(), Ok(0));
         let set = api.dispatch(
@@ -4844,7 +4871,7 @@ pub(crate) mod tests {
     #[test]
     fn plug_keyboard_and_the_remembered_devices_through_the_test_calls() {
         let (runtime, engine, dir) = runtime_engine("plug-keyboard");
-        let api = control_api(&engine);
+        let api = control_api(&engine, "test");
         let windows = engine.screen_saver().windows();
         assert!(windows.input_devices().is_empty());
         let first = api.dispatch(
