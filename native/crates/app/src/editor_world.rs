@@ -49,9 +49,13 @@ pub trait EditorUi: Send + Sync {
 
 /// The Qt owner of the tree's editor objects (`gremlin_ui::action_tree_editors`); the timer
 /// is the one the program gives.
+/// `QTimer.singleShot(0, ...)` then the signal's emit.
+#[cfg(feature = "qt")]
+pub type LaterFn = Arc<dyn Fn(&str, i64) + Send + Sync>;
+
 #[cfg(feature = "qt")]
 pub struct QtEditorUi {
-    pub later: Arc<dyn Fn(&str, i64) + Send + Sync>,
+    pub later: LaterFn,
 }
 
 #[cfg(feature = "qt")]
