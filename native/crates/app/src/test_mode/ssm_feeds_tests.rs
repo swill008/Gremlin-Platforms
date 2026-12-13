@@ -118,3 +118,61 @@ fn own_vjoy_and_xbox_output_reaches_the_modes_facts() {
     engine.shutdown();
     let _ = fs::remove_dir_all(&dir);
 }
+
+/// D50 (R24): the device journal lives in the data folder fixed at start (Python
+/// `util.data_folder()`), not in whatever the setting says when the engine is built. A setting
+/// changed after the freeze must not move the journal. Fails on the old code, which read the
+/// setting when building (the journal then sat in the newly chosen folder).
+#[test]
+fn the_journal_follows_the_data_folder_fixed_at_start() {
+    use gremlin_core::clock::{Clock, SystemClock};
+    use gremlin_core::config::Config;
+    use gremlin_core::data_folder::DataFolders;
+    use gremlin_core::screen_saver::disabler::journal_path;
+    use gremlin_core::config::Value;
+
+    let dir = std::env::temp_dir().join(format!("gremlin-ssm-d50-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let (start, later) = (dir.join("start folder"), dir.join("later folder"));
+    fs::create_dir_all(&start).expect("folder");
+    fs::create_dir_all(&later).expect("folder");
+    let config = Arc::new(Config::open(
+        dir.join("configuration.json"),
+        Arc::new(SystemClock) as Arc<dyn Clock>,
+    ));
+    let folders = Arc::new(DataFolders::new(dir.clone(), Some(Arc::clone(&config))));
+    gremlin_core::settings_registry::register_all(&config, &folders).expect("registered");
+    let set_folder = |path: &Path| {
+        config
+            .set(
+                "global",
+                "files",
+                "data-folder",
+                Value::Text(path.display().to_string()),
+            )
+            .expect("set");
+    };
+    set_folder(&start);
+    folders.freeze_start_folders();
+    // The setting changes after the start; the program keeps the frozen folder.
+    set_folder(&later);
+    let engine = Engine::over(
+        Drivers::fakes(&VJOY_IDS),
+        &dir,
+        Arc::new(MainJobs::default()),
+        Some(Arc::clone(&config)),
+        Some(Arc::clone(&folders)),
+    )
+    .expect("engine");
+    let journal = engine.screen_saver().disabler().journal().path;
+    assert_eq!(
+        journal,
+        Some(journal_path(Path::new(&folders.data_folder())))
+    );
+    assert!(
+        journal.is_some_and(|p| p.starts_with(fs::canonicalize(&start).unwrap_or(start))),
+        "the journal is below the start folder"
+    );
+    engine.shutdown();
+    let _ = fs::remove_dir_all(&dir);
+}

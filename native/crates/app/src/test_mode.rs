@@ -583,17 +583,27 @@ impl Engine {
         main: Arc<MainJobs>,
         config: Option<Arc<Config>>,
     ) -> Result<Arc<Self>, String> {
-        Self::over(Drivers::fakes(&VJOY_IDS), user_folder, main, config)
+        Self::over(Drivers::fakes(&VJOY_IDS), user_folder, main, config, None)
     }
 
     /// The engine over `drivers`: the fakes (test mode) or the real drivers (normal mode).
+    /// `folders` are the program's data folders, frozen at start (the Screen Saver Mode journal
+    /// follows their data folder, D50); none (the tests): read from the settings when built.
     pub(crate) fn over(
         drivers: Drivers,
         user_folder: &Path,
         main: Arc<MainJobs>,
         config: Option<Arc<Config>>,
+        folders: Option<Arc<gremlin_core::data_folder::DataFolders>>,
     ) -> Result<Arc<Self>, String> {
-        Self::build(drivers, user_folder, main, config, HookChoice::Drivers)
+        Self::build(
+            drivers,
+            user_folder,
+            main,
+            config,
+            folders,
+            HookChoice::Drivers,
+        )
     }
 
     /// The engine over the fakes and a test's hook port (a `FakeHooks`; never a real hook).
@@ -608,6 +618,7 @@ impl Engine {
             user_folder,
             Arc::new(MainJobs::default()),
             None,
+            None,
             HookChoice::Port(port, no_hooks),
         )
     }
@@ -617,6 +628,7 @@ impl Engine {
         user_folder: &Path,
         main: Arc<MainJobs>,
         config: Option<Arc<Config>>,
+        folders: Option<Arc<gremlin_core::data_folder::DataFolders>>,
         hook_choice: HookChoice,
     ) -> Result<Arc<Self>, String> {
         let Drivers {
@@ -779,13 +791,15 @@ impl Engine {
             Arc::clone(&clock),
             Arc::clone(&main) as Arc<dyn MainThread>,
             live.map(|l| l.hooks),
-            Path::new(
-                &gremlin_core::data_folder::DataFolders::new(
+            Path::new(&match &folders {
+                // The folder fixed at start, as Python's `util.data_folder()` (D50).
+                Some(folders) => folders.data_folder(),
+                None => gremlin_core::data_folder::DataFolders::new(
                     user_folder.parent().unwrap_or(user_folder),
                     Some(Arc::clone(&config)),
                 )
                 .data_folder(),
-            ),
+            }),
             feeds,
         );
         scripts::register(&mut factory);
