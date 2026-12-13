@@ -112,20 +112,6 @@ impl StartupEntry for FakeStartup {
     }
 }
 
-#[derive(Default)]
-struct FakeSpeech {
-    updated: Mutex<Vec<String>>,
-}
-
-impl Speech for FakeSpeech {
-    fn voices(&self) -> Vec<String> {
-        vec!["Anna".into(), "Bob".into()]
-    }
-    fn update_voice(&self, name: &str) {
-        self.updated.lock().unwrap().push(name.to_owned());
-    }
-}
-
 struct FakeProcesses;
 
 impl ProcessList for FakeProcesses {
@@ -138,7 +124,6 @@ struct Rig {
     backend: RustOptionsWindowBackend,
     config: Arc<Config>,
     startup: Arc<FakeStartup>,
-    speech: Arc<FakeSpeech>,
     config_changed: Arc<AtomicUsize>,
 }
 
@@ -155,20 +140,17 @@ fn rig(tag: &str) -> Rig {
         }),
     );
     let startup = Arc::new(FakeStartup::default());
-    let speech = Arc::new(FakeSpeech::default());
     let backend = RustOptionsWindowBackend::new(
         config.clone(),
         rows_from_golden(),
         notices,
         startup.clone(),
-        speech.clone(),
         Arc::new(FakeProcesses),
     );
     Rig {
         backend,
         config,
         startup,
-        speech,
         config_changed,
     }
 }
@@ -342,7 +324,6 @@ fn the_list_settings_are_what_python_read() {
         .map(|(p, e, on)| json!([p, e, on]))
         .collect();
     assert_eq!(Json::Array(loading), golden()["auto_loading"]);
-    assert_eq!(json!(r.backend.saved_voice()), golden()["saved_voice"]);
 }
 
 fn key(s: &str, g: &str, n: &str) -> Key {
@@ -533,14 +514,7 @@ fn a_damaged_list_reads_as_nothing() {
 }
 
 #[test]
-fn voices_and_processes_come_from_their_owners_and_a_voice_is_saved_then_told() {
-    let r = rig("voices");
-    assert_eq!(r.backend.voices(), ["Anna", "Bob"]);
+fn the_processes_come_from_their_owner() {
+    let r = rig("processes");
     assert_eq!(r.backend.processes(), ["b.exe", "a.exe"]);
-    r.backend.set_voice("Bob");
-    assert_eq!(r.backend.saved_voice(), "Bob");
-    assert_eq!(*r.speech.updated.lock().unwrap(), ["Bob"]);
-    r.backend.set_voice("");
-    assert_eq!(r.backend.saved_voice(), "");
-    assert_eq!(*r.speech.updated.lock().unwrap(), ["Bob", ""]);
 }

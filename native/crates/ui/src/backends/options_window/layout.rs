@@ -48,10 +48,20 @@ const ENTRY_TITLES: &[(&str, &str)] = &[
     ("display-mode", "Input names"),
     ("action-list", "Actions offered"),
     ("action-priorities", "Actions offered"),
+    ("voice-settings-pointer", "Voice"),
 ];
 
 /// `KEY_TITLES`: names that are only right for one group, by full key.
 const KEY_TITLES: &[(&str, &str)] = &[
+    // Voice Settings' stored values are not rows (the panel shows them); History names them.
+    ("voice/general/engine", "Voice engine"),
+    ("voice/general/voice", "Voice"),
+    ("voice/general/speed", "Voice speed"),
+    ("voice/general/volume", "Voice volume"),
+    (
+        "voice/general/online-confirmed",
+        "Microsoft online confirmed",
+    ),
     ("global/screen-saver-mode/enabled", "Screen Saver Mode"),
     ("global/screen-saver-mode/screen-saver-on", "Screen saver"),
     (
@@ -168,9 +178,13 @@ const LAYOUT: &[(&str, &[(&str, &[Row])])] = &[
             ("Play Sound", &[("action", "play-sound", "playback-mode")]),
             (
                 "Text to Speech",
-                &[("action", "text-to-speech", "voice-selection")],
+                &[("action", "text-to-speech", "voice-settings-pointer")],
             ),
         ],
+    ),
+    (
+        "Voice Settings",
+        &[("", &[("voice", "general", "voice-settings")])],
     ),
     (
         "Profiles",
@@ -238,6 +252,11 @@ const PICKER_KINDS: &[(Row, &str)] = &[(("profile", "automation", "default-profi
 /// `HIDDEN`: stored values that are not settings to show.
 const HIDDEN: &[Row] = &[
     ("action", "general", "action-priorities"),
+    ("voice", "general", "engine"),
+    ("voice", "general", "voice"),
+    ("voice", "general", "speed"),
+    ("voice", "general", "volume"),
+    ("voice", "general", "online-confirmed"),
     ("global", "general", "hidhide-on-start"),
     ("global", "files", "device-library-folder"),
     ("global", "screen-saver-mode", "enabled"),
@@ -262,6 +281,7 @@ const HOME_OF: &[(&str, &str)] = &[
     ("global", "General"),
     ("ui", "Interface"),
     ("action", "Actions"),
+    ("voice", "Voice Settings"),
     ("profile", "Profiles"),
     ("display", "Home"),
     ("osc", "OSC"),

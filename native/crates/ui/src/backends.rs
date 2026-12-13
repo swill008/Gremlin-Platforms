@@ -23,6 +23,7 @@ pub mod history; // J2-W8
 pub mod rows; // the rows Search and Health share
 pub mod search;
 pub mod viewer; // LIB-VIEW
+pub mod voice_settings; // Voice Settings (09 S181-S193)
 pub mod xbox_setup;
 
 // J2-W1B: Options rows, Options window, Scripts.

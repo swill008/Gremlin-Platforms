@@ -1,0 +1,30 @@
+The voices offered in Options > Voice Settings, with their licences. The voices are downloaded on demand; none is installed with the program. Source of each entry: the voice's MODEL_CARD in the Piper voices collection (https://huggingface.co/rhasspy/piper-voices) as the program's pinned list records it, and the Kokoro-82M model card.
+
+Licence texts:
+  CC0 1.0 (public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/legalcode
+  CC BY 4.0 (credit the authors): https://creativecommons.org/licenses/by/4.0/legalcode
+  Public domain: no licence text applies.
+  Apache-2.0: see sherpa-onnx.txt.
+
+Piper voices (US = en_US, GB = en_GB):
+  en_GB-alba-medium         CC BY 4.0     https://datashare.ed.ac.uk/handle/10283/3270
+  en_GB-aru-medium          CC BY 4.0     https://www.liverpool.ac.uk/architecture/research/acoustics-research-unit/speech-corpus/
+  en_GB-cori-high           public domain https://librivox.org
+  en_GB-cori-medium         public domain https://librivox.org
+  en_GB-vctk-medium         CC BY 4.0     https://datashare.ed.ac.uk/handle/10283/3443
+  en_US-bryce-medium        public domain (the model card names no dataset address)
+  en_US-joe-medium          CC0           https://github.com/OHF-Voice/voice-datasets
+  en_US-john-medium         public domain https://librivox.org
+  en_US-kathleen-low        CC0           https://github.com/rhasspy/dataset-voice-kathleen
+  en_US-kristin-medium      public domain https://librivox.org
+  en_US-libritts-high       CC BY 4.0     http://www.openslr.org/60/
+  en_US-libritts_r-medium   CC BY 4.0     http://www.openslr.org/141/
+  en_US-ljspeech-high       public domain https://keithito.com/LJ-Speech-Dataset/
+  en_US-ljspeech-medium     public domain https://keithito.com/LJ-Speech-Dataset/
+  en_US-norman-medium       public domain https://librivox.org
+  en_US-reza_ibrahim-medium CC0           https://huggingface.co/datasets/mah92/Hedayatfar-Persian-Quran-Audio-Dataset
+                                          https://huggingface.co/datasets/mah92/Ibrahim-Walk-English-Quran-Audio-Dataset
+
+Kokoro (28 English voices): Apache-2.0, hexgrad/Kokoro-82M (model and voices), https://huggingface.co/hexgrad/Kokoro-82M
+
+The Piper and Kokoro voices run on espeak-ng (GPL-3.0, see espeak-ng.txt), sherpa-onnx (Apache-2.0, see sherpa-onnx.txt) and ONNX Runtime (MIT, see onnxruntime.txt).

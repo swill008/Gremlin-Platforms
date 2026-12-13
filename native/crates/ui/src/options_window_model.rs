@@ -2,8 +2,8 @@
 
 //! The Options window's list models, made by QML (`import Gremlin.Backend`):
 //! `ConfigSectionModel`, `ConfigGroupModel` (made by its section model), `ConfigEntryModel`
-//! (made by its group model), `ActionSequenceOrdering`, `ProfileAutoLoadingModel`,
-//! `TTSVoiceSelectionModel` and `ProcessListModel`. Moved from `gremlin/ui/option.py` and
+//! (made by its group model), `ActionSequenceOrdering`, `ProfileAutoLoadingModel`
+//! and `ProcessListModel`. Moved from `gremlin/ui/option.py` and
 //! `gremlin/ui/util.py` under the same QML names and roles; the rules are in
 //! [`crate::options_window`]. The nested models are made in C++
 //! (`src/options_window.cpp`) with the model above as their Qt parent, so Qt frees them with
@@ -53,8 +53,6 @@ pub mod qobject {
         fn new_action_sequence_ordering() -> *mut ActionSequenceOrdering;
         #[cxx_name = "gremlin_ui_new_profile_auto_loading_model"]
         fn new_profile_auto_loading_model() -> *mut ProfileAutoLoadingModel;
-        #[cxx_name = "gremlin_ui_new_tts_voice_selection_model"]
-        fn new_tts_voice_selection_model() -> *mut TTSVoiceSelectionModel;
         #[cxx_name = "gremlin_ui_new_process_list_model"]
         fn new_process_list_model() -> *mut ProcessListModel;
 
@@ -214,28 +212,6 @@ pub mod qobject {
         #[qobject]
         #[base = QAbstractListModel]
         #[qml_element]
-        #[qproperty(i32, current_index, READ = get_current_index, WRITE = set_current_index, NOTIFY = current_index_changed)]
-        type TTSVoiceSelectionModel = super::TTSVoiceSelectionModelRust;
-
-        #[qsignal]
-        fn current_index_changed(self: Pin<&mut TTSVoiceSelectionModel>);
-
-        fn get_current_index(self: &TTSVoiceSelectionModel) -> i32;
-
-        fn set_current_index(self: Pin<&mut TTSVoiceSelectionModel>, index: i32);
-
-        #[cxx_override]
-        fn row_count(self: &TTSVoiceSelectionModel, parent: &QModelIndex) -> i32;
-
-        #[cxx_override]
-        fn data(self: &TTSVoiceSelectionModel, index: &QModelIndex, role: i32) -> QVariant;
-
-        #[cxx_override]
-        fn role_names(self: &TTSVoiceSelectionModel) -> QHash_i32_QByteArray;
-
-        #[qobject]
-        #[base = QAbstractListModel]
-        #[qml_element]
         type ProcessListModel = super::ProcessListModelRust;
 
         #[cxx_override]
@@ -332,7 +308,7 @@ use cxx_qt_lib::{
 };
 
 use crate::options_window::{
-    self as rules, backend, DisplayGroup, EntryRole, Key, Section, Value, DEFAULT_VOICE, USER_ROLE,
+    self as rules, backend, DisplayGroup, EntryRole, Key, Section, Value, USER_ROLE,
 };
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;
@@ -867,64 +843,6 @@ impl qobject::ProfileAutoLoadingModel {
     }
 }
 
-// ---- TTSVoiceSelectionModel --------------------------------------------------------------
-
-/// Rust state behind `TTSVoiceSelectionModel`.
-pub struct TTSVoiceSelectionModelRust {
-    /// Row 0 is the system's default voice: shown when none is saved or the saved one is no
-    /// longer installed (09 Q12, S59).
-    voices: Vec<String>,
-}
-
-impl Default for TTSVoiceSelectionModelRust {
-    fn default() -> Self {
-        let mut voices = vec![DEFAULT_VOICE.to_string()];
-        if let Some(b) = backend() {
-            voices.extend(b.voices());
-        }
-        Self { voices }
-    }
-}
-
-impl qobject::TTSVoiceSelectionModel {
-    fn row_count(&self, _parent: &QModelIndex) -> i32 {
-        self.voices.len() as i32
-    }
-
-    fn data(&self, index: &QModelIndex, role: i32) -> QVariant {
-        if role != USER_ROLE + 1 {
-            return QVariant::default();
-        }
-        row_of(index.row())
-            .and_then(|r| self.voices.get(r))
-            .map_or_else(QVariant::default, |v| text(v))
-    }
-
-    fn role_names(&self) -> RoleHash {
-        roles_of(&[(USER_ROLE + 1, "name")])
-    }
-
-    fn get_current_index(&self) -> i32 {
-        let saved = backend().map(|b| b.saved_voice()).unwrap_or_default();
-        rules::voice_row(&self.voices, &saved) as i32
-    }
-
-    fn set_current_index(self: Pin<&mut Self>, index: i32) {
-        let Some(row) = row_of(index).filter(|r| *r < self.voices.len()) else {
-            return;
-        };
-        let name = if row > 0 {
-            self.voices[row].clone()
-        } else {
-            String::new()
-        };
-        if let Some(b) = backend() {
-            b.set_voice(&name);
-        }
-        self.current_index_changed();
-    }
-}
-
 // ---- ProcessListModel --------------------------------------------------------------------
 
 /// Rust state behind `ProcessListModel`.
@@ -1008,11 +926,6 @@ pub fn new_ordering_address() -> usize {
 /// A new parentless `ProfileAutoLoadingModel`; its `QObject*` address.
 pub fn new_auto_loading_address() -> usize {
     qobject::new_profile_auto_loading_model() as usize
-}
-
-/// A new parentless `TTSVoiceSelectionModel`; its `QObject*` address.
-pub fn new_voice_address() -> usize {
-    qobject::new_tts_voice_selection_model() as usize
 }
 
 /// A new parentless `ProcessListModel`; its `QObject*` address.

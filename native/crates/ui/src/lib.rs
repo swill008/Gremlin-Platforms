@@ -113,6 +113,10 @@ pub mod reset_devices_model;
 #[cfg(feature = "qt_base")]
 pub mod options_window_model;
 
+// Voice Settings (09 S181-S193): the Options section's panel model.
+#[cfg(feature = "qt_base")]
+pub mod voice_settings_model;
+
 // H8 (Drivers window); J2-W4A: no Python adapter of its own.
 #[cfg(feature = "qt_base")]
 pub mod drivers_model;
