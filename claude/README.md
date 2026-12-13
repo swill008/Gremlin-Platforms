@@ -24,7 +24,7 @@ This is the single list of the program's documents. When a document is added, li
 
 | Document | What it is |
 |---|---|
-| `claude/todo.md` | The to-do list, including the open one-time code entries. |
+| `claude/todo.md` | The to-do list. |
 | `claude/timings.md` | The timing table; every time quoted to the user comes from it. |
 | `claude/plans/` | Plans, contracts and briefs. Its own `claude/plans/README.md` lists them. |
 | `claude/audits/` | Audits and studies. Its own `claude/audits/README.md` lists them. |
@@ -37,7 +37,7 @@ This is the single list of the program's documents. When a document is added, li
 |---|---|
 | `README.md` | The root readme for people using the program. |
 | `qml/help/` | The in-program Help text, one file per topic. |
-| `release-notes/` | The source of the in-program What's New window and the "Updated" banner: `gremlin/whats_new.py` reads the `release-notes/<version>.md` files. |
+| `release-notes/` | The source of the in-program What's New window and the "Updated" banner: `native/crates/ui/src/backends/whats_new.rs` reads the `release-notes/<version>.md` files. |
 
 ## History (not current)
 
