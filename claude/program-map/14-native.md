@@ -2079,3 +2079,11 @@ Two batch 9 commits carry a `Spec:` line that names the wrong statements. Commit
 - QML only (`qml/DialogDeviceMappingEditor.qml` `buildCommandMenus` / `_cmdWhyComp`): the greyed-row watcher was created in the menu's list, the Menu made it a row, and its `anchors.fill: parent` inside the list's layout kept the submenu's ListView polishing for ever. It is now a child of the popup's item, anchored to the list. Both programs load this QML file (logged for the Python repo as PY-DME-WATCHER-ROW).
 - Section 11 (tests): `rs:gremlin_app::window_audit::the_editor_insert_submenus_open_and_the_program_keeps_answering` (fails on the old code: the detailed read after Insert › Shape times out).
 - QT-ADDON (2026-12-13; Spec: none (no behaviour change)): `tools/qt_fetch.py` gains `--addons-only`: it skips the base package and the already-there early return, requires `qmake.exe` (error: the base must be installed first) and fetches, SHA-1 checks and extracts only the named `--addons` into the same Qt folder. Section 11 (tests): `test/unit/test_qt_fetch.py` (new, 4 tests, `get` and `extract` mocked; the three `--addons-only` and early-return tests fail on the old code, which has no such option). Used to add `qtimageformats` to the local `C:/Qt/6.11.2` (user-approved download, 2026-12-13).
+
+### OSC-E2E (2026-12-13; Spec: 09 S94-S106, S172; 13 S55): test mode's OSC goes out while loopback OSC is on
+
+- Section 2 (files): `native/crates/app/src/runtime/hosts.rs` (`Hosts::with_test_osc`, `TestModeOsc`, `LoopbackOn`), `native/crates/app/src/test_mode.rs` (the `LiveOsc` is built and attached to the OSC manager in test mode too; `Engine.live_osc` is no longer an `Option`; test mode's hosts get `with_test_osc` reading `OscManager::loopback_on`).
+- Section 3 (owns): `TestModeOsc` decides per send: loopback on, the real `UdpOscSender` over OSC's file routes (and recorded when it went out); off, recorded only (13 S32).
+- Section 5 (talks to): `OscManager::loopback_on` (the switch `test.osc_loopback` and OSC test mode set).
+- Section 10 (gaps): page 09 OSC-TESTMODE-SENDS closed; two questions for the user recorded there (13 S32 wording; no 127.0.0.1-only limit on loopback-mode sends).
+- Section 11 (tests): `rs:app::runtime::hosts::tests::test_mode_osc_goes_out_only_while_loopback_is_on`; `test/behaviour/test_osc.py` (see page 09 section 11).

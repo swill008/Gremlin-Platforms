@@ -89,6 +89,10 @@ class Udp:
 
     def __init__(self) -> None:
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        # Windows: a send to a closed port (the close-port test) makes the next
+        # receive fail with WSAECONNRESET (an ICMP port-unreachable). Off.
+        if hasattr(socket, "SIO_UDP_CONNRESET"):
+            self.sock.ioctl(socket.SIO_UDP_CONNRESET, False)  # pyright: ignore[reportAttributeAccessIssue]
         self.sock.bind(("127.0.0.1", 0))
         self.port: int = self.sock.getsockname()[1]
         self.target_port = 0
@@ -103,6 +107,8 @@ class Udp:
             data, _ = self.sock.recvfrom(65535)
         except (TimeoutError, socket.timeout):
             return False
+        except ConnectionResetError:
+            return True  # a port-unreachable note, not a message: keep reading
         self.got.append(decode(data))
         return True
 
@@ -115,7 +121,8 @@ class Udp:
                  where: Callable[[list[Any]], bool] | None = None
                  ) -> list[Any] | None:
         """The values of the first message on `address` (matching `where`),
-        taking what was already received first; None after the timeout."""
+        taking what was already received first; None after the timeout. Only
+        that message is taken: the others stay for a later wait."""
         deadline = time.monotonic() + timeout
         seen = 0
         while True:
@@ -123,7 +130,7 @@ class Udp:
                 a, v = self.got[seen]
                 seen += 1
                 if a == address and (where is None or where(v)):
-                    del self.got[:seen]
+                    del self.got[seen - 1]
                     return v
             left = deadline - time.monotonic()
             if left <= 0 or not self._pull(min(left, 0.2)):
@@ -359,6 +366,7 @@ class OscRig:
         self.profile.write_text(profile_xml(), encoding="utf-8")
         self.port = 0
         self._base = ""
+        self._changes = 0
 
     def start(self) -> None:
         try:
@@ -390,9 +398,20 @@ class OscRig:
         self._base = self.trace_text()
         answer = self.program.call("run.start")
         assert answer == {"run": "running"}, answer
+        # The Run's start writes every vJoy 1 output once (at rest); a test
+        # reads only the writes after it (`new_changes`).
+        self._changes = len(self.view.changes())
+
+    def new_changes(self) -> list[dict[str, Any]]:
+        """vJoy 1's writes since this test's Run started."""
+        return self.view.changes()[self._changes:]
 
     def trace(self, on: bool) -> None:
-        self.program.call("trace.on" if on else "trace.off")
+        """Tracing and the OSC row's five areas (01 S146: the areas are
+        their own ticks, off until ticked)."""
+        call = "trace.on" if on else "trace.off"
+        self.program.call(call)
+        self.program.call(call, category="osc")
 
     def trace_text(self) -> str:
         lines = self.program.call("log", which="trace", lines=500)
