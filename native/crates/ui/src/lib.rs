@@ -320,6 +320,9 @@ pub mod program_types;
 // MAIN-HOSTS (J3): the `signal` context property over the notice hub.
 #[cfg(feature = "qt_base")]
 pub mod signal_object;
+// MH-WIN (J3): the `memoryRelease` and `windowTrace` context properties (hosts are traits).
+#[cfg(feature = "qt_base")]
+pub mod window_trace_model;
 
 #[cfg(feature = "pyext")]
 mod python;

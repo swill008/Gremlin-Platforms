@@ -90,6 +90,8 @@ const QT_FILES: &[&str] = &[
     "src/profile_qml_model.rs",
     // H24 part b (action editor models; ACT-HOSTS: on qt_base, the backend is Rust's)
     "src/action_editor_models.rs",
+    // MH-WIN (J3): the `memoryRelease` and `windowTrace` context properties
+    "src/window_trace_model.rs",
 ];
 
 /// C++ files of those models.
@@ -143,6 +145,8 @@ const QT_CPP: &[&str] = &[
     "src/binding_pages.cpp",
     "src/keyboard_layout_model.cpp",
     "src/logical_layout_model.cpp",
+    // MH-WIN (J3)
+    "src/window_trace.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).

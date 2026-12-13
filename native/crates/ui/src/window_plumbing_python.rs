@@ -30,25 +30,6 @@ pub mod ffi {
         #[cxx_name = "gremlin_ui_title_bars_last"]
         fn title_bars_last(bars: u64) -> QString;
 
-        /// The engine's MemoryRelease, made (a child of it, with its single-shot timer of
-        /// `delay_ms`) when it has none; its address.
-        #[cxx_name = "gremlin_ui_mr_expose"]
-        fn mr_expose(engine: u64, delay_ms: i32) -> u64;
-        #[cxx_name = "gremlin_ui_mr_start"]
-        fn mr_start(release: &MemoryRelease);
-        #[cxx_name = "gremlin_ui_mr_stop"]
-        fn mr_stop(release: &MemoryRelease);
-        #[cxx_name = "gremlin_ui_mr_pending"]
-        fn mr_pending(release: &MemoryRelease) -> bool;
-        /// The engine's MemoryRelease address, 0 when none.
-        #[cxx_name = "gremlin_ui_mr_of"]
-        fn mr_of(engine: u64) -> u64;
-        /// `release_unused(engine)`.
-        #[cxx_name = "gremlin_ui_mr_release"]
-        fn mr_release(engine: u64) -> bool;
-        /// The QObject address of a MemoryRelease's parent (its engine), 0 when none.
-        #[cxx_name = "gremlin_ui_mr_engine"]
-        fn mr_engine(release: &MemoryRelease) -> u64;
         /// Tray memory (01 S87, S199): see the header.
         #[cxx_name = "gremlin_ui_tray_enter"]
         fn tray_enter(
@@ -66,19 +47,6 @@ pub mod ffi {
         fn trim_working_set();
         #[cxx_name = "gremlin_ui_release_hidden_graphics"]
         fn release_hidden_graphics(window: u64);
-        /// Window tracing (01 S175-S178): see the header.
-        #[cxx_name = "gremlin_ui_wt_bridge"]
-        fn wt_bridge() -> u64;
-        #[cxx_name = "gremlin_ui_wt_attach"]
-        fn wt_attach(window: u64, engine: u64);
-        #[cxx_name = "gremlin_ui_wt_read"]
-        fn wt_read() -> QString;
-        #[cxx_name = "gremlin_ui_wt_ui_state"]
-        fn wt_ui_state() -> QString;
-        #[cxx_name = "gremlin_ui_wt_timer_start"]
-        fn wt_timer_start(which: i32, ms: i32);
-        #[cxx_name = "gremlin_ui_wt_timer_active"]
-        fn wt_timer_active(which: i32) -> bool;
         /// The control API's window calls (13 S18, S25-S29): see the header.
         #[cxx_name = "gremlin_ui_cw_windows"]
         fn cw_windows_qt() -> QString;
@@ -116,158 +84,50 @@ pub mod ffi {
         fn set_context_property(engine: u64, name: &QString, object: u64);
     }
 
-    extern "RustQt" {
-        /// The QML context property `memoryRelease` (01 S199): `request()` after a page
-        /// unloads or a window closes. One per engine, a child of it, with one single-shot
-        /// timer that each request restarts (`gremlin/ui/memory_release.py` MemoryRelease).
-        #[qobject]
-        type MemoryRelease = super::MemoryReleaseRust;
-
-        /// A page unloaded or a window closed: release DELAY_MS after the last request.
-        #[qinvokable]
-        fn request(self: &MemoryRelease);
-        #[qinvokable]
-        fn cancel(self: &MemoryRelease);
-        #[qinvokable]
-        fn pending(self: &MemoryRelease) -> bool;
-        /// The timer ran out.
-        #[qinvokable]
-        #[cxx_name = "_run"]
-        fn run(self: &MemoryRelease);
-    }
-
-    extern "RustQt" {
-        /// The QML context property `windowTrace` (01 S175-S178): `page()` from
-        /// PageLoader.qml, `saveWindowState()` from Debug > Save Window State; the other
-        /// slots are the C++ taps' (`gremlin/ui/window_trace.py` WindowTrace).
-        #[qobject]
-        type WindowTrace = super::WindowTraceRust;
-
-        /// A page Loader's report: loaded, unloaded, failed to load.
-        #[qinvokable]
-        fn page(self: &WindowTrace, name: &QString, what: &QString);
-        #[qinvokable]
-        #[cxx_name = "saveWindowState"]
-        fn save_window_state(self: &WindowTrace);
-        #[qinvokable]
-        #[cxx_name = "_attached"]
-        fn attached(self: &WindowTrace, screen: &QString, has_screen: bool, state: i32);
-        #[qinvokable]
-        #[cxx_name = "_rememberAll"]
-        fn remember_all_slot(self: &WindowTrace);
-        #[qinvokable]
-        #[cxx_name = "_visibility"]
-        fn visibility(self: &WindowTrace, value: i32);
-        #[qinvokable]
-        #[cxx_name = "_windowState"]
-        fn window_state(self: &WindowTrace, state: i32);
-        #[qinvokable]
-        #[cxx_name = "_moved"]
-        fn moved(self: &WindowTrace);
-        #[qinvokable]
-        #[cxx_name = "_screenChanged"]
-        fn screen_changed(self: &WindowTrace, name: &QString, has: bool);
-        #[qinvokable]
-        #[cxx_name = "_screenAdded"]
-        fn screen_added(self: &WindowTrace, name: &QString, w: i32, h: i32, x: i32, y: i32);
-        #[qinvokable]
-        #[cxx_name = "_screenRemoved"]
-        fn screen_removed(self: &WindowTrace, name: &QString);
-        #[qinvokable]
-        #[cxx_name = "_primaryChanged"]
-        fn primary_changed(self: &WindowTrace, name: &QString, has: bool);
-        #[qinvokable]
-        #[cxx_name = "_activeChanged"]
-        fn active_changed(self: &WindowTrace);
-        #[qinvokable]
-        #[cxx_name = "_activeLine"]
-        fn active_line(self: &WindowTrace);
-        #[qinvokable]
-        #[cxx_name = "_trayedChanged"]
-        fn trayed_changed(self: &WindowTrace);
-    }
-
     extern "Rust" {
         /// [`crate::window_plumbing::titles::format_title`] for the C++ title bars.
         #[cxx_name = "gremlin_ui_wp_format_title"]
         fn format_title_qt(title: &QString, program: &QString) -> QString;
-        /// Python's `gc.collect()`, between the JavaScript collection and the cache trim.
-        #[cxx_name = "gremlin_ui_mr_py_collect"]
-        fn py_collect();
-        /// A Window trace step for "Main window" (the backend's `note`).
-        #[cxx_name = "gremlin_ui_wp_note"]
-        fn wp_note(text: &QString);
         /// PySide's RuntimeError for a wrapper whose C++ object is gone, to sys.excepthook.
         #[cxx_name = "gremlin_ui_wp_raise_deleted"]
         fn raise_deleted(type_name: &QString);
     }
 }
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use cxx_qt_lib::QString;
 
-use crate::window_plumbing::trace::{self, ActiveGate, ActiveStep, StateInputs, WindowRead};
+use crate::window_plumbing::state::Snapshot;
+use crate::window_plumbing::trace::RememberValue;
+use crate::window_trace_model::{
+    self as model, set_memory_release_host, set_window_trace_host, MemoryReleaseHost,
+    WindowTraceHost,
+};
 
 // ---- Unused QML memory (01 S199) ----------------------------------------------------------
 
-/// After the last unload or close (memory_release.DELAY_MS).
-pub const DELAY_MS: i32 = 1500;
-
 /// The Python side: (`gc.collect`, `note(text)`), from `rust_install.install_memory_release`.
-static MR_BACKEND: Mutex<Option<(Py<PyAny>, Py<PyAny>)>> = Mutex::new(None);
-
-/// Rust state behind `MemoryRelease` (none: the timer and the engine are Qt's).
-#[derive(Default)]
-pub struct MemoryReleaseRust;
-
-impl ffi::MemoryRelease {
-    fn request(&self) {
-        ffi::mr_start(self);
-    }
-
-    fn cancel(&self) {
-        ffi::mr_stop(self);
-    }
-
-    fn pending(&self) -> bool {
-        ffi::mr_pending(self)
-    }
-
-    fn run(&self) {
-        if ffi::mr_release(ffi::mr_engine(self)) {
-            mr_call(1, Some("unused QML memory released"));
-        }
-    }
+/// The object, its timer and the release are `window_trace_model` (shared with the Rust program).
+struct PyMemoryReleaseHost {
+    collect: Py<PyAny>,
+    note: Py<PyAny>,
 }
 
-/// Calls the backend's `gc.collect` (0) or `note` (1). Nothing when none is set; what it
-/// raises is dropped (Python's `_note` suppressed every exception; `gc.collect` raises none).
-fn mr_call(which: usize, text: Option<&str>) {
-    // The GIL first, then the lock: the order `set_memory_release_backend` takes them in.
-    crate::python::with_gil(|py| {
-        let backend = MR_BACKEND
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .as_ref()
-            .map(|(a, b)| (a.clone_ref(py), b.clone_ref(py)));
-        let Some((collect, note)) = backend else {
-            return;
-        };
-        let _ = match (which, text) {
-            (0, _) => collect.call0(py),
-            (_, Some(t)) => note.call1(py, (t,)),
-            _ => return,
-        };
-    });
-}
+impl MemoryReleaseHost for PyMemoryReleaseHost {
+    /// What the backend raises is dropped (Python's `_note` suppressed every exception;
+    /// `gc.collect` raises none).
+    fn collect(&self) {
+        crate::python::with_gil(|py| {
+            let _ = self.collect.call0(py);
+        });
+    }
 
-fn py_collect() {
-    mr_call(0, None);
-}
-
-fn wp_note(text: &QString) {
-    mr_call(1, Some(&String::from(text)));
+    fn note(&self, text: &str) {
+        crate::python::with_gil(|py| {
+            let _ = self.note.call1(py, (text,));
+        });
+    }
 }
 
 /// What PySide raised calling a method on a wrapper whose C++ object was deleted.
@@ -292,27 +152,25 @@ fn raise_deleted(type_name: &QString) {
 /// `set_memory_release_backend(collect, note)`.
 #[pyfunction]
 fn set_memory_release_backend(collect: Py<PyAny>, note: Py<PyAny>) {
-    *MR_BACKEND
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some((collect, note));
+    set_memory_release_host(Arc::new(PyMemoryReleaseHost { collect, note }));
 }
 
 /// `release_unused(engine)`: JavaScript collection, Python's, then the component cache trim.
 #[pyfunction]
 fn memory_release_unused(engine: u64) -> bool {
-    ffi::mr_release(engine)
+    model::memory_release_unused(engine)
 }
 
 /// The engine's MemoryRelease address, 0 before `memory_release_expose`.
 #[pyfunction]
 fn memory_release_of(engine: u64) -> u64 {
-    ffi::mr_of(engine)
+    model::memory_release_of(engine)
 }
 
 /// Sets the context property `memoryRelease` (the engine's, made on first use); its address.
 #[pyfunction]
 fn memory_release_expose(engine: u64) -> u64 {
-    let release = ffi::mr_expose(engine, DELAY_MS);
+    let release = model::memory_release_expose(engine);
     ffi::set_context_property(engine, &QString::from("memoryRelease"), release);
     release
 }
@@ -408,140 +266,23 @@ fn install_leave_text(app: u64) -> u64 {
 // ---- Window tracing (01 S175-S178) ---------------------------------------------------------
 
 /// The Python side (`rust_install._WindowTraceBackend`): `window_state`, `trace`, the clock,
-/// the system log and Screen Saver Mode's state.
-static WT_BACKEND: Mutex<Option<Py<PyAny>>> = Mutex::new(None);
-
-/// What the one WindowTrace keeps between taps.
-struct WtState {
-    attached: bool,
-    /// The main window's Python type (PySide's "already deleted" text names it).
-    window_type: String,
-    state: &'static str,
-    screen: Option<String>,
-    trayed_at: f64,
-    gate: ActiveGate,
+/// the system log and Screen Saver Mode's state. The object, the taps and the rules are
+/// `window_trace_model` (shared with the Rust program).
+struct PyWindowTraceHost {
+    backend: Py<PyAny>,
 }
 
-static WT: Mutex<WtState> = Mutex::new(WtState {
-    attached: false,
-    window_type: String::new(),
-    state: "normal",
-    screen: None,
-    trayed_at: -1e9,
-    gate: ActiveGate {
-        line_at: -1e9,
-        between: 0,
-    },
-});
-
-fn wt() -> std::sync::MutexGuard<'static, WtState> {
-    WT.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
-/// Rust state behind `WindowTrace` (none: the one trace's state is [`WT`]).
-#[derive(Default)]
-pub struct WindowTraceRust;
-
-/// Calls a backend method; what it raises is dropped (every Python tap swallowed its
-/// exceptions), reading as None.
-fn wt_call<'py>(
-    py: Python<'py>,
-    name: &str,
-    args: impl pyo3::call::PyCallArgs<'py>,
-) -> Option<Bound<'py, PyAny>> {
-    let backend = WT_BACKEND
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .as_ref()
-        .map(|b| b.clone_ref(py))?;
-    backend.bind(py).call_method1(name, args).ok()
-}
-
-fn wt_note(py: Python<'_>, control: &str, text: &str, ring: bool) {
-    let _ = wt_call(py, "note", (control, text, ring));
-}
-
-fn monotonic(py: Python<'_>) -> f64 {
-    wt_call(py, "monotonic", ())
-        .and_then(|v| v.extract::<f64>().ok())
-        .unwrap_or(0.0)
-}
-
-/// The main window now: not attached, destroyed after attaching, or its state.
-enum WinNow {
-    None,
-    Gone,
-    Read(WindowRead),
-}
-
-impl WinNow {
-    fn read(self) -> Option<WindowRead> {
-        match self {
-            WinNow::Read(w) => Some(w),
-            _ => None,
-        }
+impl PyWindowTraceHost {
+    /// Calls a backend method; what it raises is dropped (every Python tap swallowed its
+    /// exceptions), reading as None.
+    fn call<'py>(
+        &self,
+        py: Python<'py>,
+        name: &str,
+        args: impl pyo3::call::PyCallArgs<'py>,
+    ) -> Option<Bound<'py, PyAny>> {
+        self.backend.bind(py).call_method1(name, args).ok()
     }
-}
-
-fn window_now() -> WinNow {
-    let text = String::from(&ffi::wt_read());
-    match serde_json::from_str::<serde_json::Value>(&text) {
-        Ok(serde_json::Value::String(g)) if g == "gone" => WinNow::Gone,
-        _ => read_window().map_or(WinNow::None, WinNow::Read),
-    }
-}
-
-/// The text of the RuntimeError Python raised reading the destroyed main window.
-fn gone_text() -> String {
-    deleted_text(&wt().window_type)
-}
-
-/// The main window's state now; None when not attached or gone.
-fn read_window() -> Option<WindowRead> {
-    let text = String::from(&ffi::wt_read());
-    let v: serde_json::Value = serde_json::from_str(&text).ok()?;
-    if !v.is_object() {
-        return None;
-    }
-    let int = |k: &str| v[k].as_i64().unwrap_or(0) as i32;
-    Some(WindowRead {
-        visible: v["visible"].as_bool().unwrap_or(false),
-        visibility: int("visibility"),
-        state: int("state"),
-        x: int("x"),
-        y: int("y"),
-        w: int("w"),
-        h: int("h"),
-        screen: v["screen"].as_array().map(|s| {
-            (
-                s[0].as_str().unwrap_or("").to_owned(),
-                s[1].as_f64().unwrap_or(1.0),
-            )
-        }),
-        active: v["active"].as_bool().unwrap_or(false),
-        trayed: v["trayed"].as_bool(),
-    })
-}
-
-/// `_remember_all`: the window's values with the clock text.
-fn remember_all(py: Python<'_>) {
-    let Some(win) = read_window() else {
-        return;
-    };
-    let values = pyo3::types::PyDict::new(py);
-    for (key, value) in trace::remembered(&win) {
-        let _ = match value {
-            trace::RememberValue::Bool(b) => values.set_item(key, b),
-            trace::RememberValue::Text(t) => values.set_item(key, t),
-        };
-    }
-    let _ = wt_call(py, "remember_all", (values,));
-}
-
-fn remember(py: Python<'_>, key: &str, value: Option<bool>) {
-    let values = pyo3::types::PyDict::new(py);
-    let _ = values.set_item(key, value);
-    let _ = wt_call(py, "remember", (values,));
 }
 
 fn opt_text(v: Option<Bound<'_, PyAny>>) -> Option<String> {
@@ -552,296 +293,165 @@ fn opt_text(v: Option<Bound<'_, PyAny>>) -> Option<String> {
     v.str().ok().map(|s| s.to_string())
 }
 
-/// `state_text()`: the Save Window State block.
-fn state_text(py: Python<'_>) -> String {
-    let now = window_now();
-    let gone = matches!(now, WinNow::Gone);
-    let win = now.read();
-    if win.is_some() {
-        remember_all(py);
-    }
-    let tray_says =
-        wt_call(py, "tray_says", ()).and_then(|v| v.extract::<Option<bool>>().ok().flatten());
-    let snap = wt_call(py, "snapshot", ());
-    let get = |k: &str| snap.as_ref().and_then(|d| d.get_item(k).ok());
-    let pages: Vec<(String, String)> = get("pages")
-        .and_then(|p| p.extract().ok())
-        .unwrap_or_default();
-    let (room, tab) = {
-        let text = String::from(&ffi::wt_ui_state());
-        match serde_json::from_str::<serde_json::Value>(&text) {
-            Ok(serde_json::Value::Array(a)) if a.len() == 2 => (
-                a[0].as_str().unwrap_or("?").to_owned(),
-                a[1].as_str().unwrap_or("?").to_owned(),
-            ),
-            _ => ("?".to_owned(), "?".to_owned()),
-        }
-    };
-    let recent: Vec<String> = wt_call(py, "recent_lines", ())
-        .and_then(|v| v.extract().ok())
-        .unwrap_or_default();
-    let recent_max = wt_call(py, "recent_max", ())
-        .and_then(|v| v.extract().ok())
-        .unwrap_or(0);
-    if gone {
-        // Python: win.x() raised RuntimeError inside its try; the window, tray, pages,
-        // displays and Screen Saver Mode lines were not written.
-        let inputs = StateInputs {
-            recent,
-            recent_max,
-            ..StateInputs::default()
-        };
-        return trace::state_text_unreadable("RuntimeError", &gone_text(), &inputs);
-    }
-    let inputs = StateInputs {
-        tray_says,
-        pages,
-        room,
-        tab,
-        displays: opt_text(get("displays")),
-        displays_at: opt_text(get("displays_at")).unwrap_or_else(|| "None".to_owned()),
-        power: opt_text(get("power")),
-        power_at: opt_text(get("power_at")).unwrap_or_else(|| "None".to_owned()),
-        screen_saver: opt_text(wt_call(py, "screen_saver_text", ()))
-            .unwrap_or_else(|| "unknown".to_owned()),
-        recent,
-        recent_max,
-    };
-    trace::state_text(win.as_ref(), &inputs)
-}
-
-impl ffi::WindowTrace {
-    fn page(&self, name: &QString, what: &QString) {
-        let (name, what) = (String::from(name), String::from(what));
+impl WindowTraceHost for PyWindowTraceHost {
+    fn note(&self, control: &str, text: &str, ring: bool) {
         crate::python::with_gil(|py| {
-            let _ = wt_call(py, "set_page", (&name, &what));
-            let win = match window_now() {
-                // Python: win.isVisible() raised; its except dropped the line.
-                WinNow::Gone => return,
-                now => now.read(),
-            };
-            let noted = wt_call(py, "recall_page_trayed", ())
-                .and_then(|v| v.extract::<Option<bool>>().ok().flatten());
-            let since = monotonic(py) - wt().trayed_at;
-            let ring = trace::page_is_tray_event(&what, since, win.as_ref(), noted);
-            wt_note(py, &name, &format!("{name} {what}"), ring);
+            let _ = self.call(py, "note", (control, text, ring));
         });
     }
 
-    fn save_window_state(&self) {
-        save_state();
+    fn remember(&self, key: &str, value: Option<bool>) {
+        crate::python::with_gil(|py| {
+            let values = pyo3::types::PyDict::new(py);
+            let _ = values.set_item(key, value);
+            let _ = self.call(py, "remember", (values,));
+        });
     }
 
-    fn attached(&self, screen: &QString, has_screen: bool, state: i32) {
+    fn remember_all(&self, values: Vec<(&'static str, RememberValue)>) {
         crate::python::with_gil(|py| {
-            if let Some(kind) = wt_call(py, "window_type", ()).and_then(|v| v.extract().ok()) {
-                wt().window_type = kind;
+            let dict = pyo3::types::PyDict::new(py);
+            for (key, value) in values {
+                let _ = match value {
+                    RememberValue::Bool(b) => dict.set_item(key, b),
+                    RememberValue::Text(t) => dict.set_item(key, t),
+                };
             }
-        });
-        let mut st = wt();
-        st.attached = true;
-        st.screen = has_screen.then(|| String::from(screen));
-        st.state = trace::state_name(state);
-    }
-
-    fn remember_all_slot(&self) {
-        crate::python::with_gil(remember_all);
-    }
-
-    fn visibility(&self, value: i32) {
-        let text = trace::visibility_text(value)
-            .map_or_else(|| format!("visibility {value}"), str::to_owned);
-        crate::python::with_gil(|py| {
-            wt_note(py, trace::MAIN, &text, true);
-            remember_all(py);
+            let _ = self.call(py, "remember_all", (dict,));
         });
     }
 
-    fn window_state(&self, state: i32) {
-        let name = trace::state_name(state);
-        let before = std::mem::replace(&mut wt().state, name);
+    fn set_page(&self, name: &str, what: &str) {
         crate::python::with_gil(|py| {
-            if name == "normal" && before != "normal" {
-                wt_note(py, trace::MAIN, "restored", true);
+            let _ = self.call(py, "set_page", (name, what));
+        });
+    }
+
+    fn recall_page_trayed(&self) -> Option<bool> {
+        crate::python::with_gil(|py| {
+            self.call(py, "recall_page_trayed", ())
+                .and_then(|v| v.extract::<Option<bool>>().ok().flatten())
+        })
+    }
+
+    fn monotonic(&self) -> f64 {
+        crate::python::with_gil(|py| {
+            self.call(py, "monotonic", ())
+                .and_then(|v| v.extract::<f64>().ok())
+                .unwrap_or(0.0)
+        })
+    }
+
+    fn tray_says(&self) -> Option<bool> {
+        crate::python::with_gil(|py| {
+            self.call(py, "tray_says", ())
+                .and_then(|v| v.extract::<Option<bool>>().ok().flatten())
+        })
+    }
+
+    fn snapshot(&self) -> Snapshot {
+        crate::python::with_gil(|py| {
+            let snap = self.call(py, "snapshot", ());
+            let get = |k: &str| snap.as_ref().and_then(|d| d.get_item(k).ok());
+            Snapshot {
+                pages: get("pages")
+                    .and_then(|p| p.extract().ok())
+                    .unwrap_or_default(),
+                displays: opt_text(get("displays")),
+                displays_at: opt_text(get("displays_at")),
+                power: opt_text(get("power")),
+                power_at: opt_text(get("power_at")),
             }
-            remember_all(py);
-        });
+        })
     }
 
-    fn moved(&self) {
-        let Some(win) = read_window() else {
-            return;
-        };
+    fn recent_lines(&self) -> Vec<String> {
         crate::python::with_gil(|py| {
-            wt_note(py, trace::MAIN, &win.moved_line(), true);
-            remember_all(py);
-        });
+            self.call(py, "recent_lines", ())
+                .and_then(|v| v.extract().ok())
+                .unwrap_or_default()
+        })
     }
 
-    fn screen_changed(&self, name: &QString, has: bool) {
-        let after = has.then(|| String::from(name));
-        let before = std::mem::replace(&mut wt().screen, after.clone());
-        let text = format!(
-            "screen changed: {} \u{2192} {}",
-            before.as_deref().unwrap_or("none"),
-            after.as_deref().unwrap_or("none")
-        );
+    fn recent_max(&self) -> i64 {
         crate::python::with_gil(|py| {
-            wt_note(py, trace::MAIN, &text, true);
-            remember_all(py);
-        });
+            self.call(py, "recent_max", ())
+                .and_then(|v| v.extract().ok())
+                .unwrap_or(0)
+        })
     }
 
-    fn screen_added(&self, name: &QString, w: i32, h: i32, x: i32, y: i32) {
-        let text = format!(
-            "screen added {}",
-            trace::screen_place(&String::from(name), w, h, x, y)
-        );
-        crate::python::with_gil(|py| wt_note(py, trace::MAIN, &text, true));
-    }
-
-    fn screen_removed(&self, name: &QString) {
-        let text = format!("screen removed {}", String::from(name));
-        crate::python::with_gil(|py| wt_note(py, trace::MAIN, &text, true));
-    }
-
-    fn primary_changed(&self, name: &QString, has: bool) {
-        let shown = if has {
-            String::from(name)
-        } else {
-            "none".to_owned()
-        };
-        let text = format!("primary screen now {shown}");
-        crate::python::with_gil(|py| wt_note(py, trace::MAIN, &text, true));
-    }
-
-    fn active_changed(&self) {
-        active_changed_now();
-    }
-
-    fn active_line(&self) {
-        active_line_now();
-    }
-
-    fn trayed_changed(&self) {
+    fn screen_saver_text(&self) -> String {
         crate::python::with_gil(|py| {
-            let now = monotonic(py);
-            wt().trayed_at = now;
-            let value = read_window().and_then(|w| w.trayed);
-            remember(py, "page_trayed", value);
-            let text = format!(
-                "page trayed: {}",
-                if value == Some(true) { "yes" } else { "no" }
-            );
-            wt_note(py, trace::MAIN, &text, true);
+            opt_text(self.call(py, "screen_saver_text", ())).unwrap_or_else(|| "unknown".to_owned())
+        })
+    }
+
+    fn log_warning(&self, text: &str) {
+        crate::python::with_gil(|py| {
+            let _ = self.call(py, "log_warning", (text,));
         });
     }
-}
 
-/// `_active_changed`: at most one line a second.
-fn active_changed_now() {
-    crate::python::with_gil(|py| {
-        let win = match window_now() {
-            // Python: win.isActive() raised first; nothing else ran.
-            WinNow::Gone => return,
-            now => now.read(),
-        };
-        if let Some(w) = &win {
-            remember(py, "active", Some(w.active));
-        }
-        let now = monotonic(py);
-        let timer = ffi::wt_timer_active(1);
-        let step = wt().gate.changed(now, timer);
-        match step {
-            ActiveStep::LineNow => active_line_now(),
-            ActiveStep::StartTimer(ms) => {
-                ffi::wt_timer_start(1, i32::try_from(ms).unwrap_or(i32::MAX));
-            }
-            ActiveStep::Wait => {}
-        }
-    });
-}
+    fn trace_window(&self, control: &str, text: &str) {
+        crate::python::with_gil(|py| {
+            let _ = self.call(py, "trace_window", (control, text));
+        });
+    }
 
-/// `_active_line`: the last state, with how many changes came between.
-fn active_line_now() {
-    let win = match window_now() {
-        WinNow::None => return,
-        WinNow::Gone => None,
-        WinNow::Read(w) => Some(w),
-    };
-    crate::python::with_gil(|py| {
-        let now = monotonic(py);
-        // Python reset the count and the time, then raised on the gone window.
-        let text = wt().gate.line(now, win.as_ref().is_some_and(|w| w.active));
-        if win.is_some() {
-            wt_note(py, trace::MAIN, &text, false);
-        }
-    });
-}
-
-/// `save_state()`: the block to system.log at Warning and, while the Window row is on, a
-/// WINDOW line. Changes nothing.
-fn save_state() {
-    crate::python::with_gil(|py| {
-        let text = state_text(py);
-        let _ = wt_call(py, "log_warning", (&text,));
-        let _ = wt_call(py, "trace_window", (trace::MAIN, &text));
-    });
+    fn window_gone_text(&self) -> String {
+        // The text of the RuntimeError Python raised reading the destroyed main window.
+        crate::python::with_gil(|py| {
+            let kind: String = self
+                .call(py, "window_type", ())
+                .and_then(|v| v.extract().ok())
+                .unwrap_or_default();
+            deleted_text(&kind)
+        })
+    }
 }
 
 /// `set_window_trace_backend(backend)`.
 #[pyfunction]
 fn set_window_trace_backend(backend: Py<PyAny>) {
-    *WT_BACKEND
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(backend);
+    set_window_trace_host(Arc::new(PyWindowTraceHost { backend }));
 }
 
 /// The one WindowTrace's address (made on first use).
 #[pyfunction]
 fn window_trace_bridge() -> u64 {
-    ffi::wt_bridge()
+    model::window_trace_bridge()
 }
 
 /// Connects the main window's taps.
 #[pyfunction]
 fn window_trace_attach(window: u64, engine: u64) {
-    ffi::wt_attach(window, engine);
+    model::window_trace_attach(window, engine);
 }
 
 /// The Save Window State block.
 #[pyfunction]
 fn window_trace_state_text() -> String {
-    crate::python::with_gil(state_text)
+    model::window_trace_state_text()
 }
 
 /// Debug > Save Window State.
 #[pyfunction]
 fn window_trace_save_state() {
-    save_state();
+    model::window_trace_save_state();
 }
 
 /// Tests: set `trayed_at` or `active_line_at` (seconds of the program's clock), or run an
 /// active change now.
 #[pyfunction]
 fn window_trace_poke(what: &str, value: f64) {
-    match what {
-        "trayed_at" => wt().trayed_at = value,
-        "active_line_at" => wt().gate.line_at = value,
-        "active_changed" => active_changed_now(),
-        _ => {}
-    }
+    model::window_trace_poke(what, value);
 }
 
 /// Tests: forget the attached window's state.
 #[pyfunction]
 fn window_trace_reset() {
-    let mut st = wt();
-    st.attached = false;
-    st.state = "normal";
-    st.screen = None;
-    st.trayed_at = -1e9;
-    st.gate = ActiveGate::default();
+    model::window_trace_reset();
 }
 
 // ---- The control API's window calls (13 S18, S25-S29) --------------------------------------

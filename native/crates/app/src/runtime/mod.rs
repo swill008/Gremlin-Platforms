@@ -40,9 +40,10 @@ use gremlin_core::error::GremlinError;
 use gremlin_core::history::History;
 use gremlin_core::history_modules::ModuleHistory;
 use gremlin_core::module_store::FolderModuleHistory;
+use gremlin_core::module_pictures::ModulePicturesOwner;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::owners::{ConfigOwner, ModuleStoreOwner};
-use gremlin_core::store_host::StoreHost;
+use gremlin_core::store_host::{StoreEnv, StoreHost};
 use gremlin_core::sync::lock;
 use gremlin_core::Result;
 
@@ -285,6 +286,9 @@ pub(crate) struct Runtime {
     store_host: Option<Arc<StoreHost>>,
     /// The Device Bindings page's unsaved layouts (set when the binding pages are installed).
     held: crate::layout_pages::HeldSlot,
+    /// The module files' owner and its environment, for what works on the pictures (the device
+    /// photo maker's store); none until test mode builds them.
+    pictures: Option<(Arc<dyn ModulePicturesOwner>, Arc<dyn StoreEnv>)>,
     /// Steps run so far, in order (what the order tests read).
     log: Arc<Mutex<Vec<String>>>,
 }
@@ -300,7 +304,7 @@ fn program_store(
     history: &Arc<History>,
     options: &Options,
     held: &crate::layout_pages::HeldSlot,
-) -> Arc<StoreHost> {
+) -> (Arc<StoreHost>, Arc<dyn StoreEnv>) {
     let weak = Arc::downgrade(engine);
     let devices: Devices = {
         let weak = weak.clone();
@@ -331,15 +335,17 @@ fn program_store(
         modules.clone(),
         Arc::clone(&devices_of),
     )));
-    Arc::new(StoreHost::new(
+    let env: Arc<dyn StoreEnv> = Arc::new(env);
+    let store = Arc::new(StoreHost::new(
         modules,
         Arc::new(FolderModuleHistory::new(
             Arc::clone(history),
             module_history,
         )),
         Arc::clone(clock),
-        Arc::new(env),
-    ))
+        Arc::clone(&env),
+    ));
+    (store, env)
 }
 
 impl Runtime {
@@ -410,7 +416,7 @@ impl Runtime {
             clock: Arc::clone(&inputs.clock),
         });
         let held = crate::layout_pages::HeldSlot::default();
-        let store = program_store(
+        let (store, store_env) = program_store(
             &engine,
             &activity,
             &inputs.clock,
@@ -429,6 +435,10 @@ impl Runtime {
         )?;
         runtime.activity = Some(activity);
         runtime.history = Some(history);
+        runtime.pictures = Some((
+            Arc::clone(&store) as Arc<dyn ModulePicturesOwner>,
+            store_env,
+        ));
         runtime.store_host = Some(store);
         runtime.held = held;
         Ok(runtime)
@@ -581,6 +591,7 @@ impl Runtime {
             history: None,
             store_host: None,
             held: crate::layout_pages::HeldSlot::default(),
+            pictures: None,
             log: Arc::default(),
         })
     }
@@ -602,6 +613,7 @@ impl Runtime {
             history: None,
             store_host: None,
             held: crate::layout_pages::HeldSlot::default(),
+            pictures: None,
             log: Arc::default(),
         }
     }
@@ -703,6 +715,16 @@ impl Runtime {
     #[cfg(any(test, feature = "qt"))]
     pub(crate) fn engine(&self) -> Option<&Arc<Engine>> {
         self.engine.as_ref()
+    }
+
+    /// The module files' owner and its environment (the device photo maker's store works over
+    /// them).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt shell's device photo maker")
+    )]
+    pub(crate) fn pictures(&self) -> Option<(Arc<dyn ModulePicturesOwner>, Arc<dyn StoreEnv>)> {
+        self.pictures.clone()
     }
 
     /// The control API's calls (the shell adds the window calls before the pipe opens).

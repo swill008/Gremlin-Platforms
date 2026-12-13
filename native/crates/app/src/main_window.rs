@@ -582,6 +582,40 @@ impl gremlin_ui::program_types::TesterLink for AppTester {
     }
 }
 
+/// The `windowTrace` and `memoryRelease` context properties' hosts (`install_window_trace` and
+/// `install_memory_release`), and the objects' addresses for the engine at `engine`:
+/// (`memoryRelease`, `windowTrace`). `screen_saver` reads Screen Saver Mode's state for the
+/// Save Window State block ("off" without it).
+pub(crate) fn window_trace_objects(
+    engine: usize,
+    screen_saver: Option<gremlin_ui::backends::window_trace::ScreenSaverText>,
+) -> (usize, usize) {
+    gremlin_ui::backends::window_trace::install(screen_saver);
+    let release = gremlin_ui::window_trace_model::memory_release_expose(engine as u64);
+    let trace = gremlin_ui::window_trace_model::window_trace_bridge();
+    (release as usize, trace as usize)
+}
+
+/// The `devicePhotoMaker` context property (`rust_install.new_device_photo_maker`): the maker
+/// works through the module files' owner and Qt's picture code, follows the module-files
+/// notice, and is a child of the engine at `engine`. The `QObject*` address.
+pub(crate) fn device_photo_maker(
+    owner: Arc<dyn gremlin_core::module_pictures::ModulePicturesOwner>,
+    env: Arc<dyn gremlin_core::store_host::StoreEnv>,
+    engine: usize,
+) -> usize {
+    use gremlin_ui::backends::map_store::{install_photo, QtPhotoWork, RustPhotoStore};
+    install_photo(Arc::new(RustPhotoStore::new(
+        owner,
+        env,
+        Arc::new(QtPhotoWork),
+    )));
+    gremlin_ui::device_photo_model::new_following(
+        engine as u64,
+        gremlin_ui::signal_object::address() as u64,
+    )
+}
+
 /// Registers the program's QML types and their hosts (before `Main.qml` loads).
 pub(crate) fn install_program_types(
     config: &Arc<Config>,

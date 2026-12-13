@@ -325,9 +325,7 @@ impl PhotoStore for RustPhotoStore {
     }
 }
 
-// TMP-27: the maker's model takes its store as `PhotoHost` while it is `pyext`; at J3 the model
-// is `qt_base` and these gates go.
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 impl crate::device_photo_model::PhotoHost for RustPhotoStore {
     fn start_delay_ms(&self) -> Option<u64> {
         RustPhotoStore::start_delay_ms(self)
@@ -340,10 +338,10 @@ impl crate::device_photo_model::PhotoHost for RustPhotoStore {
     }
 }
 
-/// What the app calls at J3: the makers work through this store (`set_photo_backend`'s
-/// replacement). The Device Mapping Editor's model takes [`RustMapStore`] from the app's
+/// What the app calls: the makers work through this store (`set_photo_backend`'s replacement).
+/// The Device Mapping Editor's model takes [`RustMapStore`] from the app's
 /// `HardwareHost::store()`.
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub fn install_photo(store: Arc<RustPhotoStore>) {
     crate::device_photo_model::set_host(store);
 }

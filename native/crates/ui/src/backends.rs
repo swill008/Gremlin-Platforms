@@ -86,6 +86,9 @@ pub mod map_store; // J2-W9B
 // MAIN-HOSTS (DME-HOST): the Device Mapping Editor's `HardwareProfile` host (the model is `qt_base`).
 #[cfg(feature = "qt_base")]
 pub mod hardware_host;
+// MH-WIN (J3): the window trace and memory release hosts over the window state store.
+#[cfg(feature = "qt_base")]
+pub mod window_trace;
 
 pub mod logical_layout; // J2-W7: the Logical Device page
 
