@@ -1223,6 +1223,9 @@ impl WindowsApi for WinApi {
     }
 
     fn start_screen_saver(&self, path: &str) -> Result<bool, String> {
+        if gremlin_core::real_mode::refused() {
+            return Err(gremlin_core::real_mode::REFUSED_TEXT.into());
+        }
         match Command::new(path).arg("/s").spawn() {
             Ok(child) => {
                 *lock(&self.saver) = Some(child);
@@ -1239,6 +1242,9 @@ impl WindowsApi for WinApi {
     /// Windows. Not a broadcast: that reaches every window of every program (found on the
     /// user's PC 2026-11-15).
     fn power_off_displays(&self) -> Result<(), String> {
+        if gremlin_core::real_mode::refused() {
+            return Err(gremlin_core::real_mode::REFUSED_TEXT.into());
+        }
         let (hwnd, msg, w, l) = power_off_message(POWER_WINDOW.load(Ordering::SeqCst))?;
         // SAFETY: posting to a window that may be gone only makes the call fail.
         unsafe { PostMessageW(Some(HWND(hwnd as *mut c_void)), msg, WPARAM(w), LPARAM(l)) }
@@ -1761,6 +1767,9 @@ impl Listener for RawListener {
         if !self.hooks {
             return Err("input hooks are off".into());
         }
+        if gremlin_core::real_mode::refused() {
+            return Err(gremlin_core::real_mode::REFUSED_TEXT.into());
+        }
         self.shared.running.store(true, Ordering::SeqCst);
         self.shared.registered.store(false, Ordering::SeqCst);
         self.shared.ready.clear();
@@ -1976,6 +1985,11 @@ impl DisablerSeams for RealDisablerSeams {
 
     /// ShellExecuteExW "runas" of the helper, hidden; does not wait.
     fn launch(&self, file: &str, parameters: &str) -> Result<Arc<dyn HelperProcess>, LaunchError> {
+        if gremlin_core::real_mode::refused() {
+            return Err(LaunchError::Failed(
+                gremlin_core::real_mode::REFUSED_TEXT.to_owned(),
+            ));
+        }
         let verb = wide("runas");
         let wfile = wide(file);
         let wparams = wide(parameters);

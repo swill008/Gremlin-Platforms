@@ -363,6 +363,13 @@ impl HttpClient {
         if request.hostname.contains('@') {
             return Err(NetError::Url("[Errno 11003] getaddrinfo failed".to_owned()));
         }
+        // Real network only for the real program; tests reach this PC's loopback at most.
+        let loopback = matches!(request.hostname.as_str(), "127.0.0.1" | "localhost" | "::1");
+        if !loopback && gremlin_core::real_mode::refused() {
+            return Err(NetError::Text(
+                gremlin_core::real_mode::REFUSED_TEXT.to_owned(),
+            ));
+        }
         let choice = proxy::choose(
             &request.scheme,
             &request.host,

@@ -149,6 +149,9 @@ pub(crate) fn spawn_detached(command: &RestartCommand) -> std::io::Result<()> {
     use std::os::windows::process::CommandExt;
     const DETACHED_PROCESS: u32 = 0x0000_0008;
     const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+    if gremlin_core::real_mode::refused() {
+        return Err(std::io::Error::other(gremlin_core::real_mode::REFUSED_TEXT));
+    }
     let mut process = std::process::Command::new(&command.program);
     process
         .args(&command.args)

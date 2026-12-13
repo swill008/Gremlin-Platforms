@@ -23,8 +23,9 @@ use super::{Child, Launcher};
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const DETACHED_PROCESS: u32 = 0x0000_0008;
 
+/// True unless the real program enabled real mode (`gremlin_core::real_mode`), and under any test.
 fn under_test() -> bool {
-    cfg!(test) || std::env::var_os("CARGO_MANIFEST_DIR").is_some()
+    cfg!(test) || gremlin_core::real_mode::refused()
 }
 
 fn offscreen() -> bool {
