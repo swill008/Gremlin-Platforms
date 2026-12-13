@@ -100,6 +100,8 @@ const QT_CPP: &[&str] = &[
     "src/xbox_live.cpp",
     // J1-B
     "src/main_thread_qt.cpp",
+    // Leaving a text box (01 S134): the Rust program installs it too (not only pyext)
+    "src/leave_text.cpp",
     // J2-W1B
     "src/options_window.cpp",
     "src/scripts.cpp",
@@ -185,7 +187,6 @@ const PYEXT_CPP: &[&str] = &[
     // H25 (WindowPlacement's screens and windows)
     // H26
     "src/window_plumbing.cpp",
-    "src/leave_text.cpp",
     // Screen 25
     "src/input_listener_model.cpp",
     "src/system_tray.cpp",

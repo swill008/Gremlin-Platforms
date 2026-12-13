@@ -613,6 +613,7 @@ impl AppProgram {
                 Arc::clone(notices),
                 engine.host(),
                 &self.exe,
+                &self.root, // OPT-FIX: the rows' qml: names resolve against the program folder
                 self.test_mode(),
             ));
         }

@@ -650,6 +650,8 @@ pub(crate) fn install_program_types(
     // show empty lists until it is (TMP-83).
     todo("Gremlin.Profile models' port (profile_qml::install)");
     let _ = gremlin_ui::profile_qml_model::install_notices(&notices);
+    // A text box is left by Esc or a click outside it (01 S134); the application owns the filter.
+    gremlin_ui::main_thread_qt::install_leave_text();
     gremlin_ui::tools_window::set_backend(Arc::new(AppTools {
         config: Arc::clone(config),
         notices: Arc::clone(&notices),

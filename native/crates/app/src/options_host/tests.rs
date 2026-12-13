@@ -207,6 +207,19 @@ fn the_rows_are_the_registered_option_rows_of_the_python_program() {
     assert_eq!(rows(), expected);
 }
 
+#[test]
+fn the_qml_search_path_names_are_resolved_to_the_programs_qml_folder() {
+    // Python resolves `qml:Name.qml` through the `qml` search path; Qt in the Rust program
+    // needs the file URL itself ("file:///qml:Name.qml" fails to load).
+    let rows = rows_in(Path::new("C:\\prog dir"));
+    let log = rows
+        .iter()
+        .find(|r| r.key.2 == "debug")
+        .expect("the log level row");
+    assert_eq!(log.qml_path, "file:///C:/prog dir/qml/OptionLogLevel.qml");
+    assert!(rows.iter().all(|r| !r.qml_path.contains("qml:")));
+}
+
 fn temp_dir(tag: &str) -> PathBuf {
     let dir =
         std::env::temp_dir().join(format!("gremlin-app-options-{tag}-{}", std::process::id()));
@@ -259,7 +272,14 @@ fn the_window_backend_over_test_mode_reads_and_writes_only_fakes() {
     let main = Arc::new(MainJobs::default());
     let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::clone(&main) as Arc<dyn MainThread>));
     let (host, recorder) = recording_host();
-    let backend = backend(config, notices, host, Path::new(EXE), true);
+    let backend = backend(
+        config,
+        notices,
+        host,
+        Path::new(EXE),
+        Path::new("C:/prog"),
+        true,
+    );
 
     assert_eq!(backend.voices(), FAKE_VOICES.map(String::from).to_vec());
     assert_eq!(backend.processes(), vec!["C:/Games/Test Game/game.exe"]);

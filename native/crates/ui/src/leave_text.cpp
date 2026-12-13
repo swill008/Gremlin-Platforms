@@ -224,7 +224,8 @@ private:
 
 uint64_t gremlin_ui_leave_text_install(uint64_t app)
 {
-    QObject* owner = as_object(app);
+    // 0: the running application (the Rust program has no address to pass).
+    QObject* owner = app != 0 ? as_object(app) : QCoreApplication::instance();
     auto* filter = new LeaveTextFilter(owner);
     if (owner != nullptr) {
         owner->installEventFilter(filter);

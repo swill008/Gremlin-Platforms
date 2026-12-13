@@ -325,6 +325,20 @@ pub(crate) fn rows() -> Vec<RowOption> {
         .collect()
 }
 
+/// The rows with each `qml:` search-path name made a real file URL, as Python's
+/// `"file:///" + QFile("qml:Name.qml").fileName()` answers once the program has added the
+/// `qml` search path (the golden rows keep the unresolved name: its generator had none).
+pub(crate) fn rows_in(root: &Path) -> Vec<RowOption> {
+    let folder = root.join("qml").display().to_string().replace('\\', "/");
+    let mut rows = rows();
+    for row in &mut rows {
+        if let Some(name) = row.qml_path.strip_prefix("file:///qml:") {
+            row.qml_path = format!("file:///{}/{name}", folder.trim_end_matches('/'));
+        }
+    }
+    rows
+}
+
 // ---- Install -------------------------------------------------------------------------------
 
 /// The Options window's backend over the owners (J3 wiring group 5).
@@ -333,6 +347,7 @@ pub(crate) fn backend(
     notices: Arc<dyn NoticeHub>,
     host: Host,
     exe: &Path,
+    root: &Path,
     test_mode: bool,
 ) -> Arc<RustOptionsWindowBackend> {
     let startup: Arc<dyn StartupEntry> = if test_mode {
@@ -347,7 +362,7 @@ pub(crate) fn backend(
     };
     Arc::new(RustOptionsWindowBackend::new(
         config,
-        rows(),
+        rows_in(root),
         notices,
         startup,
         Arc::new(ProgramSpeech::new(host)),
