@@ -1,0 +1,363 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Auto Mapping Tool's mapper (`gremlin_core::auto_mapping::generate`) against Python's
+//! `AutoMappingTool.generate_module_mappings` (`tests/testdata/auto_mapping.json`, made by
+//! `gen_auto_mapping.py`): the same result line, the same Map to vJoy actions, the same inputs
+//! (with their numbers of actions) and the same claims written, for each case. The model is the
+//! real one with the real action rules; the lists, the driver and the plugged-in devices are the
+//! case's data.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
+
+use std::cell::RefCell;
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::sync::Arc;
+
+use gremlin_actions::validity::rules;
+use gremlin_core::auto_mapping::{
+    generate, DestRow, Limits, MapperWorld, Options, SourceRow, NOT_SAVED_NOTE,
+};
+use gremlin_core::event::InputType;
+use gremlin_core::modules::Claim;
+use gremlin_core::profile_model::{
+    CreateEnv, InputKey, ItemRef, LoadContext, ProfileModel, EDIT_REFUSED_TEXT,
+};
+use gremlin_core::profile_xml::{Element, Node};
+use serde_json::Value;
+
+const GOLDEN: &str = include_str!("testdata/auto_mapping.json");
+const EMPTY: &str = "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode>\
+     <macro-default-delay>0.05</macro-default-delay></settings>\
+     <modes><mode>Default</mode><mode>Flight</mode><mode>Other</mode></modes></profile>";
+
+fn new_model() -> ProfileModel {
+    let ctx = LoadContext {
+        rules: Some(Arc::new(rules())),
+        ..LoadContext::default()
+    };
+    ProfileModel::load(EMPTY, None, &ctx).unwrap()
+}
+
+fn input_type(name: &str) -> InputType {
+    InputType::from_name(name).unwrap()
+}
+
+fn claim_of(value: &Value) -> Claim {
+    let ids = |key: &str| -> BTreeSet<u32> {
+        value[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| u32::try_from(n.as_u64().unwrap()).unwrap())
+            .collect()
+    };
+    Claim {
+        buttons: ids("buttons"),
+        axes: ids("axes"),
+        hats: ids("hats"),
+        friendly: value["friendly"].as_object().cloned().unwrap_or_default(),
+        ..Claim::default()
+    }
+}
+
+/// A case's lists, driver and devices; `written` records each claim the mapper writes.
+struct World {
+    case: Value,
+    written: RefCell<Vec<Value>>,
+}
+
+impl World {
+    fn flag(&self, key: &str) -> bool {
+        self.case.get(key).and_then(Value::as_bool).unwrap_or(true)
+    }
+}
+
+impl MapperWorld for World {
+    fn input_modules(&self) -> Vec<SourceRow> {
+        self.case["sources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| SourceRow {
+                slug: s["slug"].as_str().unwrap().into(),
+                name: s["name"].as_str().unwrap().into(),
+                guid: s["guid"].as_str().unwrap().into(),
+                dir: s["dir"].as_str().unwrap().into(),
+                claim: claim_of(&s["claim"]),
+            })
+            .collect()
+    }
+
+    fn output_modules(&self) -> Vec<DestRow> {
+        self.case["dests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|d| DestRow {
+                slug: d["slug"].as_str().unwrap().into(),
+                name: d["name"].as_str().unwrap().into(),
+                path: format!("M/{}/module.json", d["slug"].as_str().unwrap()).into(),
+                vjoy_id: u32::try_from(d["vjoyId"].as_u64().unwrap()).unwrap(),
+                claim: claim_of(&d["claim"]),
+            })
+            .collect()
+    }
+
+    fn devices_in_folder(&self, dir: &Path) -> Vec<String> {
+        let wanted = dir.to_string_lossy().replace('\\', "/");
+        self.case["sources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|s| s["dir"].as_str() == Some(wanted.as_str()))
+            .flat_map(|s| s["folder_devices"].as_array().unwrap().clone())
+            .map(|d| d.as_str().unwrap().to_owned())
+            .collect()
+    }
+
+    fn vjoy_limits(&self, vjoy_id: u32) -> Option<Limits> {
+        let entry = self
+            .case["limits"]
+            .get(vjoy_id.to_string())
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!({"axes": [], "buttons": [], "hats": []}));
+        if entry.is_null() {
+            return None;
+        }
+        let ids = |key: &str| -> BTreeSet<u32> {
+            entry[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| u32::try_from(n.as_u64().unwrap()).unwrap())
+                .collect()
+        };
+        Some(Limits {
+            axes: ids("axes"),
+            buttons: ids("buttons"),
+            hats: ids("hats"),
+        })
+    }
+
+    fn write_claim(&self, dest: &DestRow, merged: &Claim) -> bool {
+        if !self.flag("write_ok") {
+            return false;
+        }
+        let list = |ids: &BTreeSet<u32>| Value::from(ids.iter().copied().collect::<Vec<_>>());
+        self.written.borrow_mut().push(serde_json::json!({
+            "slug": dest.slug,
+            "buttons": list(&merged.buttons),
+            "axes": list(&merged.axes),
+            "hats": list(&merged.hats),
+        }));
+        true
+    }
+
+    fn create_env(&self, _behavior: InputType) -> CreateEnv {
+        CreateEnv {
+            vjoy_first: self.flag("can_create").then_some((1, Some(1))),
+            ..CreateEnv::default()
+        }
+    }
+}
+
+fn set_value(action: &mut Element, name: &str, text: &str) {
+    for node in &mut action.children {
+        let Node::Element(p) = node else { continue };
+        if p.tag == "property" && p.child("name").and_then(Element::text).as_deref() == Some(name)
+        {
+            for inner in &mut p.children {
+                if let Node::Element(v) = inner {
+                    if v.tag == "value" {
+                        v.set_text(text);
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn property(action: &Element, name: &str) -> String {
+    action
+        .elements()
+        .filter(|e| e.tag == "property")
+        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
+        .and_then(|p| p.child("value"))
+        .and_then(Element::text)
+        .unwrap_or_default()
+}
+
+/// An input that already sends to a vJoy output (the case's `existing`).
+fn add_existing(model: &mut ProfileModel, ex: &Value) {
+    let key = InputKey::new(
+        ex["device"].as_str().unwrap(),
+        input_type(ex["type"].as_str().unwrap()),
+        ex["id"].as_i64().unwrap(),
+        ex["mode"].as_str().unwrap(),
+    );
+    let vjoy = ex["vjoy"].as_array().unwrap();
+    let env = CreateEnv {
+        vjoy_first: Some((1, Some(1))),
+        ..CreateEnv::default()
+    };
+    let item = ItemRef::Input(key.clone());
+    let action = model
+        .create_action("map-to-vjoy", key.input_type, Some(&item), false, &env)
+        .unwrap();
+    model.edit_action_unnoted(&action, |a| {
+        set_value(a, "vjoy-device-id", &vjoy[0].to_string());
+        set_value(a, "vjoy-input-type", vjoy[1].as_str().unwrap());
+        set_value(a, "vjoy-input-id", &vjoy[2].to_string());
+    });
+    let root = model.add_binding(&key);
+    model.insert_action(&root, "actions", None, &action).unwrap();
+}
+
+/// Every Map to vJoy action an input has: (device, type, id, mode, vJoy, vJoy type, vJoy input).
+fn sends(model: &ProfileModel) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    for input in model.inputs() {
+        for binding in &input.bindings {
+            for child in model.container(&binding.root_action, "actions").unwrap_or_default() {
+                let Some(action) = model.action(&child) else {
+                    continue;
+                };
+                if action.attribute("type") != Some("map-to-vjoy") {
+                    continue;
+                }
+                found.insert(Value::Array(vec![
+                    Value::from(input.device_id.clone()),
+                    Value::from(input.input_type.clone()),
+                    Value::from(input.input_id.parse::<i64>().unwrap()),
+                    Value::from(input.mode.clone()),
+                    Value::from(property(action, "vjoy-device-id").parse::<i64>().unwrap()),
+                    Value::from(property(action, "vjoy-input-type")),
+                    Value::from(property(action, "vjoy-input-id").parse::<i64>().unwrap()),
+                ]).to_string());
+            }
+        }
+    }
+    found
+}
+
+fn options_of(case: &Value) -> Options {
+    let o = &case["options"];
+    let flag = |key: &str| o.get(key).and_then(Value::as_bool).unwrap_or(false);
+    Options {
+        mode: o["mode"].as_str().unwrap_or("Default").to_owned(),
+        repeat_vjoy_inputs: flag("repeat_vjoy_inputs"),
+        overwrite_used_inputs: flag("overwrite_used_inputs"),
+        claim_outputs: flag("claim_outputs"),
+        toolbar_mode: o
+            .get("toolbar_mode")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned(),
+    }
+}
+
+fn slugs(list: &Value) -> Vec<String> {
+    list.as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s.as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// Every case: the mapper answers Python's result line and leaves the profile with the same
+/// inputs, the same Map to vJoy actions and the same claims written. Fails on the old code: the
+/// mapper did not exist in Rust (`AppTools::run_mapper` raised `TODO (TMP-83)`).
+#[test]
+fn the_mapper_matches_the_python_mapper_case_by_case() {
+    let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+    let cases = golden["cases"].as_array().unwrap();
+    assert!(cases.len() >= 15, "the golden holds the cases");
+    for case in cases {
+        let name = case["name"].as_str().unwrap();
+        let expected = &case["expected"];
+        let mut model = new_model();
+        for ex in case.get("existing").and_then(Value::as_array).into_iter().flatten() {
+            add_existing(&mut model, ex);
+        }
+        let before = sends(&model);
+        let world = World {
+            case: case.clone(),
+            written: RefCell::new(Vec::new()),
+        };
+        let report = generate(
+            &mut model,
+            &world,
+            &slugs(&case["select"][0]),
+            &slugs(&case["select"][1]),
+            &options_of(case),
+        )
+        .unwrap();
+        assert_eq!(report, expected["report"].as_str().unwrap(), "{name}: the result line");
+        // The actions made: those now sending that were not before (an overwritten one that is
+        // made again is in both).
+        let made: BTreeSet<String> = expected["created"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+        let after = sends(&model);
+        let new: BTreeSet<String> = after.difference(&before).cloned().collect();
+        let remade: BTreeSet<String> = made.intersection(&before).cloned().collect();
+        let python_new: BTreeSet<String> = made.difference(&remade).cloned().collect();
+        assert_eq!(new, python_new, "{name}: the actions made");
+        // Each input and how many actions it has now (an empty input is made where an output
+        // is skipped, as in Python).
+        let mut inputs: Vec<Value> = model
+            .inputs()
+            .map(|i| {
+                serde_json::json!([
+                    i.device_id,
+                    i.input_type,
+                    i.input_id.parse::<i64>().unwrap(),
+                    i.mode,
+                    i.bindings.len()
+                ])
+            })
+            .collect();
+        inputs.sort_by_key(ToString::to_string);
+        let mut want: Vec<Value> = expected["after"].as_array().unwrap().clone();
+        want.sort_by_key(ToString::to_string);
+        assert_eq!(inputs, want, "{name}: the inputs and their actions");
+        assert_eq!(
+            Value::from(world.written.borrow().clone()),
+            expected["written"],
+            "{name}: the claims written"
+        );
+        assert_eq!(
+            report.contains(NOT_SAVED_NOTE),
+            expected["report"].as_str().unwrap().contains(NOT_SAVED_NOTE),
+            "{name}: the not-saved note"
+        );
+    }
+}
+
+/// While a Run is going the mapper changes nothing and answers the edit lock's text (04 S49).
+/// Fails on the old code: no mapper, so no lock to honour.
+#[test]
+fn a_running_profile_is_not_changed() {
+    let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+    let case = golden["cases"][0].clone();
+    let mut model = new_model();
+    model.set_edit_lock(Some(Box::new(|| true)));
+    let world = World {
+        case: case.clone(),
+        written: RefCell::new(Vec::new()),
+    };
+    let answer = generate(
+        &mut model,
+        &world,
+        &slugs(&case["select"][0]),
+        &slugs(&case["select"][1]),
+        &options_of(&case),
+    );
+    assert_eq!(answer, Err(EDIT_REFUSED_TEXT.to_owned()));
+    assert_eq!(model.inputs().count(), 0, "no input was made");
+    assert!(world.written.borrow().is_empty(), "no claim was written");
+}

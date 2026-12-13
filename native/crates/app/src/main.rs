@@ -96,6 +96,11 @@ mod module_sources;
 mod trace_watch_env;
 #[cfg(feature = "qt")]
 mod modules_world; // J3: what Home's cards and Configure Module ask of the program
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program fills the Tools dialog's slot (feature qt)")
+)]
+mod mapper_wiring; // J3 MAPPER: the Auto Mapping Tool's mapper over the program
 mod monitor_tap; // J3: the Input Monitor's tap in the input path
 mod options_host; // J3 WIRE-5: what the Options window asks of the program
 mod osc_feedback;

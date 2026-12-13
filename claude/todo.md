@@ -137,9 +137,8 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     The program has no force feedback today (the only mention is vJoyConfig's report format, gremlin/driver_jobs.py:493). vJoy 2.2 supports several effects at once (100 slots).
     Kept: the user's choice (2026-11-22: 16c, to-do only).
 
-169. PLANNED (checked 2026-12-13) **RUST-AUTOMAP-MAPPER** The Rust port's Auto Mapping Tool mapper (`AppTools::run_mapper`, TMP-83) is ported later, as its own batch.
-    Until then it answers loudly (`TODO (TMP-83)` once on the system log) and does nothing. Gap on map page 14 section 10; D-RUST-MAPPER-LATER.
-    Kept: the user's decision of 2026-12-13 (Rust port question 9, option a); starts when the user says so.
+169. DONE (2026-12-13) **RUST-AUTOMAP-MAPPER** The Rust port's Auto Mapping Tool mapper (`AppTools::run_mapper`, TMP-83) is ported now (user, D-J3-GATE-2026-12-13-B answer 11): `gremlin_core::auto_mapping::generate` over the open profile, wired by `app/src/mapper_wiring.rs`.
+    Golden test against the Python mapper in `native/crates/actions/tests/auto_mapping_golden.rs`; gap closed on map page 14 section 10.
 
 170. PLANNED (checked 2026-12-13) **J3-GATE-DIFFERENCES** At the J3 gate show the user the differences list (`claude/audits/rust-port-differences.md`): D31 (open question) and the accepted rows with no date, D29, D32, D33, D74 and D87.
     Also the open-ended differences of table 2 marked for review at the gate (D105 Symmetric read, D106 Logical Device value object, D104 playing-thread ids, and the rest).

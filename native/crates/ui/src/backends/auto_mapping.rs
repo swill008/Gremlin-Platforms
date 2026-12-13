@@ -46,6 +46,8 @@ struct Row {
     /// `_norm_guid(module.bound_guid)`.
     guid: String,
     vjoy_id: i64,
+    /// The module as read (the mapper reads its claim and file).
+    module: Module,
 }
 
 /// `_norm_guid`: `str(value or "").strip().strip("{}")`.
@@ -76,6 +78,7 @@ fn row_of(module: &Module, vjoy_id: u32) -> Row {
         dir: module.dir.clone(),
         guid: norm_guid(&module.bound_guid),
         vjoy_id: i64::from(vjoy_id),
+        module: module.clone(),
     }
 }
 
@@ -163,21 +166,50 @@ impl RustAutoMappingBackend {
     }
 }
 
+impl RustAutoMappingBackend {
+    /// `auto_mapping_tool.input_modules()` with the whole module (its claim, folder and bound
+    /// id): the rows [`AutoMappingBackend::modules`] shows, one per device, sorted by name.
+    ///
+    /// # Errors
+    /// The text of the exception the registry's read raised.
+    pub fn input_module_rows(&self) -> Result<Vec<Module>, String> {
+        Ok(self
+            .collapse(self.input_rows()?)
+            .into_iter()
+            .map(|row| row.module)
+            .collect())
+    }
+
+    /// `auto_mapping_tool.output_modules()` with the whole module: the vJoy output modules by
+    /// vJoy number.
+    ///
+    /// # Errors
+    /// The text of the exception the output module's read raised.
+    pub fn output_module_rows(&self) -> Result<Vec<(u32, Module)>, String> {
+        let mut found = self.registry.vjoy_modules()?;
+        found.sort_by_key(|(id, _)| *id);
+        Ok(found)
+    }
+
+    /// The input modules that claim at least one axis, button or hat.
+    fn input_rows(&self) -> Result<Vec<Row>, String> {
+        Ok(self
+            .registry
+            .inputs()?
+            .iter()
+            .filter(|m| {
+                !m.claim.axes.is_empty() || !m.claim.buttons.is_empty() || !m.claim.hats.is_empty()
+            })
+            .map(|m| row_of(m, 0))
+            .collect())
+    }
+}
+
 impl AutoMappingBackend for RustAutoMappingBackend {
     fn modules(&self, kind: Kind) -> Result<Vec<RawRow>, String> {
         match kind {
             Kind::Input => {
-                let rows: Vec<Row> = self
-                    .registry
-                    .inputs()?
-                    .iter()
-                    .filter(|m| {
-                        !m.claim.axes.is_empty()
-                            || !m.claim.buttons.is_empty()
-                            || !m.claim.hats.is_empty()
-                    })
-                    .map(|m| row_of(m, 0))
-                    .collect();
+                let rows = self.input_rows()?;
                 Ok(self.collapse(rows).iter().map(raw_of).collect())
             }
             Kind::Output => {
