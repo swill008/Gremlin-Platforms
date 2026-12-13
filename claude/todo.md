@@ -119,7 +119,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 159. PLANNED (checked 2026-12-11) **SENSITIVITY-FROM-CARD** A Sensitivity… entry on the input module card's right-click menu, to set every axis of the controller in one window with the axis list on the left.
     The axis row's own right-click Sensitivity… stays. Open questions 1-3: where the settings are kept, how the axes are shown, and what happens to edits when switching axes.
     Plan `claude/plans/sensitivity-on-cards-and-disconnected-cards.md`; map 05 sections 9 and 10.
-    Kept: the user's request of 2026-12-11 ("lets save this as the next set of features in the program map"); waits for the user's answers.
+    Kept: the user's request of 2026-12-11 ("lets save this as the next set of features in the program map"); answered 2026-12-13 (user: "approved"): 1a settings stay in the profile bindings (the card is a second way in), 2a axis list on the left with a dot on axes that have sensitivity and Apply to other axes kept, 3a each axis keeps its edits until Save or Cancel, Save writes every changed axis with one Undo step each. Spec next (05 S126, S155-S157; 03 card menu S88), no build until the user says.
 
 160. PLANNED (checked 2026-12-11) **DISCONNECTED-CARDS** Show the module cards of unplugged devices on Home, with a show/hide filter.
     It changes 03 S96 (and the wording of Q10 and S81) once the user answers questions 4-6.
