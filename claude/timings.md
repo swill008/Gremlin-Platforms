@@ -2574,3 +2574,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | FX2-OWNERS: 2 tests: device.json added; deliberate damage marked rules_off; fu21-fx2owners b2aba2d83 | agent fix write-only (Sonnet) | 3-10 min | 1 min | 10:42-10:43 |
 | 2026-12-13 | FX2-WIRES: test loaded the profile without action rules so the write hooks never ran; now loads with rules; fu21-fx2wires 5a620ce3d | agent fix write-only (Sonnet) | 3-10 min | 1 min | 10:42-10:43 |
 | 2026-12-13 | FX2-SEARCH: 3 tests: settings registry not registered in the test worlds; made-up module folder removed before the rules check; fu21-fx2search a0af7b481 | agent fix write-only (Sonnet) | 3-10 min | 1 min | 10:42-10:43 |
+| 2026-12-13 | FX2-RUNLOG: 3 tests: trace header lines filtered, OSC area name "Setup and files", loopback test polls the manager (hedge); fu21-fx2runlog 27448994b | agent fix write-only (Sonnet) | 3-10 min | 3 min | 10:42-10:45 |
