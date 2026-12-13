@@ -135,3 +135,24 @@ CARD-PHOTO: the offscreen platform has no fonts, so labels fall back to ~1 em pe
 ## Lead note (2026-12-13 02:00): findings B and C match Python
 
 CHECK-BC (fu21-checkbc e9809028f): B: the Map to vJoy picker starts with the pane behaviour, so a shared action under Axis Delta (button behaviour) is saved as a button in Python too; only reachable from a hand-edited file; logged as PY-SHARED-VJOY-TYPE in the Python bug log. C: Python Sensitivity Save also replaces the action with new pieces labelled "Normal"/"Precision" (rust_install._new_piece). Tests pin both.
+
+## J3-SMOKE3 (02:43 to 02:49): LOG-ERRS fix live check, PASS
+
+Run on fu21-j3 tip dc359ea99. The existing exe predated the tip (01:57), so it was rebuilt once (`cargo build -p gremlin_app --features qt --locked`
+from `native/`, 2 min 30 s, exe 02:46). Off-screen instance, fresh temporary USERPROFILE, Twin Stick plugged, `profile.load s2_all.xml`,
+`view.deviceBindings`, `window resize s2_all.xml 1700 3000`.
+
+Result: the three panes opened (double-click on the input's name row; the caret is not needed, a parent row's click opens the pane):
+- Button 1 (first open): pane items present, among them the Map to Xbox action's `Xbox` field ("Xbox 360 Controller"), `Target` field ("B"),
+  "Invert activation" and "Shared with Test Stick Button 3 (Combat), Test Stick Hat 1 (Default)..."; 351 items on the page, OK button present.
+- Button 2: pane open (473 items, OK present). Not an Xbox row.
+- Button 1 again (after OK on the previous pane): same Xbox controls again.
+- grep `xboxTarget|xboxDeviceId` in the app output and system.log: 0 lines in both. No ReferenceError or TypeError.
+- ERROR lines (all of them): (1) `TODO (TMP-83): the main window's Gremlin.Profile models' port (profile_qml::install) is not wired to its Rust owner yet (J3)`
+  at start-up; (2) twice, `No device with guid '22222222-2222-4222-8222-222222222222' exists` at the moment OK was pressed on Button 1's
+  pane (02:48:22). Neither mentions xbox. (2) is new to this list: s2_all.xml binds a second device (guid 2222...) that this run does not plug;
+  not investigated whether it is expected for an unplugged device.
+
+Test-method note (this is why J3-OWN5 could not confirm a pane): `profile.load` raises a modal message box "Open Profile" ("Test Stick: 4 binding
+outputs not found"). While it is up, `window click` does nothing (the click is swallowed, `window press` still works). Press its OK first:
+`window press "Open Profile" OK`; then the double-click opens the pane. Instance ended with `run-command file.exit`.
