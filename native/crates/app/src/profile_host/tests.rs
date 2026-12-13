@@ -18,7 +18,7 @@ use gremlin_core::fingerprint::{profile_recovery_key, python_json_dumps_sorted, 
 use gremlin_core::library_profiles::{ProfileFiles, ProfileHistory};
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Topic};
-use gremlin_core::profile_model::note_outside_edit;
+use gremlin_core::profile_model::OutsideEdits;
 use gremlin_core::recovery::{ProfileRecovery, StdFs};
 use gremlin_core::sync::lock;
 use gremlin_core::threads;
@@ -97,6 +97,8 @@ pub(crate) struct TestEnv {
     pub other_unsaved: AtomicBool,
     pub fail: Mutex<serde_json::Map<String, Value>>,
     pub bindings_notified: AtomicUsize,
+    /// This world's outside edit count: other tests in the process don't move it.
+    pub outside: Arc<OutsideEdits>,
 }
 
 impl TestEnv {
@@ -107,6 +109,7 @@ impl TestEnv {
             other_unsaved: AtomicBool::new(false),
             fail: Mutex::new(serde_json::Map::new()),
             bindings_notified: AtomicUsize::new(0),
+            outside: Arc::new(OutsideEdits::default()),
         })
     }
 
@@ -169,6 +172,10 @@ impl ProfileEnv for TestEnv {
 
     fn notify_bindings(&self) {
         self.bindings_notified.fetch_add(1, Ordering::SeqCst);
+    }
+
+    fn outside_edits(&self) -> Arc<OutsideEdits> {
+        Arc::clone(&self.outside)
     }
 }
 
@@ -661,7 +668,7 @@ fn a_save_during_a_load_writes_one_whole_profile() {
     );
 }
 
-/// An outside edit (`note_outside_edit`: the Logical Device, OSC) while a save runs: the
+/// An outside edit (the Logical Device, OSC: the world's `OutsideEdits`) while a save runs: the
 /// count moves after or before the save, never lost; the "*" is worked out again.
 #[test]
 fn an_outside_edit_while_saving_is_not_lost() {
@@ -670,10 +677,11 @@ fn an_outside_edit_while_saving_is_not_lost() {
         .with_open(|m| m.edit_settings(|s| s.macro_default_delay = Some(0.2)));
     let edits = Arc::new(AtomicUsize::new(0));
     let e = Arc::clone(&edits);
+    let outside = Arc::clone(&w.env.outside);
     let count_before = w.host.with_open(|m| m.edit_count());
     let editor = spawn("outside edits", move || {
         for _ in 0..50 {
-            note_outside_edit();
+            outside.note();
             e.fetch_add(1, Ordering::SeqCst);
         }
     });
