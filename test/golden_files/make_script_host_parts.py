@@ -230,6 +230,12 @@ def logical_cases() -> dict:
         var.uid = uid
         return var
 
+    def decorator_fields(var: user_script.LogicalDeviceVariable) -> list[str]:
+        """`create_decorator("Default")`: the invalid decorator unless `is_valid()`, so a
+        missing control gets it too."""
+        deco = var.create_decorator("Default")
+        return [deco.name, deco.mode, str(deco.device_guid)]
+
     out: dict = {}
     for name, types, uid in (
         ("button", [InputType.JoystickButton], "b3uid"),
@@ -289,6 +295,7 @@ def logical_cases() -> dict:
             "uid": var.uid,
             "is_missing": var.is_missing(),
             "is_valid": var.is_valid(),
+            "decorator": decorator_fields(var),
         }
         try:
             case["value"] = shown(var.value)

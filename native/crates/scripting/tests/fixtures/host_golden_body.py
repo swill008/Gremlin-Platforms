@@ -122,6 +122,11 @@ def logical_variable(types, uid):
     return var
 
 
+def decorator_fields(var):
+    deco = var.create_decorator("Default")
+    return [deco.name, deco.mode, str(deco.device_guid)]
+
+
 logical = {}
 for key, types, uid in (
     ("button", [InputType.JoystickButton], "b3uid"),
@@ -162,6 +167,7 @@ for key, want in GOLDEN["logical"]["saved"].items():
         "uid": var.uid,
         "is_missing": var.is_missing(),
         "is_valid": var.is_valid(),
+        "decorator": decorator_fields(var),
     }
     try:
         case["value"] = shown(var.value)

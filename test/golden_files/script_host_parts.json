@@ -288,6 +288,11 @@
     },
     "saved": {
       "found": {
+        "decorator": [
+          "Logical Device",
+          "Default",
+          "f0af472f-8e17-493b-a1eb-7333ee8543f2"
+        ],
         "is_missing": false,
         "is_valid": true,
         "resolved": [
@@ -321,6 +326,11 @@
         }
       },
       "missing_number_nowhere": {
+        "decorator": [
+          "",
+          "",
+          "00000000-0000-0000-0000-000000000000"
+        ],
         "is_missing": true,
         "is_valid": false,
         "resolved": [
@@ -340,6 +350,11 @@
         ]
       },
       "missing_number_there": {
+        "decorator": [
+          "",
+          "",
+          "00000000-0000-0000-0000-000000000000"
+        ],
         "is_missing": true,
         "is_valid": false,
         "resolved": [
@@ -373,6 +388,11 @@
         }
       },
       "no_uid_nowhere": {
+        "decorator": [
+          "",
+          "",
+          "00000000-0000-0000-0000-000000000000"
+        ],
         "is_missing": false,
         "is_valid": false,
         "resolved": [
@@ -392,6 +412,11 @@
         ]
       },
       "no_uid_number_there": {
+        "decorator": [
+          "Logical Device",
+          "Default",
+          "f0af472f-8e17-493b-a1eb-7333ee8543f2"
+        ],
         "is_missing": false,
         "is_valid": true,
         "resolved": [

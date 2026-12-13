@@ -724,10 +724,10 @@ impl LogicalDeviceVariable {
         Ok(())
     }
 
-    /// `create_decorator(mode)`: the Logical Device's decorators when a control is named,
-    /// the invalid ones when none is.
+    /// `create_decorator(mode)`: the Logical Device's decorators when the control exists
+    /// (`is_valid()`), the invalid ones otherwise, a missing control included.
     fn create_decorator<'py>(&self, py: Python<'py>, mode: &str) -> PyResult<Bound<'py, PyAny>> {
-        if self.uid.is_some() {
+        if self.is_valid() {
             decorators::joystick_decorator(
                 py,
                 "Logical Device",
