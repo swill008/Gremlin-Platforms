@@ -87,6 +87,7 @@ pub(crate) fn inert(dir: &Path, config: &Arc<Config>, clock: &Arc<dyn Clock>) ->
         AppHost::new(dir, dir, Arc::clone(clock), ports),
         Arc::new(Inert),
         Arc::clone(clock),
+        false,
     );
     TesterWiring {
         link,

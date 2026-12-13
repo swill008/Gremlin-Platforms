@@ -216,16 +216,24 @@ impl AppProgram {
             folders: self.folders.clone(),
         };
         match self.mode {
-            Mode::Test => Runtime::build_test_mode(
-                TestInputs {
-                    clock: Arc::clone(&self.clock),
-                    config: Arc::clone(config),
-                    notices,
-                    main: Arc::clone(&self.main_jobs),
-                },
-                &options,
-            )
-            .map_err(|e| StartupError::new("The program could not start.", e.to_string())),
+            Mode::Test => {
+                if let Err(error) = crate::test_mode::seed_test_stick_module(&options.user_folder) {
+                    ::log::warn!(
+                        target: "system",
+                        "Test mode: the Test Stick's module was not written: {error}"
+                    );
+                }
+                Runtime::build_test_mode(
+                    TestInputs {
+                        clock: Arc::clone(&self.clock),
+                        config: Arc::clone(config),
+                        notices,
+                        main: Arc::clone(&self.main_jobs),
+                    },
+                    &options,
+                )
+                .map_err(|e| StartupError::new("The program could not start.", e.to_string()))
+            }
             Mode::Normal => {
                 let exe_dir = self.exe.parent().unwrap_or(Path::new("")).to_path_buf();
                 let drivers = Drivers::real(
