@@ -271,6 +271,9 @@ impl ProgramPort for AppProgram {
         self.scripts_dir.clone()
     }
     fn open_folder(&self, folder: &str) {
+        if gremlin_core::real_mode::refused() {
+            return; // the file manager is the real desktop (SAFETY-REAL-MODE)
+        }
         gremlin_ui_shim::app_ffi::app_shim::open_local_folder(folder);
     }
     fn set_restart_on_exit(&self, restart: bool) {

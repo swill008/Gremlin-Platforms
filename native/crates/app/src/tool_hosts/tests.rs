@@ -60,6 +60,7 @@ fn stick(guid: &str, name: &str) -> DeviceInfo {
         button_count: 0,
         hat_count: 0,
         vjoy_id: -1,
+        axis_lookup: Vec::new(),
     }
 }
 

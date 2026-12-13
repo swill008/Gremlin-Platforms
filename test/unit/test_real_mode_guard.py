@@ -53,6 +53,16 @@ _GUARDED = {
     "drivers/src/xbox_output.rs": 2,  # ViGEm bus
     "app/src/shell/startup.rs": 1,  # program restart
     "input_tester/src/app.rs": 1,  # starts Gremlin
+    # GUARD-QT: the Qt side, driver DLLs, OSC sockets, process control
+    "drivers/src/tester_probe.rs": 1,  # the XInput system DLL load
+    "drivers/src/dll.rs": 1,  # every driver DLL load (dill, vJoy, ViGEm)
+    "os_win/src/instance_win.rs": 3,  # run_bounded (starts programs), terminate_processes, message_box
+    "os_win/src/osc_net.rs": 1,  # OSC listener bound beyond loopback
+    "os_win/src/osc_discovery/mdns.rs": 1,  # route probe and name lookup
+    "ui/src/live_debug_model.rs": 2,  # clipboard, open a folder
+    "ui/src/system_tray.rs": 1,  # the real tray icon (moved from system_tray_python.rs, J3-OWN)
+    "input_tester/src/qt_model.rs": 2,  # Input Tester clipboard, open a folder
+    "app/src/main_window.rs": 1,  # open a folder in the file manager
 }
 
 

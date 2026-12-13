@@ -210,15 +210,35 @@ fn map_to_vjoy(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
     )]
 }
 
+/// The Map to Xbox target as Python's action holds it: `XboxTarget.from_string` (trimmed,
+/// lower case, `-` read as `_`) of the saved `xbox-target`; a missing, empty or unknown one
+/// is the default, `a` (`MapToXboxData._from_xml`). The default is `a` for every binding
+/// type: Python builds an action read from a file as a button action and only afterwards
+/// gives it the binding's type (`Library._parse_xml_action`, `Library.bind_behavior` ->
+/// `load_behavior_type`, which doesn't re-pick the target), so `_default_target`'s axis
+/// (Left Stick X) and hat (DPad) answers are never reached from a file.
+pub(crate) fn xbox_target_of(action: &Element) -> String {
+    // A property of another type reads as missing (`util.read_property` raises, the action
+    // takes its default).
+    let saved = action
+        .elements()
+        .filter(|e| e.tag == "property")
+        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some("xbox-target"))
+        .filter(|p| p.attribute("type") == Some("string"))
+        .and_then(|p| p.child("value").and_then(Element::text))
+        .unwrap_or_default();
+    let key = crate::pytext::lower(crate::pytext::strip(&saved)).replace('-', "_");
+    if xbox_label(&key).is_some() {
+        key
+    } else {
+        "a".to_owned()
+    }
+}
+
 /// The Map to Xbox pad (clamped to 1..4 as it is read) and control value.
 fn xbox_parts(action: &Element) -> (i64, String) {
     let pad = prop_int(action, "xbox-device-id").unwrap_or(1).clamp(1, 4);
-    let control = prop(action, "xbox-target")
-        .unwrap_or_default()
-        .trim()
-        .to_lowercase()
-        .replace('-', "_");
-    (pad, control)
+    (pad, xbox_target_of(action))
 }
 
 fn map_to_xbox(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
@@ -590,19 +610,9 @@ fn xbox_label(value: &str) -> Option<&'static str> {
     })
 }
 
-/// `wiring.xbox_dest` (long form).
+/// `wiring.xbox_dest` (long form) of a target [`xbox_target_of`] gave.
 fn xbox_dest(facts: &dyn UsageFacts, pad: i64, target: &str) -> String {
-    let value = target.to_lowercase();
-    let label = xbox_label(value.trim().replace('-', "_").as_str())
-        .map(str::to_owned)
-        .unwrap_or_else(|| {
-            let shown = value.replace('_', " ");
-            if shown.is_empty() {
-                "Xbox".to_owned()
-            } else {
-                shown
-            }
-        });
+    let label = xbox_label(target).unwrap_or("A");
     format!(
         "{} \u{b7} {label}",
         facts.xbox_pad_label(u32::try_from(pad).unwrap_or(0))
@@ -624,8 +634,8 @@ pub(crate) fn summarize(facts: &dyn UsageFacts, action: &Element) -> (String, St
             _ => String::new(),
         },
         "map-to-xbox" => {
-            let (pad, _) = xbox_parts(action);
-            xbox_dest(facts, pad, &prop(action, "xbox-target").unwrap_or_default())
+            let (pad, target) = xbox_parts(action);
+            xbox_dest(facts, pad, &target)
         }
         "map-to-keyboard" => {
             let names: Vec<String> = action

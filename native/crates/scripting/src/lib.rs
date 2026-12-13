@@ -28,6 +28,7 @@
 
 #![deny(unsafe_code)]
 
+mod decorators;
 mod io;
 mod key;
 mod macros;
@@ -53,8 +54,13 @@ use pyo3::types::{PyDict, PyList, PyModule};
 
 const TYPES_SRC: &str = include_str!("stubs/types.py");
 const ERROR_SRC: &str = include_str!("stubs/error.py");
+const OSC_ROWS_SRC: &str = include_str!("stubs/osc_rows.py");
+const DECORATOR_SRC: &str = include_str!("stubs/decorator.py");
 
-pub use io::{Control, ControlValue, NullIo, NullOsc, OscArg, OscOutput, ScriptIo};
+pub use io::{
+    Control, ControlValue, NoOscInputs, NullIo, NullOsc, OscArg, OscInput, OscInputs, OscOutput,
+    ScriptIo,
+};
 pub use macros::{MacroDescription, MacroRepeat, MacroStep, StepValue};
 pub use services::{NullApp, NullKeyLayout, ScriptApp, ScriptServices, TOP_LEVEL_TIME_LIMIT};
 pub use variables::{InputKind, ScriptValue};
@@ -458,6 +464,9 @@ fn build_user_script<'py>(py: Python<'py>) -> Result<Bound<'py, PyModule>> {
         module.add_function(wrap_pyfunction!(services::cycle_modes, &module)?)?;
         module.add_function(wrap_pyfunction!(keyboard, &module)?)?;
         module.add_function(wrap_pyfunction!(periodic, &module)?)?;
+        module.add_function(wrap_pyfunction!(decorators::_input_callback, &module)?)?;
+        module.add_function(wrap_pyfunction!(decorators::_system_error, &module)?)?;
+        module.setattr("OscRow", py.import("gremlin.osc_rows")?.getattr("OscRow")?)?;
         module.add_class::<plugins::VJoyPlugin>()?;
         module.add_class::<plugins::JoystickPlugin>()?;
         module.add_class::<plugins::KeyboardPlugin>()?;
@@ -469,7 +478,14 @@ fn build_user_script<'py>(py: Python<'py>) -> Result<Bound<'py, PyModule>> {
             Bound::new(py, proxies::ScriptOsc::new(Arc::new(services::CurrentOsc)))?,
         )?;
         module.setattr("_register", Bound::new(py, Dispatch::default())?)?;
-        module.setattr("_vjoy", py.None())
+        module.setattr("_vjoy", py.None())?;
+        // `JoystickDecorator` is the Python class of gremlin/user_script.py, run here so it
+        // looks like it (`vars()`, `functools.partial` attributes).
+        py.run(
+            &CString::new(DECORATOR_SRC).map_err(|e| PyRuntimeError::new_err(e.to_string()))?,
+            Some(&module.dict()),
+            None,
+        )
     })()
     .map_err(|e| py_err("user_script", e))?;
     Ok(module)
@@ -624,6 +640,10 @@ fn start_interpreter(search_path: &[PathBuf]) -> Result<()> {
         let error = stub_module(py, "gremlin.error", ERROR_SRC)?;
         package
             .setattr("error", error)
+            .map_err(|e| py_err("gremlin", e))?;
+        let osc_rows = stub_module(py, "gremlin.osc_rows", OSC_ROWS_SRC)?;
+        package
+            .setattr("osc_rows", osc_rows)
             .map_err(|e| py_err("gremlin", e))?;
         let user_script = build_user_script(py)?;
         package

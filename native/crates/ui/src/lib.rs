@@ -62,6 +62,7 @@ pub mod history_window; // H12: History window list rules
 pub mod input_listener; // screen 25: the input listener's rules
 pub mod input_viewer_window; // H17: vJoy Viewer rules
 pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Monitor tabs)
+pub mod local_file; // the one `QUrl.toLocalFile()` reading of a `file:` URL (Qt)
 #[cfg(feature = "qt_base")]
 pub mod main_thread_qt; // J1-B: the notice hub's way to the Qt main thread
 pub mod main_window; // H25: the main window's Python models (device.py, backend.py): rules
@@ -78,6 +79,8 @@ pub mod profile_qml; // QML-PROFILE: the Gremlin.Profile models' rules (ui/profi
 pub mod py_log; // Rust log records into Python's logging
 pub mod py_value; // H15: Python ints and floats held in JSON values
 pub mod qt_guard;
+#[cfg(feature = "qt_base")]
+pub mod qt_picture_probe; // R26: Qt's picture header reader for the module store (`StoreEnv::picture_probe`)
 pub mod reset_devices; // H6: Reset Devices window rules
 pub mod screen_saver_state; // H13: Screen Saver Mode window state
 pub mod screen_saver_window; // H13: Screen Saver Mode window rules

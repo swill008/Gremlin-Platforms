@@ -37,9 +37,9 @@ pub mod qobject {
         #[cxx_name = "gremlin_ui_doc_drop"]
         fn doc_drop(handle: &GremlinDocHandle, count: i32);
         #[cxx_name = "gremlin_ui_set_clipboard"]
-        fn set_clipboard(text: &QString);
+        fn set_clipboard_raw(text: &QString);
         #[cxx_name = "gremlin_ui_open_local"]
-        fn open_local(path: &QString);
+        fn open_local_raw(path: &QString);
         #[cxx_name = "gremlin_ui_local_file"]
         fn local_file(url: &QString) -> QString;
     }
@@ -230,14 +230,35 @@ pub fn local_file(url: &str) -> String {
     qobject::local_file(&QString::from(url)).to_string()
 }
 
+/// Puts the text on the clipboard (when there is one). False, and nothing touched, unless
+/// the real program enabled real mode: a test must never reach the user's clipboard
+/// (SAFETY-REAL-MODE).
+fn clipboard_put(text: &QString) -> bool {
+    if gremlin_core::real_mode::refused() {
+        return false;
+    }
+    qobject::set_clipboard_raw(text);
+    true
+}
+
+/// Opens a local file or folder in the system's file manager. False, and nothing opened,
+/// unless the real program enabled real mode (SAFETY-REAL-MODE).
+fn open_local_path(path: &QString) -> bool {
+    if gremlin_core::real_mode::refused() {
+        return false;
+    }
+    qobject::open_local_raw(path);
+    true
+}
+
 /// Puts the text on the clipboard (when there is one).
 pub fn set_clipboard(text: &str) {
-    qobject::set_clipboard(&QString::from(text));
+    clipboard_put(&QString::from(text));
 }
 
 /// `QDesktopServices.openUrl(QUrl.fromLocalFile(path))`.
 pub fn open_local(path: &str) {
-    qobject::open_local(&QString::from(path));
+    open_local_path(&QString::from(path));
 }
 
 fn qs(text: &str) -> QString {
@@ -297,7 +318,7 @@ impl qobject::LiveLog {
         self.step(|st| st.clear());
     }
     fn copy_all(&self) {
-        qobject::set_clipboard(&self.get_text());
+        clipboard_put(&self.get_text());
     }
 }
 
@@ -514,7 +535,7 @@ impl qobject::DebugLog {
         self.step(|st| st.clear());
     }
     fn copy_shown(&self) {
-        qobject::set_clipboard(&qs(&self.read(|st| st.shown_text())));
+        clipboard_put(&qs(&self.read(|st| st.shown_text())));
     }
     fn save_to(self: Pin<&mut Self>, url: &QString) -> bool {
         let url = url.to_string();
@@ -534,7 +555,7 @@ impl qobject::DebugLog {
             }
             return;
         }
-        qobject::open_local(&qs(&folder));
+        open_local_path(&qs(&folder));
     }
 }
 
@@ -626,6 +647,6 @@ impl qobject::InputMonitor {
         self.step(|st| st.clear());
     }
     fn copy_shown(&self) {
-        qobject::set_clipboard(&qs(&self.read(|st| st.shown_text())));
+        clipboard_put(&qs(&self.read(|st| st.shown_text())));
     }
 }

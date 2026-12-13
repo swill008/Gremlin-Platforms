@@ -80,6 +80,7 @@ fn summary(spec: &Value) -> (DeviceInfo, bool) {
         name: spec["name"].as_str().unwrap().to_owned(),
         vendor_id: n("vendor", 0x7E57) as u32,
         product_id: n("product", 1) as u32,
+        axis_lookup: DeviceInfo::lookup_of_listed(&axes),
         axes,
         button_count: n("buttons", 8) as u32,
         hat_count: n("hats", 1) as u32,

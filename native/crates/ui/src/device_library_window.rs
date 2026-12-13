@@ -487,52 +487,6 @@ fn windows_path(text: &str) -> (String, String) {
     (out, name)
 }
 
-fn percent_decode(text: &str) -> String {
-    let b = text.as_bytes();
-    let mut out = Vec::new();
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'%' && i + 2 < b.len() {
-            let hex = [b[i + 1], b[i + 2]];
-            if let Some(v) = std::str::from_utf8(&hex)
-                .ok()
-                .and_then(|h| u8::from_str_radix(h, 16).ok())
-            {
-                out.push(v);
-                i += 3;
-                continue;
-            }
-        }
-        out.push(b[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
-/// `QUrl(text).toLocalFile()` for a "file:" URL ("" when it names no file).
-pub fn url_to_local_file(text: &str) -> String {
-    let rest = &text["file:".len()..];
-    let rest = rest.split('#').next().unwrap_or("");
-    let rest = rest.split('?').next().unwrap_or("");
-    let (host, path) = match rest.strip_prefix("//") {
-        Some(r) => match r.find('/') {
-            Some(i) => (&r[..i], &r[i..]),
-            None => (r, ""),
-        },
-        None => ("", rest),
-    };
-    let path = percent_decode(path);
-    let host = percent_decode(host);
-    if !host.is_empty() && !host.eq_ignore_ascii_case("localhost") {
-        return format!("//{host}{path}");
-    }
-    let b = path.as_bytes();
-    if b.len() >= 3 && b[0] == b'/' && b[2] == b':' && b[1].is_ascii_alphabetic() {
-        return path[1..].to_owned();
-    }
-    path
-}
-
 /// `str(to_local_path(url))`: a path, or a "file:" URL, as Python's `Path` shows it. Also
 /// returns the last part's name.
 pub fn to_local_path(path_or_url: &str) -> (String, String) {
@@ -541,7 +495,7 @@ pub fn to_local_path(path_or_url: &str) -> (String, String) {
         return windows_path("");
     }
     if text.starts_with("file:") {
-        return windows_path(&url_to_local_file(text));
+        return windows_path(&crate::local_file::local_file(text));
     }
     windows_path(text)
 }

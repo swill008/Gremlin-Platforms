@@ -26,6 +26,10 @@ pub enum DllError {
         dll: &'static str,
         symbol: &'static str,
     },
+    /// Real mode is off (a test, test mode, or a test exe started without cargo): no driver
+    /// DLL is loaded (SAFETY-REAL-MODE).
+    #[error("Refused to load {dll}: {}", gremlin_core::real_mode::REFUSED_TEXT)]
+    Refused { dll: &'static str },
     /// The real vJoy DLL without `GREMLIN_REAL_VJOY=1`.
     #[error("Refused to load {path}: the real vJoy DLL needs GREMLIN_REAL_VJOY=1")]
     RealVJoyRefused { path: String },
@@ -36,6 +40,9 @@ impl From<DllError> for GremlinError {
         let vjoy = matches!(
             &err,
             DllError::RealVJoyRefused { .. }
+                | DllError::Refused {
+                    dll: crate::vjoy::DLL_NAME,
+                }
                 | DllError::Load {
                     dll: crate::vjoy::DLL_NAME,
                     ..
@@ -70,6 +77,9 @@ impl SymbolSource for Library {
 
 /// Loads the DLL at `path`.
 pub(crate) fn open(dll: &'static str, path: &Path) -> Result<Library, DllError> {
+    if gremlin_core::real_mode::refused() {
+        return Err(DllError::Refused { dll });
+    }
     // SAFETY: loading runs the DLL's start-up code. Callers pass only the driver DLL they
     // name (dill, vJoy, ViGEm), which are made to be loaded into a process; the vJoy
     // loader refuses the real vJoy DLL unless asked for it.

@@ -56,6 +56,10 @@ pub mod ffi {
         fn image_from_raw(raw: &[u8]) -> QImage;
         /// `QImageReader(source).size()`: `[width, height]`, `[0, 0]` when unreadable.
         fn image_size(source: &str) -> Vec<i32>;
+        /// `QImageReader(source).text(key)`: empty when there is none or it is no picture.
+        fn image_text(source: &str, key: &str) -> String;
+        /// `QImageReader.supportedImageFormats()`, lower case.
+        fn image_formats() -> Vec<String>;
         /// The pixel step of `color_at`: `#RRGGBB` or empty.
         fn color_at_image(image: &QImage, x: f64, y: f64) -> String;
 
@@ -211,6 +215,17 @@ pub fn image_size(source: &str) -> (i64, i64) {
         [w, h] => (i64::from(*w), i64::from(*h)),
         _ => (0, 0),
     }
+}
+
+/// `QImageReader(source).text(key)` (`store.device_photo_key`): "" when there is none or the
+/// file is not a picture.
+pub fn image_text(source: &str, key: &str) -> String {
+    ffi::image_text(source, key)
+}
+
+/// `QImageReader.supportedImageFormats()` as lower-case names (the plugins Qt found).
+pub fn image_formats() -> Vec<String> {
+    ffi::image_formats()
 }
 
 /// The pixel step of `color_at`.

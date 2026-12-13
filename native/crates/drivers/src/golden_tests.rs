@@ -318,21 +318,21 @@ fn absent(file: &str) -> PathBuf {
         .join(file)
 }
 
+/// SAFETY-REAL-MODE: in a test no driver DLL is loaded at all, whatever the path (an absent
+/// folder here, so even a missing guard would only fail to load). The error names the DLL.
 #[test]
-fn loaders_name_the_dll_when_the_file_is_absent() {
-    let path = absent("dill.dll");
-    assert!(!path.exists());
-    match Dill::load(&path) {
-        Err(DllError::Load { dll, .. }) => assert_eq!(dll, "dill.dll"),
-        other => panic!("expected a load error, got {:?}", other.err()),
+fn loaders_refuse_while_real_mode_is_off() {
+    match Dill::load(&absent("dill.dll")) {
+        Err(DllError::Refused { dll }) => assert_eq!(dll, "dill.dll"),
+        other => panic!("expected a refusal, got {:?}", other.err()),
     }
     match ViGEm::load(&absent("ViGEmClient.dll")) {
-        Err(DllError::Load { dll, .. }) => assert_eq!(dll, "ViGEmClient.dll"),
-        other => panic!("expected a load error, got {:?}", other.err()),
+        Err(DllError::Refused { dll }) => assert_eq!(dll, "ViGEmClient.dll"),
+        other => panic!("expected a refusal, got {:?}", other.err()),
     }
     match VJoy::load(&absent("fake-vjoy.dll")) {
-        Err(DllError::Load { dll, .. }) => assert_eq!(dll, "vJoyInterface.dll"),
-        other => panic!("expected a load error, got {:?}", other.err()),
+        Err(DllError::Refused { dll }) => assert_eq!(dll, "vJoyInterface.dll"),
+        other => panic!("expected a refusal, got {:?}", other.err()),
     }
 }
 

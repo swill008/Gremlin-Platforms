@@ -41,8 +41,8 @@ use gremlin_core::wiring::{
 use gremlin_core::Result;
 use gremlin_scripting::{
     CallbackInfo, Control, ControlValue, InputKind, MacroDescription, MacroRepeat, MacroStep,
-    NullOsc, ScriptApp, ScriptEvent, ScriptHost, ScriptIo, ScriptServices, ScriptValue, StepValue,
-    SHORTEST_INTERVAL,
+    OscInputs, OscOutput, ScriptApp, ScriptEvent, ScriptHost, ScriptIo, ScriptServices,
+    ScriptValue, StepValue, SHORTEST_INTERVAL,
 };
 
 use crate::outputs::AppInputs;
@@ -66,8 +66,9 @@ pub struct ScriptRun {
     requests: Arc<Mutex<Vec<Request>>>,
     /// Macros a callback asked for, started after it returns.
     macro_ops: Arc<Mutex<Vec<MacroOp>>>,
-    /// The wiring's macro scheduler, set by the build hook when the wiring is built.
-    macros: Mutex<Option<MacroHandle>>,
+    /// The wiring's macro scheduler, set by the build hook when the wiring is built (shared
+    /// with [`AppRequests`], which lists the macros playing).
+    macros: Arc<Mutex<Option<MacroHandle>>>,
     /// This Run put its script folders on `sys.path`; its end puts the old one back
     /// (`CodeRunner._end_scripts`).
     paths_set: bool,
@@ -216,6 +217,11 @@ pub struct LoadWith {
     pub layout: Arc<dyn KeyLayout + Send + Sync>,
     pub inputs: AppInputs,
     pub output: OutputModule,
+    /// Behind `osc.send(...)` in scripts (`script_osc::AppScriptOsc`).
+    pub osc_output: Arc<dyn OscOutput>,
+    /// OSC's inputs, which an `OscInputVariable` resolves its `uid` against
+    /// (`script_osc::AppOscInputs`).
+    pub osc_inputs: Arc<dyn OscInputs>,
 }
 
 /// Loads every script of `profile` one after the other (`_setup_user_scripts`): one that
@@ -237,9 +243,11 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
         tables: Arc::clone(&tables),
     });
     let macro_ops: Arc<Mutex<Vec<MacroOp>>> = Arc::default();
+    let macros: Arc<Mutex<Option<MacroHandle>>> = Arc::default();
     let app: Arc<dyn ScriptApp> = Arc::new(AppRequests {
         requests: Arc::clone(&requests),
         macro_ops: Arc::clone(&macro_ops),
+        macros: Arc::clone(&macros),
         layout: Arc::clone(&with.layout),
         tables: Arc::clone(&tables),
         logical: with.logical.clone(),
@@ -262,7 +270,8 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
         }
         let services = ScriptServices {
             io: Arc::clone(&io),
-            osc: Arc::new(NullOsc),
+            osc: Arc::clone(&with.osc_output),
+            osc_inputs: Arc::clone(&with.osc_inputs),
             app: Arc::clone(&app),
             key_layout: Arc::clone(&with.layout),
             key_tables: Arc::clone(&tables),
@@ -323,7 +332,7 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
             scripts,
             requests,
             macro_ops,
-            macros: Mutex::new(None),
+            macros,
             paths_set,
             running_set,
         }),
@@ -808,6 +817,8 @@ fn fire(
 struct AppRequests {
     requests: Arc<Mutex<Vec<Request>>>,
     macro_ops: Arc<Mutex<Vec<MacroOp>>>,
+    /// The wiring's macro scheduler, once the wiring is built (see [`ScriptRun::macros`]).
+    macros: Arc<Mutex<Option<MacroHandle>>>,
     layout: Arc<dyn KeyLayout + Send + Sync>,
     tables: Arc<Mutex<KeyTables>>,
     logical: LogicalDevice,
@@ -841,6 +852,12 @@ impl ScriptApp for AppRequests {
     // `MacroManager.start()` is a new Run: the scheduler notices that by itself.
     fn stop_all_macros(&self) {
         lock(&self.macro_ops).push(MacroOp::StopAll);
+    }
+    /// `playing_threads`: the runs of every macro of the wiring, not only the script's.
+    fn playing_macros(&self) -> Vec<u64> {
+        lock(&self.macros)
+            .as_ref()
+            .map_or_else(Vec::new, MacroHandle::playing)
     }
 }
 
@@ -1163,6 +1180,7 @@ mod tests {
         let app = AppRequests {
             requests: Arc::default(),
             macro_ops: Arc::clone(&ops),
+            macros: Arc::default(),
             layout: ScriptServices::default().key_layout,
             tables: Arc::new(Mutex::new(KeyTables::new())),
             logical: LogicalDevice::default(),

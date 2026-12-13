@@ -272,3 +272,38 @@ fn path_keys_read_as_python_does() {
         "\\\\server\\share\\y"
     );
 }
+
+/// `MapToXboxData._from_xml` (action_plugins/map_to_xbox/__init__.py, `_read_xml_property`
+/// then `XboxTarget.from_string`, falling back to `_default_target(self.behavior_type)`):
+/// a file's action is built as a button action, so every missing, empty, unknown or
+/// wrong-typed target reads as A whatever the binding is (the golden rows of
+/// `usages_xbox_default.xml` show the same through `iter_usages`).
+#[test]
+fn xbox_target_defaults_to_a_and_normalises_a_good_one() {
+    let action = |property: &str| {
+        crate::profile_xml::parse_element(&format!(
+            r#"<action id="x" type="map-to-xbox">{property}</action>"#
+        ))
+        .unwrap()
+    };
+    let string = |value: &str| {
+        format!(
+            r#"<property type="string"><name>xbox-target</name><value>{value}</value></property>"#
+        )
+    };
+    assert_eq!(actions::xbox_target_of(&action("")), "a");
+    assert_eq!(actions::xbox_target_of(&action(&string(""))), "a");
+    assert_eq!(actions::xbox_target_of(&action(&string("xb"))), "a");
+    assert_eq!(actions::xbox_target_of(&action(&string("dpad up"))), "a");
+    assert_eq!(
+        actions::xbox_target_of(&action(
+            r#"<property type="int"><name>xbox-target</name><value>dpad</value></property>"#
+        )),
+        "a"
+    );
+    assert_eq!(
+        actions::xbox_target_of(&action(&string(" Left-Stick-X "))),
+        "left_stick_x"
+    );
+    assert_eq!(actions::xbox_target_of(&action(&string("DPAD"))), "dpad");
+}

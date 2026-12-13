@@ -236,11 +236,22 @@ pub mod outside {
         super::qobject::quit_application();
     }
 
-    pub fn set_clipboard(text: &str) {
+    /// Puts the text on the clipboard. False, and nothing touched, unless the real program
+    /// enabled real mode: a test must never reach the user's clipboard (SAFETY-REAL-MODE).
+    pub fn set_clipboard(text: &str) -> bool {
+        if gremlin_core::real_mode::refused() {
+            return false;
+        }
         super::qobject::set_clipboard_text(text);
+        true
     }
 
+    /// Opens the folder in the file manager. False, and nothing opened, unless real mode is on
+    /// (SAFETY-REAL-MODE).
     pub fn open_folder(path: &str) -> bool {
+        if gremlin_core::real_mode::refused() {
+            return false;
+        }
         super::qobject::open_folder(path)
     }
 }
@@ -615,5 +626,19 @@ impl Drop for InputTesterModelRust {
         if let Some(stop) = &self.stop {
             stop.set();
         }
+    }
+}
+
+#[cfg(test)]
+mod real_mode_tests {
+    use super::outside;
+
+    /// Each call is chosen so that even a missing guard does nothing: a folder that is not
+    /// there (Qt rejects the empty URL it makes), and an empty text on a clipboard that does
+    /// not exist without an application.
+    #[test]
+    fn the_clipboard_and_the_file_manager_refuse() {
+        assert!(!outside::open_folder(""));
+        assert!(!outside::set_clipboard(""));
     }
 }

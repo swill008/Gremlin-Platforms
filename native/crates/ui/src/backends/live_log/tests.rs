@@ -314,9 +314,16 @@ fn the_remembered_choices_start_empty_and_the_log_level_match_python() {
     assert!(!bare.backend.start_empty());
     assert!(bare.backend.logging_on());
     bare.backend.save_choice("tab", "x");
+    // `live_debug._save_choice` lets `Configuration().set`'s `GremlinError` out of the slot
+    // (`gremlin/ui/live_debug.py:187-190`); the line names the class as Python's trace does.
     assert!(lines()
         .iter()
-        .any(|l| l.starts_with("ERROR: Live Log Reader: save_choice raised:")));
+        .any(|l| l.starts_with("ERROR: Live Log Reader: save_choice raised: GremlinError: ")));
+    // `_set_start_empty` (`gremlin/ui/live_debug.py:520-523`) lets the same error out.
+    bare.backend.set_start_empty(true);
+    assert!(lines().iter().any(|l| {
+        l.starts_with("ERROR: Live Log Reader: set_start_empty raised: GremlinError: ")
+    }));
     assert_eq!(key("a", "b", "c").0, "a");
 }
 

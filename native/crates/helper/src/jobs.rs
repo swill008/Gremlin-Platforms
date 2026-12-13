@@ -381,7 +381,8 @@ fn prune(env: &JobEnv) {
         return;
     }
     if let Err(error) = prune_lost(&env.lost_path(), &current_vjoy_devices(env)) {
-        log::warn!("vjoy_lost.json: prune failed: {error}");
+        // `log.exception("vjoy_lost.json: prune failed")`: the traceback ends `<class>: <text>`.
+        log::warn!("vjoy_lost.json: prune failed: {}: {error}", error.class);
     }
 }
 

@@ -1163,6 +1163,47 @@
     }
   },
   "gremlin.types": {
+    "AxisMode": {
+      "bases": [
+        "Enum"
+      ],
+      "enum_members": {
+        "Absolute": 1,
+        "Relative": 2
+      },
+      "kind": "enum",
+      "members": {
+        "name": {
+          "kind": "attribute",
+          "type": "property"
+        },
+        "to_enum": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword str"
+          },
+          "signature": "(value: 'str') -> 'AxisMode'"
+        },
+        "to_string": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword AxisMode"
+          },
+          "signature": "(value: 'AxisMode') -> 'str'"
+        },
+        "value": {
+          "kind": "attribute",
+          "type": "property"
+        }
+      },
+      "module": "gremlin.types",
+      "parameters": {
+        "args": "var_positional",
+        "kwds": "var_keyword",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, *args, **kwds)"
+    },
     "Event": {
       "bases": [],
       "kind": "class",
@@ -1304,6 +1345,52 @@
             "value": "positional_or_keyword InputType"
           },
           "signature": "(value: 'InputType') -> 'str'"
+        },
+        "value": {
+          "kind": "attribute",
+          "type": "property"
+        }
+      },
+      "module": "gremlin.types",
+      "parameters": {
+        "args": "var_positional",
+        "kwds": "var_keyword",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, *args, **kwds)"
+    },
+    "MouseButton": {
+      "bases": [
+        "Enum"
+      ],
+      "enum_members": {
+        "Back": 5,
+        "Forward": 4,
+        "Left": 1,
+        "Middle": 3,
+        "Right": 2,
+        "WheelDown": 11,
+        "WheelUp": 10
+      },
+      "kind": "enum",
+      "members": {
+        "name": {
+          "kind": "attribute",
+          "type": "property"
+        },
+        "to_enum": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword str"
+          },
+          "signature": "(value: 'str') -> 'MouseButton'"
+        },
+        "to_string": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword MouseButton"
+          },
+          "signature": "(value: 'MouseButton') -> 'str'"
         },
         "value": {
           "kind": "attribute",

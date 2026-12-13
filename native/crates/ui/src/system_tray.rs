@@ -877,6 +877,12 @@ impl ffi::SystemTray {
 
 // ---- Entry points -----------------------------------------------------------------------------
 
+/// The real Windows tray icon only for the real program: unless real mode is on (a test, test
+/// mode, a test exe started without cargo) every tray call is recorded instead (SAFETY-REAL-MODE).
+fn tray_may_be_native(requested: bool) -> bool {
+    requested && !gremlin_core::real_mode::refused()
+}
+
 /// A new tray for the QWindow at `window`; `native` makes the real Windows tray icon, without
 /// it every tray call is recorded (tests: no tray icon ever reaches Windows). Returns what its
 /// start-up failed with.
@@ -885,6 +891,7 @@ pub fn new_system_tray(
     native: bool,
     backend: Arc<dyn TrayBackend>,
 ) -> Result<u64, BackendError> {
+    let native = tray_may_be_native(native);
     *lock(&PENDING_BACKEND) = Some(backend);
     *lock(&INIT_ERROR) = None;
     let tray = ffi::st_new(window, native);
@@ -966,3 +973,12 @@ pub fn system_tray_reset_display_warned() {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod real_mode_tests {
+    #[test]
+    fn a_native_tray_icon_is_never_made_without_real_mode() {
+        assert!(!super::tray_may_be_native(true));
+        assert!(!super::tray_may_be_native(false));
+    }
+}

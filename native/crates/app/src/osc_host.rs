@@ -274,7 +274,7 @@ impl OscRows {
         }
     }
 
-    #[cfg(test)]
+    /// Every input, in OSC's order.
     pub fn rows(&self) -> &[Row] {
         &self.rows
     }

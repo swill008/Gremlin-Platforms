@@ -183,6 +183,7 @@ fn zip_entries(path: &Path, base: &Path) -> Vec<Value> {
     out
 }
 
+#[cfg(feature = "qt_base")] // reads `file:` text: Qt's `toLocalFile` (`local_file`)
 #[test]
 fn urls_become_the_paths_python_made() {
     let g = golden();

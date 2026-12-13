@@ -5,6 +5,7 @@
 //! library state with a list of model operations whose rows, details, selection and status
 //! must come out exactly as Python made them (text compared with key order).
 
+#[cfg(feature = "qt_base")]
 use std::collections::HashMap;
 
 use super::*;
@@ -101,6 +102,7 @@ fn same(what: &str, got: &Value, want: &Value) {
     }
 }
 
+#[cfg(feature = "qt_base")] // reads `file:` text: Qt's `toLocalFile` (`local_file`)
 #[test]
 fn helpers_match_python() {
     let g = golden();
@@ -344,4 +346,28 @@ fn busy_refresh_waits() {
         Some(vec!["{1}".to_owned()])
     );
     assert_eq!(lib.rows.len(), 1);
+}
+
+/// A `file:` URL reads as Qt's `QUrl(url).toLocalFile()` (the 45 URLs of the golden file made
+/// by PySide6's `QUrl`, odd forms included): the path is the golden's local file through the
+/// module's own path rules, "." where Qt names no file.
+#[cfg(feature = "qt_base")]
+#[test]
+fn file_urls_read_as_qt_reads_them_library() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../test/golden_files/hidhide_setup_expected.json"
+    );
+    let g: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).unwrap();
+    let rows = g["to_local_file"].as_array().expect("rows");
+    assert!(rows.len() > 40, "the odd URLs are in the golden file");
+    for row in rows {
+        let (url, local) = (row[0].as_str().unwrap(), row[1].as_str().unwrap());
+        if !url.starts_with("file:") {
+            continue;
+        }
+        let want = to_local_path(if local.is_empty() { "." } else { local });
+        assert_eq!(to_local_path(url), want, "{row}");
+    }
 }

@@ -710,15 +710,9 @@ fn xbox_label(action: &Element) -> Option<String> {
         .and_then(|t| t.trim().parse().ok())
         .unwrap_or(1)
         .clamp(1, 4);
-    let value = property_text(action, "xbox-target")
-        .unwrap_or_default()
-        .trim()
-        .to_lowercase();
-    let short = match xbox_short(&value) {
-        Some(s) => s.to_owned(),
-        None if value.is_empty() => "xb".into(),
-        None => value.chars().take(3).collect(),
-    };
+    let value = crate::usages::actions::xbox_target_of(action);
+    // Always a known target here, so it always has a short name.
+    let short = xbox_short(&value).unwrap_or("A").to_owned();
     Some(format!("Xbox {pad} {short}"))
 }
 
@@ -784,36 +778,6 @@ fn reorder_slots(action: &mut Element, rank: impl Fn(&Element) -> Option<usize>)
     }
 }
 
-/// `XboxTarget.from_string(...).value`: the target as Python reads it, None when unknown.
-fn xbox_target_value(text: &str) -> Option<&'static str> {
-    let key = text.trim().to_lowercase().replace('-', "_");
-    const ALL: [&str; 22] = [
-        "left_stick_x",
-        "left_stick_y",
-        "right_stick_x",
-        "right_stick_y",
-        "left_trigger",
-        "right_trigger",
-        "a",
-        "b",
-        "x",
-        "y",
-        "left_shoulder",
-        "right_shoulder",
-        "left_thumb",
-        "right_thumb",
-        "start",
-        "back",
-        "guide",
-        "dpad_up",
-        "dpad_down",
-        "dpad_left",
-        "dpad_right",
-        "dpad",
-    ];
-    ALL.iter().copied().find(|v| *v == key)
-}
-
 /// A typed property's text as Python `read_property` reads it: the first property of that
 /// name, and None (the caller's default) unless it has that type.
 fn typed_property(action: &Element, name: &str, kind: &str) -> Option<String> {
@@ -851,12 +815,7 @@ fn xbox_rebuilt(action: &Element) -> Element {
         .and_then(|t| t.trim().parse().ok())
         .unwrap_or(1)
         .clamp(1, 4);
-    // The library builds every action as a button one before any binding gives it its
-    // type, so an unknown target always reads as A.
-    let default = "a";
-    let target = typed_property(action, "xbox-target", "string")
-        .and_then(|t| xbox_target_value(&t))
-        .unwrap_or(default);
+    let target = crate::usages::actions::xbox_target_of(action);
     let inverted = typed_property(action, "button-inverted", "bool")
         .and_then(|t| bool_text(&t))
         .unwrap_or(false);
@@ -868,7 +827,7 @@ fn xbox_rebuilt(action: &Element) -> Element {
     node.attributes = action.attributes.clone();
     for (kind, name, value) in [
         ("int", "xbox-device-id", pad.to_string()),
-        ("string", "xbox-target", target.to_owned()),
+        ("string", "xbox-target", target),
         (
             "bool",
             "button-inverted",

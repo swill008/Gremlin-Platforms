@@ -33,6 +33,10 @@ finally:
     sys.path.remove(str(_ROOT / "tools"))
 
 
+# D-J3-QT-IMAGEFORMATS: the picture formats Python read through PySide6.
+_IMAGE_PLUGINS = ("qwebp.dll", "qtiff.dll", "qwbmp.dll", "qicns.dll", "qtga.dll")
+
+
 def _touch(path: pathlib.Path, text: str = "x") -> pathlib.Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
@@ -98,7 +102,9 @@ def _fake_qt(out: pathlib.Path) -> None:
         _touch(out / dll)
     for plugin in sorted(pn.qt_keep("plugin")) + ["styles", "tls"]:
         _touch(out / "qt" / "plugins" / plugin / "stand_in.dll")
-    _touch(out / "qt" / "plugins" / "platforms" / "qoffscreen.dll")
+    for rel in pn.required():
+        if rel.startswith("qt/plugins/") and rel.endswith(".dll"):
+            _touch(out / rel)
     for module in sorted(pn.qt_keep("qml")) + ["QtQuick.Controls.Fusion", "QtQuick3D"]:
         _touch(out / "qt" / "qml" / pathlib.Path(*module.split(".")) / "qmldir")
 
@@ -170,6 +176,8 @@ def test_qt_is_trimmed_and_configured(built: pathlib.Path) -> None:
     assert (built / "qt" / "qml" / "QtQuick" / "qmldir").is_file()
     assert not (built / "qt" / "qml" / "QtQuick" / "Controls" / "Fusion").exists()
     assert (built / "qt" / "plugins" / "platforms" / "qoffscreen.dll").is_file()
+    for name in _IMAGE_PLUGINS:
+        assert (built / "qt" / "plugins" / "imageformats" / name).is_file(), name
     conf = (built / "qt.conf").read_text(encoding="ascii")
     assert "Plugins = qt/plugins" in conf
     assert "QmlImports = qt/qml" in conf
@@ -224,6 +232,7 @@ def test_skip_qt_ignores_only_the_qt_requirements(built: pathlib.Path) -> None:
         ("extra_pyd", "DLLs/"),
         ("extra_qml", "qt qml"),
         ("extra_plugin", "qt plugin"),
+        ("drop_webp", "qwebp.dll"),
         ("pyside", "PySide6"),
         ("second_qt", "second Qt"),
         ("stale_list", "program-files.txt"),
@@ -258,6 +267,8 @@ def test_check_catches_damage(built: pathlib.Path, damage: str, expect: str) -> 
             _touch(built / "DLLs" / "_tkinter.pyd")
         case "extra_qml":
             _touch(built / "qt" / "qml" / "QtQuick3D" / "qmldir")
+        case "drop_webp":
+            (built / "qt" / "plugins" / "imageformats" / "qwebp.dll").unlink()
         case "extra_plugin":
             _touch(built / "qt" / "plugins" / "tls" / "x.dll")
         case "pyside":
@@ -268,6 +279,33 @@ def test_check_catches_damage(built: pathlib.Path, damage: str, expect: str) -> 
             _touch(built / "new_top_level_file.txt")
     problems = pn.check_folder(built)
     assert any(expect in p for p in problems), problems
+
+
+def test_long_path_check_uses_the_install_prefix_and_the_240_limit(
+    built: pathlib.Path,
+) -> None:
+    assert pn.INSTALL_PREFIX == "C:\\Program Files\\Gremlin Platforms\\"
+    assert pn.MAX_INSTALLED_PATH == 240
+    assert pn.long_paths(built) == []  # the fake build is short
+    room = pn.MAX_INSTALLED_PATH - len(pn.INSTALL_PREFIX) - len("qml\\" + "\\x.q")
+    fits = "qml\\" + "a" * (room - 1) + "\\x.q"  # 239 characters with the prefix
+    over = "qml\\" + "a" * room + "\\x.q"  # 240
+    assert len(pn.INSTALL_PREFIX + fits) == 239
+    assert pn.too_long([fits]) == []
+    assert len(pn.too_long([fits, over])) == 1
+    assert "installed path" in pn.too_long([over])[0]
+
+
+def test_repository_data_fits_under_a_typical_install_prefix() -> None:
+    """The loose data folders are copied as they are: the longest file in the
+    repository must stay installable (the real build checks the whole folder)."""
+    longest = 0
+    for folder in pn.DATA_DIRS:
+        for p in (_ROOT / folder).rglob("*"):
+            if p.is_file():
+                rel = str(p.relative_to(_ROOT)).replace("/", "\\")
+                longest = max(longest, len(pn.INSTALL_PREFIX + rel))
+    assert longest < pn.MAX_INSTALLED_PATH, longest
 
 
 def test_unpack_python_full_stdlib_keeps_everything(tmp_path: pathlib.Path) -> None:

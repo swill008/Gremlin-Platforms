@@ -33,6 +33,7 @@ use gremlin_core::py_repr::value_str;
 use gremlin_os_win::process_paths;
 
 use crate::diagnostics_window::normalize_level;
+use crate::facade::python_exception;
 use crate::live_log_window::{FeedEntry, LogEnv, MonitorEnv, Stamp};
 
 /// The Live session's source of caught lines (`gremlin.log_feed`).
@@ -285,7 +286,10 @@ impl LogEnv for RustLogBackend {
             return;
         };
         if let Err(error) = self.config.set(s, g, n, Value::Text(value.to_owned())) {
-            log::error!("Live Log Reader: save_choice raised: {error}");
+            log::error!(
+                "Live Log Reader: save_choice raised: {}: {error}",
+                python_exception(&error).1
+            );
         }
     }
 
@@ -303,7 +307,10 @@ impl LogEnv for RustLogBackend {
     fn set_start_empty(&self, value: bool) {
         let (s, g, n) = START_EMPTY;
         if let Err(error) = self.config.set(s, g, n, Value::Bool(value)) {
-            log::error!("Live Log Reader: set_start_empty raised: {error}");
+            log::error!(
+                "Live Log Reader: set_start_empty raised: {}: {error}",
+                python_exception(&error).1
+            );
         }
     }
 

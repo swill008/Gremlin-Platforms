@@ -67,6 +67,13 @@ impl AppStoreEnv {
 }
 
 impl StoreEnv for AppStoreEnv {
+    /// R26: Qt's `QImageReader` reads the picture headers (the Qt application exists before
+    /// the module store is used).
+    #[cfg(feature = "qt")]
+    fn picture_probe(&self) -> &dyn gremlin_core::module_pictures::PictureProbe {
+        gremlin_ui::qt_picture_probe::qt_picture_probe()
+    }
+
     /// `registry.trace`: one line in the activity log.
     fn trace(&self, action: &str, who: &str, function: &str, path: &Path, result: &str) {
         self.activity.push(activity_log::line(

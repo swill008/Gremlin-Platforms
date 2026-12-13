@@ -14,63 +14,6 @@ pub fn fold_spaces(text: &str) -> String {
         .join(" ")
 }
 
-fn percent_decode(text: &str) -> String {
-    let bytes = text.as_bytes();
-    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            let hex = |b: u8| (b as char).to_digit(16);
-            if let (Some(h), Some(l)) = (hex(bytes[i + 1]), hex(bytes[i + 2])) {
-                out.push((h * 16 + l) as u8);
-                i += 3;
-                continue;
-            }
-        }
-        out.push(bytes[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
-/// `QUrl(text).toLocalFile()` for a `file:` URL on Windows ("" when it is not one).
-fn url_to_local_file(text: &str) -> String {
-    let lower = text.get(..5).map(|s| s.to_ascii_lowercase());
-    if lower.as_deref() != Some("file:") {
-        return String::new();
-    }
-    let mut rest = &text[5..];
-    if let Some(at) = rest.find('#') {
-        rest = &rest[..at];
-    }
-    if let Some(at) = rest.find('?') {
-        rest = &rest[..at];
-    }
-    let (host, path) = match rest.strip_prefix("//") {
-        Some(after) => match after.find('/') {
-            Some(at) => (&after[..at], &after[at..]),
-            None => (after, ""),
-        },
-        None => ("", rest),
-    };
-    let path = percent_decode(path);
-    let host = percent_decode(host).to_lowercase();
-    if !host.is_empty() {
-        if path.starts_with('/') || path.is_empty() {
-            format!("//{host}{path}")
-        } else {
-            format!("//{host}/{path}")
-        }
-    } else {
-        let chars: Vec<char> = path.chars().collect();
-        if chars.len() > 2 && chars[0] == '/' && chars[2] == ':' {
-            chars[1..].iter().collect()
-        } else {
-            path
-        }
-    }
-}
-
 /// `str(WindowsPath(text))`: `/` becomes `\`, repeated separators and `.` parts go, a
 /// trailing separator goes; nothing left is `.`.
 pub fn win_path(text: &str) -> String {
@@ -119,7 +62,7 @@ pub fn to_local_path(text: &str) -> String {
         return ".".to_owned();
     }
     if text.starts_with("file:") {
-        let local = url_to_local_file(text);
+        let local = crate::local_file::local_file(text);
         return if local.is_empty() {
             ".".to_owned()
         } else {

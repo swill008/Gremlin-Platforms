@@ -179,30 +179,6 @@ fn python_uuid(text: &str) -> Res<String> {
     ))
 }
 
-/// `%XX` escapes as UTF-8 (`QUrl::toLocalFile`).
-fn percent_decoded(text: &str) -> String {
-    let bytes = text.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut at = 0;
-    while at < bytes.len() {
-        let hex = bytes
-            .get(at + 1..at + 3)
-            .and_then(|h| std::str::from_utf8(h).ok())
-            .and_then(|h| u8::from_str_radix(h, 16).ok());
-        match (bytes[at], hex) {
-            (b'%', Some(byte)) => {
-                out.push(byte);
-                at += 3;
-            }
-            (byte, _) => {
-                out.push(byte);
-                at += 1;
-            }
-        }
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
 /// `gremlin.ui.util.to_local_path(text)` as the path text `str(Path(...))` gives: a `file:`
 /// address becomes its local file, anything else is the path as written; nothing is ".".
 pub fn to_local_path(path_or_url: &str) -> String {
@@ -210,33 +186,10 @@ pub fn to_local_path(path_or_url: &str) -> String {
     if text.is_empty() {
         return normalise_path("");
     }
-    let Some(rest) = text.strip_prefix("file:") else {
+    if !text.starts_with("file:") {
         return normalise_path(text);
-    };
-    let (host, path) = match rest.strip_prefix("//") {
-        Some(after) => match after.find('/') {
-            Some(slash) => (&after[..slash], &after[slash..]),
-            None => (after, ""),
-        },
-        None => ("", rest),
-    };
-    let path = percent_decoded(path.split(['?', '#']).next().unwrap_or(""));
-    let drive = path.as_bytes();
-    let path = if host.is_empty()
-        && drive.len() >= 3
-        && drive[0] == b'/'
-        && drive[1].is_ascii_alphabetic()
-        && drive[2] == b':'
-    {
-        path[1..].to_owned()
-    } else {
-        path
-    };
-    let local = if host.is_empty() {
-        path
-    } else {
-        format!("//{host}{path}")
-    };
+    }
+    let local = crate::local_file::local_file(text);
     if local.is_empty() {
         return normalise_path("");
     }

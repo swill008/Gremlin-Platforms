@@ -228,8 +228,8 @@ fn item_row(item: &Input) -> ItemRow {
 }
 
 /// `_ref_row`: one use as the port reads it. Only the sends of Map actions have their target
-/// read. Differs from Python on one point: an Xbox target is always text here (the walk keeps
-/// it as text), so none counts as already labelled and only a bad text's error log differs.
+/// read. An Xbox target is text in Python's refs too (`references.xbox` makes `str(value)`),
+/// so `labelled` is false there as well.
 fn ref_row(r: &Ref) -> RefRow {
     const MAP_TAGS: [&str; 2] = ["map-to-vjoy", "map-to-xbox"];
     let usage = &r.usage;
@@ -429,16 +429,12 @@ impl ModulePairingPort for AppViewerOwners {
         (!doc.is_empty()).then_some(Json::Object(doc))
     }
 
-    /// `registry.output_for_vjoy`: the output module of the first folder that has the name
-    /// the output module resolved for this vJoy; its document (`None` inside when empty).
+    /// `registry.output_for_vjoy`: the first output module (folder order) whose own name and
+    /// bound id resolve to this vJoy; its document (`None` inside when empty).
     fn output_module(&self, vjoy_id: i64) -> Option<Option<Json>> {
-        let name = DestFacts::vjoy_module_name(self, vjoy_id);
-        if name.is_empty() {
-            return None;
-        }
         let module = read_modules(&self.modules)
             .into_iter()
-            .find(|m| m.is_output() && m.name == name)?;
+            .find(|m| m.is_output() && self.registry_resolve(&m.name, &m.bound_guid) == vjoy_id)?;
         let doc = self.store.read_path(&module.dir.join(MODULE_FILE));
         Some((!doc.is_empty()).then_some(Json::Object(doc)))
     }
@@ -615,12 +611,11 @@ impl ViewerOwners for AppViewerOwners {
         let device = self.device_by_guid(guid)?;
         let uuid = guid_text(incoming)?;
         let axis_ids: Vec<i64> = device.axes.iter().map(|a| i64::from(*a)).collect();
-        // `axis_lookup`: axis number -> its 1-based place in the list (the device summary
-        // here keeps the axes in list order, so the place is the list index).
-        let lookup = axis_ids
+        // `axis_lookup`: the driver's whole axis map, axis number -> linear index.
+        let lookup = device
+            .axis_lookup
             .iter()
-            .enumerate()
-            .map(|(i, id)| (*id, i64::try_from(i + 1).unwrap_or(0)))
+            .map(|(axis, linear)| (i64::from(*axis), i64::from(*linear)))
             .collect();
         Some(LiveDevice {
             axis_count: i64::try_from(axis_ids.len()).unwrap_or(0),

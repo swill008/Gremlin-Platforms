@@ -220,51 +220,8 @@ pub fn plan_copy(
     (moved, writes)
 }
 
-/// `QImageReader(path).text(key)` for a PNG: the `tEXt` / uncompressed `iTXt` chunk text with
-/// this key ("" when there is none).
-pub fn png_text(data: &[u8], key: &str) -> String {
-    const SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
-    if data.len() < 8 || data[..8] != SIGNATURE {
-        return String::new();
-    }
-    let mut at = 8;
-    while at + 8 <= data.len() {
-        let len = u32::from_be_bytes([data[at], data[at + 1], data[at + 2], data[at + 3]]) as usize;
-        let kind = &data[at + 4..at + 8];
-        let body_end = at + 8 + len;
-        if body_end > data.len() {
-            break;
-        }
-        let body = &data[at + 8..body_end];
-        match kind {
-            b"tEXt" => {
-                if let Some(i) = body.iter().position(|b| *b == 0) {
-                    if &body[..i] == key.as_bytes() {
-                        return body[i + 1..].iter().map(|b| char::from(*b)).collect();
-                    }
-                }
-            }
-            b"iTXt" => {
-                if let Some(i) = body.iter().position(|b| *b == 0) {
-                    if &body[..i] == key.as_bytes() && body.len() > i + 2 && body[i + 1] == 0 {
-                        // compression flag 0: language\0 translated\0 text
-                        let rest = &body[i + 3..];
-                        let mut parts = rest.splitn(3, |b| *b == 0);
-                        parts.next();
-                        parts.next();
-                        if let Some(text) = parts.next() {
-                            return String::from_utf8_lossy(text).into_owned();
-                        }
-                    }
-                }
-            }
-            b"IEND" => break,
-            _ => {}
-        }
-        at = body_end + 4;
-    }
-    String::new()
-}
+/// `QImageReader(path).text(key)` for a PNG: core's one reader (tEXt, zTXt and iTXt).
+pub use gremlin_core::module_pictures::png_text;
 
 /// The picture sizes of a background key: `{ref: byte size}` (-1 when missing).
 pub fn sizes_of(dir: Option<&Path>, refs: &[String]) -> BTreeMap<String, i64> {

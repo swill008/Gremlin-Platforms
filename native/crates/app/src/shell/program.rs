@@ -395,17 +395,8 @@ impl AppProgram {
                         crate::logs::open_files(),
                     )),
                     profile_running: Arc::clone(&running),
-                    local_file: Arc::new(|url: &str| {
-                        // `QUrl(url).toLocalFile()`: "" for anything but a file: URL.
-                        if url
-                            .get(..5)
-                            .is_some_and(|s| s.eq_ignore_ascii_case("file:"))
-                        {
-                            gremlin_ui::device_library_window::url_to_local_file(url)
-                        } else {
-                            String::new()
-                        }
-                    }),
+                    // `QUrl(url).toLocalFile()` (RM-C: the one Qt reader).
+                    local_file: Arc::new(gremlin_ui::backends::hidhide::qt_local_file),
                 },
             );
             let monitor = backends::live_log::RustMonitorBackend::new(

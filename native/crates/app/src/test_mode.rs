@@ -53,6 +53,7 @@ use crate::runtime::devices::{DeviceDriver, DeviceInfo, HotPlug, HotPlugSink, VJ
 use crate::runtime::drivers::{Drivers, Fakes, Live, VJoyDriver, XboxDriver};
 use crate::runtime::hosts::{Hosts, LiveOsc};
 use crate::runtime::main_jobs::MainJobs;
+use crate::script_osc::{AppOscInputs, AppScriptOsc, Targets};
 use crate::scripts;
 
 /// The switch: the command line flag or the environment variable set to 1.
@@ -262,12 +263,22 @@ pub(crate) fn device_info(summary: &DeviceSummary) -> DeviceInfo {
         .take(usize::try_from(summary.axis_count).unwrap_or(0))
         .map(|m| m.axis_index)
         .collect();
+    // Python's `axis_lookup` dict over all 8 slots: a repeated index keeps its first place
+    // and its last value.
+    let mut axis_lookup: Vec<(u32, u32)> = Vec::new();
+    for m in &summary.axis_map {
+        match axis_lookup.iter_mut().find(|(k, _)| *k == m.axis_index) {
+            Some(entry) => entry.1 = m.linear_index,
+            None => axis_lookup.push((m.axis_index, m.linear_index)),
+        }
+    }
     DeviceInfo {
         guid: guid_text(&summary.device_guid).to_uppercase(),
         name: device_name(summary),
         vendor_id: summary.vendor_id,
         product_id: summary.product_id,
         axes,
+        axis_lookup,
         button_count: summary.button_count,
         hat_count: summary.hat_count,
         vjoy_id: -1,
@@ -1277,6 +1288,12 @@ impl Engine {
                 layout: Arc::new(gremlin_os_win::key_layout::WinKeyLayout),
                 inputs: self.app_inputs(),
                 output: self.output.clone(),
+                osc_output: Arc::new(AppScriptOsc::new(
+                    self.script_osc_targets(),
+                    Box::new(self.host.clone()),
+                    gremlin_core::trace::global().clone(),
+                )),
+                osc_inputs: Arc::new(AppOscInputs(Arc::clone(&self.osc))),
             },
         );
         scripts::set_active(Some(Arc::clone(&loading.run)));
@@ -2113,6 +2130,38 @@ fn read_osc_doc(modules_folder: &Path) -> Option<Value> {
                 }
             }
         })
+}
+
+/// OSC's targets as `(id, name)` from OSC's module file in `modules_folder` (`read_targets`: a
+/// file without "targets" has the one "Default" target).
+fn osc_targets(modules_folder: &Path) -> Vec<(String, String)> {
+    let doc = read_osc_doc(modules_folder).unwrap_or(Value::Null);
+    let text = |target: &serde_json::Map<String, Value>, key: &str| {
+        target
+            .get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    match doc.get("targets").and_then(Value::as_array) {
+        Some(rows) => rows
+            .iter()
+            .filter_map(Value::as_object)
+            .map(|t| (text(t, "id"), text(t, "name")))
+            .collect(),
+        None => {
+            let target = gremlin_core::osc_files::default_target();
+            vec![(text(&target, "id"), text(&target, "name"))]
+        }
+    }
+}
+
+impl Engine {
+    /// Where a script's `osc.send` finds its target by name.
+    fn script_osc_targets(&self) -> Targets {
+        let folder = self.modules_folder.clone();
+        Arc::new(move || osc_targets(&folder))
+    }
 }
 
 /// The macro delay of Options > Action > Macro > Default delay (`profile.options_macro_delay`:

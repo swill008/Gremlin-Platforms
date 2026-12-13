@@ -532,7 +532,18 @@ pub fn parse_pids(output: &str) -> BTreeSet<u32> {
 
 /// Runs a command with no window, its output in a temporary file, for at most `limit` on
 /// `clock`; None when it can't start or takes longer (it is ended then).
+///
+/// Refused (None, nothing started) unless the real program enabled real mode: it starts any
+/// program it is given (SAFETY-REAL-MODE).
 pub fn run_bounded(command: &[String], limit: Duration, clock: &dyn Clock) -> Option<String> {
+    if gremlin_core::real_mode::refused() {
+        return None;
+    }
+    run_bounded_unchecked(command, limit, clock)
+}
+
+/// [`run_bounded`] without the real-mode check: its own tests run harmless commands through it.
+fn run_bounded_unchecked(command: &[String], limit: Duration, clock: &dyn Clock) -> Option<String> {
     use std::os::windows::process::CommandExt;
     let (program, args) = command.split_first()?;
     let nonce = crate::pipe::new_nonce().ok()?;
@@ -591,6 +602,14 @@ pub fn command_line_process_ids(clock: &dyn Clock) -> BTreeSet<u32> {
 /// each process but this program's own tree, `taskkill` when it can't be opened for ending,
 /// then waits [`AFTER_TERMINATE`].
 pub fn terminate_processes(pids: &[u32], clock: &dyn Clock) {
+    if gremlin_core::real_mode::refused() {
+        return; // ends other programs: real mode only (SAFETY-REAL-MODE)
+    }
+    terminate_unchecked(pids, clock);
+}
+
+/// [`terminate_processes`] without the real-mode check: its own test ends a child it started.
+fn terminate_unchecked(pids: &[u32], clock: &dyn Clock) {
     let protected = this_process_tree();
     for pid in pids {
         if protected.contains(pid) {
@@ -604,7 +623,7 @@ pub fn terminate_processes(pids: &[u32], clock: &dyn Clock) {
             let _ = unsafe { CloseHandle(handle) };
             continue;
         }
-        let _ = run_bounded(
+        let _ = run_bounded_unchecked(
             &[
                 "taskkill".to_owned(),
                 "/PID".to_owned(),
@@ -624,6 +643,9 @@ pub fn terminate_processes(pids: &[u32], clock: &dyn Clock) {
 /// returns the button pressed (6 Yes, 7 No, 2 Cancel, 1 OK). The caller never calls this
 /// off-screen.
 pub fn message_box(text: &str, title: &str, flags: u32) -> i32 {
+    if gremlin_core::real_mode::refused() {
+        return 0; // MessageBoxW's own "could not show" answer (SAFETY-REAL-MODE)
+    }
     let text: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
     let title: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
     // SAFETY: both texts are NUL-terminated and outlive the call; no owner window.
