@@ -25,6 +25,15 @@ pub fn golden() -> Value {
     .expect("the golden file reads")
 }
 
+/// The golden file Python's `make_osc_tosc_bulk_expected.py` wrote (TouchOSC import, Bulk
+/// capture).
+pub fn golden_tosc_bulk() -> Value {
+    crate::pyjson::parse(include_str!(
+        "../../../../../test/golden_files/osc_tosc_bulk_expected.json"
+    ))
+    .expect("the golden file reads")
+}
+
 /// `uuid.uuid4().hex` of the generator: 32 hex digits counting from 1.
 pub fn counting_ids() -> IdSource {
     let n = Arc::new(AtomicU64::new(0));

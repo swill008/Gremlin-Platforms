@@ -208,3 +208,119 @@ fn every_edit_gives_pythons_answer_notices_and_rows() {
     }
     assert!(checked > 90, "{checked}");
 }
+
+/// The temporary folder as `<DIR>`, also quoted (backslashes doubled) and with slashes.
+fn scrub(text: &str, dir: &std::path::Path) -> String {
+    let plain = dir.to_string_lossy().into_owned();
+    text.replace(&plain.replace('\\', "\\\\"), "<DIR>")
+        .replace(&plain, "<DIR>")
+        .replace(&plain.replace('\\', "/"), "<DIR>")
+}
+
+#[test]
+fn the_touchosc_import_gives_pythons_answers_notices_and_rows() {
+    use crate::osc_device::testkit::golden_tosc_bulk;
+    use crate::osc_tosc::tests::{b64, temp_dir};
+
+    let golden = golden_tosc_bulk();
+    let dir = temp_dir("import");
+    for (key, data) in golden["import"]["files"].as_object().unwrap() {
+        std::fs::write(
+            dir.join(format!("import_{key}.tosc")),
+            b64(data.as_str().unwrap()),
+        )
+        .unwrap();
+    }
+    let mut checked = 0;
+    for (name, sc) in golden["import"]["scenarios"].as_object().unwrap() {
+        let fx = model_fixture();
+        let device = &fx.device;
+        device.load_dict(&json!({"inputs": sc["input"]["rows"].clone()}), false);
+        assert_eq!(device.last_edit(), (0, String::new()), "{name}");
+        take_logs();
+        fx.hub.take();
+        traced(&fx.tracer);
+        for (n, step) in sc["ops"].as_array().unwrap().iter().enumerate() {
+            let op = &step["op"];
+            let case = format!("{name} #{n} {op}");
+            let want = &step["result"];
+            let key = op[1].as_str().unwrap();
+            let path = if key == "missing" {
+                dir.join("missing.tosc")
+            } else {
+                dir.join(format!("import_{key}.tosc"))
+            };
+            let shown = path.to_string_lossy().into_owned();
+            let chosen: Vec<i64> = op
+                .get(2)
+                .and_then(Value::as_array)
+                .map(|a| a.iter().map(|v| v.as_i64().unwrap()).collect())
+                .unwrap_or_default();
+            let mut select: Option<String> = None;
+            let fix_error = |mut got: Value| {
+                if let Some(e) = got["error"].as_str() {
+                    let e = scrub(e, &dir);
+                    got["error"] =
+                        Value::from(if e.starts_with("The TouchOSC layout is not valid XML: ") {
+                            "The TouchOSC layout is not valid XML: *".to_owned()
+                        } else {
+                            e
+                        });
+                }
+                got
+            };
+            match op[0].as_str().unwrap() {
+                "preview" => {
+                    let got = fix_error(device.touchosc_preview(&shown));
+                    assert_eq!(got, *want, "{case}");
+                }
+                "preview_url" => {
+                    let url = format!("file:///{}", shown.replace('\\', "/"));
+                    let got = device.touchosc_preview(&url);
+                    let got = json!({
+                        "count": got["count"], "error": got["error"], "rows": got["rows"],
+                    });
+                    assert_eq!(got, *want, "{case}");
+                }
+                "import" => {
+                    let (added, text) = device.import_touchosc(&shown, &chosen);
+                    let added: Vec<Value> = added.iter().map(OscRow::to_json).collect();
+                    assert_eq!(
+                        json!({"added": added, "text": scrub(&text, &dir)}),
+                        *want,
+                        "{case}"
+                    );
+                }
+                "slot" => {
+                    let (text, picked) = device.import_touchosc_inputs(&shown, &chosen);
+                    select = picked;
+                    assert_eq!(json!({"text": scrub(&text, &dir)}), *want, "{case}");
+                }
+                other => panic!("unknown op {other}"),
+            }
+            let state = &step["state"];
+            assert_eq!(device.to_dict()["inputs"], state["inputs"], "{case}");
+            assert_eq!(device.dirty(), state["dirty"], "{case}");
+            let mut notices = fx.hub.take();
+            if let Some(uid) = select {
+                notices.push(json!(["inputAdded", uid]));
+            }
+            assert_eq!(Value::Array(notices), step["notices"], "{case}");
+            let (serial, label) = device.last_edit();
+            assert_eq!(json!([serial, label]), step["edit"], "{case}");
+            let logs: Vec<String> = take_logs().iter().map(|l| scrub(l, &dir)).collect();
+            assert_eq!(json!(logs), step["logs"], "{case}");
+            let traces: Vec<Value> = traced(&fx.tracer)
+                .into_iter()
+                .map(|mut t| {
+                    t[1] = Value::from(scrub(t[1].as_str().unwrap(), &dir));
+                    t
+                })
+                .collect();
+            assert_eq!(Value::Array(traces), step["traces"], "{case}");
+            checked += 1;
+        }
+    }
+    assert!(checked > 20, "{checked}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -9,9 +9,13 @@
 //! `oscDeviceModified`; a refused add says `showError`. The screen's own part (resetting the
 //! list, selecting the input it is told about) is the caller's.
 //!
-//! Not here: the TouchOSC reader and the import file reader (`touchosc_rows`,
-//! `read_import_text`: they read files and do not touch the rows) and the Listen / Bulk
-//! capture slots (the runtime's).
+//! The TouchOSC import (`touchosc_rows`, `touchosc_preview`, `import_touchosc`, the slots
+//! `previewTouchOsc` / `importTouchOsc`) is in `tosc.rs` over `osc_tosc`'s reader.
+//!
+//! Bulk capture is `osc_bulk.rs`.
+//!
+//! Not here: the import file reader (`read_import_text`: it reads a file and does not touch
+//! the rows) and the Listen slots (the runtime's).
 
 use std::fmt::Write as _;
 
@@ -28,6 +32,9 @@ use crate::osc_rows::{
 };
 use crate::pytext;
 use crate::trace::{OscArea, OscOpts, Tracer};
+
+mod tosc;
+pub use tosc::touchosc_rows;
 
 /// `TYPE_LOCKED`.
 pub const TYPE_LOCKED: &str =

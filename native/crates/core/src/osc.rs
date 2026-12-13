@@ -439,6 +439,67 @@ fn truthy(value: &Value) -> bool {
     }
 }
 
+/// Python's `repr(value)` of a received value (what an array's items and a tuple show).
+fn py_repr_of(value: &Value) -> String {
+    match value {
+        Value::Str(s) => crate::py_repr::str_repr(s),
+        Value::Blob(b) => crate::py_repr::bytes_repr(b),
+        other => py_str(other),
+    }
+}
+
+/// Python's `str(value)` of a received value: `1`, `0.5`, `True`, `None`, `abc`.
+pub fn py_str(value: &Value) -> String {
+    match value {
+        Value::Int(n) => n.to_string(),
+        Value::Int64(n) => n.to_string(),
+        Value::Rgba(n) => n.to_string(),
+        Value::Float(n) => crate::py_repr::float_repr(f64::from(*n)),
+        Value::Double(n) => crate::py_repr::float_repr(*n),
+        Value::Str(s) => s.clone(),
+        Value::True => "True".to_owned(),
+        Value::False => "False".to_owned(),
+        Value::Nil => "None".to_owned(),
+        Value::Blob(b) => crate::py_repr::bytes_repr(b),
+        Value::Midi(m) => format!("({}, {}, {}, {})", m[0], m[1], m[2], m[3]),
+        Value::Array(items) => {
+            let shown: Vec<String> = items.iter().map(py_repr_of).collect();
+            format!("[{}]", shown.join(", "))
+        }
+        other @ Value::Timetag { .. } => format!("{other:?}"),
+    }
+}
+
+/// `_norm_value`: numbers compare as numbers ("1" == 1.0), everything else as text.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Norm {
+    Num(f64),
+    Text(String),
+}
+
+/// `_norm_value` of a row's data text (a string: `float(value.strip())`).
+pub fn norm_text(text: &str) -> Norm {
+    match crate::pyfloat::python_float(text) {
+        Some(n) if n.is_finite() => Norm::Num(n),
+        _ => Norm::Text(text.to_owned()),
+    }
+}
+
+/// `_norm_value` of a received value (a bool is text, never a number).
+pub fn norm_value(value: &Value) -> Norm {
+    match value {
+        Value::True | Value::False => Norm::Text(py_str(value)),
+        Value::Str(s) => norm_text(s),
+        Value::Blob(_) | Value::Nil | Value::Midi(_) | Value::Timetag { .. } | Value::Array(_) => {
+            Norm::Text(py_str(value))
+        }
+        other => match number(other) {
+            Some(n) => Norm::Num(n),
+            None => Norm::Text(py_str(other)),
+        },
+    }
+}
+
 /// `gremlin.osc.is_pressed`: no values is pressed; else the first is non-zero.
 pub fn is_pressed(args: &[Value]) -> bool {
     match args.first() {
