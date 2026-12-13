@@ -902,7 +902,10 @@ pub fn entries(entry_title: &dyn Fn(&str) -> String) -> Vec<Json> {
     let mut placed: Vec<&OptionDef> = Vec::with_capacity(rows.len());
     for o in rows.iter().filter(|o| o.parent.is_none()) {
         placed.push(o);
-        placed.extend(rows.iter().filter(|c| c.parent == Some(o.name) && c.group == o.group));
+        placed.extend(
+            rows.iter()
+                .filter(|c| c.parent == Some(o.name) && c.group == o.group),
+        );
     }
     placed
         .iter()

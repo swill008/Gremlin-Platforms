@@ -297,8 +297,13 @@ fn sub_options_follow_their_parent_in_the_rows() {
     // Every parent is a Bool of the same group that comes before its children.
     for (i, r) in rows.iter().enumerate() {
         if let Some(p) = r["parent"].as_str() {
-            let at = rows.iter().position(|x| x["key"] == p && x["group"] == r["group"]);
-            assert!(at.is_some_and(|a| a < i && rows[a]["kind"] == "bool"), "{p}");
+            let at = rows
+                .iter()
+                .position(|x| x["key"] == p && x["group"] == r["group"]);
+            assert!(
+                at.is_some_and(|a| a < i && rows[a]["kind"] == "bool"),
+                "{p}"
+            );
         }
     }
 }

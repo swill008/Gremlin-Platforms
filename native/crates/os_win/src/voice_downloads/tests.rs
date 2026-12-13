@@ -3,6 +3,7 @@
 //! The voice download owner over an injected [`Fetch`]: no network, no server. Every test
 //! works in its own folder under the temp folder.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
+#![allow(clippy::disallowed_methods, reason = "tests wait in real time")]
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

@@ -268,9 +268,9 @@ fn salted_sha256(data: &[u8]) -> [u8; 32] {
     padded.extend_from_slice(&vec![0_u8; zeros]);
     padded.extend_from_slice(&(length * 8).to_be_bytes());
     let mut state = salted_init(&data[..7]);
-    for chunk in padded.chunks_exact(64) {
+    for chunk in padded.as_chunks::<64>().0 {
         let mut w = [0_u32; 64];
-        for (i, word) in chunk.chunks_exact(4).enumerate() {
+        for (i, word) in chunk.as_chunks::<4>().0.iter().enumerate() {
             w[i] = u32::from_be_bytes([word[0], word[1], word[2], word[3]]);
         }
         expand(&mut w, 16);
@@ -311,8 +311,10 @@ fn cs64(data: &[u8], digest: &[u8; 32]) -> (u32, u32) {
         bytes.push(0);
     }
     let mut words: Vec<u32> = bytes
-        .chunks_exact(4)
-        .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|c| u32::from_le_bytes(*c))
         .collect();
     if words.len() % 2 == 1 {
         words.push(0);
@@ -564,9 +566,9 @@ mod tests {
         }
         msg.extend_from_slice(&(data.len() as u64 * 8).to_be_bytes());
         let mut state = H0;
-        for chunk in msg.chunks_exact(64) {
+        for chunk in msg.as_chunks::<64>().0 {
             let mut w = [0_u32; 64];
-            for (i, word) in chunk.chunks_exact(4).enumerate() {
+            for (i, word) in chunk.as_chunks::<4>().0.iter().enumerate() {
                 w[i] = u32::from_be_bytes([word[0], word[1], word[2], word[3]]);
             }
             expand(&mut w, 16);

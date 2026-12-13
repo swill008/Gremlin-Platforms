@@ -511,8 +511,11 @@ mod tests {
     }
 
     /// Each connection answers with the next script; a receive past its end is "timed out".
+    /// One connection's script: its messages, or the error that refuses the connection.
+    type Script = Result<VecDeque<Result<Message, String>>, String>;
+
     struct FakeTransport {
-        scripts: Mutex<VecDeque<Result<VecDeque<Result<Message, String>>, String>>>,
+        scripts: Mutex<VecDeque<Script>>,
         list: Mutex<Option<Result<Vec<u8>, String>>>,
         seen: Arc<Mutex<Seen>>,
         /// Moved on by each receive (to run out the phrase limit).

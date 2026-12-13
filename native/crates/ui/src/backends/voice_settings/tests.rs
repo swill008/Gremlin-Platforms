@@ -111,7 +111,8 @@ impl VoicePanel for FakePanel {
         voice_id: &str,
         events: Events,
     ) -> Result<(), String> {
-        if let Some(reason) = self.start_error.lock().unwrap().clone() {
+        let refused = self.start_error.lock().unwrap().clone();
+        if let Some(reason) = refused {
             return Err(reason);
         }
         self.started.lock().unwrap().push((engine, voice_id.into()));
@@ -125,7 +126,8 @@ impl VoicePanel for FakePanel {
 
     fn remove(&self, engine: EngineId, voice_id: &str) -> Result<(), String> {
         self.removed.lock().unwrap().push((engine, voice_id.into()));
-        match self.remove_error.lock().unwrap().clone() {
+        let refused = self.remove_error.lock().unwrap().clone();
+        match refused {
             Some(reason) => Err(reason),
             None => Ok(()),
         }
