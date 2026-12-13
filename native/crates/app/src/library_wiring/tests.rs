@@ -102,11 +102,15 @@ fn the_program_wires_write_keyboard_conditions_and_send_osc_names() {
             </condition>
             <true-actions><action-id>bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb</action-id></true-actions>
             <false-actions/>
+            <property type="string"><name>action-label</name><value>Condition</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
         </action>
         <action id="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb" type="send-osc">
             <property type="string"><name>target</name><value>{id}</value></property>
             <property type="string"><name>target-name</name><value>stale name</value></property>
             <property type="string"><name>address</name><value>/x</value></property>
+            <property type="string"><name>action-label</name><value>Send OSC</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>press</value></property>
         </action>
     </library>
     <modes><mode>Default</mode></modes>
@@ -114,6 +118,8 @@ fn the_program_wires_write_keyboard_conditions_and_send_osc_names() {
 </profile>"#
     );
     // The program's own action rules carry the write hooks (no rules: the XML is copied as is).
+    // Every action carries its label and activation mode, as the program saves them: the
+    // hooks read both (Python's `from_xml`), and an action without them is left out.
     let context = LoadContext {
         rules: Some(Arc::new(gremlin_actions::validity::rules())),
         ..LoadContext::default()
