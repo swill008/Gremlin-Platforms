@@ -6,7 +6,7 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 **Pre-port commit** (the last pure-Python commit, parent of the first rust-port commit 42047191): `23a1a322`. "Affects" says "main Python repo" when the faulty code is present at `23a1a322` and "hybrid-only" when it came from a port batch (new files such as `gremlin/test_api.py`, `gremlin/ui/rust_install.py`, `gremlin/ui/rust_action_editors.py`, the Rust `InputIdentifier`); hybrid-only entries need no action in the main repo.
 
-**Count (2026-12-12):** 51 entries: 26 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
+**Count (2026-12-12):** 54 entries: 29 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
 
 ## How to apply an entry in the main Python repository
 
@@ -2552,6 +2552,39 @@ index 5e4d8ddb..9ab60309 100644
 ````
 
 - **Test:** `test/unit/test_device_library_FX_gaps.py::test_lowering_the_limit_removes_the_dropped_autosaves_files`.
+
+## PY-RENAME-SCRIPT-NOT-FOUND: renaming a script that is not in the list raises AttributeError
+
+- **Status:** logged only, found by SCRIPTS-OWN (fu21-scripts, 2026-12-12); not fixed (decision 13)
+- **Affects:** main Python repo (`gremlin/profile.py` `ScriptManager.rename_script`)
+- **Symptom / how to trigger:** rename a script that is not in the list: raises `AttributeError: 'NoneType' object has no attribute 'name' and no __dict__ for setting new attributes`, where `index_of` raises a `GremlinError` for the same case.
+- **Cause:** `_find_instance` returns `None` and the code then does `script.name = new_name`.
+- **Fix:** raise `GremlinError(f"Unable to find script {path} with name '{old_name}'")`.
+- **Test (fails on the old code):** rename a script that is not there and expect the GremlinError text (golden step "rename Nobody" in test/golden_files/make_scripts_owner_expected.py).
+- **Spec:** 04 S86
+- **Rust pin:** `script_list::tests::renaming_a_script_that_is_not_there_says_what_index_of_says` (Rust differs on purpose)
+
+## PY-SCRIPT-DUPLICATE-LABEL: a script with two variables of the same name fails to load
+
+- **Status:** logged only, found by SCRIPTS-OWN (fu21-scripts, 2026-12-12; reproduced); not fixed (decision 13)
+- **Affects:** main Python repo (`gremlin/user_script.py` `Script._take_module`)
+- **Symptom / how to trigger:** a user script declaring two variables with the same name fails to load with `AttributeError: 'BoolVariable' object has no attribute 'label'`.
+- **Cause:** the duplicate-name log line reads `value.label`, which no variable class has.
+- **Fix:** use `value.name`.
+- **Test (fails on the old code):** load a script with two variables named `X`; expect it to load (and the duplicate logged).
+- **Spec:** 04 S85
+- **Rust pin:** `script_list::tests::a_name_made_twice_keeps_its_first_place_and_the_last_data` (Rust differs on purpose)
+
+## PY-BOOL-VARIABLE-NOT-BOOL: a bool script variable holding 1 stops the profile from saving
+
+- **Status:** logged only, found by SCRIPTS-OWN (fu21-scripts, 2026-12-12; reproduced); not fixed (decision 13)
+- **Affects:** main Python repo (`gremlin/user_script.py` `BoolVariable.to_xml`)
+- **Symptom / how to trigger:** a bool variable holding `1` counts as valid, but saving raises `ProfileError: Property 'value' has wrong type, got '<class 'int'>' for 'PropertyType.Bool'`, so the profile does not save.
+- **Cause:** `is_valid` uses `in [True, False]` (1 == True passes), while `create_property_node` requires a real bool.
+- **Fix:** write `bool(value)`.
+- **Test (fails on the old code):** set `variable.value = 1` and call `to_xml`; expect `True` written, no error.
+- **Spec:** 04 S86
+- **Rust pin:** `script_list::tests::a_bool_holding_one_is_written_as_true_where_python_failed_the_save` (Rust differs on purpose)
 
 ## PY-HIDHIDE-WATCH-DEVICE-CHANGE-MID-CHECK: a device change during a HidHide watch check ends that pass early
 
