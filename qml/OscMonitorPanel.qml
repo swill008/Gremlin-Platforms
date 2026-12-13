@@ -45,6 +45,17 @@ Rectangle {
 
     Label { id: _fontRef; visible: false }
 
+    // OSC test mode (Gremlin.Backend): read again while the panel shows.
+    readonly property OscTestMode testMode: _testMode
+    OscTestMode { id: _testMode }
+    Timer {
+        interval: 250
+        running: _root.visible
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: _testMode.refresh()
+    }
+
     // The Rust OscMonitorModel (Gremlin.Backend); lives as long as this panel.
     readonly property OscMonitorModel _model: OscMonitorModel {}
     // Set by hand, not with Binding: release() turns active off
@@ -249,6 +260,17 @@ Rectangle {
                 text: "×"
                 onClicked: _root.closeRequested()
             }
+        }
+
+        // OSC test mode's status line (09 S178), only while it is on.
+        Label {
+            objectName: "oscMonitorTestStatus"
+            visible: _testMode.on && _testMode.statusText.length > 0
+            Layout.fillWidth: true
+            text: _testMode.statusText
+            color: Style.warn
+            wrapMode: Text.WordWrap
+            font.pixelSize: Style.dp(12)
         }
 
         // The table: a recessed well with its column heads on a raised strip.
