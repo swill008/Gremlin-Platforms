@@ -104,6 +104,65 @@ pub fn requested(args: &[String], env: Option<&str>) -> bool {
 /// The GUID seed of the next `test.plug` stick (the Test Stick is 1), as Python's.
 static NEXT_PLUG_SEED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(2);
 
+/// The Test Stick's input module as test mode seeds it (D-CTL-API-ADDITIONS 5): its folder's
+/// `module.json` and `device.json`, claiming what the fake stick has (its DirectInput axes,
+/// the buttons and hats), so Calibration, Auto Mapping, Device Bindings and Search have a
+/// device to show.
+fn test_stick_module_files() -> (Value, Value) {
+    use gremlin_drivers::fakes::{stick_guid, FakeJoystickSource, STICK_NAME};
+    let id = gremlin_core::modules::stored_guid_key(&guid_text(&stick_guid()));
+    // What the fake stick itself reports (axes by DirectInput number), not a second list.
+    let devices = FakeJoystickSource::with_vjoy(&[]).devices();
+    let stick = &devices[0];
+    let axes: Vec<u32> = stick
+        .axis_map
+        .iter()
+        .take(stick.axis_count as usize)
+        .map(|m| m.axis_index)
+        .collect();
+    let buttons: Vec<u32> = (1..=stick.button_count).collect();
+    let hats: Vec<u32> = (1..=stick.hat_count).collect();
+    let module = json!({
+        "kind": "control.hardware",
+        "device": STICK_NAME,
+        "direction": "source",
+        "boundGuidLocal": id,
+        "claim": {
+            "axes": axes,
+            "buttons": buttons,
+            "hats": hats,
+            "keys": [],
+            "friendly": {},
+        },
+        "nodes": [],
+    });
+    let device = json!({"format": 1, "id": id, "name": STICK_NAME});
+    (module, device)
+}
+
+/// Writes the Test Stick's module into `<user folder>/modules/Test Stick` at test-mode start,
+/// when it is not there yet (the program's temporary user folder, never a real one). Called
+/// before the runtime is built, so the module store reads it.
+pub(crate) fn seed_test_stick_module(user_folder: &Path) -> std::io::Result<()> {
+    let folder = user_folder
+        .join("modules")
+        .join(gremlin_drivers::fakes::STICK_NAME);
+    let module_path = folder.join(gremlin_core::modules::MODULE_FILE);
+    if module_path.exists() {
+        return Ok(());
+    }
+    let (module, device) = test_stick_module_files();
+    fs::create_dir_all(&folder)?;
+    fs::write(
+        folder.join(gremlin_core::modules::ID_FILE),
+        serde_json::to_string_pretty(&device).unwrap_or_default(),
+    )?;
+    fs::write(
+        module_path,
+        serde_json::to_string_pretty(&module).unwrap_or_default(),
+    )
+}
+
 /// `test.set_driver` {driver, state} (13 S47): the driver checks read this state.
 fn set_driver(args: &Map<String, Value>) -> Result<Value, CallError> {
     use gremlin_core::test_drivers;
@@ -3198,6 +3257,31 @@ pub(crate) mod tests {
     use gremlin_core::output::Key;
     use gremlin_core::wiring::ControlId;
     use gremlin_drivers::fakes::{stick_guid, vjoy_guid};
+
+    // D-CTL-API-ADDITIONS 5: the seeded module claims the fake stick's own inputs and is bound to
+    // its id, so the Test Stick has a module in test mode.
+    #[test]
+    fn the_test_stick_gets_a_module_at_test_mode_start() {
+        let dir = std::env::temp_dir().join(format!("gremlin-seed-stick-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        seed_test_stick_module(&dir).unwrap();
+        let modules = gremlin_core::modules::read_modules(&dir.join("modules"));
+        let stick = modules
+            .iter()
+            .find(|m| m.name == "Test Stick")
+            .expect("the Test Stick's module");
+        assert!(!stick.is_output());
+        let claim = &stick.claim;
+        assert!(claim.allows(Kind::Axis, 6));
+        assert!(claim.allows(Kind::Button, 64));
+        assert!(!claim.allows(Kind::Axis, 4), "the stick has no axis 4");
+        // A second start keeps what is there.
+        let path = dir.join("modules/Test Stick/module.json");
+        fs::write(&path, "{}").unwrap();
+        seed_test_stick_module(&dir).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{}");
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn the_switch_is_the_flag_or_the_variable() {

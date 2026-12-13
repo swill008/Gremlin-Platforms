@@ -457,6 +457,7 @@ pub(crate) fn build(inputs: TesterInputs<'_>) -> TesterWiring {
         ),
         Arc::new(sources),
         clock,
+        inputs.test_mode,
     );
     let _ = link_cell.set(link.clone());
     // One listener on the device-change notice for each of them, switched by what hooked it.

@@ -344,6 +344,12 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
     if let Err(error) = gremlin_core::settings_registry::register_with(&config, &here, &here) {
         ::log::error!(target: "system", "Settings could not be registered: {error}");
     }
+    if let Err(error) = test_mode::seed_test_stick_module(folder) {
+        ::log::warn!(
+            target: "system",
+            "Test mode: the Test Stick's module was not written: {error}"
+        );
+    }
     let runtime = runtime::Runtime::build_test_mode(
         runtime::TestInputs {
             clock: Arc::new(SystemClock),

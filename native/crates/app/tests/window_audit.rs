@@ -35,7 +35,8 @@
 //!   `CARGO_TARGET_DIR` or `native/target` (release and debug);
 //! * `GREMLIN_RESOURCE_DIR`: the folder with `qml/Main.qml` (default: the repository);
 //! * `QT_PLUGIN_PATH`: where `platforms/qoffscreen.dll` is (the deployed folder does not ship
-//!   it: the audit found the program hangs without it); else the program's folder, else
+//!   it: the audit found the program hangs without it); else the program's folder (and its
+//!   `plugins` and `qt/plugins`, where `tools/package_native.py` puts it), else
 //!   `C:/Qt/6.11.2/msvc2022_64/plugins`;
 //! * `GREMLIN_WINDOW_AUDIT_OUT`: a folder that gets `qt.log`, the program's output and every
 //!   window read as JSON (the batch build's evidence).
@@ -140,8 +141,6 @@ const API_GAPS: &[&str] =
 enum Effect {
     /// A log-line entry: the command is run as usual.
     NoCommand,
-    /// The command is not run (it blocks the program).
-    SkipRun,
     /// The command is run after all others, and never read, closed or followed.
     RunLast,
     /// The command opens no window today; opening none is not a problem.
@@ -163,14 +162,6 @@ struct Known {
 
 // TEMP (TMP-995): removed at each entry when its finding is fixed; the list goes when it is empty
 const KNOWN: &[Known] = &[
-    Known {
-        id: "K3-INPUT-TESTER-MODAL",
-        finding: "window audit 2026-12-13, row Input Tester: a modal message \"real launcher \
-                  called from a test\" blocks the main window until pressed",
-        log: &[],
-        command: "tools.inputTester",
-        effect: Effect::SkipRun,
-    },
     Known {
         id: "K4-PALETTE-NO-CLOSE",
         finding: "window audit 2026-12-13, row Command Palette: once open it cannot be closed \
@@ -371,6 +362,9 @@ fn find_plugins(exe: &Path) -> Result<PathBuf, Skip> {
     if let Some(folder) = exe.parent() {
         options.push(folder.to_path_buf());
         options.push(folder.join("plugins"));
+        // The packaged layout (`qt.conf`: Plugins = qt/plugins; `tools/package_native.py`
+        // copies qoffscreen.dll there).
+        options.push(folder.join("qt").join("plugins"));
     }
     options.push(PathBuf::from("C:/Qt/6.11.2/msvc2022_64/plugins"));
     options
@@ -911,9 +905,6 @@ fn every_window_the_menu_reaches_opens_and_reads_clean() {
             .map(|entry| entry.1)
         {
             a.notes.push(format!("not run: {id}: {why}"));
-        } else if let Some(k) = known.filter(|k| k.effect == Effect::SkipRun) {
-            a.known_seen.insert(k.id);
-            a.notes.push(format!("not run: {id}: KNOWN {}", k.id));
         } else if let Some(k) = known.filter(|k| k.effect == Effect::RunLast) {
             a.known_seen.insert(k.id);
             last.push(id);
