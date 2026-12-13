@@ -429,13 +429,6 @@ def test_the_two_timers_fire_in_order_each_once_and_wakes_are_counted(ui: Ui) ->
     )
 
 
-@pytest.mark.xfail(
-    reason="shared QML warning; not a Rust difference: "
-    "WindowScreenSaverMode.qml:402 'QML TabBar: Binding loop detected for "
-    "property implicitWidth' comes from the QML file both programs load "
-    "(the same file in Python's program; QML is not changed here)",
-    strict=True,
-)
 def test_the_window_logs_no_qml_warnings(program: Program, ui: Ui) -> None:
     ss.open_window(ui)
     for tab in ("ssmTabDevices", "ssmTabWake", "ssmTabSettings"):
