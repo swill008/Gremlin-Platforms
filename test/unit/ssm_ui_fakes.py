@@ -3,7 +3,7 @@
 
 """Stand-ins for gremlin.screen_saver_mode, gremlin.hid_report_scan,
 gremlin.power_requests and gremlin.device_disable (12 S1-S27, contract-4
-and contract-5's APIs), for test_ssm_ui.py and ssm_ui_smoke.py: the
+and contract-5's APIs), for test_ssm_ui.py: the
 window's tests never listen to the keyboard or mouse, read HID devices,
 run powercfg, start the device helper, disable or enable a device or ask
 for administrator rights. Wake PC (contract-6): the keyboards and mice are

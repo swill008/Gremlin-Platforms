@@ -27,6 +27,7 @@ from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 from . import help_view as hv
 from . import wtools
 from .harness import WAIT_S, Item, Ui
+from .j3_pending import WINDOW_CALLS
 
 LIBRARY = "Device Library"
 LIBRARY_HELP = "Help \u2014 Device Library"
@@ -109,6 +110,7 @@ def _help_menu(ui: Ui, window: str) -> list[str]:
     return shown
 
 
+@WINDOW_CALLS
 def test_each_menu_bar_has_one_help_item(program: Program, ui: Ui) -> None:
     main = ui.titles()[0]
     mains = _help_menu(ui, main)
@@ -132,6 +134,7 @@ def test_main_f1_opens_the_whole_book(ui: Ui) -> None:
     assert wtools.named_all(items, "viewChapterOnly") == []
 
 
+@WINDOW_CALLS
 def test_related_topics_open_topics(ui: Ui) -> None:
     items = hv.open_help(ui)
     links = wtools.named_all(items, "relatedLink")
@@ -146,6 +149,7 @@ def test_related_topics_open_topics(ui: Ui) -> None:
     )
 
 
+@WINDOW_CALLS
 def test_library_f1_shows_its_chapter_and_view_full_help_widens(ui: Ui) -> None:
     ui.open("tools.deviceLibrary", LIBRARY)
     wtools.key(ui, LIBRARY, "F1")
@@ -185,6 +189,7 @@ def test_library_f1_shows_its_chapter_and_view_full_help_widens(ui: Ui) -> None:
     _close_in_order(ui, LIBRARY_HELP, LIBRARY)
 
 
+@WINDOW_CALLS
 def test_device_mapping_editor_f1_shows_its_chapter(program: Program, ui: Ui) -> None:
     window = _open_editor(program, ui)
     wtools.key(ui, window, "F1")
@@ -192,6 +197,7 @@ def test_device_mapping_editor_f1_shows_its_chapter(program: Program, ui: Ui) ->
     _close_in_order(ui, EDITOR_HELP, window)
 
 
+@WINDOW_CALLS
 def test_main_f1_after_an_area_shows_the_whole_book(ui: Ui) -> None:
     ui.open("tools.deviceLibrary", LIBRARY)
     wtools.key(ui, LIBRARY, "F1")

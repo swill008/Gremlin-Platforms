@@ -26,6 +26,7 @@ from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from . import window_tools as wt
 from .harness import Item, Ui, named
+from .j3_pending import WINDOW_CALLS
 
 LIBRARY = "Device Library"
 MODULE = "Input Module Setup"
@@ -33,6 +34,9 @@ STICK_ROW = "libraryRow_dev-54aeb869"  # the Test Stick's row
 BLANK_IN_LIBRARY = [560, 600]  # below the details' buttons
 BLANK_IN_MODULE = [200, 60]  # the explaining text under the title
 FRIENDLY_BOX = [546, 122]  # the first row's "Friendly name" field
+
+
+pytestmark = WINDOW_CALLS
 
 
 def field(ui: Ui, title: str, name: str) -> Item:

@@ -387,6 +387,8 @@ W-MAP31 (2026-12-11): `test/unit/test_ssm_disable.py` has 44 `def test_` functio
 
 
 H13 (2026-12-11, the window's model on Rust): Rust `screen_saver_window/tests.rs` (14) and `screen_saver_state/tests.rs` (12); `test/unit/test_ssm_rust_differences.py` (the differences closed in part b2: events reach the model at once, Last time away read each time, failed saves and thread starts logged as Python, program rows that can't be built raise, the Wake PC log order); `test_ssm_ui.py`, `test_ssm_model_rows.py`, `test_ssm_device_counts_e2e.py`, `ssm_ui_smoke.py` and `test_help_guide.py` drive the Rust model through `test/rust_screen_saver.py`; `test/unit/test_build_ui_target_dir.py` (`tools/build_ui.py` honours CARGO_TARGET_DIR).
+
+Window tests on the Rust program (2026-12-12, family F): `test/parity_ui/test_screen_saver_window.py` (28: 14 pass, 14 xfail with reasons; helpers `ssm_helpers.py`) replace the window cases of `test_ssm_ui.py` and `ssm_ui_smoke.py` (deleted); see `claude/plans/rust-port-window-tests.md` section 5e.
 - J2-W5 (2026-12-12): `rs:ui::backends::screen_saver::tests::*` 3 (107 calls replayed from `ssm_backend_expected.json` over the real settings owner and fakes; the state snapshot; six threads asking for the helper). No test touches a display, a power setting, the lock screen or a device.
 
 ## 12. Review

@@ -25,10 +25,14 @@ from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from . import wtools
 from .harness import Item, Ui, has_text, named
+from .j3_pending import COMMAND_CALLS
 
 TITLE = "Save Diagnostics"
 LOG = "Live Log Reader"
 SAVED = "Diagnostics saved to "
+
+
+pytestmark = COMMAND_CALLS
 
 
 def _commands(program: Program) -> list[dict[str, object]]:
