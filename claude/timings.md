@@ -2651,3 +2651,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | NF2-BUILD: both features: compiled first time; 2 stale test expectations fixed by writers; 1 look-cache flake (to-do 193); all crates green (ui 932/1001, app 669 ...), fmt/clippy clean x5, 51/52 guards (map guard waits for fu21-nf2map), window guard 5/5, release build batch-nf2-release | batch build (Sonnet) | 20-30 min | 27 min | 14:28-14:55 |
 | 2026-12-13 | Lead: Sensitivity window flow mock-up (Pillow drawing, user OK) | lead mock-up | no data | 6 min | 14:58-15:04 |
 | 2026-12-13 | SENS-UI-SPEC: new Sensitivity layout and Copy to other axes… in 05 S155-S156, glossary 5 rows; fu21-sensuispec be58141fa | spec (Sonnet) | 5-10 min | 3 min | 15:01-15:04 |
+| 2026-12-13 | SENS-UI-SPEC follow-up: S159 Remove from <axis> neutral, S155 fold scroll; fu21-sensuispec 535104742 | spec (Sonnet) | 2-4 min | 2 min | 15:04-15:06 |
