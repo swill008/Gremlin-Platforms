@@ -5,9 +5,6 @@
 //! Python `main()`'s order (`shell::startup::run`; `claude/plans/rust-port-j3-assembly.md`
 //! section 3). Test mode (D-RUST-J-TESTMODE) is this same program over the fakes: the runtime
 //! is built by `Runtime::build_test_mode` and the control API is on.
-//!
-//! What is not built yet fails loudly (TODO lines naming their TMP row): the screens without a
-//! Rust backend and the main window's Python QML types (TMP-80; the plan's section 2).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -49,10 +46,6 @@ const STYLE_QML: &str = "qml/Style.qml";
 const DEBUG_FRAME_QML: &str = "qml/DebugFrame.qml";
 /// The test guards' session limit in seconds (test/hang_trace): the program quits by then.
 const HANG_LIMIT_ENV: &str = "GREMLIN_TEST_HANG_LIMIT";
-/// Lets the assembly keep running when Main.qml cannot load, so the control API can be
-/// checked (otherwise the start fails as Python's does, 01 S15).
-// TEMP (TMP-80): removed at J3 (when Main.qml loads in the Rust program)
-const KEEP_RUNNING_ENV: &str = "GREMLIN_ASSEMBLY_KEEP_RUNNING";
 
 /// The program folder: the one that holds `qml/Main.qml` (the install folder; from a build
 /// folder, the nearest parent that has it, or `GREMLIN_RESOURCE_DIR`).
@@ -450,7 +443,7 @@ impl AppProgram {
                 modules: self.user_folder.join("modules"),
                 devices: Arc::clone(devices),
                 engine: Arc::downgrade(engine),
-                window_state: crate::diag_source::no_window_state(),
+                window_state: crate::diag_source::window_state(),
                 version: self.version.clone(),
             };
             backends::diagnostics::install(Arc::new(
@@ -799,14 +792,6 @@ impl AppProgram {
         // Screen Saver Mode (12): the window's backend over the one mode and its disabler; its
         // program calls (start at step 85, shutdown at S9) go to the runtime's part.
         crate::ssm::window::install(engine.screen_saver(), config, notices, &self.clock);
-        // TEMP (TMP-80): removed at J3 (every screen's install(..) called here)
-        if !NOT_INSTALLED.is_empty() {
-            ::log::error!(
-                target: "system",
-                "TODO (TMP-80): screens without a backend installed yet: {}",
-                NOT_INSTALLED.join(", ")
-            );
-        }
         profile
     }
 
@@ -904,10 +889,6 @@ impl backends::option::LogLevelApplier for LogLevels {
         gremlin_ui::debug_mode_model::debug_mode_changed();
     }
 }
-
-/// The screens whose backend the program does not install yet (TODO, TMP-80).
-// TEMP (TMP-80): removed at J3 (the list empties as each screen is installed)
-const NOT_INSTALLED: &[&str] = &[];
 
 /// Python's environment set before Qt starts (`QT_QUICK_CONTROLS_STYLE`, the Universal file
 /// selector).
@@ -1161,19 +1142,11 @@ impl Program for AppProgram {
                 });
             }
             if roots <= 0 {
-                let keep = std::env::var(KEEP_RUNNING_ENV).is_ok_and(|v| v == "1");
-                if !keep {
-                    self.runtime = Some(runtime);
-                    return Err(StartupError::new(
-                        "The main window could not be loaded.",
-                        errors,
-                    ));
-                }
-                ::log::error!(
-                    target: "system",
-                    "TODO (TMP-80): the main window could not be loaded; running without it \
-                     ({KEEP_RUNNING_ENV}=1)\n{errors}"
-                );
+                self.runtime = Some(runtime);
+                return Err(StartupError::new(
+                    "The main window could not be loaded.",
+                    errors,
+                ));
             }
         }
         if let Some(api) = runtime.control_api() {

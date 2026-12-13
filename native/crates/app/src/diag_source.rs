@@ -4,7 +4,7 @@
 //! `collect`, `devices`, `versions`, `_profile`, `_window_state`, `_recent_events`,
 //! `_state_text`): the logs folder, the settings file, the Input Tester's folder, the device
 //! list and the module files, the open profile, the trace's recent lines and snapshot. The
-//! window state comes through a port the window plumbing feeds (MAIN-HOSTS); the version facts
+//! window state is the window plumbing's store text; the version facts
 //! are D-J3-DIAG-VERSIONS (Qt and the embedded Python; no PySide6).
 
 use std::path::{Path, PathBuf};
@@ -24,14 +24,13 @@ use crate::test_mode::Engine;
 /// `window_state.state_text()` (main thread); an `Err` is what Python caught.
 pub(crate) type WindowStateFn = Arc<dyn Fn() -> Result<String, PyError> + Send + Sync>;
 
-/// The window state until the window plumbing feeds it.
-// TEMP (TMP-93): removed at J3 (MAIN-HOSTS' window plumbing gives `window_state.state_text`)
-pub(crate) fn no_window_state() -> WindowStateFn {
+/// `window_state.state_text()`: the store's reader, which the window trace's install sets;
+/// Python raised this error when no window trace was installed.
+pub(crate) fn window_state() -> WindowStateFn {
     Arc::new(|| {
-        Err(PyError::new(
-            "RuntimeError",
-            "the window plumbing is not built in the Rust program yet",
-        ))
+        gremlin_ui::window_plumbing::state::global()
+            .state_text()
+            .ok_or_else(|| PyError::new("RuntimeError", "window trace not installed"))
     })
 }
 
