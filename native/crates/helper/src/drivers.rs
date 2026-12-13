@@ -644,6 +644,52 @@ impl WriteStage {
     }
 }
 
+/// An `OSError` as Python raises it: the class `OSError` becomes for the error's code
+/// (`FileNotFoundError`, `PermissionError`, ...) and `str(error)`, which is what
+/// `log.warning("... %s", error)` shows and what a traceback's last line says after the class.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PyOsError {
+    pub class: &'static str,
+    pub text: String,
+}
+
+impl std::fmt::Display for PyOsError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.text)
+    }
+}
+
+impl PyOsError {
+    fn staged(e: &std::io::Error, stage: &WriteStage) -> Self {
+        Self {
+            class: gremlin_core::library::os_error_class(e),
+            text: stage.python_text(e),
+        }
+    }
+
+    /// `Path.unlink()`: a Windows call on one path (`[WinError 5] Access is denied: 'p'`).
+    fn unlink(e: &std::io::Error, path: &Path) -> Self {
+        use gremlin_core::library::{os_error_text_paths, OsStyle};
+        Self {
+            class: gremlin_core::library::os_error_class(e),
+            text: os_error_text_paths(e, &[&path.to_string_lossy()], OsStyle::WinError),
+        }
+    }
+}
+
+/// `Path.unlink(missing_ok=True)`.
+fn unlink_missing_ok(path: &Path) -> Result<(), PyOsError> {
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(PyOsError::unlink(&e, path)),
+        _ => Ok(()),
+    }
+}
+
+/// `drivers._atomic_write_json`, its error as Python raises it.
+fn atomic_write_py(path: &Path, data: &Value) -> Result<(), PyOsError> {
+    atomic_write_staged(path, data).map_err(|(e, stage)| PyOsError::staged(&e, &stage))
+}
+
 fn atomic_write_staged(path: &Path, data: &Value) -> Result<(), (std::io::Error, WriteStage)> {
     use std::io::Write;
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
@@ -798,20 +844,17 @@ pub fn read_lost(path: &Path) -> Vec<VJoyDevice> {
     devices
 }
 
-fn store_lost(path: &Path, mut devices: Vec<VJoyDevice>) -> std::io::Result<()> {
+fn store_lost(path: &Path, mut devices: Vec<VJoyDevice>) -> Result<(), PyOsError> {
     if devices.is_empty() {
-        return match std::fs::remove_file(path) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
-            _ => Ok(()),
-        };
+        return unlink_missing_ok(path);
     }
     devices.sort_by_key(|d| d.id);
     let list: Vec<Value> = devices.iter().map(device_value).collect();
-    atomic_write_json(path, &json!({"version": 1, "devices": list}))
+    atomic_write_py(path, &json!({"version": 1, "devices": list}))
 }
 
 /// Adds the devices, replacing older entries with the same ids.
-pub fn write_lost(path: &Path, devices: &[VJoyDevice]) -> std::io::Result<()> {
+pub fn write_lost(path: &Path, devices: &[VJoyDevice]) -> Result<(), PyOsError> {
     if devices.is_empty() {
         return Ok(());
     }
@@ -824,7 +867,7 @@ pub fn write_lost(path: &Path, devices: &[VJoyDevice]) -> std::io::Result<()> {
 }
 
 /// Forgets the ids; the file goes when nothing is left.
-pub fn clear_lost(path: &Path, ids: &[i64]) -> std::io::Result<()> {
+pub fn clear_lost(path: &Path, ids: &[i64]) -> Result<(), PyOsError> {
     store_lost(
         path,
         read_lost(path)
@@ -835,7 +878,7 @@ pub fn clear_lost(path: &Path, ids: &[i64]) -> std::io::Result<()> {
 }
 
 /// Forgets remembered devices that are present again with the same layout.
-pub fn prune_lost(path: &Path, current: &[VJoyDevice]) -> std::io::Result<()> {
+pub fn prune_lost(path: &Path, current: &[VJoyDevice]) -> Result<(), PyOsError> {
     let remembered = read_lost(path);
     let kept: Vec<VJoyDevice> = remembered
         .iter()
@@ -1203,15 +1246,12 @@ pub fn read_pending(app: &Path) -> Option<Map<String, Value>> {
     }
 }
 
-pub fn write_pending(app: &Path, data: &Value) -> std::io::Result<()> {
-    atomic_write_json(&pending_path(app), data)
+pub fn write_pending(app: &Path, data: &Value) -> Result<(), PyOsError> {
+    atomic_write_py(&pending_path(app), data)
 }
 
-pub fn clear_pending(app: &Path) -> std::io::Result<()> {
-    match std::fs::remove_file(pending_path(app)) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
-        _ => Ok(()),
-    }
+pub fn clear_pending(app: &Path) -> Result<(), PyOsError> {
+    unlink_missing_ok(&pending_path(app))
 }
 
 /// `%SystemRoot%\System32\drivers\ViGEmBus.sys` (`drivers.vigembus_sys_path`).

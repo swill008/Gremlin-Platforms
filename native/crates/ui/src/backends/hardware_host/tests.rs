@@ -699,3 +699,18 @@ fn the_qt_cases_match_python() {
     }
     assert_eq!(ran, 5);
 }
+
+/// `hardware_profile.save_area_async` logs `Could not start the export` with `.exception`,
+/// whose traceback ends `RuntimeError: can't start new thread` (`threading.Thread.start()`
+/// through `gremlin/threads.py:78`).
+#[test]
+fn an_export_thread_that_did_not_start_reads_as_pythons_runtime_error() {
+    let error = gremlin_core::error::GremlinError::ThreadStart {
+        name: "gremlin: Device Map export".into(),
+        source: std::io::Error::other("no memory"),
+    };
+    assert_eq!(
+        export_start_failure(&error),
+        "Device Map export: RuntimeError: can't start new thread"
+    );
+}
