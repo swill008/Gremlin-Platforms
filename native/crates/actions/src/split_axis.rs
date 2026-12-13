@@ -3,7 +3,7 @@
 //! Split Axis: one axis split at a value into a lower and an upper half, each stretched
 //! to a full axis for its own list of actions. The math is `math.rs`.
 
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{Event, InputValue, ModeType, Value};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{
@@ -72,7 +72,11 @@ pub(crate) fn list_ids(element: &Element, name: &str) -> Result<Vec<String>> {
     element
         .child(name)
         .map(action_ids)
-        .ok_or_else(|| GremlinError::profile(format!("Missing '{name}' node")))
+        .ok_or_else(|| {
+            // Python's `find` gives None, then `read_action_ids` raises an AttributeError.
+            // UNLOGGED: not a GremlinError in Python.
+            GremlinError::Profile(ErrorText::unlogged(format!("Missing '{name}' node")))
+        })
 }
 
 /// `SplitAxisData._from_xml` (:92), with the base `from_xml` activation mode (unused).

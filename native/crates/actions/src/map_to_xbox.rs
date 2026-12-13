@@ -165,9 +165,9 @@ impl Action for MapToXbox {
     }
 }
 
-/// `_read_xml_property`: a missing or unreadable property quietly takes its default.
-// TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): the errors this swallows are logged when made;
-// check the Python counterpart and wrap the reads in `gremlin_core::error::Quiet` only where Python does.
+/// `_read_xml_property`: a missing or unreadable property takes its default. Python's
+/// `except Exception: return default` is not inside `error.quiet()`, so the ProfileError
+/// of a missing property is logged when made (and is here too).
 fn quiet<T>(read: Result<T>, default: T) -> T {
     read.unwrap_or(default)
 }

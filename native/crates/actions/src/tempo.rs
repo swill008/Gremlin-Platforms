@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use crate::action_state::{self, StateSource};
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{Event, HatDirection, InputValue, ModeType, Value};
 use gremlin_core::profile_xml::{parse_py_float, Element};
 use gremlin_core::run_scope::{ActionTimer, AtStop};
@@ -106,7 +106,11 @@ pub(crate) fn required_text(element: &Element, name: &str) -> Result<String> {
 pub(crate) fn slot(element: &Element, tag: &str, ctx: &BuildContext<'_>) -> Result<Children> {
     let node = element
         .child(tag)
-        .ok_or_else(|| GremlinError::profile(format!("Action has no '{tag}' element.")))?;
+        .ok_or_else(|| {
+            // Python's `find` gives None, then `read_action_ids` raises an AttributeError.
+            // UNLOGGED: not a GremlinError in Python.
+            GremlinError::Profile(ErrorText::unlogged(format!("Action has no '{tag}' element.")))
+        })?;
     ctx.build_ids(&action_ids(node))
 }
 

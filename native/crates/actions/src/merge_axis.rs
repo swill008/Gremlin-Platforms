@@ -3,7 +3,7 @@
 //! Merge Axis: two axes (read through the input state) merged into one value that goes to
 //! the actions inside. The operations are `math.rs`.
 
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{Event, InputValue, Value};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{
@@ -60,8 +60,11 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     })?;
     let actions = element
         .child("actions")
-        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-        .ok_or_else(|| GremlinError::profile("Missing 'actions' node".to_owned()))?;
+        .ok_or_else(|| {
+            // Python's `find("actions")` gives None, then an AttributeError (merge_axis/__init__.py:218).
+            // UNLOGGED: not a GremlinError in Python.
+            GremlinError::Profile(ErrorText::unlogged("Missing 'actions' node".to_owned()))
+        })?;
     let children = ctx.build_ids(&action_ids(actions))?;
     Ok(Some(Box::new(MergeAxis {
         axis1,

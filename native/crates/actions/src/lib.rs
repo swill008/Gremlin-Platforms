@@ -46,6 +46,8 @@ pub(crate) mod log_once;
 pub mod plugin_table;
 pub mod props;
 #[cfg(test)]
+mod test_log;
+#[cfg(test)]
 mod testkit;
 pub mod validity;
 

@@ -7,7 +7,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{
     Event, HatDirection, InputId, InputType, InputValue, Value, UUID_LOGICAL_DEVICE,
 };
@@ -275,15 +275,21 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     let saved_id = read_int(element, "logical-input-id")?;
     let saved_type =
         InputType::from_name(&read_named(element, "logical-input-type", "input_type")?)
-            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-            .map_err(|e| GremlinError::profile(e.to_string()))?;
+            .map_err(|e| {
+                // UNLOGGED: `InputType.to_enum` raised (and logged) it already (types.py).
+                GremlinError::Profile(ErrorText::unlogged(e.to_string()))
+            })?;
     let uid = match property_text(element, "logical-input-uid") {
         Some(_) => crate::props::read_string(element, "logical-input-uid")?,
         None => String::new(),
     };
     let saved_id = u32::try_from(saved_id)
-        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-        .map_err(|_| GremlinError::profile(format!("Bad logical-input-id {saved_id}")))?;
+        .map_err(|_| {
+            // UNLOGGED: Rust-only range check; Python keeps the int as it is.
+            GremlinError::Profile(ErrorText::unlogged(format!(
+                "Bad logical-input-id {saved_id}"
+            )))
+        })?;
     let logical = ctx.logical_device().clone();
     let control = logical.resolve(&uid, saved_type, saved_id);
     let input_type = control.map_or(saved_type, |(t, _)| t);
@@ -298,6 +304,9 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
             "absolute" => AxisMode::Absolute,
             "relative" => AxisMode::Relative,
             _ => {
+                // Python's `AxisMode.to_enum` raises (and logs) a GremlinError inside
+                // `read_property`, which then raises the ProfileError (util.py:585).
+                drop(GremlinError::gremlin("Invalid AxisMode in lookup"));
                 return Err(GremlinError::profile(
                     "Failed parsing property value which should be of type 'axis_mode'".to_owned(),
                 ));

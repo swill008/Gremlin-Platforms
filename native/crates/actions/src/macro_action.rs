@@ -20,7 +20,7 @@ use std::time::Duration;
 use crate::props::{
     find as find_property, read_bool, read_float, read_int, read_named, read_string,
 };
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{
     normalize_guid, Event, HatDirection, InputId, InputType, InputValue, Value, UUID_LOGICAL_DEVICE,
 };
@@ -357,14 +357,17 @@ fn read_input_type(e: &Element) -> Result<InputType> {
 
 fn read_u32(element: &Element, name: &str) -> Result<u32> {
     u32::try_from(read_int(element, name)?)
-        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-        .map_err(|_| GremlinError::profile(format!("'{name}' is out of range")))
+        .map_err(|_| unlogged_range(name))
 }
 
 fn read_i32(element: &Element, name: &str) -> Result<i32> {
     i32::try_from(read_int(element, name)?)
-        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-        .map_err(|_| GremlinError::profile(format!("'{name}' is out of range")))
+        .map_err(|_| unlogged_range(name))
+}
+
+fn unlogged_range(name: &str) -> GremlinError {
+    // UNLOGGED: Rust-only range check; Python's `read_property` int has no range.
+    GremlinError::Profile(ErrorText::unlogged(format!("'{name}' is out of range")))
 }
 
 /// The profile's macro delay, or the Options default when it has none or says to use
