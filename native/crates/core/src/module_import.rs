@@ -18,7 +18,9 @@ use serde_json::{Map, Value};
 use crate::dest_text::claim_ids;
 use crate::module_file_io;
 use crate::module_pictures::{local_path, module_file_in};
-use crate::modules::{module_direction, plain_slug, stored_guid_key, Direction, MODULE_FILE, RESERVED};
+use crate::modules::{
+    module_direction, plain_slug, stored_guid_key, Direction, MODULE_FILE, RESERVED,
+};
 use crate::owners::Doc;
 use crate::pyfloat::python_int;
 use crate::pyjson::{dumps, Style};
@@ -198,7 +200,10 @@ pub fn filter_nodes(
 
 /// `re.fullmatch(r"[0-9a-f]{32}", raw)`.
 fn is_osc_uid(raw: &str) -> bool {
-    raw.len() == 32 && raw.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    raw.len() == 32
+        && raw
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// `_filter_friendly`: the names of the controls that were kept.
@@ -256,11 +261,7 @@ fn left_out_text(labels: &[String]) -> String {
 /// `_numbers(items)`: the positive whole numbers of a list.
 fn numbers(items: Option<&Value>) -> BTreeSet<i64> {
     match items {
-        Some(Value::Array(list)) => list
-            .iter()
-            .filter_map(py_int)
-            .filter(|n| *n > 0)
-            .collect(),
+        Some(Value::Array(list)) => list.iter().filter_map(py_int).filter(|n| *n > 0).collect(),
         _ => BTreeSet::new(),
     }
 }
@@ -301,11 +302,18 @@ pub fn prepare_imported_doc(
     let claim = doc.get("claim").cloned().unwrap_or(Value::Null);
     let claim_map = as_map(doc.get("claim"));
     let source_keys = numbers(claim_map.get("keys"));
-    let keys = if keep_keys { source_keys.clone() } else { BTreeSet::new() };
+    let keys = if keep_keys {
+        source_keys.clone()
+    } else {
+        BTreeSet::new()
+    };
     let source_buttons = ids_of(&claim, "button");
     let source_axes = ids_of(&claim, "axis");
     let source_hats = ids_of(&claim, "hat");
-    let kept_buttons: BTreeSet<i64> = source_buttons.intersection(&limits.buttons).copied().collect();
+    let kept_buttons: BTreeSet<i64> = source_buttons
+        .intersection(&limits.buttons)
+        .copied()
+        .collect();
     let kept_axes: BTreeSet<i64> = source_axes.intersection(&limits.axes).copied().collect();
     let kept_hats: BTreeSet<i64> = source_hats.intersection(&limits.hats).copied().collect();
     let kept_keys: BTreeSet<i64> = source_keys.intersection(&keys).copied().collect();
@@ -314,7 +322,11 @@ pub fn prepare_imported_doc(
     payload.insert("device".into(), Value::from(device_name));
     payload.insert(
         "direction".into(),
-        Value::from(if direction == "dest" { "dest" } else { "source" }),
+        Value::from(if direction == "dest" {
+            "dest"
+        } else {
+            "source"
+        }),
     );
     if guid.is_empty() {
         payload.shift_remove("boundGuidLocal");
@@ -380,10 +392,26 @@ pub fn prepare_imported_doc(
         }
     }
     let mut left = Vec::new();
-    left.extend(source_buttons.difference(&kept_buttons).map(|n| format!("Button {n}")));
-    left.extend(source_axes.difference(&kept_axes).map(|n| format!("Axis {n}")));
-    left.extend(source_hats.difference(&kept_hats).map(|n| format!("Hat {n}")));
-    left.extend(source_keys.difference(&kept_keys).map(|n| format!("Key {n}")));
+    left.extend(
+        source_buttons
+            .difference(&kept_buttons)
+            .map(|n| format!("Button {n}")),
+    );
+    left.extend(
+        source_axes
+            .difference(&kept_axes)
+            .map(|n| format!("Axis {n}")),
+    );
+    left.extend(
+        source_hats
+            .difference(&kept_hats)
+            .map(|n| format!("Hat {n}")),
+    );
+    left.extend(
+        source_keys
+            .difference(&kept_keys)
+            .map(|n| format!("Key {n}")),
+    );
     (payload, left_out_text(&left))
 }
 
@@ -442,14 +470,19 @@ fn rename_refs(value: &mut Value, moved: &BTreeMap<String, String>) {
 /// `file_direction(doc, path)`: the direction a file to import from is taken as. Every file is
 /// `module.json`, so its own file name says nothing: its folder's name does.
 pub fn file_direction(doc: &Map<String, Value>, path: &Path) -> Direction {
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let folder_name = if name == MODULE_FILE {
         path.parent()
             .and_then(Path::file_name)
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default()
     } else {
-        path.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+        path.file_stem()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default()
     };
     module_direction(doc, &folder_name, "")
 }
@@ -473,7 +506,9 @@ fn same_path(a: &Path, b: &Path) -> bool {
 }
 
 fn name_of(path: &Path) -> String {
-    path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 /// `import_choices(device_name, guid)`: the device folders to import from: every folder with a
@@ -507,9 +542,14 @@ pub fn resolve_import_source(env: &dyn ImportEnv, folder_name: &str) -> Option<P
     if raw.contains("://") || raw.to_lowercase().starts_with("file:") {
         let src = local_path(raw);
         let blank = src.as_os_str().is_empty() || src.as_os_str() == ".";
-        return if !blank && src.is_file() { Some(src) } else { None };
+        return if !blank && src.is_file() {
+            Some(src)
+        } else {
+            None
+        };
     }
-    if !raw.contains('/') && !raw.contains('\\') && !RESERVED.contains(&raw.to_lowercase().as_str()) {
+    if !raw.contains('/') && !raw.contains('\\') && !RESERVED.contains(&raw.to_lowercase().as_str())
+    {
         if let Some(named) = env.named_dir(raw) {
             let file = module_file_in(&named);
             if file.is_file() {
@@ -526,7 +566,11 @@ pub fn resolve_import_source(env: &dyn ImportEnv, folder_name: &str) -> Option<P
 
 /// `move_aside(device_name, guid)`: Start Fresh: moves the device's damaged module file aside
 /// (kept, not deleted, 03 S66). None when the file is not damaged; `Err` when the move failed.
-pub fn move_aside(env: &dyn ImportEnv, device_name: &str, guid: &str) -> io::Result<Option<PathBuf>> {
+pub fn move_aside(
+    env: &dyn ImportEnv,
+    device_name: &str,
+    guid: &str,
+) -> io::Result<Option<PathBuf>> {
     let path = env.module_file(device_name, guid);
     if module_file_io::damage_reason(&path).is_empty() {
         return Ok(None);
@@ -674,7 +718,11 @@ impl ModuleImport {
         if doc.get("kind").and_then(Value::as_str) != Some("control.hardware") {
             return "That file is not a module file.".to_owned();
         }
-        let target = if direction.trim().to_lowercase() == "dest" { "dest" } else { "source" };
+        let target = if direction.trim().to_lowercase() == "dest" {
+            "dest"
+        } else {
+            "source"
+        };
         let source_direction = file_direction(&doc, &src);
         if target == "source" && source_direction == Direction::Dest {
             return "A vJoy file cannot be copied onto a stick.".to_owned();
@@ -735,9 +783,11 @@ impl ModuleImport {
         // Only the file's foreground brings pictures; the background's are this device's own
         // already.
         let foreground: Vec<Value> = match payload.get("nodes") {
-            Some(Value::Array(nodes)) => {
-                nodes.iter().filter(|n| !is_background(n)).cloned().collect()
-            }
+            Some(Value::Array(nodes)) => nodes
+                .iter()
+                .filter(|n| !is_background(n))
+                .cloned()
+                .collect(),
             _ => Vec::new(),
         };
         let mut imported = Map::new();
@@ -775,10 +825,19 @@ impl ModuleImport {
         };
         let mut lines = vec![
             format!("Imported into {}.", name_of(&folder)),
-            copied_sentence(count("buttons"), count("axes"), count("hats"), count("keys")),
+            copied_sentence(
+                count("buttons"),
+                count("axes"),
+                count("hats"),
+                count("keys"),
+            ),
         ];
         if !friendly.is_empty() {
-            lines.push(count_phrase(friendly.len(), "name was copied.", "names were copied."));
+            lines.push(count_phrase(
+                friendly.len(),
+                "name was copied.",
+                "names were copied.",
+            ));
         }
         let left = left.trim();
         lines.push(if left.is_empty() {
@@ -800,7 +859,9 @@ impl ModuleImport {
                     lines.push("The previous file was saved as".to_owned());
                     lines.push(name_of(&backup).replace('-', "\u{2011}"));
                 }
-                Err(_) => lines.push("The previous file could not be saved to imported.".to_owned()),
+                Err(_) => {
+                    lines.push("The previous file could not be saved to imported.".to_owned())
+                }
             }
         }
         let mut book = lock(&self.book);

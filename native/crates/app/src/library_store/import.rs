@@ -11,12 +11,17 @@ use std::path::{Path, PathBuf};
 use gremlin_core::device_pack::PackStore;
 use gremlin_core::device_zip;
 use gremlin_core::module_import::{ImportEnv, Limits};
-use gremlin_core::modules::{self, guid_key, DeviceContext};
-use gremlin_core::owners::{Doc, ModuleStoreOwner};
+use gremlin_core::modules::{self, guid_key};
+#[cfg(feature = "qt")]
+use gremlin_core::modules::DeviceContext;
+use gremlin_core::owners::Doc;
+#[cfg(feature = "qt")]
+use gremlin_core::owners::ModuleStoreOwner;
 use serde_json::Value;
 
 use super::{pictures, LibraryStore, PICTURES};
 
+#[cfg(feature = "qt")]
 impl LibraryStore {
     /// What the folder lookup knows of the connected devices, their twin names and aliases.
     pub(crate) fn device_context(&self) -> DeviceContext {

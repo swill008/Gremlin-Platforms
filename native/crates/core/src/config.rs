@@ -1026,7 +1026,10 @@ impl Config {
         let outcome: std::result::Result<bool, String> = {
             let mut inner = lock(&self.inner);
             match inner.data.get_mut(&key) {
-                None => Err(format!("No parameter with key '{}' exists.", key_repr(&key))),
+                None => Err(format!(
+                    "No parameter with key '{}' exists.",
+                    key_repr(&key)
+                )),
                 Some(entry) if !value.fits(entry.data_type) => Err(format!(
                     // Python's text, typo included (`gremlin/config.py` `set`).
                     "Value has wrong data type, expted: 'PropertyType.{}' got '{}'",

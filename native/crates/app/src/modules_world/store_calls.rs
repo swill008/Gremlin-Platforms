@@ -113,7 +113,13 @@ impl DeleteEnv for DeleteWorld<'_> {
     /// `hardware.plugged_in(guid, name)`: a built-in is always there; any other device only
     /// while its id is in the live device list.
     fn plugged_in(&self, name: &str, guid: &str) -> bool {
-        if !self.parts.library.device_context().device_kind(guid, name).is_empty() {
+        if !self
+            .parts
+            .library
+            .device_context()
+            .device_kind(guid, name)
+            .is_empty()
+        {
             return true;
         }
         self.world.connected(guid).is_some()
@@ -191,14 +197,9 @@ impl ProgramModulesWorld {
                 if let Some(source) = resolve_import_source(env, &file) {
                     file = source.display().to_string();
                 }
-                json!(parts.imports.import_file(
-                    env,
-                    arg(0),
-                    arg(1),
-                    &file,
-                    arg(3),
-                    IMPORT_WINDOW
-                ))
+                json!(parts
+                    .imports
+                    .import_file(env, arg(0), arg(1), &file, arg(3), IMPORT_WINDOW))
             }
             "import_can_undo" => json!(parts.imports.can_undo(arg(0), arg(1), IMPORT_WINDOW)),
             "drop_import_undo" => {
@@ -226,7 +227,9 @@ impl ProgramModulesWorld {
                     json!("")
                 }
             },
-            "delete_module_file" => json!(delete::delete_module_file(&delete_world, arg(0), arg(1))),
+            "delete_module_file" => {
+                json!(delete::delete_module_file(&delete_world, arg(0), arg(1)))
+            }
             _ => Value::Null,
         }
     }

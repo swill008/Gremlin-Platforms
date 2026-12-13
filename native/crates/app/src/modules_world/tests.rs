@@ -220,7 +220,12 @@ fn put_module(path: &std::path::Path, doc: &Value) {
     // A device folder holds its id too (rules check MODULES-NO-ID): the folder's own name.
     let id_file = path.with_file_name("device.json");
     if !id_file.exists() {
-        let id = path.parent().unwrap().file_name().unwrap().to_string_lossy();
+        let id = path
+            .parent()
+            .unwrap()
+            .file_name()
+            .unwrap()
+            .to_string_lossy();
         std::fs::write(id_file, json!({ "id": id }).to_string()).unwrap();
     }
 }
@@ -234,7 +239,11 @@ fn text(value: Value) -> String {
 #[test]
 fn import_from_copies_another_devices_file_and_undo_puts_things_back() {
     let (p, library, world, name, guid) = homed("import");
-    let other = p.w.dir.join("modules").join("Other Pad").join("module.json");
+    let other =
+        p.w.dir
+            .join("modules")
+            .join("Other Pad")
+            .join("module.json");
     put_module(
         &other,
         &json!({"kind": "control.hardware", "device": "Other Pad", "claim": {}, "nodes": []}),
@@ -246,7 +255,10 @@ fn import_from_copies_another_devices_file_and_undo_puts_things_back() {
     );
     let said = text(world.store_call("import_module_file", &[&name, &guid, "Other Pad", "source"]));
     assert!(said.starts_with("Imported into "), "{said}");
-    assert!(said.contains("The chosen file was left where it was."), "{said}");
+    assert!(
+        said.contains("The chosen file was left where it was."),
+        "{said}"
+    );
     let dest = module_path(&library, &name, &guid);
     let written: Value = serde_json::from_slice(&std::fs::read(&dest).unwrap()).unwrap();
     assert_eq!(written["device"], json!(name));
@@ -276,7 +288,10 @@ fn import_from_copies_another_devices_file_and_undo_puts_things_back() {
 #[test]
 fn import_from_says_why_it_cannot() {
     let (p, _library, world, name, guid) = homed("import-refuse");
-    let said = text(world.store_call("import_module_file", &[&name, &guid, "No such folder", "source"]));
+    let said = text(world.store_call(
+        "import_module_file",
+        &[&name, &guid, "No such folder", "source"],
+    ));
     assert_eq!(said, "That file could not be read.");
     put_module(
         &p.w.dir.join("modules").join("Not Mine").join("module.json"),
@@ -302,7 +317,11 @@ fn delete_preview_tells_what_delete_device_will_do() {
     assert_eq!(before["name"], json!(name));
     assert_eq!(before["running"], json!(false));
     assert_eq!(before["canPack"], json!(false));
-    assert_eq!(before["listed"], json!(true), "a plugged-in stick stays listed");
+    assert_eq!(
+        before["listed"],
+        json!(true),
+        "a plugged-in stick stays listed"
+    );
     assert_eq!(before["keepModule"], json!(false));
     put_module(
         &module_path(&library, &name, &guid),
@@ -347,7 +366,10 @@ fn a_damaged_library_list_refuses_both_deletes_and_deletes_nothing() {
             .starts_with("The device was not deleted. The autosave could not be kept"),
         "{answer}"
     );
-    assert!(path.is_file(), "nothing is deleted when the copy can't be kept");
+    assert!(
+        path.is_file(),
+        "nothing is deleted when the copy can't be kept"
+    );
     p.w.finish();
 }
 
@@ -361,7 +383,10 @@ fn delete_file_keeps_an_automatic_copy_first_and_leaves_the_pictures() {
     let picture = path.parent().unwrap().join("pictures").join("keep.png");
     put_module(&picture, &json!({}));
     // The stick has a module file, so the automatic copy is made over it and is kept.
-    assert_eq!(text(world.store_call("delete_module_file", &[&name, &guid])), "");
+    assert_eq!(
+        text(world.store_call("delete_module_file", &[&name, &guid])),
+        ""
+    );
     assert!(!path.exists(), "the module file is deleted");
     assert!(picture.is_file(), "the pictures stay (03 Q14)");
     assert!(autosave_kept(&library), "an autosave is in the Library");
@@ -383,7 +408,11 @@ fn delete_device_removes_the_folder_after_the_automatic_copy() {
     assert!(autosave_kept(&library), "an autosave is in the Library");
     assert_eq!(answer["autosaved"], json!(true));
     assert_eq!(answer["listed"], json!(true));
-    assert_eq!(answer["stub"], json!(true), "a plugged-in stick keeps a card");
+    assert_eq!(
+        answer["stub"],
+        json!(true),
+        "a plugged-in stick keeps a card"
+    );
     assert_eq!(answer["profileSaved"], json!(true));
     // An empty name is refused at once.
     let none: Value =
@@ -421,7 +450,8 @@ fn delete_device_takes_the_devices_wires_out_of_the_open_profile() {
             "the device's group left the profile"
         );
         assert!(
-            !m.device_order().contains(&"11111111-2222-3333-4444-555555555555"),
+            !m.device_order()
+                .contains(&"11111111-2222-3333-4444-555555555555"),
             "a group left empty by the prune leaves too"
         );
     });

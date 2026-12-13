@@ -27,10 +27,8 @@ struct Fake {
 
 impl Fake {
     fn new(tag: &str) -> Self {
-        let root = std::env::temp_dir().join(format!(
-            "gremlin-import-{tag}-{}",
-            std::process::id()
-        ));
+        let root =
+            std::env::temp_dir().join(format!("gremlin-import-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).unwrap();
         Self {
@@ -137,9 +135,10 @@ impl ImportEnv for Fake {
         Ok(copy)
     }
     fn trace(&self, action: &str, who: &str, function: &str, path: &Path, result: &str) {
-        self.traces
-            .borrow_mut()
-            .push(format!("{action}|{who}|{function}|{}|{result}", name_of(path)));
+        self.traces.borrow_mut().push(format!(
+            "{action}|{who}|{function}|{}|{result}",
+            name_of(path)
+        ));
     }
 }
 
@@ -198,7 +197,10 @@ fn a_source_is_a_folders_name_or_a_file() {
     );
     let url = format!("file:///{}", file.to_string_lossy().replace('\\', "/"));
     assert_eq!(resolve_import_source(&env, &url), Some(file));
-    assert_eq!(resolve_import_source(&env, "file:///no/such/file.json"), None);
+    assert_eq!(
+        resolve_import_source(&env, "file:///no/such/file.json"),
+        None
+    );
 }
 
 /// `filter_nodes`: the controls the device has stay; a chip of a group stays by its own kind;
@@ -285,12 +287,29 @@ fn no_id_drops_the_binding_and_keys_need_a_keyboard() {
     let doc = json!({"kind": "control.hardware", "boundName": "x", "boundGuidLocal": "y",
                      "claim": {"keys": [30, 31]}});
     let (without, left) = prepare_imported_doc(
-        doc.as_object().unwrap(), "K", "", "source", &Limits::default(), false, &[]);
+        doc.as_object().unwrap(),
+        "K",
+        "",
+        "source",
+        &Limits::default(),
+        false,
+        &[],
+    );
     assert!(!without.contains_key("boundName") && !without.contains_key("boundGuidLocal"));
     assert_eq!(without["claim"]["keys"], json!([]));
-    assert_eq!(left, " Key 30 and Key 31 were not copied. This device does not have them.");
+    assert_eq!(
+        left,
+        " Key 30 and Key 31 were not copied. This device does not have them."
+    );
     let (with, left) = prepare_imported_doc(
-        doc.as_object().unwrap(), "K", "", "source", &Limits::default(), true, &[]);
+        doc.as_object().unwrap(),
+        "K",
+        "",
+        "source",
+        &Limits::default(),
+        true,
+        &[],
+    );
     assert_eq!(with["claim"]["keys"], json!([30, 31]));
     assert_eq!(left, "");
 }
@@ -301,7 +320,14 @@ fn an_import_into_a_new_device_is_written_and_undone() {
     let env = Fake::new("first");
     env.put("Other Stick", &stick_file());
     let imports = ModuleImport::new();
-    let said = imports.import_file(&env, "My Stick", "G", "Other Stick", "source", "Configure Module");
+    let said = imports.import_file(
+        &env,
+        "My Stick",
+        "G",
+        "Other Stick",
+        "source",
+        "Configure Module",
+    );
     assert_eq!(
         said,
         "Imported into My Stick.\n\
@@ -312,7 +338,8 @@ fn an_import_into_a_new_device_is_written_and_undone() {
          Profile wires were not changed.\n\
          The chosen file was left where it was."
     );
-    let written: Value = serde_json::from_slice(&fs::read(env.module_file("My Stick", "G")).unwrap()).unwrap();
+    let written: Value =
+        serde_json::from_slice(&fs::read(env.module_file("My Stick", "G")).unwrap()).unwrap();
     assert_eq!(written["device"], "My Stick");
     assert!(imports.can_undo("My Stick", "G", "Configure Module"));
     assert!(imports.can_undo("", "", "Configure Module"));
@@ -340,13 +367,26 @@ fn an_import_over_a_file_keeps_the_background_and_the_old_file() {
     let path = env.put("My Stick", &old);
     let before = fs::read(&path).unwrap();
     let imports = ModuleImport::new();
-    let said = imports.import_file(&env, "My Stick", "G", "Other Stick", "source", "Configure Module");
+    let said = imports.import_file(
+        &env,
+        "My Stick",
+        "G",
+        "Other Stick",
+        "source",
+        "Configure Module",
+    );
     let lines: Vec<&str> = said.lines().collect();
     assert_eq!(lines[4], "This device's background was kept.");
     assert_eq!(lines[7], "The previous file was saved as");
     assert_eq!(lines[8], "module 2026\u{2011}13\u{2011}DEC_07_00_00.json");
     assert_eq!(
-        fs::read(path.parent().unwrap().join("imported").join("module 2026-13-DEC_07_00_00.json")).unwrap(),
+        fs::read(
+            path.parent()
+                .unwrap()
+                .join("imported")
+                .join("module 2026-13-DEC_07_00_00.json")
+        )
+        .unwrap(),
         before
     );
     let now: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
@@ -364,18 +404,39 @@ fn the_import_refusals_say_why() {
     let mut env = Fake::new("refuse");
     let own = env.put("My Stick", &stick_file());
     env.put("Other Stick", &stick_file());
-    env.put("vJoy 1", &json!({"kind": "control.hardware", "direction": "dest"}));
+    env.put(
+        "vJoy 1",
+        &json!({"kind": "control.hardware", "direction": "dest"}),
+    );
     env.put("Plain", &json!({"kind": "something else"}));
     let imports = ModuleImport::new();
     let go = |env: &Fake, name: &str, from: &str, direction: &str| {
         imports.import_file(env, name, "G", from, direction, "Configure Module")
     };
-    assert_eq!(go(&env, "", "Other Stick", "source"), "That file could not be read.");
-    assert_eq!(go(&env, "My Stick", "Missing", "source"), "That file could not be read.");
-    assert_eq!(go(&env, "My Stick", "My Stick", "source"), "That file is already this device's file.");
-    assert_eq!(go(&env, "My Stick", "Plain", "source"), "That file is not a module file.");
-    assert_eq!(go(&env, "My Stick", "vJoy 1", "source"), "A vJoy file cannot be copied onto a stick.");
-    assert_eq!(go(&env, "My Vjoy", "Other Stick", "dest"), "A stick file cannot be copied onto a vJoy.");
+    assert_eq!(
+        go(&env, "", "Other Stick", "source"),
+        "That file could not be read."
+    );
+    assert_eq!(
+        go(&env, "My Stick", "Missing", "source"),
+        "That file could not be read."
+    );
+    assert_eq!(
+        go(&env, "My Stick", "My Stick", "source"),
+        "That file is already this device's file."
+    );
+    assert_eq!(
+        go(&env, "My Stick", "Plain", "source"),
+        "That file is not a module file."
+    );
+    assert_eq!(
+        go(&env, "My Stick", "vJoy 1", "source"),
+        "A vJoy file cannot be copied onto a stick."
+    );
+    assert_eq!(
+        go(&env, "My Vjoy", "Other Stick", "dest"),
+        "A stick file cannot be copied onto a vJoy."
+    );
     env.limits = None;
     assert_eq!(
         go(&env, "My Stick", "Other Stick", "source"),
@@ -455,9 +516,18 @@ fn the_store_moves_a_file_aside_under_its_stamp() {
 /// The sentences of what was copied.
 #[test]
 fn the_copied_sentence_counts_each_kind() {
-    assert_eq!(copied_sentence(0, 0, 0, 0), "No buttons, axes, or hats were copied.");
+    assert_eq!(
+        copied_sentence(0, 0, 0, 0),
+        "No buttons, axes, or hats were copied."
+    );
     assert_eq!(copied_sentence(1, 0, 0, 0), "Copied 1 button.");
     assert_eq!(copied_sentence(0, 2, 0, 0), "Copied 2 axes.");
-    assert_eq!(copied_sentence(3, 1, 1, 0), "Copied 3 buttons, 1 axis, and 1 hat.");
-    assert_eq!(copied_sentence(1, 1, 1, 1), "Copied 1 button, 1 axis, 1 hat, and 1 key.");
+    assert_eq!(
+        copied_sentence(3, 1, 1, 0),
+        "Copied 3 buttons, 1 axis, and 1 hat."
+    );
+    assert_eq!(
+        copied_sentence(1, 1, 1, 1),
+        "Copied 1 button, 1 axis, 1 hat, and 1 key."
+    );
 }

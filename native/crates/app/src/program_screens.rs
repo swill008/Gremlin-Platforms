@@ -264,13 +264,13 @@ pub(crate) fn install_modules(
     // Import from, Undo import, Delete Device, Delete File and Start Fresh (GAP-IMPORT): the
     // module store, the Device Library's automatic copy and History.
     let world = match (library, runtime.history()) {
-        (Some(library), Some(history)) => world.with_store(
-            crate::modules_world::store_calls::StoreParts::new(
+        (Some(library), Some(history)) => {
+            world.with_store(crate::modules_world::store_calls::StoreParts::new(
                 Arc::clone(&library.store),
                 Arc::clone(&library.host),
                 Arc::clone(&history.history),
-            ),
-        ),
+            ))
+        }
         _ => world,
     };
     // Live presses (03 S41): Home from the module feed, Configure Module's list from the

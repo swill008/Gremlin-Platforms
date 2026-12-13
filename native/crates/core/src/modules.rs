@@ -3808,7 +3808,11 @@ mod tests {
             // A device that is not a connected stick has the fallback too (Python's reach).
             assert_eq!(inputs.calibrated(other, 1, 100), 1.0);
         }
-        assert_eq!(calls.load(Ordering::SeqCst), 3, "one call per (device, axis)");
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            3,
+            "one call per (device, axis)"
+        );
         let _ = fs::remove_dir_all(&base);
     }
 
