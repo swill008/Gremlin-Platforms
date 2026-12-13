@@ -2568,3 +2568,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | BATCH-DEPLOY: tools/deploy_batch.py + 7 tests (after b9_app shipped without QtQuick); fu21-batchdeploy c78abdd6b | agent (Python) | 3-10 min | 2 min | 10:19-10:21 |
 | 2026-12-13 | FX-OSCTRACE: test filtered on area "Setup" but the tracer names it "Setup and files"; test fixed, program fine; fu21-fxosctrace 4c1d7a9d0 | agent fix write-only (Sonnet) | 3-10 min | <1 min | 10:28 |
 | 2026-12-13 | FX-THREADS: test helper pumped() in core library.rs used std::thread::spawn; now threads::start; fu21-fxthreads 8f8cce110 | agent fix write-only (Sonnet) | 3-10 min | 3 min | 10:28-10:31 |
+| 2026-12-13 | FX-SENS: no math changed b8->b9; best guess cubic() t.powi(3) -> powf(3.0) (Python pow); unverified; fu21-fxsens 86f7a8b1f | agent fix write-only (Sonnet) | 3-10 min | ~1 min | 10:29-10:30 |
