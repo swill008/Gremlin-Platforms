@@ -104,8 +104,10 @@ pub mod qobject {
         fn import_inputs(self: Pin<&mut OscDeviceManagementModel>, text: &QString) -> QString;
 
         #[qinvokable]
-        fn read_import_text(self: &OscDeviceManagementModel, path: &QString)
-            -> QMap_QString_QVariant;
+        fn read_import_text(
+            self: &OscDeviceManagementModel,
+            path: &QString,
+        ) -> QMap_QString_QVariant;
 
         #[qinvokable]
         fn preview_touch_osc(
@@ -276,7 +278,9 @@ impl cxx_qt::Initialize for qobject::OscDeviceManagementModel {
 }
 
 /// Runs `call` on every live model, on the main thread.
-fn for_each_live(call: impl Fn(Pin<&mut qobject::OscDeviceManagementModel>) + Clone + Send + 'static) {
+fn for_each_live(
+    call: impl Fn(Pin<&mut qobject::OscDeviceManagementModel>) + Clone + Send + 'static,
+) {
     lock(&LIVE).retain(|handle| {
         let call = call.clone();
         handle.queue(move |model| call(model)).is_ok()
@@ -445,7 +449,11 @@ impl qobject::OscDeviceManagementModel {
         }
     }
 
-    fn import_touch_osc(mut self: Pin<&mut Self>, path: &QString, chosen: &QList<QVariant>) -> QString {
+    fn import_touch_osc(
+        mut self: Pin<&mut Self>,
+        path: &QString,
+        chosen: &QList<QVariant>,
+    ) -> QString {
         let Some(host) = hosts::host() else {
             return text("");
         };
@@ -457,7 +465,9 @@ impl qobject::OscDeviceManagementModel {
                 _ => None,
             })
             .collect();
-        let (result, select) = host.device.import_touchosc_inputs(&path.to_string(), &chosen);
+        let (result, select) = host
+            .device
+            .import_touchosc_inputs(&path.to_string(), &chosen);
         self.as_mut().after_import(select);
         text(&result)
     }
@@ -584,7 +594,12 @@ impl qobject::OscDeviceManagementModel {
     }
 
     /// `_on_learned(address, args)`: a message the runtime's Listen caught (main thread).
-    fn on_learned(mut self: Pin<&mut Self>, address: &str, args: &[osc::Value], owner: Option<u64>) {
+    fn on_learned(
+        mut self: Pin<&mut Self>,
+        address: &str,
+        args: &[osc::Value],
+        owner: Option<u64>,
+    ) {
         if owner.is_some_and(|held| held != self.owner()) {
             // Another model's Listen (the OSC Monitor has its own).
             trace::global().osc(
@@ -628,7 +643,12 @@ impl qobject::OscDeviceManagementModel {
 
     /// `on_bulk_learned`: a repeat within the debounce or an address an input already
     /// answers is skipped; otherwise it becomes an input.
-    fn bulk_learned(mut self: Pin<&mut Self>, host: &OscModelHost, address: &str, args: &[osc::Value]) {
+    fn bulk_learned(
+        mut self: Pin<&mut Self>,
+        host: &OscModelHost,
+        address: &str,
+        args: &[osc::Value],
+    ) {
         let Some(mut bulk) = self.as_mut().rust_mut().bulk.take() else {
             return;
         };
@@ -704,4 +724,3 @@ pub fn register() {
         }),
     );
 }
-

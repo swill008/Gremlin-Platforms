@@ -1059,7 +1059,10 @@ impl OscManager {
             );
         }
         self.inner.host.learned(address, args);
-        self.inner.shared.signals().emit_learned(address, args, owner);
+        self.inner
+            .shared
+            .signals()
+            .emit_learned(address, args, owner);
         {
             let mut s = lock(&self.inner.state);
             // A single Listen is over (unless a handler started a new one).

@@ -140,9 +140,7 @@ pub fn learned_settings(
 /// `_ordered()`: the rows by (input type, input id).
 pub fn ordered(device: &OscDevice) -> Vec<OscRow> {
     let mut rows = device.rows();
-    rows.sort_by(|a, b| {
-        (a.input_type.name(), a.input_id).cmp(&(b.input_type.name(), b.input_id))
-    });
+    rows.sort_by(|a, b| (a.input_type.name(), a.input_id).cmp(&(b.input_type.name(), b.input_id)));
     rows
 }
 
@@ -154,7 +152,12 @@ pub fn row_name(row: &OscRow) -> String {
         .next()
         .map(|c| c.to_uppercase().collect())
         .unwrap_or_default();
-    format!("{head}{} {} - {}", chars.as_str().to_lowercase(), row.input_id, row.label)
+    format!(
+        "{head}{} {} - {}",
+        chars.as_str().to_lowercase(),
+        row.input_id,
+        row.label
+    )
 }
 
 #[cfg(test)]

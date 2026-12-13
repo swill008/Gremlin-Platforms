@@ -489,7 +489,11 @@ impl Tracer {
     pub fn timing_summary(&self) -> Option<String> {
         // Read only when a line will be written (as before the reader left the lock).
         let counted = self.timing_data().events > 0;
-        let reading = if counted { self.timing_cpu_read() } else { None };
+        let reading = if counted {
+            self.timing_cpu_read()
+        } else {
+            None
+        };
         // The tracer's state lock is never taken under the timing lock.
         let date = self.day_text();
         let (stall, line) = {

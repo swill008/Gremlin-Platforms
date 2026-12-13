@@ -2876,12 +2876,18 @@ Broken: not available\n"
             worker.snapshot_changed("Probe");
             let _ = worker.snapshot_text();
         });
-        assert!(ended, "a snapshot provider ran under the tracer's lock (deadlock)");
+        assert!(
+            ended,
+            "a snapshot provider ran under the tracer's lock (deadlock)"
+        );
         let details: Vec<String> = t.lines().iter().map(|l| l.detail.clone()).collect();
         // Python's order: the State line, then the section's lines.
         let at = |text: &str| details.iter().position(|d| d == text);
         let head = at("State (Probe changed)").expect("the State line");
-        assert_eq!(details.get(head + 1).map(String::as_str), Some("Probe: read"));
+        assert_eq!(
+            details.get(head + 1).map(String::as_str),
+            Some("Probe: read")
+        );
         assert_eq!(t.recent_lines().len(), 3);
     }
 
@@ -2898,13 +2904,23 @@ Broken: not available\n"
             let probe = worker.clone();
             let label = move || format!("Button 2 ({})", probe.recent_lines().len());
             worker.wiring(DEV, Kind::Button, 2, "pressed", label.clone());
-            worker.raw(DEV, Kind::Button, 2, &Value::Button(true), None, label.clone());
+            worker.raw(
+                DEV,
+                Kind::Button,
+                2,
+                &Value::Button(true),
+                None,
+                label.clone(),
+            );
             begin_input(DEV, Kind::Button, 2);
             worker.action("branch taken", label);
             end_input();
         });
         assert!(ended, "a label ran under the tracer's lock (deadlock)");
-        let wiring = t.lines().into_iter().filter(|l| l.control.starts_with("Button 2 ("));
+        let wiring = t
+            .lines()
+            .into_iter()
+            .filter(|l| l.control.starts_with("Button 2 ("));
         assert_eq!(wiring.count(), 3);
     }
 }

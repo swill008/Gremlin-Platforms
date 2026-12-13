@@ -28,10 +28,16 @@ fn import_text_reads_a_file_as_python_text_mode_does() {
 
 #[test]
 fn import_text_refuses_a_big_or_missing_file_with_pythons_words() {
-    let big = temp_file("big.txt", &vec![b'x'; usize::try_from(IMPORT_TEXT_MAX).unwrap() + 1]);
+    let big = temp_file(
+        "big.txt",
+        &vec![b'x'; usize::try_from(IMPORT_TEXT_MAX).unwrap() + 1],
+    );
     assert_eq!(
         read_import_text(big.to_str().unwrap()),
-        (String::new(), "The file is too big to import (over 1 MB).".to_owned())
+        (
+            String::new(),
+            "The file is too big to import (over 1 MB).".to_owned()
+        )
     );
     let missing = std::env::temp_dir().join("gremlin_osc_model_host_missing.txt");
     assert_eq!(
@@ -54,7 +60,10 @@ fn import_text_errors_use_the_words_python_gives_for_each_failing_call() {
     );
     // A folder named as the file: the size check passes, `open()` fails with errno
     // EACCES (the C library's text, not "Access is denied").
-    let folder = temp_file("a_folder_file.txt", b"x").parent().unwrap().to_path_buf();
+    let folder = temp_file("a_folder_file.txt", b"x")
+        .parent()
+        .unwrap()
+        .to_path_buf();
     assert_eq!(
         read_import_text(folder.to_str().unwrap()).1,
         "The file can't be read: Permission denied"
