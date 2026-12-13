@@ -80,6 +80,13 @@ mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against Python's Scr
 mod scripts;
 #[cfg(feature = "qt")]
 mod search_health; // J3 WIRE-2: Search's and Health's program side
+// TEMP (TMP-550): removed at J3 (J3-WIRE calls `sensitivity_wiring::install_program`; then this allow goes)
+#[cfg(feature = "qt")]
+#[allow(
+    dead_code,
+    reason = "the Sensitivity window's install is called by J3-WIRE (TMP-550)"
+)]
+mod sensitivity_wiring; // J3 PACK-SENS: the Sensitivity window's program side
 mod server;
 // TEMP (TMP-52): removed at J3 (main wires the shell)
 #[allow(

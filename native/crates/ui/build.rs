@@ -94,6 +94,7 @@ const QT_FILES: &[&str] = &[
     "src/action_editor_models.rs",
     // H21 part b (Sensitivity window); J3 PACK-SENS: over `sensitivity_backend`
     "src/sensitivity_model.rs",
+    "src/sensitivity_world.rs",
 ];
 
 /// C++ files of those models.
