@@ -129,6 +129,8 @@ pub(crate) struct ProgramSource {
     bus: Arc<ProgramBus>,
     highlight: Arc<dyn Highlight>,
     program: Arc<dyn Program>,
+    /// `None`: the program's own host, read at each call (`hook_host::program_hooks`).
+    hooks: Option<Arc<crate::hook_host::HookHost>>,
 }
 
 impl ProgramSource {
@@ -141,7 +143,19 @@ impl ProgramSource {
             bus,
             highlight,
             program,
+            hooks: None,
         }
+    }
+
+    /// Over the given hook host rather than the program's (tests).
+    #[cfg(test)]
+    pub(crate) fn with_hooks(mut self, hooks: Arc<crate::hook_host::HookHost>) -> Self {
+        self.hooks = Some(hooks);
+        self
+    }
+
+    fn hook_host(&self) -> Option<Arc<crate::hook_host::HookHost>> {
+        self.hooks.clone().or_else(crate::hook_host::program_hooks)
     }
 }
 
@@ -151,11 +165,17 @@ impl ListenerSource for ProgramSource {
     }
 
     fn mouse_hook_acquire(&self) {
-        // RUST-LISTEN-MOUSE: the program has no shared mouse hook feed yet.
-        log::debug!(target: "system", "input listener: no mouse hook in the Rust program yet");
+        // `MouseHook().acquire()`: counted by the one host.
+        if let Some(host) = self.hook_host() {
+            host.mouse_acquire();
+        }
     }
 
-    fn mouse_hook_release(&self) {}
+    fn mouse_hook_release(&self) {
+        if let Some(host) = self.hook_host() {
+            host.mouse_release();
+        }
+    }
 
     fn hold_highlight(&self, holder: &str) {
         self.highlight.hold(holder);

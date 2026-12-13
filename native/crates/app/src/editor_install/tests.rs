@@ -77,13 +77,6 @@ fn the_editors_ask_for_the_input_item_notice_at_the_next_turn() {
     assert_eq!(later_notice("somethingElse", 1), None);
 }
 
-#[test]
-fn no_mouse_hook_is_offered_until_the_hook_host_lands() {
-    let hooks = NoRecorderHooks;
-    hooks.mouse_hook(true);
-    hooks.highlight(true, "macro");
-}
-
 // The Qt objects the editors make are real QObjects: an identifier written is the identifier
 // read back. No application is made, so nothing is shown, copied or written.
 #[test]

@@ -23,7 +23,7 @@ use crate::editor_world::{EditorSources, LaterFn, QtEditorUi};
 use crate::editor_worlds::claims::{AppOutputClaims, EngineClaims};
 use crate::editor_worlds::condition_world::InputNamesPort;
 use crate::editor_worlds::creation::AppCreation;
-use crate::editor_worlds::macro_world::{EngineOscRecording, RecorderHooks};
+use crate::editor_worlds::macro_world::EngineOscRecording;
 use crate::editor_worlds::objects::QtEditorObjects;
 use crate::editor_worlds::{install_editors, InstalledEditors, WorldInputs};
 use crate::host::Host;
@@ -50,18 +50,6 @@ pub(crate) struct EditorInstallParts<'a> {
 
 /// What [`install_program`] keeps for [`close`].
 static INSTALLED: Mutex<Option<InstalledEditors>> = Mutex::new(None);
-
-/// The recorder's mouse hook and the input highlighting have no owner in the program yet:
-/// the recorder hears the joystick and keyboard (the program's bus), Logical Device and OSC
-/// inputs, not the mouse.
-// TEMP (TMP-662): removed at the hook feeds' `HookHost` (claude/plans/rust-port-hook-feeds.md)
-struct NoRecorderHooks;
-
-impl RecorderHooks for NoRecorderHooks {
-    fn mouse_hook(&self, _acquire: bool) {}
-
-    fn highlight(&self, _hold: bool, _holder: &str) {}
-}
 
 /// The signal `QTimer.singleShot(0, lambda: signal.<name>.emit(arg))` emits: the editors ask
 /// for `inputItemChanged(int)` only.
@@ -160,7 +148,7 @@ pub(crate) fn install_program(parts: EditorInstallParts<'_>) -> Option<Arc<AppPr
             objects: Arc::new(QtEditorObjects::new(engine.main_thread())),
             bus: engine.program_bus(),
             osc_recording: Arc::new(EngineOscRecording::new(engine)),
-            hooks: Arc::new(NoRecorderHooks),
+            hooks: Arc::new(crate::hook_host::ProgramRecorderHooks::program()),
         },
         &notices,
     );

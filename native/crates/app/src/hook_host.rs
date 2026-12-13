@@ -21,10 +21,14 @@
 //!   are off" in `os_win::screen_saver_win`) -- see [`HookHost::hooks_enabled`].
 
 use std::sync::mpsc::Receiver;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
 
 use gremlin_core::error::Result;
 use gremlin_core::event::Event;
+
+use crate::editor_worlds::macro_world::RecorderHooks;
+use crate::listener_host::Highlight;
 use gremlin_core::sync::lock;
 use gremlin_os_win::event_hook::{
     drain_key_events, KeyEvent, KeyboardHook, MouseEvent, MouseHook, Wake, QUEUE_CAPACITY,
@@ -309,6 +313,79 @@ impl HookHost {
             emitted += 1;
         }
         emitted
+    }
+}
+
+static PROGRAM: OnceLock<Arc<HookHost>> = OnceLock::new();
+
+/// Keeps the program's hook host (once): the shell gives the one it built.
+// J3 line: `crate::hook_host::set_program_hooks(host)` where the shell builds the host.
+pub(crate) fn set_program_hooks(host: Arc<HookHost>) {
+    // A test's host is never the process's: other tests read `program_hooks()` for none.
+    #[cfg(not(test))]
+    let _ = PROGRAM.set(host);
+    #[cfg(test)]
+    drop(host);
+}
+
+/// The program's hook host; `None` before the shell kept it (nothing then hooks the mouse).
+pub(crate) fn program_hooks() -> Option<Arc<HookHost>> {
+    PROGRAM.get().cloned()
+}
+
+/// The Macro recorder's [`RecorderHooks`] (Python `MouseHook().acquire()/release()` and
+/// `shared_state.hold_input_highlighting`): the one [`HookHost`] and the program's one
+/// [`Highlight`] holds. Both are read when asked for unless given (a test), so it can be made
+/// before the shell has kept them.
+pub(crate) struct ProgramRecorderHooks {
+    hooks: Option<Arc<HookHost>>,
+    holds: Option<Arc<dyn Highlight>>,
+}
+
+impl ProgramRecorderHooks {
+    /// Over the program's own owners, looked up at each call.
+    pub(crate) fn program() -> Self {
+        Self {
+            hooks: None,
+            holds: None,
+        }
+    }
+
+    /// Over the given owners (tests).
+    #[cfg(test)]
+    pub(crate) fn over(hooks: Arc<HookHost>, holds: Arc<dyn Highlight>) -> Self {
+        Self {
+            hooks: Some(hooks),
+            holds: Some(holds),
+        }
+    }
+}
+
+impl RecorderHooks for ProgramRecorderHooks {
+    fn mouse_hook(&self, acquire: bool) {
+        let Some(host) = self.hooks.clone().or_else(program_hooks) else {
+            return;
+        };
+        if acquire {
+            host.mouse_acquire();
+        } else {
+            host.mouse_release();
+        }
+    }
+
+    fn highlight(&self, hold: bool, holder: &str) {
+        let Some(holds) = self
+            .holds
+            .clone()
+            .or_else(|| crate::listener_host::program_holds().map(|h| h as Arc<dyn Highlight>))
+        else {
+            return;
+        };
+        if hold {
+            holds.hold(holder);
+        } else {
+            holds.release(holder, Duration::ZERO);
+        }
     }
 }
 

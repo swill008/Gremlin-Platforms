@@ -191,3 +191,99 @@ fn real_hooks_refuse_when_real_mode_is_off() {
     assert!(!host.start());
     assert!(!host.keys_running());
 }
+
+fn recorder_hooks(
+    r: &Rig,
+) -> (
+    ProgramRecorderHooks,
+    Arc<crate::listener_host::HighlightHolds>,
+) {
+    use gremlin_core::clock::VirtualClock;
+    use std::time::SystemTime;
+    let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, std::time::Duration::from_secs(10));
+    let holds = Arc::new(crate::listener_host::HighlightHolds::new(Arc::new(clock)));
+    let hooks = ProgramRecorderHooks::over(
+        Arc::clone(&r.host),
+        Arc::clone(&holds) as Arc<dyn Highlight>,
+    );
+    (hooks, holds)
+}
+
+// Record Inputs with the mouse wanted: the recorder acquires the mouse hook and the last
+// release stops it (`MouseHook().acquire()` / `release()`).
+#[test]
+fn the_recorder_acquires_the_mouse_hook_and_releases_it_when_it_stops() {
+    let r = rig(false);
+    let (hooks, _) = recorder_hooks(&r);
+    hooks.mouse_hook(true);
+    assert_eq!(r.fake.calls(), ["mouse_acquire"]);
+    assert!(r.host.mouse_running());
+    assert!(r.fake.click(click(Some(MouseButton::Left), true)));
+    assert_eq!(r.host.drain_mouse(), 1, "the click reaches the bus");
+    hooks.mouse_hook(false);
+    assert_eq!(r.fake.calls(), ["mouse_acquire", "mouse_release"]);
+    assert!(!r.host.mouse_running());
+}
+
+// The recorder and Search's Listen both want the mouse: it stays on until both let go.
+#[test]
+fn two_users_keep_the_mouse_hook_on_until_both_release() {
+    let r = rig(false);
+    let (hooks, _) = recorder_hooks(&r);
+    hooks.mouse_hook(true);
+    // The second user is the input listener's source, over the same host.
+    let source = crate::listener_host::ProgramSource::new(
+        crate::program_bus::ProgramBus::new(),
+        Arc::new(NoHighlight),
+        Arc::new(NoProgram),
+    )
+    .with_hooks(Arc::clone(&r.host));
+    gremlin_ui::input_listener::relay::ListenerSource::mouse_hook_acquire(&source);
+    assert_eq!(r.host.mouse_users(), 2);
+    assert_eq!(r.fake.calls(), ["mouse_acquire"], "started once");
+    hooks.mouse_hook(false);
+    assert!(r.host.mouse_running(), "the listener still wants it");
+    gremlin_ui::input_listener::relay::ListenerSource::mouse_hook_release(&source);
+    assert!(!r.host.mouse_running());
+    assert_eq!(r.fake.calls(), ["mouse_acquire", "mouse_release"]);
+}
+
+// S65: the recorder's hold pauses input highlighting and its release lets it return.
+#[test]
+fn the_recorders_highlight_hold_pauses_highlighting_and_releases_it() {
+    let r = rig(false);
+    let (hooks, holds) = recorder_hooks(&r);
+    assert!(!holds.suspended());
+    hooks.highlight(true, "record-1");
+    assert!(holds.suspended());
+    hooks.highlight(false, "record-1");
+    assert!(!holds.suspended());
+}
+
+// Nothing is kept by a test: the program's own owners are not there, so asking for them
+// does nothing and never reaches a real hook.
+#[test]
+fn a_test_never_has_the_programs_hook_host_so_no_real_hook_is_made() {
+    set_program_hooks(rig(false).host);
+    assert!(program_hooks().is_none());
+    let hooks = ProgramRecorderHooks::program();
+    hooks.mouse_hook(true);
+    hooks.mouse_hook(false);
+    hooks.highlight(true, "x");
+    hooks.highlight(false, "x");
+}
+
+struct NoHighlight;
+
+impl Highlight for NoHighlight {
+    fn hold(&self, _: &str) {}
+    fn release(&self, _: &str, _: Duration) {}
+}
+
+struct NoProgram;
+
+impl crate::listener_host::Program for NoProgram {
+    fn is_output_device(&self, _: &str) -> bool {
+        false
+    }
+}

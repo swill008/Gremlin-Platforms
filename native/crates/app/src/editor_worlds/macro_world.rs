@@ -40,8 +40,9 @@ pub(crate) trait OscRecording: Send + Sync {
     fn remove(&self, id: u64);
 }
 
-/// What the recorder needs that has no owner in the app yet (the switch passes it): the
-/// shared mouse hook and the input highlighting. The event streams are the program's bus.
+/// What the recorder needs besides the program's bus (the switch passes it): the shared mouse
+/// hook and the input highlighting (`hook_host::ProgramRecorderHooks`, over the one host and
+/// the one set of holds).
 pub(crate) trait RecorderHooks: Send + Sync {
     /// `MouseHook().acquire()` / `release()`.
     fn mouse_hook(&self, acquire: bool);

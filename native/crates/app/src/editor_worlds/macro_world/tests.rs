@@ -66,10 +66,16 @@ struct World {
 }
 
 fn world(tag: &str) -> World {
+    let hooks = Arc::new(Hooks::default());
+    world_over(tag, Arc::clone(&hooks), hooks as _)
+}
+
+/// The world with `used` as its recorder hooks; `hooks` is only what the fake notes.
+fn world_over(tag: &str, hooks: Arc<Hooks>, used: Arc<dyn RecorderHooks>) -> World {
     let kit = kit(tag, |_| {});
     let engine = kit.engine();
     let bus = engine.program_bus();
-    let (hooks, osc) = (Arc::new(Hooks::default()), Arc::new(Osc::default()));
+    let osc = Arc::new(Osc::default());
     let world = Arc::new(AppMacroWorld::new(MacroSources {
         logical: Arc::clone(&kit.owners.logical),
         osc: Arc::clone(&kit.owners.osc),
@@ -82,7 +88,7 @@ fn world(tag: &str) -> World {
         objects: Arc::clone(&kit.objects) as _,
         bus: Arc::clone(&bus),
         osc_recording: Arc::clone(&osc) as _,
-        hooks: Arc::clone(&hooks) as _,
+        hooks: used,
     }));
     let macro_tag = Arc::new(MacroTag::new(Arc::clone(&world) as Arc<dyn MacroWorld>));
     world.bind(&macro_tag);
@@ -407,5 +413,41 @@ fn identifiers_of_the_logical_devices_controls_are_made_and_read() {
     let none = w.world.identifier_make(77, "button", None);
     assert_eq!(w.world.identifier_fields(none), None, "no number yet");
     assert_eq!(w.world.identifier_fields(9), None);
+    w.kit.finish();
+}
+
+// Record Inputs with the mouse wanted, through the real `ProgramRecorderHooks` over the one
+// host (fake hooks): the mouse hook starts when the recorder asks and stops when it is done,
+// and the recorder's highlight hold pauses input highlighting (S65).
+#[test]
+fn the_world_over_the_program_hooks_acquires_the_mouse_hook_and_holds_highlighting() {
+    use crate::hook_host::{FakeHooks, HookHost, ProgramRecorderHooks};
+    use crate::listener_host::{Highlight, HighlightHolds};
+    let fake = FakeHooks::default();
+    let host = HookHost::new(
+        Box::new(fake.clone()),
+        ProgramBus::new() as Arc<dyn crate::hook_host::MouseFeed>,
+        false,
+        Arc::new(|| {}),
+    );
+    let holds = Arc::new(HighlightHolds::new(Arc::new(
+        gremlin_core::clock::VirtualClock::new(
+            std::time::SystemTime::UNIX_EPOCH,
+            std::time::Duration::from_secs(10),
+        ),
+    )));
+    let used = Arc::new(ProgramRecorderHooks::over(
+        Arc::clone(&host),
+        Arc::clone(&holds) as Arc<dyn Highlight>,
+    ));
+    let w = world_over("hooks-real", Arc::new(Hooks::default()), used);
+    w.world.mouse_hook(true);
+    w.world.highlight(true, "record-1");
+    assert_eq!(fake.calls(), ["mouse_acquire"]);
+    assert!(holds.suspended());
+    w.world.highlight(false, "record-1");
+    w.world.mouse_hook(false);
+    assert_eq!(fake.calls(), ["mouse_acquire", "mouse_release"]);
+    assert!(!holds.suspended());
     w.kit.finish();
 }
