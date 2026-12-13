@@ -2623,6 +2623,14 @@ index 5e4d8ddb..9ab60309 100644
 - **Spec:** 05 S164 (decided 2026-12-11, user "approved" (1a); D-05-S164)
 - **Rust pin:** `native/crates/core/src/profile_model/tests.rs` `loaded_actions_take_their_bindings_input_type`
 
+## MODEL-RESET-PY: a device model whose reload raises leaves its reset open
+
+- **Status:** logged only, found by MODEL-RESET (2026-12-13) in the Rust port's J3 smoke run; fixed in Rust (`device_model.rs`, `device_list_model.rs`); not re-fixed in the main repo
+- **Affects:** `gremlin/ui/device.py` `Device._set_guid` (only `ValueError` is caught between `beginResetModel` and `endResetModel`) and `DeviceListModel._reload_devices` (nothing is caught).
+- **Symptom:** after a device read raises anything else, Qt logs "beginResetModel called on Device(...) without calling endResetModel first" at the next change and the views may keep a stale list.
+- **Fix:** close the reset in a `finally` (Rust: always `endResetModel`, then report the error).
+- **Spec:** none.
+
 ## Found by the port, not yet fixed or not traced to code
 
 - SEARCH-QUERYERROR-PY (page 01 section 10, 2026-12-11, found by H10): Search's `queryError` is never set; `search_query.parse` records a bad regex in `Query.error` but the Search model never passes it on, so a bad pattern shows no error line (S169). Open in both programs (fix both after the port, D-RUST-PY-GAPS-AFTER-PORT). Main Python repo affected.

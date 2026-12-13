@@ -11,8 +11,8 @@
 //! another thread), as the Python connections did.
 //!
 //! A reset is sent around the change as Python did: `beginResetModel`, the lists are read and
-//! the rules change, `endResetModel` (not sent when the read raised), so `modelAboutToBeReset`
-//! listeners still see the old list. The rules queue the same two signals for the golden tests;
+//! the rules change, `endResetModel` (also when the read raised, so a reset never stays
+//! open), so `modelAboutToBeReset` listeners still see the old list. The rules queue the same two signals for the golden tests;
 //! the model skips those two and sends them itself at the right moments.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
@@ -119,6 +119,7 @@ pub mod qobject {
     impl cxx_qt::Initialize for DeviceListModel {}
 }
 
+use std::collections::VecDeque;
 use std::pin::Pin;
 
 use cxx_qt::CxxQtType;
@@ -138,7 +139,13 @@ fn report(error: &crate::main_window::PyError) {
 #[derive(Default)]
 pub struct DeviceListModelRust {
     rules: Option<DeviceListRules>,
+    /// A reset is open: a change that arrives meanwhile waits in `queued`.
+    resetting: bool,
+    queued: VecDeque<Change>,
 }
+
+/// One change of the rules, made between `beginResetModel` and `endResetModel`.
+type Change = Box<dyn FnOnce(&mut DeviceListRules) -> Result<(), crate::main_window::PyError>>;
 
 impl cxx_qt::Initialize for qobject::DeviceListModel {
     fn initialize(mut self: Pin<&mut Self>) {
@@ -193,25 +200,38 @@ impl qobject::DeviceListModel {
         if types == current {
             return;
         }
-        self.reset_with(|rules| rules.set_device_type(facts().source(), &types));
+        self.reset_with(move |rules| rules.set_device_type(facts().source(), &types));
     }
 
-    /// `beginResetModel`, the change, `endResetModel` (not after a raise), then the other
-    /// signals the change queued.
+    /// `beginResetModel`, the change, `endResetModel`, the other signals. The reset is
+    /// always closed, also when the change raised (Python left it open, and Qt warned
+    /// "beginResetModel called ... without calling endResetModel first" at the next one:
+    /// MODEL-RESET); a change that arrives while a reset is open waits and runs after it, so
+    /// resets never nest.
     fn reset_with(
         mut self: Pin<&mut Self>,
-        change: impl FnOnce(&mut DeviceListRules) -> Result<(), crate::main_window::PyError>,
+        change: impl FnOnce(&mut DeviceListRules) -> Result<(), crate::main_window::PyError> + 'static,
     ) {
-        self.as_mut().begin_reset_model();
-        let result = match self.as_mut().rust_mut().rules.as_mut() {
-            Some(rules) => change(rules),
-            None => Ok(()),
-        };
-        match result {
-            Ok(()) => self.as_mut().end_reset_model(),
-            Err(e) => report(&e),
+        if self.rust().resetting {
+            self.as_mut().rust_mut().queued.push_back(Box::new(change));
+            return;
         }
-        self.flush();
+        self.as_mut().rust_mut().resetting = true;
+        let mut next: Option<Change> = Some(Box::new(change));
+        while let Some(change) = next {
+            self.as_mut().begin_reset_model();
+            let result = match self.as_mut().rust_mut().rules.as_mut() {
+                Some(rules) => change(rules),
+                None => Ok(()),
+            };
+            self.as_mut().end_reset_model();
+            if let Err(e) = result {
+                report(&e);
+            }
+            self.as_mut().flush();
+            next = self.as_mut().rust_mut().queued.pop_front();
+        }
+        self.as_mut().rust_mut().resetting = false;
     }
 
     fn get_selected_index(&self) -> i32 {
