@@ -879,10 +879,20 @@ ApplicationWindow {
                         onClicked: _root._pickAxis(modelData.key)
                         contentItem: RowLayout {
                             spacing: Style.dp(8)
+                            // Unsaved edits (D-NF2-UNSAVED-MARK): the name in
+                            // italics and the word "edited" after it.
                             Label {
                                 Layout.fillWidth: true
                                 text: modelData.name
+                                font.italic: !!modelData.edited
                                 elide: Text.ElideRight
+                            }
+                            Label {
+                                objectName: "sensitivityAxisEdited_" + modelData.key
+                                visible: !!modelData.edited
+                                text: "edited"
+                                font.italic: true
+                                color: Style.fgSoft
                             }
                             Rectangle {
                                 objectName: "sensitivityAxisDot_" + modelData.key
@@ -909,6 +919,12 @@ ApplicationWindow {
                         text: "has sensitivity"
                         color: Style.fgSoft
                     }
+                }
+                Label {
+                    objectName: "sensitivityAxisEditedKey"
+                    text: "<i>edited</i>: changes not saved yet"
+                    textFormat: Text.StyledText
+                    color: Style.fgSoft
                 }
             }
 

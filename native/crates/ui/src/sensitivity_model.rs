@@ -1108,8 +1108,13 @@ impl qobject::SensitivityWindowModel {
         self.rust().rules.dirty() || !self.rust().parked.is_empty()
     }
 
+    /// The axis list, each row with `edited` (D-NF2-UNSAVED-MARK).
     fn get_axes(&self) -> QList<QVariant> {
-        list_of(&self.rust().axes)
+        let state = self.rust();
+        let rows = win::axis_rows(&state.axes, &state.key, state.rules.dirty(), &|key| {
+            state.parked.contains_key(key)
+        });
+        list_of(&rows)
     }
 
     fn get_precision_tip(&self) -> QString {

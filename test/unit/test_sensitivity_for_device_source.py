@@ -71,3 +71,12 @@ def test_help_explains_the_card_open() -> None:
     text = _read("qml/help/device_bindings_actions.js")
     assert "<h4>Every axis of a controller</h4>" in text
     assert "right-click its input module card on Home" in text
+
+
+def test_the_axis_list_marks_unsaved_axes() -> None:
+    """D-NF2-UNSAVED-MARK: the name in italics and the word "edited", with a key line."""
+    text = _read("qml/SensitivityWindow.qml")
+    assert "font.italic: !!modelData.edited" in text
+    assert "visible: !!modelData.edited" in text
+    assert 'text: "edited"' in text
+    assert 'text: "<i>edited</i>: changes not saved yet"' in text

@@ -389,6 +389,35 @@ pub struct Parked {
     base: Option<Snapshot>,
 }
 
+/// The axis list's rows (`{key, name, has}`) with `edited` added: true on the shown axis
+/// when it has unsaved edits and on every axis whose edits are kept (D-NF2-UNSAVED-MARK).
+pub fn axis_rows(
+    axes: &[serde_json::Value],
+    shown: &str,
+    shown_dirty: bool,
+    kept: &dyn Fn(&str) -> bool,
+) -> Vec<serde_json::Value> {
+    axes.iter()
+        .map(|row| {
+            let mut row = row.clone();
+            let key = row
+                .get("key")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let edited = if key == shown {
+                shown_dirty
+            } else {
+                kept(&key)
+            };
+            if let Some(map) = row.as_object_mut() {
+                map.insert("edited".to_owned(), serde_json::Value::Bool(edited));
+            }
+            row
+        })
+        .collect()
+}
+
 /// The Sensitivity window's state and rules.
 pub struct Rules {
     shape: SensitivityShape,

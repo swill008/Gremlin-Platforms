@@ -529,3 +529,42 @@ fn an_axis_left_for_another_keeps_its_edits_and_undo() {
     h.rules.undo();
     assert_eq!(h.rules.normal_curvature(), 0);
 }
+
+/// D-NF2-UNSAVED-MARK: the axis list marks the shown axis while it has unsaved edits and
+/// every axis whose edits are kept; an axis undone back to its saved state is not kept and
+/// not marked. Fails on the old code: there was no `axis_rows` (rows had no `edited`).
+#[test]
+fn the_axis_list_marks_axes_with_unsaved_edits() {
+    let axes = vec![
+        serde_json::json!({"key": "parent:axis:1", "name": "X Axis", "has": true}),
+        serde_json::json!({"key": "parent:axis:2", "name": "Y Axis", "has": false}),
+        serde_json::json!({"key": "parent:axis:3", "name": "Z Axis", "has": false}),
+    ];
+    let edited = |rows: Vec<Value>| -> Vec<bool> {
+        rows.iter()
+            .map(|r| r["edited"].as_bool().unwrap())
+            .collect()
+    };
+    // X shown with edits, Z's edits kept.
+    let kept = |key: &str| key == "parent:axis:3";
+    let rows = axis_rows(&axes, "parent:axis:1", true, &kept);
+    assert_eq!(edited(rows.clone()), vec![true, false, true]);
+    assert_eq!(rows[0]["has"], serde_json::json!(true));
+    // Saved (nothing kept, X clean): no marks.
+    let none = |_: &str| false;
+    assert_eq!(
+        edited(axis_rows(&axes, "parent:axis:1", false, &none)),
+        vec![false; 3]
+    );
+
+    // Undone back to the saved state: not kept, so not marked when left.
+    let mut h = Harness::new();
+    h.rules.finish_read();
+    h.rules.clear_history();
+    h.rules.set_normal_curvature(30);
+    h.rules.commit_step();
+    assert!(h.rules.dirty());
+    h.rules.undo();
+    assert!(!h.rules.dirty());
+    assert!(h.rules.park().is_none());
+}
