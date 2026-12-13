@@ -297,6 +297,8 @@ pub mod program_types;
 mod qml_types_guard; // QML-TYPES: every type the QML files make is registered
 #[cfg(all(test, feature = "qt_base"))]
 mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen
+#[cfg(test)]
+mod window_loops_tests; // WIN-LOOPS: two binding loops and the pool filter overflow, pinned in the QML sources
 #[cfg(all(test, feature = "qt_base"))]
 mod side_panel_state_qml_tests; // SIDE-PANELS: the kept side-panel state as QML reads it
 

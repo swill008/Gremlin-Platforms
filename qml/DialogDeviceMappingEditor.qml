@@ -2299,8 +2299,32 @@ ApplicationWindow {
     // False while Keyboard Shortcuts or Options holds the keyboard. Qt
     // reports one `active` for this window and its transient children, so
     // the child's own focus decides (checked off-screen, 2026-10-11).
-    readonly property bool keysHere: !(_shortcutsWin.visible && _shortcutsWin.contentItem.activeFocus)
-                                     && !(_optionsWin.visible && _optionsWin.contentItem.activeFocus)
+    // A plain property kept by refreshKeysHere (its inputs change as focus moves
+    // between the windows; a binding on them looped with the Shortcut items it
+    // enables, the window audit's K2).
+    property bool keysHere: true
+    function refreshKeysHere() {
+        var here = !(_shortcutsWin.visible && _shortcutsWin.contentItem.activeFocus)
+                   && !(_optionsWin.visible && _optionsWin.contentItem.activeFocus)
+        if (keysHere !== here)
+            keysHere = here
+    }
+    Connections {
+        target: _shortcutsWin
+        function onVisibleChanged() { _editorWin.refreshKeysHere() }
+    }
+    Connections {
+        target: _shortcutsWin.contentItem
+        function onActiveFocusChanged() { _editorWin.refreshKeysHere() }
+    }
+    Connections {
+        target: _optionsWin
+        function onVisibleChanged() { _editorWin.refreshKeysHere() }
+    }
+    Connections {
+        target: _optionsWin.contentItem
+        function onActiveFocusChanged() { _editorWin.refreshKeysHere() }
+    }
     // Back in the Device Mapping Editor (it holds the keyboard again): an unpinned
     // Keyboard Shortcuts window closes (07 S100; its own focus-out isn't
     // reported while it is a transient child of this window).
@@ -3975,6 +3999,8 @@ ApplicationWindow {
                                 // Chip only sit under it (07 S132).
                                 Item {
                                     Layout.fillWidth: true
+                                    // Never wider than the panel's inside (its margins are 8 and 10).
+                                    Layout.maximumWidth: Math.max(0, _poolFloat.width - Style.dp(18))
                                     implicitHeight: Style.dp(28)
                                     TextField {
                                         objectName: "poolFilter"
