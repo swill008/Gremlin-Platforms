@@ -1,5 +1,7 @@
 # Voice Settings: study for a new Options section (VOICE-STUDY, 2026-12-13)
 
+Correction (V-CONTRACT, 2026-12-13): the Kokoro English voice count is 28, not 29 (SC assistant `kokoro.py` `KOKORO_VOICES` has 28 entries).
+
 Status: study only (read-only; nothing built, no spec edited, nothing committed). Batch 10 is held.
 Request (user, 2026-12-13): "lets add the audio from SC assistant to the options page. a new section called Voice Settings". Background: claude/todo.md item 192 (VOICE-FROM-SC-ASSISTANT).
 
@@ -42,7 +44,7 @@ How to read this: each fact is labelled. **[read]** = read in the code or spec n
 
 ### B.4 Kokoro (kokoro.py)
 
-- How it speaks: `kokoro-onnx` (MIT) with a Kokoro-82M model (int8 ONNX export, 92 MB, Apache-2.0) and one small style file per voice (0.5 MB each, 29 English voices, Apache-2.0). Phonemes come from `phonemizer` plus `espeakng-loader` (GPL-3.0), hence the same on-demand add-on rule. The model is fed the voice's style vector; speed is passed straight to the model. Output is 24 kHz audio. It is labelled "uses more CPU" than Piper.
+- How it speaks: `kokoro-onnx` (MIT) with a Kokoro-82M model (int8 ONNX export, 92 MB, Apache-2.0) and one small style file per voice (0.5 MB each, 28 English voices, Apache-2.0). Phonemes come from `phonemizer` plus `espeakng-loader` (GPL-3.0), hence the same on-demand add-on rule. The model is fed the voice's style vector; speed is passed straight to the model. Output is 24 kHz audio. It is labelled "uses more CPU" than Piper.
 - Package download: 8 wheels, about 10 MB in total (espeakng-loader is 9.4 MB of it). Model 92 MB, once. Default voice `am_michael`.
 - Same folder layout under `...\voices\kokoro\`.
 
@@ -180,7 +182,7 @@ All efforts are "no timing data; rough guess" unless a row of timings.md matches
    - c) route through the embedded Python (not recommended: no packages in it, input-thread GIL; Part C.5). Larger effort and a worse fit.
 
 3. **Which voices for Piper and Kokoro?**
-   - a) **Recommended:** English voices only, SC assistant's licence-checked list (17 Piper, 29 Kokoro), credits for CC-BY voices in Help/About. Windows voices stay all-language. Effort: reuse of SC's list; credits text 10 min.
+   - a) **Recommended:** English voices only, SC assistant's licence-checked list (17 Piper, 28 Kokoro), credits for CC-BY voices in Help/About. Windows voices stay all-language. Effort: reuse of SC's list; credits text 10 min.
    - b) all languages: needs a licence check of every voice and a language picker; days of review, not recommended now.
    - c) Kokoro only (the most natural; one model, small voice files, no per-voice licence review). Saves the Piper work but the model is 92 MB and heavier on the CPU.
 

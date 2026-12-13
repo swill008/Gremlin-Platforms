@@ -3,7 +3,7 @@
 Status: contract for the New features batch (not built). Branch `nf-voice` (from `fu21-b9`);
 every voice agent branches from the commit that adds this file and works only in the files
 its row of section 11 names. Decision: D-VOICE-SETTINGS (claude/decisions.md). Study:
-`claude/plans/voice-settings.md`. Spec: page 09 S58, S59, S181-S193; page 01 S40, S201;
+`claude/plans/voice-settings.md`. Spec: page 09 S58, S59, S181-S193; page 01 S40, S202;
 page 05 S182; glossary rows Voice Settings, Engine, Test voice, Download / Remove, online.
 
 Labels: **[read]** checked in code here or in the SC assistant (`citizen-assistant/app/tts/*`).
@@ -596,7 +596,7 @@ Text to Speech action." HIDDEN gains the five `voice/general/*` keys; HOME_OF ga
 `("voice", "Voice Settings")`. Actions › Text to Speech: the row becomes
 `("action", "text-to-speech", "voice-settings-pointer")` ->
 `file:///qml:OptionVoiceSettingsPointer.qml`, description "Voice settings are in Voice
-Settings.", a button that opens the section (01 S201). The ROWS list in `options_host.rs`
+Settings.", a button that opens the section (01 S202). The ROWS list in `options_host.rs`
 (V-CORE) gets both rows and loses `voice-selection`.
 
 The trait the ui backend asks of the program (replaces `Speech` [read]; in
