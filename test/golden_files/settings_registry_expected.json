@@ -54,12 +54,65 @@
   "expose": true
  },
  {
-  "section": "action",
-  "group": "text-to-speech",
+  "section": "voice",
+  "group": "general",
+  "name": "engine",
+  "type": "selection",
+  "default": "windows",
+  "description": "The engine that speaks every Text to Speech action.",
+  "properties": {
+   "valid_options": [
+    "windows",
+    "piper",
+    "kokoro",
+    "edge"
+   ]
+  },
+  "expose": true
+ },
+ {
+  "section": "voice",
+  "group": "general",
   "name": "voice",
   "type": "string",
   "default": "",
-  "description": "Name of the TTS voice to use for all Text to Speech actions.",
+  "description": "The voice of the chosen engine.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "voice",
+  "group": "general",
+  "name": "speed",
+  "type": "float",
+  "default": 1.0,
+  "description": "Speed of every Text to Speech action; each action's own rate scales it.",
+  "properties": {
+   "min": 0.5,
+   "max": 2.0
+  },
+  "expose": true
+ },
+ {
+  "section": "voice",
+  "group": "general",
+  "name": "volume",
+  "type": "int",
+  "default": 100,
+  "description": "Volume of every Text to Speech action; each action's own volume scales it.",
+  "properties": {
+   "min": 0,
+   "max": 100
+  },
+  "expose": true
+ },
+ {
+  "section": "voice",
+  "group": "general",
+  "name": "online-confirmed",
+  "type": "bool",
+  "default": false,
+  "description": "Microsoft online voices were confirmed once.",
   "properties": {},
   "expose": false
  },

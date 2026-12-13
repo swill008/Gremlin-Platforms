@@ -15,7 +15,7 @@ use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::{MainThread, NoticeHub};
 use gremlin_core::owners::FileOwner;
 use gremlin_ui::backends::options_window::{
-    ProcessList, RowOption, RustOptionsWindowBackend, Speech, StartupEntry,
+    ProcessList, RowOption, RustOptionsWindowBackend, StartupEntry,
 };
 
 use super::*;
@@ -33,15 +33,6 @@ impl StartupEntry for NoStartup {
     fn write(&self, _on: bool) -> bool {
         true
     }
-}
-
-struct NoSpeech;
-
-impl Speech for NoSpeech {
-    fn voices(&self) -> Vec<String> {
-        Vec::new()
-    }
-    fn update_voice(&self, _name: &str) {}
 }
 
 struct NoProcesses;
@@ -123,7 +114,6 @@ fn api_over(
         }],
         notices,
         Arc::new(NoStartup),
-        Arc::new(NoSpeech),
         Arc::new(NoProcesses),
     ));
     let api = ControlApi::new(Arc::new(SystemClock), || true, "test");

@@ -19,11 +19,17 @@ disallowed_methods = "warn"
 
 [dependencies]
 gremlin_core = { path = "../core" }
+bzip2.workspace = true
 getrandom.workspace = true
+# Voice Settings: the sherpa-onnx runtime, loaded from the downloaded folder (speech/neural.rs).
+libloading.workspace = true
 log.workspace = true
 mdns-sd.workspace = true
 rodio.workspace = true
 serde_json.workspace = true
+# Voice Settings: checksums of downloaded voice files (voice_downloads.rs).
+sha2.workspace = true
+tar.workspace = true
 time.workspace = true
 zip.workspace = true
 windows.workspace = true
