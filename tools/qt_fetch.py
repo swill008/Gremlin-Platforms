@@ -33,7 +33,7 @@ import xml.etree.ElementTree as ET
 
 REPOSITORY = "https://download.qt.io/online/qtsdkrepository"
 # Add-ons besides the base package (qtbase, qtdeclarative and the rest).
-DEFAULT_ADDONS = ["qtcharts", "qtspeech", "qtshadertools", "qtscxml"]
+DEFAULT_ADDONS = ["qtcharts", "qtspeech", "qtshadertools", "qtscxml", "qtimageformats"]
 
 
 def get(url: str) -> bytes:

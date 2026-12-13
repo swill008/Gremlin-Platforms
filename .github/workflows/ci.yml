@@ -75,7 +75,7 @@ jobs:
         id: python
         uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: "3.13.15"  # the pin in tools/package_native.py (PYTHON); test_package_pins.py
 
       - name: Install Poetry
         uses: abatilo/actions-poetry@v2
@@ -113,7 +113,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: C:/Qt/6.11.2
-          key: qt-6.11.2-msvc2022_64-v2
+          key: qt-6.11.2-msvc2022_64-v3
 
       - name: Get Qt (to compile the Rust UI module against)
         if: steps.qt-cache.outputs.cache-hit != 'true'
@@ -223,7 +223,7 @@ jobs:
       - name: Set up Python for PyO3
         uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: "3.13.15"  # the pin in tools/package_native.py (PYTHON); test_package_pins.py
 
       - name: Point PyO3 at that Python
         shell: pwsh
@@ -256,7 +256,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: C:/Qt/6.11.2
-          key: qt-6.11.2-msvc2022_64-v2
+          key: qt-6.11.2-msvc2022_64-v3
 
       - name: Get Qt
         if: steps.qt-cache.outputs.cache-hit != 'true'
@@ -306,7 +306,7 @@ jobs:
       - name: Set up Python 3.13
         uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: "3.13.15"  # the pin in tools/package_native.py (PYTHON); test_package_pins.py
 
       - name: Point PyO3 at that Python
         shell: pwsh
@@ -328,7 +328,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: C:/Qt/6.11.2
-          key: qt-6.11.2-msvc2022_64-v2
+          key: qt-6.11.2-msvc2022_64-v3
 
       - name: Get Qt
         if: steps.qt-cache.outputs.cache-hit != 'true'

@@ -24,6 +24,13 @@ dir qt
 dir qt/plugins
 dir qt/qml
 dll qt/plugins/platforms/qoffscreen.dll
+# Picture formats beyond PNG/JPEG/GIF/ICO/SVG: Python read these through PySide6 (D-J3-QT-IMAGEFORMATS);
+# they come from the qtimageformats add-on (tools/qt_fetch.py)
+dll qt/plugins/imageformats/qwebp.dll
+dll qt/plugins/imageformats/qtiff.dll
+dll qt/plugins/imageformats/qwbmp.dll
+dll qt/plugins/imageformats/qicns.dll
+dll qt/plugins/imageformats/qtga.dll
 dll Qt6Core.dll
 dll Qt6Gui.dll
 dll Qt6Widgets.dll  # the tray icon and QApplication (ui_shim)
