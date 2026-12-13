@@ -14,11 +14,11 @@
 //! (S4), when sticks were seen (S8), the settings (S36), the last change
 //! Undo uses (S41) and the Undo / Redo steps (S53).
 //!
-//! Not built here (they work on profiles and module files, a later batch):
-//! building a `.gmap` for a stick, Copy, Swap, Change vJoy Output, Restore,
-//! import / export of packs, and the History hooks (`_action`, `_finish`,
-//! `restore_history`). Every result carries `titles`, what Python passes to
-//! `_name_action`, so the caller can record the one History entry.
+//! History (S51, 08 S12a): each change is one History entry ([`record`]: Python's
+//! `_action`, `_finish`), written through the Library's one write path; `restore_history`
+//! puts one back. Every result carries `titles`, what Python passes to `_name_action`; they
+//! name the change's entry. Building a `.gmap`, Copy, Swap, Change vJoy Output and Restore
+//! to a stick are in `library_build`, `library_copy` and `library_swap`.
 //!
 //! Files are reached through [`LibraryFs`] (a folder; atomic writes), what the
 //! program knows about sticks through [`LibraryEnv`], so tests use a temporary
@@ -39,6 +39,10 @@ use crate::fingerprint::{library_device_key, stored_guid_key};
 use crate::history::KeptFiles;
 use crate::stores::{DevicePack, LibraryFile, PackMembers};
 use crate::sync::lock;
+
+mod record;
+use record::RecordingFs;
+pub use record::{HistoryRecorder, LibraryRecorder};
 
 /// The parts a saved setup can hold, in the order Copy and Swap list them.
 pub const PARTS: [&str; 5] = [
@@ -699,7 +703,8 @@ fn parse_iso(text: &str) -> Option<PrimitiveDateTime> {
 
 /// The Device Library over a folder.
 pub struct Library {
-    fs: Box<dyn LibraryFs>,
+    /// The folder; every write is noted into the open change's History entry.
+    fs: RecordingFs,
     env: Box<dyn LibraryEnv>,
     clock: Arc<dyn Clock>,
     offset: UtcOffset,
@@ -714,7 +719,7 @@ impl Library {
         static N: AtomicU64 = AtomicU64::new(0);
         let seed_clock = Arc::clone(&clock);
         Library {
-            fs,
+            fs: RecordingFs::new(fs),
             env,
             clock,
             offset: UtcOffset::current_local_offset().unwrap_or(UtcOffset::UTC),
@@ -734,6 +739,21 @@ impl Library {
             }),
             lock: Mutex::new(()),
         }
+    }
+
+    /// Where each change's History entry goes (`history.record`); none: no entries.
+    pub fn with_recorder(self, recorder: Arc<dyn LibraryRecorder>) -> Library {
+        self.fs.set_recorder(Some(recorder));
+        self
+    }
+
+    /// `with _action(title, quiet):` `f`'s changes are one History entry, named by `title`
+    /// or by the titles of its result (`_name_action`). Nested: part of the outer one.
+    fn changing(&self, title: &str, quiet: bool, f: impl FnOnce() -> LibResult) -> LibResult {
+        let _action = self.fs.action(title, quiet);
+        let out = f();
+        self.fs.name(&out.titles);
+        out
     }
 
     /// Tests: the zone times are written in.
@@ -821,6 +841,8 @@ impl Library {
     }
 
     fn save(&self, doc: &Map<String, Value>) -> Result<(), Fail> {
+        // `_save`'s `with _action():` part of the change open now.
+        let _action = self.fs.action("", false);
         let text = LibraryFile { doc: doc.clone() }.write();
         self.fs
             .write(LIST_NAME, text.as_bytes())
@@ -878,36 +900,42 @@ impl Library {
     /// caller's). The autosaves the new limit drops are taken out of the
     /// list and, once it is written, their files are removed too (S19).
     pub fn set_settings(&self, keep: Option<i64>, default_parts: Option<&[String]>) -> LibResult {
-        let titles = vec!["Changed the Device Library's settings".to_owned()];
-        let r = self.editing(|doc| {
-            if !doc.get("settings").is_some_and(Value::is_object) {
-                doc.insert("settings".into(), json!({}));
-            }
-            if let Some(Value::Object(s)) = doc.get_mut("settings") {
-                if let Some(k) = keep {
-                    s.insert("keep".into(), json!(k.max(1)));
+        let title = "Changed the Device Library's settings";
+        let mut removed = Vec::new();
+        let out = self.changing(title, false, || {
+            match self.editing(|doc| {
+                if !doc.get("settings").is_some_and(Value::is_object) {
+                    doc.insert("settings".into(), json!({}));
                 }
-                if let Some(p) = default_parts {
-                    let kept: Vec<&str> = PARTS
-                        .iter()
-                        .copied()
-                        .filter(|x| p.iter().any(|y| y == x))
-                        .collect();
-                    s.insert("default_parts".into(), json!(kept));
+                if let Some(Value::Object(s)) = doc.get_mut("settings") {
+                    if let Some(k) = keep {
+                        s.insert("keep".into(), json!(k.max(1)));
+                    }
+                    if let Some(p) = default_parts {
+                        let kept: Vec<&str> = PARTS
+                            .iter()
+                            .copied()
+                            .filter(|x| p.iter().any(|y| y == x))
+                            .collect();
+                        s.insert("default_parts".into(), json!(kept));
+                    }
                 }
+                Ok(self.apply_limits(doc, None))
+            }) {
+                Ok(gone) => {
+                    removed = gone;
+                    LibResult {
+                        titles: vec![title.to_owned()],
+                        ..LibResult::good()
+                    }
+                }
+                Err(e) => LibResult::bad(e),
             }
-            Ok(self.apply_limits(doc, None))
         });
-        match r {
-            Ok(removed) => {
-                self.remove_files(&removed);
-                LibResult {
-                    titles,
-                    ..LibResult::good()
-                }
-            }
-            Err(e) => LibResult::bad(e),
-        }
+        // Only once the list without them is written (S19); outside the change's entry, as
+        // Python removed them after its `_editing` block.
+        self.remove_files(&removed);
+        out
     }
 
     // ---- the rows ----
@@ -1130,7 +1158,7 @@ impl Library {
             }
             row.setups = newest_first(&ok_setups)
                 .into_iter()
-                .map(|s| setup_out(self.fs.as_ref(), &row.key, s))
+                .map(|s| setup_out(&self.fs, &row.key, s))
                 .collect();
             out.push(row);
         }
@@ -1280,6 +1308,8 @@ impl Library {
         if name.is_empty() {
             return LibResult::bad("Type a name.");
         }
+        // `with _LOCK:` (the Home card's name first), then `with _editing():` the change.
+        let _gate = self.fs.gate();
         let _guard = lock(&self.lock);
         let before = match self.load() {
             Ok(d) => d,
@@ -1297,6 +1327,11 @@ impl Library {
                 }
             }
         }
+        self.changing("", false, || self.rename_unlocked(key, &name))
+    }
+
+    /// `rename`'s change of the list, the lock held.
+    fn rename_unlocked(&self, key: &str, name: &str) -> LibResult {
         let mut titles = Vec::new();
         let done = self.editing_unlocked(|doc| {
             if let Some((d, s)) = find_setup(doc, key) {
@@ -1337,6 +1372,10 @@ impl Library {
 
     /// `describe`: a description for a device or a saved setup.
     pub fn describe(&self, key: &str, text: &str) -> LibResult {
+        self.changing("", false, || self.describe_now(key, text))
+    }
+
+    fn describe_now(&self, key: &str, text: &str) -> LibResult {
         let text = text.trim().to_owned();
         let mut titles = Vec::new();
         let done = self.editing(|doc| {
@@ -1375,6 +1414,10 @@ impl Library {
 
     /// `keep` (S49): an autosave becomes the user's own.
     pub fn keep(&self, setup_key: &str) -> LibResult {
+        self.changing("", false, || self.keep_now(setup_key))
+    }
+
+    fn keep_now(&self, setup_key: &str) -> LibResult {
         let mut titles = Vec::new();
         let done = self.editing(|doc| {
             let Some((d, s)) = find_setup(doc, setup_key) else {
@@ -1407,6 +1450,7 @@ impl Library {
 
     /// `add_history`: a line in a saved setup's own log (no History entry).
     pub fn add_history(&self, setup_key: &str, text: &str) -> LibResult {
+        let _quiet = self.fs.action("", true);
         let r = self.editing(|doc| {
             if let Some((d, s)) = find_setup(doc, setup_key) {
                 self.history_line(&mut setups_mut(&mut devices_mut(doc)[d])[s], text);
@@ -1459,6 +1503,7 @@ impl Library {
         if keys.is_empty() {
             return;
         }
+        let _quiet = self.fs.action("", true);
         let r = self.editing(|doc| {
             let mut seen = match doc.get("seen") {
                 Some(Value::Object(o)) => o.clone(),
@@ -1485,6 +1530,7 @@ impl Library {
         detail: Option<Value>,
         undone: bool,
     ) -> LibResult {
+        let _quiet = self.fs.action("", true);
         let r = self.editing(|doc| {
             let mut last = Map::new();
             last.insert("op".into(), json!(op));
@@ -1573,6 +1619,8 @@ impl Library {
         if device_name.is_empty() {
             return LibResult::bad("Choose a device.");
         }
+        // One History entry: the new packs, the list and any autosave pruned.
+        let _action = self.fs.action(title, false);
         let _guard = lock(&self.lock);
         let mut doc = match self.load() {
             Ok(d) => d,
@@ -1665,7 +1713,7 @@ impl Library {
             .iter()
             .map(|&(d, s)| {
                 let rec = &devices_of(&saved)[d];
-                setup_out(self.fs.as_ref(), &st(rec, "key"), &setups_of(rec)[s])
+                setup_out(&self.fs, &st(rec, "key"), &setups_of(rec)[s])
             })
             .collect();
         let device_key = st(&devices_of(&doc)[at], "key");
@@ -1765,6 +1813,7 @@ impl Library {
         let note = said("note").trim().to_owned();
         let contents = crate::device_zip::contents(&pack);
         let title = format!("Imported {file_name} into the Device Library");
+        let _action = self.fs.action(&title, false);
         let _guard = lock(&self.lock);
         let mut doc = match self.load() {
             Ok(d) => d,
@@ -1831,7 +1880,7 @@ impl Library {
         LibResult {
             titles: vec![title],
             device: device_key.clone(),
-            setups: vec![setup_out(self.fs.as_ref(), &device_key, &setup)],
+            setups: vec![setup_out(&self.fs, &device_key, &setup)],
             ..LibResult::good()
         }
     }
@@ -1943,7 +1992,12 @@ impl Library {
         }
     }
 
+    /// `_delete`: one History entry (`with _LOCK, _action():`).
     fn delete_inner(&self, key: &str, setups_only: bool) -> LibResult {
+        self.changing("", false, || self.delete_now(key, setups_only))
+    }
+
+    fn delete_now(&self, key: &str, setups_only: bool) -> LibResult {
         let _guard = lock(&self.lock);
         let mut doc = match self.load() {
             Ok(d) => d,
@@ -2117,6 +2171,11 @@ impl Library {
     /// `delete_many` (S50): each by the rules of delete (a saved setup) or
     /// remove_device (a device); saved setups first.
     pub fn delete_many(&self, keys: &[String]) -> LibResult {
+        // One History entry for the lot (each removal names itself in it).
+        self.changing("", false, || self.delete_many_now(keys))
+    }
+
+    fn delete_many_now(&self, keys: &[String]) -> LibResult {
         let mut wanted: Vec<String> = Vec::new();
         for k in keys {
             if !wanted.contains(k) {
@@ -2206,6 +2265,10 @@ impl Library {
     /// `tidy`: removes what `tidy_preview` listed and the user confirmed:
     /// autosaves and deleted devices without saved setups only.
     pub fn tidy(&self, keys: &[String]) -> LibResult {
+        self.changing("Tidied the Device Library", false, || self.tidy_now(keys))
+    }
+
+    fn tidy_now(&self, keys: &[String]) -> LibResult {
         let rows = self.devices();
         let mut warnings = Vec::new();
         let mut removed = 0usize;
@@ -2249,8 +2312,9 @@ impl Library {
     /// change is put back (`which` "before") or done again ("after"): each pack it
     /// touched as it was on that side (the kept copy from History, `keptFile`), and its
     /// change of the list undone in the list as it is now. Later changes stay.
-    /// Returns what Python does: (ok, the text History shows). The module writes no
-    /// History entry; the host records it with `History::restore_title`.
+    /// Returns what Python does: (ok, the text History shows). The restore is a Device
+    /// Library History entry of its own ("Restored: <title>" / "Reapplied: <title>"), inside
+    /// the Restore group History opened.
     pub fn restore_history(
         &self,
         entry: &Map<String, Value>,
@@ -2269,6 +2333,9 @@ impl Library {
         };
         let mut missing: Vec<String> = Vec::new();
         {
+            // `with _LOCK, _action(history.restore_title(entry, which)):` the restore is a
+            // Device Library entry of its own (inside History's Restore group).
+            let _action = self.fs.action(&self.fs.restore_title(entry, which), false);
             let _guard = lock(&self.lock);
             let files = side.get("files").and_then(Value::as_array);
             for item in files.into_iter().flatten() {
@@ -2276,6 +2343,7 @@ impl Library {
                 if rel.is_empty() || rel == LIST_NAME || !inside(&rel) {
                     continue;
                 }
+                self.fs.note_file(&rel);
                 let name = rel.rsplit(['/', '\\']).next().unwrap_or(&rel).to_owned();
                 if truthy(item.get("exists")) {
                     let kept_name = st(item, "keptFile");
@@ -2295,6 +2363,7 @@ impl Library {
                 }
             }
             if side.contains_key("text") {
+                self.fs.note_list();
                 let mut text: Option<String> = match side.get("text") {
                     None | Some(Value::Null) => None,
                     Some(Value::String(s)) => Some(s.clone()),
