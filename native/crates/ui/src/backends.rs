@@ -83,6 +83,10 @@ pub mod osc_layout;
 // J2-W9B (the Device Map editor's store and the photo maker's store).
 pub mod map_store; // J2-W9B
 
+// MAIN-HOSTS (DME-HOST): the Device Mapping Editor's `HardwareProfile` host (the model is `qt_base`).
+#[cfg(feature = "qt_base")]
+pub mod hardware_host;
+
 pub mod logical_layout; // J2-W7: the Logical Device page
 
 // J2-W9A (the Modules page: Home's cards, Configure Module's list, the module file watch).

@@ -12,6 +12,7 @@
 #include <QtCore/QRectF>
 #include <QtCore/QSizeF>
 #include <QtGui/QColor>
+#include <QtGui/QImageReader>
 #include <QtGui/QPageSize>
 #include <QtGui/QPdfWriter>
 #include <algorithm>
@@ -227,6 +228,36 @@ rust::Vec<std::uint8_t> with_key(rust::Str on_black, rust::Str on_white, rust::S
 QImage load_picture(rust::Str path)
 {
     return QImage(text(path));
+}
+
+// rust_install._ProfileHardwareBackend._image: the Device Mapping Editor's models hand a picture
+// over as 16 bytes (width, height, bytes per line, format: four little-endian i32) and its bits.
+QImage image_from_raw(rust::Slice<const std::uint8_t> raw)
+{
+    if (raw.size() < 16)
+        return QImage();
+    std::int32_t head[4];
+    std::memcpy(head, raw.data(), sizeof(head));
+    const std::int64_t width = head[0];
+    const std::int64_t height = head[1];
+    const std::int64_t per_line = head[2];
+    if (width <= 0 || height <= 0 || per_line <= 0)
+        return QImage();
+    if (static_cast<std::int64_t>(raw.size()) - 16 < per_line * height)
+        return QImage();
+    const QImage view(raw.data() + 16, head[0], head[1], head[2], static_cast<QImage::Format>(head[3]));
+    return view.copy();
+}
+
+// QImageReader(source).size() as pictureSize read it: (0, 0) when it is not a picture.
+rust::Vec<std::int32_t> image_size(rust::Str source)
+{
+    rust::Vec<std::int32_t> out;
+    const QSize size = QImageReader(text(source)).size();
+    const bool ok = size.isValid() && size.width() > 0 && size.height() > 0;
+    out.push_back(ok ? size.width() : 0);
+    out.push_back(ok ? size.height() : 0);
+    return out;
 }
 
 rust::String color_at_image(const QImage& image, double x, double y)

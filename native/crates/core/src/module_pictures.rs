@@ -167,6 +167,11 @@ pub trait ModulePicturesOwner: ModuleStoreOwner {
     fn remove_device_photo(&self, folder: &Path);
     /// `store.module_files()`: every device's module file, by folder name.
     fn module_files(&self) -> Vec<PathBuf>;
+    /// `store.makes_device_photo(doc, folder)`: input modules only (07 S157).
+    fn makes_device_photo(&self, doc: Option<&Value>, folder: Option<&Path>) -> bool;
+    /// `store.device_photo_current(folder, doc)`: the background picture matches the
+    /// background (`doc` None: the folder's own module file).
+    fn device_photo_current(&self, folder: &Path, doc: Option<&Value>) -> bool;
 }
 
 // ---- pure rules -------------------------------------------------------------------------
