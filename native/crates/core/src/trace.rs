@@ -779,8 +779,11 @@ fn open_append(path: &Path) -> std::io::Result<(File, u64)> {
     Ok((file, size))
 }
 
-struct Inner {
+pub(crate) struct Inner {
     enabled: AtomicBool,
+    /// Tracing on and Timing ticked, for the timing hops' one atomic load.
+    pub(crate) timing_flag: AtomicBool,
+    pub(crate) timing: crate::trace_timing::Timing,
     /// Python `run_hint`: 0 none, 1 stopped, 2 started; set while the Program section of the
     /// snapshot is written after a Profile started/stopped line. Outside the state lock: a
     /// section provider reads it.
@@ -808,7 +811,7 @@ impl Inner {
 /// [`VirtualClock`](crate::clock::VirtualClock). Clones share the same state.
 #[derive(Clone)]
 pub struct Tracer {
-    inner: Arc<Inner>,
+    pub(crate) inner: Arc<Inner>,
 }
 
 impl Tracer {
@@ -816,6 +819,8 @@ impl Tracer {
     pub fn new(clock: Arc<dyn Clock>, dir: Option<PathBuf>) -> Self {
         let inner = Arc::new_cyclic(|me| Inner {
             enabled: AtomicBool::new(false),
+            timing_flag: AtomicBool::new(false),
+            timing: crate::trace_timing::Timing::default(),
             run_hint: AtomicU8::new(0),
             state: Mutex::new(State {
                 clock,
@@ -869,6 +874,22 @@ impl Tracer {
         lock(&self.inner.state)
     }
 
+    /// The clock the tracer stamps with (timers of the probes and the watch run on it).
+    pub fn clock(&self) -> Arc<dyn Clock> {
+        self.state().clock.clone()
+    }
+
+    /// `HH:MM:SS.mmm` of `t` in the tracer's time zone.
+    pub fn stamp_text(&self, t: SystemTime) -> String {
+        self.state().stamp(t)
+    }
+
+    /// Today's date, `YYYY-MM-DD`, in the tracer's time zone.
+    pub fn day_text(&self) -> String {
+        let s = self.state();
+        s.day(s.clock.now())
+    }
+
     /// Tracing is on (one atomic load: the fast path of every tap).
     pub fn enabled(&self) -> bool {
         self.inner.enabled.load(Ordering::Acquire)
@@ -900,6 +921,7 @@ impl Tracer {
     /// turning on, and runs the on_change hooks.
     pub fn set_enabled(&self, on: bool) {
         if !on && self.enabled() {
+            self.timing_flush();
             let hooks = self.state().closing_hooks.clone();
             for hook in hooks {
                 hook();
@@ -928,6 +950,7 @@ impl Tracer {
         if on {
             self.write_snapshot("tracing on");
         }
+        self.timing_sync();
         self.run_hooks();
     }
 
@@ -1152,6 +1175,7 @@ impl Tracer {
     pub fn set_timing(&self, on: bool) {
         self.state().timing_on = on;
         self.persist();
+        self.timing_sync();
         self.run_hooks();
     }
 
