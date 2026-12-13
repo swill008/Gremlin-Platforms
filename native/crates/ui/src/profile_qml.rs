@@ -147,7 +147,7 @@ pub fn edit_refused(port: &dyn ProfilePort) -> bool {
     if !port.editing_locked() {
         return false;
     }
-    log::info!(target: "system", "Edit refused: the profile is running");
+    log::info!(target: "system", "{}", gremlin_core::profile_model::EDIT_REFUSED_TEXT);
     true
 }
 

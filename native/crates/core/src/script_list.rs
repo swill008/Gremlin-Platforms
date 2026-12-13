@@ -639,6 +639,14 @@ impl ScriptList {
         let mut st = lock(&self.0.state);
         let (e, v) = Self::locate(&st, handle).ok_or_else(index_error)?;
         self.with_ctx(|model, ctx| {
+            // A script's settings are not edited while a Run is going (04 S49): the value
+            // stays as it was, in the list and in the profile.
+            if model.as_deref().is_some_and(ProfileModel::refuse_edit) {
+                return Err(PyFail::new(
+                    "GremlinError",
+                    crate::profile_model::EDIT_REFUSED_TEXT,
+                ));
+            }
             let result = f(&mut st.entries[e].vars[v].1, ctx)?;
             match model {
                 Some(m) => push_to_model(m, &st.entries[e], ctx),

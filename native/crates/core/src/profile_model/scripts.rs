@@ -192,6 +192,9 @@ impl ProfileModel {
     /// # Errors
     /// No free default name.
     pub fn add_script(&mut self, path: &str, variables: Vec<Element>) -> Result<String> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         self.note_edit();
         let resolved = self.resolve_script_path(path);
         let name = self.default_script_name(path)?;
@@ -216,6 +219,9 @@ impl ProfileModel {
     /// Python `ScriptManager.remove_script`. Returns the removed script's id (the caller
     /// drops its settings from the script variable registry, GL-155).
     pub fn remove_script(&mut self, path: &str, name: &str) -> Option<String> {
+        if self.refuse_edit() {
+            return None;
+        }
         self.note_edit();
         let at = self.script_index(path, name)?;
         match self.scripts_mut().remove(at) {
@@ -230,6 +236,9 @@ impl ProfileModel {
     /// # Errors
     /// No such script.
     pub fn rename_script(&mut self, path: &str, old_name: &str, new_name: &str) -> Result<()> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         self.note_edit();
         let wanted = path_key(path);
         let taken = self
@@ -290,6 +299,9 @@ impl ProfileModel {
         name: &str,
         variables: Vec<Element>,
     ) -> Result<()> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         let at = self.script_index(path, name).ok_or_else(|| {
             GremlinError::Gremlin(format!("Unable to find script {path} with name '{name}'"))
         })?;

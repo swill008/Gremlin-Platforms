@@ -573,6 +573,12 @@ impl AppHistoryHost {
         entry: &Entry,
         side: Option<&Entry>,
     ) -> Result<(bool, String), String> {
+        // The open profile is not edited while a Run is going (04 S49): nothing is put back
+        // and nothing is said (the program's existing log line only).
+        if t.profile.editing_locked() {
+            log::info!(target: "system", "{}", gremlin_core::profile_model::EDIT_REFUSED_TEXT);
+            return Ok((false, String::new()));
+        }
         let empty = Map::new();
         let subject = entry
             .get("subject")

@@ -43,6 +43,10 @@ ApplicationWindow {
     readonly property ModeListModel modeList:
         ModelFactory.create("ModeListModel", _root, {})
 
+    // Modes are not edited while the profile runs (04 S49): the controls
+    // that edit are greyed out; the model refuses the edit as well.
+    readonly property bool _locked: !!(backend && backend.gremlinActive)
+
     // A mode's right-click menu: Find uses… (D-01-SEARCH), Search on the
     // bindings that switch to it or run in it.
     property string _menuMode: ""
@@ -103,13 +107,11 @@ ApplicationWindow {
         anchors.fill: parent
         anchors.topMargin: Style.dp(10)
 
-        // A rename or delete reaches the running profile at once
-        // (ModeManager.rename_mode / drop_mode); the lookup that holds
-        // added modes and parents is built at Run (04 S49).
+        // Modes are not edited while the profile runs (04 S49,
+        // D-04-NO-PROFILE-EDITS-RUNNING): the editing controls are greyed out.
         RunningNote {
             Layout.leftMargin: Style.dp(12)
-            whenApplies: "Renamed and deleted modes change at once; "
-                + "added modes and new parents take effect the next time it starts."
+            onlyRunning: true
         }
 
         Label {
@@ -180,6 +182,7 @@ ApplicationWindow {
 
             Button {
                 text: "Add Mode"
+                enabled: !_root._locked
 
                 onClicked: () => {
                     _textInput.heading = "Add new mode"
@@ -205,7 +208,7 @@ ApplicationWindow {
             Layout.leftMargin: Style.dp(12)
             Layout.rightMargin: Style.dp(12)
             Layout.bottomMargin: Style.dp(6)
-            canUndo: modeHierarchy.canUndoDelete
+            canUndo: modeHierarchy.canUndoDelete && !_root._locked
             canRedo: false
             undoTip: modeHierarchy.canUndoDelete
                 ? "Undo Delete Mode: brings back " + modeHierarchy.undoDeleteName
@@ -246,6 +249,7 @@ ApplicationWindow {
 
             IconButton {
                 text: bsi.icons.edit
+                enabled: !_root._locked
 
                 Layout.leftMargin: Style.dp(10)
 
@@ -265,6 +269,7 @@ ApplicationWindow {
 
             ComboBox {
                 id: _parentMode
+                enabled: !_root._locked
 
                 Layout.preferredWidth: Style.dp(200)
                 Layout.leftMargin: Style.dp(10)
@@ -307,7 +312,7 @@ ApplicationWindow {
             IconButton {
                 text: bsi.icons.trash
                 // A profile keeps at least one mode.
-                enabled: modeCount > 1
+                enabled: modeCount > 1 && !_root._locked
 
                 Layout.rightMargin: Style.dp(10)
 

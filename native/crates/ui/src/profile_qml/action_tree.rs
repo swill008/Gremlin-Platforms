@@ -121,6 +121,10 @@ impl BindingTree {
         child: &str,
         selector: &str,
     ) -> Result<(), SlotError> {
+        // Python's `append_action` was one of the six `_edit_refused` places.
+        if edit_refused(port) {
+            return Ok(());
+        }
         let parent = self.tree.node(sidx).map_err(|e| slot(&e))?.action.clone();
         with_open(port, |m| {
             action_tree::insert_action(m, &parent, child, selector, Insertion::Append, None)

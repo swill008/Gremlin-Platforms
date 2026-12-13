@@ -310,6 +310,122 @@ fn startup_mode_follows_rename_and_delete() {
     assert_eq!(model.settings().startup_mode, LAST_ACTIVE);
 }
 
+/// 04 S49 (D-04-NO-PROFILE-EDITS-RUNNING): every way the model changes modes (Manage Modes,
+/// Undo Delete Mode, History Restore, the Device Pack, scripts and the control API all end
+/// here) is refused with the one text while a Run goes, and changes nothing; after Stop each
+/// works.
+#[test]
+fn mode_edits_are_refused_while_a_run_goes() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    let mut model = ProfileModel::new();
+    model.add_mode("Combat").unwrap();
+    model.add_mode("Flight").unwrap();
+    let memo = model.delete_mode("Flight").unwrap();
+    let running = Arc::new(AtomicBool::new(true));
+    let flag = Arc::clone(&running);
+    model.set_edit_lock(Some(Box::new(move || flag.load(Ordering::SeqCst))));
+    model.mark_clean();
+    let before = model.xml_text();
+    let said = |r: crate::error::Result<()>| r.unwrap_err().to_string();
+    let text = EDIT_REFUSED_TEXT;
+    assert_eq!(said(model.add_mode("Extra")), text);
+    assert_eq!(said(model.rename_mode("Combat", "Fight")), text);
+    assert_eq!(said(model.set_parent("Combat", Some("Default"))), text);
+    assert_eq!(model.delete_mode("Combat").unwrap_err().to_string(), text);
+    assert_eq!(said(model.restore_mode(&memo)), text);
+    assert_eq!(model.xml_text(), before, "nothing changed");
+    assert!(
+        !model.has_unsaved_changes(),
+        "a refused edit is not a change"
+    );
+    running.store(false, Ordering::SeqCst);
+    model.add_mode("Extra").unwrap();
+    model.rename_mode("Combat", "Fight").unwrap();
+    model.set_parent("Fight", Some("Default")).unwrap();
+    model.restore_mode(&memo).unwrap();
+    model.delete_mode("Extra").unwrap();
+}
+
+/// 04 S49 (D-04-NO-PROFILE-EDITS-RUNNING): every edit surface of the model (a binding's edits,
+/// an action's edits, the action tree, the scripts) does nothing while a Run goes, changes
+/// nothing and counts as no edit; settings the spec does not list stay editable; after Stop
+/// each works.
+#[test]
+fn profile_edits_are_refused_while_a_run_goes() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    let mut model = load(ACTIONS_ALL);
+    python_ids(&mut model, 45);
+    let two = key(STICK, InputType::JoystickButton, 2, "Default");
+    let axis = key(STICK, InputType::JoystickAxis, 1, "Default");
+    let nine = key(STICK, InputType::JoystickButton, 9, "Default");
+    let root = model.input(&two).unwrap().bindings[0].root_action.clone();
+    let binding = model.input(&two).unwrap().bindings[0].clone();
+    let spare = model.create_root();
+    model.add_script("inside.py", Vec::new()).unwrap();
+    let running = Arc::new(AtomicBool::new(true));
+    let flag = Arc::clone(&running);
+    model.set_edit_lock(Some(Box::new(move || flag.load(Ordering::SeqCst))));
+    model.mark_clean();
+    let before = model.xml_text();
+    assert!(model.set_action_name(&two, "Fire").is_err());
+    assert_eq!(model.add_binding(&nine), "");
+    assert!(model.remove_binding(&two, 0).is_err());
+    assert!(model.insert_binding(&two, 0, binding.clone()).is_err());
+    assert!(model
+        .set_behavior(&axis, 0, InputType::JoystickButton)
+        .is_err());
+    assert!(model
+        .set_virtual_button(&axis, 0, Element::new("virtual-button"))
+        .is_err());
+    assert!(model.edit_action(&root, |_| ()).is_none());
+    assert!(model.edit_action_unnoted(&root, |_| ()).is_none());
+    assert!(model.edit_action_counted(&root, 2, |_| ()).is_none());
+    assert!(model.insert_action(&root, "actions", None, &spare).is_err());
+    assert!(model.remove_action(&root, "actions", 0).is_err());
+    assert!(model.move_action(&root, "actions", 0, 1).is_err());
+    assert!(model.add_script("other.py", Vec::new()).is_err());
+    assert!(model.remove_script("inside.py", "Instance 1").is_none());
+    assert!(model
+        .rename_script("inside.py", "Instance 1", "Zed")
+        .is_err());
+    assert!(model
+        .set_script_variables("inside.py", "Instance 1", Vec::new())
+        .is_err());
+    assert_eq!(model.xml_text(), before, "nothing changed");
+    assert!(
+        !model.has_unsaved_changes(),
+        "a refused edit is not a change"
+    );
+    // Not listed in S49: the profile's macro delay stays editable (open question to the user).
+    model.edit_settings(|s| s.macro_default_delay = Some(0.5));
+    assert!(model.has_unsaved_changes());
+    model.edit_settings(|s| s.macro_default_delay = None);
+
+    running.store(false, Ordering::SeqCst);
+    model.set_action_name(&two, "Fire").unwrap();
+    let id = model.add_binding(&nine);
+    assert!(!id.is_empty());
+    model.remove_binding(&two, 0).unwrap();
+    model.insert_binding(&two, 0, binding).unwrap();
+    model
+        .set_behavior(&axis, 0, InputType::JoystickButton)
+        .unwrap();
+    model
+        .set_virtual_button(&axis, 0, Element::new("virtual-button"))
+        .unwrap();
+    assert!(model.edit_action(&root, |_| ()).is_some());
+    model.insert_action(&root, "actions", None, &spare).unwrap();
+    model.move_action(&root, "actions", 0, 0).unwrap();
+    model.remove_action(&root, "actions", 0).unwrap();
+    model.add_script("other.py", Vec::new()).unwrap();
+    model
+        .rename_script("inside.py", "Instance 1", "Zed")
+        .unwrap();
+    assert!(model.remove_script("inside.py", "Zed").is_some());
+}
+
 #[test]
 fn mode_edits_write_what_python_writes() {
     let mut model = load(ACTIONS_ALL);

@@ -39,6 +39,9 @@ pub(crate) trait RunEvents: Send + Sync {
     /// saved. Called directly (not posted) on the input thread at the end of a Stop that
     /// ended a Run, and at quit (also when the quit's Stop overran its limit).
     fn flush_last_modes(&self) {}
+    /// `ModeManager._store_last_mode`: the Run is in `name`, its newest mode that is not
+    /// temporary (kept in memory until `flush_last_modes`). Called on the input thread.
+    fn note_last_mode(&self, _name: &str) {}
 }
 
 /// The program's Health count (`health.broken_count()`); any thread.
@@ -83,6 +86,14 @@ impl Engine {
             return;
         };
         self.main.post(Box::new(move || f(&*events)));
+    }
+
+    /// The events' last-mode note, here and now (input thread).
+    pub(super) fn note_last_mode(&self, name: &str) {
+        let events = lock(&self.run_events).clone();
+        if let Some(events) = events {
+            events.note_last_mode(name);
+        }
     }
 
     /// The events' flush, here and now (input thread, or the quitting thread).

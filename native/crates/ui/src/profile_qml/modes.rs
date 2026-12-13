@@ -179,6 +179,13 @@ pub fn undo_delete_mode(port: &dyn ProfilePort, memo: &DeletedMode) -> Result<Ve
 
 const CHANGED: Out = Out::Signal("modesChanged");
 
+/// While a Run goes the mode slots do nothing and say nothing (04 S49,
+/// D-04-NO-PROFILE-EDITS-RUNNING): the model refuses every edit at its one owner, and the window
+/// greys the controls out; the program's existing log line is the only trace.
+fn refused(port: &dyn ProfilePort) -> bool {
+    with_open(port, |m| m.refuse_edit()).unwrap_or(false)
+}
+
 /// `ModeHierarchyModel`: Manage Modes and Change Mode's mode questions. Every answer reads
 /// the open profile; without one every slot does nothing and answers empty (Python raised
 /// `AttributeError` on `None.modes`; only tests and tools have no profile).
@@ -199,6 +206,9 @@ impl ModeHierarchy {
 
     /// `newMode(name)`.
     pub fn new_mode(&self, port: &dyn ProfilePort, name: &str) -> Result<Vec<Out>, SlotError> {
+        if refused(port) {
+            return Ok(Vec::new());
+        }
         let name = clean_mode_name(name);
         let added = with_open(port, |m| {
             if m.name_taken(&name, "") {
@@ -224,6 +234,9 @@ impl ModeHierarchy {
         old: &str,
         new: &str,
     ) -> Result<Vec<Out>, SlotError> {
+        if refused(port) {
+            return Ok(Vec::new());
+        }
         let new = clean_mode_name(new);
         if old == new || with_open(port, |m| m.name_taken(&new, old)).unwrap_or(true) {
             return Ok(Vec::new());
@@ -243,6 +256,9 @@ impl ModeHierarchy {
 
     /// `deleteMode(name)`: a profile keeps at least one mode (the window disables Delete).
     pub fn delete_mode(&self, port: &dyn ProfilePort, name: &str) -> Result<Vec<Out>, SlotError> {
+        if refused(port) {
+            return Ok(Vec::new());
+        }
         let Some(count) = with_open(port, |m| m.mode_names().len()) else {
             return Ok(Vec::new());
         };
@@ -276,6 +292,9 @@ impl ModeHierarchy {
     /// `undoDelete()`: brings back the mode deleted last, with its bindings; answers why it
     /// couldn't ("" when it did). A failure is logged and shown as a notification.
     pub fn undo_delete(&self, port: &dyn ProfilePort) -> (String, Vec<Out>) {
+        if refused(port) {
+            return (String::new(), Vec::new());
+        }
         let deletes = undoable_deletes(port);
         let Some(memo) = deletes.last().cloned() else {
             return (String::new(), Vec::new());
@@ -312,6 +331,9 @@ impl ModeHierarchy {
         mode: &str,
         parent: &str,
     ) -> Result<Vec<Out>, SlotError> {
+        if refused(port) {
+            return Ok(Vec::new());
+        }
         let changed = with_open(port, |m| {
             let current = m.find_mode(mode)?;
             if parent == current {

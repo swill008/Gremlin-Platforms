@@ -194,6 +194,14 @@ impl ImportUndo {
         world: &dyn PackWorld,
         profile: Option<(&str, &mut ProfileModel)>,
     ) -> UndoOutcome {
+        // The profile is not edited while a Run is going (04 S49): a Restore Import that
+        // would put the wires back does nothing, not even the files, and says nothing (the
+        // program's existing log line only).
+        if let (Some(last), Some((token, open))) = (&self.last, &profile) {
+            if last.wires.is_some() && last.profile_token == *token && open.refuse_edit() {
+                return UndoOutcome::default();
+            }
+        }
         let changed = self.changed_since_import();
         if !changed.is_empty() && !force {
             return UndoOutcome {

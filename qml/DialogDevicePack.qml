@@ -379,6 +379,9 @@ ApplicationWindow {
             var info = _parse(_hw.importPack(url, target, JSON.stringify(chosen)))
             // An import that wrote nothing keeps the one before it undoable.
             canUndo = _hw.canUndoPackImport()
+            // The profile runs (04 S49): nothing was done and nothing is said.
+            if (info.silent)
+                return
             say(info.ok ? (info.report || "Imported.") : (info.error || "Import failed."),
                 !info.ok, info.ok && canUndo)
             if (info.ok)
@@ -401,6 +404,9 @@ ApplicationWindow {
     }
 
     function _showUndo(info) {
+        // The profile runs (04 S49): nothing was done and nothing is said.
+        if (info.silent)
+            return
         say(info.ok ? (info.report || "Restored the device as it was before the import.") : (info.error || "Restore Import failed."), !info.ok)
         canUndo = _hw.canUndoPackImport()
         reloadDevices()

@@ -423,6 +423,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         clock: Arc::clone(&inputs.clock),
         significance: gremlin_ui::input_listener::significance::program(),
         notices: Arc::clone(&inputs.notices),
+        modes: crate::mode_manager::program(inputs.config),
     });
     let ports = MainPorts {
         profile: Arc::new(AppProfile(Arc::clone(&profile))),
@@ -452,6 +453,15 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
     };
     let installed = main_backend::install(ports, 0);
     backend_at.set(installed.backend);
+    // A renamed or deleted mode moves the window's mode (`profile._follow_editor`).
+    let backend = installed.backend;
+    crate::mode_manager::program(inputs.config).set_follow(Arc::new(move |old, new| {
+        gremlin_ui::backend_model::call_address(
+            backend,
+            "follow_editor",
+            &serde_json::json!([old, new]),
+        );
+    }));
     // Health's number and its change notice (`health.on_changed(self._healthPoked.emit)`);
     // `state.health` reads the same count.
     if let Some(health) = crate::main_health::program_health() {

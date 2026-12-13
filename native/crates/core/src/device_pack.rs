@@ -3015,6 +3015,14 @@ impl<'a> PackImport<'a> {
         let tree = tree_of(&loaded.wires);
         let id_moves = {
             let plan = self.plan_wires(&loaded.wires, &chosen, limits.as_ref());
+            // The profile is not edited while a Run is going (04 S49): an import whose wires
+            // would change the open profile does nothing, in the window or on disk; the
+            // program's existing log line is the only trace (no new message text).
+            if let Some(open) = profile.as_deref() {
+                if !plan.modes.is_empty() && open.refuse_edit() {
+                    return ApplyOutcome::default();
+                }
+            }
             self.action_id_moves(&plan, &tree, &guid, profile.as_deref())
         };
         let mut notes: Vec<String> = Vec::new();
