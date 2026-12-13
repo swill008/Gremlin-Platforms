@@ -27,6 +27,7 @@ use crate::editor_worlds::feed::{EventFeed, EventSink};
 use crate::editor_worlds::macro_world::{EngineOscRecording, RecorderHooks};
 use crate::editor_worlds::objects::QtEditorObjects;
 use crate::editor_worlds::{install_editors, InstalledEditors, WorldInputs};
+use crate::host::Host;
 use crate::profile_host::ProfileHost;
 use crate::profile_port::AppProfileQmlPort;
 use crate::program_owners::ProgramOwners;
@@ -91,6 +92,12 @@ fn later(hub: Arc<dyn NoticeHub>) -> LaterFn {
     })
 }
 
+/// `tts.TTSManager().speech_available()` for the editors' warnings: asked of the speech host
+/// each time (it caches its first answer, as Python's manager did).
+fn speech_source(host: Host) -> Arc<dyn Fn() -> bool + Send + Sync> {
+    Arc::new(move || host.speech_available())
+}
+
 /// Installs the action editors over the program. `None` (logged) when the runtime has no
 /// engine or OSC file owner (the start has failed). Otherwise the program's profile port,
 /// which the main window's `Gremlin.Profile` models take through `profile_qml::install`.
@@ -134,8 +141,7 @@ pub(crate) fn install_program(parts: EditorInstallParts<'_>) -> Option<Arc<AppPr
             later: later(Arc::clone(&notices)),
         }),
         claims: Arc::new(AppOutputClaims::new(Arc::new(EngineClaims::new(engine)))),
-        // TEMP (TMP-663): removed at the engine answering `speech_available` (the speech host)
-        speech: Arc::new(|| true),
+        speech: speech_source(engine.host()),
         plugins_dir,
     });
     let shown = runtime.devices().cloned();

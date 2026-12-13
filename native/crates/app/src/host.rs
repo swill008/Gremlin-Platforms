@@ -69,6 +69,16 @@ impl Host {
         self.hosts.voices.names()
     }
 
+    /// Whether Windows speech can be used (`TTSManager.speech_available`): the speech host's
+    /// answer, cached by it after the first ask.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the action editors (feature qt)")
+    )]
+    pub(crate) fn speech_available(&self) -> bool {
+        self.hosts.availability.available()
+    }
+
     fn running(&self) -> bool {
         self.run_on.load(Ordering::SeqCst)
     }

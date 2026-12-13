@@ -78,6 +78,26 @@ impl VoiceList for FakeVoices {
     }
 }
 
+/// The one answer to "can Windows speech be used" (`TTSManager.speech_available`).
+pub(crate) trait SpeechAvailability: Send + Sync {
+    fn available(&self) -> bool;
+}
+
+impl SpeechAvailability for SpeechHost {
+    fn available(&self) -> bool {
+        self.speech_available()
+    }
+}
+
+/// Test mode's answer: fixed, so nothing asks Windows' speech engine (D-13).
+pub(crate) struct FakeAvailability(pub bool);
+
+impl SpeechAvailability for FakeAvailability {
+    fn available(&self) -> bool {
+        self.0
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct Hosts {
     pub sound: Make<dyn SoundPlayer>,
@@ -86,6 +106,8 @@ pub(crate) struct Hosts {
     pub speech_run: Arc<dyn SpeechLifecycle>,
     /// The speech engine's voices (Options > Text to Speech).
     pub voices: Arc<dyn VoiceList>,
+    /// Whether speech can be used (Text to Speech's editor warning).
+    pub availability: Arc<dyn SpeechAvailability>,
     pub launcher: Make<dyn CommandLauncher>,
     pub osc: Make<dyn OscSender>,
     /// OSC output's Run calls (`osc_output`: sends while a profile runs, sockets closed at
@@ -122,6 +144,7 @@ impl Hosts {
             speech: Arc::new(move || Box::new(s.clone()) as Box<dyn SpeechService>),
             speech_run: Arc::new(speech),
             voices: Arc::new(FakeVoices),
+            availability: Arc::new(FakeAvailability(true)),
             launcher: Arc::new(move || Box::new(r2.clone()) as Box<dyn CommandLauncher>),
             osc: Arc::new(move || Box::new(r3.clone()) as Box<dyn OscSender>),
             osc_run: Arc::new(NoLifecycle),
@@ -250,6 +273,7 @@ impl Hosts {
             sound_run: Arc::new(sound),
             speech: Arc::new(move || Box::new(v.clone()) as Box<dyn SpeechService>),
             voices: Arc::new(speech.clone()),
+            availability: Arc::new(speech.clone()),
             speech_run: Arc::new(speech),
             launcher: Arc::new(|| Box::new(Launcher::new()) as Box<dyn CommandLauncher>),
             osc: Arc::new(move || Box::new(o.clone()) as Box<dyn OscSender>),
