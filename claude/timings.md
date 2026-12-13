@@ -2513,3 +2513,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | TMP-SHELL: TMP-80 (keep-running switch, missing-screens check) and TMP-93 (diag window state) removed; TMP-90 real gap (ProgramProfileEnv lacks 6 hooks); fu21-tmpsh c888ea3f4 | agent write-only | 3-10 min | 1.5 min | 08:41-08:42 |
 | 2026-12-13 | TMP-WIRES: TMP-59/481/316/922 removed (condition_changed path, bus virtual stream deleted); layout pages lack input names (02 S10 gap); fu21-tmpwr fdef5fd8c | agent write-only | 3-10 min | 4 min | 08:41-08:45 |
 | 2026-12-13 | TMP-RUNTIME: TMP-37/38/39/52/63 removed (Runtime::build + AppContext deleted, allows narrowed to the headless build); no real gaps; fu21-tmprt 0d19d63fe | agent write-only (Opus) | 10-20 min | 4 min | 08:41-08:45 |
+| 2026-12-13 | LAYOUT-NAMES: layout pages world gets the program input names (02 S10); fu21-laynames c3cced6f6 | agent write-only | 3-10 min | 1 min | 08:46-08:47 |
