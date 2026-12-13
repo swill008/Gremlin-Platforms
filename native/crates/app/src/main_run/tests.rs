@@ -55,19 +55,39 @@ pub(crate) struct World {
     pub holds: Arc<HighlightHolds>,
     pub run: Arc<MainRun>,
     pub clock: VirtualClock,
+    pub notices: Arc<dyn NoticeHub>,
+    pub shown: Arc<Mutex<Vec<(String, String)>>>,
 }
 
 impl World {
     pub(crate) fn new(tag: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("gremlin-app-mainrun-{tag}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("gremlin-app-mainrun-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let engine = Engine::with(&dir, Arc::new(MainJobs::default()), None).unwrap();
         let host = crate::profile_host::tests::world(&format!("mainrun-{tag}"), 0);
         let window = Arc::new(FakeWindow::default());
         let waits = Arc::new(RunWaits::default());
-        let clock = VirtualClock::new(SystemTime::UNIX_EPOCH + Duration::from_secs(1_000), Duration::ZERO);
+        let clock = VirtualClock::new(
+            SystemTime::UNIX_EPOCH + Duration::from_secs(1_000),
+            Duration::ZERO,
+        );
         let holds = Arc::new(HighlightHolds::new(Arc::new(clock.clone())));
+        let notices: Arc<dyn NoticeHub> = Arc::new(gremlin_core::notices::hub::Hub::new(
+            engine.main_thread() as Arc<dyn gremlin_core::notices::MainThread>,
+        ));
+        let shown: Arc<Mutex<Vec<(String, String)>>> = Arc::default();
+        let sink = Arc::clone(&shown);
+        let _ = notices.subscribe(
+            gremlin_core::notices::Topic::ShowError,
+            gremlin_core::notices::Delivery::Auto,
+            Arc::new(move |notice| {
+                if let gremlin_core::notices::Notice::ShowError { message, details } = notice {
+                    lock(&sink).push((message.clone(), details.clone()));
+                }
+            }),
+        );
         let run = MainRun::new(MainRunParts {
             engine: Some(Arc::clone(&engine)),
             profile: Arc::clone(&host.host),
@@ -75,6 +95,7 @@ impl World {
             window: Arc::clone(&window) as _,
             waits: Arc::clone(&waits),
             clock: Arc::new(clock.clone()),
+            notices: Arc::clone(&notices),
         });
         window.run.set(Arc::downgrade(&run)).unwrap();
         Self {
@@ -86,6 +107,8 @@ impl World {
             holds,
             run,
             clock,
+            notices,
+            shown,
         }
     }
 
@@ -132,7 +155,10 @@ fn start_and_stop_tell_the_backend_and_run_the_windows_unsaved_profile() {
     w.start("Extra").unwrap();
     assert_eq!(
         w.heard(),
-        [r#"on_mode_changed ["Extra"]"#, r#"on_run_started [true,""]"#]
+        [
+            r#"on_mode_changed ["Extra"]"#,
+            r#"on_run_started [true,""]"#
+        ]
     );
     assert_eq!(
         w.waits.wait_started(mark, WAIT),
@@ -163,9 +189,17 @@ fn a_run_that_fails_tells_its_error() {
         .unwrap();
     let heard = w.heard();
     assert_eq!(heard.len(), 1, "{heard:?}");
-    assert!(heard[0].starts_with("on_run_started [false,\""), "{heard:?}");
+    assert!(
+        heard[0].starts_with("on_run_started [false,\""),
+        "{heard:?}"
+    );
     let (ok, error) = w.waits.wait_started(mark, WAIT).unwrap();
     assert!(!ok && !error.is_empty());
+    // And the box Python showed: "Could not run the profile." with the error.
+    assert_eq!(
+        *lock(&w.shown),
+        [("Could not run the profile.".to_owned(), error)]
+    );
     assert!(!w.run.is_running());
 }
 
@@ -188,6 +222,7 @@ fn stop_before_a_load_is_not_an_error() {
         window: Arc::clone(&w.window) as _,
         waits: Arc::clone(&w.waits),
         clock: Arc::new(w.clock.clone()),
+        notices: Arc::clone(&w.notices),
     });
     assert!(!none.is_running());
     assert!(none
@@ -227,7 +262,10 @@ fn the_toolbars_mode_pick_reaches_the_engine() {
         .unwrap();
     assert_eq!(w.run.run_direct(&InputCommand::Stop), Ok(()));
     let heard = w.heard();
-    assert_eq!(heard.first().map(String::as_str), Some(r#"on_mode_changed ["Default"]"#));
+    assert_eq!(
+        heard.first().map(String::as_str),
+        Some(r#"on_mode_changed ["Default"]"#)
+    );
 }
 
 /// The window's holds and Listen's, Record's and Calibration's are one list: the highlight is
@@ -237,14 +275,20 @@ fn the_window_shares_the_programs_highlight_holds() {
     let w = World::new("holds");
     assert!(!w.run.suspend_highlight());
     w.holds.hold("listen-1");
-    assert!(w.run.suspend_highlight(), "Listen's hold suspends the window's highlight");
+    assert!(
+        w.run.suspend_highlight(),
+        "Listen's hold suspends the window's highlight"
+    );
     w.run.hold_highlight("run");
     w.run.release_highlight("run");
     assert!(w.run.suspend_highlight(), "Listen still holds");
     w.holds.release("listen-1", Duration::ZERO);
     assert!(!w.run.suspend_highlight());
     w.run.hold_highlight("run");
-    assert!(w.holds.suspended(), "the window's own hold is the program's");
+    assert!(
+        w.holds.suspended(),
+        "the window's own hold is the program's"
+    );
 }
 
 fn axis(value: f64) -> Event {
@@ -265,7 +309,10 @@ fn the_highlight_feed_reaches_the_backend_with_the_significance_check() {
     let w = World::new("feed");
     let bus = w.engine.listen_bus();
     bus.joystick(&axis(0.0));
-    assert!(lock(&w.window.highlighted).is_empty(), "queued, not run on the engine's thread");
+    assert!(
+        lock(&w.window.highlighted).is_empty(),
+        "queued, not run on the engine's thread"
+    );
     bus.joystick(&axis(0.1));
     bus.joystick(&axis(0.5));
     bus.joystick(&axis(0.6));
@@ -300,7 +347,10 @@ fn the_highlight_feed_reaches_the_backend_with_the_significance_check() {
     bus.joystick(&axis(-0.9));
     bus.joystick(&axis(0.0));
     w.engine.main_thread().run_pending();
-    let verdicts: Vec<bool> = lock(&w.window.highlighted).iter().map(|(_, v)| *v).collect();
+    let verdicts: Vec<bool> = lock(&w.window.highlighted)
+        .iter()
+        .map(|(_, v)| *v)
+        .collect();
     assert_eq!(verdicts, [false, true]);
 }
 

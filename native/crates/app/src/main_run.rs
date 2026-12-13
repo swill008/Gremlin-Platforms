@@ -23,10 +23,11 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use gremlin_core::clock::Clock;
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::event::{Event, HatDirection, InputId, InputType, InputValue};
+use gremlin_core::notices::NoticeHub;
 use gremlin_core::profile_xml;
 use gremlin_core::sync::lock;
 use gremlin_ui::backends::main_backend::RunPort;
@@ -38,7 +39,7 @@ use serde_json::{json, Value};
 use crate::listener_host::{Highlight, HighlightHolds};
 use crate::profile_host::ProfileHost;
 use crate::runtime::main_jobs::MainJobs;
-use crate::test_mode::main_run::RunEvents;
+use crate::test_mode::main_run::{show_start_failed, RunEvents};
 use crate::test_mode::Engine;
 
 /// The longest `run_direct` waits for the input thread.
@@ -102,7 +103,12 @@ impl BackendCalls for BackendAt {
         let answer = gremlin_ui::backend_model::call_address(
             *address,
             "highlight_input",
-            &json!([event.device_guid, event.event_type.name(), id, event.synthetic]),
+            &json!([
+                event.device_guid,
+                event.event_type.name(),
+                id,
+                event.synthetic
+            ]),
         );
         if let Some(error) = answer.get("error") {
             log::warn!(target: "system", "The main window's highlight_input failed: {error}");
@@ -178,10 +184,11 @@ impl RunWaits {
         limit: Duration,
         done: impl Fn(&Handled) -> bool,
     ) -> Option<std::sync::MutexGuard<'_, Handled>> {
-        let deadline = Instant::now() + limit;
+        let clock = SystemClock;
+        let deadline = clock.monotonic() + limit;
         let mut state = lock(&self.state);
         while !done(&state) {
-            let left = deadline.checked_duration_since(Instant::now())?;
+            let left = deadline.checked_sub(clock.monotonic())?;
             let (next, _) = self
                 .changed
                 .wait_timeout(state, left)
@@ -206,11 +213,16 @@ pub(crate) fn program_waits() -> Arc<RunWaits> {
 struct WindowEvents {
     window: Arc<dyn BackendCalls>,
     waits: Arc<RunWaits>,
+    notices: Arc<dyn NoticeHub>,
 }
 
 impl RunEvents for WindowEvents {
     fn on_run_started(&self, ok: bool, error: &str) {
         self.window.call("on_run_started", &json!([ok, error]));
+        if !ok {
+            // The box Python's `CodeRunner` showed: "Could not run the profile."
+            show_start_failed(&*self.notices, error);
+        }
         self.waits.started(ok, error);
     }
 
@@ -234,15 +246,17 @@ impl RunEvents for WindowEvents {
 /// `should_process()` without the event (the contract has none yet), so the feed sets the
 /// event just before it calls the Backend and the answer is worked out when it is asked, as
 /// Python's check ran (after the Backend's own early returns).
-// TEMP (TMP-810): removed when `RunPort::should_process` takes the event and the relay's
-// significance is one shared rule (the UI-CONTRACT batch)
+// TEMP (TMP-810): removed at the UI-CONTRACT batch (`should_process` takes the event, one shared rule)
 struct Highlighter {
     clock: Arc<dyn Clock>,
     pending: Mutex<Option<Event>>,
     /// Each axis' last significant value and when it was seen (`_event_registry`,
     /// `_time_registry`).
-    seen: Mutex<HashMap<(String, &'static str, u32), (f64, Duration)>>,
+    seen: Mutex<HashMap<AxisKey, (f64, Duration)>>,
 }
+
+/// An axis as the registry knows it: device, input type, number.
+type AxisKey = (String, &'static str, u32);
 
 /// An axis must move more than this from where it was last seen to count.
 const AXIS_STEP: f64 = 0.33;
@@ -271,7 +285,9 @@ impl Highlighter {
         match (event.event_type, event.value) {
             (InputType::JoystickAxis, InputValue::Axis(value)) => self.axis(&event, value),
             (InputType::JoystickButton, _) => true,
-            (InputType::JoystickHat, InputValue::Hat(direction)) => direction != HatDirection::Center,
+            (InputType::JoystickHat, InputValue::Hat(direction)) => {
+                direction != HatDirection::Center
+            }
             _ => false,
         }
     }
@@ -344,6 +360,8 @@ pub(crate) struct MainRunParts {
     pub window: Arc<dyn BackendCalls>,
     pub waits: Arc<RunWaits>,
     pub clock: Arc<dyn Clock>,
+    /// Where the failed-start message goes (the program's notice hub).
+    pub notices: Arc<dyn NoticeHub>,
 }
 
 /// `Backend`'s Run, modes and input highlighting over the engine.
@@ -365,6 +383,7 @@ impl MainRun {
             engine.set_run_events(Arc::new(WindowEvents {
                 window: Arc::clone(&parts.window),
                 waits: parts.waits,
+                notices: parts.notices,
             }));
             feed = Some(engine.listen_bus().connect(
                 Wants {
@@ -389,7 +408,10 @@ impl MainRun {
 
     fn engine(&self) -> Result<&Arc<Engine>, PyError> {
         self.engine.as_ref().ok_or_else(|| {
-            PyError::new("RuntimeError", "The Run is not available: the program has no engine.")
+            PyError::new(
+                "RuntimeError",
+                "The Run is not available: the program has no engine.",
+            )
         })
     }
 
@@ -413,7 +435,11 @@ impl RunPort for MainRun {
     }
 
     fn current_mode(&self) -> String {
-        let mode = self.engine.as_ref().map(|e| e.run_mode()).unwrap_or_default();
+        let mode = self
+            .engine
+            .as_ref()
+            .map(|e| e.run_mode())
+            .unwrap_or_default();
         if mode.is_empty() {
             self.first_mode()
         } else {

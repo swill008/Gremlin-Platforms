@@ -417,6 +417,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         window: Arc::clone(&backend_at) as _,
         waits: crate::main_run::program_waits(),
         clock: Arc::clone(&inputs.clock),
+        notices: Arc::clone(&inputs.notices),
     });
     let ports = MainPorts {
         profile: Arc::new(AppProfile(Arc::clone(&profile))),
@@ -454,7 +455,9 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
             &health,
             engine.as_ref(),
             Arc::new(gremlin_ui::main_thread_qt::QtMainThread),
-            Arc::new(move || gremlin_ui::backend_model::emit_address(backend, "healthChanged", &[])),
+            Arc::new(move || {
+                gremlin_ui::backend_model::emit_address(backend, "healthChanged", &[])
+            }),
         );
     }
     // The pages' edit lock (06 S13) follows the Backend's `activityChanged`.

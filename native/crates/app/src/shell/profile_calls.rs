@@ -12,8 +12,9 @@
 
 use std::path::Path;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi};
 use serde_json::{json, Map, Value};
 
@@ -259,7 +260,8 @@ fn run_late(run: bool) -> CallError {
 /// `control_api._run_set`: the request goes to the main thread (`Backend.activate_gremlin`),
 /// the wait for its answer stays here.
 fn run_set(p: &Arc<Parts>, run: bool) -> Result<Value, CallError> {
-    let deadline = Instant::now() + LONG;
+    let clock = SystemClock;
+    let deadline = clock.monotonic() + LONG;
     // Armed before the request, so the answer cannot come first.
     let mark = p.waits.mark();
     let (tx, rx) = std::sync::mpsc::channel();
@@ -274,7 +276,7 @@ fn run_set(p: &Arc<Parts>, run: bool) -> Result<Value, CallError> {
         }
         return Ok(json!({"run": state}));
     }
-    let left = deadline.saturating_duration_since(Instant::now());
+    let left = deadline.saturating_sub(clock.monotonic());
     if run {
         match p.waits.wait_started(mark, left) {
             None => Err(run_late(true)),

@@ -177,11 +177,12 @@ fn on_listener_thread(
     call: impl FnOnce() -> Result<Value, CallError> + Send + 'static,
 ) -> Result<Value, CallError> {
     let handle = std::thread::spawn(call);
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let clock = SystemClock;
+    let deadline = clock.monotonic() + Duration::from_secs(30);
     while !handle.is_finished() {
-        assert!(Instant::now() < deadline, "the call never answered");
+        assert!(clock.monotonic() < deadline, "the call never answered");
         engine.main_thread().run_pending();
-        std::thread::sleep(Duration::from_millis(5));
+        clock.sleep(Duration::from_millis(5));
     }
     handle.join().unwrap()
 }
@@ -223,7 +224,10 @@ fn run_start_and_stop_go_through_the_windows_activate_gremlin_and_wait_for_its_a
     assert!(!engine.run_active());
     let asked = lock(&window.asked).clone();
     assert_eq!(
-        asked.iter().filter(|a| a.starts_with("activate_gremlin")).collect::<Vec<_>>(),
+        asked
+            .iter()
+            .filter(|a| a.starts_with("activate_gremlin"))
+            .collect::<Vec<_>>(),
         ["activate_gremlin [true]", "activate_gremlin [false]"]
     );
 }
@@ -236,7 +240,11 @@ fn a_run_that_does_not_start_is_the_calls_failure_with_the_programs_heading() {
     let q = Arc::clone(&p);
     let error = on_listener_thread(&engine, move || run_set(&q, true)).unwrap_err();
     assert_eq!(error.code, Code::Failed);
-    assert!(error.text.starts_with("Could not run the profile: "), "{}", error.text);
+    assert!(
+        error.text.starts_with("Could not run the profile: "),
+        "{}",
+        error.text
+    );
     assert!(error.text.ends_with('.'));
     assert!(!engine.run_active());
 }

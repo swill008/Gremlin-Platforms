@@ -16,7 +16,9 @@ use serde_json::{json, Map, Value};
 
 use super::super::tests::behaviour_engine;
 use super::super::Engine;
-use super::RunEvents;
+use super::{show_start_failed, RunEvents, START_FAILED};
+use gremlin_core::notices::Delivery;
+use gremlin_core::notices::{Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
 
 const PROFILE: &str =
     include_str!("../../../../../../test/behaviour/profiles/avjoy_map_to_vjoy.xml");
@@ -343,4 +345,71 @@ fn the_window_reads_paused_and_the_input_thread() {
     let w = World::new("paused", PROFILE);
     assert!(w.engine.input_is_running());
     assert!(!w.engine.run_paused());
+}
+
+/// What the notice hub was sent.
+#[derive(Default)]
+struct RecordingHub {
+    sent: Mutex<Vec<(Notice, Origin)>>,
+}
+
+impl NoticeHub for RecordingHub {
+    fn subscribe(&self, _topic: Topic, _delivery: Delivery, _handler: Handler) -> SubscriptionId {
+        SubscriptionId(0)
+    }
+    fn unsubscribe(&self, _id: SubscriptionId) {}
+    fn send(&self, notice: Notice, origin: Origin) {
+        self.sent.lock().unwrap().push((notice, origin));
+    }
+}
+
+/// The window's `on_run_started` as MAIN-RUN writes it: a failed start shows the error.
+struct ShowsFailure {
+    hub: Arc<RecordingHub>,
+}
+
+impl RunEvents for ShowsFailure {
+    fn on_run_started(&self, ok: bool, error: &str) {
+        if !ok {
+            show_start_failed(&*self.hub, error);
+        }
+    }
+    fn on_run_stopped(&self) {}
+    fn on_mode_changed(&self, _name: &str) {}
+    fn run_profile(&self, _path: &str) {}
+}
+
+/// 06 S102 / Python `signal.display_error("Could not run the profile.", error)`: a Run
+/// that fails to start sends one `showError` with Python's words and the engine's error as
+/// the details; a Run that starts sends nothing. Fails on the old code (no message).
+#[test]
+fn a_run_that_fails_to_start_shows_pythons_error_message() {
+    let w = World::new("shows", PROFILE);
+    let hub = Arc::new(RecordingHub::default());
+    w.engine.set_run_events(Arc::new(ShowsFailure {
+        hub: Arc::clone(&hub),
+    }));
+    w.engine
+        .run_snapshot("<profile".to_owned(), None, "Default".to_owned());
+    w.heard();
+    {
+        let sent = hub.sent.lock().unwrap();
+        assert_eq!(sent.len(), 1, "{sent:?}");
+        let (Notice::ShowError { message, details }, origin) = &sent[0] else {
+            panic!("not a showError: {sent:?}");
+        };
+        assert_eq!(message, "Could not run the profile.");
+        assert_eq!(message, START_FAILED);
+        assert!(!details.is_empty(), "the error is the details");
+        assert_eq!(*origin, Origin::Rust);
+    }
+    hub.sent.lock().unwrap().clear();
+    w.engine
+        .run_snapshot(PROFILE.to_owned(), None, "Default".to_owned());
+    w.heard();
+    assert!(
+        hub.sent.lock().unwrap().is_empty(),
+        "a good start shows nothing"
+    );
+    w.engine.run_stop();
 }

@@ -449,6 +449,7 @@ Keyboard and mouse output (`keyboard.py`, `sendinput.py`) go straight to Windows
 
 ## 10. Known gaps
 
+- MAIN-RUN (2026-12-13; Spec: 06 S102, S104, Q3; matches Python): in the Rust program the window's Run, Stop and mode pick are `MainRun` over the engine (`RunControl.start/stop`, `_to_input`, `_switch_mode`); the Run runs the window's copy of its open profile and the window hears `on_run_started` / `on_run_stopped` / `on_mode_changed` on the main thread; a failed start shows the RUN-ERR-MSG box.
 - J2W6 (2026-12-12, Rust backends; open): the pages' edit lock (S13) and the Xbox page's profile and output reads have Rust backends (`ui/src/backends/edit_lock.rs`, `xbox_page.rs`), golden-tested against `editing_locked`, `_XboxBackend` and `XboxProxy.snapshot`; the app installs them at J3 (page 14, J2W6-INSTALL-J3).
 - QMLPROFILE-VJOY-PORT (2026-12-12, QML-PROFILE; open, J3): the Rust Profile Settings vJoy lists ask the vJoy output module for its devices through `ProfilePort::vjoy_axes` (Python `gremlin.modules.output.vjoy_axes()`, GL-253); the app answers it at J3.
 

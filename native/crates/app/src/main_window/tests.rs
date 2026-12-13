@@ -16,7 +16,8 @@ use crate::main_health::tests::{index_over, replace_open, rows, FakeFacts, Queue
 /// results is queued to the main thread and told as `healthChanged` once per change.
 #[test]
 fn health_count_reaches_the_engine_and_a_change_reaches_the_backend() {
-    let dir = std::env::temp_dir().join(format!("gremlin-app-mainwin-health-{}", std::process::id()));
+    let dir =
+        std::env::temp_dir().join(format!("gremlin-app-mainwin-health-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let engine = crate::test_mode::Engine::with(
@@ -28,7 +29,10 @@ fn health_count_reaches_the_engine_and_a_change_reaches_the_backend() {
     let facts = FakeFacts::new(true);
     let made = index_over(&facts, rows(facts.as_ref(), "open"), Vec::new());
     let broken = made.count.count();
-    assert!(broken > 0, "the fixture has bindings whose output is not found");
+    assert!(
+        broken > 0,
+        "the fixture has bindings whose output is not found"
+    );
     let main = Arc::new(Queue::default());
     let told = Arc::new(AtomicUsize::new(0));
     let emit: Callback = {
@@ -45,10 +49,21 @@ fn health_count_reaches_the_engine_and_a_change_reaches_the_backend() {
     );
     assert_eq!(engine.state()["health"], broken);
     replace_open(&made, Vec::new());
-    assert_eq!(engine.state()["health"], 0, "the engine reads the live count");
-    assert_eq!(told.load(Ordering::SeqCst), 0, "queued, not told on the changing thread");
+    assert_eq!(
+        engine.state()["health"],
+        0,
+        "the engine reads the live count"
+    );
+    assert_eq!(
+        told.load(Ordering::SeqCst),
+        0,
+        "queued, not told on the changing thread"
+    );
     main.drain();
-    assert!(told.load(Ordering::SeqCst) >= 1, "healthChanged reached the window");
+    assert!(
+        told.load(Ordering::SeqCst) >= 1,
+        "healthChanged reached the window"
+    );
     engine.shutdown();
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -66,11 +81,18 @@ fn input_devices_follow_the_profiles_vjoy_as_input_and_unplugged_names_are_looke
         profile: Arc::clone(&host.host),
     };
     let vjoy_ids = |rows: &[DeviceRow]| -> Vec<i64> {
-        rows.iter().filter(|r| r.vjoy_id > 0).map(|r| r.vjoy_id).collect()
+        rows.iter()
+            .filter(|r| r.vjoy_id > 0)
+            .map(|r| r.vjoy_id)
+            .collect()
     };
     let physical = devices.physical_devices().unwrap().len();
     let plain = devices.input_devices().unwrap();
-    assert_eq!(plain.len(), physical, "a new profile marks no vJoy as input");
+    assert_eq!(
+        plain.len(),
+        physical,
+        "a new profile marks no vJoy as input"
+    );
     assert!(vjoy_ids(&plain).is_empty());
     host.host
         .with_open(|model| model.edit_settings(|s| s.set_vjoy_as_input(1, true)));
@@ -80,6 +102,9 @@ fn input_devices_follow_the_profiles_vjoy_as_input_and_unplugged_names_are_looke
     // An unplugged device is named by the device list's rule (the driver's name, else the
     // one the profile stored), the same as the screens show.
     let unknown = "{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}";
-    assert_eq!(devices.shown_name(unknown).unwrap(), list.shown_name(unknown));
+    assert_eq!(
+        devices.shown_name(unknown).unwrap(),
+        list.shown_name(unknown)
+    );
     w.finish();
 }

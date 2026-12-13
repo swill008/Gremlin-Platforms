@@ -126,7 +126,11 @@ pub(crate) struct Made {
     pub(crate) count: Arc<HealthCount>,
 }
 
-pub(crate) fn index_over(facts: &Arc<FakeFacts>, open: Vec<SearchRow>, library: Vec<SearchRow>) -> Made {
+pub(crate) fn index_over(
+    facts: &Arc<FakeFacts>,
+    open: Vec<SearchRow>,
+    library: Vec<SearchRow>,
+) -> Made {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let folder = std::env::temp_dir().join(format!(
         "gp-main-health-{}-{}",

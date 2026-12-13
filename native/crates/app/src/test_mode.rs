@@ -369,7 +369,10 @@ impl HotPlugSink for EngineHotPlug {
 
 #[cfg_attr(
     not(feature = "qt"),
-    allow(dead_code, reason = "the main window's Run (`crate::main_run`, feature qt) calls it")
+    allow(
+        dead_code,
+        reason = "the main window's Run (`crate::main_run`, feature qt) calls it"
+    )
 )]
 pub(crate) mod main_run; // ENGINE-RUN (J3): the engine's side of the main window's Run
 mod screens;
