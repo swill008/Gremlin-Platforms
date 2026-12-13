@@ -277,6 +277,13 @@ fn with_window(
     f(&store, &host, &QtWindow(address));
 }
 
+/// `window_placement.save_window(window)` for the window at `address` (the tray's call).
+pub fn save_window_at(address: usize) {
+    with_window("save", address as *mut QObject, |s, _, w| {
+        rules::save_window(s, w);
+    });
+}
+
 fn text(s: &QString) -> String {
     s.to_string()
 }

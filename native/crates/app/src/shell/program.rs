@@ -356,6 +356,14 @@ impl AppProgram {
         }
         // The pages' edit lock follows the Run.
         crate::program_screens::install_edit_lock(runtime);
+        // The input listener (Record Inputs, the Keyboard page's Add Key, Search's Listen): the
+        // engine's streams and the program's input highlighting holds, before any QML loads.
+        let holds = Arc::new(crate::listener_host::HighlightHolds::new(Arc::clone(
+            &self.clock,
+        )));
+        if let Some(engine) = runtime.engine() {
+            crate::listener_host::install(engine, Arc::clone(&holds) as _, Arc::clone(&self.clock));
+        }
         // Options rows (UI scale, Windows scaling, log level; 01 S10): follow the UI scale.
         let rows = Arc::new(backends::option::RustOptionBackend::new(
             Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
@@ -632,7 +640,10 @@ impl AppProgram {
                 keys: Arc::clone(&owners.keys),
                 key_layout: Arc::clone(&owners.key_layout),
                 input_names,
-                highlight_held: None,
+                highlight_held: Some(Arc::new({
+                    let holds = Arc::clone(&holds);
+                    move || holds.suspended()
+                })),
             });
         }
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
@@ -721,7 +732,7 @@ impl backends::option::LogLevelApplier for LogLevels {
 
 /// The screens whose backend the program does not install yet (TODO, TMP-80).
 // TEMP (TMP-80): removed at J3 (the list empties as each screen is installed)
-const NOT_INSTALLED: &[&str] = &["Scripts", "Device Mapping Editor", "tray"];
+const NOT_INSTALLED: &[&str] = &["Scripts", "Device Mapping Editor"];
 
 /// Python's environment set before Qt starts (`QT_QUICK_CONTROLS_STYLE`, the Universal file
 /// selector).
@@ -907,6 +918,19 @@ impl Program for AppProgram {
             if window != 0 {
                 gremlin_ui::window_trace_model::window_trace_attach(window as u64, engine as u64);
             }
+            // The system tray for the main window (a native icon only in normal mode).
+            if let (Some(live), Some(notices)) = (runtime.engine(), self.notices.as_ref()) {
+                crate::tray_wiring::make(&crate::tray_wiring::Parts {
+                    config: &config,
+                    notices,
+                    engine: live,
+                    backend: self.main_window.as_ref().map_or(0, |w| w.installed.backend),
+                    window: &self.main_window_address,
+                    exe: &self.exe,
+                    root: &self.root,
+                    test_mode: self.test_mode(),
+                });
+            }
             if roots <= 0 {
                 let keep = std::env::var(KEEP_RUNNING_ENV).is_ok_and(|v| v == "1");
                 if !keep {
@@ -992,8 +1016,7 @@ impl Program for AppProgram {
     fn close_photo_maker(&mut self, _app: &mut App) {}
 
     fn release_tray(&mut self, _app: &mut App) {
-        // TEMP (TMP-80): removed at J3 (the tray, D-RUST-J-TRAY)
-        ::log::debug!(target: "system", "TODO (TMP-80): no tray icon to release");
+        crate::tray_wiring::release();
     }
 
     fn shutdown_cleanup(&mut self) {

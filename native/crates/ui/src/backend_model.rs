@@ -291,6 +291,13 @@ impl BackendObject for Inner {
 
     fn emit_own(&self, name: &str, args: &[String]) {
         emit_signal(self.address, name, args);
+        if name == "activityChanged" {
+            // Copied first: a follower may add another.
+            let followers: Vec<_> = lock_followers().clone();
+            for follower in followers {
+                follower();
+            }
+        }
     }
 
     fn emit_ui(&self, name: &str) {
@@ -862,6 +869,24 @@ pub fn new_address(link: Rc<dyn BackendLink>, ui_state: usize, parent: usize) ->
         });
     });
     qobject::new_backend(parent) as usize
+}
+
+type ActivityFollower = std::sync::Arc<dyn Fn() + Send + Sync>;
+
+/// What follows `Backend.activityChanged` (the tray's icon); called on the thread that sent it.
+static ACTIVITY_FOLLOWERS: std::sync::Mutex<Vec<ActivityFollower>> =
+    std::sync::Mutex::new(Vec::new());
+
+fn lock_followers() -> std::sync::MutexGuard<'static, Vec<ActivityFollower>> {
+    ACTIVITY_FOLLOWERS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// `Backend.activityChanged` connected to `follower` (Python: `Backend.instance.activityChanged
+/// .connect(..)`), for the program's life.
+pub fn follow_activity(follower: ActivityFollower) {
+    lock_followers().push(follower);
 }
 
 /// `Backend.call(name, args)` on the `Backend` at `address`, made on this thread (the program's connected slots:

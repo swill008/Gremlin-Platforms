@@ -239,9 +239,13 @@ fn answer_dialog(args: &Map<String, Value>) -> Result<Value, CallError> {
     Ok(json!({ "answer": shown }))
 }
 
-/// `test.read_tray` when the program has no tray icon (Python: `app.tray_icon` is None).
-// TEMP (TMP-450): removed at J3 (the tray, D-RUST-J-TRAY: the tray's recorded calls are read)
+/// `test.read_tray`: the tray's recorded state (`window_plumbing::tray::read_state`); the no-tray
+/// reply when the program has no tray icon (Python: `app.tray_icon` is None).
 fn read_tray() -> Value {
+    #[cfg(feature = "qt")]
+    if let Some(state) = crate::tray_wiring::read().and_then(|t| serde_json::from_str(&t).ok()) {
+        return state;
+    }
     json!({"shown": false, "trayed": false, "tooltip": "", "menu": []})
 }
 

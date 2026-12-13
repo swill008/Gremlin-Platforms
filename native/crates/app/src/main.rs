@@ -23,7 +23,6 @@ mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the p
 )]
 mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
 mod host;
-// TEMP (TMP-401): removed at J3-WIRE (the program's wiring installs the listener and the tray)
 #[cfg_attr(
     not(any(test, feature = "qt")),
     allow(dead_code, reason = "built by the Qt program (feature qt)")
@@ -51,7 +50,10 @@ mod library_owners; // LIB-VIEW: the Device Library window's owners
 mod library_store; // J1-D2 follow-up: the Library's module-store ports
 #[cfg(feature = "qt")]
 mod library_wiring; // J3: the Device Library's owners over the running program
-#[allow(dead_code, reason = "installed by the program's wiring (J3-WIRE)")]
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "installed by the Qt program (feature qt)")
+)]
 mod listener_host; // LISTEN-TRAY: the input listener's program side
 #[cfg(feature = "qt")]
 mod logs; // J3: the program's three logs (system, user, event)
@@ -62,7 +64,6 @@ mod module_sources;
 mod modules_world; // J3: what Home's cards and Configure Module ask of the program
 mod monitor_tap; // J3: the Input Monitor's tap in the input path
 mod options_host; // J3 WIRE-5: what the Options window asks of the program
-                  // TEMP (TMP-401): removed at J3-WIRE
 mod osc_feedback;
 mod osc_files_env; // J3: what OSC's file owner asks of the program
 mod osc_host;
@@ -114,8 +115,13 @@ mod tester_wiring; // J3: the Input Tester's link and the HidHide watch over the
 mod tool_hosts; // J3 WIRE-4: Reset Devices, Drivers, HidHide and Update windows
 #[cfg(feature = "qt")]
 mod trace_targets; // J3: what the Trace tab reads from the program
-#[allow(dead_code, reason = "installed by the program's wiring (J3-WIRE)")]
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "installed by the Qt program (feature qt)")
+)]
 mod tray_host; // LISTEN-TRAY: the system tray's program side
+#[cfg(feature = "qt")]
+mod tray_wiring; // J3: the tray made for the main window
 #[cfg_attr(
     not(any(test, feature = "qt")),
     allow(dead_code, reason = "built by the Qt program (feature qt)")
