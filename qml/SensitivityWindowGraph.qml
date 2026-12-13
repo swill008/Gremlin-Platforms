@@ -5,9 +5,9 @@
 // Stick and Output bars (S162) on its right, as tall as the square (round 6,
 // item 1). Basic: the edited curve bold,
 // the other one faint, the dashed unchanged line, a filled dot on the curve
-// in use and a hollow one on the other. Advanced: the square stays empty (the
-// window lays the Response Curve editor's own grid over it), so the chart
-// never moves between Basic and Advanced; the bars sit right next to the
+// in use and a hollow one on the other. Advanced: the square shows only the
+// two dots (the window lays the Response Curve editor's own grid under
+// them), so the chart never moves between Basic and Advanced; the bars sit right next to the
 // square in both (round 8). The values come from Python (one
 // place for the maths, axis_shaping); this only scales them. The bars' frames
 // always show; they fill once there is a live value. A click on the faint
@@ -29,7 +29,8 @@ Item {
     property bool showPrecision: false
     // The curve being edited ("normal" or "precision"): drawn bold.
     property string editing: "normal"
-    // False in Advanced: the editor draws the chart; the square keeps its place.
+    // False in Advanced: the editor draws the chart (the dots still show);
+    // the square keeps its place.
     property bool chartShown: true
     // The stick now (-1..1), NaN when unknown: no dot, no bars.
     property real liveValue: NaN
@@ -65,15 +66,6 @@ Item {
     // The square sits at the left (the bars no longer push it right).
     readonly property real chartX: 0
     readonly property real _trackHeight: stacked ? Style.dp(80) : size
-    // The two lines under each bar (its name and percent), from the font
-    // alone, so the window can keep room for them without a binding loop.
-    readonly property real labelsHeight: 2 * Math.ceil(_metrics.height) + 2 * Style.dp(2)
-
-    FontMetrics {
-        id: _metrics
-        font.pixelSize: Style.fontSize
-    }
-
     implicitWidth: stacked ? Math.max(size, barsWidth) : barsX + barsWidth
     implicitHeight: stacked ? _bars.y + _bars.implicitHeight : Math.max(size, _bars.implicitHeight)
 
@@ -315,6 +307,13 @@ Item {
                     PathPolyline { path: _root._points(_root.precisionValues) }
                 }
             }
+        }
+
+        // The live dots, over the Advanced editor's grid too (the window lays
+        // this chart over it): the curve in use filled gold, the other hollow.
+        Item {
+            objectName: "sensitivityLiveDots"
+            anchors.fill: parent
 
             // Hollow: where the stick is on the other curve.
             Rectangle {

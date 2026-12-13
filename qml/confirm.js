@@ -4,7 +4,7 @@
 // 01 S140: the one question before every delete, remove or clear.
 //
 //   import "confirm.js" as Confirm
-//   Confirm.ask(host, { title, text, undoable, note, action, onAccept, onCancel })
+//   Confirm.ask(host, { title, text, undoable, note, action, cancelText, onAccept, onCancel })
 //
 // host is any Item in the asking window (or the Window itself). One question
 // at a time per window: asking while one is open there does nothing and
@@ -64,7 +64,8 @@ function ask(host, options) {
         bodyText: String(opts.text || ""),
         undoable: !!opts.undoable,
         note: String(opts.note || ""),
-        actionText: String(opts.action || "")
+        actionText: String(opts.action || ""),
+        cancelText: String(opts.cancelText || "Cancel")
     })
     if (!dialog)
         return null
