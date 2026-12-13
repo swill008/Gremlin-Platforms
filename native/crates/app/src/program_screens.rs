@@ -110,6 +110,27 @@ pub(crate) fn install_device_names(
     Some(DeviceNames { aliases, inputs })
 }
 
+/// What the settings hand to the layers above (Python `config.use`): the activity trace
+/// (Live Log Reader), the names Options shows (History's titles) and the History the changed
+/// settings are recorded in (`Config::use_hooks`).
+pub(crate) fn install_config_hooks(runtime: &Runtime, config: &Arc<Config>) {
+    let (Some(activity), Some(history)) = (runtime.activity(), runtime.history()) else {
+        return;
+    };
+    let activity = Arc::clone(activity);
+    config.use_hooks(
+        Some(Arc::new(move |action, window, function, path, result| {
+            activity.push(gremlin_core::activity_log::line(
+                action, window, function, path, result,
+            ));
+        })),
+        Some(Arc::new(|name, key| {
+            gremlin_ui::backends::options_window::layout::entry_title(name, key)
+        })),
+        Some(Arc::clone(&history.history)),
+    );
+}
+
 /// What the History, Library and Export / Import Device installs are given.
 pub(crate) struct HistoryLibraryParts<'a> {
     pub(crate) runtime: &'a Runtime,

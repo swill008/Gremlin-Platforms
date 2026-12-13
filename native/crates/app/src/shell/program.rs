@@ -101,6 +101,18 @@ pub(crate) fn dp(pixels: f64, scaling_off: bool, config: Option<&Config>) -> i32
     pixels
 }
 
+/// The settings over their file, saving the way Python's `Configuration.save` does: one write
+/// about a second after the last change (`deferred_write.schedule`, 1000 ms), and always at
+/// quit (`flush_deferred_writes`, S17).
+pub(crate) fn open_config(path: PathBuf, clock: Arc<dyn Clock>) -> Arc<Config> {
+    let config = Arc::new(Config::open(path, clock));
+    config.defer_saves(Some(SAVE_DELAY));
+    config
+}
+
+/// `deferred_write.schedule(.., delay_ms=1000)`.
+const SAVE_DELAY: Duration = Duration::from_secs(1);
+
 /// The running Qt side: the application, the engine and the timers that end with it.
 pub(crate) struct App {
     qt: QtApplication,
@@ -430,6 +442,8 @@ impl AppProgram {
             self.folders.as_deref(),
             &self.clock,
         );
+        // The settings' trace, titles and History (`config.use`).
+        crate::program_screens::install_config_hooks(runtime, config);
         // The Input Tester's link and the HidHide watch over the program's one HidHide driver.
         let tester = match (runtime.engine(), runtime.devices()) {
             (Some(engine), Some(devices)) => {
@@ -710,10 +724,10 @@ impl Program for AppProgram {
                 format!("{}: {error}", self.user_folder.display()),
             ));
         }
-        let config = Arc::new(Config::open(
+        let config = open_config(
             self.user_folder.join("configuration.json"),
             Arc::clone(&self.clock),
-        ));
+        );
         let folders = DataFolders::new(self.user_profile.clone(), Some(Arc::clone(&config)));
         folders.freeze_start_folders();
         // `register_config_options` (every setting the program reads, SET-REG), then
@@ -1015,6 +1029,38 @@ mod tests {
     fn dp_follows_the_saved_scale_only_with_windows_scaling_off() {
         assert_eq!(dp(15.0, false, None), 15);
         assert_eq!(dp(15.0, true, None), 15);
+    }
+
+    /// A setting set in test mode is in the file after the quit's flush, and the next start
+    /// over the same folder reads it back (nothing wrote `configuration.json` before the save
+    /// was deferred).
+    #[test]
+    fn a_setting_survives_a_stop_and_a_start_on_the_same_folder() {
+        use gremlin_core::config::Value;
+        let dir = std::env::temp_dir().join(format!("j3-settings-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("configuration.json");
+        let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+        let folders = |config: &Arc<Config>| DataFolders::new(dir.clone(), Some(Arc::clone(config)));
+        let first = open_config(file.clone(), Arc::clone(&clock));
+        gremlin_core::settings_registry::register_all(&first, &folders(&first)).unwrap();
+        first
+            .set("ui", "general", "ui-scale", Value::Int(130))
+            .unwrap();
+        // The write waits for its delay; the quit's flush (S17) writes it at once.
+        assert!(first.save_pending());
+        first.flush();
+        assert!(!first.save_pending());
+        assert!(file.is_file());
+        // The next start reads it.
+        let second = open_config(file, clock);
+        gremlin_core::settings_registry::register_all(&second, &folders(&second)).unwrap();
+        assert_eq!(
+            second.value("ui", "general", "ui-scale").unwrap(),
+            Value::Int(130)
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
