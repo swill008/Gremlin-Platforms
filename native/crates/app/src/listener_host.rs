@@ -383,7 +383,8 @@ impl ListenPort for ProgramListen {
     }
 
     fn stop(&self, unhook_osc: bool) {
-        if let Some(listener) = lock(&self.listener).clone() {
+        let listener = lock(&self.listener).clone();
+        if let Some(listener) = listener {
             listener.set_enabled(false);
         }
         if unhook_osc {

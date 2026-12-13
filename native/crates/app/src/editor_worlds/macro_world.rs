@@ -342,7 +342,8 @@ impl MacroWorld for AppMacroWorld {
 
     fn osc_recorder(&self, add: bool, handle: Handle) {
         if !add {
-            if let Some(id) = lock(&self.osc_ids).remove(&handle) {
+            let removed = lock(&self.osc_ids).remove(&handle);
+            if let Some(id) = removed {
                 self.src.osc_recording.remove(id);
             }
             return;
@@ -356,7 +357,8 @@ impl MacroWorld for AppMacroWorld {
                     tag.queue_osc(handle, uid, kind, value);
                 }
             }));
-        if let Some(old) = lock(&self.osc_ids).insert(handle, id) {
+        let replaced = lock(&self.osc_ids).insert(handle, id);
+        if let Some(old) = replaced {
             self.src.osc_recording.remove(old);
         }
     }

@@ -136,7 +136,8 @@ impl MainTimer for MainTick {
         });
         match fired {
             Ok(handle) => {
-                if let Some(old) = lock(&self.timer).replace(handle) {
+                let old = lock(&self.timer).replace(handle);
+                if let Some(old) = old {
                     old.cancel();
                 }
             }

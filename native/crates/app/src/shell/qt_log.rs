@@ -195,7 +195,8 @@ pub(crate) fn install(folder: &Path, clock: Arc<dyn Clock>) -> Result<(), String
 /// Python `_stop`: the error stream goes back, the pipe closes and the thread ends (its
 /// last line written).
 pub(crate) fn uninstall() {
-    if let Some(active) = lock(&ACTIVE).take() {
+    let active = lock(&ACTIVE).take();
+    if let Some(active) = active {
         lock(&active.stopper).stop();
         active.reader.wait(STOP_WAIT);
     }
