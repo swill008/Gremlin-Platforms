@@ -2586,7 +2586,10 @@ pub fn os_error_text_paths(e: &io::Error, paths: &[&str], style: OsStyle) -> Str
         return e.to_string();
     };
     let errno = crate::os_errors::win_errno(code);
-    let shown: Vec<String> = paths.iter().map(|path| py_str_repr(path)).collect();
+    let shown: Vec<String> = paths
+        .iter()
+        .map(|path| crate::py_repr::str_repr(path))
+        .collect();
     let head = match style {
         OsStyle::WinError => format!("[WinError {code}] {}", crate::os_errors::win_message(code)),
         OsStyle::Errno => format!("[Errno {errno}] {}", crate::os_errors::errno_text(errno)),
@@ -2596,35 +2599,6 @@ pub fn os_error_text_paths(e: &io::Error, paths: &[&str], style: OsStyle) -> Str
     } else {
         format!("{head}: {}", shown.join(" -> "))
     }
-}
-
-/// `repr(str)`: single quotes, double quotes when the text has a `'` and no `"`; the
-/// backslash, the quote, `\n`, `\r`, `\t` and the control characters escaped.
-pub fn py_str_repr(text: &str) -> String {
-    let quote = if text.contains('\'') && !text.contains('"') {
-        '"'
-    } else {
-        '\''
-    };
-    let mut out = String::from(quote);
-    for c in text.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if c == quote => {
-                out.push('\\');
-                out.push(c);
-            }
-            c if (c as u32) < 0x20 || (0x7f..=0xa0).contains(&(c as u32)) || c == '\u{ad}' => {
-                out.push_str(&format!("\\x{:02x}", c as u32));
-            }
-            c => out.push(c),
-        }
-    }
-    out.push(quote);
-    out
 }
 
 /// `util.is_inside(path, library folder)` for a relative name: not absolute, no `..`.

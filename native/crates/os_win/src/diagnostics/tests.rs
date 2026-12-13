@@ -536,3 +536,130 @@ fn the_default_limit_is_eight_megabytes() {
     let names: HashSet<&str> = TESTER_FILES.iter().copied().collect();
     assert_eq!(names.len(), 4);
 }
+
+// ------------------------------------------------ R15: header fields, rows kept on failure
+
+fn rows_golden() -> Value {
+    serde_json::from_str(include_str!(
+        "../../../../../test/golden_files/diagnostics_rows_expected.json"
+    ))
+    .expect("diagnostics_rows_expected.json")
+}
+
+/// J1-G (d): the zip's header fields (creator version, flags, `external_attr`, no extra field,
+/// no comment, one disk) are those `ZipFile.writestr` leaves in Python's `write_zip`.
+#[test]
+fn the_zip_header_fields_are_those_python_writes() {
+    let want = rows_golden()["zip"].clone();
+    let g = golden();
+    let zw = &g["write_zip"];
+    let tree = Tree::make("zip-headers");
+    let plan = plan_from(&tree, &zw["default_plan"], &json!({}));
+    let dest = tree.base.join("out").join("headers.zip");
+    write_zip_limited(&plan, &dest, &stamp(), 2048).expect("zip");
+    let data = std::fs::read(&dest).expect("bytes");
+    let u16_at = |at: usize| u64::from(u16::from_le_bytes([data[at], data[at + 1]]));
+    let u32_at = |at: usize| {
+        u64::from(u32::from_le_bytes([
+            data[at],
+            data[at + 1],
+            data[at + 2],
+            data[at + 3],
+        ]))
+    };
+    let (mut local, mut central) = (Vec::new(), Vec::new());
+    let mut at = 0;
+    while data[at..].starts_with(b"PK\x03\x04") {
+        local.push(json!({"version": u16_at(at + 4), "flags": u16_at(at + 6),
+            "method": u16_at(at + 8), "extra": u16_at(at + 28)}));
+        at += 30 + (u16_at(at + 26) + u16_at(at + 28) + u32_at(at + 18)) as usize;
+    }
+    let cd = data
+        .windows(4)
+        .position(|w| w == b"PK\x01\x02")
+        .expect("central directory");
+    at = cd;
+    while data[at..].starts_with(b"PK\x01\x02") {
+        central.push(json!({"made_by": u16_at(at + 4), "needed": u16_at(at + 6),
+            "flags": u16_at(at + 8), "method": u16_at(at + 10), "extra": u16_at(at + 30),
+            "comment": u16_at(at + 32), "disk": u16_at(at + 34), "internal": u16_at(at + 36),
+            "external": u32_at(at + 38)}));
+        at += 46 + (u16_at(at + 28) + u16_at(at + 30) + u16_at(at + 32)) as usize;
+    }
+    let eocd = json!({"disk": u16_at(at + 4), "cd_disk": u16_at(at + 6), "here": u16_at(at + 8),
+        "total": u16_at(at + 10), "comment": u16_at(at + 20)});
+    assert!(!local.is_empty());
+    assert_eq!(local.len(), central.len());
+    for entry in &local {
+        assert_eq!(entry, &want["local"][0], "local header");
+    }
+    for entry in &central {
+        assert_eq!(entry, &want["central"][0], "central directory entry");
+    }
+    assert_eq!(eocd["disk"], want["eocd"]["disk"]);
+    assert_eq!(eocd["cd_disk"], want["eocd"]["cd_disk"]);
+    assert_eq!(eocd["comment"], want["eocd"]["comment"]);
+    assert_eq!(eocd["here"], eocd["total"]);
+}
+
+/// The rows a read made before it failed after `after` of them (None: it did not fail).
+fn cut<T>(rows: Vec<T>, after: &Value, kind: &str, text: &str) -> ListRead<T> {
+    let n = after.as_u64().map_or(rows.len(), |n| n as usize);
+    ListRead {
+        rows: rows.into_iter().take(n).collect(),
+        error: after.as_u64().map(|_| PyError::new(kind, text)),
+    }
+}
+
+/// J1-G (e): rows made before a read failed stay in the list, with the error beside them.
+#[test]
+fn rows_made_before_a_failure_are_kept() {
+    let g = rows_golden();
+    let cases = g["partial"].as_array().expect("cases");
+    assert_eq!(cases.len(), 4);
+    for case in cases {
+        let device_rows: Vec<DeviceRow> = case["device_rows"]
+            .as_array()
+            .expect("rows")
+            .iter()
+            .map(|r| DeviceRow {
+                name: s(&r[0]),
+                guid: s(&r[1]),
+                is_virtual: r[2].as_bool().expect("virtual"),
+                vendor_id: r[3].as_i64().expect("vid"),
+                product_id: r[4].as_i64().expect("pid"),
+                axes: r[5].as_i64().expect("axes"),
+                buttons: r[6].as_i64().expect("buttons"),
+                hats: r[7].as_i64().expect("hats"),
+            })
+            .collect();
+        let module_rows: Vec<ModuleRow> = case["module_rows"]
+            .as_array()
+            .expect("rows")
+            .iter()
+            .map(|r| ModuleRow {
+                name: s(&r[0]),
+                bound_guid: s(&r[1]),
+                is_output: r[2].as_bool().expect("output"),
+                folder: s(&r[3]),
+                file_name: s(&r[4]),
+            })
+            .collect();
+        let devs = cut(
+            device_rows,
+            &case["device_after"],
+            "RuntimeError",
+            "stopped",
+        );
+        let mods = cut(module_rows, &case["module_after"], "ValueError", "cut");
+        let connected = |guid: &str| -> Result<bool, PyError> {
+            if guid.contains("ee") {
+                return Err(PyError::new("RuntimeError", "x"));
+            }
+            Ok(guid.trim_matches(|c| c == '{' || c == '}').to_lowercase() == "ab-12")
+        };
+        let got = devices_read(&devs, &mods, &connected);
+        assert_eq!(got, case["result"], "{case}");
+        assert_eq!(dumps_indent2(&got), s(&case["json"]), "{case}");
+    }
+}
