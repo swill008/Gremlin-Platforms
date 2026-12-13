@@ -98,6 +98,8 @@ const QT_FILES: &[&str] = &[
     "src/action_editor_models.rs",
     // MH-WIN (J3): the `memoryRelease` and `windowTrace` context properties
     "src/window_trace_model.rs",
+    // 01 S57 (J3 WIRE-TITLE): the title bars, started by the Rust program too
+    "src/title_bars.rs",
     // H21 part b (Sensitivity window); J3 PACK-SENS: over `sensitivity_backend`
     "src/sensitivity_model.rs",
 ];
@@ -162,6 +164,8 @@ const QT_CPP: &[&str] = &[
     "src/logical_layout_model.cpp",
     // MH-WIN (J3)
     "src/window_trace.cpp",
+    // 01 S57 (J3 WIRE-TITLE)
+    "src/title_bars.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).

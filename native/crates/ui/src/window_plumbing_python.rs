@@ -13,6 +13,7 @@
 
 use pyo3::prelude::*;
 
+use crate::title_bars;
 use crate::window_plumbing::titles;
 
 #[cxx_qt::bridge]
@@ -21,14 +22,6 @@ pub mod ffi {
         include!("cxx-qt-lib/qstring.h");
         type QString = cxx_qt_lib::QString;
         include!("gremlin_ui_window_plumbing.h");
-
-        /// A new TitleBars owned by `app` (see the header).
-        #[cxx_name = "gremlin_ui_title_bars_new"]
-        fn title_bars_new(app: u64, program: &QString, native: bool, watch_shown: bool) -> u64;
-        #[cxx_name = "gremlin_ui_title_bars_watch"]
-        fn title_bars_watch(bars: u64, window: u64);
-        #[cxx_name = "gremlin_ui_title_bars_last"]
-        fn title_bars_last(bars: u64) -> QString;
 
         /// Tray memory (01 S87, S199): see the header.
         #[cxx_name = "gremlin_ui_tray_enter"]
@@ -85,9 +78,6 @@ pub mod ffi {
     }
 
     extern "Rust" {
-        /// [`crate::window_plumbing::titles::format_title`] for the C++ title bars.
-        #[cxx_name = "gremlin_ui_wp_format_title"]
-        fn format_title_qt(title: &QString, program: &QString) -> QString;
         /// PySide's RuntimeError for a wrapper whose C++ object is gone, to sys.excepthook.
         #[cxx_name = "gremlin_ui_wp_raise_deleted"]
         fn raise_deleted(type_name: &QString);
@@ -175,13 +165,6 @@ fn memory_release_expose(engine: u64) -> u64 {
     release
 }
 
-fn format_title_qt(title: &QString, program: &QString) -> QString {
-    QString::from(&titles::format_title(
-        &String::from(title),
-        &String::from(program),
-    ))
-}
-
 // ---- Title bars (01 S57) ------------------------------------------------------------------
 
 /// `format_title(title, program)`: the title bar text for a window titled `title`.
@@ -199,19 +182,19 @@ fn program_title(version: &str) -> String {
 /// A new TitleBars owned by the application at `app`; its address.
 #[pyfunction]
 fn new_title_bars(app: u64, program: &str, native: bool, watch_shown: bool) -> u64 {
-    ffi::title_bars_new(app, &QString::from(program), native, watch_shown)
+    title_bars::new(app, program, native, watch_shown)
 }
 
 /// Watches the QWindow at `window` and writes its bar now.
 #[pyfunction]
 fn title_bars_watch(bars: u64, window: u64) {
-    ffi::title_bars_watch(bars, window);
+    title_bars::watch(bars, window);
 }
 
 /// The last title bar text written.
 #[pyfunction]
 fn title_bars_last(bars: u64) -> String {
-    String::from(&ffi::title_bars_last(bars))
+    title_bars::last(bars)
 }
 
 // ---- Memory while hidden to the tray (01 S87, S199) ---------------------------------------

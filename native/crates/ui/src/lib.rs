@@ -146,7 +146,9 @@ mod action_editor_python;
 pub mod health_model; // J2-W1A: Rust backend `backends::health`, no Python adapter
 #[cfg(feature = "pyext")]
 mod health_python;
-// H26: window plumbing (Python entry points, C++ bridge)
+#[cfg(feature = "qt_base")]
+pub mod title_bars; // 01 S57: the title bars' Qt part, started by the Rust program
+                    // H26: window plumbing (Python entry points, C++ bridge)
 #[cfg(feature = "pyext")]
 mod window_plumbing_python;
 // H26: the system tray (Python entry points, C++ bridge)
