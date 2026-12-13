@@ -496,6 +496,9 @@ impl AppProgram {
             let names = crate::program_screens::install_device_names(
                 runtime, config, notices, profile, &self.root,
             );
+            if let Some(names) = &names {
+                crate::main_facts::set_aliases(Arc::clone(&names.aliases));
+            }
             // The Logical Device's and OSC's rows and the key tables, one for the program.
             let owners = crate::program_screens::install_owners(runtime, notices, profile);
             sensitivity_names = names.as_ref().map(|names| Arc::clone(&names.inputs));

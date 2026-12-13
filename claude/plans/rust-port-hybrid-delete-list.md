@@ -192,7 +192,7 @@ is "wire the real owner" (see `rust-port-j3-assembly.md`), not "delete a file".
 | TMP-59 | `app/src/library_store.rs`, `library_store/pictures.rs` | `cfg_attr(not(test), allow(dead_code))`. |
 | TMP-63 | `app/src/main.rs` | The same on `mod layout_world`. |
 | TMP-80, 81 | `app/src/shell/program.rs`, `shell/window_calls.rs` | Loud TODO steps and the "not built" window calls (`window.open`, `.close`, `.press`, `.type`, `.screenshot`). |
-| TMP-83 | `app/src/main_window.rs` | The main window's ports that answer loudly (`NoRun`, `NoFacts`, ...). |
+| TMP-83 | `app/src/main_window.rs` | The main window's ports that answer loudly (`NoRun`, ...). |
 | TMP-90, 92 | `app/src/search_health.rs` | The minimal open profile and `NoListen`. **FLAG 3.** |
 | TMP-93 | `app/src/diag_source.rs` | `no_window_state`. |
 | TMP-94, 95 | `app/src/tool_hosts/hidhide_tool.rs`, `tool_hosts/reset.rs` | `NoTesterLink`, `NoPhotos`, the tester's `expected.json` answers. |

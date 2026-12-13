@@ -243,7 +243,7 @@ DME-HOST's J3 list (`hardware_world.rs`, `program_screens::install_hardware`, sh
 
 ### Not done
 
-1. TMP-316 names (queue item 2): `device_names::program()` into the main window's device facts. `main_window.rs` `NoFacts` (TMP-83) still answers `input_label`, `load_mapping`, `mapped_input_label`, `input_description`, `shown_name`, `osc_label`, `device_info` with "not built"; the Hardware page's names and `binding_summary::InputName` are not passed either. TMP-316 stays open.
+1. TMP-316 names (queue item 2): CLOSED by MAIN-FACTS (2026-12-12): the main window's facts are `main_facts::MainFacts` over `device_names::program()` and the other owners; `NoFacts` is deleted. The Hardware page's names and `binding_summary::InputName` were already passed. What waits: one line in `shell/program.rs` (`main_facts::set_aliases`, TMP-740).
 2. Item 7 (key layout in test mode): DECIDED by the user 2026-12-12 (D-J3-TEST-KEY-LAYOUT): keep this PC's layout in test mode for now, re-check at the J3 gate. Nothing was changed.
 3. Title bars off-screen are not smoked (nothing is written off-screen).
 4. The main window's `Gremlin.Profile` port (TMP-83) is not installed.
