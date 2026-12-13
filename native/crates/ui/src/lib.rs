@@ -308,6 +308,8 @@ mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen
 #[cfg(all(test, feature = "qt_base"))]
 mod find_pool_qml_tests; // FIND-POOL: Press to find for a control with no chip, as QML runs it
 #[cfg(all(test, feature = "qt_base"))]
+mod sub_option_qml_tests; // SUB-OPTIONS: a sub-option's row under its parent, off while the parent is off
+#[cfg(all(test, feature = "qt_base"))]
 mod side_panel_state_qml_tests; // SIDE-PANELS: the kept side-panel state as QML reads it
 #[cfg(test)]
 mod window_loops_tests; // WIN-LOOPS: two binding loops and the pool filter overflow, pinned in the QML sources // F-UI17: Options group headings keep their capitals

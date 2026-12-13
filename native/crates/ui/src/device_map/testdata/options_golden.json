@@ -1877,7 +1877,19 @@
      "description": "Press to find also reacts to an axis pushed past halfway.",
      "choices": [],
      "min": 0,
-     "max": 100000
+     "max": 100000,
+     "parent": "press-to-find"
+    },
+    {
+     "group": "editing",
+     "key": "find-filters-pool",
+     "title": "Filter the pool to a control that isn't on the map",
+     "kind": "bool",
+     "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+     "choices": [],
+     "min": 0,
+     "max": 100000,
+     "parent": "press-to-find"
     },
     {
      "group": "editing",
@@ -1895,16 +1907,6 @@
      "title": "Chip only",
      "kind": "bool",
      "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
-     "choices": [],
-     "min": 0,
-     "max": 100000
-    },
-    {
-     "group": "editing",
-     "key": "find-filters-pool",
-     "title": "Filter the pool to a control that isn't on the map",
-     "kind": "bool",
-     "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
      "choices": [],
      "min": 0,
      "max": 100000
