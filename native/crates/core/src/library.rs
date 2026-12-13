@@ -3547,7 +3547,9 @@ mod tests {
         use crate::library_profiles::{responsive_enter, responsive_exit, set_pump, PUMP_TESTS};
         let _turn = lock(&PUMP_TESTS);
         let (tx, rx) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
+        crate::threads::start(
+            "Pump test change",
+            move || {
             let turns = Arc::new(AtomicU32::new(0));
             let (refresh, counted) = (Arc::clone(&lib), Arc::clone(&turns));
             set_pump(Some(Arc::new(move || {
@@ -3565,7 +3567,10 @@ mod tests {
                 turns: turns.load(Ordering::SeqCst),
                 caller: std::thread::current().id(),
             });
-        });
+        },
+            None,
+        )
+        .expect("the change's thread starts");
         rx.recv_timeout(Duration::from_secs(20))
             .expect("the change hung: a turn of the event loop waited for the Library's lock")
     }
