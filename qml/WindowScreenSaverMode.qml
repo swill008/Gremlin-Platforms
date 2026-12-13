@@ -403,6 +403,9 @@ ApplicationWindow {
             id: _tabs
             objectName: "ssmTabs"
             Layout.fillWidth: true
+            // The tabs are a third of this bar's width, so its implicitWidth (their sum)
+            // must not feed the layout: that was a binding loop (audit K1).
+            Layout.preferredWidth: 0
             spacing: 0
             FullTab { objectName: "ssmTabSettings"; text: "Settings"; width: _tabs.width / 3 }
             FullTab { objectName: "ssmTabDevices"; text: "Devices"; width: _tabs.width / 3 }

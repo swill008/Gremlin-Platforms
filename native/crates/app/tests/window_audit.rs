@@ -169,25 +169,6 @@ struct Known {
 // TEMP (TMP-995): removed at each entry when its finding is fixed; the list goes when it is empty
 const KNOWN: &[Known] = &[
     Known {
-        id: "K1-SSM-TABBAR-LOOP",
-        finding: "window audit 2026-12-13, row Screen Saver Mode: Binding loop on implicitWidth \
-                  (WindowScreenSaverMode.qml:402, theme/GremlinStyle/TabBar.qml:14), three times",
-        log: &[
-            &["WindowScreenSaverMode.qml:402", "Binding loop"],
-            &["TabBar.qml:14", "Binding loop"],
-        ],
-        command: "",
-        effect: Effect::NoCommand,
-    },
-    Known {
-        id: "K2-DME-KEYSHERE-LOOP",
-        finding: "window audit 2026-12-13, row Device Mapping Editor: Binding loop on keysHere \
-                  (DialogDeviceMappingEditor.qml:19, property at line 2302)",
-        log: &[&["Binding loop", "keysHere"]],
-        command: "",
-        effect: Effect::NoCommand,
-    },
-    Known {
         id: "K3-INPUT-TESTER-MODAL",
         finding: "window audit 2026-12-13, row Input Tester: a modal message \"real launcher \
                   called from a test\" blocks the main window until pressed",
@@ -991,7 +972,7 @@ fn every_window_the_menu_reaches_opens_and_reads_clean() {
 // ---- The guard's own checks (no program needed) ----------------------------------------------
 
 #[test]
-fn a_binding_loop_is_a_problem_and_the_known_ones_are_known() {
+fn a_binding_loop_is_a_problem_and_none_is_known() {
     let ssm =
         "2026-12-13 09:00:00 qrc:/qml/WindowScreenSaverMode.qml:402:9: QML TabBar: Binding loop \
                detected for property \"implicitWidth\"";
@@ -1003,8 +984,9 @@ fn a_binding_loop_is_a_problem_and_the_known_ones_are_known() {
     for line in [ssm, dme, new] {
         assert!(is_problem_line(line), "{line}");
     }
-    assert_eq!(known_log(ssm).map(|k| k.id), Some("K1-SSM-TABBAR-LOOP"));
-    assert_eq!(known_log(dme).map(|k| k.id), Some("K2-DME-KEYSHERE-LOOP"));
+    // K1 and K2 are fixed (W-LOOPS): their loops are no longer known, so they fail the audit.
+    assert!(known_log(ssm).is_none());
+    assert!(known_log(dme).is_none());
     assert!(known_log(new).is_none());
     assert!(!is_problem_line(&format!(
         "2026-12-13 09:00:00 {QT_MARKER}"
