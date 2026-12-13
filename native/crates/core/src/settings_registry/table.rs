@@ -661,6 +661,16 @@ pub(super) const TABLE: &[Spec] = &[
     Spec {
         section: "display",
         group: "status",
+        name: "show-disconnected",
+        kind: PropertyType::Bool,
+        default: Def::Bool(true),
+        description: "Show a card for each device seen before that is not plugged in.",
+        properties: "",
+        expose: true,
+    },
+    Spec {
+        section: "display",
+        group: "status",
         name: "split-mode",
         kind: PropertyType::String,
         default: Def::Text("none"),

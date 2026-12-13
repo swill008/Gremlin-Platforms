@@ -39,7 +39,8 @@ use crate::driver_input_window::{
     apply_claim, save_input_of, DeviceInfo, Key, OscItem, SaveParams,
 };
 use crate::module_window::{
-    apply_view, CantSend, Card, Cards, PhysicalDevice, Status, VJoyDevice, Wire,
+    apply_view, keyboard_guid, logical_guid, osc_guid, xbox_guid, CantSend, Card, Cards,
+    DisconnectedDevice, PhysicalDevice, Status, VJoyDevice, Wire,
 };
 use crate::modules_backend::ModulesBackend;
 
@@ -181,6 +182,14 @@ pub fn status_options() -> Vec<StatusOption> {
             data_type: PropertyType::Bool,
             initial: CfgValue::Bool(false),
             description: "Status compact cards: text only, no photo.",
+            expose: true,
+            properties: &[],
+        },
+        StatusOption {
+            name: "show-disconnected",
+            data_type: PropertyType::Bool,
+            initial: CfgValue::Bool(true),
+            description: "Show a card for each device seen before that is not plugged in.",
             expose: true,
             properties: &[],
         },
@@ -993,6 +1002,66 @@ impl Cards for RustModulesBackend {
 
     fn vjoy_devices(&self) -> Vec<VJoyDevice> {
         self.world.vjoy_devices()
+    }
+
+    /// Every input device with a module file that is not plugged in (03 S96): a folder with
+    /// a device id and a module file, whose id no live stick or vJoy has, that is not the
+    /// Keyboard, OSC, the Logical Device or an output.
+    fn disconnected_devices(&self) -> Vec<DisconnectedDevice> {
+        let mut skip: Vec<String> = [keyboard_guid(), osc_guid(), xbox_guid(), logical_guid()]
+            .iter()
+            .map(|g| modules::norm_id(g))
+            .collect();
+        skip.extend(
+            self.world
+                .physical_devices()
+                .iter()
+                .map(|d| modules::norm_id(&d.guid)),
+        );
+        skip.extend(
+            self.world
+                .vjoy_devices()
+                .iter()
+                .map(|d| modules::norm_id(&d.guid)),
+        );
+        let mut found = Vec::new();
+        for (key, dir) in self.store.device_dirs() {
+            // A folder known by name only was made before its stick was ever plugged in.
+            if key.starts_with("name:") || skip.contains(&key) {
+                continue;
+            }
+            let file = gremlin_core::module_pictures::module_file_in(&dir);
+            if !file.is_file() {
+                continue;
+            }
+            let doc = self.read_doc_of(&file).unwrap_or_default();
+            let text = |key: &str| match doc.get(key) {
+                Some(v) if crate::module_window::truthy(v) => {
+                    gremlin_core::py_repr::value_str(v).trim().to_owned()
+                }
+                _ => String::new(),
+            };
+            let own = text("device");
+            let name = if own.is_empty() {
+                text("boundName")
+            } else {
+                own
+            };
+            if name.is_empty()
+                || is_output_name(&name)
+                || text("direction").to_lowercase() == "dest"
+            {
+                continue;
+            }
+            let bound = text("boundGuidLocal");
+            let guid = if bound.is_empty() {
+                key.to_uppercase()
+            } else {
+                bound
+            };
+            found.push(DisconnectedDevice { name, guid });
+        }
+        found
     }
 
     fn card_key(&self, name: &str) -> String {

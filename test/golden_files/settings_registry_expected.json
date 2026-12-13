@@ -762,6 +762,16 @@
  {
   "section": "display",
   "group": "status",
+  "name": "show-disconnected",
+  "type": "bool",
+  "default": true,
+  "description": "Show a card for each device seen before that is not plugged in.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "display",
+  "group": "status",
   "name": "split-mode",
   "type": "string",
   "default": "none",

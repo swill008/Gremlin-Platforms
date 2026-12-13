@@ -71,6 +71,7 @@ pub mod qobject {
         #[qproperty(bool, can_undo, READ = get_can_undo, NOTIFY = steps_changed)]
         #[qproperty(bool, can_redo, READ = get_can_redo, NOTIFY = steps_changed)]
         #[qproperty(bool, compact_view, READ = get_compact_view, NOTIFY = panes_changed)]
+        #[qproperty(bool, show_disconnected, READ = get_show_disconnected, NOTIFY = panes_changed)]
         #[qproperty(QString, split_mode, READ = get_split_mode, NOTIFY = panes_changed)]
         #[qproperty(f64, split_ratio, READ = get_split_ratio, NOTIFY = panes_changed)]
         type ModuleListModel = super::ModuleListModelRust;
@@ -98,6 +99,7 @@ pub mod qobject {
         fn get_can_undo(self: &ModuleListModel) -> bool;
         fn get_can_redo(self: &ModuleListModel) -> bool;
         fn get_compact_view(self: &ModuleListModel) -> bool;
+        fn get_show_disconnected(self: &ModuleListModel) -> bool;
         fn get_split_mode(self: &ModuleListModel) -> QString;
         fn get_split_ratio(self: &ModuleListModel) -> f64;
 
@@ -159,6 +161,8 @@ pub mod qobject {
         fn end_divider(self: Pin<&mut ModuleListModel>, ratio: f64);
         #[qinvokable]
         fn set_compact_view(self: Pin<&mut ModuleListModel>, compact: bool);
+        #[qinvokable]
+        fn set_show_disconnected(self: Pin<&mut ModuleListModel>, on: bool);
         #[qinvokable]
         fn set_split_mode(self: Pin<&mut ModuleListModel>, mode: &QString);
         #[qinvokable]
@@ -1023,8 +1027,8 @@ impl qobject::ModuleListModel {
         let Ok(row) = usize::try_from(index.row()) else {
             return QVariant::default();
         };
-        // Python's roles: UserRole + 1 .. + 24 (hasPhoto is in the card maps only).
-        if !(USER_ROLE + 1..=USER_ROLE + 24).contains(&role) {
+        // The roles: UserRole + 1 .. + 25 (hasPhoto is in the card maps only).
+        if !(USER_ROLE + 1..=USER_ROLE + 25).contains(&role) {
             return QVariant::default();
         }
         let Some(card) = self.home.rows.get(row) else {
@@ -1036,7 +1040,7 @@ impl qobject::ModuleListModel {
     }
 
     fn role_names(&self) -> QHash<QHashPair_i32_QByteArray> {
-        role_hash(&CARD_ROLES[..24])
+        role_hash(&CARD_ROLES[..25])
     }
 
     // -- properties --
@@ -1055,6 +1059,11 @@ impl qobject::ModuleListModel {
 
     fn get_compact_view(&self) -> bool {
         backend().is_some_and(|be| self.home.compact_view(be.status()))
+    }
+
+    fn get_show_disconnected(&self) -> bool {
+        // On until the user turns it off, as the setting's default.
+        backend().is_none_or(|be| self.home.show_disconnected(be.status()))
     }
 
     fn get_split_mode(&self) -> QString {
@@ -1217,6 +1226,10 @@ impl qobject::ModuleListModel {
 
     fn set_compact_view(self: Pin<&mut Self>, compact: bool) {
         self.rules(|h, be| h.set_compact_view(be.status(), compact));
+    }
+
+    fn set_show_disconnected(self: Pin<&mut Self>, on: bool) {
+        self.rules(|h, be| h.set_show_disconnected(be.status(), on));
     }
 
     fn set_split_mode(self: Pin<&mut Self>, mode: &QString) {
