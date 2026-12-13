@@ -11,3 +11,4 @@ Startup log (lead): one false ERROR "TODO (TMP-83) ... profile_qml::install" (st
 Note: the gremlin MCP server cannot reach the early-look program because it reads the control key from the real USERPROFILE; gremlin_ctl with USERPROFILE set to the temp folder works.
 | 2 | Sensitivity window does not capture control stick input when opened | (investigating: SENS-INPUT) | — |
 | 3 | Device Bindings: moving a control highlights the row's edge, not the whole row as in Python | (investigating + fix: HL-ROW) | — |
+| 4 | Moving a control does not animate its value slider (the row edge does light) | (with HL-ROW; SENS-INPUT told, may share the live-value feed) | — |
