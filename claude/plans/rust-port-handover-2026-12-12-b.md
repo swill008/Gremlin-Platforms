@@ -446,3 +446,6 @@ Memory watcher: re-arm the Monitor (scratchpad/memwatch.ps1) every 30 min (last 
 - 02:36 FLAKE-COND done (fu21-flakecond c54704f06, contains logerrs) -> J3-OWN5 merges it.
 - 02:44 J3-OWN5 done (fu21-j3 dc359ea99). All finished branches merged. Smoke could not confirm the pane opened (use J3-SMOKE2 route: window resize 1700x3000, double-click the action row); unit test covers the fix. Port waits on user answers 1-11.
 - 02:50 J3-SMOKE3 pass (fix live). Guid error lines = LOG-ERRS finding 2 (matches Python). New: Map to Xbox pane Xbox/Target fields read disabled -> XBOX-DISABLED check vs Python. Smoke tip: press "Open Profile" OK after profile.load before clicking.
+- 02:57 XBOX-DISABLED: not a fault (Qt ComboBox inner TextField; same reader as Python). INCIDENT 5: it launched the frozen Python program (py23, no test API) as the real program, off-screen with a temp USERPROFILE, ~1 min, then killed it; real keyboard hook / drivers may have loaded. Rule added to wt_rules.md (never run the frozen Python program). Told the user.
+- 03:00 Found and stopped a hung probe (scratchpad/probe/p1.py, ED-REST, pids 30260/7992) running since 2026-12-12 16:46 (~10 h). Hooks-off check below.
+  (the probe imported editor_backend_common, which sets windows_event_hook.enabled = False first: no hook ran; it only held memory)
