@@ -14,7 +14,9 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use super::{os_error_text, own_dirs, Library, LibraryRoot, OsStyle, LIST_NAME};
+use crate::error::{GremlinError, Result};
 use crate::sync::lock;
+use crate::threads;
 
 /// What Python raised: (exception name, `str(exc)`).
 pub type Raised = (String, String);
@@ -171,6 +173,30 @@ fn remove_own(source: &Path) {
     let _ = fs::remove_dir(source);
 }
 
+/// Python's step name (`_bg("remove old Device Library", ...)`).
+const REMOVE_STEP: &str = "remove old Device Library";
+
+/// Starts `remove_own(source)` as a named program thread (`threads::start`); the caller never
+/// waits for it.
+fn start_removal(source: PathBuf) -> Result<()> {
+    threads::start(REMOVE_STEP, move || remove_own(&source), None).map(|_| ())
+}
+
+/// The log line when the removal step could not be started.
+fn removal_failure_text(error: &GremlinError) -> String {
+    format!("Device Library: {REMOVE_STEP} failed ({error})")
+}
+
+/// After the switch: the old folder's own files go on a background step (Python `_bg`), so the
+/// call returns without waiting for them. A failure is logged, never raised (the move is done).
+fn after_switch(source: &Path, target: &Path, start: &dyn Fn(PathBuf) -> Result<()>) {
+    if source.is_dir() && source != target {
+        if let Err(error) = start(source.to_path_buf()) {
+            log::error!("{}", removal_failure_text(&error));
+        }
+    }
+}
+
 impl Library {
     /// `_move_to(target)`: Move… (S36). `root` is the folder the Library's files are read
     /// from; `remember` keeps the new folder in the program's settings (`device-library-folder`)
@@ -217,9 +243,7 @@ impl Library {
             undo_copy(target, &before, made);
             return Err(raised);
         }
-        if source.is_dir() && source != target {
-            remove_own(&source);
-        }
+        after_switch(&source, target, &start_removal);
         Ok(())
     }
 }

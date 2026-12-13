@@ -81,3 +81,86 @@ fn the_old_folder_loses_only_the_librarys_own_files() {
     assert!(source.join("Other").join("keep.txt").is_file(), "anything else stays");
     assert!(source.is_dir(), "the folder stays while something else is in it");
 }
+
+fn old_folder_with_own_files(tag: &str) -> PathBuf {
+    let source = temp(tag).join("old");
+    fs::create_dir_all(source.join("Stick A")).unwrap();
+    fs::write(
+        source.join("library.json"),
+        br#"{"format": 1, "devices": [{"name": "Stick A", "setups": []}]}"#,
+    )
+    .unwrap();
+    fs::write(source.join("Stick A").join("one.gmap"), b"pack").unwrap();
+    source
+}
+
+#[test]
+fn the_move_returns_before_the_slow_removal_finishes_and_the_removal_still_happens() {
+    use crate::sync::Event;
+    use std::sync::Arc;
+    use std::time::Duration;
+    let source = old_folder_with_own_files("slow");
+    let target = temp("slow-target");
+    let gate = Arc::new(Event::new());
+    let handle = Arc::new(std::sync::Mutex::new(None));
+    let (gate_in, handle_in) = (Arc::clone(&gate), Arc::clone(&handle));
+    // A removal held back by the gate, started on the program's thread owner.
+    let slow = move |path: PathBuf| -> Result<()> {
+        let gate = Arc::clone(&gate_in);
+        let started = threads::start(
+            "Device Library test slow removal",
+            move || {
+                gate.wait_timeout(Duration::from_secs(10));
+                remove_own(&path);
+            },
+            None,
+        )?;
+        *handle_in.lock().unwrap() = Some(started);
+        Ok(())
+    };
+    after_switch(&source, &target, &slow);
+    // Returned with the removal still waiting: nothing has been removed yet.
+    assert!(source.join("library.json").is_file());
+    assert!(source.join("Stick A").join("one.gmap").is_file());
+    gate.set();
+    let started = handle.lock().unwrap().take().expect("the removal was started");
+    assert!(started.wait(Duration::from_secs(10)), "the removal ends");
+    assert!(!source.join("library.json").exists());
+    assert!(!source.exists(), "the empty old folder goes too");
+}
+
+#[test]
+fn the_real_removal_runs_on_a_named_program_thread() {
+    use std::time::Duration;
+    let source = old_folder_with_own_files("real");
+    start_removal(source.clone()).unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    while source.exists() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(!source.exists());
+}
+
+#[test]
+fn a_removal_that_could_not_start_is_logged_as_pythons_step_failure_and_not_raised() {
+    let source = old_folder_with_own_files("fail");
+    let target = temp("fail-target");
+    let error = GremlinError::ThreadStart {
+        name: "x".into(),
+        source: io::Error::new(io::ErrorKind::OutOfMemory, "no memory"),
+    };
+    assert_eq!(
+        removal_failure_text(&error),
+        "Device Library: remove old Device Library failed (can't start new thread)"
+    );
+    let called = std::sync::atomic::AtomicBool::new(false);
+    after_switch(&source, &target, &|_| {
+        called.store(true, std::sync::atomic::Ordering::SeqCst);
+        Err(GremlinError::ThreadStart {
+            name: "x".into(),
+            source: io::Error::new(io::ErrorKind::OutOfMemory, "no memory"),
+        })
+    });
+    assert!(called.load(std::sync::atomic::Ordering::SeqCst));
+    assert!(source.join("library.json").is_file(), "nothing removed when it could not start");
+}
