@@ -699,7 +699,7 @@ function topics() {
                     "Only the axis is changed. The precision button keeps its own actions.",
                     "While the profile runs, the window shows the real <b>Precision</b> state, <b>on</b> or <b>off</b>. It can be looked at but not saved.",
                     "At Run, a change of Precision applies from the next movement of the axis. Pressing the button alone changes nothing until the stick moves.",
-                    "<b>Press…</b> only hears buttons and keys ticked in <b>Module Setup…</b>. If a press isn't picked up, tick that button or key there first.",
+                    "<b>Bind Button</b> only hears buttons and keys ticked in <b>Module Setup…</b>. If a press isn't picked up, tick that button or key there first.",
                     "Open the window again on the same axis to change its settings. It reads back what it wrote.",
                     "<b>Remove from</b> the axis (bottom left) takes the window's actions off the axis and keeps the others. It asks first. It is greyed when the axis has nothing saved.",
                     "Save and Remove are one <b>Undo</b> step for each axis written."

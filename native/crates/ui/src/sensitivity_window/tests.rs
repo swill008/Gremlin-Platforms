@@ -764,17 +764,16 @@ fn a_kept_axis_with_its_editor_open_or_its_row_gone_stops_save_by_name() {
         .collect();
     let mut asked = Vec::new();
     // Y's action editor is open with changes.
-    let got = kept_write_problem(
-        &axes,
-        &keys,
-        &mut |_| true,
-        &mut |k| {
-            asked.push(k.to_owned());
-            k == "parent:axis:2"
-        },
-    );
+    let got = kept_write_problem(&axes, &keys, &mut |_| true, &mut |k| {
+        asked.push(k.to_owned());
+        k == "parent:axis:2"
+    });
     assert_eq!(got, "Y Axis: close its action editor first.");
-    assert_eq!(asked, vec!["parent:axis:1", "parent:axis:2"], "stops at the first");
+    assert_eq!(
+        asked,
+        vec!["parent:axis:1", "parent:axis:2"],
+        "stops at the first"
+    );
     // Z's row is gone.
     let got = kept_write_problem(&axes, &keys, &mut |k| k != "parent:axis:3", &mut |_| false);
     assert_eq!(got, "Z Axis: not found.");
