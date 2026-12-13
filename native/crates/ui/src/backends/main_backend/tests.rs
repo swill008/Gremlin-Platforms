@@ -326,6 +326,7 @@ fn texts(value: &Value) -> Vec<String> {
         .collect()
 }
 
+#[cfg(feature = "qt_base")] // reads `file:` text: Qt's `toLocalFile` (`local_file`)
 #[test]
 fn the_pure_steps_match_python() {
     let pure = &golden()["pure"];
