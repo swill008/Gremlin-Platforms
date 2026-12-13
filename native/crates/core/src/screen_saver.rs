@@ -21,7 +21,7 @@ pub mod disabler;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, TryLockError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Value};
@@ -802,6 +802,15 @@ pub struct ScreenSaverMode {
     output: Arc<dyn OutputInfo>,
     trace: SsmTrace,
     inner: Mutex<Inner>,
+    /// Trace calls made under the lock, sent once it is let go (see [`Self::flush_trace`]).
+    outbox: Mutex<Vec<TraceOut>>,
+}
+
+/// A trace call held until the mode's lock is let go: the tracer may call the mode back (its
+/// snapshot section reads the hold), so the owner never calls it while locked (2026-12-13).
+enum TraceOut {
+    Line(String, bool, Option<SystemTime>),
+    Snapshot,
 }
 
 fn wall_s(t: SystemTime) -> f64 {
@@ -926,6 +935,7 @@ impl ScreenSaverMode {
                 timer_armed: false,
                 deferred: Vec::new(),
             }),
+            outbox: Mutex::new(Vec::new()),
         }
     }
 
@@ -934,7 +944,36 @@ impl ScreenSaverMode {
     }
 
     fn trace(&self, text: &str) {
-        (self.trace.line)(text, true, None);
+        self.line(text, true, None);
+    }
+
+    fn line(&self, text: &str, ring: bool, t: Option<SystemTime>) {
+        self.send(TraceOut::Line(text.to_owned(), ring, t));
+    }
+
+    fn snapshot_changed(&self) {
+        self.send(TraceOut::Snapshot);
+    }
+
+    fn send(&self, out: TraceOut) {
+        lock(&self.outbox).push(out);
+        self.flush_trace();
+    }
+
+    /// Sends the held trace calls, in order, unless the mode's lock is held: its holder
+    /// (this thread inside [`Self::with`], or another) sends them when it lets go.
+    fn flush_trace(&self) {
+        let held = matches!(self.inner.try_lock(), Err(TryLockError::WouldBlock));
+        if held {
+            return;
+        }
+        let outs = std::mem::take(&mut *lock(&self.outbox));
+        for out in outs {
+            match out {
+                TraceOut::Line(text, ring, t) => (self.trace.line)(&text, ring, t),
+                TraceOut::Snapshot => (self.trace.snapshot_changed)(),
+            }
+        }
     }
 
     fn error(&self, text: &str) {
@@ -942,13 +981,15 @@ impl ScreenSaverMode {
         self.trace(text);
     }
 
-    /// Runs `f` under the lock, then the listener calls it deferred.
+    /// Runs `f` under the lock, then (lock let go) the trace calls it made and the listener
+    /// calls it deferred.
     fn with<R>(&self, f: impl FnOnce(&mut Inner) -> R) -> R {
         let (out, deferred) = {
             let mut inner = lock(&self.inner);
             let out = f(&mut inner);
             (out, std::mem::take(&mut inner.deferred))
         };
+        self.flush_trace();
         for call in deferred {
             call();
         }
@@ -1255,7 +1296,7 @@ impl ScreenSaverMode {
         i.last_reset_traced = None;
         self.trace("listener stopped");
         if held {
-            (self.trace.snapshot_changed)();
+            self.snapshot_changed();
         }
     }
 
@@ -1502,7 +1543,7 @@ impl ScreenSaverMode {
         i.hold_program = program;
         i.hold_device = device;
         if hold_changed {
-            (self.trace.snapshot_changed)();
+            self.snapshot_changed();
         }
         self.trace_reset(i);
         if !hold.is_empty() {
@@ -2021,16 +2062,16 @@ impl ScreenSaverMode {
     fn drain_events(&self, i: &mut Inner) {
         while let Some((ev, at)) = i.events.pop_front() {
             match ev {
-                Ev::Trace(text) => (self.trace.line)(&text, true, Some(at)),
+                Ev::Trace(text) => self.line(&text, true, Some(at)),
                 Ev::Resend(n, cause) => {
                     let wake = self.wake_text(i, cause, at);
-                    (self.trace.line)(
+                    self.line(
                         &format!("keep off: Windows turned the displays back on, power off sent again (#{n}){wake}"),
                         true,
                         Some(at),
                     );
                 }
-                Ev::Wait => (self.trace.line)(
+                Ev::Wait => self.line(
                     &format!(
                         "keep off: Windows turned the displays back on within {} s of the last \
                          power off: sent again when the gap ends",
@@ -2041,11 +2082,7 @@ impl ScreenSaverMode {
                 ),
                 Ev::Failed(n, text) => {
                     log::warn!(target: "system", "Screen Saver Mode: keep off power off #{n} failed ({text})");
-                    (self.trace.line)(
-                        &format!("keep off: power off #{n} failed ({text})"),
-                        true,
-                        Some(at),
-                    );
+                    self.line(&format!("keep off: power off #{n} failed ({text})"), true, Some(at));
                 }
             }
         }
@@ -2064,7 +2101,7 @@ impl ScreenSaverMode {
                     } else {
                         name
                     };
-                    (self.trace.line)(
+                    self.line(
                         &format!("not counted: {name} ({}) is not ticked", e.kind),
                         false,
                         None,
@@ -2077,7 +2114,7 @@ impl ScreenSaverMode {
                     } else {
                         name
                     };
-                    (self.trace.line)(&format!("press: {name} ({})", e.kind), false, None);
+                    self.line(&format!("press: {name} ({})", e.kind), false, None);
                     if let Some(l) = i.press_listener.clone() {
                         let (physical, kind) = (e.physical.clone(), e.kind.clone());
                         i.deferred.push(Box::new(move || l(&physical, &kind)));
