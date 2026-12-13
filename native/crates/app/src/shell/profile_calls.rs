@@ -144,6 +144,15 @@ fn state(p: &Parts) -> Value {
         map.insert("profile".into(), Value::String(p.text("profile_path")));
         map.insert("profile_name".into(), Value::String(p.text("window_title")));
         map.insert("unsaved".into(), Value::Bool(p.unsaved()));
+        // The window's own Run facts (`_run_state`, `gremlinPaused`, `currentMode`); a value
+        // the window cannot read is null (`_guarded`).
+        map.insert(
+            "run".into(),
+            run_state(p).map_or(Value::Null, |text| Value::String(text.to_owned())),
+        );
+        let read = |name: &str| p.call(name, &json!([])).unwrap_or(Value::Null);
+        map.insert("paused".into(), read("gremlin_paused"));
+        map.insert("mode".into(), read("current_mode"));
     }
     state
 }
