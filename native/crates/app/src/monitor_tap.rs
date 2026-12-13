@@ -50,10 +50,6 @@ impl DestFacts for Dest<'_> {
             "keys": claim.keys,
         })
     }
-
-    fn gremlin_error(&self, text: &str) {
-        ::log::error!(target: "system", "{text}");
-    }
 }
 
 /// `callback_text`'s parts for one action: its name and, for Map to vJoy / Xbox, where it
@@ -63,7 +59,7 @@ fn label(action: &MonitorAction, facts: &dyn DestFacts) -> ActionLabel {
         (Some((device, input_type, id)), _) => {
             dest_text::vjoy_dest_short(facts, *device, *input_type, *id).unwrap_or_default()
         }
-        (None, Some((pad, target))) => dest_text::xbox_dest_short(facts, *pad, target),
+        (None, Some((pad, target))) => dest_text::xbox_dest_short(*pad, target),
         _ => String::new(),
     };
     ActionLabel {

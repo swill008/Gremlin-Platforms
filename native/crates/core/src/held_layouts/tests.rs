@@ -91,7 +91,8 @@ impl ModuleStoreOwner for Mem {
         _report: bool,
     ) -> Result<bool> {
         if self.fail.load(Ordering::SeqCst) {
-            return Err(GremlinError::gremlin("disk full"));
+            // UNLOGGED: a fake store failing as Python's OSError does.
+            return Err(GremlinError::Gremlin(crate::error::ErrorText::unlogged("disk full")));
         }
         let key = Self::key_of(path);
         let mut files = self.files.lock().unwrap();

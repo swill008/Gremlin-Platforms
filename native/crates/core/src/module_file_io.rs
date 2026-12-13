@@ -25,6 +25,7 @@ use serde_json::{Map, Value};
 use sha1::{Digest, Sha1};
 
 use crate::clock::Clock;
+use crate::error::ErrorText;
 use crate::library::{os_error_text, os_error_text_paths, OsStyle};
 use crate::py_repr::str_repr;
 use crate::pyjson::{parse, utf8_error_text};
@@ -36,23 +37,23 @@ use crate::pyjson::{parse, utf8_error_text};
 pub struct ModuleFileDamaged {
     pub path: PathBuf,
     pub reason: String,
+    /// `<path>: <reason>`, made by `ErrorText::made` (Python's constructor logs it).
+    text: ErrorText,
 }
 
 impl ModuleFileDamaged {
-    /// Python's constructor also logs the error (`GremlinError.__init__`, the "system"
-    /// log at error level); this does the same.
+    /// Python's constructor logs the error (`GremlinError.__init__`); making the text does.
     pub fn new(path: &Path, reason: &str) -> Self {
-        let error = ModuleFileDamaged {
+        ModuleFileDamaged {
             path: path.to_path_buf(),
             reason: reason.to_owned(),
-        };
-        ::log::error!(target: "system", "{}", error.value());
-        error
+            text: ErrorText::made(format!("{}: {}", py_path_text(path), reason)),
+        }
     }
 
     /// `error.value`: `<path>: <reason>`.
     pub fn value(&self) -> String {
-        format!("{}: {}", py_path_text(&self.path), self.reason)
+        self.text.as_str().to_owned()
     }
 }
 

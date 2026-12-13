@@ -27,7 +27,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::dest_text::DestFacts;
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{HatDirection, InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
 use gremlin_core::module_folders;
 use gremlin_core::module_pairing::ModulePairingPort;
@@ -210,7 +210,8 @@ fn claim_json(claim: &Claim) -> Json {
 }
 
 fn raised(class: &str, text: &str) -> GremlinError {
-    GremlinError::gremlin(format!("{class}: {text}"))
+    // UNLOGGED: `class` is a Python builtin exception (IndexError, TypeError...), not a GremlinError.
+    GremlinError::Gremlin(ErrorText::unlogged(format!("{class}: {text}")))
 }
 
 /// `_Rules.items`: an input as the port reads it: its `InputType` value and `int(input_id)`
@@ -283,11 +284,6 @@ impl DestFacts for AppViewerOwners {
             return json!({});
         }
         claim_json(&self.output.vjoy_claim(id))
-    }
-
-    fn gremlin_error(&self, text: &str) {
-        // `logging.getLogger("system").exception(text)`; no Python traceback (user, 2026-12-12).
-        log::error!(target: "system", "{text}");
     }
 }
 

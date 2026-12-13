@@ -241,7 +241,8 @@ impl std::error::Error for RowsError {}
 
 impl From<RowsError> for crate::error::GremlinError {
     fn from(error: RowsError) -> Self {
-        crate::error::GremlinError::gremlin(error.value().to_owned())
+        // UNLOGGED: a `RowError` was made (and logged) where Python raised it; this only carries it.
+        crate::error::GremlinError::Gremlin(crate::error::ErrorText::unlogged(error.value()))
     }
 }
 

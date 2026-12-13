@@ -69,15 +69,6 @@ impl DestFacts for PyPairing {
         )
         .unwrap_or_else(|_| json!({}))
     }
-
-    fn gremlin_error(&self, text: &str) {
-        let _ = call(
-            &self.hooks,
-            "gremlin_error",
-            |py| args!(py; text),
-            |_| Ok(()),
-        );
-    }
 }
 
 impl PairingPort for PyPairing {
