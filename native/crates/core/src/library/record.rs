@@ -248,6 +248,13 @@ impl RecordingFs {
 
     /// `_kept`: a pack now; a kept copy in History when it is there.
     fn kept(&self, rel: &str) -> Kept {
+        if rel == "." {
+            // The library folder is not a file (`Path.is_file()`).
+            return Kept {
+                exists: false,
+                kept_file: String::new(),
+            };
+        }
         match self.inner.read(rel) {
             Ok(Some(bytes)) => {
                 let leaf = rel.rsplit(['/', '\\']).next().unwrap_or(rel);
@@ -284,7 +291,13 @@ impl RecordingFs {
 
     /// `_note_file`: a pack about to be written or removed, kept as it is now.
     pub fn note_file(&self, rel: &str) {
-        let rel = rel.replace('\\', "/");
+        // A setup whose `file` is empty is the folder itself: Python's `_rel` gave "." and
+        // `_kept` (not a file) gave "not there", so "." is noted and nothing is kept.
+        let rel = if rel.is_empty() {
+            ".".to_owned()
+        } else {
+            rel.replace('\\', "/")
+        };
         let rel = rel.trim_start_matches('/');
         if rel.is_empty() || rel == LIST_NAME {
             return;
