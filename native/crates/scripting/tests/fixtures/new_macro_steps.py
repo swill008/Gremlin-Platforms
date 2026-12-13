@@ -7,10 +7,10 @@
 from gremlin import macro, types, user_script
 
 built = macro.Macro()
-built.add_action(macro.MouseButtonAction("Left", True))
-built.add_action(macro.MouseButtonAction("WheelUp", False))
+built.add_action(macro.MouseButtonAction(types.MouseButton.Left, True))
+built.add_action(macro.MouseButtonAction(types.MouseButton.WheelUp, False))
 built.add_action(macro.LogicalDeviceAction(types.InputType.JoystickButton, 3, True))
-axis = macro.LogicalDeviceAction(types.InputType.JoystickAxis, 2, 0.5, "Relative")
+axis = macro.LogicalDeviceAction(types.InputType.JoystickAxis, 2, 0.5, types.AxisMode.Relative)
 axis.uid = "ld-uid"
 built.add_action(axis)
 built.add_action(macro.LogicalDeviceAction(types.InputType.JoystickHat, None, (0, 1)))

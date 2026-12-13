@@ -51,6 +51,7 @@ use crate::outputs::{core_hat, fake_key_send, AppInputs, Sent, SharedKeys, VJoyO
 use crate::runtime::devices::{DeviceDriver, DeviceInfo, HotPlug, HotPlugSink, VJoySetup};
 use crate::runtime::hosts::Hosts;
 use crate::runtime::main_jobs::MainJobs;
+use crate::script_osc::{AppOscInputs, AppScriptOsc, Targets};
 use crate::scripts;
 
 /// The switch: the command line flag or the environment variable set to 1.
@@ -893,6 +894,12 @@ impl Engine {
                 layout: Arc::new(gremlin_os_win::key_layout::WinKeyLayout),
                 inputs: self.app_inputs(),
                 output: self.output.clone(),
+                osc_output: Arc::new(AppScriptOsc::new(
+                    self.script_osc_targets(),
+                    Box::new(self.host.clone()),
+                    gremlin_core::trace::global().clone(),
+                )),
+                osc_inputs: Arc::new(AppOscInputs(Arc::clone(&self.osc))),
             },
         );
         scripts::set_active(Some(Arc::clone(&loading.run)));
@@ -1629,6 +1636,38 @@ fn read_osc_doc(modules_folder: &Path) -> Option<Value> {
                 }
             }
         })
+}
+
+/// OSC's targets as `(id, name)` from OSC's module file in `modules_folder` (`read_targets`: a
+/// file without "targets" has the one "Default" target).
+fn osc_targets(modules_folder: &Path) -> Vec<(String, String)> {
+    let doc = read_osc_doc(modules_folder).unwrap_or(Value::Null);
+    let text = |target: &serde_json::Map<String, Value>, key: &str| {
+        target
+            .get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    match doc.get("targets").and_then(Value::as_array) {
+        Some(rows) => rows
+            .iter()
+            .filter_map(Value::as_object)
+            .map(|t| (text(t, "id"), text(t, "name")))
+            .collect(),
+        None => {
+            let target = gremlin_core::osc_files::default_target();
+            vec![(text(&target, "id"), text(&target, "name"))]
+        }
+    }
+}
+
+impl Engine {
+    /// Where a script's `osc.send` finds its target by name.
+    fn script_osc_targets(&self) -> Targets {
+        let folder = self.modules_folder.clone();
+        Arc::new(move || osc_targets(&folder))
+    }
 }
 
 /// The macro delay of Options > Action > Macro > Default delay (`profile.options_macro_delay`:

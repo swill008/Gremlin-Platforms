@@ -20,7 +20,9 @@ use gremlin_core::keys::{KeyLayout, KeyTables};
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 
-use crate::io::{Control, ControlValue, NullIo, NullOsc, OscArg, OscOutput, ScriptIo};
+use crate::io::{
+    Control, ControlValue, NoOscInputs, NullIo, NullOsc, OscArg, OscInputs, OscOutput, ScriptIo,
+};
 use crate::macros::MacroDescription;
 use crate::variables::ScriptValue;
 
@@ -47,6 +49,12 @@ pub trait ScriptApp: Send + Sync {
     fn start_macros(&self) {}
     /// `MacroManager().stop()`: every macro ends at once.
     fn stop_all_macros(&self) {}
+    /// `MacroManager().playing_threads()`: the ids of the macro runs being played now, except
+    /// those held behind a preemptive macro (every macro of the program, not only the
+    /// script's own).
+    fn playing_macros(&self) -> Vec<u64> {
+        Vec::new()
+    }
 }
 
 /// The default `ScriptApp`: every request is ignored.
@@ -79,6 +87,8 @@ pub struct ScriptServices {
     pub io: Arc<dyn ScriptIo>,
     /// Behind the `osc` callback parameter and `gremlin.user_script.osc`.
     pub osc: Arc<dyn OscOutput>,
+    /// OSC's inputs, which an `OscInputVariable` resolves its `uid` against.
+    pub osc_inputs: Arc<dyn OscInputs>,
     pub app: Arc<dyn ScriptApp>,
     /// Behind `gremlin.keyboard.key_from_code` and `key_from_name`.
     pub key_layout: Arc<dyn KeyLayout + Send + Sync>,
@@ -100,6 +110,7 @@ impl Default for ScriptServices {
         Self {
             io: Arc::new(NullIo),
             osc: Arc::new(NullOsc),
+            osc_inputs: Arc::new(NoOscInputs),
             app: Arc::new(NullApp),
             key_layout: Arc::new(NullKeyLayout),
             key_tables: Arc::new(Mutex::new(KeyTables::new())),
@@ -198,6 +209,11 @@ pub fn previous_mode() -> PyResult<()> {
 pub fn cycle_modes(names: Vec<String>) -> PyResult<()> {
     current()?.app.cycle_modes(&names);
     Ok(())
+}
+
+/// OSC's inputs of the host running now (none outside a host).
+pub(crate) fn osc_inputs() -> Vec<crate::io::OscInput> {
+    current().map_or_else(|_| Vec::new(), |services| services.osc_inputs.rows())
 }
 
 /// The saved value of the variable `name` for the load running now, if the profile has one.

@@ -17,13 +17,15 @@ use pyo3::exceptions::{PyIndexError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::pyclass::PyClass;
 use pyo3::pyclass_init::PyClassInitializer;
-use pyo3::types::{PyList, PyTuple};
+use pyo3::types::{PyDict, PyTuple};
 
 use gremlin_core::event::InputType;
 use gremlin_core::script_list::{Declared, Shape};
 
+use crate::decorators::{self, FixedInput};
+use crate::io::OscInput;
 use crate::key::Key;
-use crate::services::saved_value as saved;
+use crate::services::{osc_inputs, saved_value as saved};
 
 /// Python's `AbstractVariable`: the fields every variable has.
 #[pyclass(subclass, module = "gremlin.user_script", name = "AbstractVariable")]
@@ -595,6 +597,21 @@ impl LogicalDeviceVariable {
         false
     }
 
+    /// `create_decorator(mode)`: the Logical Device's decorators when a control is named,
+    /// the invalid ones when none is.
+    fn create_decorator<'py>(&self, py: Python<'py>, mode: &str) -> PyResult<Bound<'py, PyAny>> {
+        if self.uid.is_some() {
+            decorators::joystick_decorator(
+                py,
+                "Logical Device",
+                gremlin_core::event::UUID_LOGICAL_DEVICE,
+                mode,
+            )
+        } else {
+            decorators::invalid(py)
+        }
+    }
+
     /// Binds the callback to the control `uid` names (button, axis or hat).
     fn decorator(slf: &Bound<'_, Self>, mode: &Bound<'_, ModeVariable>) -> PyResult<Py<PyAny>> {
         let type_name: String = slf
@@ -615,14 +632,50 @@ impl LogicalDeviceVariable {
 
 #[pyclass(extends=AbstractVariable, module="gremlin.user_script", name="OscInputVariable")]
 pub struct OscInputVariable {
-    #[pyo3(get, set)]
     uid: Option<String>,
-    #[pyo3(get, set)]
-    value: Option<Py<PyAny>>,
     /// The first of `valid_types`: the type the input has until the app resolves `uid`.
     input_type: Py<PyAny>,
     /// Every type it accepts, as `InputType` member names.
     valid_types: Vec<String>,
+}
+
+/// A script's `OscRow` for one of OSC's inputs.
+fn osc_row(py: Python<'_>, row: &OscInput) -> PyResult<Py<PyAny>> {
+    let class = py.import("gremlin.osc_rows")?.getattr("OscRow")?;
+    let fields = PyDict::new(py);
+    fields.set_item("mode", row.mode.as_str())?;
+    fields.set_item("cmd_mode", row.cmd_mode.as_str())?;
+    fields.set_item("data", row.data.clone())?;
+    fields.set_item("source", row.source)?;
+    fields.set_item("range_min", row.range_min)?;
+    fields.set_item("range_max", row.range_max)?;
+    fields.set_item("trigger", row.trigger)?;
+    fields.set_item("delay_ms", row.delay_ms)?;
+    fields.set_item("enc_format", row.enc_format.as_str())?;
+    fields.set_item("enc_step", row.enc_step)?;
+    fields.set_item("enc_output", row.enc_output.as_str())?;
+    fields.set_item("invert", row.invert)?;
+    fields.set_item("deadzone", row.deadzone)?;
+    fields.set_item("enc_accel", row.enc_accel.as_str())?;
+    Ok(class
+        .call(
+            (
+                row.uid.as_str(),
+                input_type_member(py, &row.input_type)?,
+                row.input_id,
+                row.label.as_str(),
+            ),
+            Some(&fields),
+        )?
+        .unbind())
+}
+
+impl OscInputVariable {
+    /// The input `uid` names now (`OscDevice().rows.by_uid`).
+    fn row(&self) -> Option<OscInput> {
+        let uid = self.uid.as_deref()?;
+        osc_inputs().into_iter().find(|row| row.uid == uid)
+    }
 }
 
 #[pymethods]
@@ -654,7 +707,6 @@ impl OscInputVariable {
         Ok(sub(
             Self {
                 uid,
-                value: None,
                 input_type,
                 valid_types: names,
             },
@@ -662,12 +714,67 @@ impl OscInputVariable {
         ))
     }
 
-    fn choices(&self, py: Python<'_>) -> PyResult<Py<PyList>> {
-        Ok(PyList::empty(py).unbind())
+    /// Permanent id of the chosen OSC input (`None`: none chosen).
+    #[getter]
+    fn uid(&self) -> Option<String> {
+        self.uid.clone()
     }
 
+    #[setter]
+    fn set_uid(&mut self, value: Option<String>) {
+        self.uid = value.filter(|u| !u.is_empty());
+    }
+
+    /// The chosen OSC input, `None` when none is chosen or it is gone.
+    #[getter]
+    fn value(&self, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+        self.row().map(|row| osc_row(py, &row)).transpose()
+    }
+
+    /// An `OscRow` (its `uid`), the `uid` text, or `None`.
+    #[setter]
+    fn set_value(&mut self, value: &Bound<'_, PyAny>) -> PyResult<()> {
+        let class = value.py().import("gremlin.osc_rows")?.getattr("OscRow")?;
+        let uid: Option<String> = if value.is_instance(&class)? {
+            value.getattr("uid")?.extract()?
+        } else {
+            value.extract()?
+        };
+        self.uid = uid.filter(|u| !u.is_empty());
+        Ok(())
+    }
+
+    #[getter]
+    fn valid_types(&self, py: Python<'_>) -> PyResult<Vec<Py<PyAny>>> {
+        self.valid_types
+            .iter()
+            .map(|name| Ok(input_type_member(py, name)?.unbind()))
+            .collect()
+    }
+
+    /// The OSC inputs this variable can name, by address.
+    fn choices(&self, py: Python<'_>) -> PyResult<Vec<Py<PyAny>>> {
+        let mut rows: Vec<OscInput> = osc_inputs()
+            .into_iter()
+            .filter(|row| self.valid_types.contains(&row.input_type))
+            .collect();
+        rows.sort_by_cached_key(|row| gremlin_core::pytext::casefold(&row.label));
+        rows.iter().map(|row| osc_row(py, row)).collect()
+    }
+
+    /// The stored uid names an OSC input that no longer exists.
     fn is_missing(&self) -> bool {
-        false
+        self.uid.is_some() && self.row().is_none()
+    }
+
+    fn is_valid(&self) -> bool {
+        self.row()
+            .is_some_and(|row| self.valid_types.contains(&row.input_type))
+    }
+
+    /// `create_decorator(mode)`: OSC's own device.
+    fn create_decorator<'py>(&self, py: Python<'py>, mode: &str) -> PyResult<Bound<'py, PyAny>> {
+        decorators::joystick_decorator(py, "OSC", gremlin_core::modules::UUID_OSC, mode)
     }
 
     /// Binds the callback to the OSC input `uid` names; with none chosen the callback is
@@ -779,6 +886,22 @@ impl PhysicalInputVariable {
             .extract()?;
         check_bindable(&type_name)?;
         bind_decorator(slf.as_any(), mode.as_any())
+    }
+
+    /// `create_decorator(mode)`: the decorators of the input named now; a variable with no
+    /// valid input gets the invalid ones.
+    fn create_decorator<'py>(&self, py: Python<'py>, mode: &str) -> PyResult<Bound<'py, PyAny>> {
+        let type_name: String = self.input_type.bind(py).getattr("name")?.extract()?;
+        let valid = self.device_guid.is_some() && self.valid_types.contains(&type_name);
+        match (&self.device_guid, valid) {
+            (Some(guid), true) => decorators::joystick_decorator(
+                py,
+                "device name",
+                &guid.bind(py).str()?.to_string(),
+                mode,
+            ),
+            _ => decorators::invalid(py),
+        }
     }
 
     /// The device the input is on, once a value has been set.
@@ -942,7 +1065,7 @@ impl ScriptValue {
     }
 }
 
-fn input_type_member<'py>(py: Python<'py>, name: &str) -> PyResult<Bound<'py, PyAny>> {
+pub(crate) fn input_type_member<'py>(py: Python<'py>, name: &str) -> PyResult<Bound<'py, PyAny>> {
     py.import("gremlin.types")?
         .getattr("InputType")?
         .get_item(name)
@@ -987,6 +1110,16 @@ pub enum InputKind {
 pub fn input_source(var: &Bound<'_, PyAny>) -> PyResult<InputSource> {
     let py = var.py();
     let type_name = |t: &Py<PyAny>| -> PyResult<String> { t.bind(py).getattr("name")?.extract() };
+    if let Ok(fixed) = var.cast::<FixedInput>() {
+        let f = fixed.get();
+        return Ok(InputSource {
+            kind: InputKind::Physical,
+            input_type: type_name(&f.input_type)?,
+            input_id: f.input_id,
+            device_guid: Some(f.device_guid.clone()),
+            uid: None,
+        });
+    }
     if let Ok(physical) = var.cast::<PhysicalInputVariable>() {
         let p = physical.borrow();
         return Ok(InputSource {
