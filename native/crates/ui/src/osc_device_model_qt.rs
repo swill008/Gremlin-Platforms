@@ -283,7 +283,7 @@ fn for_each_live(
 ) {
     lock(&LIVE).retain(|handle| {
         let call = call.clone();
-        handle.queue(move |model| call(model)).is_ok()
+        handle.queue(call).is_ok()
     });
 }
 

@@ -343,7 +343,7 @@ pub mod program_types;
 mod qml_types_guard; // QML-TYPES: every type the QML files make is registered
 #[cfg(all(test, feature = "qt_base"))]
 mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen
-// MAIN-HOSTS (J3): the `signal` context property over the notice hub.
+                     // MAIN-HOSTS (J3): the `signal` context property over the notice hub.
 #[cfg(feature = "qt_base")]
 pub mod signal_object;
 // MH-WIN (J3): the `memoryRelease` and `windowTrace` context properties (hosts are traits).

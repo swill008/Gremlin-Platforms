@@ -1557,7 +1557,8 @@ mod tests {
         let fake = fake_with_port0();
         let (m, tr) = manager("listen", &fake);
         // QML-TYPES: the `learned` signal (the OSC models') says the message and the owner.
-        let learned: Arc<Mutex<Vec<(String, Option<u64>)>>> = Arc::default();
+        type Learned = Arc<Mutex<Vec<(String, Option<u64>)>>>;
+        let learned: Learned = Arc::default();
         let id = m.shared().signals().on_learned({
             let learned = Arc::clone(&learned);
             Arc::new(move |address: &str, _args: &[Value], owner: Option<u64>| {
