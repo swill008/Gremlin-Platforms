@@ -538,17 +538,36 @@ impl AppProgram {
             }
             // Home's cards and Configure Module.
             if let Some((names, owners)) = names.as_ref().zip(owners.as_ref()) {
-                if !crate::program_screens::install_modules(
+                // The Device Mapping Editor's host (DME-HOST), whose photos the cards show.
+                let hardware = crate::program_screens::install_hardware(
                     runtime,
-                    config,
                     notices,
                     profile,
-                    names,
                     owners,
                     &self.clock,
-                    &self.user_folder,
-                ) {
-                    ::log::error!(target: "system", "Home's cards could not be installed");
+                    folders,
+                    &self.root,
+                    self.test_mode(),
+                );
+                match hardware {
+                    Some(hardware) => {
+                        if !crate::program_screens::install_modules(
+                            runtime,
+                            config,
+                            notices,
+                            profile,
+                            names,
+                            owners,
+                            hardware,
+                            &self.clock,
+                            &self.user_folder,
+                        ) {
+                            ::log::error!(target: "system", "Home's cards could not be installed");
+                        }
+                    }
+                    None => {
+                        ::log::error!(target: "system", "The Device Mapping Editor's host could not be installed");
+                    }
                 }
             }
             if let Some(library) = library {
@@ -727,7 +746,7 @@ impl backends::option::LogLevelApplier for LogLevels {
 
 /// The screens whose backend the program does not install yet (TODO, TMP-80).
 // TEMP (TMP-80): removed at J3 (the list empties as each screen is installed)
-const NOT_INSTALLED: &[&str] = &["Scripts", "Device Mapping Editor"];
+const NOT_INSTALLED: &[&str] = &["Scripts"];
 
 /// Python's environment set before Qt starts (`QT_QUICK_CONTROLS_STYLE`, the Universal file
 /// selector).

@@ -20,6 +20,7 @@ use gremlin_core::profile_xml::Profile;
 use gremlin_core::references::Target;
 use gremlin_core::sync::lock;
 use gremlin_core::usages::iter_usages;
+use gremlin_ui::backends::hardware_host::RustHardwareHost;
 use gremlin_ui::backends::modules::ModulesWorld;
 use gremlin_ui::driver_input_window::{DeviceInfo, Key, OscItem};
 use gremlin_ui::module_window::{CantSend, PhysicalDevice, VJoyDevice, Wire};
@@ -42,6 +43,8 @@ pub(crate) struct ProgramModulesWorld {
     owners: Arc<ProgramOwners>,
     notices: Arc<dyn NoticeHub>,
     activity: Arc<ActivityLog>,
+    /// The Device Mapping Editor's host: the cards' photos.
+    hardware: Arc<RustHardwareHost>,
     user_folder: PathBuf,
     splits: Mutex<HashMap<String, f64>>,
 }
@@ -56,6 +59,7 @@ impl ProgramModulesWorld {
         owners: Arc<ProgramOwners>,
         notices: Arc<dyn NoticeHub>,
         activity: Arc<ActivityLog>,
+        hardware: Arc<RustHardwareHost>,
         user_folder: PathBuf,
     ) -> Self {
         Self {
@@ -66,6 +70,7 @@ impl ProgramModulesWorld {
             owners,
             notices,
             activity,
+            hardware,
             user_folder,
             splits: Mutex::default(),
         }
@@ -120,11 +125,17 @@ impl ModulesWorld for ProgramModulesWorld {
             .collect()
     }
 
-    /// `HardwareProfile.profilePhotoUrl(name)`: the Device Mapping Editor's photo owner is
-    /// DME-HOST's; no card shows a picture before it is installed.
-    // TEMP (TMP-319): removed at J3 (the hardware profile host's photos, DME-HOST)
-    fn photo(&self, _name: &str, _guid: &str) -> String {
-        String::new()
+    /// `HardwareProfile.profilePhotoUrl(name, guid)`: the photo the Device Mapping Editor's
+    /// host gives the device (its own picture or the made one, with the file's time; "" when
+    /// there is none).
+    fn photo(&self, name: &str, guid: &str) -> String {
+        use gremlin_ui::device_map::hardware::HardwareRules;
+        use gremlin_ui::hardware_profile_model::HardwareHost;
+        let now = || self.hardware.now();
+        let mut rules =
+            HardwareRules::new(self.hardware.store(), &now, self.hardware.install_root());
+        rules.set_device_guid(guid);
+        rules.photo_url(self.hardware.plane(), name, true)
     }
 
     fn joystick_devices(&self) -> Vec<(String, String)> {

@@ -169,6 +169,46 @@ impl gremlin_ui::backends::modules::ModulesSink for ModelNotices {
     }
 }
 
+/// The Device Mapping Editor's `HardwareProfile` host and what follows its notices (J3, TMP-319
+/// ends here): the Rust host over the program's module store, the pictures Qt makes and the
+/// program's `HardwareWorld`. Home's cards ask it for their photos. None when a part of the
+/// program is missing (the start has failed).
+#[allow(clippy::too_many_arguments, reason = "the owners the editor reads")]
+pub(crate) fn install_hardware(
+    runtime: &Runtime,
+    notices: &Arc<dyn NoticeHub>,
+    profile: &Arc<ProfileHost>,
+    owners: &Arc<ProgramOwners>,
+    clock: &Arc<dyn Clock>,
+    folders: &DataFolders,
+    install_root: &Path,
+    test_mode: bool,
+) -> Option<Arc<gremlin_ui::backends::hardware_host::RustHardwareHost>> {
+    use gremlin_ui::backends::hardware_host::{self, QtPictures, RustHardwareHost};
+    let (owner, env) = runtime.pictures()?;
+    let world = crate::hardware_world::ProgramHardwareWorld::new(
+        runtime.engine()?,
+        Arc::clone(profile),
+        Arc::clone(owners),
+        Arc::clone(notices),
+        Arc::clone(clock),
+        install_root,
+        folders.export_dir(),
+        test_mode,
+    );
+    let host = Arc::new(RustHardwareHost::new(
+        owner,
+        env,
+        Arc::clone(clock),
+        Arc::new(world),
+        Arc::new(QtPictures),
+    ));
+    hardware_host::install(Arc::clone(&host));
+    // The hub's `bindingsChanged` and `configChanged` reach the editor's models.
+    crate::hardware_world::follow_notices(notices);
+    Some(host)
+}
+
 /// Home's cards, Configure Module and the module file watch (`rust_install.install_modules`):
 /// the Rust `ModulesBackend` over the program's owners, following the program's notices and the
 /// device changes.
@@ -180,6 +220,7 @@ pub(crate) fn install_modules(
     profile: &Arc<ProfileHost>,
     names: &DeviceNames,
     owners: &Arc<ProgramOwners>,
+    hardware: Arc<gremlin_ui::backends::hardware_host::RustHardwareHost>,
     clock: &Arc<dyn Clock>,
     user_folder: &Path,
 ) -> bool {
@@ -200,6 +241,7 @@ pub(crate) fn install_modules(
         Arc::clone(owners),
         Arc::clone(notices),
         Arc::clone(activity),
+        hardware,
         user_folder.to_path_buf(),
     );
     let backend = Arc::new(RustModulesBackend::new(

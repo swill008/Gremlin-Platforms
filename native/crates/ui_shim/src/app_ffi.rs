@@ -81,6 +81,11 @@ pub mod app_shim {
         fn env_set(name: &str, value: &str);
         /// `QStandardPaths::writableLocation(DesktopLocation)`; "" when Qt knows none.
         fn desktop_location() -> String;
+        /// `QStandardPaths::writableLocation(PicturesLocation)`; "" when Qt knows none.
+        fn pictures_location() -> String;
+        /// `QClipboard::dataChanged` calls `sink` (an `extern "C" fn()`), on the Qt thread;
+        /// false without a GUI application.
+        fn clipboard_changed_connect(sink: usize) -> bool;
     }
 }
 
@@ -117,6 +122,27 @@ pub fn install_message_handler(callback: Callback) {
 pub fn remove_message_handler() {
     app_shim::message_handler_remove();
     *CALLBACK.lock().unwrap_or_else(PoisonError::into_inner) = None;
+}
+
+/// What the clipboard's change calls.
+static CLIPBOARD_CALLBACK: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> =
+    std::sync::OnceLock::new();
+
+/// What the C++ connection calls (the Qt thread).
+unsafe extern "C" fn clipboard_trampoline() {
+    if let Some(callback) = CLIPBOARD_CALLBACK.get() {
+        callback();
+    }
+}
+
+/// Calls `callback` on the Qt thread each time the clipboard's data changes
+/// (`QClipboard::dataChanged`). Once per program: false when it was set before or when there
+/// is no GUI application.
+pub fn clipboard_on_change(callback: Box<dyn Fn() + Send + Sync>) -> bool {
+    if CLIPBOARD_CALLBACK.set(callback).is_err() {
+        return false;
+    }
+    app_shim::clipboard_changed_connect(clipboard_trampoline as *const () as usize)
 }
 
 #[cfg(test)]

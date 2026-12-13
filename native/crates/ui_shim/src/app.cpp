@@ -260,6 +260,23 @@ void env_set(rust::Str name, rust::Str value)
     qputenv(key.constData(), text(value).toUtf8());
 }
 
+rust::String pictures_location()
+{
+    const QByteArray path =
+        QStandardPaths::writableLocation(QStandardPaths::PicturesLocation).toUtf8();
+    return rust::String(path.constData(), static_cast<std::size_t>(path.size()));
+}
+
+bool clipboard_changed_connect(std::size_t sink)
+{
+    if (qobject_cast<QGuiApplication*>(QCoreApplication::instance()) == nullptr)
+        return false;
+    auto* callback = reinterpret_cast<void (*)()>(sink);
+    QObject::connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, qApp,
+                     [callback]() { callback(); });
+    return true;
+}
+
 rust::String desktop_location()
 {
     const QByteArray path =

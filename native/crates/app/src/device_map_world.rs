@@ -156,6 +156,8 @@ impl DeviceMapWorld for ProgramDeviceMapWorld {
     }
 
     fn profile_generation(&self) -> u64 {
-        self.profile.serial()
+        // The notices that change what drives what (`hardware_world`'s hook), and the profile
+        // that is open.
+        crate::hardware_world::profile_generation().wrapping_add(self.profile.serial())
     }
 }

@@ -68,4 +68,12 @@ void env_set(rust::Str name, rust::Str value);
 // `QStandardPaths::writableLocation(DesktopLocation)`; "" when Qt knows none.
 rust::String desktop_location();
 
+// `QStandardPaths::writableLocation(PicturesLocation)`; "" when Qt knows none.
+rust::String pictures_location();
+
+// `QGuiApplication::clipboard().dataChanged` calls `sink` (a `void (*)()`, given as `usize`),
+// on the Qt thread; false without a GUI application. Connects each time it is called: call it
+// once.
+bool clipboard_changed_connect(std::size_t sink);
+
 }

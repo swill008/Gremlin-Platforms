@@ -38,6 +38,8 @@ mod library_host; // J1-D2: the Device Library's owner
                   // TEMP (TMP-63): removed at J3 (the switch): the attribute below
 #[cfg(feature = "qt")]
 mod device_map_world; // J3: what the Device Mapping Editor's pairing reads of the program
+#[cfg(feature = "qt")]
+mod hardware_world; // J3: what the Device Mapping Editor's hardware host asks of the program
 #[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "built by the Qt program (feature qt)")
