@@ -9,6 +9,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use gremlin_core::event::InputType;
 use gremlin_core::osc::{self, guess_input_type, py_str, GuessedInput};
 use gremlin_core::osc_device::OscDevice;
 use gremlin_core::osc_rows::OscRow;
@@ -26,7 +27,13 @@ pub struct OscModelHost {
     pub manager: OscManager,
     /// The clipboard (`copyText`); `None` where there is none.
     pub clipboard: Option<Arc<dyn Clipboard>>,
+    /// `_description_from_item(profile.get_input_item(guid, type, id, mode))`: the open
+    /// profile's own name for an input in a mode, "" for none (the `description` role).
+    pub description: InputDescription,
 }
+
+/// What the `description` role asks: (device id, input type, input id, mode) -> the name.
+pub type InputDescription = Arc<dyn Fn(&str, InputType, i64, &str) -> String + Send + Sync>;
 
 static HOST: Mutex<Option<Arc<OscModelHost>>> = Mutex::new(None);
 
@@ -43,20 +50,49 @@ pub fn install(host: OscModelHost) {
 /// `IMPORT_TEXT_MAX`.
 pub const IMPORT_TEXT_MAX: u64 = 1024 * 1024;
 
+/// Python's `OSError.strerror` for a failed `os.path.getsize`: on Windows `os.stat` fails with
+/// a Windows error, whose message Python keeps without its closing full stop
+/// ("The system cannot find the file specified").
+fn stat_why(err: &std::io::Error) -> String {
+    // Rust shows the same Windows message as "<text>. (os error N)".
+    let shown = err.to_string();
+    let text = match shown.rfind(" (os error ") {
+        Some(at) => &shown[..at],
+        None => shown.as_str(),
+    };
+    text.trim_end_matches(|c: char| c == '.' || c.is_whitespace())
+        .to_owned()
+}
+
+/// Python's `OSError.strerror` for a failed `open()` or `read()`: the C library's text for the
+/// `errno` it made of the Windows error (`_dosmaperr`), e.g. "Permission denied".
+fn crt_why(err: &std::io::Error) -> String {
+    let Some(code) = err.raw_os_error() else {
+        return err.to_string();
+    };
+    let why = match code {
+        2 | 3 | 15 | 18 | 53 | 67 | 123 | 161 | 206 => "No such file or directory",
+        4 => "Too many open files",
+        6 => "Bad file descriptor",
+        8 | 14 => "Not enough space",
+        17 => "Improper link",
+        267 => "Not a directory",
+        // 5, 16, 19..=36, 65, 82 and the like.
+        5 | 16 | 19..=36 | 65 | 82 => "Permission denied",
+        188..=202 => "Exec format error",
+        _ => "Invalid argument",
+    };
+    why.to_owned()
+}
+
 /// `read_import_text(path_or_url)`: (text, error) for a .txt file picked in Import (S22,
-/// S162). The error words of a file that can't be read are the C library's (`strerror`).
+/// S162). The words of a file that can't be read are Python's: the size check's Windows
+/// message ([`stat_why`]) or the open/read's C library text ([`crt_why`]).
 pub fn read_import_text(path_or_url: &str) -> (String, String) {
     let path = gremlin_core::module_pictures::local_path(path_or_url);
-    let failed = |err: &std::io::Error| {
-        let why = match err.kind() {
-            std::io::ErrorKind::NotFound => "No such file or directory".to_owned(),
-            std::io::ErrorKind::PermissionDenied => "Permission denied".to_owned(),
-            _ => err.to_string(),
-        };
-        (String::new(), format!("The file can't be read: {why}"))
-    };
+    let failed = |why: String| (String::new(), format!("The file can't be read: {why}"));
     match std::fs::metadata(Path::new(&path)) {
-        Err(err) => return failed(&err),
+        Err(err) => return failed(stat_why(&err)),
         Ok(meta) if meta.len() > IMPORT_TEXT_MAX => {
             return (
                 String::new(),
@@ -73,7 +109,7 @@ pub fn read_import_text(path_or_url: &str) -> (String, String) {
                 .replace('\r', "\n"),
             String::new(),
         ),
-        Err(err) => failed(&err),
+        Err(err) => failed(crt_why(&err)),
     }
 }
 
