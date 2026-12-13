@@ -21,6 +21,10 @@ struct FakeWindow {
     takes: Mutex<bool>,
     problem: Mutex<String>,
     asked: Mutex<Vec<String>>,
+    /// The window's Starting, Paused and mode.
+    starting: Mutex<bool>,
+    paused: Mutex<bool>,
+    mode: Mutex<String>,
 }
 
 impl Window for FakeWindow {
@@ -38,7 +42,12 @@ impl Window for FakeWindow {
                 }
                 Value::Null
             }
-            "state" => json!({"load_problem": lock(&self.problem).clone()}),
+            "state" => json!({
+                "load_problem": lock(&self.problem).clone(),
+                "starting": *lock(&self.starting),
+            }),
+            "gremlin_paused" => json!(*lock(&self.paused)),
+            "current_mode" => json!(lock(&self.mode).clone()),
             other => panic!("unexpected call {other}"),
         })
     }
@@ -66,8 +75,30 @@ fn the_profile_fields_of_state_come_from_the_window() {
     assert_eq!(state["profile"], "C:\\profiles\\one.xml");
     assert_eq!(state["profile_name"], "one.xml");
     assert_eq!(state["unsaved"], true);
-    // The Run's fields are the engine's.
     assert_eq!(state["run"], "stopped");
+    w.finish();
+}
+
+/// R31: `run`, `paused` and `mode` of `state` are the main window's (Python reads
+/// `backend.gremlinStarting`, `gremlinPaused` and `currentMode`). On the old code they came
+/// from the engine: `run` never said "starting", and `paused` and `mode` were the engine's.
+#[test]
+fn the_run_fields_of_state_come_from_the_window_and_run_says_starting() {
+    let w = world("ctl-state-run");
+    let engine = Arc::clone(w.runtime.engine().unwrap());
+    let window = Arc::new(FakeWindow::default());
+    *lock(&window.starting) = true;
+    *lock(&window.paused) = true;
+    *lock(&window.mode) = "Flight".to_owned();
+    let parts = Parts {
+        engine,
+        window: window.clone(),
+        waits: crate::main_run::program_waits(),
+    };
+    let state = state(&parts);
+    assert_eq!(state["run"], "starting");
+    assert_eq!(state["paused"], true);
+    assert_eq!(state["mode"], "Flight");
     w.finish();
 }
 

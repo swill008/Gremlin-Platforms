@@ -587,6 +587,21 @@ fn the_refresh_buttons_in_test_mode_reach_only_the_fake_scans() {
             backend.set_ignored("chrome.exe", true, "PROCESS"),
             (true, String::new())
         );
+        // R30: an ignored row that asks for the display is in the Programs list, after the rows
+        // not ignored (`power_requests.split`); a test that read the list before Refresh
+        // Programs had filled it saw no row, the program did not drop it.
+        let set = serde_json::json!({"requests": [
+            {"name": "chrome.exe", "kind": "PROCESS", "display": true, "ignored": true},
+            {"name": "RustDesk.exe", "kind": "PROCESS", "display": true},
+        ]});
+        fakes.scans.set(set.as_object().unwrap()).expect("set");
+        match backend.list_requests(PROGRAMS) {
+            RequestsResult::Rows(rows) => {
+                let seen: Vec<_> = rows.iter().map(|r| (r.name.as_str(), r.ignored)).collect();
+                assert_eq!(seen, [("RustDesk.exe", false), ("chrome.exe", true)]);
+            }
+            _ => panic!("programs"),
+        }
         let _ = std::fs::remove_dir_all(dir);
     }
 }

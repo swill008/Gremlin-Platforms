@@ -668,11 +668,18 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
             checked.and_then(|()| {
                 // CTL-CALLS: `profileContainsUnsavedChanges` for the control API's `state`
                 // and `profile.load`.
-                if name == "contains_unsaved" {
-                    return inner
-                        .link
-                        .profile_contains_unsaved_changes()
-                        .map(Value::Bool);
+                // R31: `gremlinPaused`, `gremlinActive` and `currentMode` for `state` too.
+                match name {
+                    "contains_unsaved" => {
+                        return inner
+                            .link
+                            .profile_contains_unsaved_changes()
+                            .map(Value::Bool);
+                    }
+                    "gremlin_paused" => return inner.link.gremlin_paused().map(Value::Bool),
+                    "gremlin_active" => return inner.link.gremlin_active().map(Value::Bool),
+                    "current_mode" => return inner.link.current_mode().map(Value::String),
+                    _ => {}
                 }
                 let mut host = inner.link.host(inner);
                 dispatch(&inner.rules, &mut *host, name, args)
