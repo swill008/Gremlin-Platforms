@@ -196,6 +196,32 @@ fn an_axis_counts_after_a_move_of_a_third_and_not_after_silence() {
     assert_eq!(done[0][0].event_type, "axis");
 }
 
+/// The relay asks the shared `Significance`, not a record of its own: an axis the main window's
+/// highlight saw first is already "seen" when the listener hears it (Python's singleton).
+#[test]
+fn the_listener_uses_the_shared_significance() {
+    let shared = Arc::new(significance::Significance::default());
+    let fake = Arc::new(Fake::default());
+    let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(100));
+    let done: Arc<Mutex<Vec<Vec<Heard>>>> = Arc::default();
+    let sink = Arc::clone(&done);
+    let listener = InputListener::with_significance(
+        Arc::clone(&fake) as Arc<dyn ListenerSource>,
+        Arc::new(clock.clone()),
+        Arc::clone(&shared),
+        Arc::new(move |inputs| lock(&sink).push(inputs)),
+    );
+    listener
+        .set_event_types(&["axis".to_owned()])
+        .expect("types");
+    listener.set_enabled(true);
+    // Someone else (the highlight) saw the axis at 0.0 just now.
+    assert!(!shared.should_process(&axis(STICK, 0, 0.0), clock.monotonic()));
+    // So the first value the listener hears already counts as a move.
+    fake.sink().joystick(&axis(STICK, 0, 0.9));
+    assert_eq!(lock(&done).len(), 1);
+}
+
 #[test]
 fn a_hat_counts_unless_centred() {
     let rig = rig(&["hat"], false);

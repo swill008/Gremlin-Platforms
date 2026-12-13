@@ -17,6 +17,7 @@
 use serde_json::{json, Value};
 
 pub mod relay;
+pub mod significance;
 
 /// The listened types by name, as `InputType.to_string` writes them.
 const TYPE_NAMES: [&str; 7] = [

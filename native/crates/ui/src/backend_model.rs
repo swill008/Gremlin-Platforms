@@ -735,15 +735,21 @@ fn dispatch(
             .active_process_changed(host, &text(0))
             .map(|()| Value::Null),
         "highlight_input" => {
+            let event_type = crate::main_window::device::type_from_text(&text(1))?;
             let event = HighlightEvent {
                 device_guid: text(0),
-                event_type: crate::main_window::device::type_from_text(&text(1))?,
+                event_type,
                 identifier: gremlin_core::references::IdKey::Num(
                     args.get(2).and_then(Value::as_i64).unwrap_or(0),
                 ),
                 synthetic: flag(3),
+                value: HighlightEvent::value_from_json(event_type, args.get(4)),
             };
             rules.highlight_input(host, &event);
+            Ok(Value::Null)
+        }
+        "follow_editor" => {
+            rules.follow_editor(host, &text(0), &text(1));
             Ok(Value::Null)
         }
         "command_list" => rules.command_list(host).map(|rows| {

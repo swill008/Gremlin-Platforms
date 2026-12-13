@@ -15,24 +15,25 @@
 //!   `runStartHandled` / `runStopHandled`).
 //! - The highlight feed: every hardware event the engine heard (`ListenBus::joystick`, Python's
 //!   `EventListener().joystick_event`) goes to the main thread and then to the Backend's
-//!   `highlight_input` and the axis series. The Backend asks `should_process` for the event
-//!   it is highlighting; the answer is [`Highlighter`]'s (`JoystickInputSignificant`).
+//!   `highlight_input` and the axis series. The Backend asks `should_process(event)` for the
+//!   event it is highlighting; the answer is the program's one `Significance`
+//!   (`JoystickInputSignificant`, shared with the input listener).
 //!
 //! `RunEvents::run_profile` (a Load Profile action handed to the main window) stays declared
 //! only (question 10, TMP-760).
 
-use std::collections::HashMap;
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::Duration;
 
 use gremlin_core::clock::{Clock, SystemClock};
-use gremlin_core::event::{Event, HatDirection, InputId, InputType, InputValue};
+use gremlin_core::event::{Event, InputId, InputType, InputValue};
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::profile_xml;
 use gremlin_core::sync::lock;
 use gremlin_ui::backends::main_backend::RunPort;
 use gremlin_ui::input_listener::relay::{Hear, Wants};
-use gremlin_ui::main_window::backend::InputCommand;
+use gremlin_ui::input_listener::significance::Significance;
+use gremlin_ui::main_window::backend::{HighlightEvent, InputCommand};
 use gremlin_ui::main_window::PyError;
 use serde_json::{json, Value};
 
@@ -92,6 +93,7 @@ impl BackendCalls for BackendAt {
             InputValue::Button(pressed) => f64::from(u8::from(pressed)),
             InputValue::Hat(_) => 0.0,
         };
+        // The fifth argument: `event.value`, which the Backend asks the monitor about.
         let axis = i32::from(event.event_type == InputType::JoystickAxis);
         gremlin_ui::logical_selector_model::axis_event(
             &event.device_guid,
@@ -107,7 +109,8 @@ impl BackendCalls for BackendAt {
                 event.device_guid,
                 event.event_type.name(),
                 id,
-                event.synthetic
+                event.synthetic,
+                HighlightEvent::value_to_json(event.value)
             ]),
         );
         if let Some(error) = answer.get("error") {
@@ -240,107 +243,16 @@ impl RunEvents for WindowEvents {
     }
 }
 
-// ---- the highlight's significance check ------------------------------------------------------
-
-/// `JoystickInputSignificant` for the event the Backend is highlighting. The Backend asks
-/// `should_process()` without the event (the contract has none yet), so the feed sets the
-/// event just before it calls the Backend and the answer is worked out when it is asked, as
-/// Python's check ran (after the Backend's own early returns).
-// TEMP (TMP-810): removed at the UI-CONTRACT batch (`should_process` takes the event, one shared rule)
-struct Highlighter {
-    clock: Arc<dyn Clock>,
-    pending: Mutex<Option<Event>>,
-    /// Each axis' last significant value and when it was seen (`_event_registry`,
-    /// `_time_registry`).
-    seen: Mutex<HashMap<AxisKey, (f64, Duration)>>,
-}
-
-/// An axis as the registry knows it: device, input type, number.
-type AxisKey = (String, &'static str, u32);
-
-/// An axis must move more than this from where it was last seen to count.
-const AXIS_STEP: f64 = 0.33;
-/// An axis not heard from for this long is seen anew.
-const AXIS_FORGET: Duration = Duration::from_secs(5);
-
-impl Highlighter {
-    fn new(clock: Arc<dyn Clock>) -> Self {
-        Self {
-            clock,
-            pending: Mutex::new(None),
-            seen: Mutex::new(HashMap::new()),
-        }
-    }
-
-    /// The event the Backend is about to highlight.
-    fn offer(&self, event: &Event) {
-        *lock(&self.pending) = Some(event.clone());
-    }
-
-    /// `joystick_change_monitor.should_process(event)`.
-    fn should_process(&self) -> bool {
-        let Some(event) = lock(&self.pending).take() else {
-            return false;
-        };
-        match (event.event_type, event.value) {
-            (InputType::JoystickAxis, InputValue::Axis(value)) => self.axis(&event, value),
-            (InputType::JoystickButton, _) => true,
-            (InputType::JoystickHat, InputValue::Hat(direction)) => {
-                direction != HatDirection::Center
-            }
-            _ => false,
-        }
-    }
-
-    fn axis(&self, event: &Event, value: f64) -> bool {
-        let InputId::Index(id) = event.identifier else {
-            return false;
-        };
-        let now = self.clock.monotonic();
-        let key = (event.device_guid.clone(), event.event_type.name(), id);
-        let mut seen = lock(&self.seen);
-        match seen.get_mut(&key) {
-            // Nothing recent: seen anew, not significant.
-            Some((last, at)) if *at + AXIS_FORGET < now => {
-                *last = value;
-                *at = now;
-                false
-            }
-            Some((last, at)) => {
-                *at = now;
-                if (*last - value).abs() > AXIS_STEP {
-                    *last = value;
-                    true
-                } else {
-                    false
-                }
-            }
-            None => {
-                seen.insert(key, (value, now));
-                false
-            }
-        }
-    }
-}
-
 /// The engine's hardware events to the main thread, then to the window.
 struct Feed {
     main: Arc<MainJobs>,
     window: Arc<dyn BackendCalls>,
-    highlight: Arc<Highlighter>,
 }
 
 impl Hear for Feed {
     fn joystick(&self, event: &Event) {
-        let (event, window, highlight) = (
-            event.clone(),
-            Arc::clone(&self.window),
-            Arc::clone(&self.highlight),
-        );
-        self.main.post(Box::new(move || {
-            highlight.offer(&event);
-            window.joystick(&event);
-        }));
+        let (event, window) = (event.clone(), Arc::clone(&self.window));
+        self.main.post(Box::new(move || window.joystick(&event)));
     }
 
     fn keyboard(&self, _event: &Event) {}
@@ -360,6 +272,8 @@ pub(crate) struct MainRunParts {
     pub window: Arc<dyn BackendCalls>,
     pub waits: Arc<RunWaits>,
     pub clock: Arc<dyn Clock>,
+    /// `JoystickInputSignificant`: the program's one (`significance::program()`).
+    pub significance: Arc<Significance>,
     /// Where the failed-start message goes (the program's notice hub).
     pub notices: Arc<dyn NoticeHub>,
 }
@@ -369,7 +283,8 @@ pub(crate) struct MainRun {
     engine: Option<Arc<Engine>>,
     profile: Arc<ProfileHost>,
     holds: Arc<HighlightHolds>,
-    highlight: Arc<Highlighter>,
+    clock: Arc<dyn Clock>,
+    significance: Arc<Significance>,
     /// The highlight feed's connection to the engine's events (dropping it disconnects).
     _feed: Mutex<Option<Box<dyn Send>>>,
 }
@@ -377,7 +292,6 @@ pub(crate) struct MainRun {
 impl MainRun {
     /// Hands the engine the window's events and connects the highlight feed.
     pub(crate) fn new(parts: MainRunParts) -> Arc<Self> {
-        let highlight = Arc::new(Highlighter::new(parts.clock));
         let mut feed = None;
         if let Some(engine) = &parts.engine {
             engine.set_run_events(Arc::new(WindowEvents {
@@ -393,7 +307,6 @@ impl MainRun {
                 Arc::new(Feed {
                     main: engine.main_thread(),
                     window: parts.window,
-                    highlight: Arc::clone(&highlight),
                 }),
             ));
         }
@@ -401,7 +314,8 @@ impl MainRun {
             engine: parts.engine,
             profile: parts.profile,
             holds: parts.holds,
-            highlight,
+            clock: parts.clock,
+            significance: parts.significance,
             _feed: Mutex::new(feed),
         })
     }
@@ -513,8 +427,10 @@ impl RunPort for MainRun {
             .is_some_and(|e| e.screen_saver().disabler().switching())
     }
 
-    fn should_process(&self) -> bool {
-        self.highlight.should_process()
+    fn should_process(&self, event: &HighlightEvent) -> bool {
+        event
+            .to_event()
+            .is_some_and(|e| self.significance.should_process(&e, self.clock.monotonic()))
     }
 }
 

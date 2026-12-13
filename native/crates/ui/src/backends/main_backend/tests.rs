@@ -147,7 +147,7 @@ impl RunPort for Run {
     fn devices_switching(&self) -> bool {
         false
     }
-    fn should_process(&self) -> bool {
+    fn should_process(&self, _event: &HighlightEvent) -> bool {
         true
     }
 }
