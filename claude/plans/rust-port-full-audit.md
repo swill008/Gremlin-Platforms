@@ -1,6 +1,6 @@
 # Full window and behaviour audit (saved, not scheduled)
 
-Status: user 2026-12-13: "for now we will continue on. save this method as recommended for when we let this run later on. but not right now. we will circle back to it." Recommended method below (option a of the question); run it when the user says.
+Status: STARTED 2026-12-13 08:48 (user: "do the behaviour audit and code audit on the python program vs the rust program as we discussed before"). Wave 1: code audit A/B/C (claude/audits/2026-12-13-code-audit-{A,B,C}.md) + window audit; wave 2: behaviour walk per page; soak asked first (needs the user test program closed). Earlier: saved for later 2026-12-13.
 
 ## Why
 
