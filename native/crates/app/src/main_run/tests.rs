@@ -66,6 +66,8 @@ pub(crate) struct World {
     pub significance: Arc<Significance>,
     pub notices: Arc<dyn NoticeHub>,
     pub shown: Arc<Mutex<Vec<(String, String)>>>,
+    /// How often the Run's change watch was called.
+    pub run_changes: Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl World {
@@ -98,6 +100,8 @@ impl World {
             }),
         );
         let significance: Arc<Significance> = Arc::default();
+        let run_changes: Arc<std::sync::atomic::AtomicUsize> = Arc::default();
+        let counted = Arc::clone(&run_changes);
         let run = MainRun::new(MainRunParts {
             engine: Some(Arc::clone(&engine)),
             profile: Arc::clone(&host.host),
@@ -108,6 +112,9 @@ impl World {
             significance: Arc::clone(&significance),
             notices: Arc::clone(&notices),
             modes: crate::mode_manager::tests::manager("main-run"),
+            run_watch: Arc::new(move || {
+                counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            }),
         });
         window.run.set(Arc::downgrade(&run)).unwrap();
         Self {
@@ -122,6 +129,7 @@ impl World {
             significance,
             notices,
             shown,
+            run_changes,
         }
     }
 
@@ -238,6 +246,7 @@ fn stop_before_a_load_is_not_an_error() {
         significance: Arc::default(),
         notices: Arc::clone(&w.notices),
         modes: crate::mode_manager::tests::manager("main-run-none"),
+        run_watch: Arc::new(|| {}),
     });
     assert!(!none.is_running());
     assert!(none
@@ -435,4 +444,21 @@ fn the_window_events_hand_a_load_profile_to_the_backends_run_profile() {
     };
     events.run_profile("C:/profiles/other.xml");
     assert_eq!(w.heard(), [r#"run_profile ["C:/profiles/other.xml"]"#]);
+}
+
+/// The live device states are told after every Run start and stop (Python: `control.runStarted`
+/// / `runStopped` -> `viewer_run_changed`), so their `locked` is read again. The old code never
+/// told them: a state locked by a Run stayed locked after Stop.
+#[test]
+fn every_start_and_stop_tells_the_run_watch() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let w = World::new("watch");
+    w.host.host.open_new();
+    assert_eq!(w.run_changes.load(SeqCst), 0);
+    w.start("Default").unwrap();
+    let _ = w.heard();
+    assert_eq!(w.run_changes.load(SeqCst), 1);
+    w.run.input_call(&InputCommand::Stop).unwrap();
+    let _ = w.heard();
+    assert_eq!(w.run_changes.load(SeqCst), 2);
 }

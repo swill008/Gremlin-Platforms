@@ -101,6 +101,7 @@ impl Rig {
             notices,
             significance: Arc::default(),
             modes: Arc::clone(&modes),
+            run_watch: Arc::new(|| {}),
         });
         // Mode edits are refused while this engine has a Run going (04 S49).
         let going = Arc::downgrade(&engine);

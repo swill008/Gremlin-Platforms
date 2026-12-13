@@ -377,6 +377,7 @@ pub(crate) fn install_updater_model(engine_address: usize) -> bool {
 /// program's owners, installed as the Viewer's backend (TMP-240 closed).
 pub(crate) fn install_viewer(
     runtime: &Runtime,
+    notices: &Arc<dyn NoticeHub>,
     profile: &Arc<ProfileHost>,
     names: &DeviceNames,
     owners: &ProgramOwners,
@@ -424,7 +425,94 @@ pub(crate) fn install_viewer(
             true,
         );
     }));
+    // `InputModuleRuntime().event` to the vJoy Viewer's cards (`_viewer_live_forward`).
+    engine.follow_module_events(Arc::new(|event: &gremlin_core::event::Event| {
+        let feed = viewer_card_args(event);
+        gremlin_ui::input_viewer_model::event(
+            &feed.device_key,
+            feed.kind,
+            feed.identifier,
+            feed.value,
+            feed.pressed,
+            feed.hat,
+            feed.hat_a,
+            feed.hat_b,
+            true,
+        );
+    }));
+    // The notices the Viewer's models read again on (`install_viewer`'s connections).
+    follow_viewer_notices(notices, Arc::new(gremlin_ui::input_viewer_model::notice));
+    // 3: a device came or went.
+    engine.follow_device_changes(Arc::new(|| gremlin_ui::input_viewer_model::notice(3)));
     Some(backend)
+}
+
+/// The hub's notices the Viewer's models follow, as the number `input_viewer_model::notice`
+/// takes: 0 bindings, 1 config, 2 device names, 5 profile, 6 an input item. Direct: the model's
+/// own slot queues a call from another thread.
+pub(crate) fn follow_viewer_notices(notices: &Arc<dyn NoticeHub>, tell: Arc<dyn Fn(i32) + Send + Sync>) {
+    for (topic, code) in [
+        (Topic::BindingsChanged, 0),
+        (Topic::ConfigChanged, 1),
+        (Topic::DeviceNamesChanged, 2),
+        (Topic::ProfileChanged, 5),
+        (Topic::InputItemChanged, 6),
+    ] {
+        let tell = Arc::clone(&tell);
+        let _ = notices.subscribe(topic, Delivery::Direct, Arc::new(move |_| tell(code)));
+    }
+}
+
+/// An input module event as the vJoy Viewer's cards take it (`rust_install.viewer_event_args`).
+#[derive(Debug, PartialEq)]
+pub(crate) struct ViewerCardArgs {
+    pub device_key: String,
+    pub kind: &'static str,
+    pub identifier: Option<i64>,
+    pub value: Option<f64>,
+    pub pressed: Option<bool>,
+    pub hat: &'static str,
+    pub hat_a: f64,
+    pub hat_b: f64,
+}
+
+pub(crate) fn viewer_card_args(event: &gremlin_core::event::Event) -> ViewerCardArgs {
+    use gremlin_core::event::{InputId, InputType, InputValue};
+    let kind = match event.event_type {
+        InputType::JoystickAxis => "axis",
+        InputType::JoystickButton => "button",
+        InputType::JoystickHat => "hat",
+        _ => "other",
+    };
+    let identifier = match event.identifier {
+        InputId::Index(i) => Some(i64::from(i)),
+        InputId::Key { .. } => None,
+    };
+    let value = match (&event.value, kind) {
+        (InputValue::Axis(v), "axis") => Some(*v),
+        _ => None,
+    };
+    let pressed = match (&event.value, kind) {
+        (InputValue::Button(p), "button") => Some(*p),
+        _ => None,
+    };
+    let (hat, hat_a, hat_b) = match (&event.value, kind) {
+        (InputValue::Hat(h), "hat") => {
+            let (x, y) = h.xy();
+            ("pair", f64::from(x), f64::from(y))
+        }
+        _ => ("neutral", 0.0, 0.0),
+    };
+    ViewerCardArgs {
+        device_key: gremlin_core::modules::guid_key(&event.device_guid),
+        kind,
+        identifier,
+        value,
+        pressed,
+        hat,
+        hat_a,
+        hat_b,
+    }
 }
 
 /// An input module event as `DeviceLiveState` takes it (`rust_install.live_event_args`).

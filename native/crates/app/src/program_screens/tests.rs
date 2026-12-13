@@ -210,17 +210,18 @@ fn the_device_names_and_the_viewer_are_installed_over_the_programs_owners() {
     let before = w.runtime.engine().expect("engine").module_listener_count();
     assert!(install_viewer(
         &w.runtime,
+        &w.notices,
         &profile,
         &names,
         &owners,
         &w.dir.join("modules")
     )
     .is_some());
-    // The live device states follow the input module feed: the Device Bindings rows tint from it.
-    // (Old code followed nothing, so a pressed button never tinted its row.)
+    // The live device states and the Viewer's cards follow the input module feed (two listeners;
+    // the Device Bindings rows tint from the first). Old code followed nothing.
     assert_eq!(
         w.runtime.engine().expect("engine").module_listener_count(),
-        before + 1
+        before + 2
     );
     w.finish();
 }
@@ -255,4 +256,55 @@ fn a_module_event_is_read_for_the_live_device_state_as_python_reads_it() {
     assert_eq!((hat.kind, hat.hat), ("hat", (1, 1)));
     let other = viewer_live_args(&make(InputType::Keyboard, InputValue::Button(true)));
     assert_eq!((other.kind, other.pressed), ("other", false));
+}
+
+/// The vJoy Viewer's cards take an input module event as Python's `viewer_event_args` reads it.
+/// (Old code had no feed and no mapping.)
+#[test]
+fn a_module_event_is_read_for_the_viewer_cards_as_python_reads_it() {
+    use gremlin_core::event::{Event, HatDirection, InputId, InputType, InputValue};
+    let make = |event_type, value| Event {
+        event_type,
+        identifier: InputId::Index(3),
+        device_guid: "{12345678-ABCD-4ef0-9a1b-0123456789ab}".to_owned(),
+        mode: String::new(),
+        value,
+        synthetic: false,
+        t_rx: None,
+    };
+    let button = viewer_card_args(&make(InputType::JoystickButton, InputValue::Button(false)));
+    assert_eq!((button.kind, button.pressed, button.identifier), ("button", Some(false), Some(3)));
+    let axis = viewer_card_args(&make(InputType::JoystickAxis, InputValue::Axis(0.25)));
+    assert_eq!((axis.kind, axis.value, axis.pressed), ("axis", Some(0.25), None));
+    let hat = viewer_card_args(&make(InputType::JoystickHat, InputValue::Hat(HatDirection::South)));
+    assert_eq!((hat.hat, hat.hat_a, hat.hat_b), ("pair", 0.0, -1.0));
+    assert_eq!(
+        axis.device_key,
+        gremlin_core::modules::guid_key("12345678-abcd-4ef0-9a1b-0123456789ab")
+    );
+}
+
+/// The profile and input-item notices (and the bindings, config and device-name ones) reach the
+/// Viewer's models as Python's numbers 5, 6, 0, 1 and 2. (Old code followed none of them.)
+#[test]
+fn the_viewers_models_follow_the_hubs_notices_by_python_numbers() {
+    use gremlin_core::notices::{Notice, Origin};
+    let w = world("viewer-notices");
+    let heard: Arc<std::sync::Mutex<Vec<i32>>> = Arc::default();
+    let sink = Arc::clone(&heard);
+    follow_viewer_notices(
+        &w.notices,
+        Arc::new(move |code| sink.lock().unwrap().push(code)),
+    );
+    for notice in [
+        Notice::Plain(Topic::ProfileChanged),
+        Notice::InputItemChanged(0),
+        Notice::Plain(Topic::BindingsChanged),
+        Notice::Plain(Topic::ConfigChanged),
+        Notice::Plain(Topic::DeviceNamesChanged),
+    ] {
+        w.notices.send(notice, Origin::Rust);
+    }
+    assert_eq!(*heard.lock().unwrap(), [5, 6, 0, 1, 2]);
+    w.finish();
 }

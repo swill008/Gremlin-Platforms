@@ -219,13 +219,17 @@ struct WindowEvents {
     window: Arc<dyn BackendCalls>,
     waits: Arc<RunWaits>,
     notices: Arc<dyn NoticeHub>,
+    run_watch: RunWatch,
 }
+
+/// Told after each Run start and stop (the program passes the live device states' re-ask).
+pub(crate) type RunWatch = Arc<dyn Fn() + Send + Sync>;
 
 impl RunEvents for WindowEvents {
     fn on_run_started(&self, ok: bool, error: &str) {
         self.window.call("on_run_started", &json!([ok, error]));
         // The live device states ask again whether they are locked (`control.runStarted`).
-        gremlin_ui::input_viewer_model::run_changed(false);
+        (self.run_watch)();
         if !ok {
             // The box Python's `CodeRunner` showed: "Could not run the profile."
             show_start_failed(&*self.notices, error);
@@ -235,7 +239,7 @@ impl RunEvents for WindowEvents {
 
     fn on_run_stopped(&self) {
         self.window.call("on_run_stopped", &json!([]));
-        gremlin_ui::input_viewer_model::run_changed(false);
+        (self.run_watch)();
         self.waits.stopped();
     }
 
@@ -294,6 +298,8 @@ pub(crate) struct MainRunParts {
     pub notices: Arc<dyn NoticeHub>,
     /// The stopped program's mode and the stored last mode per profile.
     pub modes: Arc<ModeManager>,
+    /// Called on the main thread after each start and stop.
+    pub run_watch: RunWatch,
 }
 
 /// `Backend`'s Run, modes and input highlighting over the engine.
@@ -319,6 +325,7 @@ impl MainRun {
                 window: Arc::clone(&parts.window),
                 waits: parts.waits,
                 notices: parts.notices,
+                run_watch: parts.run_watch,
             }));
             feed = Some(engine.program_bus().connect(
                 Wants {

@@ -424,6 +424,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         significance: gremlin_ui::input_listener::significance::program(),
         notices: Arc::clone(&inputs.notices),
         modes: crate::mode_manager::program(inputs.config),
+        run_watch: Arc::new(|| gremlin_ui::input_viewer_model::run_changed(false)),
     });
     let ports = MainPorts {
         profile: Arc::new(AppProfile(Arc::clone(&profile))),

@@ -538,6 +538,7 @@ impl AppProgram {
             if let Some((names, owners)) = names.as_ref().zip(owners.as_ref()) {
                 crate::program_screens::install_viewer(
                     runtime,
+                    notices,
                     profile,
                     names,
                     owners,
