@@ -34,15 +34,15 @@ mod library_host; // J1-D2: the Device Library's owner
 #[cfg(feature = "qt")]
 mod device_map_world; // J3: what the Device Mapping Editor's pairing reads of the program
 #[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "built by the Qt program (feature qt)")
+)]
+mod layout_pages; // J3 WIRE-PAGES: the four binding pages' program side
+#[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
-#[cfg_attr(
-    not(any(test, feature = "qt")),
-    allow(dead_code, reason = "built by the Qt program (feature qt)")
-)]
-mod layout_pages; // J3 WIRE-PAGES: the four binding pages' program side
 mod library_owners; // LIB-VIEW: the Device Library window's owners
 mod library_store; // J1-D2 follow-up: the Library's module-store ports
 #[cfg(feature = "qt")]
@@ -67,8 +67,9 @@ mod pack_owners; // J2-W8: the Export / Import Device window's owners
 )]
 mod profile_host; // J1-D2: the open profile's owner
 mod program_history; // J3: the program's one History and its host
+#[cfg(any(test, feature = "qt"))]
 #[cfg_attr(
-    not(any(test, feature = "qt")),
+    not(feature = "qt"),
     allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
 mod program_owners; // J3: the program's one Logical Device rows, OSC rows and key tables

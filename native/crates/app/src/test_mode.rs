@@ -1322,7 +1322,7 @@ impl Engine {
         Ok(json!({"run": "stopped"}))
     }
 
-    fn profile_load(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
+    pub(crate) fn profile_load(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
         let path = args.get("path").and_then(Value::as_str).unwrap_or_default();
         if !Path::new(path).is_absolute() {
             return Err(CallError::new("Give the full path.", Code::BadArgs));
@@ -1355,7 +1355,7 @@ impl Engine {
         }
     }
 
-    fn state(&self) -> Value {
+    pub(crate) fn state(&self) -> Value {
         // Health reads the open profile; taken before `state` so the facts (which read
         // the output module, not the state) never wait on it.
         let health = lock(&self.state).profile.as_ref().map_or(0, |profile| {

@@ -208,6 +208,13 @@ fn the_device_names_and_the_viewer_are_installed_over_the_programs_owners() {
     );
     // The vJoy Viewer's lists read the same owners.
     let owners = install_owners(&w.runtime, &w.notices, &profile).expect("the owners");
-    assert!(install_viewer(&w.runtime, &profile, &names, &owners, &w.dir.join("modules")).is_some());
+    assert!(install_viewer(
+        &w.runtime,
+        &profile,
+        &names,
+        &owners,
+        &w.dir.join("modules")
+    )
+    .is_some());
     w.finish();
 }

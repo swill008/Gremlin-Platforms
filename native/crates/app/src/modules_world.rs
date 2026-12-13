@@ -1,0 +1,357 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! J3 (feature `qt`): what Home's cards and Configure Module's list ask of the program
+//! (`gremlin_ui::backends::modules::ModulesWorld`): the device list and its names, the open
+//! profile's wires, the Output module, the OSC and keyboard tables and the program's own seams
+//! (the activity log, the settings notice, the error dialog). Python:
+//! `rust_install._ModulesBackend` over `gremlin.ui.module_model`.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, Weak};
+
+use gremlin_core::activity_log::{self, ActivityLog};
+use gremlin_core::device_aliases::DeviceAliases;
+use gremlin_core::event::InputType;
+use gremlin_core::module_file_io::ModuleFileDamaged;
+use gremlin_core::modules::{guid_key, vjoy_id_from_name, Claim, Kind};
+use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
+use gremlin_core::profile_xml::Profile;
+use gremlin_core::references::Target;
+use gremlin_core::sync::lock;
+use gremlin_core::usages::iter_usages;
+use gremlin_ui::backends::modules::ModulesWorld;
+use gremlin_ui::driver_input_window::{DeviceInfo, Key, OscItem};
+use gremlin_ui::module_window::{CantSend, PhysicalDevice, VJoyDevice, Wire};
+use serde_json::Value;
+
+use crate::profile_host::ProfileHost;
+use crate::program_owners::ProgramOwners;
+use crate::runtime::devices::{DeviceInfo as ListedDevice, DeviceList};
+use crate::test_mode::Engine;
+
+/// `module_model`'s logical file, below the user folder (D-04-LD-FILE).
+const LOGICAL_DEVICE_FILE: [&str; 3] = ["modules", "Logical Device", "module.json"];
+
+/// The cards' world over the program's owners.
+pub(crate) struct ProgramModulesWorld {
+    engine: Weak<Engine>,
+    devices: Arc<DeviceList>,
+    profile: Arc<ProfileHost>,
+    aliases: Arc<DeviceAliases>,
+    owners: Arc<ProgramOwners>,
+    notices: Arc<dyn NoticeHub>,
+    activity: Arc<ActivityLog>,
+    user_folder: PathBuf,
+    splits: Mutex<HashMap<String, f64>>,
+}
+
+impl ProgramModulesWorld {
+    pub(crate) fn new(
+        engine: &Arc<Engine>,
+        devices: Arc<DeviceList>,
+        profile: Arc<ProfileHost>,
+        aliases: Arc<DeviceAliases>,
+        owners: Arc<ProgramOwners>,
+        notices: Arc<dyn NoticeHub>,
+        activity: Arc<ActivityLog>,
+        user_folder: PathBuf,
+    ) -> Self {
+        Self {
+            engine: Arc::downgrade(engine),
+            devices,
+            profile,
+            aliases,
+            owners,
+            notices,
+            activity,
+            user_folder,
+            splits: Mutex::default(),
+        }
+    }
+
+    /// `hardware.device_info(guid)`: the connected device with this id.
+    fn connected(&self, guid: &str) -> Option<ListedDevice> {
+        let key = guid_key(guid);
+        if key.is_empty() {
+            return None;
+        }
+        self.devices
+            .physical_devices()
+            .into_iter()
+            .chain(self.devices.vjoy_devices())
+            .find(|d| guid_key(&d.guid) == key)
+    }
+}
+
+fn physical(d: &ListedDevice) -> PhysicalDevice {
+    PhysicalDevice {
+        name: d.name.clone(),
+        guid: d.guid.clone(),
+        vendor_id: i64::from(d.vendor_id),
+        product_id: i64::from(d.product_id),
+        button_count: i64::from(d.button_count),
+        axis_count: i64::try_from(d.axes.len()).unwrap_or(0),
+        hat_count: i64::from(d.hat_count),
+    }
+}
+
+impl ModulesWorld for ProgramModulesWorld {
+    fn physical_devices(&self) -> Vec<PhysicalDevice> {
+        self.devices.physical_devices().iter().map(physical).collect()
+    }
+
+    fn vjoy_devices(&self) -> Vec<VJoyDevice> {
+        self.devices
+            .vjoy_devices()
+            .into_iter()
+            .map(|d| VJoyDevice {
+                vjoy_id: i64::from(d.vjoy_id),
+                guid: d.guid,
+                button_count: i64::from(d.button_count),
+                axis_count: i64::try_from(d.axes.len()).unwrap_or(0),
+                hat_count: i64::from(d.hat_count),
+            })
+            .collect()
+    }
+
+    /// `HardwareProfile.profilePhotoUrl(name)`: the Device Mapping Editor's photo owner is
+    /// DME-HOST's; no card shows a picture before it is installed.
+    // TEMP (TMP-319): removed at J3 (the hardware profile host's photos, DME-HOST)
+    fn photo(&self, _name: &str, _guid: &str) -> String {
+        String::new()
+    }
+
+    fn joystick_devices(&self) -> Vec<(String, String)> {
+        self.devices
+            .joystick_devices()
+            .into_iter()
+            .map(|d| (d.name, d.guid))
+            .collect()
+    }
+
+    fn display_name(&self, key: &str, raw: &str) -> String {
+        self.aliases
+            .display_name(key, raw)
+            .unwrap_or_else(|_| raw.to_owned())
+    }
+
+    fn device_info(&self, guid: &str) -> Option<DeviceInfo> {
+        self.connected(guid).map(|d| DeviceInfo {
+            axis_ids: d.axes.iter().map(|a| i64::from(*a)).collect(),
+            button_count: i64::from(d.button_count),
+            hat_count: i64::from(d.hat_count),
+        })
+    }
+
+    fn device_connected(&self, guid: &str, _name: &str) -> bool {
+        self.connected(guid).is_some()
+    }
+
+    /// `module_model._profile_wire_maps()`: (source id key, "vjoy" | "xbox", vJoy id or pad)
+    /// per Map to vJoy / Map to Xbox in the open profile.
+    fn wires(&self) -> Vec<Wire> {
+        let Some(engine) = self.engine.upgrade() else {
+            return Vec::new();
+        };
+        let facts = engine.program_facts();
+        // The profile is copied: the usage walk asks for names, which read the profile too.
+        let document: Profile = self.profile.with_open(|model| model.document().clone());
+        iter_usages(&document, &*facts)
+            .into_iter()
+            .filter(|r| {
+                r.usage.role == "sends-output"
+                    && r.usage.own
+                    && matches!(r.usage.action_tag.as_str(), "map-to-vjoy" | "map-to-xbox")
+            })
+            .filter_map(|r| {
+                let (word, number) = match r.target {
+                    Target::Vjoy(id, _, _) => ("vjoy", id),
+                    Target::Xbox(pad, _) => ("xbox", pad),
+                    _ => return None,
+                };
+                Some((guid_key(&r.usage.device_guid), word.to_owned(), number))
+            })
+            .collect()
+    }
+
+    /// `output.cant_send_bindings()`: no Rust owner lists the bindings whose output cannot be
+    /// sent; no card shows the red line.
+    // TEMP (TMP-319): removed at J3 (the output module's can't-send list)
+    fn cant_send_bindings(&self) -> Vec<CantSend> {
+        Vec::new()
+    }
+
+    // TEMP (TMP-319): removed at J3 (the output module's other-program check)
+    fn vjoy_in_use_elsewhere(&self, _id: i64) -> bool {
+        false
+    }
+
+    /// `id(shared_state.current_profile)`: the open profile's serial.
+    fn profile_id(&self) -> u64 {
+        self.profile.serial()
+    }
+
+    fn runtime_active(&self) -> bool {
+        self.engine.upgrade().is_some_and(|e| e.run_active())
+    }
+
+    /// `registry.resolve_vjoy_id(name, guid)`: the bound vJoy device, else the number in the
+    /// name when that vJoy is listed; 0 when neither.
+    fn resolve_vjoy_id(&self, name: &str, guid: &str) -> i64 {
+        let listed = self.devices.vjoy_devices();
+        if !guid_key(guid).is_empty() {
+            let key = guid_key(guid);
+            if let Some(d) = listed.iter().find(|d| guid_key(&d.guid) == key) {
+                return i64::from(d.vjoy_id);
+            }
+        }
+        let guess = vjoy_id_from_name(name);
+        if guess != 0 && listed.iter().any(|d| d.vjoy_id == i32::try_from(guess).unwrap_or(-1)) {
+            i64::from(guess)
+        } else {
+            0
+        }
+    }
+
+    // TEMP (TMP-319): removed at J3 (the output module's claimed values and the gate's
+    // last-change rule)
+    fn vjoy_state(&self, _vjoy_id: i64, _claim: &Claim) -> Value {
+        Value::Null
+    }
+
+    fn dest_last_change(&self, _prev: &Value, _snap: &Value) -> Option<(String, i64)> {
+        None
+    }
+
+    fn last_from_hid(&self, _direction: &str) -> bool {
+        false
+    }
+
+    fn axis_short(&self, number: i64) -> String {
+        gremlin_core::dest_text::axis_short(number)
+    }
+
+    /// `osc_persist.osc_address(type, hid)`: the OSC input's address; "" for none.
+    fn osc_address(&self, kind: &str, hid: i64) -> String {
+        InputType::from_name(kind)
+            .ok()
+            .and_then(|kind| self.owners.osc.by_number(kind, hid))
+            .map(|row| row.label)
+            .unwrap_or_default()
+    }
+
+    fn osc_uid_of(&self, kind: Kind, number: u32) -> Option<String> {
+        let input_type = match kind {
+            Kind::Axis => InputType::JoystickAxis,
+            Kind::Hat => InputType::JoystickHat,
+            Kind::Button | Kind::Key => InputType::JoystickButton,
+        };
+        self.owners.osc.uid_of(input_type, i64::from(number))
+    }
+
+    fn osc_items(&self) -> Vec<OscItem> {
+        self.owners
+            .osc
+            .rows()
+            .into_iter()
+            .map(|row| OscItem {
+                axis: row.input_type == InputType::JoystickAxis,
+                input_id: row.input_id,
+                uid: row.uid_text().map(str::to_owned).unwrap_or_default(),
+                label: row.label,
+            })
+            .collect()
+    }
+
+    /// The keys `_load_keyboard` walks: the named keys the program's table holds.
+    fn keyboard_listed(&self) -> Vec<Key> {
+        lock(&self.owners.keys)
+            .static_keys()
+            .filter(|(name, _)| !matches!(*name, "noname" | "eraseeof" | "zoom"))
+            .map(|(_, key)| Key {
+                scan_code: i64::from(key.scan_code()),
+                extended: key.is_extended(),
+                name: key.name().to_owned(),
+            })
+            .collect()
+    }
+
+    fn key_from_code(&self, scan: i64, extended: bool) -> Option<Key> {
+        let scan = u32::try_from(scan).ok()?;
+        let mut keys = lock(&self.owners.keys);
+        keys.key_from_code(&*self.owners.key_layout, scan, extended)
+            .ok()
+            .map(|key| Key {
+                scan_code: i64::from(key.scan_code()),
+                extended: key.is_extended(),
+                name: key.name().to_owned(),
+            })
+    }
+
+    /// `module_model._typing_in_a_text_box()`: the focus item of the window; the key-grab
+    /// pages read it from QML, so a program-side answer is "no".
+    // TEMP (TMP-319): removed at J3 (the window plumbing's focus item)
+    fn typing_in_a_text_box(&self) -> bool {
+        false
+    }
+
+    fn persist_log(&self, line: &str) {
+        // `hardware_profile._persist_log` is False in the program: nothing is printed.
+        let _ = line;
+    }
+
+    fn config_changed(&self) {
+        self.notices
+            .send(Notice::Plain(Topic::ConfigChanged), Origin::Rust);
+    }
+
+    fn trace(&self, action: &str, who: &str, function: &str, path: &Path, result: &str) {
+        self.activity.push(activity_log::line(
+            action,
+            who,
+            function,
+            &activity_log::shown_path(path),
+            result,
+        ));
+    }
+
+    /// `module_file.report_refused(error)`: the refused-save message for the error dialog.
+    fn report_refused(&self, error: &ModuleFileDamaged) {
+        let (message, detail) = gremlin_core::module_file_io::refused_report(error);
+        ::log::error!(target: "system", "{message}\n{detail}");
+    }
+
+    fn slot_overflow(&self, value: &str, past_64_bits: bool) {
+        ::log::error!(
+            target: "system",
+            "A card's number {value} is too big for its slot ({})",
+            if past_64_bits { "past 64 bits" } else { "past 32 bits" }
+        );
+    }
+
+    // TEMP (TMP-319): removed at J3 (MAIN-HOSTS' window placement store)
+    fn split_ratio(&self, old: f64) -> f64 {
+        lock(&self.splits).get("home").copied().unwrap_or(old)
+    }
+
+    fn save_split(&self, ratio: f64) -> Result<(), String> {
+        lock(&self.splits).insert("home".to_owned(), ratio);
+        Ok(())
+    }
+
+    fn logical_file(&self) -> PathBuf {
+        LOGICAL_DEVICE_FILE
+            .iter()
+            .fold(self.user_folder.clone(), |p, part| p.join(part))
+    }
+
+    /// The store's import and undo half (`module_file_names`, `import_module_file`,
+    /// `import_can_undo`, `drop_import_undo`, `undo_last_import`, `delete_preview`,
+    /// `delete_device`, `start_fresh`, `delete_module_file`): J2W9A-IMPORT-STORE has no Rust
+    /// owner yet, so each answers `null` (as an unknown slot).
+    // TEMP (TMP-319): removed at J3 (the module store's import and undo half)
+    fn store_call(&self, _name: &str, _args: &[&str]) -> Value {
+        Value::Null
+    }
+}

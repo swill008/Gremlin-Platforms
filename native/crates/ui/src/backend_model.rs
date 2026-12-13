@@ -659,6 +659,14 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
             let checked =
                 main_only(name).map_or(Ok(()), |what| inner.link.assert_main_checked(what));
             checked.and_then(|()| {
+                // CTL-CALLS: `profileContainsUnsavedChanges` for the control API's `state`
+                // and `profile.load`.
+                if name == "contains_unsaved" {
+                    return inner
+                        .link
+                        .profile_contains_unsaved_changes()
+                        .map(Value::Bool);
+                }
                 let mut host = inner.link.host(inner);
                 dispatch(&inner.rules, &mut *host, name, args)
             })
@@ -745,6 +753,8 @@ fn dispatch(
         "run_profile" => rules.run_profile(host, &text(0)).map(Value::Bool),
         // CTL-CALLS: profile.save (the control API) reads the path and saves by it.
         "profile_path" => Ok(Value::String(rules.profile_path(host))),
+        // The control API's `state`: `backend.windowTitle` (the file's name, or "Untitled").
+        "window_title" => Ok(Value::String(rules.window_title(host))),
         "save_profile" => Ok(Value::Bool(rules.save_profile(host, Some(&text(0))))),
         "open_last_profile" => rules.open_last_profile(host, &text(0)).map(|()| Value::Null),
         "load_profile_file" => rules

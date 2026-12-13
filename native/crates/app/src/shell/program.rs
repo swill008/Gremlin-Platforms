@@ -502,25 +502,28 @@ impl AppProgram {
                         .map(|names| crate::device_names::port(&names.inputs)),
                 ));
             }
-            let library = names.as_ref().zip(owners.as_ref()).and_then(|(names, owners)| {
-                crate::program_screens::install_history_library(
-                    crate::program_screens::HistoryLibraryParts {
-                        runtime,
-                        config,
-                        notices,
-                        folders,
-                        clock: &self.clock,
-                        profile: Arc::clone(profile),
-                        record: crate::search_health::program_recorder(&history.history),
-                        aliases: Arc::clone(&names.aliases),
-                        owners: Arc::clone(owners),
-                        install_root: &self.root,
-                        version: &self.version,
-                        modules: self.user_folder.join("modules"),
-                        test_mode: self.test_mode(),
-                    },
-                )
-            });
+            let library = names
+                .as_ref()
+                .zip(owners.as_ref())
+                .and_then(|(names, owners)| {
+                    crate::program_screens::install_history_library(
+                        crate::program_screens::HistoryLibraryParts {
+                            runtime,
+                            config,
+                            notices,
+                            folders,
+                            clock: &self.clock,
+                            profile: Arc::clone(profile),
+                            record: crate::search_health::program_recorder(&history.history),
+                            aliases: Arc::clone(&names.aliases),
+                            owners: Arc::clone(owners),
+                            install_root: &self.root,
+                            version: &self.version,
+                            modules: self.user_folder.join("modules"),
+                            test_mode: self.test_mode(),
+                        },
+                    )
+                });
             // The vJoy Viewer (and the editor's device list).
             if let Some((names, owners)) = names.as_ref().zip(owners.as_ref()) {
                 crate::program_screens::install_viewer(
@@ -928,6 +931,10 @@ impl Program for AppProgram {
                     self.test_mode(),
                 ),
             ); // CTL-CALLS
+               // `state` and `profile.load` answer from the main window's one profile (13 S20).
+            if let Some(engine) = runtime.engine() {
+                super::profile_calls::register(api, Arc::clone(engine), backend);
+            }
         }
         // Step 77: the vJoy notice once the window is up.
         if let (Some(activity), Some(folders)) = (runtime.activity(), self.folders.as_ref()) {
@@ -1103,7 +1110,8 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("configuration.json");
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
-        let folders = |config: &Arc<Config>| DataFolders::new(dir.clone(), Some(Arc::clone(config)));
+        let folders =
+            |config: &Arc<Config>| DataFolders::new(dir.clone(), Some(Arc::clone(config)));
         let first = open_config(file.clone(), Arc::clone(&clock));
         gremlin_core::settings_registry::register_all(&first, &folders(&first)).unwrap();
         first

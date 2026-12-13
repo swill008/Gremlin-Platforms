@@ -276,7 +276,9 @@ impl ProfileEnv for ProgramProfileEnv {
                 } else {
                     owners.osc.save_if_dirty("")
                 };
-                return saved.map(|_| ()).map_err(|error| failure(error.to_string()));
+                return saved
+                    .map(|_| ())
+                    .map_err(|error| failure(error.to_string()));
             }
             OtherFile::Layouts => {}
         }
