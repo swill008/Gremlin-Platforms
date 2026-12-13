@@ -55,6 +55,12 @@ mod store_env; // J1-E finish: what the module store's owner asks of the app
     allow(dead_code, reason = "built by the runtime (group C) at the switch")
 )]
 mod test_mode;
+// TEMP (TMP-240): removed at J3 (the switch): the attribute below
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the J3 assembly (TMP-240)")
+)]
+mod viewer_owners; // LIB-VIEW: the vJoy Viewer's and the Device Mapping Editor's list owners
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
