@@ -485,7 +485,7 @@ Read from GitHub's release metadata (`api.github.com/repos/k2-fsa/sherpa-onnx/re
 
 | Part id | URL | Size (bytes) | sha256 |
 |---|---|---|---|
-| `runtime/sherpa-onnx` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MD-Release.tar.bz2` | 28718737 | 5a1ad01f99cc4ccb4dfd2078d55bd96a3b22b369e9c55d293202f5851919a84a |
+| `runtime/sherpa-onnx` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-win-x64-shared-MD-Release.tar.bz2` | 20494724 | 3e971a04b2e0ba4dfa53d381a006367ce8c9f5f09b4ae00043e9845c2baded22 |
 | `piper/en_GB-alba-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-alba-medium.tar.bz2` | 67212349 | fcd45962906933eec4431d3688f7d74aaac8713c87c6717f91fd3b23463aa1a1 |
 | `piper/en_GB-aru-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-aru-medium.tar.bz2` | 80309222 | 15b6e7a545d899167a688a054b95730ec8cdfd35d27d00bab1dc5234c4a451a0 |
 | `piper/en_GB-cori-high` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-cori-high.tar.bz2` | 115574061 | 42922f07738fcde2e49eed4e959635692f73b933de35a6b7c1010162ff566292 |
@@ -504,7 +504,7 @@ Read from GitHub's release metadata (`api.github.com/repos/k2-fsa/sherpa-onnx/re
 | `piper/en_US-reza_ibrahim-medium` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-reza_ibrahim-medium.tar.bz2` | 67214755 | 025f5702bf39722782937aef5bc4ff9a1ef67fb0f1d0c0952c9c4ead25be19cc |
 | `kokoro/model` | `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2` | 132353410 | 72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653 |
 
-Runtime: v2.0.4 (published 2026-12-09), the `MD-Release` shared build (needs the Visual C++ runtime, which the installer already ships). The archive's contents (`sherpa-onnx-c-api.dll`, `onnxruntime.dll`) and the C API names for v2.0.4 stay [unverified] until the batch build.
+Runtime: v1.13.8 (published 2026-09-10; D-VOICE-RUNTIME: v2.0.0 and later removed espeak-ng (PR #4055) and drop words missing from their lexicon, so the last 1.x is pinned; espeak-ng GPL-3.0 is inside this engine and credited), the `MD-Release` shared build (needs the Visual C++ runtime, which the installer already ships). The archive's contents (`sherpa-onnx-c-api.dll`, `onnxruntime.dll`) and the C API names for v2.0.4 stay [unverified] until the batch build.
 
 #### 8.3b Credits for Help (from each voice's MODEL_CARD at the SC revision `b4e358ff...`)
 
