@@ -121,6 +121,7 @@ pub(crate) fn install_program(parts: EditorInstallParts<'_>) -> Option<Arc<AppPr
         Arc::clone(&profile),
         Arc::clone(&config),
         engine,
+        crate::mode_manager::program(&config),
     ));
     // A new action's first Logical Device control, vJoy output and OSC target.
     runtime.creation().set(Arc::new(AppCreation::new(

@@ -194,6 +194,17 @@ impl ImportUndo {
         world: &dyn PackWorld,
         profile: Option<(&str, &mut ProfileModel)>,
     ) -> UndoOutcome {
+        // Mode edits are refused while a Run is going (04 S49): the Restore does nothing, not
+        // even the files, when it would have to delete the modes the import made.
+        if let (Some(last), Some((token, open))) = (&self.last, &profile) {
+            let makes_edit = last.wires.as_ref().is_some_and(|w| !w.modes.is_empty());
+            if makes_edit && last.profile_token == *token && open.edits_locked() {
+                return UndoOutcome {
+                    error: crate::profile_model::EDIT_REFUSED_TEXT.into(),
+                    ..UndoOutcome::default()
+                };
+            }
+        }
         let changed = self.changed_since_import();
         if !changed.is_empty() && !force {
             return UndoOutcome {

@@ -28,7 +28,6 @@ use std::time::Duration;
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::event::{Event, InputId, InputType, InputValue};
 use gremlin_core::notices::NoticeHub;
-use gremlin_core::profile_xml;
 use gremlin_core::sync::lock;
 use gremlin_ui::backends::main_backend::RunPort;
 use gremlin_ui::input_listener::relay::{Hear, Wants};
@@ -38,6 +37,7 @@ use gremlin_ui::main_window::PyError;
 use serde_json::{json, Value};
 
 use crate::listener_host::{Highlight, HighlightHolds};
+use crate::mode_manager::ModeManager;
 use crate::profile_host::ProfileHost;
 use crate::runtime::main_jobs::MainJobs;
 use crate::test_mode::main_run::{show_start_failed, RunEvents};
@@ -214,6 +214,8 @@ pub(crate) fn program_waits() -> Arc<RunWaits> {
 
 /// The engine's `RunEvents` over the Backend: each is called on the main thread.
 struct WindowEvents {
+    modes: Arc<ModeManager>,
+    profile: Arc<ProfileHost>,
     window: Arc<dyn BackendCalls>,
     waits: Arc<RunWaits>,
     notices: Arc<dyn NoticeHub>,
@@ -235,7 +237,18 @@ impl RunEvents for WindowEvents {
     }
 
     fn on_mode_changed(&self, name: &str) {
+        self.modes.set_stopped_mode(name);
         self.window.call("on_mode_changed", &json!([name]));
+    }
+
+    fn flush_last_modes(&self) {
+        self.modes.flush();
+    }
+
+    fn note_last_mode(&self, name: &str) {
+        if let Some(path) = self.profile.profile_path() {
+            self.modes.note_mode(&path.display().to_string(), name);
+        }
     }
 
     fn run_profile(&self, path: &str) {
@@ -276,6 +289,8 @@ pub(crate) struct MainRunParts {
     pub significance: Arc<Significance>,
     /// Where the failed-start message goes (the program's notice hub).
     pub notices: Arc<dyn NoticeHub>,
+    /// The stopped program's mode and the stored last mode per profile.
+    pub modes: Arc<ModeManager>,
 }
 
 /// `Backend`'s Run, modes and input highlighting over the engine.
@@ -285,6 +300,7 @@ pub(crate) struct MainRun {
     holds: Arc<HighlightHolds>,
     clock: Arc<dyn Clock>,
     significance: Arc<Significance>,
+    modes: Arc<ModeManager>,
     /// The highlight feed's connection to the engine's events (dropping it disconnects).
     _feed: Mutex<Option<Box<dyn Send>>>,
 }
@@ -295,6 +311,8 @@ impl MainRun {
         let mut feed = None;
         if let Some(engine) = &parts.engine {
             engine.set_run_events(Arc::new(WindowEvents {
+                modes: Arc::clone(&parts.modes),
+                profile: Arc::clone(&parts.profile),
                 window: Arc::clone(&parts.window),
                 waits: parts.waits,
                 notices: parts.notices,
@@ -316,6 +334,7 @@ impl MainRun {
             holds: parts.holds,
             clock: parts.clock,
             significance: parts.significance,
+            modes: parts.modes,
             _feed: Mutex::new(feed),
         })
     }
@@ -354,23 +373,26 @@ impl RunPort for MainRun {
             .as_ref()
             .map(|e| e.run_mode())
             .unwrap_or_default();
+        if !mode.is_empty() {
+            return mode;
+        }
+        let stopped = self.modes.stopped_mode();
+        if stopped.is_empty() {
+            self.first_mode()
+        } else {
+            stopped
+        }
+    }
+
+    /// `ModeManager().reset()`: the mode a Run of the open profile starts in (a named start-up
+    /// mode, else Last Active), which the stopped program shows.
+    fn reset_modes(&self) -> String {
+        let mode = self.modes.reset(&self.profile);
         if mode.is_empty() {
             self.first_mode()
         } else {
             mode
         }
-    }
-
-    /// `ModeManager().reset()`: the mode a Run of the open profile starts in (its start-up
-    /// mode, else its first).
-    fn reset_modes(&self) -> String {
-        self.profile
-            .snapshot_text()
-            .ok()
-            .and_then(|text| profile_xml::read(text.trim_start_matches('\u{feff}')).ok())
-            .map(|profile| crate::test_mode::startup_mode(&profile))
-            .filter(|mode| !mode.is_empty())
-            .unwrap_or_else(|| self.first_mode())
     }
 
     fn input_is_running(&self) -> bool {

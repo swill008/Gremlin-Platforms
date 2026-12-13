@@ -397,6 +397,10 @@ pub struct Saved {
 }
 
 type IdSource = Box<dyn FnMut() -> String + Send>;
+/// What a refused edit carries: the program's existing "Edit refused" line (as
+/// `profile_qml::edit_refused` logs it for bindings); no new wording (MODE-LOCK, 2026-12-13).
+pub const EDIT_REFUSED_TEXT: &str = "Edit refused: the profile is running";
+
 type DirtyCheck = Box<dyn Fn() -> bool + Send>;
 
 static NEXT_PROFILE_ID: AtomicU64 = AtomicU64::new(1);
@@ -424,6 +428,8 @@ pub struct ProfileModel {
     clash_logged: HashSet<String>,
     new_id: IdSource,
     other_unsaved: Option<DirtyCheck>,
+    /// A Run is going: the profile is not edited (04 S49, D-04-NO-MODE-EDITS-RUNNING).
+    edit_lock: Option<DirtyCheck>,
     rules: Option<Arc<ActionRules>>,
     osc: Option<OscLookup>,
     osc_missing: Vec<InputKey>,
@@ -737,6 +743,7 @@ impl ProfileModel {
             clash_logged: HashSet::new(),
             new_id: Box::new(random_uuid),
             other_unsaved: None,
+            edit_lock: None,
             rules: None,
             osc: None,
             osc_missing: Vec::new(),
@@ -868,6 +875,19 @@ impl ProfileModel {
     /// have unsaved changes (Python `_logical_unsaved`).
     pub fn set_other_unsaved(&mut self, check: Option<Box<dyn Fn() -> bool + Send>>) {
         self.other_unsaved = check;
+    }
+
+    /// THE one check "profile edits are locked while a Run is going" (`edits_locked`): it tells
+    /// whether a Run is going. Today the mode edits (add, rename, delete, change parent, Undo
+    /// Delete Mode) read it and refuse with [`EDIT_REFUSED_TEXT`]; other profile edits can read
+    /// the same check. The program binds it to the Run in `ProfileHost`.
+    pub fn set_edit_lock(&mut self, locked: Option<Box<dyn Fn() -> bool + Send>>) {
+        self.edit_lock = locked;
+    }
+
+    /// A Run is going, so profile edits are refused (see [`set_edit_lock`](Self::set_edit_lock)).
+    pub fn edits_locked(&self) -> bool {
+        self.edit_lock.as_ref().is_some_and(|locked| locked())
     }
 
     /// Options > Action > Macro > Default delay, written while the profile follows it.

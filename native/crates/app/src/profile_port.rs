@@ -9,10 +9,11 @@
 //!
 //! Python: `profile_qml.py`'s `shared_state.current_profile`, `signal.<name>.emit`,
 //! `binding_summary.editing_locked()`, `profile.options_macro_delay()`, `output.vjoy_axes()`,
-//! `EventListener.instance.gremlin_active` and the `ModeManager` calls of a mode rename.
+//! `EventListener.instance.gremlin_active` and the `ModeManager` calls of a mode rename
+//! (stopped only: mode edits are refused while a Run goes, 04 S49; they reach
+//! [`ModeManager`]'s stored last mode and the window's mode follow).
 
-use std::collections::HashSet;
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Weak};
 
 use gremlin_core::config::Config;
 use gremlin_core::modules::Kind;
@@ -20,6 +21,7 @@ use gremlin_core::notices::Notice;
 use gremlin_core::profile_model::ProfileModel;
 use gremlin_ui::profile_qml::ProfilePort;
 
+use crate::mode_manager::ModeManager;
 use crate::profile_host::ProfileHost;
 use crate::test_mode::Engine;
 
@@ -28,33 +30,30 @@ pub(crate) struct AppProfileQmlPort {
     host: Arc<ProfileHost>,
     config: Arc<Config>,
     engine: Weak<Engine>,
+    modes: Arc<ModeManager>,
 }
 
 impl AppProfileQmlPort {
-    pub(crate) fn new(host: Arc<ProfileHost>, config: Arc<Config>, engine: &Arc<Engine>) -> Self {
+    pub(crate) fn new(
+        host: Arc<ProfileHost>,
+        config: Arc<Config>,
+        engine: &Arc<Engine>,
+        modes: Arc<ModeManager>,
+    ) -> Self {
         Self {
             host,
             config,
             engine: Arc::downgrade(engine),
+            modes,
         }
     }
-}
 
-/// Says once, on the system log, that a piece has no Rust owner yet (the default answer is
-/// "nothing to follow").
-// TEMP (TMP-661): removed at the Rust mode manager (running stack, stored last mode) and the
-// main window's mode follow
-fn todo(what: &str) {
-    static SAID: Mutex<Option<HashSet<String>>> = Mutex::new(None);
-    let mut said = SAID.lock().unwrap_or_else(|e| e.into_inner());
-    if said
-        .get_or_insert_with(HashSet::new)
-        .insert(what.to_owned())
-    {
-        ::log::error!(
-            target: "system",
-            "TODO (TMP-661): {what} is not wired to a Rust owner yet (no mode manager, no main window mode)"
-        );
+    /// The open profile's file, as the stored last modes name it.
+    fn open_path(&self) -> String {
+        self.host
+            .profile_path()
+            .map(|p| p.display().to_string())
+            .unwrap_or_default()
     }
 }
 
@@ -99,21 +98,18 @@ impl ProfilePort for AppProfileQmlPort {
         self.engine.upgrade().is_some_and(|e| e.run_active())
     }
 
-    // TEMP (TMP-661): removed at the Rust mode manager (the running stack and the
-    // stored last mode of the profile follow a rename; edits are refused while a Run is on, so
-    // only the stored last mode is lost until then)
-    fn rename_running_mode(&self, _old: &str, _new: &str) {
-        todo("the running mode stack's and stored last mode's rename");
+    /// A mode was renamed (only while stopped, 04 S49): the stored last mode follows (S44).
+    fn rename_running_mode(&self, old: &str, new: &str) {
+        self.modes.rename_stored(&self.open_path(), old, new);
     }
 
-    // TEMP (TMP-661): removed at the Rust mode manager
-    fn drop_running_mode(&self, _name: &str) {
-        todo("the running mode stack's and stored last mode's drop of a deleted mode");
+    /// A mode was deleted (only while stopped): the stored last mode is dropped (S46).
+    fn drop_running_mode(&self, name: &str) {
+        self.modes.drop_stored(&self.open_path(), name);
     }
 
-    // TEMP (TMP-661): removed at the main window's mode follow (MAIN-HOSTS)
-    fn follow_editor(&self, _old: &str, _new: &str) {
-        todo("the main window's mode follow of a renamed or deleted mode");
+    fn follow_editor(&self, old: &str, new: &str) {
+        self.modes.follow_editor(old, new);
     }
 }
 

@@ -7,7 +7,7 @@
 use crate::error::{GremlinError, Result};
 use crate::profile_xml::{Mode, Node};
 
-use super::{actions, InputKey, InputSnapshot, ProfileModel, LAST_ACTIVE};
+use super::{actions, InputKey, InputSnapshot, ProfileModel, EDIT_REFUSED_TEXT, LAST_ACTIVE};
 
 /// What [`ProfileModel::restore_mode`] needs to put a deleted mode back (GL-027, 04 Q6).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -157,8 +157,21 @@ impl ProfileModel {
             .any(|m| m.name != ignore && fold(&clean_mode_name(&m.name)) == fold(&text))
     }
 
+    /// Mode edits are refused while a Run is going (04 S49, D-04-NO-MODE-EDITS-RUNNING,
+    /// user 2026-12-13): this is the one place every path that changes modes passes (Manage
+    /// Modes, Undo Delete Mode, History Restore, Device Pack Import and Undo Import, scripts
+    /// and the control API). Switching modes is not an edit and is not asked here.
+    fn refuse_while_running(&self) -> Result<()> {
+        if self.edits_locked() {
+            log::info!(target: "system", "{EDIT_REFUSED_TEXT}");
+            return Err(error(EDIT_REFUSED_TEXT));
+        }
+        Ok(())
+    }
+
     /// Adds a top-level mode.
     pub fn add_mode(&mut self, name: &str) -> Result<()> {
+        self.refuse_while_running()?;
         self.note_edit();
         if clean_mode_name(name).is_empty() {
             return Err(error("A mode needs a name."));
@@ -186,6 +199,7 @@ impl ProfileModel {
     /// Deletes a mode: its children move to its parent, its inputs and the actions only
     /// they used go, a Startup Mode naming it becomes Last Active.
     pub fn delete_mode(&mut self, name: &str) -> Result<DeletedMode> {
+        self.refuse_while_running()?;
         self.note_edit();
         if !self.mode_exists(name) {
             return Err(error(format!(
@@ -242,6 +256,7 @@ impl ProfileModel {
     /// children still where the delete moved them, its bindings and the Startup Mode. All
     /// or nothing.
     pub fn restore_mode(&mut self, memo: &DeletedMode) -> Result<()> {
+        self.refuse_while_running()?;
         self.note_edit();
         let name = &memo.name;
         if self.name_taken(name, "") {
@@ -283,6 +298,7 @@ impl ProfileModel {
     /// Renames a mode: its inputs, Change Mode targets, script mode settings and the
     /// Startup Mode follow.
     pub fn rename_mode(&mut self, old: &str, new: &str) -> Result<()> {
+        self.refuse_while_running()?;
         self.note_edit();
         if old == new {
             return Ok(());
@@ -341,6 +357,7 @@ impl ProfileModel {
 
     /// Sets a mode's parent (None or "": top level); refused when it would make a loop.
     pub fn set_parent(&mut self, name: &str, parent: Option<&str>) -> Result<()> {
+        self.refuse_while_running()?;
         self.note_edit();
         self.find_mode(name)?;
         let parent = parent.filter(|p| !p.is_empty());

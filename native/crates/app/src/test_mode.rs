@@ -1171,7 +1171,19 @@ impl Engine {
         let mut state = lock(&self.state);
         state.mode = wiring.current_mode().to_owned();
         state.paused = !wiring.is_active();
+        let running = state.running;
         drop(state);
+        if running && !mode_changes.is_empty() {
+            let last = wiring
+                .modes()
+                .stack()
+                .iter()
+                .rev()
+                .find(|m| !m.is_temporary);
+            if let Some(last) = last {
+                self.note_last_mode(&last.name);
+            }
+        }
         // Feedback resends at each mode change of a Run (`_on_mode_changed`); the window
         // hears each one (`ModeManager.mode_changed`, queued to `Backend._on_mode_changed`).
         for name in mode_changes {

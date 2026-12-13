@@ -82,6 +82,11 @@ mod main_health; // MAIN-HEALTH: the main window's Health count and the can't-se
 mod main_run; // MAIN-RUN (J3): the main window's Run over the engine
 #[cfg(feature = "qt")]
 mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "used by the Qt program (feature qt)")
+)]
+mod mode_manager; // MODE-LOCK: the stopped program's mode, the stored last mode per profile
 mod module_sources;
 #[cfg(feature = "qt")]
 mod modules_world; // J3: what Home's cards and Configure Module ask of the program

@@ -310,6 +310,43 @@ fn startup_mode_follows_rename_and_delete() {
     assert_eq!(model.settings().startup_mode, LAST_ACTIVE);
 }
 
+/// 04 S49 (D-04-NO-MODE-EDITS-RUNNING): every way the model changes modes (Manage Modes,
+/// Undo Delete Mode, History Restore, the Device Pack, scripts and the control API all end
+/// here) is refused with the one text while a Run goes, and changes nothing; after Stop each
+/// works.
+#[test]
+fn mode_edits_are_refused_while_a_run_goes() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    let mut model = ProfileModel::new();
+    model.add_mode("Combat").unwrap();
+    model.add_mode("Flight").unwrap();
+    let memo = model.delete_mode("Flight").unwrap();
+    let running = Arc::new(AtomicBool::new(true));
+    let flag = Arc::clone(&running);
+    model.set_edit_lock(Some(Box::new(move || flag.load(Ordering::SeqCst))));
+    model.mark_clean();
+    let before = model.xml_text();
+    let said = |r: crate::error::Result<()>| r.unwrap_err().to_string();
+    let text = EDIT_REFUSED_TEXT;
+    assert_eq!(said(model.add_mode("Extra")), text);
+    assert_eq!(said(model.rename_mode("Combat", "Fight")), text);
+    assert_eq!(said(model.set_parent("Combat", Some("Default"))), text);
+    assert_eq!(model.delete_mode("Combat").unwrap_err().to_string(), text);
+    assert_eq!(said(model.restore_mode(&memo)), text);
+    assert_eq!(model.xml_text(), before, "nothing changed");
+    assert!(
+        !model.has_unsaved_changes(),
+        "a refused edit is not a change"
+    );
+    running.store(false, Ordering::SeqCst);
+    model.add_mode("Extra").unwrap();
+    model.rename_mode("Combat", "Fight").unwrap();
+    model.set_parent("Fight", Some("Default")).unwrap();
+    model.restore_mode(&memo).unwrap();
+    model.delete_mode("Extra").unwrap();
+}
+
 #[test]
 fn mode_edits_write_what_python_writes() {
     let mut model = load(ACTIONS_ALL);

@@ -393,6 +393,9 @@ impl ProfileHost {
         model.set_options_macro_delay(self.env.options_macro_delay());
         let env = Arc::clone(&self.env);
         model.set_other_unsaved(Some(Box::new(move || env.other_unsaved())));
+        // Mode edits are refused while a Run is going (04 S49, D-04-NO-MODE-EDITS-RUNNING).
+        let env = Arc::clone(&self.env);
+        model.set_edit_lock(Some(Box::new(move || env.editing_locked())));
     }
 
     /// `profile.Profile()` then `mark_clean()`.

@@ -99,6 +99,8 @@ pub(crate) struct TestEnv {
     pub bindings_notified: AtomicUsize,
     /// This world's outside edit count: other tests in the process don't move it.
     pub outside: Arc<OutsideEdits>,
+    /// Tells whether a Run is going (`editing_locked`); none: never.
+    pub run_going: Mutex<Option<Arc<dyn Fn() -> bool + Send + Sync>>>,
 }
 
 impl TestEnv {
@@ -110,6 +112,7 @@ impl TestEnv {
             fail: Mutex::new(serde_json::Map::new()),
             bindings_notified: AtomicUsize::new(0),
             outside: Arc::new(OutsideEdits::default()),
+            run_going: Mutex::new(None),
         })
     }
 
@@ -135,6 +138,10 @@ impl ProfileEnv for TestEnv {
 
     fn other_unsaved(&self) -> bool {
         self.other_unsaved.load(Ordering::SeqCst)
+    }
+
+    fn editing_locked(&self) -> bool {
+        lock(&self.run_going).as_ref().is_some_and(|going| going())
     }
 
     fn save_other(&self, file: OtherFile) -> Result<(), StepFailure> {

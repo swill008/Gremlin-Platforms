@@ -107,6 +107,7 @@ impl World {
             clock: Arc::new(clock.clone()),
             significance: Arc::clone(&significance),
             notices: Arc::clone(&notices),
+            modes: crate::mode_manager::tests::manager("main-run"),
         });
         window.run.set(Arc::downgrade(&run)).unwrap();
         Self {
@@ -236,6 +237,7 @@ fn stop_before_a_load_is_not_an_error() {
         clock: Arc::new(w.clock.clone()),
         significance: Arc::default(),
         notices: Arc::clone(&w.notices),
+        modes: crate::mode_manager::tests::manager("main-run-none"),
     });
     assert!(!none.is_running());
     assert!(none

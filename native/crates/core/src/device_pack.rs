@@ -3015,6 +3015,16 @@ impl<'a> PackImport<'a> {
         let tree = tree_of(&loaded.wires);
         let id_moves = {
             let plan = self.plan_wires(&loaded.wires, &chosen, limits.as_ref());
+            // Mode edits are refused while a Run is going (04 S49): an import that would add a
+            // mode writes nothing.
+            if let Some(open) = profile.as_deref() {
+                if open.edits_locked() {
+                    let (matched, _) = match_modes(open, &plan, &tree);
+                    if matched.modes.iter().any(|m| !open.mode_exists(m)) {
+                        return ApplyOutcome::fail(crate::profile_model::EDIT_REFUSED_TEXT);
+                    }
+                }
+            }
             self.action_id_moves(&plan, &tree, &guid, profile.as_deref())
         };
         let mut notes: Vec<String> = Vec::new();

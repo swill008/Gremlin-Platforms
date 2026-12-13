@@ -16,13 +16,18 @@ Label {
     // A window where some changes apply at once and others wait says which
     // (Manage Modes, 04 S49); it replaces the sentence after the first.
     property string whenApplies: ""
+    // Says only that the profile is running (Manage Modes: its modes are not
+    // edited while it runs, 04 S49; the controls are greyed out).
+    property bool onlyRunning: false
 
     visible: !!(backend && backend.gremlinActive)
     Layout.fillWidth: true
     wrapMode: Text.WordWrap
     color: Style.warn
     font.pixelSize: Style.dp(12)
-    text: whenApplies.length
+    text: onlyRunning
+        ? "The profile is running."
+        : whenApplies.length
         ? "The profile is running. " + whenApplies
         : appliesAtOnce
             ? "The profile is running. Saved changes work at once."

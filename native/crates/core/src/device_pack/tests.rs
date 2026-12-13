@@ -1813,6 +1813,88 @@ fn run_undo(
     );
 }
 
+/// 04 S49, S47 (D-04-NO-MODE-EDITS-RUNNING): while a Run goes, an import that would add a mode
+/// is refused and writes nothing, and Restore Import (which would delete the modes the import
+/// made) does nothing at all, not even the files; after Stop both work.
+#[test]
+fn an_import_and_a_restore_that_edit_modes_are_refused_while_a_run_goes() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    let g = golden!("und1");
+    let want: Value = serde_json::from_str(g.json).unwrap();
+    let dir = Dir::new();
+    for (rel, bytes) in b64(&want["files_before"]) {
+        let path = dir.0.join(&rel);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+    }
+    let store = FakeStore::new(&dir.0);
+    let world = FakeWorld::default();
+    let (_n, next) = counter();
+    let mut profile = load_profile(g.input, next.clone());
+    let running = Arc::new(AtomicBool::new(true));
+    let flag = Arc::clone(&running);
+    profile.set_edit_lock(Some(Box::new(move || flag.load(Ordering::SeqCst))));
+    let importer = PackImport {
+        store: &store,
+        world: &world,
+        new_id: &next,
+    };
+    let mut undo = ImportUndo::new();
+    let sel = selection_for(&ALL_ITEMS, &[]);
+    let files_before = tree_files(&dir.0);
+    let names_before = profile.mode_names();
+    let (out, _) = importer.apply_recorded(
+        &mut undo,
+        "profile-1",
+        g.pack,
+        "Right stick",
+        &sel,
+        Some(&mut profile),
+        false,
+        RIGHT,
+    );
+    assert!(
+        !out.ok,
+        "an import that adds a mode is refused while running"
+    );
+    assert!(
+        out.error.contains(crate::profile_model::EDIT_REFUSED_TEXT),
+        "{}",
+        out.error
+    );
+    assert_eq!(profile.mode_names(), names_before);
+    assert_eq!(tree_files(&dir.0), files_before, "nothing written");
+    assert!(!undo.can_undo());
+
+    // After Stop it imports; running again, Restore Import does nothing.
+    running.store(false, Ordering::SeqCst);
+    let (out, _) = importer.apply_recorded(
+        &mut undo,
+        "profile-1",
+        g.pack,
+        "Right stick",
+        &sel,
+        Some(&mut profile),
+        false,
+        RIGHT,
+    );
+    assert!(out.ok, "{}", out.error);
+    assert!(profile.mode_exists("Combat"));
+    let files_imported = tree_files(&dir.0);
+    running.store(true, Ordering::SeqCst);
+    let refused = undo.undo_import(true, &store, &world, Some(("profile-1", &mut profile)));
+    assert!(!refused.ok && !refused.ask);
+    assert_eq!(refused.error, crate::profile_model::EDIT_REFUSED_TEXT);
+    assert!(undo.can_undo(), "the import can still be restored");
+    assert!(profile.mode_exists("Combat"));
+    assert_eq!(tree_files(&dir.0), files_imported, "not even the files");
+    running.store(false, Ordering::SeqCst);
+    let done = undo.undo_import(true, &store, &world, Some(("profile-1", &mut profile)));
+    assert!(done.ok, "{}", done.error);
+    assert!(!profile.mode_exists("Combat"));
+}
+
 #[test]
 fn undo_import_asks_about_a_later_save_then_puts_everything_back() {
     // test_undo_import_puts_everything_back, test_undo_import_asks_before_losing_a_later_save,

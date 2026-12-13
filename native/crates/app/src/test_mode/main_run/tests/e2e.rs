@@ -73,6 +73,8 @@ struct Rig {
     backend: Arc<FakeBackend>,
     waits: Arc<RunWaits>,
     run: Arc<MainRun>,
+    modes: Arc<crate::mode_manager::ModeManager>,
+    config: Arc<gremlin_core::config::Config>,
 }
 
 impl Rig {
@@ -88,6 +90,8 @@ impl Rig {
         );
         let notices: Arc<dyn NoticeHub> =
             Arc::new(Hub::new(engine.main_thread() as Arc<dyn MainThread>));
+        let config = crate::mode_manager::tests::config(&tag);
+        let modes = Arc::new(crate::mode_manager::ModeManager::new(Arc::clone(&config)));
         let run = MainRun::new(MainRunParts {
             engine: Some(Arc::clone(&engine)),
             profile: Arc::clone(&host.host),
@@ -97,7 +101,13 @@ impl Rig {
             clock: Arc::new(clock),
             notices,
             significance: Arc::default(),
+            modes: Arc::clone(&modes),
         });
+        // Mode edits are refused while this engine has a Run going (04 S49).
+        let going = Arc::downgrade(&engine);
+        *lock(&host.env.run_going) = Some(Arc::new(move || {
+            going.upgrade().is_some_and(|e| e.run_active())
+        }));
         Self {
             engine,
             dir,
@@ -105,6 +115,8 @@ impl Rig {
             backend,
             waits,
             run,
+            modes,
+            config,
         }
     }
 
@@ -403,4 +415,121 @@ fn the_toolbar_mode_is_the_mode_the_run_starts_in() {
     assert_eq!(rig.tap(), json!([5]));
     rig.activate(false);
     rig.heard();
+}
+
+// ---- MODE-LOCK: mode edits are refused while a Run goes (04 S49, D-04-NO-MODE-EDITS-RUNNING) ----
+
+/// What the refusal says (the placeholder wording, not yet approved).
+const LOCKED: &str = gremlin_core::profile_model::EDIT_REFUSED_TEXT;
+
+fn three_modes() -> String {
+    PROFILE.replace(
+        "<mode>Default</mode>",
+        "<mode>Default</mode>\n        <mode>Other</mode>\n        <mode>Third</mode>",
+    )
+}
+
+/// The profile port over the rig's window profile and engine, as the program builds it.
+fn mode_port(rig: &Rig) -> Arc<crate::profile_port::AppProfileQmlPort> {
+    Arc::new(crate::profile_port::AppProfileQmlPort::new(
+        Arc::clone(&rig.host.host),
+        Arc::clone(&rig.config),
+        &rig.engine,
+        Arc::clone(&rig.modes),
+    ))
+}
+
+fn names(rig: &Rig) -> Vec<String> {
+    rig.host.host.mode_names()
+}
+
+/// While the Run goes: add, rename, change parent, delete and Undo Delete Mode all answer the
+/// refusal and change nothing; after Stop each of them works. Fails on a program that lets
+/// the edit through.
+#[test]
+fn every_mode_edit_is_refused_while_a_run_goes_and_works_after_stop() {
+    use gremlin_ui::profile_qml::modes::ModeHierarchy;
+    let rig = Rig::new("modelock", PROFILE);
+    rig.window_load("modes.xml", &three_modes());
+    let port = mode_port(&rig);
+    let p: &dyn gremlin_ui::profile_qml::ProfilePort = &*port;
+    let tree = ModeHierarchy;
+    // A delete to undo, made while stopped.
+    tree.delete_mode(p, "Third").unwrap();
+    assert!(tree.can_undo_delete(p));
+    let before = names(&rig);
+    assert_eq!(before, ["Default", "Other"]);
+
+    rig.activate(true);
+    rig.heard();
+    assert!(rig.engine.run_active());
+    // Silent: no answer, no notice, no signal.
+    let refused = |what: &str, result: Result<Vec<gremlin_ui::profile_qml::Out>, _>| {
+        assert!(result.expect(what).is_empty(), "{what}");
+    };
+    refused("add", tree.new_mode(p, "Extra"));
+    refused("rename", tree.rename_mode(p, "Other", "Second"));
+    refused("parent", tree.set_parent(p, "Other", "Default"));
+    refused("delete", tree.delete_mode(p, "Other"));
+    let (answer, outs) = tree.undo_delete(p);
+    assert!(answer.is_empty() && outs.is_empty(), "Undo Delete Mode");
+    // The owner refuses too, for every other path (scripts, control API, History Restore).
+    let direct = rig.host.host.with_open(|m| m.add_mode("Extra"));
+    assert_eq!(direct.unwrap_err().to_string(), LOCKED);
+    assert_eq!(names(&rig), before, "nothing changed");
+    assert!(tree.can_undo_delete(p), "the undo is still there");
+
+    // A mode switch is not an edit: it works while the Run goes.
+    rig.run
+        .input_call(&InputCommand::SwitchMode("Other".to_owned()))
+        .unwrap();
+    assert_eq!(rig.heard(), [r#"on_mode_changed ["Other"]"#]);
+    assert_eq!(rig.engine.run_mode(), "Other");
+
+    rig.activate(false);
+    rig.heard();
+    assert!(!rig.engine.run_active());
+    tree.new_mode(p, "Extra").unwrap();
+    tree.rename_mode(p, "Other", "Second").unwrap();
+    tree.set_parent(p, "Second", "Default").unwrap();
+    let (answer, _) = tree.undo_delete(p);
+    assert_eq!(answer, "", "Undo Delete Mode works after Stop");
+    tree.delete_mode(p, "Extra").unwrap();
+    assert_eq!(names(&rig), ["Default", "Second", "Third"]);
+}
+
+/// The Run notes its last mode (a switch during the Run counts), saved at Stop; after Stop a
+/// rename moves the stored one and a delete drops it, the toolbar follows, and the next Run
+/// starts where the last one was (Last Active).
+#[test]
+fn the_stored_last_mode_follows_a_rename_and_a_delete_after_stop() {
+    use gremlin_ui::profile_qml::modes::ModeHierarchy;
+    let rig = Rig::new("modelock-last", PROFILE);
+    let path = rig.window_load("last.xml", &three_modes());
+    let key = path.display().to_string();
+    let port = mode_port(&rig);
+    let p: &dyn gremlin_ui::profile_qml::ProfilePort = &*port;
+    let followed = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&followed);
+    rig.modes.set_follow(Arc::new(move |old, new| {
+        lock(&sink).push(format!("{old}>{new}"));
+    }));
+
+    rig.activate(true);
+    rig.heard();
+    rig.run
+        .input_call(&InputCommand::SwitchMode("Other".to_owned()))
+        .unwrap();
+    rig.heard();
+    assert_eq!(rig.modes.last_mode_of(&key).as_deref(), Some("Other"));
+    rig.activate(false);
+    rig.heard();
+    assert_eq!(rig.modes.saved()[&key], "Other", "saved at Stop");
+
+    ModeHierarchy.rename_mode(p, "Other", "Second").unwrap();
+    assert_eq!(rig.modes.last_mode_of(&key).as_deref(), Some("Second"));
+    assert_eq!(*lock(&followed), ["Other>Second"]);
+    ModeHierarchy.delete_mode(p, "Second").unwrap();
+    assert_eq!(rig.modes.last_mode_of(&key), None);
+    assert_eq!(*lock(&followed), ["Other>Second", "Second>Default"]);
 }
