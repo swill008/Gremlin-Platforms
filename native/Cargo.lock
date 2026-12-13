@@ -635,6 +635,7 @@ dependencies = [
  "getrandom",
  "gremlin_actions",
  "gremlin_core",
+ "gremlin_ctl",
  "gremlin_drivers",
  "gremlin_helper",
  "gremlin_os_win",

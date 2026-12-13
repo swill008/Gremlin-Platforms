@@ -35,3 +35,5 @@ gremlin_ui_shim = { path = "../ui_shim", optional = true }
 [dev-dependencies]
 # TEST-RULES: the rule checks (core/src/rules.rs) the test worlds run when they end.
 gremlin_core = { path = "../core", features = ["test-rules"] }
+# WIN-GUARD: tests/window_audit.rs drives the built program with the control client.
+gremlin_ctl = { path = "../ctl" }
