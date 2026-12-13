@@ -16,6 +16,8 @@ use serde_json::Value;
 use super::*;
 
 type Log = Arc<Mutex<Vec<String>>>;
+/// Runs on the playback thread when a sample's device has closed (the race test).
+type CloseHook = Arc<Mutex<Option<Arc<dyn Fn() + Send + Sync>>>>;
 
 fn note(log: &Log, text: impl Into<String>) {
     lock(log).push(text.into());
@@ -26,6 +28,7 @@ struct FakeSample {
     log: Log,
     done: Event,
     closed: AtomicBool,
+    on_close: CloseHook,
 }
 
 impl Sample for FakeSample {
@@ -46,6 +49,10 @@ impl Sample for FakeSample {
     fn close(&self) {
         if !self.closed.swap(true, Ordering::SeqCst) {
             note(&self.log, format!("close {}", self.name));
+            let hook = lock(&self.on_close).clone();
+            if let Some(hook) = hook {
+                hook();
+            }
         }
     }
     fn close_within(&self, timeout: Duration) {
@@ -60,6 +67,7 @@ struct FakeBackend {
     samples: Mutex<HashMap<String, Arc<FakeSample>>>,
     /// Sounds end by themselves at once (the race test).
     instant: bool,
+    on_close: CloseHook,
 }
 
 impl FakeBackend {
@@ -79,6 +87,7 @@ impl SoundBackend for FakeBackend {
             log: Arc::clone(&self.log),
             done: Event::new(),
             closed: AtomicBool::new(false),
+            on_close: Arc::clone(&self.on_close),
         });
         if self.instant {
             sample.done.set();
@@ -214,6 +223,27 @@ fn interrupt_cancels_the_sound_playing() {
         r.wait_for("close a");
         r.host.stop();
     });
+}
+
+/// A stop that arrives while an interrupted sound's device is closing must not cancel that
+/// sound again. The stop is made at that very moment, from the close itself. It failed on
+/// the code that logged the close while the sound was still listed as playing: the stop
+/// cancelled `a` a second time (seen once in four runs of the test above).
+#[test]
+fn a_stop_while_an_interrupted_sound_closes_does_not_cancel_it_again() {
+    let rig = Rig::new(PlaybackMode::Interrupt, false);
+    let inner = Arc::clone(&rig.host.inner);
+    let stop_at_close: Arc<dyn Fn() + Send + Sync> = Arc::new(move || inner.ask_to_stop());
+    rig.host.start();
+    rig.enqueue("a", 100);
+    rig.wait_for("start a");
+    *lock(&rig.backend.on_close) = Some(stop_at_close);
+    rig.enqueue("b", 100);
+    rig.wait_for("close b");
+    *lock(&rig.backend.on_close) = None;
+    rig.host.stop();
+    let want = golden()["scenarios"]["interrupt"]["log"].clone();
+    assert_eq!(*lock(&rig.backend.log), texts(&want));
 }
 
 #[test]
