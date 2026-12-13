@@ -37,6 +37,7 @@ use time::{Duration as TimeDuration, OffsetDateTime, PrimitiveDateTime, UtcOffse
 use crate::clock::Clock;
 use crate::fingerprint::{library_device_key, stored_guid_key};
 use crate::history::KeptFiles;
+use crate::library_profiles::background;
 use crate::stores::{DevicePack, LibraryFile, PackMembers};
 use crate::sync::lock;
 
@@ -725,6 +726,37 @@ fn parse_iso(text: &str) -> Option<PrimitiveDateTime> {
     )
     .ok()?;
     Some(PrimitiveDateTime::new(date, at))
+}
+
+/// `_write_pack`'s file work (on a program thread through [`Library::write_pack`]): writes
+/// the pack, reads it back (and `entry`'s bytes: `_same_entry`), removes it when it doesn't
+/// read back; "" or why it failed.
+fn write_and_read_back(
+    fs: &dyn LibraryFs,
+    rel: &str,
+    data: &[u8],
+    entry: Option<&(String, Vec<u8>)>,
+) -> String {
+    let leaf = rel.rsplit('/').next().unwrap_or(rel);
+    if let Err(e) = fs.write(rel, data) {
+        return format!("{leaf} could not be written ({e}).");
+    }
+    let back = fs.read(rel).ok().flatten();
+    let same = |bytes: &[u8]| match entry {
+        None => true,
+        Some((name, want)) => PackMembers::read(bytes)
+            .ok()
+            .is_some_and(|m| m.get(name) == Some(want.as_slice())),
+    };
+    if back
+        .as_deref()
+        .map(|b| DevicePack::read(b).is_ok() && same(b))
+        != Some(true)
+    {
+        let _ = fs.remove_file(rel);
+        return format!("{leaf} was written but could not be read back.");
+    }
+    String::new()
 }
 
 // ---- the library ------------------------------------------------------------
@@ -1598,29 +1630,19 @@ impl Library {
         dest
     }
 
-    /// `_write_pack`: writes the pack and reads it back (and `entry`'s bytes, when
-    /// given: `_same_entry`); "" or why it failed.
-    fn write_pack(&self, rel: &str, data: &[u8], entry: Option<&(String, Vec<u8>)>) -> String {
-        let leaf = rel.rsplit('/').next().unwrap_or(rel);
-        if let Err(e) = self.fs.write(rel, data) {
-            return format!("{leaf} could not be written ({e}).");
-        }
-        let back = self.fs.read(rel).ok().flatten();
-        let same = |bytes: &[u8]| match entry {
-            None => true,
-            Some((name, want)) => PackMembers::read(bytes)
-                .ok()
-                .is_some_and(|m| m.get(name) == Some(want.as_slice())),
-        };
-        if back
-            .as_deref()
-            .map(|b| DevicePack::read(b).is_ok() && same(b))
-            != Some(true)
-        {
-            let _ = self.fs.remove_file(rel);
-            return format!("{leaf} was written but could not be read back.");
-        }
-        String::new()
+    /// `_bg("write device file", _write_pack, dest, data, entry)`: writes the pack and reads
+    /// it back (and `entry`'s bytes, when given: `_same_entry`); "" or why it failed. Inside
+    /// the Device Library's changes the file work runs on a program thread while the window
+    /// keeps repainting (10 section 6), so callers never hold the Library's lock here: a
+    /// repaint or timer that reads the list on this thread would wait for it (LIB-BG-PACKS).
+    fn write_pack(&self, rel: &str, data: Vec<u8>, entry: Option<(String, Vec<u8>)>) -> String {
+        let leaf = rel.rsplit('/').next().unwrap_or(rel).to_owned();
+        let fs = self.fs.for_step(rel);
+        let owned = rel.to_owned();
+        background("write device file", move || {
+            write_and_read_back(&*fs, &owned, &data, entry.as_ref())
+        })
+        .unwrap_or_else(|why| format!("{leaf} could not be written ({why})."))
     }
 
     fn remove_files(&self, rels: &[String]) {
@@ -1649,16 +1671,15 @@ impl Library {
         }
         // One History entry: the new packs, the list and any autosave pruned.
         let _action = self.fs.action(title, false);
-        let _guard = lock(&self.lock);
-        let mut doc = match self.load() {
-            Ok(d) => d,
-            Err(e) => {
-                return LibResult::bad(format!(
-                    "The Device Library list can't be read: {}",
-                    fail_text(&e)
-                ))
-            }
-        };
+        // A list that can't be read is reported before any pack is written (`_load` first).
+        let unreadable = self.list_error();
+        if !unreadable.is_empty() {
+            return LibResult::bad(unreadable);
+        }
+        // The packs are written without the Library's lock (LIB-BG-PACKS): the file work runs
+        // on a program thread while this thread keeps the window going, and anything that
+        // reads the list meanwhile takes the lock. Changes run one at a time (the action), so
+        // the list is read again below rather than kept from before the writes.
         let mut written: Vec<String> = Vec::new();
         let mut made: Vec<Value> = Vec::new();
         for draft in drafts {
@@ -1670,7 +1691,7 @@ impl Library {
                     &draft.name
                 },
             );
-            let failed = self.write_pack(&dest, &draft.pack, draft.entry.as_ref());
+            let failed = self.write_pack(&dest, draft.pack.clone(), draft.entry.clone());
             if !failed.is_empty() {
                 self.remove_files(&written);
                 return LibResult::bad(failed);
@@ -1703,6 +1724,18 @@ impl Library {
             }
             made.push(Value::Object(setup));
         }
+        // Only now the lock: the list as it is now (read again) gets the new saved setups.
+        let _guard = lock(&self.lock);
+        let mut doc = match self.load() {
+            Ok(d) => d,
+            Err(e) => {
+                self.remove_files(&written);
+                return LibResult::bad(format!(
+                    "The Device Library list can't be read: {}",
+                    fail_text(&e)
+                ));
+            }
+        };
         let at = self.record(&mut doc, &device_name, guid);
         {
             let rec = &mut devices_mut(&mut doc)[at];
@@ -1794,7 +1827,14 @@ impl Library {
                 "{file_name} is not a device file (.gmap) it can read. It could not be read (File is not a zip file)."
             ));
         }
-        let pack = match crate::device_zip::read_back(data) {
+        // `_bg("read device file", _read_pack, data)`: read on a program thread inside the
+        // Device Library's changes (10 section 6).
+        let owned = data.to_vec();
+        let read = background("read device file", move || {
+            crate::device_zip::read_back(&owned)
+        })
+        .unwrap_or_else(Err);
+        let pack = match read {
             Ok(pack) => pack,
             // `_too_new` answers with its own text; any other is why it can't be read.
             Err(why) if why.starts_with("This file was made by a newer") => {
@@ -1843,23 +1883,29 @@ impl Library {
         let contents = crate::device_zip::contents(&pack);
         let title = format!("Imported {file_name} into the Device Library");
         let _action = self.fs.action(&title, false);
-        let _guard = lock(&self.lock);
-        let mut doc = match self.load() {
-            Ok(d) => d,
-            Err(e) => return LibResult::bad(fail_text(&e)),
-        };
         // The device it was made from: by its id; by its name only when the pack has no id,
         // so a twin's pack never lands under the other twin (S35).
         let want = stored_guid_key(guid);
-        let row = self.view(&doc).into_iter().find(|each| {
-            (!want.is_empty() && stored_guid_key(&each.guid) == want)
-                || (want.is_empty() && collapsed(&each.name) == collapsed(&made_from))
-        });
-        let at = match &row {
-            Some(row) => self.record(&mut doc, &row.name, &row.guid),
-            None => self.pack_record(&mut doc, &made_from),
+        let target = |doc: &mut Map<String, Value>| -> usize {
+            let row = self.view(doc).into_iter().find(|each| {
+                (!want.is_empty() && stored_guid_key(&each.guid) == want)
+                    || (want.is_empty() && collapsed(&each.name) == collapsed(&made_from))
+            });
+            match &row {
+                Some(row) => self.record(doc, &row.name, &row.guid),
+                None => self.pack_record(doc, &made_from),
+            }
         };
+        // Under the lock only to find the device's folder; the pack is written without it
+        // (LIB-BG-PACKS): the file work runs on a program thread while this thread keeps the
+        // window going, and anything that reads the list meanwhile takes the lock.
         let device_name = {
+            let _guard = lock(&self.lock);
+            let mut doc = match self.load() {
+                Ok(d) => d,
+                Err(e) => return LibResult::bad(fail_text(&e)),
+            };
+            let at = target(&mut doc);
             let name = st(&devices_of(&doc)[at], "name");
             if name.is_empty() {
                 made_from.clone()
@@ -1868,10 +1914,20 @@ impl Library {
             }
         };
         let dest = self.unique_pack(&device_name, stem);
-        let failed = self.write_pack(&dest, data, None);
+        let failed = self.write_pack(&dest, data.to_vec(), None);
         if !failed.is_empty() {
             return LibResult::bad(failed);
         }
+        // The list as it is now (changes run one at a time, so the same device) gets it.
+        let _guard = lock(&self.lock);
+        let mut doc = match self.load() {
+            Ok(d) => d,
+            Err(e) => {
+                self.remove_files(std::slice::from_ref(&dest));
+                return LibResult::bad(fail_text(&e));
+            }
+        };
+        let at = target(&mut doc);
         let created = self.iso();
         let reason = if author.is_empty() {
             "From a device file".to_owned()
@@ -3423,6 +3479,211 @@ mod tests {
     fn save(fx: &Fx, name: &str) -> LibResult {
         fx.lib
             .keep_setups(NAME, GUID, &[draft(name, "user", true, "")], false, "Saved")
+    }
+
+    // ---- LIB-BG-PACKS (10 section 6): pack file work runs while the event loop turns ----
+
+    /// The Library's folder with each `.gmap` write noting the thread it ran on and waiting
+    /// (bounded) for the event loop's probe to turn (a slow disk).
+    struct SlowPacks {
+        inner: DiskFs,
+        release: Arc<crate::sync::Event>,
+        packs_on: Arc<Mutex<Vec<std::thread::ThreadId>>>,
+    }
+
+    impl LibraryFs for SlowPacks {
+        fn read(&self, rel: &str) -> io::Result<Option<Vec<u8>>> {
+            self.inner.read(rel)
+        }
+        fn write(&self, rel: &str, data: &[u8]) -> io::Result<()> {
+            if rel.ends_with(GMAP_EXT) {
+                lock(&self.packs_on).push(std::thread::current().id());
+                // Bounded: when nothing turns the event loop meanwhile, the write goes on.
+                self.release.wait_timeout(Duration::from_secs(2));
+            }
+            self.inner.write(rel, data)
+        }
+        fn remove_file(&self, rel: &str) -> io::Result<()> {
+            self.inner.remove_file(rel)
+        }
+        fn exists(&self, rel: &str) -> bool {
+            self.inner.exists(rel)
+        }
+        fn size(&self, rel: &str) -> u64 {
+            self.inner.size(rel)
+        }
+        fn dirs(&self) -> Vec<String> {
+            self.inner.dirs()
+        }
+        fn files_below(&self, dir: &str) -> Vec<String> {
+            self.inner.files_below(dir)
+        }
+        fn remove_dir_if_empty(&self, dir: &str) {
+            self.inner.remove_dir_if_empty(dir);
+        }
+        fn display(&self, rel: &str) -> String {
+            self.inner.display(rel)
+        }
+    }
+
+    struct Pumped<T> {
+        out: T,
+        /// Event-loop turns while the change ran (each read the list, as a refresh does).
+        turns: u32,
+        /// The thread the change was called on (the one that turns the loop).
+        caller: std::thread::ThreadId,
+    }
+
+    /// Runs `change` on a thread of its own that has the event-loop pump installed, inside
+    /// responsive() (the Device Library window's change on the Qt thread). Each turn of the
+    /// loop reads the list (`devices()`, which takes the Library's lock: a list refresh or a
+    /// plan timer) and lets a waiting pack write go on. Bounded: a change that hangs (a turn
+    /// waiting for the lock its own thread holds) fails the test after 20 s.
+    fn pumped<T: Send + 'static>(
+        lib: Arc<Library>,
+        release: Arc<crate::sync::Event>,
+        change: impl FnOnce(&Library) -> T + Send + 'static,
+    ) -> Pumped<T> {
+        use crate::library_profiles::{responsive_enter, responsive_exit, set_pump, PUMP_TESTS};
+        let _turn = lock(&PUMP_TESTS);
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let turns = Arc::new(AtomicU32::new(0));
+            let (refresh, counted) = (Arc::clone(&lib), Arc::clone(&turns));
+            set_pump(Some(Arc::new(move || {
+                let _ = refresh.devices();
+                counted.fetch_add(1, Ordering::SeqCst);
+                release.set();
+                true
+            })));
+            responsive_enter();
+            let out = change(&lib);
+            responsive_exit();
+            set_pump(None);
+            let _ = tx.send(Pumped {
+                out,
+                turns: turns.load(Ordering::SeqCst),
+                caller: std::thread::current().id(),
+            });
+        });
+        rx.recv_timeout(Duration::from_secs(20))
+            .expect("the change hung: a turn of the event loop waited for the Library's lock")
+    }
+
+    /// A Library over `dir` whose pack writes are [`SlowPacks`].
+    fn slow_library(
+        dir: &Dir,
+    ) -> (
+        Arc<Library>,
+        Arc<crate::sync::Event>,
+        Arc<Mutex<Vec<std::thread::ThreadId>>>,
+    ) {
+        let release = Arc::new(crate::sync::Event::new());
+        let packs_on = Arc::new(Mutex::new(Vec::new()));
+        let lib = Library::new(
+            Box::new(SlowPacks {
+                inner: DiskFs::new(dir.0.clone()),
+                release: Arc::clone(&release),
+                packs_on: Arc::clone(&packs_on),
+            }),
+            Box::new(FakeEnv(Arc::new(Mutex::new(EnvState::default())))),
+            Arc::new(VirtualClock::new(
+                UNIX_EPOCH + Duration::from_secs(START),
+                Duration::ZERO,
+            )) as Arc<dyn Clock>,
+        )
+        .with_offset(UtcOffset::UTC);
+        (Arc::new(lib), release, packs_on)
+    }
+
+    // LIB-BG-PACKS (F-PACKBG, 2026-12-13; 10 section 6): Save to Device Library and Import
+    // Device write the new `.gmap` and read it back on a program thread while the calling
+    // thread turns its event loop, and a turn that reads the list does not wait for the
+    // change. The old code wrote inline while it held the Library's lock: the loop never
+    // turned (turns 0) and every pack write ran on the calling thread.
+    #[test]
+    fn a_pack_save_and_import_write_off_the_calling_thread_while_the_loop_turns() {
+        let dir = Dir::new();
+        let (lib, release, packs_on) = slow_library(&dir);
+
+        let saved = pumped(Arc::clone(&lib), Arc::clone(&release), |lib| {
+            lib.keep_setups(
+                NAME,
+                GUID,
+                &[draft("Mine", "user", true, "")],
+                false,
+                "Saved",
+            )
+        });
+        assert!(saved.out.ok, "{}", saved.out.error);
+        assert_eq!(saved.out.setups.len(), 1);
+        assert!(
+            saved.turns >= 1,
+            "the event loop didn't turn while the pack was written"
+        );
+        {
+            let on = lock(&packs_on);
+            assert_eq!(on.len(), 1, "one pack written");
+            assert!(
+                on.iter().all(|t| *t != saved.caller),
+                "the pack was written on the calling thread"
+            );
+        }
+        lock(&packs_on).clear();
+        release.clear();
+
+        let imported = pumped(Arc::clone(&lib), Arc::clone(&release), |lib| {
+            lib.import_pack("shared.gmap", "shared", GMAP)
+        });
+        assert!(imported.out.ok, "{}", imported.out.error);
+        assert_eq!(imported.out.setups.len(), 1);
+        assert!(
+            imported.turns >= 1,
+            "the event loop didn't turn while the pack was written"
+        );
+        let on = lock(&packs_on).clone();
+        assert_eq!(on.len(), 1, "one pack written");
+        assert!(
+            on.iter().all(|t| *t != imported.caller),
+            "the pack was written on the calling thread"
+        );
+        // Both are in the list, read back.
+        let setups: usize = lib.devices().iter().map(|d| d.setups.len()).sum();
+        assert_eq!(setups, 2);
+    }
+
+    // LIB-BG-PACKS (F-PACKBG; 10 S36, section 6): Move...'s copy of the Library folder runs on a
+    // program thread while the calling thread turns its event loop (each turn reading the
+    // list), and the folder is switched. The old code copied inline: the loop never turned.
+    #[test]
+    fn move_copies_the_library_off_the_calling_thread_while_the_loop_turns() {
+        let dir = Dir::new();
+        let (lib, release, _) = slow_library(&dir);
+        release.set();
+        // Enough packs that the copy outlasts the first look at it.
+        for n in 0..40 {
+            let kept = [draft(&format!("Set {n}"), "user", true, "")];
+            let out = lib.keep_setups(NAME, GUID, &kept, false, "Saved");
+            assert!(out.ok, "{}", out.error);
+        }
+        let root = LibraryRoot::new(dir.0.clone());
+        let target = dir.0.with_file_name(format!(
+            "{}-moved",
+            dir.0.file_name().unwrap().to_string_lossy()
+        ));
+        let _ = std::fs::remove_dir_all(&target);
+        let (to, shared_root) = (target.clone(), root.clone());
+        let moved = pumped(Arc::clone(&lib), release, move |lib| {
+            lib.move_to(&shared_root, &to, &|_: &Path| Ok(()))
+        });
+        assert!(moved.out.is_ok(), "{:?}", moved.out);
+        assert!(
+            moved.turns >= 1,
+            "the event loop didn't turn while the Library was copied"
+        );
+        assert_eq!(root.get(), target);
+        assert!(target.join(LIST_NAME).is_file());
+        let _ = std::fs::remove_dir_all(&target);
     }
 
     // ---- keys and names (fingerprint recipes) ----

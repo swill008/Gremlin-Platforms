@@ -77,6 +77,11 @@ pub fn set_pump(pump: Option<Pump>) {
     *lock(&PUMP) = mine;
 }
 
+/// The pump is one for the whole process: the tests that install one (here and in the
+/// Library's pack tests) take turns.
+#[cfg(test)]
+pub(crate) static PUMP_TESTS: Mutex<()> = Mutex::new(());
+
 /// `with responsive():` entered on this thread (the Device Library window's changes).
 pub fn responsive_enter() {
     RESPONSIVE.with(|r| r.set(r.get() + 1));
@@ -1108,9 +1113,6 @@ mod tests {
         assert_eq!(left_keys(&good).len(), 9);
         assert!(r.profiles.read_profile("profiles/bom.xml").is_ok());
     }
-
-    /// The pump is one for the whole process: the tests that install one take turns.
-    static PUMP_TESTS: Mutex<()> = Mutex::new(());
 
     /// Files whose reads and writes wait (bounded) for the event loop's probe to run, noting
     /// the thread each ran on (a slow disk, for 10 section 6).

@@ -28,7 +28,7 @@ use gremlin_core::history::History;
 use gremlin_core::library::{
     HistoryPort, HistoryRecorder, HistoryRef, LibResult, Library, LibraryEnv, LibraryFs, Steps,
 };
-use gremlin_core::library_build::{ExportPort, Exported, LibraryBuild};
+use gremlin_core::library_build::{DiskExport, Exported, LibraryBuild};
 use gremlin_core::library_copy::{BuildPort, Copier, OpResult, PackPort, StickPort};
 use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory, Profiles};
 use gremlin_core::library_swap::{Stick, SwapStore, Swapper};
@@ -397,22 +397,26 @@ impl LibraryHost {
         world: &StoreWorld<'_>,
         key: &str,
         dest: &Path,
-        port: &dyn ExportPort,
+        port: &DiskExport,
     ) -> Exported {
         self.build(world).export_setup(key, dest, port)
     }
 
-    /// `device_library.export_current` (S44), the open profile's bindings in it.
+    /// `device_library.export_current` (S44), the open profile's bindings in it: the pack is
+    /// built while the open profile is held, then written after it is let go (the write runs
+    /// through `background`, which turns the event loop; LIB-BG-PACKS).
     pub fn export_current(
         &self,
         world: &StoreWorld<'_>,
         key: &str,
         dest: &Path,
-        port: &dyn ExportPort,
+        port: &DiskExport,
     ) -> Exported {
         let build = self.build(world);
-        self.profile
-            .with_open(|open| build.export_current(key, dest, Some(&*open), port))
+        let built = self
+            .profile
+            .with_open(|open| build.current_pack(key, Some(&*open)));
+        build.export_current(key, dest, built, port)
     }
 }
 
