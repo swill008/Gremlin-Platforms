@@ -13,11 +13,11 @@ use gremlin_core::sync::lock;
 use gremlin_drivers::hidhide::{win::WinHid, HidHide, HidSystem};
 use gremlin_os_win::process_paths::{LocalTime, ProcessSource};
 use gremlin_os_win::startup_entry::{Opener, ShellOpener};
+use gremlin_ui::backends::hardware_host::RustHardwareHost;
 use gremlin_ui::backends::hidhide::{
     DillDevices, HidHideParts, ModulePhotos, PlacementSplits, RustHidHideBackend, Shell,
     TesterFile, TesterLink,
 };
-use gremlin_ui::backends::hardware_host::RustHardwareHost;
 use gremlin_ui::hidhide_window::DillDevice;
 use gremlin_ui::window_placement::BackendStore;
 
@@ -70,13 +70,16 @@ fn result_hook() -> &'static Arc<dyn Fn() + Send + Sync> {
     HOOK.get_or_init(|| Arc::new(gremlin_ui::hidhide_model::result_changed))
 }
 
+/// A picture lookup by module name.
+type PhotoUrl = Arc<dyn Fn(&str) -> String + Send + Sync>;
+
 /// The HidHide rows' module pictures (`rust_install._module_photo`): the picture the Device
 /// Mapping Editor's host gives the module's name, and for a "vJoy N" module without its own the
 /// generic "vJoy" one. "" when the program has no host.
 pub(crate) struct AppModulePhotos {
     /// `HardwareProfile.profilePhotoUrl(name)`; `None` while the program has no host
     /// (`hardware_profile()` failing).
-    url: Option<Arc<dyn Fn(&str) -> String + Send + Sync>>,
+    url: Option<PhotoUrl>,
 }
 
 impl AppModulePhotos {
@@ -84,13 +87,13 @@ impl AppModulePhotos {
         Self {
             url: hardware.map(|host| {
                 Arc::new(move |name: &str| crate::modules_world::device_photo(&host, name, ""))
-                    as Arc<dyn Fn(&str) -> String + Send + Sync>
+                    as PhotoUrl
             }),
         }
     }
 
     #[cfg(test)]
-    pub(crate) fn over(url: Arc<dyn Fn(&str) -> String + Send + Sync>) -> Self {
+    pub(crate) fn over(url: PhotoUrl) -> Self {
         Self { url: Some(url) }
     }
 }

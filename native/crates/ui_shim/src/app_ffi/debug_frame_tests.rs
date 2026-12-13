@@ -85,7 +85,8 @@ fn a_new_window_gets_one_frame_and_a_grab_hides_it() {
         assert_ne!(window, 0);
         assert_eq!(app_exec(), 0);
 
-        let tree = |w: usize| -> serde_json::Value { serde_json::from_str(&items_json(w)).unwrap() };
+        let tree =
+            |w: usize| -> serde_json::Value { serde_json::from_str(&items_json(w)).unwrap() };
         assert_eq!(count_frames(&tree(window)), 1, "exactly one frame");
         assert_eq!(title_of(window), "t", "nothing hid it yet");
 

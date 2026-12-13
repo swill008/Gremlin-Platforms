@@ -89,6 +89,14 @@ mod main_run; // MAIN-RUN (J3): the main window's Run over the engine
 mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
 #[cfg_attr(
     not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "the Qt program fills the Tools dialog's slot (feature qt)"
+    )
+)]
+mod mapper_wiring; // J3 MAPPER: the Auto Mapping Tool's mapper over the program
+#[cfg_attr(
+    not(feature = "qt"),
     allow(dead_code, reason = "used by the Qt program (feature qt)")
 )]
 mod mode_manager; // MODE-LOCK: the stopped program's mode, the stored last mode per profile
@@ -97,11 +105,6 @@ mod module_sources;
 mod modules_feed; // J3: the live presses on Home's cards and in Configure Module's list (03 S41)
 #[cfg(feature = "qt")]
 mod modules_world; // J3: what Home's cards and Configure Module ask of the program
-#[cfg_attr(
-    not(feature = "qt"),
-    allow(dead_code, reason = "the Qt program fills the Tools dialog's slot (feature qt)")
-)]
-mod mapper_wiring; // J3 MAPPER: the Auto Mapping Tool's mapper over the program
 mod monitor_tap; // J3: the Input Monitor's tap in the input path
 mod options_host; // J3 WIRE-5: what the Options window asks of the program
 mod osc_feedback;

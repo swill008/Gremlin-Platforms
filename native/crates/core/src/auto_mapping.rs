@@ -322,7 +322,9 @@ pub fn generate(
     let pairs: Vec<(usize, usize)> = if options.repeat_vjoy_inputs {
         (0..sources.len()).map(|s| (s, s % dests.len())).collect()
     } else {
-        (0..sources.len().min(dests.len())).map(|i| (i, i)).collect()
+        (0..sources.len().min(dests.len()))
+            .map(|i| (i, i))
+            .collect()
     };
     // More input modules than outputs: the rest get nothing (said, not silently dropped).
     let unpaired: Vec<String> = sources[pairs.len()..]
@@ -352,8 +354,11 @@ pub fn generate(
         let Some(limits) = world.vjoy_limits(vjoy_id) else {
             // Read back as an input (Options): it can't be sent to, and a Map to vJoy action
             // can't be made for it (GL-313).
-            for (kind, name) in [(Kind::Axis, "axis"), (Kind::Button, "button"), (Kind::Hat, "hat")]
-            {
+            for (kind, name) in [
+                (Kind::Axis, "axis"),
+                (Kind::Button, "button"),
+                (Kind::Hat, "hat"),
+            ] {
                 for hid in source.claim.ids(kind) {
                     run.skip(&dests[dest_at], name, &as_input, hid);
                 }
@@ -369,7 +374,12 @@ pub fn generate(
         let out_claim = dests[dest_at].claim.clone();
         let jobs = [
             (InputType::JoystickAxis, Kind::Axis, "axis", &limits.axes),
-            (InputType::JoystickButton, Kind::Button, "button", &limits.buttons),
+            (
+                InputType::JoystickButton,
+                Kind::Button,
+                "button",
+                &limits.buttons,
+            ),
             (InputType::JoystickHat, Kind::Hat, "hat", &limits.hats),
         ];
         for (input_type, kind, name, on_driver) in jobs {
@@ -467,4 +477,3 @@ fn report(run: &Run, unpaired: &[String], options: &Options) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
-

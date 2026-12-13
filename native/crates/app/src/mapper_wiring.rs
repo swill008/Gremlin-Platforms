@@ -27,8 +27,12 @@ use crate::test_mode::Engine;
 /// `Tools.createMappings`' call into the mapper.
 pub(crate) trait MapperPort: Send + Sync {
     /// The result line, or the text of the error (the profile is running).
-    fn run(&self, sources: &[String], dests: &[String], options: &Options)
-        -> Result<String, String>;
+    fn run(
+        &self,
+        sources: &[String],
+        dests: &[String],
+        options: &Options,
+    ) -> Result<String, String>;
 }
 
 /// Where the program's mapper is put once the runtime is up; the Tools dialog's backend asks it.
@@ -258,9 +262,8 @@ impl MapperPort for AppMapper {
         dests: &[String],
         options: &Options,
     ) -> Result<String, String> {
-        self.profile.with_open(|model| {
-            auto_mapping::generate(model, &self.world, sources, dests, options)
-        })
+        self.profile
+            .with_open(|model| auto_mapping::generate(model, &self.world, sources, dests, options))
     }
 }
 
