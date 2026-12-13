@@ -401,6 +401,7 @@ impl Runtime {
             &options.user_folder,
             inputs.main,
             Some(Arc::clone(&inputs.config)),
+            options.folders.clone(),
         )
         .map_err(engine_failed)?;
         // The program's one activity log (`logs.txt`): the stores and the Live Log share it.
