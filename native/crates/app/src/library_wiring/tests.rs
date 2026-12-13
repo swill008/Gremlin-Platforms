@@ -29,6 +29,7 @@ fn the_wires_read_the_output_modules_claims() {
     let engine = w.runtime.engine().unwrap();
     let wires = ProgramWires {
         engine: Arc::downgrade(engine),
+        owners: Arc::clone(&_library.owners),
     };
     // No output module claims vJoy 7, so nothing is allowed there; an unknown kind never is.
     assert!(!wires.vjoy_allows(7, "axis", 1));

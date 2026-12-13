@@ -31,6 +31,7 @@ pub(crate) struct ProgramDeviceMapWorld {
     devices: Arc<DeviceList>,
     profile: Arc<ProfileHost>,
     store: Arc<LibraryStore>,
+    owners: Arc<crate::program_owners::ProgramOwners>,
     names: ProgramNames,
 }
 
@@ -40,6 +41,7 @@ impl ProgramDeviceMapWorld {
         devices: Arc<DeviceList>,
         profile: Arc<ProfileHost>,
         store: Arc<LibraryStore>,
+        owners: Arc<crate::program_owners::ProgramOwners>,
     ) -> Self {
         Self {
             engine: Arc::downgrade(engine),
@@ -48,6 +50,7 @@ impl ProgramDeviceMapWorld {
             devices,
             profile,
             store,
+            owners,
         }
     }
 
@@ -129,11 +132,27 @@ impl DeviceMapWorld for ProgramDeviceMapWorld {
         self.connected(guid).map(|info| Self::ids_of(&info))
     }
 
-    /// `hardware_profile._osc_names(guid)`: OSC's addresses by input; the OSC rows have no
-    /// owner in the program yet, so every device has plain names.
-    // TEMP (TMP-315): removed at J3 (the OSC rows' owner, `osc_persist.osc_addresses`)
-    fn osc_names(&self, _guid: &str) -> BTreeMap<String, String> {
-        BTreeMap::new()
+    /// `hardware_profile._osc_names(guid)`: {"btn:1": "/fire"} for OSC's own id; {} for any
+    /// other device (`osc_persist.osc_addresses`).
+    fn osc_names(&self, guid: &str) -> BTreeMap<String, String> {
+        use gremlin_core::event::InputType;
+        if guid_key(guid) != guid_key(gremlin_core::modules::UUID_OSC) {
+            return BTreeMap::new();
+        }
+        self.owners
+            .osc
+            .rows()
+            .into_iter()
+            .filter_map(|row| {
+                let word = match row.input_type {
+                    InputType::JoystickAxis => "axis",
+                    InputType::JoystickHat => "hat",
+                    InputType::JoystickButton => "btn",
+                    _ => return None,
+                };
+                Some((format!("{word}:{}", row.input_id), row.label))
+            })
+            .collect()
     }
 
     fn profile_generation(&self) -> u64 {

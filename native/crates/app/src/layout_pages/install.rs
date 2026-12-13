@@ -2,7 +2,6 @@
 
 //! The one call that installs the four binding pages (J3 WIRE-PAGES): [`install_program`].
 
-use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
@@ -92,7 +91,6 @@ struct AppPageMakers {
 struct LogicalEnvMaker {
     devices: Arc<crate::runtime::devices::DeviceList>,
     store: Arc<StoreHost>,
-    modules: PathBuf,
     sources: Arc<dyn Fn() -> gremlin_core::modules::GateSources + Send + Sync>,
     keys: Arc<Mutex<KeyTables>>,
     layout: Arc<dyn CoreKeyLayout + Send + Sync>,
@@ -105,7 +103,6 @@ impl LogicalEnvMaker {
         Rc::new(AppLogicalEnv {
             devices: Arc::clone(&self.devices),
             store: Arc::clone(&self.store),
-            modules: self.modules.clone(),
             sources: Arc::clone(&self.sources),
             keys: Arc::clone(&self.keys),
             layout: Arc::clone(&self.layout),
@@ -364,7 +361,6 @@ pub(crate) fn install_program(parts: LayoutPagesParts<'_>) -> bool {
     let logical_env = Arc::new(LogicalEnvMaker {
         devices: Arc::clone(devices),
         store: Arc::clone(store),
-        modules,
         sources: Arc::new(move || sources_engine.gate_sources()),
         keys: Arc::clone(&keys),
         layout: Arc::clone(&key_layout),

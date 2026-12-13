@@ -38,10 +38,9 @@ mod device_map_world; // J3: what the Device Mapping Editor's pairing reads of t
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
-                  // TEMP (TMP-390): removed at J3 (J3-WIRE calls `layout_pages::install_program`; then this allow goes)
-#[allow(
-    dead_code,
-    reason = "the binding pages' install is called by J3-WIRE (TMP-390)"
+#[cfg_attr(
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
 mod layout_pages; // J3 WIRE-PAGES: the four binding pages' program side
 mod library_owners; // LIB-VIEW: the Device Library window's owners
@@ -67,14 +66,10 @@ mod pack_owners; // J2-W8: the Export / Import Device window's owners
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod profile_host; // J1-D2: the open profile's owner
-                  // TEMP (TMP-460): removed at J3 (the switch: the shell calls `program_owners::build`)
 mod program_history; // J3: the program's one History and its host
 #[cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "the shell calls `build` and the installs read the owners (J3-WIRE)"
-    )
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
 mod program_owners; // J3: the program's one Logical Device rows, OSC rows and key tables
 #[cfg(feature = "qt")]

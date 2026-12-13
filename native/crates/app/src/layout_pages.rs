@@ -54,7 +54,6 @@ use crate::runtime::devices::DeviceList;
 #[cfg(feature = "qt")]
 mod install;
 #[cfg(feature = "qt")]
-#[allow(unused_imports, reason = "J3-WIRE calls it (TMP-390)")]
 pub(crate) use install::{install_program, LayoutPagesParts};
 #[cfg(test)]
 mod tests;
@@ -312,7 +311,6 @@ impl OscRefs for AppOscRefs {
 pub(crate) struct AppLogicalEnv {
     pub(crate) devices: Arc<DeviceList>,
     pub(crate) store: Arc<StoreHost>,
-    pub(crate) modules: PathBuf,
     pub(crate) sources: Arc<dyn Fn() -> GateSources + Send + Sync>,
     pub(crate) keys: Arc<Mutex<KeyTables>>,
     pub(crate) layout: Arc<dyn CoreKeyLayout + Send + Sync>,

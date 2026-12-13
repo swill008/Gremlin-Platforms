@@ -27,6 +27,7 @@ use gremlin_ui::main_thread_qt::{self, QtMainThread};
 use crate::alias_port::AppAliasPort;
 use crate::device_names::{self, AppInputNames};
 use crate::library_wiring::{self, LibraryParts, ProgramLibrary};
+use crate::program_owners::{self, OwnerInputs, ProgramOwners};
 use crate::profile_host::ProfileHost;
 use crate::program_history;
 use crate::runtime::Runtime;
@@ -37,7 +38,7 @@ use crate::xbox_wiring::{Desktop, QuietDesktop, RealDesktop};
 
 /// The burst notice's event loop over Qt (`main_thread_qt`): the device names' owner sends its
 /// notice on the main thread at the loop's next turn.
-struct QtTurns;
+pub(crate) struct QtTurns;
 
 impl Turns for QtTurns {
     fn has_app(&self) -> bool {
@@ -131,6 +132,33 @@ pub(crate) fn install_config_hooks(runtime: &Runtime, config: &Arc<Config>) {
     );
 }
 
+/// The program's one Logical Device rows, OSC rows and key tables, over the open profile
+/// (`program_owners::build`, main thread): kept for the screens and the main window's ports.
+pub(crate) fn install_owners(
+    runtime: &Runtime,
+    notices: &Arc<dyn NoticeHub>,
+    profile: &Arc<ProfileHost>,
+) -> Option<Arc<ProgramOwners>> {
+    let owners = Arc::new(program_owners::build(
+        runtime,
+        OwnerInputs {
+            notices: Arc::clone(notices),
+            turns: Arc::new(QtTurns),
+            profile: Arc::clone(profile) as _,
+            host: Arc::new(gremlin_os_win::osc_discovery::mdns::SystemHost),
+        },
+    )?);
+    program_owners::set_program(Arc::clone(&owners));
+    Some(owners)
+}
+
+/// Quit: the Logical Device's notice stops listening.
+pub(crate) fn close_owners() {
+    if let Some(owners) = program_owners::program() {
+        owners.close();
+    }
+}
+
 /// What the History, Library and Export / Import Device installs are given.
 pub(crate) struct HistoryLibraryParts<'a> {
     pub(crate) runtime: &'a Runtime,
@@ -144,6 +172,8 @@ pub(crate) struct HistoryLibraryParts<'a> {
     pub(crate) record: Arc<dyn ProfileHistory>,
     /// The device names' owner.
     pub(crate) aliases: Arc<DeviceAliases>,
+    /// The program's Logical Device and OSC rows.
+    pub(crate) owners: Arc<ProgramOwners>,
     /// The program's own folder (pictures it ships).
     pub(crate) install_root: &'a Path,
     pub(crate) version: &'a str,
@@ -182,6 +212,7 @@ pub(crate) fn install_history_library(parts: HistoryLibraryParts<'_>) -> Option<
         desktop,
         clock: Arc::clone(parts.clock),
         aliases: parts.aliases,
+        owners: parts.owners,
         config: parts.config,
         folders: parts.folders,
         install_root: parts.install_root.to_path_buf(),
@@ -242,6 +273,7 @@ pub(crate) fn install_viewer(
     runtime: &Runtime,
     profile: &Arc<ProfileHost>,
     names: &DeviceNames,
+    owners: &ProgramOwners,
     modules: &Path,
 ) -> Option<Arc<gremlin_ui::backends::viewer::RustViewerBackend>> {
     let (engine, devices, store) = (runtime.engine()?, runtime.devices()?, runtime.store_host()?);
@@ -255,6 +287,7 @@ pub(crate) fn install_viewer(
         Arc::clone(&names.aliases),
         Arc::clone(devices),
         Arc::clone(&names.inputs),
+        Arc::clone(&owners.osc),
         engine,
     ));
     let owners = AppViewerOwners::new(
@@ -288,6 +321,7 @@ pub(crate) fn install_device_map_pairing(
         Arc::clone(devices),
         Arc::clone(profile),
         Arc::clone(&library.store),
+        Arc::clone(&library.owners),
     );
     device_map_pairing::install(Arc::new(device_map_pairing::RustDeviceMapPairing::new(
         Arc::new(world),

@@ -291,6 +291,7 @@ impl AppProgram {
             folders,
             notices,
             profile,
+            held: runtime.held().clone(),
             clock: Arc::clone(&self.clock),
             devices: runtime.devices(),
             version: self.version.clone(),
@@ -477,6 +478,11 @@ impl AppProgram {
             }
             _ => None,
         };
+        // What the layout pages need of the device names and the program's rows (filled below).
+        let mut page_inputs: Option<(
+            Arc<crate::program_owners::ProgramOwners>,
+            Option<crate::layout_pages::InputNamesPort>,
+        )> = None;
         // History, the Device Library's owners and Export / Import Device, over the program's
         // one History, module store and open profile.
         if let (Some(profile), Some(folders), Some(history)) =
@@ -486,7 +492,17 @@ impl AppProgram {
             let names = crate::program_screens::install_device_names(
                 runtime, config, notices, profile, &self.root,
             );
-            let library = names.as_ref().and_then(|names| {
+            // The Logical Device's and OSC's rows and the key tables, one for the program.
+            let owners = crate::program_screens::install_owners(runtime, notices, profile);
+            if let Some(owners) = &owners {
+                page_inputs = Some((
+                    Arc::clone(owners),
+                    names
+                        .as_ref()
+                        .map(|names| crate::device_names::port(&names.inputs)),
+                ));
+            }
+            let library = names.as_ref().zip(owners.as_ref()).and_then(|(names, owners)| {
                 crate::program_screens::install_history_library(
                     crate::program_screens::HistoryLibraryParts {
                         runtime,
@@ -497,6 +513,7 @@ impl AppProgram {
                         profile: Arc::clone(profile),
                         record: crate::search_health::program_recorder(&history.history),
                         aliases: Arc::clone(&names.aliases),
+                        owners: Arc::clone(owners),
                         install_root: &self.root,
                         version: &self.version,
                         modules: self.user_folder.join("modules"),
@@ -505,11 +522,12 @@ impl AppProgram {
                 )
             });
             // The vJoy Viewer (and the editor's device list).
-            if let Some(names) = names.as_ref() {
+            if let Some((names, owners)) = names.as_ref().zip(owners.as_ref()) {
                 crate::program_screens::install_viewer(
                     runtime,
                     profile,
                     names,
+                    owners,
                     &self.user_folder.join("modules"),
                 );
             }
@@ -582,6 +600,22 @@ impl AppProgram {
         }
         // WIRE-6: Calibration + OSC Server + Feedback (OSC discovery's part joins the runtime)
         crate::screen_ports::install(runtime, config, notices, self.test_mode());
+        // The four binding pages (Keyboard, Logical Device, Device Bindings, OSC).
+        if let (Some(profile), Some((owners, input_names))) = (profile.as_ref(), page_inputs) {
+            crate::layout_pages::install_program(crate::layout_pages::LayoutPagesParts {
+                runtime,
+                profile: Arc::clone(profile),
+                notices: Arc::clone(notices),
+                config: Arc::clone(config),
+                clock: Arc::clone(&self.clock),
+                logical: Arc::clone(&owners.logical),
+                osc: Arc::clone(&owners.osc),
+                keys: Arc::clone(&owners.keys),
+                key_layout: Arc::clone(&owners.key_layout),
+                input_names,
+                highlight_held: None,
+            });
+        }
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
             return profile;
         };
@@ -941,6 +975,7 @@ impl Program for AppProgram {
     fn shutdown_cleanup(&mut self) {
         crate::search_health::stop(); // WIRE-2
         crate::tester_wiring::stop();
+        crate::program_screens::close_owners();
         // `app.aboutToQuit -> _recovery.forget_session` (a clean close), the timer first; the
         // main window's notice links go before the hub closes.
         if let Some(window) = self.main_window.take() {

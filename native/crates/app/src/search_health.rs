@@ -259,8 +259,26 @@ impl ProfileEnv for ProgramProfileEnv {
 
     /// `module_store.save_pending` (File > Save Profile's third step).
     fn save_other(&self, file: OtherFile) -> Result<(), StepFailure> {
-        if file != OtherFile::Layouts {
-            return Ok(());
+        let failure = |error: String| StepFailure {
+            filename: None,
+            strerror: None,
+            text: error,
+            class: "OSError".to_owned(),
+        };
+        match file {
+            // `logical_device_file.save_if_dirty()` / `osc_device_file.save_if_dirty()`.
+            OtherFile::Logical | OtherFile::Osc => {
+                let Some(owners) = crate::program_owners::program() else {
+                    return Ok(());
+                };
+                let saved = if file == OtherFile::Logical {
+                    owners.logical.save_if_dirty("")
+                } else {
+                    owners.osc.save_if_dirty("")
+                };
+                return saved.map(|_| ()).map_err(|error| failure(error.to_string()));
+            }
+            OtherFile::Layouts => {}
         }
         self.held
             .save_pending()

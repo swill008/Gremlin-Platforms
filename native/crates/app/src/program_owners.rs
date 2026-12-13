@@ -76,6 +76,18 @@ pub(crate) struct ProgramOwners {
     pub(crate) key_layout: Arc<dyn KeyLayout + Send + Sync>,
 }
 
+static PROGRAM: std::sync::OnceLock<Arc<ProgramOwners>> = std::sync::OnceLock::new();
+
+/// Keeps the program's owners (once): the main window's ports and the quit read them.
+pub(crate) fn set_program(owners: Arc<ProgramOwners>) {
+    let _ = PROGRAM.set(owners);
+}
+
+/// The program's owners; `None` before the shell built them.
+pub(crate) fn program() -> Option<Arc<ProgramOwners>> {
+    PROGRAM.get().cloned()
+}
+
 /// What [`build`] is given besides the runtime.
 pub(crate) struct OwnerInputs {
     /// The notice hub (the program's).
@@ -248,24 +260,8 @@ impl ProgramOwners {
     }
 
     /// The edits the rows hold that their files don't (`_internal_unsaved`: Save writes both).
-    // TEMP (TMP-460): removed at J3 (the main window's unsaved port reads it)
-    #[allow(dead_code, reason = "the main window's ports read it (J3-WIRE)")]
     pub(crate) fn unsaved(&self) -> (bool, bool) {
         (self.logical.dirty(), self.osc.dirty())
-    }
-
-    /// `save_if_dirty` of both files (the profile's Save writes them too).
-    // TEMP (TMP-460): removed at J3 (the main window's Save calls it)
-    #[allow(dead_code, reason = "the main window's Save calls it (J3-WIRE)")]
-    pub(crate) fn save_if_dirty(&self, who: &str) {
-        for (name, saved) in [
-            ("Logical Device", self.logical.save_if_dirty(who)),
-            ("OSC", self.osc.save_if_dirty(who)),
-        ] {
-            if let Err(error) = saved {
-                ::log::error!(target: "system", "{name}: the file could not be saved\n{error}");
-            }
-        }
     }
 }
 

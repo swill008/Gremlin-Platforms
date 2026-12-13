@@ -15,13 +15,15 @@ use gremlin_core::activity_log::{self, ActivityLog};
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::device_aliases::DeviceAliases;
-use gremlin_core::device_pack::{LiveDevice, NoWorld, OscIdent, PackWorld};
+use gremlin_core::device_pack::{LiveDevice, OscIdent, PackWorld};
 use gremlin_core::device_zip::{OscResolved, WireEnv};
 use gremlin_core::event::InputType;
 use gremlin_core::library::DiskFs;
+use gremlin_core::logical_rows::{Ident, Ref as LogicalRef};
 use gremlin_core::library_profiles::ProfileHistory;
 use gremlin_core::modules::{DeviceContext, Kind};
 use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
+use gremlin_core::osc_rows::SETTING_KEYS;
 use gremlin_core::owners::Doc;
 use gremlin_core::store_host::StoreHost;
 use gremlin_ui::backends::device_pack::Changed;
@@ -33,78 +35,172 @@ use crate::library_store::{EnvOf, LibraryStore, Moment, Outside, OutsideDevice};
 use crate::pack_owners::{AppPackOwners, PackOs};
 use crate::profile_host::{AppProfileFiles, ProfileHost};
 use crate::program_history::{key_label, ProgramHistory};
+use crate::program_owners::ProgramOwners;
 use crate::runtime::devices::DeviceList;
 use crate::test_mode::Engine;
 use crate::xbox_wiring::{xbox_driver_problem, Desktop};
 use gremlin_drivers::xbox_output::XboxOutput;
 
-/// The Logical Device and OSC files' side of the packs (`PackWorld`): nothing is found and no
-/// input can be made until the program owns those rows; the driver checks and the key names
-/// are the program's.
-// TEMP (TMP-310): removed at J3 (the Logical Device's and OSC's rows owners are built in the
-// program: `logical_*` and `osc_*` then read and change them)
+/// The packs' world (`PackWorld`): the program's one Logical Device and OSC rows, the vJoy and
+/// Xbox driver checks and the key names. The vJoy driver's own problem is not read (always
+/// none).
 pub(crate) struct ProgramWorld {
     engine: Weak<Engine>,
     bus: Arc<dyn XboxOutput>,
     driver_file: PathBuf,
+    owners: Arc<ProgramOwners>,
 }
 
 impl ProgramWorld {
-    pub(crate) fn new(engine: &Arc<Engine>, bus: Arc<dyn XboxOutput>) -> Self {
+    pub(crate) fn new(
+        engine: &Arc<Engine>,
+        bus: Arc<dyn XboxOutput>,
+        owners: Arc<ProgramOwners>,
+    ) -> Self {
         Self {
             engine: Arc::downgrade(engine),
             bus,
             driver_file: crate::xbox_wiring::AppXboxWorld::default_driver_file(),
+            owners,
         }
+    }
+}
+
+/// An OSC input's type word and number, as the packs hold them.
+fn osc_ident(kind: InputType, id: i64) -> OscIdent {
+    (kind.name().to_owned(), id)
+}
+
+/// `osc_persist.resolve_osc_reference(uid, kind, number)`: a uid wins (one OSC's file lacks is
+/// missing, never re-targeted by number); no uid, the type and number.
+fn resolve_osc(
+    owners: &ProgramOwners,
+    uid: Option<&str>,
+    kind: InputType,
+    number: i64,
+) -> (Option<OscIdent>, Option<String>) {
+    if let Some(uid) = uid.filter(|u| !u.is_empty()) {
+        return (
+            owners
+                .osc
+                .identifier_of_uid(uid)
+                .map(|(kind, id)| osc_ident(kind, id)),
+            Some(uid.to_owned()),
+        );
+    }
+    match owners.osc.by_number(kind, number) {
+        Some(row) => (
+            Some(osc_ident(row.input_type, row.input_id)),
+            row.uid_text().map(str::to_owned),
+        ),
+        None => (None, None),
     }
 }
 
 impl PackWorld for ProgramWorld {
     fn logical_by_uid(&self, uid: &str) -> bool {
-        NoWorld.logical_by_uid(uid)
+        self.owners.logical.by_uid(uid).is_some()
     }
     fn logical_exists(&self, kind: InputType, number: i64) -> bool {
-        NoWorld.logical_exists(kind, number)
+        self.owners
+            .logical
+            .exists(LogicalRef::Ident(Ident::new(kind, number)))
     }
+    /// `LogicalDevice().create(kind, input_id=number, uid=uid)`: (its uid, its number).
     fn logical_create(
         &self,
         kind: InputType,
         number: i64,
         uid: Option<&str>,
     ) -> Result<(String, i64), String> {
-        NoWorld.logical_create(kind, number, uid)
+        self.owners
+            .logical
+            .edit(|rows| rows.create(kind, Some(number), None, "", "", uid))
+            .map(|row| (row.uid, row.id))
+            .map_err(|error| format!("{error:?}"))
     }
     fn logical_remove(&self, uid: &str) {
-        NoWorld.logical_remove(uid);
+        self.owners.logical.edit(|rows| {
+            if let Some(row) = rows.by_uid(uid).cloned() {
+                let _ = rows.delete(LogicalRef::Ident(row.ident()));
+            }
+        });
     }
     fn logical_save(&self) -> Result<(), String> {
-        NoWorld.logical_save()
+        self.owners
+            .logical
+            .save(PACK_WHO)
+            .map(|_| ())
+            .map_err(|error| error.to_string())
     }
+    /// `osc_persist.resolve_osc_reference(uid, kind, number)`: a uid wins (one the file lacks
+    /// is missing, never re-targeted by number); no uid, the type and number.
     fn osc_resolve(
         &self,
         uid: Option<&str>,
         kind: InputType,
         number: i64,
     ) -> (Option<OscIdent>, Option<String>) {
-        NoWorld.osc_resolve(uid, kind, number)
+        resolve_osc(&self.owners, uid, kind, number)
     }
+    /// `_create_osc_row(row)`: the new row's uid; `None` when it can't be made (no address,
+    /// or the address is taken).
     fn osc_create(&self, row: &Doc) -> Option<String> {
-        NoWorld.osc_create(row)
+        let text = |key: &str| match row.get(key) {
+            Some(Value::String(s)) => s.clone(),
+            Some(Value::Null) | None => String::new(),
+            Some(other) => other.to_string(),
+        };
+        let kind = match text("type").as_str() {
+            "" => InputType::JoystickButton,
+            word => InputType::from_name(word).ok()?,
+        };
+        let settings: Doc = SETTING_KEYS
+            .iter()
+            .filter_map(|key| Some(((*key).to_owned(), row.get(*key)?.clone())))
+            .collect();
+        let uid = text("uid");
+        let id = row.get("id").and_then(Value::as_i64);
+        self.owners
+            .osc
+            .with_rows(|rows| {
+                rows.create(
+                    kind,
+                    &text("label"),
+                    (!uid.is_empty()).then_some(uid.as_str()),
+                    id,
+                    &settings,
+                )
+            })
+            .ok()
+            .and_then(|made| made.uid_text().map(str::to_owned))
     }
     fn osc_save(&self) -> Result<(), String> {
-        NoWorld.osc_save()
+        self.owners
+            .osc
+            .save(PACK_WHO)
+            .map(|_| ())
+            .map_err(|error| error.to_string())
     }
     fn logical_ident_of_uid(&self, uid: &str) -> Option<(InputType, i64)> {
-        NoWorld.logical_ident_of_uid(uid)
+        self.owners
+            .logical
+            .identifier_of_uid(uid)
+            .map(|ident| (ident.kind, ident.id))
     }
     fn logical_delete(&self, kind: InputType, number: i64) {
-        NoWorld.logical_delete(kind, number);
+        self.owners.logical.edit(|rows| {
+            let _ = rows.delete(LogicalRef::Ident(Ident::new(kind, number)));
+        });
     }
     fn osc_row_of_uid(&self, uid: &str) -> Option<(OscIdent, String)> {
-        NoWorld.osc_row_of_uid(uid)
+        self.owners
+            .osc
+            .by_uid(uid)
+            .map(|row| (osc_ident(row.input_type, row.input_id), row.label))
     }
     fn osc_delete(&self, uid: &str) {
-        NoWorld.osc_delete(uid);
+        let _ = self.owners.osc.delete(uid);
     }
     fn vjoy_driver_problem(&self) -> (String, String) {
         (String::new(), String::new())
@@ -123,11 +219,11 @@ impl PackWorld for ProgramWorld {
     }
 }
 
-/// What the wires read outside the profile: the vJoy output modules' claims are the
-/// program's; the Logical Device and OSC rows have no owner yet (TMP-310).
-// TEMP (TMP-310): removed at J3 (see `ProgramWorld`)
+/// What the wires read outside the profile: the vJoy output modules' claims and the program's
+/// Logical Device and OSC rows.
 struct ProgramWires {
     engine: Weak<Engine>,
+    owners: Arc<ProgramOwners>,
 }
 
 impl WireEnv for ProgramWires {
@@ -154,17 +250,30 @@ impl WireEnv for ProgramWires {
             _ => false,
         }
     }
-    fn logical_uid_of(&self, _kind: &str, _number: i64) -> Option<String> {
-        None
+    fn logical_uid_of(&self, kind: &str, number: i64) -> Option<String> {
+        self.owners
+            .logical
+            .uid_of(InputType::from_name(kind).ok()?, number)
     }
-    fn osc_resolve(&self, _uid: Option<&str>, _kind: &str, _number: i64) -> OscResolved {
-        OscResolved {
-            ident: None,
-            uid: None,
+    fn osc_resolve(&self, uid: Option<&str>, kind: &str, number: i64) -> OscResolved {
+        let (ident, uid) = match InputType::from_name(kind) {
+            Ok(kind) => resolve_osc(&self.owners, uid, kind, number),
+            Err(_) => (None, None),
+        };
+        OscResolved { ident, uid }
+    }
+    /// `osc_rows().to_dict()["inputs"]`.
+    fn osc_rows(&self) -> Vec<Value> {
+        match self.owners.osc.to_dict().get("inputs") {
+            Some(Value::Array(rows)) => rows.clone(),
+            _ => Vec::new(),
         }
     }
-    fn osc_rows(&self) -> Vec<Value> {
-        Vec::new()
+    fn logical_identifier_of_uid(&self, uid: &str) -> Option<(String, i64)> {
+        self.owners
+            .logical
+            .identifier_of_uid(uid)
+            .map(|ident| (ident.kind.name().to_owned(), ident.id))
     }
 }
 
@@ -188,6 +297,7 @@ impl ProgramOutside {
         version: String,
         clock: Arc<dyn Clock>,
         aliases: Arc<DeviceAliases>,
+        owners: Arc<ProgramOwners>,
     ) -> Self {
         Self {
             engine: Arc::downgrade(engine),
@@ -196,9 +306,10 @@ impl ProgramOutside {
             version,
             clock,
             aliases,
-            world: ProgramWorld::new(engine, engine.xbox_bus()),
+            world: ProgramWorld::new(engine, engine.xbox_bus(), Arc::clone(&owners)),
             wires: ProgramWires {
                 engine: Arc::downgrade(engine),
+                owners,
             },
         }
     }
@@ -279,8 +390,8 @@ impl Outside for ProgramOutside {
         &self.wires
     }
 
-    /// `_reload_internal(path)`: the Logical Device and OSC read their file again.
-    // TEMP (TMP-310): removed at J3 (the Logical Device's and OSC's rows owners)
+    /// `_reload_internal(path)`: the module store's own reload hook reads both files again
+    /// (`StoreHost::on_file_replaced`).
     fn reload_internal(&self, _path: &Path) {}
 
     fn code_version(&self) -> String {
@@ -435,6 +546,8 @@ impl PackOs for ProgramPackOs {
 /// The owners the Device Library window and Export / Import Device read through.
 pub(crate) struct ProgramLibrary {
     #[cfg_attr(not(test), allow(dead_code, reason = "the tests read it"))]
+    pub(crate) owners: Arc<ProgramOwners>,
+    #[cfg_attr(not(test), allow(dead_code, reason = "the tests read it"))]
     pub(crate) store: Arc<LibraryStore>,
     pub(crate) host: Arc<LibraryHost>,
     /// The Device Library window's owners (each window's model is made over them).
@@ -457,6 +570,8 @@ pub(crate) struct LibraryParts<'a> {
     pub(crate) clock: Arc<dyn Clock>,
     /// The device names' owner.
     pub(crate) aliases: Arc<DeviceAliases>,
+    /// The program's Logical Device and OSC rows.
+    pub(crate) owners: Arc<ProgramOwners>,
     pub(crate) config: &'a Arc<Config>,
     pub(crate) folders: &'a gremlin_core::data_folder::DataFolders,
     /// The program's own folder (pictures it ships).
@@ -468,6 +583,7 @@ pub(crate) struct LibraryParts<'a> {
 
 /// Builds the Device Library's owners over the program's.
 pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
+    let parts_owners = Arc::clone(&parts.owners);
     let outside = Arc::new(ProgramOutside::new(
         parts.engine,
         parts.devices,
@@ -475,6 +591,7 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
         parts.version,
         Arc::clone(&parts.clock),
         parts.aliases,
+        Arc::clone(&parts.owners),
     ));
     let store = Arc::new(LibraryStore::new(
         parts.modules.clone(),
@@ -528,6 +645,7 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
     ));
     let _ = parts.config;
     ProgramLibrary {
+        owners: parts_owners,
         store,
         host,
         library_owners,

@@ -221,6 +221,8 @@ struct AppProgram {
     config: Arc<Config>,
     script_path: Mutex<Vec<String>>,
     restart_on_exit: Arc<std::sync::atomic::AtomicBool>,
+    /// The Device Bindings page's unsaved layouts.
+    held: crate::layout_pages::HeldSlot,
 }
 
 impl ProgramPort for AppProgram {
@@ -293,22 +295,39 @@ impl ProgramPort for AppProgram {
     fn profile_changed(&self) {
         todo("profile change's scripts step (user_script.forget_other_scripts)");
     }
+    /// `_logical_unsaved()`: the Logical Device has edits its file doesn't have yet.
     fn logical_unsaved(&self) -> bool {
-        false
+        crate::program_owners::program().is_some_and(|owners| owners.unsaved().0)
     }
+    /// `_osc_unsaved()`: OSC's address list has edits its file doesn't have yet.
     fn osc_unsaved(&self) -> bool {
-        false
+        crate::program_owners::program().is_some_and(|owners| owners.unsaved().1)
     }
+    /// `_load_logical_device()`: reads the file again; the warnings.
     fn reload_logical_device(&self) -> Vec<String> {
-        todo("Logical Device file reload");
-        Vec::new()
+        let Some(owners) = crate::program_owners::program() else {
+            return Vec::new();
+        };
+        match owners.logical.load_file() {
+            Ok(warnings) => warnings,
+            Err(error) => vec![error.to_string()],
+        }
     }
+    /// `_load_osc_device()`: reads OSC's file again; the warnings.
     fn reload_osc_device(&self) -> Vec<String> {
-        todo("OSC file reload");
-        Vec::new()
+        let Some(owners) = crate::program_owners::program() else {
+            return Vec::new();
+        };
+        match owners.osc.load_file() {
+            Ok(_) => owners.osc.load_warnings(),
+            Err(error) => vec![error.to_string()],
+        }
     }
+    /// `module_store.has_pending()` then `discard_pending()`.
     fn discard_pending_layouts(&self) {
-        todo("Device Bindings layouts' discard");
+        if self.held.has_pending() {
+            self.held.discard_all();
+        }
     }
 }
 
@@ -435,6 +454,8 @@ pub(crate) struct Inputs<'a> {
     pub notices: Arc<dyn NoticeHub>,
     /// The program's one open profile.
     pub profile: Arc<ProfileHost>,
+    /// The Device Bindings page's unsaved layouts.
+    pub held: crate::layout_pages::HeldSlot,
     pub clock: Arc<dyn Clock>,
     pub devices: Option<&'a Arc<DeviceList>>,
     pub version: String,
@@ -472,6 +493,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
             version: inputs.version,
             exe: inputs.exe.display().to_string(),
             root: inputs.root.to_path_buf(),
+            held: inputs.held.clone(),
             data_folder: inputs.folders.data_folder(),
             profiles_dir: inputs.folders.profiles_dir(),
             scripts_dir: inputs.folders.scripts_dir(),

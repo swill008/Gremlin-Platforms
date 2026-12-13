@@ -88,6 +88,7 @@ impl World {
             &self.dir,
         )
         .expect("the device names");
+        let owners = install_owners(&self.runtime, &self.notices, &profile).expect("the owners");
         install_history_library(HistoryLibraryParts {
             runtime: &self.runtime,
             config: &self.config,
@@ -97,6 +98,7 @@ impl World {
             profile,
             record: search_health::program_recorder(&history.history),
             aliases: names.aliases,
+            owners,
             install_root: &self.dir,
             version: "1.2.3",
             modules: self.dir.join("modules"),
@@ -205,6 +207,7 @@ fn the_device_names_and_the_viewer_are_installed_over_the_programs_owners() {
         "My stick"
     );
     // The vJoy Viewer's lists read the same owners.
-    assert!(install_viewer(&w.runtime, &profile, &names, &w.dir.join("modules")).is_some());
+    let owners = install_owners(&w.runtime, &w.notices, &profile).expect("the owners");
+    assert!(install_viewer(&w.runtime, &profile, &names, &owners, &w.dir.join("modules")).is_some());
     w.finish();
 }

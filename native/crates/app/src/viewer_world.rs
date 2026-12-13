@@ -23,6 +23,7 @@ pub(crate) struct ProgramViewerWorld {
     aliases: Arc<DeviceAliases>,
     devices: Arc<DeviceList>,
     inputs: Arc<AppInputNames>,
+    osc: Arc<gremlin_core::osc_device::OscDevice>,
     engine: Weak<Engine>,
     /// What `assert_main` already warned about (Python warns once for each).
     warned: Mutex<HashSet<String>>,
@@ -33,12 +34,14 @@ impl ProgramViewerWorld {
         aliases: Arc<DeviceAliases>,
         devices: Arc<DeviceList>,
         inputs: Arc<AppInputNames>,
+        osc: Arc<gremlin_core::osc_device::OscDevice>,
         engine: &Arc<Engine>,
     ) -> Self {
         Self {
             aliases,
             devices,
             inputs,
+            osc,
             engine: Arc::downgrade(engine),
             warned: Mutex::default(),
         }
@@ -64,10 +67,12 @@ impl ViewerWorld for ProgramViewerWorld {
         Ok(self.devices.device_name(&uid.to_uppercase()))
     }
 
-    /// `OscDevice().rows.uid_of(type, number)`: the OSC rows have no owner in the program.
-    // TEMP (TMP-317): removed at J3 (the OSC rows' owner)
-    fn osc_uid(&self, _kind: &str, _number: i64) -> String {
-        String::new()
+    /// `OscDevice().rows.uid_of(type, number) or ""`.
+    fn osc_uid(&self, kind: &str, number: i64) -> String {
+        gremlin_core::event::InputType::from_name(kind)
+            .ok()
+            .and_then(|kind| self.osc.uid_of(kind, number))
+            .unwrap_or_default()
     }
 
     fn input_name(&self, guid: &str, kind: &str, id: i64) -> Option<String> {
