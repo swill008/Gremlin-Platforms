@@ -156,6 +156,7 @@ pub(crate) fn install_owners(
 pub(crate) fn close_owners() {
     // The action editors read the owners: they stop first.
     crate::editor_install::close();
+    gremlin_ui::profile_qml::uninstall();
     if let Some(owners) = program_owners::program() {
         owners.close();
     }

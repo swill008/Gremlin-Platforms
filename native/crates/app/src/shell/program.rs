@@ -577,8 +577,8 @@ impl AppProgram {
                 }
             }
             // The action editors (WIRE-ACT): their backend and the editor per action. Its port is
-            // the main window's `Gremlin.Profile` models' port (TMP-83: `profile_qml::install`).
-            let _profile_qml_port =
+            // the main window's `Gremlin.Profile` models' port, installed here once.
+            let profile_qml_port =
                 names
                     .as_ref()
                     .zip(owners.as_ref())
@@ -596,6 +596,9 @@ impl AppProgram {
                             },
                         )
                     });
+            if let Some(port) = profile_qml_port {
+                gremlin_ui::profile_qml::install(port);
+            }
             if let Some(library) = library {
                 let _ = self.library_store.set(Arc::clone(&library.store));
                 crate::program_screens::install_device_map_pairing(runtime, profile, &library);
