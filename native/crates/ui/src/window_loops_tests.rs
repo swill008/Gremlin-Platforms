@@ -88,3 +88,27 @@ fn pool_filter_row_stays_inside_the_panel() {
         "the filter row needs a maximum width: {before}"
     );
 }
+
+#[test]
+fn text_to_speech_editor_says_only_windows_voices_use_pitch() {
+    // TTS-PITCH-NOTE (05 S182, D-VOICE-SETTINGS 5a): a note line sits under the Pitch row. The old
+    // QML had only the Pitch tooltip, so there was no "Only Windows voices use Pitch." text.
+    let qml = src(include_str!(
+        "../../../../action_plugins/text_to_speech/TextToSpeechAction.qml"
+    ));
+    let pitch = qml
+        .find("text: \"Pitch\"")
+        .expect("the Pitch row is in the source");
+    let note = qml
+        .find("text: \"Only Windows voices use Pitch.\"")
+        .expect("the editor shows that only Windows voices use Pitch");
+    assert!(note > pitch, "the note is under the Pitch row");
+    assert!(
+        !qml[pitch..note].contains("RowLayout {"),
+        "the note follows the Pitch row directly"
+    );
+    assert!(
+        qml[note..(note + 120).min(qml.len())].contains("Style.fgMuted"),
+        "the note uses the muted caption colour"
+    );
+}

@@ -775,6 +775,7 @@ Checked 2026-12-11 (gap audit): the tracker these refs point to was dropped and 
 - ~~Rust program: the Add Action list stayed `[]` ("0 of 0 offered", alphabetical Add Action, Chain as the first add; S6-S8); new Axis Delta, Double Tap, Tempo and Smart Toggle ignored Options > Action defaults; a new Map to Logical Device on an empty Logical Device made no control.~~ Closed 2026-12-13 by F-DEFAULTS (audit A-4, D1, D2, walk A 01 S53, walk B 05 S6-S8): the start-up fill is `start_steps::update_action_priorities`; `ProfileHost::create_env_for` gives new actions the saved defaults and `ensure_logical` makes the control. No spec change.
 - ~~Rust program: Response Curve's live dot moved for axes no input module claims (audit B D5).~~ Closed 2026-12-13 by F-CURVE: `AppCurveWorld` hears the engine's input module feed (claimed inputs only, after the gate; Python `model.py` `_connect_feed`).
 - ~~Window audit layout findings: Device Library footer and Find bar locked note ran past a narrow window; WindowScreenSaverMode tab bar and Device Mapping Editor `keysHere` binding loops.~~ Closed 2026-12-13 by W-LAYOUT and WIN-LOOPS (page 14). The Find bar note is this page's; see page 14 for the stopped items (Home cards, Device ID column, Appearance panel).
+- ~~**TTS-PITCH-NOTE**: the Text to Speech editor had no note that only Windows voices use Pitch (S182).~~ Closed 2026-12-13 (PITCH-NOTE): `TextToSpeechAction.qml` has a muted `pitchNote` line under the Pitch row, "Only Windows voices use Pitch." (Help already says it). Was not counted in the Gaps column. [test: `rs:ui::window_loops_tests::text_to_speech_editor_says_only_windows_voices_use_pitch`]
 
 ## 11. Size and test coverage
 
@@ -853,6 +854,7 @@ Checked 2026-12-11 (gap audit): the tracker these refs point to was dropped and 
 - F-CURVE (2026-12-13, D5): `rs:app::editor_worlds::curve_world::tests::an_axis_no_input_module_claims_does_not_move_the_dot` (fails on the old code, which posted the value of any hardware axis); the other four tests there now drive the real path.
 - F-SOURCES (2026-12-13, CS-G1): `rs:app::editor_worlds::tests::the_send_osc_and_xbox_editors_follow_the_oscs_cant_send_and_pad_notices`; the install test counts 6 subscriptions.
 - WIN-LOOPS (2026-12-13): `rs:ui::window_loops_tests::*` (source pins that fail on the old QML: tab bar width, `keysHere`, pool filter row).
+- TTS-PITCH-NOTE (2026-12-13, S182): `rs:ui::window_loops_tests::text_to_speech_editor_says_only_windows_voices_use_pitch` (source pin; fails on the old QML, which has no note text).
 ## 12. Review (user, 2026-10-06)
 
 All [code only] statements in section 8 confirmed, except that S78 and S80
