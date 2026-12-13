@@ -20,7 +20,6 @@ use gremlin_core::notices::{Delivery, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::osc_device::OscDevice;
 use gremlin_ui::action_editor_backend::condition::ConditionCalls;
 use gremlin_ui::action_editor_backend::RustEditorBackend;
-use gremlin_ui::action_editor_host::Handle;
 use gremlin_ui::profile_qml::ProfilePort;
 
 use crate::editor_world::{install, EditorSources, SwitchWorlds};
@@ -101,25 +100,10 @@ impl ConditionNotices {
     pub(crate) fn device_names_changed(&self) {
         self.calls.device_names_changed(&self.backend);
     }
-
-    /// `AbstractCondition._changed`: the condition `key` of the editor `handle` changed
-    /// outside the editor (`what`: "comparator", "states" or "logical-input").
-    // TEMP (TMP-481): removed at J3 (the Condition model's own change notice calls it)
-    #[allow(dead_code, reason = "the Condition model calls it at the switch (J3)")]
-    pub(crate) fn condition_changed(&self, handle: Handle, key: i64, what: &str) {
-        self.calls
-            .condition_changed(&self.backend, handle, key, what);
-    }
 }
 
 /// What [`install_editors`] made.
 pub(crate) struct InstalledEditors {
-    // TEMP (TMP-481): removed at J3 (the Condition model's own change notice reads it)
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "the Condition model calls it at the switch (J3)")
-    )]
-    pub(crate) notices: Arc<ConditionNotices>,
     subscriptions: Vec<SubscriptionId>,
     hub: Arc<dyn NoticeHub>,
 }
@@ -192,11 +176,10 @@ pub(crate) fn install_editors(
         calls: Arc::clone(&registered.condition),
         backend: Arc::clone(&backend),
     });
-    let again = Arc::clone(&wired);
     let mut subscriptions = vec![notices.subscribe(
         Topic::DeviceNamesChanged,
         Delivery::Auto,
-        Arc::new(move |_| again.device_names_changed()),
+        Arc::new(move |_| wired.device_names_changed()),
     )];
     // Map to Logical Device's control picker follows the Logical Device's controls and what
     // can't be sent (`ControlPicker.__init__`'s two connections).
@@ -209,7 +192,6 @@ pub(crate) fn install_editors(
         ));
     }
     InstalledEditors {
-        notices: wired,
         subscriptions,
         hub: Arc::clone(notices),
     }

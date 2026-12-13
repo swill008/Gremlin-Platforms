@@ -3,7 +3,7 @@
 //! The Condition editor's world (Python `action_plugins/condition/model.py` `_env`, the
 //! `cond_env` hook): what the conditions read from the program (the Logical Device, OSC's
 //! rows, the sticks, the output module, the key names, the Options > Input names), and the Qt
-//! objects of the editors (identifiers, the editor's `conditionChanged` and `followNames`).
+//! objects of the editors (identifiers, the editor's `followNames`).
 
 use std::sync::Arc;
 
@@ -241,12 +241,6 @@ impl ConditionEnv for AppConditionEnv {
             }) => (kind.name().to_owned(), id.as_i64().unwrap_or(0)),
             _ => (String::new(), 0),
         }
-    }
-
-    fn condition_changed(&self, address: u64, what: &str) {
-        self.src
-            .objects
-            .invoke(address, "conditionChanged", vec![json!(what)]);
     }
 
     fn follow_names(&self, address: u64) {

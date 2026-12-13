@@ -324,9 +324,9 @@ impl MacroWorld for AppMacroWorld {
                 tag.queue_event(handle, plain_event(event));
             }
         });
-        // The recorder hears the joystick, keyboard and mouse streams; the virtual-button
-        // stream is Run's, so the recorder has no feed for it.
-        match Kind::from_name(kind).filter(|k| *k != Kind::Virtual) {
+        // The recorder hears the joystick, keyboard and mouse streams; it has no feed for
+        // the virtual buttons (they are not on the bus).
+        match Kind::from_name(kind) {
             Some(stream) => {
                 let guard = self.src.bus.connect_kind(stream, sink);
                 // A listener asked for twice replaces the first (its guard drops).
