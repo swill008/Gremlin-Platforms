@@ -324,7 +324,9 @@ pub(crate) mod tests {
         let crash = temp_path("crash.log");
         install_panic_hook(Some(crash.clone()));
         let handle = threads::start("hook test", || panic!("hooked panic 9902"), None).unwrap();
-        assert!(handle.wait(Duration::from_secs(5)));
+        // The hook resolves a full backtrace (dbghelp symbols for this large test exe), which
+        // took over 5 s on a loaded CI runner; the wait returns as soon as the thread ends.
+        assert!(handle.wait(Duration::from_secs(60)));
         let line = log
             .lines()
             .into_iter()

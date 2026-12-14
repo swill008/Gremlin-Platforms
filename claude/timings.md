@@ -2710,3 +2710,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | CI2-FMT: cargo fmt os_errors.rs, pyright/ruff baseline regenerated (2 known Python-tool errors); fu22-ci2fmt 3452a424e | agent CI fix (Sonnet) | 5-10 min (guess) | <1 min | 18:17-18:18 |
 | 2026-12-13 | CI2-CARGO: check job cargo fetch --locked before tests (offline cargo metadata); fu22-ci2cargo 0b26a5f47 | agent CI fix (Sonnet) | 10-15 min (guess) | 1 min | 18:17-18:18 |
 | 2026-12-13 | CI2-FLAKY: watchdog test waits for the Input thread notes only; spec-tags test scans native once (57.7 s -> 0.5 s); fu22-ci2flaky d46f27223 | agent root cause (Opus) | 15-25 min (guess) | 7 min | 18:17-18:24 |
+| 2026-12-13 | CI run 49184845094 on b597ff886: check + package green, rust job 1 failure (panic-hook test 5 s wait, backtrace slow on runner); lead fix 60 s bound | ci + lead fix | ~25 min | 16 min + 3 min | 18:24-18:44 |
