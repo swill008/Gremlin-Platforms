@@ -759,3 +759,173 @@ fn the_profile_env_reads_the_saved_action_defaults() {
     assert_eq!(defaults.smart_toggle_duration, Some(2.5));
     w.finish();
 }
+
+// ---- 02 S151: one naming rule on the index Health and Search read (NAMES-E2E) -----------------
+
+const EVO_ID: &str = "03357ca0-a6e3-11f1-8001-444553540000";
+
+/// A profile with one button on `device` mapped to vJoy 1 button 1, plus the given
+/// `<devices>` entries.
+fn named_profile_xml(device: &str, devices: &str) -> String {
+    let action = "11111111-1111-1111-1111-111111111111";
+    let root = "22222222-2222-2222-2222-222222222222";
+    format!(
+        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{{{}}}</device-id>\
+         <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
+         <action-configuration><root-action>{root}</root-action><behavior>button</behavior>\
+         </action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode>\
+         <macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source>\
+         </settings><library>\
+         <action id=\"{root}\" type=\"root\"><actions><action-id>{action}</action-id></actions>\
+         <property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action>\
+         <action id=\"{action}\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name>\
+         <value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>1</value>\
+         </property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value>\
+         </property><property type=\"bool\"><name>button-inverted</name><value>False</value></property>\
+         <property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property>\
+         </action></library><modes><mode>Default</mode></modes><scripts/><devices>{devices}</devices></profile>",
+        device.to_uppercase()
+    )
+}
+
+fn stored_device(id: &str, name: &str) -> String {
+    format!(
+        "<device><device-id>{{{}}}</device-id><device-name>{name}</device-name></device>",
+        id.to_uppercase()
+    )
+}
+
+/// The program's index (Search and Health read it) after the profile is open and the
+/// open profile's rows are made from the engine's real `program_facts()`.
+fn open_rows_of(
+    w: &World,
+    slot: &ProfileOwnersSlot,
+    xml: &str,
+) -> (Arc<ProfileHost>, Vec<Arc<gremlin_core::search_index::SearchRow>>) {
+    let profile = install_program(
+        &w.runtime,
+        &w.config,
+        &w.notices,
+        Some(&w.folders),
+        &w.clock,
+        slot,
+    )
+    .expect("the program's open profile");
+    let index = search_index::current_index().expect("the program's one index");
+    assert!(index.wait(Duration::from_secs(5)));
+    let path = w.dir.join("names.xml");
+    std::fs::write(&path, xml).unwrap();
+    profile.load(&path).unwrap();
+    index.rebuild_open_from_holder();
+    let rows: Vec<_> = index
+        .rows()
+        .iter()
+        .filter(|row| row.source == "open")
+        .cloned()
+        .collect();
+    (profile, rows)
+}
+
+/// 02 S151, D-NAMES-ONE-PATH: an unplugged device whose name the open profile stores is shown
+/// by that name (trimmed) in the Health group header and the Search heading, never by its id.
+/// Fails on the old code: `EngineFacts::device_name` answered "" for an unplugged device and
+/// `references::device_name` fell back to the id.
+#[test]
+fn s151_an_unplugged_device_in_the_open_profile_is_named_by_its_stored_name() {
+    let w = world("s151-stored");
+    let slot = ProfileOwnersSlot::default();
+    let xml = named_profile_xml(EVO_ID, &stored_device(EVO_ID, " VKBsim Gladiator EVO R  "));
+    let (_profile, rows) = open_rows_of(&w, &slot, &xml);
+    assert!(!rows.is_empty(), "the binding is a row");
+    for row in &rows {
+        assert_eq!(row.device_name, "VKBsim Gladiator EVO R");
+    }
+    stop();
+    w.finish();
+}
+
+/// 02 S151: Search finds the unplugged device's rows by its name. Fails on the old code: the
+/// rows carried the id, so "Gladiator" matched nothing.
+#[test]
+fn s151_search_finds_an_unplugged_devices_rows_by_its_name() {
+    let w = world("s151-search");
+    let slot = ProfileOwnersSlot::default();
+    let xml = named_profile_xml(EVO_ID, &stored_device(EVO_ID, " VKBsim Gladiator EVO R  "));
+    let (_profile, rows) = open_rows_of(&w, &slot, &xml);
+    assert!(!rows.is_empty());
+    let labels = ProgramLabels(w.engine().program_facts());
+    let query = gremlin_core::search_query::parse("Gladiator", false, false, false);
+    for row in &rows {
+        assert!(
+            gremlin_core::search_query::match_one(row.as_ref(), &query, &labels).is_some(),
+            "'Gladiator' finds the row of {}",
+            row.device_name
+        );
+    }
+    stop();
+    w.finish();
+}
+
+/// 02 S151 (rule step 2 before step 5): the user's name for the device is shown, once, over the
+/// name the profile stored. Fails on the old code: the id was shown.
+#[test]
+fn s151_the_users_alias_names_an_unplugged_device_exactly_once() {
+    let w = world("s151-alias");
+    let slot = ProfileOwnersSlot::default();
+    let xml = named_profile_xml(EVO_ID, &stored_device(EVO_ID, " VKBsim Gladiator EVO R  "));
+    let (profile, _) = open_rows_of(&w, &slot, &xml);
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let names = crate::program_screens::install_device_names(
+        &w.runtime, &w.config, &w.notices, &profile, &root,
+    )
+    .expect("the device names");
+    assert!(slot.set_aliases(Arc::clone(&names.aliases)));
+    assert_eq!(names.aliases.set_alias(EVO_ID, "My EVO R").unwrap(), "");
+    let index = search_index::current_index().expect("the program's one index");
+    index.rebuild_open_from_holder();
+    let rows: Vec<_> = index
+        .rows()
+        .iter()
+        .filter(|row| row.source == "open")
+        .cloned()
+        .collect();
+    assert!(!rows.is_empty());
+    for row in &rows {
+        assert_eq!(row.device_name, "My EVO R");
+    }
+    stop();
+    w.finish();
+}
+
+/// 02 S151, D-NAMES-LAST-ID: a device nothing knows (never plugged in, no module, no stored
+/// name) is shown by its id, the rule's last step.
+#[test]
+fn s151_a_device_nothing_names_is_shown_by_its_id() {
+    let w = world("s151-id");
+    let slot = ProfileOwnersSlot::default();
+    let xml = named_profile_xml(EVO_ID, "");
+    let (_profile, rows) = open_rows_of(&w, &slot, &xml);
+    assert!(!rows.is_empty());
+    for row in &rows {
+        assert_eq!(row.device_name.to_lowercase(), EVO_ID);
+    }
+    stop();
+    w.finish();
+}
+
+/// 02 S151 (rule step 3): a plugged-in device keeps its connected name, ahead of the name the
+/// profile stored. Passes on the old code too (a guard that the one path keeps it).
+#[test]
+fn s151_a_plugged_in_device_shows_its_connected_name() {
+    let w = world("s151-plugged");
+    let slot = ProfileOwnersSlot::default();
+    let stick = guid_text(&stick_guid());
+    let xml = named_profile_xml(&stick, &stored_device(&stick, "Old Stick"));
+    let (_profile, rows) = open_rows_of(&w, &slot, &xml);
+    assert!(!rows.is_empty());
+    for row in &rows {
+        assert_eq!(row.device_name, STICK_NAME);
+    }
+    stop();
+    w.finish();
+}
