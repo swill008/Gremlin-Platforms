@@ -324,7 +324,7 @@ fn test_mode_opens_nothing() {
 }
 
 #[test]
-fn device_names_follow_the_built_ins_then_the_profiles_own() {
+fn device_names_follow_the_one_rule() {
     let page = open_profile("names");
     let names = page.names();
     assert_eq!(
@@ -335,13 +335,19 @@ fn device_names_follow_the_built_ins_then_the_profiles_own() {
         names.device_name("{A7C3E91B-4D2F-4E18-9B06-2F8C1D5A6E70}"),
         "OSC"
     );
-    // A device the program has not seen: the name its profile stored (02 S151), in any
-    // spelling of its id; a text that is no id is shown as it is.
+    // A plugged-in device: the connected device's name (02 S151 step 3) beats the name the
+    // profile stored for it (step 5).
     let stored = page.world.host.profile_names();
-    let (guid, name) = stored.iter().next().expect("the profile names a device");
-    assert_eq!(&names.device_name(guid), name.trim());
-    let bare = guid.to_lowercase().replace('-', "");
-    assert_eq!(&names.device_name(&bare), name.trim());
+    let stick = "11111111-1111-4111-8111-111111111111".to_uppercase();
+    assert_eq!(stored[&stick], "Stick é & <1>");
+    assert_eq!(names.device_name(&stick), "Test Stick");
+    // A device that is not plugged in: the name its profile stored (step 5), in any spelling
+    // of its id; a text that is no id is shown as it is.
+    let throttle = "22222222-2222-4222-8222-222222222222".to_uppercase();
+    assert_eq!(stored[&throttle], "Throttle");
+    assert_eq!(names.device_name(&throttle), "Throttle");
+    let bare = throttle.to_lowercase().replace('-', "");
+    assert_eq!(names.device_name(&bare), "Throttle");
     assert_eq!(names.device_name("not-an-id"), "not-an-id");
 }
 
