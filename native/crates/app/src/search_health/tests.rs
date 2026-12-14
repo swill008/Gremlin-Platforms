@@ -803,14 +803,36 @@ fn stored_device(id: &str, name: &str) -> String {
     )
 }
 
-/// The program's index (Search and Health read it) after the profile is open and the
-/// open profile's rows are made from the engine's real `program_facts()`.
+/// An index made with what [`program_index`] gives the program's (this world's profiles
+/// folder, the engine's `program_facts()`, the open profile's load context and holder, the
+/// clock), but this test's own. The program's one index (`search_index::current_index`) is
+/// made once per test process by whichever test installs first and cannot be reset from
+/// here, so a later test reading it would see the first test's profile and folder.
+fn own_index(w: &World, profile: &Arc<ProfileHost>) -> Arc<SearchIndex> {
+    let folder = w.folders.profiles_dir();
+    let mut config = IndexConfig::new(
+        move || folder.clone(),
+        w.engine().program_facts() as Arc<dyn IndexFacts>,
+    );
+    config.ctx = profile.load_context();
+    config.clock = Arc::clone(&w.clock);
+    let open: Arc<ProfileHost> = Arc::clone(profile);
+    config.open = Some(open);
+    let index = SearchIndex::new(config);
+    index.build();
+    index
+}
+
+/// The open profile's rows, as Search and Health read them, after the program is installed
+/// (`install_program`: the program's env, and the engine's facts naming devices for this
+/// profile) and the profile is open; returns the profile, this test's index and the rows.
 fn open_rows_of(
     w: &World,
     slot: &ProfileOwnersSlot,
     xml: &str,
 ) -> (
     Arc<ProfileHost>,
+    Arc<SearchIndex>,
     Vec<Arc<gremlin_core::search_index::SearchRow>>,
 ) {
     let profile = install_program(
@@ -822,7 +844,7 @@ fn open_rows_of(
         slot,
     )
     .expect("the program's open profile");
-    let index = search_index::current_index().expect("the program's one index");
+    let index = own_index(w, &profile);
     assert!(index.wait(Duration::from_secs(5)));
     let path = w.dir.join("names.xml");
     std::fs::write(&path, xml).unwrap();
@@ -834,7 +856,7 @@ fn open_rows_of(
         .filter(|row| row.source == "open")
         .cloned()
         .collect();
-    (profile, rows)
+    (profile, index, rows)
 }
 
 /// 02 S151, D-NAMES-ONE-PATH: an unplugged device whose name the open profile stores is shown
@@ -846,12 +868,12 @@ fn s151_an_unplugged_device_in_the_open_profile_is_named_by_its_stored_name() {
     let w = world("s151-stored");
     let slot = ProfileOwnersSlot::default();
     let xml = named_profile_xml(EVO_ID, &stored_device(EVO_ID, " VKBsim Gladiator EVO R  "));
-    let (_profile, rows) = open_rows_of(&w, &slot, &xml);
+    let (_profile, index, rows) = open_rows_of(&w, &slot, &xml);
     assert!(!rows.is_empty(), "the binding is a row");
     for row in &rows {
         assert_eq!(row.device_name, "VKBsim Gladiator EVO R");
     }
-    stop();
+    index.stop();
     w.finish();
 }
 
@@ -862,7 +884,7 @@ fn s151_search_finds_an_unplugged_devices_rows_by_its_name() {
     let w = world("s151-search");
     let slot = ProfileOwnersSlot::default();
     let xml = named_profile_xml(EVO_ID, &stored_device(EVO_ID, " VKBsim Gladiator EVO R  "));
-    let (_profile, rows) = open_rows_of(&w, &slot, &xml);
+    let (_profile, index, rows) = open_rows_of(&w, &slot, &xml);
     assert!(!rows.is_empty());
     let labels = ProgramLabels(w.engine().program_facts());
     let query = gremlin_core::search_query::parse("Gladiator", false, false, false);
@@ -873,7 +895,7 @@ fn s151_search_finds_an_unplugged_devices_rows_by_its_name() {
             row.device_name
         );
     }
-    stop();
+    index.stop();
     w.finish();
 }
 
@@ -884,7 +906,7 @@ fn s151_the_users_alias_names_an_unplugged_device_exactly_once() {
     let w = world("s151-alias");
     let slot = ProfileOwnersSlot::default();
     let xml = named_profile_xml(EVO_ID, &stored_device(EVO_ID, " VKBsim Gladiator EVO R  "));
-    let (profile, _) = open_rows_of(&w, &slot, &xml);
+    let (profile, index, _) = open_rows_of(&w, &slot, &xml);
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let names = crate::program_screens::install_device_names(
         &w.runtime, &w.config, &w.notices, &profile, &root,
@@ -892,7 +914,6 @@ fn s151_the_users_alias_names_an_unplugged_device_exactly_once() {
     .expect("the device names");
     assert!(slot.set_aliases(Arc::clone(&names.aliases)));
     assert_eq!(names.aliases.set_alias(EVO_ID, "My EVO R").unwrap(), "");
-    let index = search_index::current_index().expect("the program's one index");
     index.rebuild_open_from_holder();
     let rows: Vec<_> = index
         .rows()
@@ -904,7 +925,7 @@ fn s151_the_users_alias_names_an_unplugged_device_exactly_once() {
     for row in &rows {
         assert_eq!(row.device_name, "My EVO R");
     }
-    stop();
+    index.stop();
     w.finish();
 }
 
@@ -915,12 +936,12 @@ fn s151_a_device_nothing_names_is_shown_by_its_id() {
     let w = world("s151-id");
     let slot = ProfileOwnersSlot::default();
     let xml = named_profile_xml(EVO_ID, "");
-    let (_profile, rows) = open_rows_of(&w, &slot, &xml);
+    let (_profile, index, rows) = open_rows_of(&w, &slot, &xml);
     assert!(!rows.is_empty());
     for row in &rows {
         assert_eq!(row.device_name.to_lowercase(), EVO_ID);
     }
-    stop();
+    index.stop();
     w.finish();
 }
 
@@ -932,23 +953,23 @@ fn s151_a_plugged_in_device_shows_its_connected_name() {
     let slot = ProfileOwnersSlot::default();
     let stick = guid_text(&stick_guid());
     let xml = named_profile_xml(&stick, &stored_device(&stick, "Old Stick"));
-    let (_profile, rows) = open_rows_of(&w, &slot, &xml);
+    let (_profile, index, rows) = open_rows_of(&w, &slot, &xml);
     assert!(!rows.is_empty());
     for row in &rows {
         assert_eq!(row.device_name, STICK_NAME);
     }
-    stop();
+    index.stop();
     w.finish();
 }
 
 /// Writes `xml` as a profile file in the profiles folder (not the open profile) and waits for
-/// the program's index to read it; returns that file's rows.
+/// `index` to read it; returns that file's rows.
 fn other_profile_rows(
     w: &World,
+    index: &SearchIndex,
     file: &str,
     xml: &str,
 ) -> Vec<Arc<gremlin_core::search_index::SearchRow>> {
-    let index = search_index::current_index().expect("the program's one index");
     let folder = w.folders.profiles_dir();
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join(file);
@@ -976,9 +997,9 @@ fn s151_a_binding_in_a_profile_that_is_not_open_shows_the_name_that_profile_stor
     let w = world("s151-held");
     let slot = ProfileOwnersSlot::default();
     // The open profile has no binding for the device and does not store it.
-    let (_profile, _) = open_rows_of(&w, &slot, &named_profile_xml(STICK_OTHER_ID, ""));
+    let (_profile, index, _) = open_rows_of(&w, &slot, &named_profile_xml(STICK_OTHER_ID, ""));
     let xml = named_profile_xml(EVO_ID, &stored_device(EVO_ID, " VKBsim Gladiator EVO R  "));
-    let rows = other_profile_rows(&w, "other.xml", &xml);
+    let rows = other_profile_rows(&w, &index, "other.xml", &xml);
     assert!(!rows.is_empty(), "the other profile's binding is a row");
     let labels = ProgramLabels(w.engine().program_facts());
     let query = gremlin_core::search_query::parse("Gladiator", false, false, false);
@@ -990,7 +1011,7 @@ fn s151_a_binding_in_a_profile_that_is_not_open_shows_the_name_that_profile_stor
             row.device_name
         );
     }
-    stop();
+    index.stop();
     w.finish();
 }
 
@@ -1002,9 +1023,9 @@ fn s151_each_profiles_rows_show_the_name_their_own_profile_stored() {
     let w = world("s151-held-two");
     let slot = ProfileOwnersSlot::default();
     let open_xml = named_profile_xml(EVO_ID, &stored_device(EVO_ID, "Open Name"));
-    let (_profile, open_rows) = open_rows_of(&w, &slot, &open_xml);
+    let (_profile, index, open_rows) = open_rows_of(&w, &slot, &open_xml);
     let other_xml = named_profile_xml(EVO_ID, &stored_device(EVO_ID, "Held Name"));
-    let held_rows = other_profile_rows(&w, "held.xml", &other_xml);
+    let held_rows = other_profile_rows(&w, &index, "held.xml", &other_xml);
     assert!(!open_rows.is_empty() && !held_rows.is_empty());
     for row in &open_rows {
         assert_eq!(row.device_name, "Open Name");
@@ -1012,6 +1033,6 @@ fn s151_each_profiles_rows_show_the_name_their_own_profile_stored() {
     for row in &held_rows {
         assert_eq!(row.device_name, "Held Name");
     }
-    stop();
+    index.stop();
     w.finish();
 }
