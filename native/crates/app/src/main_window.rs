@@ -166,6 +166,9 @@ impl ProgramPort for AppProgram {
     fn version(&self) -> String {
         self.version.clone()
     }
+    fn release_name(&self) -> String {
+        crate::shell::program::release_name(&self.root)
+    }
     fn executable(&self) -> String {
         self.exe.clone()
     }

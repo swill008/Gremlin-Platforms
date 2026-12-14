@@ -14,3 +14,10 @@ def test_message_box_closes_on_escape_even_when_held_open():
     line = next(l for l in text.splitlines() if "closePolicy:" in l)
     held = line.split("?", 1)[1].split(":", 1)[0]
     assert "CloseOnEscape" in held, line
+
+
+def test_about_shows_release_name_from_the_backend():
+    """About's release line comes from version.json's name, not typed text (01 S130)."""
+    text = (QML / "DialogAbout.qml").read_text(encoding="utf-8")
+    assert "backend.releaseName" in text
+    assert '"R1' not in text

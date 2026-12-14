@@ -169,6 +169,9 @@ impl ProgramPort for Program {
     fn version(&self) -> String {
         "1.0.30".into()
     }
+    fn release_name(&self) -> String {
+        "R2".into()
+    }
     fn executable(&self) -> String {
         "gremlin_app.exe".into()
     }

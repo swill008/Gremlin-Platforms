@@ -73,6 +73,22 @@ pub(crate) fn code_version(root: &Path) -> String {
         .unwrap_or_else(|| "0.0.0".to_owned())
 }
 
+/// The release line from `version.json`'s "name" ("Gremlin-Platforms R2" gives "R2"); the
+/// whole name when it has no such prefix, "" when unreadable. About shows it before the version.
+pub(crate) fn release_name(root: &Path) -> String {
+    std::fs::read(root.join("version.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        .and_then(|v| v.get("name").and_then(|s| s.as_str()).map(str::to_owned))
+        .map(|name| {
+            name.strip_prefix("Gremlin-Platforms ")
+                .unwrap_or(&name)
+                .trim()
+                .to_owned()
+        })
+        .unwrap_or_default()
+}
+
 /// Python `ui_scale_option.dp`: pixels at the active UI scale (the saved scale only when
 /// Windows scaling is off).
 pub(crate) fn dp(pixels: f64, scaling_off: bool, config: Option<&Config>) -> i32 {
@@ -1502,6 +1518,20 @@ mod tests {
         assert_eq!(code_version(&dir), "0.0.0");
         std::fs::write(dir.join("version.json"), br#"{"version": "1.0.30"}"#).unwrap();
         assert_eq!(code_version(&dir), "1.0.30");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_release_is_the_name_in_version_json_without_the_program_name() {
+        let dir = std::env::temp_dir().join(format!("j3-release-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(release_name(&dir), "");
+        std::fs::write(
+            dir.join("version.json"),
+            br#"{"name": "Gremlin-Platforms R2", "version": "2.0.1"}"#,
+        )
+        .unwrap();
+        assert_eq!(release_name(&dir), "R2");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
