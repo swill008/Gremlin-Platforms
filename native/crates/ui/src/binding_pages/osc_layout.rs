@@ -457,6 +457,38 @@ pub fn live_fields(live: Option<&Value>, now: f64) -> Vec<(String, Value)> {
     ]
 }
 
+/// The text at the right end of an input's row (S141, D-OSC-ROW-NUMBERS): its live value
+/// and when a message last reached it, "Released · last seen: never" before any message. A
+/// button input reads Released until a message presses it; an axis has no value until one
+/// comes; Send Test's value carries " (test)".
+pub fn live_line(row: &OscInput, live: Option<&Value>, now: f64) -> String {
+    let fields = live_fields(live, now);
+    let field = |name: &str| {
+        fields
+            .iter()
+            .find(|(n, _)| n == name)
+            .map_or(Value::Null, |(_, v)| v.clone())
+    };
+    let mut value = field("liveValue").as_str().unwrap_or("").to_owned();
+    if value.is_empty() && !is_axis_input(&row.mode, &row.enc_output) {
+        value = "Released".to_owned();
+    }
+    if !value.is_empty() && truthy(Some(&field("liveSynthetic"))) {
+        value.push_str(" (test)");
+    }
+    let seen = field("lastSeen").as_str().unwrap_or("").to_owned();
+    let seen = if seen == "never" {
+        "last seen: never".to_owned()
+    } else {
+        seen
+    };
+    if value.is_empty() {
+        seen
+    } else {
+        format!("{value}  \u{b7}  {seen}")
+    }
+}
+
 /// `follows_press`: whether a live change should move the page to the input's row
 /// (D-09-OSC-ROW-FOLLOW). `highlighting_free` is the program's answer (Options "Input
 /// highlighting" on, nothing holding it).
@@ -1869,6 +1901,16 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
     }
 
     // --- Slots.
+
+    /// `liveLine(uid)`: the live value and last seen at the right end of the input's row
+    /// (S141); "" for a uid OSC doesn't have.
+    pub fn live_line(&self, uid: &str) -> String {
+        let b = &self.page.b;
+        b.inputs()
+            .iter()
+            .find(|r| r.uid == uid)
+            .map_or_else(String::new, |row| live_line(row, b.live(uid).as_ref(), b.now()))
+    }
 
     pub fn key_of_uid(&self, uid: &str) -> String {
         self.page

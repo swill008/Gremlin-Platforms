@@ -873,35 +873,26 @@ Item {
         }
     }
 
+    // "Released · last seen: never" until a message comes, then e.g.
+    // "Pressed · last seen 3 s ago" (S141, D-OSC-ROW-NUMBERS); every input
+    // row shows it. The text is the model's (liveLine); the live roles and
+    // the tick re-read it.
     Component {
         id: _liveValue
-        ColumnLayout {
-            id: _live
+        Label {
+            objectName: "oscLiveValue"
             readonly property var row: parent ? parent.rowModel : null
-            readonly property string value: row && row.liveValue ? String(row.liveValue) : ""
-            readonly property real seenAt: row && row.lastSeenAt ? Number(row.lastSeenAt) : 0
-            readonly property string seen: {
+            readonly property bool wanted: !!row && row.rowKind === "parent"
+            text: {
                 _root._tick
-                return seenAt > 0 ? String(_layout.lastSeenText(seenAt)) : ""
+                if (!wanted)
+                    return ""
+                row.liveValue; row.lastSeenAt; row.liveSynthetic
+                return String(_layout.liveLine(row.uid))
             }
-            readonly property bool wanted: !!row && row.rowKind === "parent" && seenAt > 0
-            spacing: 0
-            Label {
-                objectName: "oscLiveValue"
-                Layout.alignment: Qt.AlignRight
-                text: _live.value + (_live.row && _live.row.liveSynthetic ? " (test)" : "")
-                visible: _live.value.length > 0
-                color: Style.fg
-                font.pixelSize: Style.dp(12)
-            }
-            Label {
-                objectName: "oscLastSeen"
-                Layout.alignment: Qt.AlignRight
-                text: _live.seen
-                visible: text.length > 0
-                color: Style.fgMuted
-                font.pixelSize: Style.dp(10)
-            }
+            horizontalAlignment: Text.AlignRight
+            color: Style.fgMuted
+            font.pixelSize: Style.dp(12)
         }
     }
 

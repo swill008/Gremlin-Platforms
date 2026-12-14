@@ -59,7 +59,7 @@ pub mod qobject {
         #[qinvokable]
         fn redo(self: Pin<&mut OscLayoutModel>);
         #[qinvokable]
-        fn last_seen_text(self: &OscLayoutModel, at: f64) -> QString;
+        fn live_line(self: &OscLayoutModel, uid: &QString) -> QString;
         #[qinvokable]
         fn key_of_uid(self: Pin<&mut OscLayoutModel>, uid: &QString) -> QString;
         #[qinvokable]
@@ -275,11 +275,9 @@ impl qobject::OscLayoutModel {
     fn redo(self: Pin<&mut Self>) {
         self.slot("redo", (), |e| e.osc_redo());
     }
-    fn last_seen_text(&self, at: f64) -> QString {
-        q(self
-            .read(|e| crate::binding_pages::osc_layout::last_seen_text(at, e.page.b.now()))
-            .unwrap_or_default()
-            .as_str())
+    fn live_line(&self, uid: &QString) -> QString {
+        let uid = uid.to_string();
+        q(self.read(|e| e.live_line(&uid)).unwrap_or_default().as_str())
     }
     fn key_of_uid(self: Pin<&mut Self>, uid: &QString) -> QString {
         let uid = uid.to_string();
