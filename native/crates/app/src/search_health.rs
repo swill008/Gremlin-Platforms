@@ -221,6 +221,8 @@ pub(crate) struct ProgramProfileEnv {
     store: Option<(Arc<StoreHost>, PathBuf)>,
     /// The activity log the profile's reads and saves trace to.
     activity: Option<Arc<ActivityLog>>,
+    /// The scripts folder below the user folder; none in a world without one.
+    scripts: Option<PathBuf>,
 }
 
 /// Where the owners the open profile's env asks late are put: the profile's env is made before
@@ -262,7 +264,14 @@ impl ProgramProfileEnv {
             owners: ProfileOwnersSlot::default(),
             store: None,
             activity: None,
+            scripts: None,
         }
+    }
+
+    /// The scripts folder (a script inside it is saved with a relative path, 04 S86).
+    pub(crate) fn with_scripts_dir(mut self, dir: PathBuf) -> Self {
+        self.scripts = Some(dir);
+        self
     }
 
     /// The slot the Logical Device's, OSC's and the device names' owners are set in.
@@ -316,6 +325,12 @@ impl ProfileEnv for ProgramProfileEnv {
 
     fn connected_name(&self, device_id: &str) -> Option<String> {
         self.connected(device_id)
+    }
+
+    fn scripts_dir(&self) -> Option<String> {
+        self.scripts
+            .as_ref()
+            .map(|dir| dir.to_string_lossy().into_owned())
     }
 
     /// `DeviceList::shown_name`'s connected part: a vJoy device with its number.
@@ -740,7 +755,8 @@ pub(crate) fn install_program(
     )
     .with_held(runtime.held().clone())
     .with_creation(runtime.creation().clone())
-    .with_owners(owners.clone());
+    .with_owners(owners.clone())
+    .with_scripts_dir(folders.scripts_dir());
     if let Some(store) = runtime.store_host() {
         env = env.with_store(Arc::clone(store), engine.modules_dir());
     }
