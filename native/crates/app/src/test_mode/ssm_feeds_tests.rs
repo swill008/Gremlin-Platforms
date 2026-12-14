@@ -28,15 +28,24 @@ fn hold(engine: &Engine) -> (String, String) {
     mode.hold_now()
 }
 
-fn step(engine: &Engine, s: u64) {
+fn step_ms(engine: &Engine, ms: u64) {
     if let Some(fakes) = &engine.fakes {
-        fakes.clock.step(Duration::from_secs(s));
+        fakes.clock.step(Duration::from_millis(ms));
     }
+}
+
+fn step(engine: &Engine, s: u64) {
+    step_ms(engine, s * 1000);
 }
 
 /// A stick button through the driver's queue and the pump holds the mode, and 60 s later (Hold
 /// for) the hold is gone; no Run is on, as Python's tracker listens to `joystick_event`, which
 /// the event listener emits whether or not a Run is on.
+///
+/// Checked a millisecond either side of 60 s, not at exactly 60 s: the tracker compares f64
+/// seconds of the test clock, which starts at the process's age (`VirtualClock::starting_now`),
+/// so `(start + 60) - start` can round to just under 60 (CI4-SSM). The exact boundary is
+/// pinned in `controller_activity`'s own tests, on a clock with a whole-second start.
 #[test]
 fn a_stick_press_holds_the_mode_through_the_real_pump_path() {
     let (engine, dir) = behaviour_engine("ssm_hold", KEY_LOOPBACK);
@@ -44,9 +53,9 @@ fn a_stick_press_holds_the_mode_through_the_real_pump_path() {
     assert_eq!(hold(&engine), (String::new(), String::new()));
     assert!(engine.deliver(stick_guid(), INPUT_BUTTON, 5, 1));
     assert_eq!(hold(&engine), ("controller".into(), STICK_NAME.into()));
-    step(&engine, 59);
+    step_ms(&engine, 59_999);
     assert_eq!(hold(&engine).0, "controller");
-    step(&engine, 1);
+    step_ms(&engine, 2);
     assert_eq!(hold(&engine).0, "");
     engine.shutdown();
     let _ = fs::remove_dir_all(&dir);
