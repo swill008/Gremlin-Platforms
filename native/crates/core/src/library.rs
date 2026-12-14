@@ -1099,7 +1099,7 @@ impl Library {
                 &mut by_key,
                 match_record(&owned, &m.name, &m.guid),
                 &m.name,
-                &m.guid,
+                &stored_guid_key(&m.guid),
             );
             let row = &mut rows[i].row;
             row.module = m.slug.clone();
@@ -1125,7 +1125,7 @@ impl Library {
                     &mut by_key,
                     match_record(&owned, "", &guid),
                     &name,
-                    &guid,
+                    &want,
                 )
             });
             let row = &mut rows[i].row;
@@ -1240,7 +1240,7 @@ impl Library {
                 "name": clean(name),
                 "ownName": clean(name),
                 "description": "",
-                "guid": guid,
+                "guid": stored_guid_key(guid),
                 "kind": "setup",
                 "seen": "",
                 "setups": [],
@@ -1253,7 +1253,7 @@ impl Library {
             let rec = &mut devices_mut(doc)[at];
             if !truthy(rec.get("guid")) {
                 if let Some(o) = rec.as_object_mut() {
-                    o.insert("guid".into(), json!(guid));
+                    o.insert("guid".into(), json!(stored_guid_key(guid)));
                 }
             }
         }
@@ -1375,11 +1375,15 @@ impl Library {
             Ok(d) => d,
             Err(e) => return LibResult::bad(fail_text(&e)),
         };
+        // The name the device has now, read before the alias changes it: History's
+        // title and the record are found by it.
+        let mut old_name = String::new();
         if find_setup(&before, key).is_none() {
             let rows = self.view(&before);
             let Some(row) = rows.iter().find(|r| r.key == key) else {
                 return Self::gone();
             };
+            old_name = row.name.clone();
             if !row.guid.is_empty() {
                 let refused = self.env.set_alias(&row.guid, &name);
                 if !refused.is_empty() {
@@ -1387,11 +1391,11 @@ impl Library {
                 }
             }
         }
-        self.changing("", false, || self.rename_unlocked(key, &name))
+        self.changing("", false, || self.rename_unlocked(key, &old_name, &name))
     }
 
     /// `rename`'s change of the list, the lock held.
-    fn rename_unlocked(&self, key: &str, name: &str) -> LibResult {
+    fn rename_unlocked(&self, key: &str, old_name: &str, name: &str) -> LibResult {
         let mut titles = Vec::new();
         let done = self.editing_unlocked(|doc| {
             if let Some((d, s)) = find_setup(doc, key) {
@@ -1412,10 +1416,9 @@ impl Library {
                 return Err(GONE.to_owned());
             };
             titles.push(format!(
-                "Renamed {} to {name} in the Device Library",
-                row.name
+                "Renamed {old_name} to {name} in the Device Library"
             ));
-            let at = self.record(doc, &row.name, &row.guid);
+            let at = self.record(doc, old_name, &row.guid);
             if let Some(o) = devices_mut(doc)[at].as_object_mut() {
                 o.insert("name".into(), json!(name));
             }
@@ -2507,7 +2510,7 @@ impl Library {
             return (
                 true,
                 format!(
-                    "{done} that Device Library change, without these saved setups \
+                    "{done} the Device Library change, without these saved setups \
                      (no copy was kept): {}.",
                     missing.join(", ")
                 ),
@@ -2515,7 +2518,7 @@ impl Library {
         }
         (
             true,
-            format!("{done} that Device Library change; later changes stay."),
+            format!("{done} the Device Library change; later changes stay."),
         )
     }
 
@@ -3138,8 +3141,38 @@ impl Steps {
         }
         self.history.end_group(&token);
         LibResult {
-            notes,
+            notes: Self::tidy_notes(notes, which),
             ..LibResult::good()
+        }
+    }
+
+    /// What Undo and Redo say: each sentence once (a step that holds two
+    /// Library entries restores both, and History joins what they say), and a file
+    /// put back reads "Restored <file>." / "Reapplied <file>." like the Library
+    /// change does. One note, the sentences joined by a space.
+    fn tidy_notes(notes: Vec<String>, which: &str) -> Vec<String> {
+        let word = if which == "before" {
+            "Restored"
+        } else {
+            "Reapplied"
+        };
+        let mut sentences: Vec<String> = Vec::new();
+        for note in &notes {
+            for part in note.split_inclusive(". ") {
+                let part = part.trim_end();
+                let part = match part.strip_prefix("Put back ") {
+                    Some(rest) if !rest.starts_with("into ") => format!("{word} {rest}"),
+                    _ => part.to_owned(),
+                };
+                if !part.is_empty() && !sentences.contains(&part) {
+                    sentences.push(part);
+                }
+            }
+        }
+        if sentences.is_empty() {
+            Vec::new()
+        } else {
+            vec![sentences.join(" ")]
         }
     }
 
@@ -4183,6 +4216,72 @@ mod tests {
     }
 
     #[test]
+    fn renaming_a_set_up_device_titles_history_with_the_old_name() {
+        // Full check 2026-12-14 (3a): the alias was saved first, so the title read
+        // "Renamed Ace Stick to Ace Stick".
+        let f = fx();
+        f.module("Test Stick", GUID);
+        let key = f.first().key;
+        let out = f.lib.rename(&key, "Ace Stick");
+        assert!(out.ok, "{}", out.error);
+        assert_eq!(
+            out.titles,
+            ["Renamed Test Stick to Ace Stick in the Device Library"]
+        );
+    }
+
+    #[test]
+    fn a_record_made_by_a_rename_holds_the_id_in_the_one_stored_form() {
+        // Full check 2026-12-14 (5a): the list held "7E57...01" and
+        // "7E570002-0002-...". One form: upper case, no braces, no dashes.
+        let f = fx();
+        f.module(NAME, "7E570002-0002-7E57-7E57-000000000002");
+        let key = f.first().key;
+        assert!(f.lib.rename(&key, "Ace Stick").ok);
+        let doc = f.lib.read();
+        let guids: Vec<String> = devices_of(&doc).iter().map(|r| st(r, "guid")).collect();
+        assert_eq!(guids, ["7E57000200027E577E57000000000002"]);
+        assert_eq!(f.row(&key).guid, "7E57000200027E577E57000000000002");
+    }
+
+    #[test]
+    fn undo_says_the_library_change_once_and_names_the_file_restored() {
+        // Full check 2026-12-14 (D4): "Restored that Device Library change; later
+        // changes stay. Put back Twin Stick/module.json. Restored that Device Library
+        // change; later changes stay." became one sentence each.
+        let h = history();
+        let steps = Steps::new(h.clone());
+        record_entry(&h, "g1", "group", "Renamed Twin Stick", 1.0);
+        lock(&h.says).insert(
+            "g1".into(),
+            "Restored the Device Library change; later changes stay. \
+             Put back Twin Stick/module.json. \
+             Restored the Device Library change; later changes stay."
+                .into(),
+        );
+        assert!(steps.note(1.0, "", None, None));
+        let out = steps.undo();
+        assert!(out.ok);
+        assert_eq!(
+            out.notes,
+            ["Restored the Device Library change; later changes stay. Restored Twin Stick/module.json."]
+        );
+        lock(&h.says).insert(
+            "g1".into(),
+            "Reapplied the Device Library change; later changes stay. \
+             Put back Twin Stick/module.json. \
+             Reapplied the Device Library change; later changes stay."
+                .into(),
+        );
+        let out = steps.redo();
+        assert!(out.ok);
+        assert_eq!(
+            out.notes,
+            ["Reapplied the Device Library change; later changes stay. Reapplied Twin Stick/module.json."]
+        );
+    }
+
+    #[test]
     fn an_empty_name_is_refused() {
         // test_an_empty_name_is_refused
         let f = fx();
@@ -4645,6 +4744,8 @@ mod tests {
         restored: Mutex<Vec<(String, String)>>,
         fail_on: Mutex<Option<String>>,
         groups: Mutex<Vec<String>>,
+        /// What History says for an entry put back (nothing when absent).
+        says: Mutex<HashMap<String, String>>,
     }
 
     impl HistoryPort for FakeHistory {
@@ -4662,7 +4763,7 @@ mod tests {
                 return Err("It can't be put back.".to_owned());
             }
             lock(&self.restored).push((id.to_owned(), which.to_owned()));
-            Ok(String::new())
+            Ok(lock(&self.says).get(id).cloned().unwrap_or_default())
         }
         fn begin_group(&self, title: &str, which: &str, ids: &[String]) -> String {
             lock(&self.groups).push(format!("begin {title} {which} {}", ids.join(",")));
@@ -4679,6 +4780,7 @@ mod tests {
             restored: Mutex::new(Vec::new()),
             fail_on: Mutex::new(None),
             groups: Mutex::new(Vec::new()),
+            says: Mutex::new(HashMap::new()),
         })
     }
 
@@ -4889,7 +4991,7 @@ mod tests {
         assert!(ok, "{text}");
         assert_eq!(
             text,
-            "Restored that Device Library change; later changes stay."
+            "Restored the Device Library change; later changes stay."
         );
         assert_eq!(
             setup_keys(&f),
@@ -4901,7 +5003,7 @@ mod tests {
         // Done again: only that setup goes again.
         let (ok, text) = f.lib.restore_history(&entry, "after", &kept);
         assert!(
-            ok && text.starts_with("Reapplied that Device Library change"),
+            ok && text.starts_with("Reapplied the Device Library change"),
             "{text}"
         );
         assert!(setup_keys(&f).is_empty());
@@ -4946,7 +5048,7 @@ mod tests {
         assert_eq!(
             text,
             format!(
-                "Restored that Device Library change, without these saved setups (no copy was kept): {rel1}."
+                "Restored the Device Library change, without these saved setups (no copy was kept): {rel1}."
             )
         );
         // The list is back, the pack file is not.
