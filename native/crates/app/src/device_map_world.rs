@@ -22,7 +22,6 @@ use crate::monitor_tap::Dest;
 use crate::profile_host::ProfileHost;
 use crate::runtime::devices::{DeviceInfo, DeviceList};
 use crate::test_mode::Engine;
-use crate::xbox_wiring::ProgramNames;
 
 /// The pairing's world over the program's owners.
 pub(crate) struct ProgramDeviceMapWorld {
@@ -32,7 +31,6 @@ pub(crate) struct ProgramDeviceMapWorld {
     profile: Arc<ProfileHost>,
     store: Arc<LibraryStore>,
     owners: Arc<crate::program_owners::ProgramOwners>,
-    names: ProgramNames,
 }
 
 impl ProgramDeviceMapWorld {
@@ -46,7 +44,6 @@ impl ProgramDeviceMapWorld {
         Self {
             engine: Arc::downgrade(engine),
             facts: engine.program_facts(),
-            names: ProgramNames::new(Some(Arc::clone(&devices)), Arc::clone(&profile)),
             devices,
             profile,
             store,
@@ -100,8 +97,9 @@ impl DeviceMapWorld for ProgramDeviceMapWorld {
             .unwrap_or_default()
     }
 
+    /// The one naming rule's answer for the open profile (02 S151).
     fn device_name(&self, guid: &str) -> String {
-        self.names.device_name(guid)
+        self.profile.device_name(guid, "")
     }
 
     fn vjoy_module_name(&self, vjoy_id: i64) -> String {

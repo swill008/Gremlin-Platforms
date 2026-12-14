@@ -3,7 +3,8 @@
 //! What the module layer (`gremlin_core::modules`) asks the program for, in test mode:
 //! the connected devices with their twin names, aliases and vJoy names as Python's store
 //! knows them (`store._twin_names`, `device_aliases`), the older calibration data, the
-//! trace's control names (`trace.control_label`), the OSC rows' input uids and the notices
+//! trace's and Input Monitor's device and control names (the one naming rule, 02 S151, through
+//! the namer the engine sets: [`ModuleSources::set_namer`]), the OSC rows' input uids and the notices
 //! the layer sends (`signal.display_error`, `signal.cantSendChanged`). In the program the
 //! notices go through the notice hub ([`Told::set_hub`]); without one (the engine's own tests)
 //! they are only kept.
@@ -13,10 +14,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use gremlin_core::config::{Config, Value as ConfigValue};
-use gremlin_core::event::{InputType, UUID_KEYBOARD, UUID_VIRTUAL};
+use gremlin_core::event::InputType;
 use gremlin_core::modules::{
     guid_key, stored_guid_key, CalibrationFallback, ConnectedDevice, Curve, GateSources, Kind,
-    Notice, NoticeSink, UUID_OSC,
+    Notice, NoticeSink,
 };
 use gremlin_core::notices::{
     Delivery, Notice as HubNotice, NoticeHub, Origin, SubscriptionId, Topic,
@@ -35,6 +36,10 @@ const TWIN_SETTING: (&str, &str, &str) = ("global", "internal", "twin-device-nam
 /// `device_aliases`: [[id key, name], ...].
 const ALIAS_SETTING: (&str, &str, &str) = ("devices", "display", "aliases");
 
+/// A device's name by the one naming rule (02 S151) from its id, for a screen with no
+/// holding profile (the engine's [`crate::test_mode::Engine::device_name`] with `held` "").
+pub type Namer = Arc<dyn Fn(&str) -> String + Send + Sync>;
+
 /// The settings and the open profile as the module layer reads them; clones share them.
 #[derive(Clone)]
 pub struct ModuleSources {
@@ -42,6 +47,8 @@ pub struct ModuleSources {
     config: Arc<Config>,
     /// The open profile's `settings.vjoy_as_input`.
     as_input: Arc<Mutex<BTreeSet<u32>>>,
+    /// The one naming rule, set once by the engine.
+    namer: Arc<OnceLock<Namer>>,
 }
 
 impl ModuleSources {
@@ -50,7 +57,13 @@ impl ModuleSources {
             devices: Arc::new(Mutex::new(devices)),
             config,
             as_input: Arc::default(),
+            namer: Arc::default(),
         }
+    }
+
+    /// The one naming rule the device names come from; the first call wins.
+    pub fn set_namer(&self, namer: Namer) {
+        let _ = self.namer.set(namer);
     }
 
     pub fn config(&self) -> &Config {
@@ -203,49 +216,21 @@ impl ModuleSources {
         })
     }
 
-    /// `input_monitor.device_name`: the name every screen shows for a device (Keyboard,
-    /// Virtual button, OSC; else the alias, the twin name, the stick's name, "vJoy n").
+    /// The name every screen shows for a device (the Input Monitor, Input Tester and Trace):
+    /// the one naming rule's answer (02 S151), else (no namer set, or a fake's "") the id.
+    /// No lock of these sources is held while the namer runs.
     pub fn shown_name(&self, device: DeviceKey) -> String {
-        let is = |guid: &str| trace::parse_uuid(guid) == Some(device);
-        if is(UUID_KEYBOARD) {
-            return "Keyboard".to_owned();
-        }
-        if is(UUID_VIRTUAL) {
-            return "Virtual button".to_owned();
-        }
-        if is(UUID_OSC) {
-            return "OSC".to_owned();
-        }
-        let sources = self.gate_sources();
-        let (guid, own) = match sources.vjoys.iter().find(|(_, guid)| is(guid)) {
-            Some((id, guid)) => (guid.clone(), format!("vJoy {id}")),
-            None => match sources.sticks.iter().find(|s| is(&s.guid)) {
-                Some(stick) => (stick.guid.clone(), stick.name.clone()),
-                None => return "Unknown device".to_owned(),
-            },
-        };
-        let key = guid_key(&guid);
-        let mut shown = own.clone();
-        if let Some(twin) = sources
-            .twins
-            .iter()
-            .find(|(k, _)| guid_key(k) == key)
-            .map(|(_, v)| v)
-        {
-            if collapsed(strip_twin_number(twin)) == collapsed(&own) {
-                shown = twin.clone();
-            }
-        }
-        let alias = sources
-            .aliases
-            .iter()
-            .find(|(k, _)| guid_key(k) == key)
-            .map(|(_, v)| v.trim().to_owned())
+        let guid = trace::uuid_text(device);
+        let name = self
+            .namer
+            .get()
+            .map(|namer| namer(&guid))
             .unwrap_or_default();
-        if alias.is_empty() {
-            shown
+        let name = name.trim();
+        if name.is_empty() {
+            guid
         } else {
-            alias
+            name.to_owned()
         }
     }
 
@@ -427,27 +412,6 @@ impl Told {
     }
 }
 
-/// `store._collapsed`: runs of white space as one space, lower case.
-fn collapsed(text: &str) -> String {
-    text.split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .to_lowercase()
-}
-
-/// `store._TWIN_NUMBER.sub("", twin)`: " (n)" at the end removed.
-fn strip_twin_number(twin: &str) -> &str {
-    if let Some(head) = twin.strip_suffix(')') {
-        if let Some(at) = head.rfind(" (") {
-            let number = &head[at + 2..];
-            if !number.is_empty() && number.chars().all(|c| c.is_ascii_digit()) {
-                return &head[..at];
-            }
-        }
-    }
-    twin
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -513,30 +477,44 @@ mod tests {
             Some(&format!("{name} (2)"))
         );
         assert_eq!(gate.aliases.len(), 1, "a row with no key is left out");
-        assert_eq!(s.shown_name(key_of(&stick)), "Pilot");
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    /// 02 S151 (user 11a): the Monitor's, Tester's and Trace's device name is the one rule's
+    /// answer (the namer, asked with the id as text), trimmed; with none (or "") the id, the
+    /// rule's last step: never "Unknown device", never a "vJoy n" of its own.
     #[test]
-    fn control_names_are_the_shown_name_and_the_input() {
+    fn control_names_are_the_rules_name_and_the_input() {
         let (s, dir) = sources("labels", None);
         let stick = guid_text(&stick_guid());
-        let name = s.gate_sources().sticks[0].name.clone();
-        assert_eq!(
-            s.control_label(key_of(&stick), trace::Kind::Axis, 3),
-            format!("{name} Axis 3")
-        );
-        assert_eq!(
-            s.control_label(key_of(&guid_text(&vjoy_guid(1))), trace::Kind::Button, 4),
-            "vJoy 1 Button 4"
-        );
-        assert_eq!(
-            s.control_label(key_of(UUID_KEYBOARD), trace::Kind::Hat, 1),
-            "Keyboard Hat 1"
-        );
+        let vjoy = guid_text(&vjoy_guid(1));
         assert_eq!(
             s.control_label(0xABCD, trace::Kind::Axis, 1),
-            "Unknown device Axis 1"
+            format!("{} Axis 1", trace::uuid_text(0xABCD)),
+            "no namer yet: the id"
+        );
+        let (named, vjoy_id) = (stick.clone(), vjoy.clone());
+        s.set_namer(Arc::new(move |guid: &str| {
+            if guid == named {
+                " Pilot ".to_owned()
+            } else if guid == vjoy_id {
+                "vJoy Device 1".to_owned()
+            } else {
+                String::new()
+            }
+        }));
+        assert_eq!(s.shown_name(key_of(&stick.to_uppercase())), "Pilot");
+        assert_eq!(
+            s.control_label(key_of(&stick), trace::Kind::Axis, 3),
+            "Pilot Axis 3"
+        );
+        assert_eq!(
+            s.control_label(key_of(&vjoy), trace::Kind::Button, 4),
+            "vJoy Device 1 Button 4"
+        );
+        assert_eq!(
+            s.control_label(0xABCD, trace::Kind::Hat, 1),
+            format!("{} Hat 1", trace::uuid_text(0xABCD))
         );
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -702,12 +680,5 @@ mod tests {
             6,
             "a topic that decides nothing"
         );
-    }
-
-    #[test]
-    fn twin_numbers_are_stripped_only_at_the_end() {
-        assert_eq!(strip_twin_number("Stick (2)"), "Stick");
-        assert_eq!(strip_twin_number("Stick (x)"), "Stick (x)");
-        assert_eq!(strip_twin_number("Stick (2) b"), "Stick (2) b");
     }
 }

@@ -101,10 +101,7 @@ pub(crate) fn install_program(
         return None;
     };
     let facts = engine.program_facts();
-    let names = Arc::new(ProgramNames::new(
-        runtime.devices().cloned(),
-        Arc::clone(&profile),
-    ));
+    let names = Arc::new(ProgramNames::new(Arc::clone(&profile)));
     let weak = Arc::downgrade(engine);
     let (context, refresh, vjoy) = (weak.clone(), weak.clone(), weak);
     let context: Arc<dyn Fn() -> gremlin_core::modules::DeviceContext + Send + Sync> =

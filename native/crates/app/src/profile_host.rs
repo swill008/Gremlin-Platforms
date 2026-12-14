@@ -37,7 +37,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
-use gremlin_core::binding_edit::{EditEnv, InputId, Target};
+use gremlin_core::binding_edit::{self, EditEnv, InputId, Target};
 use gremlin_core::clock::Clock;
 use gremlin_core::device_aliases::DeviceAliases;
 use gremlin_core::event::InputType;
@@ -202,6 +202,12 @@ pub trait ProfileEnv: Send + Sync {
     fn connected_name(&self, _device_id: &str) -> Option<String> {
         None
     }
+    /// A connected device's name as the screens show it (the one naming rule's connected
+    /// step, 02 S151): a twin's "(2)" name, a vJoy device with its number; None when it isn't
+    /// connected.
+    fn connected_shown_name(&self, device_id: &str) -> Option<String> {
+        self.connected_name(device_id)
+    }
     /// Python's one edit count, outside the open profile (`edits.note_edit()`): the program's.
     /// A test's world gives its own, so other tests' edits in the same process don't move it.
     fn outside_edits(&self) -> Arc<OutsideEdits> {
@@ -235,9 +241,10 @@ pub trait ProfileEnv: Send + Sync {
     fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
         None
     }
-    /// The name of a built-in input device (`device_class.INTERNAL_INPUTS`).
-    fn internal_name(&self, _uid: &str) -> Option<String> {
-        None
+    /// The name of a built-in input device (Keyboard, Virtual button, OSC, Logical Device):
+    /// the one naming rule's first step (02 S151), core's one list; the same for every program.
+    fn internal_name(&self, uid: &str) -> Option<String> {
+        refs::builtin_name(uid).map(str::to_owned)
     }
     /// The user's name for the device (`device_aliases.display_name`).
     fn alias_name(&self, _uid: &str) -> String {
@@ -758,6 +765,24 @@ impl ProfileHost {
             .collect()
     }
 
+    /// A device's name by the one naming rule (02 S151, `binding_edit::device_name`), from any
+    /// spelling of its id: built-in, the user's name, connected, module, stored, driver, else
+    /// the id. The stored step is `held` (the name the profile holding the binding stored for
+    /// the device; "" when there is none or the caller has no holding profile, as the live
+    /// screens), else the open profile's. The open profile's names are read as
+    /// [`Self::profile_devices`] reads them (this thread's lend when it has one, so a name
+    /// asked while the profile is lent, e.g. by the search index, takes no lock again,
+    /// F-EXPORTHANG); no lock is held while the program's owners are asked.
+    pub fn device_name(&self, guid: &str, held: &str) -> String {
+        let stored = self.profile_devices();
+        let names = RuleNames {
+            env: self.env.as_ref(),
+            held,
+            stored: &stored,
+        };
+        binding_edit::device_name(guid, None, &names)
+    }
+
     /// A connected device's name (`device_for_uuid(uid).name`), for the profiles a Library
     /// change saves.
     pub fn connected_name(&self, device_id: &str) -> Option<String> {
@@ -975,6 +1000,62 @@ impl ProfileHost {
     }
 }
 
+/// The one naming rule's questions ([`ProfileHost::device_name`]) put to the owner's env.
+/// The rule reads its "stored in the profile" step from a model; the open model may be lent
+/// on this thread, so that step is answered here, in the rule's own place: after the module's
+/// name and before the driver's (only the driver's step comes after it): the holding
+/// profile's name (`held`), else the open profile's. Nothing else is asked of this env.
+struct RuleNames<'a> {
+    env: &'a dyn ProfileEnv,
+    /// The name the profile holding the binding stored ("" when none).
+    held: &'a str,
+    /// The open profile's devices: (name, id).
+    stored: &'a [(String, String)],
+}
+
+impl EditEnv for RuleNames<'_> {
+    fn editing_locked(&self) -> bool {
+        self.env.editing_locked()
+    }
+
+    fn targets(&self, _action: &Element) -> Vec<Target> {
+        Vec::new()
+    }
+
+    fn input_label(&self, _input_type: InputType, _input_id: &InputId) -> String {
+        String::new()
+    }
+
+    fn internal_name(&self, uid: &str) -> Option<String> {
+        self.env.internal_name(uid)
+    }
+
+    fn alias_name(&self, uid: &str) -> String {
+        self.env.alias_name(uid)
+    }
+
+    fn connected_name(&self, uid: &str) -> String {
+        self.env.connected_shown_name(uid).unwrap_or_default()
+    }
+
+    fn module_name(&self, uid: &str) -> String {
+        self.env.module_name(uid)
+    }
+
+    /// The name the holding profile stored, else the open profile's, else the driver's.
+    fn driver_name(&self, uid: &str) -> String {
+        let held = self.held.trim();
+        if !held.is_empty() {
+            return held.to_owned();
+        }
+        let wanted = normalize_uuid(uid);
+        self.stored
+            .iter()
+            .find(|(name, id)| normalize_uuid(id) == wanted && !name.trim().is_empty())
+            .map_or_else(|| self.env.driver_name(uid), |(name, _)| name.clone())
+    }
+}
+
 /// The value a `GremlinError` was made with, from its `str()` (`repr(value)`).
 fn unquoted(text: &str) -> &str {
     let quoted = |q: char| text.len() >= 2 && text.starts_with(q) && text.ends_with(q);
@@ -1076,7 +1157,7 @@ impl EditEnv for HostEditEnv {
     }
 
     fn connected_name(&self, uid: &str) -> String {
-        self.env.connected_name(uid).unwrap_or_default()
+        self.env.connected_shown_name(uid).unwrap_or_default()
     }
 
     fn module_name(&self, uid: &str) -> String {

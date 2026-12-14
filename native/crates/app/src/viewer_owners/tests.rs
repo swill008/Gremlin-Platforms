@@ -132,7 +132,7 @@ impl Facts for QuietFacts {
     fn plugged(&self, _guid: &str, _name: &str) -> bool {
         true
     }
-    fn device_name(&self, _guid: &str) -> String {
+    fn device_name(&self, _guid: &str, _held: &str) -> String {
         String::new()
     }
     fn vjoy_off(&self, _vjoy_id: u32) -> bool {
