@@ -2707,3 +2707,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | DOCS-201: root README for the native program, rust-port.md evening progress; fu22-docs 8733ae62d | agent docs (Sonnet) | 10-15 min (guess) | 3 min | 17:50-17:53 |
 | 2026-12-13 | BUILD-201B: version-fix test corrected, 115 test_mode tests + targeted sets, clippy clean, release build 1m58, package + installer 2.0.1 (65.2 MB), off-screen smoke state/hello 2.0.1 | batch build (Sonnet) | 10-15 min | ~11 min | 17:49-18:00 |
 | 2026-12-13 | Lead: silent install 2.0.1 over 2.0.1 (exit 0, version 2.0.1, notes 2.0.1 only, licences present), started installed program, gremlin-ctl state version 2.0.1 | lead install | ~2 min | 2 min | 17:58-18:00 |
+| 2026-12-13 | CI2-FMT: cargo fmt os_errors.rs, pyright/ruff baseline regenerated (2 known Python-tool errors); fu22-ci2fmt 3452a424e | agent CI fix (Sonnet) | 5-10 min (guess) | <1 min | 18:17-18:18 |
+| 2026-12-13 | CI2-CARGO: check job cargo fetch --locked before tests (offline cargo metadata); fu22-ci2cargo 0b26a5f47 | agent CI fix (Sonnet) | 10-15 min (guess) | 1 min | 18:17-18:18 |
+| 2026-12-13 | CI2-FLAKY: watchdog test waits for the Input thread notes only; spec-tags test scans native once (57.7 s -> 0.5 s); fu22-ci2flaky d46f27223 | agent root cause (Opus) | 15-25 min (guess) | 7 min | 18:17-18:24 |
