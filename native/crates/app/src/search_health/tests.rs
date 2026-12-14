@@ -809,7 +809,10 @@ fn open_rows_of(
     w: &World,
     slot: &ProfileOwnersSlot,
     xml: &str,
-) -> (Arc<ProfileHost>, Vec<Arc<gremlin_core::search_index::SearchRow>>) {
+) -> (
+    Arc<ProfileHost>,
+    Vec<Arc<gremlin_core::search_index::SearchRow>>,
+) {
     let profile = install_program(
         &w.runtime,
         &w.config,
@@ -950,7 +953,9 @@ fn other_profile_rows(
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join(file);
     std::fs::write(&path, xml).unwrap();
-    let read = index.file_saved(&path).expect("the file is inside the profiles folder");
+    let read = index
+        .file_saved(&path)
+        .expect("the file is inside the profiles folder");
     assert!(read.wait(Duration::from_secs(10)));
     index
         .rows()

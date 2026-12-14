@@ -708,7 +708,11 @@ impl ConditionEditor {
                 }
                 let name = env.shown_name(guid);
                 // S151: the one naming rule answers; its last step is the id.
-                let name = if name.is_empty() { guid.to_owned() } else { name };
+                let name = if name.is_empty() {
+                    guid.to_owned()
+                } else {
+                    name
+                };
                 format!("{name} - {input_name}")
             }
         })

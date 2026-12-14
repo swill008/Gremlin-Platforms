@@ -418,7 +418,9 @@ fn joystick_state_without_a_name_shows_its_id() {
         joystick: true,
         lookup: true,
     };
-    let name = editor.display_name(&mut st, &table).unwrap_or_else(|_| panic!("the name"));
+    let name = editor
+        .display_name(&mut st, &table)
+        .unwrap_or_else(|_| panic!("the name"));
     assert!(name.starts_with(&format!("{guid} - ")), "{name}");
     assert!(!name.contains("Unknown Joystick"), "{name}");
 }
