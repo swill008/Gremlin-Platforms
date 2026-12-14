@@ -236,10 +236,14 @@ impl Run {
     }
 
     fn created_report(&self, mode: &str) -> String {
-        format!(
-            "Made {} actions in {mode}; {} inputs kept their actions.",
-            self.created, self.retained
-        )
+        let (made, kept) = (self.created, self.retained);
+        let actions = if made == 1 { "action" } else { "actions" };
+        let kept_text = if kept == 1 {
+            "1 input kept its actions".to_owned()
+        } else {
+            format!("{kept} inputs kept their actions")
+        };
+        format!("Made {made} {actions} in {mode}; {kept_text}.")
     }
 
     fn toolbar_note(&self, options: &Options) -> Vec<String> {
@@ -476,4 +480,36 @@ fn report(run: &Run, unpaired: &[String], options: &Options) -> String {
         .chain(run.not_saved_note())
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Run;
+
+    fn report(created: usize, retained: usize) -> String {
+        let run = Run {
+            created,
+            retained,
+            ..Run::default()
+        };
+        run.created_report("Default")
+    }
+
+    /// 01 S74 wording (full check D5): one is singular, many plural. The old text said
+    /// "1 inputs kept their actions" and "Made 1 actions".
+    #[test]
+    fn the_made_report_is_singular_for_one_and_plural_for_many() {
+        assert_eq!(
+            report(2, 1),
+            "Made 2 actions in Default; 1 input kept its actions."
+        );
+        assert_eq!(
+            report(2, 2),
+            "Made 2 actions in Default; 2 inputs kept their actions."
+        );
+        assert_eq!(
+            report(1, 0),
+            "Made 1 action in Default; 0 inputs kept their actions."
+        );
+    }
 }

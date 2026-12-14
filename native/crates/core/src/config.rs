@@ -448,6 +448,16 @@ fn note_first_appearance(inner: &mut Inner, key: &Key) {
     }
 }
 
+/// The History baseline takes a setting's current value (a program-filled first-time default).
+fn note_initial_value(inner: &mut Inner, key: &Key) {
+    let Some(shown) = inner.data.get(key).and_then(|e| view_entry(key, e)) else {
+        return;
+    };
+    if let Some(view) = inner.view.as_mut() {
+        view.insert(key_text(key), shown);
+    }
+}
+
 /// Tools > History title of a settings change (Python `settings_history_title`): the names
 /// Options shows, a repeated name once.
 pub fn settings_history_title(title: Option<&TitleFn>, keys: &[String]) -> String {
@@ -1002,6 +1012,24 @@ impl Config {
         name: &str,
         value: Value,
     ) -> Result<bool> {
+        self.set_inner(section, group, name, value, false)
+    }
+
+    /// A first-time default the program fills in itself (not the user's change): set like
+    /// [`Config::set`], and the History baseline takes the new value too, so the next save is
+    /// not recorded as "Changed ..." (08 S16: History records the user's changes).
+    pub fn set_initial(&self, section: &str, group: &str, name: &str, value: Value) -> Result<()> {
+        self.set_inner(section, group, name, value, true).map(|_| ())
+    }
+
+    fn set_inner(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+        value: Value,
+        initial: bool,
+    ) -> Result<bool> {
         let key: Key = (section.to_owned(), group.to_owned(), name.to_owned());
         // The error is made (and logged) after the lock is released: no log line is written
         // while the Config mutex is held (D-14, logging outside locks).
@@ -1023,6 +1051,9 @@ impl Config {
                     if changed {
                         entry.value = value;
                         inner.dirty = true;
+                        if initial {
+                            note_initial_value(&mut inner, &key);
+                        }
                     }
                     Ok(changed)
                 }
@@ -2689,6 +2720,27 @@ mod tests {
         assert_eq!(e["before"], json!({"global/general/dark-mode": "True"})); // stored as text
         assert_eq!(e["after"], json!({"global/general/dark-mode": "False"}));
         // Nothing changed since: a second save records nothing.
+        cfg.save_now().unwrap();
+        assert_eq!(history.entries(Some("settings")).len(), 1);
+    }
+
+    /// 08 S16, 01 S35: a first-time default the program fills in itself (`set_initial`) is not
+    /// a History entry; the user's own change after it is. Fails on the old code, where the
+    /// fill went through `set` and the next save recorded "Changed ..." (before the default).
+    #[test]
+    fn a_program_filled_first_time_default_is_not_a_history_entry() {
+        let dir = Dir::new();
+        let clock = Arc::new(VirtualClock::new(UNIX_EPOCH, Duration::from_secs(1000)));
+        let cfg = Config::open(dir.file(), clock.clone());
+        let history = history_in(&dir, clock);
+        cfg.use_hooks(None, None, Some(Arc::clone(&history)));
+        bool_option(&cfg, "general", "dark-mode", true, true);
+        cfg.set_initial("global", "general", "dark-mode", Value::Bool(false))
+            .unwrap();
+        cfg.save_now().unwrap();
+        assert!(history.entries(Some("settings")).is_empty());
+        cfg.set("global", "general", "dark-mode", Value::Bool(true))
+            .unwrap();
         cfg.save_now().unwrap();
         assert_eq!(history.entries(Some("settings")).len(), 1);
     }

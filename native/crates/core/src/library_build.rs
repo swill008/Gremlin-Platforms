@@ -47,7 +47,12 @@ impl LibraryBuild<'_> {
             return bad("Choose a device.");
         }
         let title = if origin == "autosave" {
-            format!("Autosave: {reason}")
+            // The reason already starts "Autosave:" (the plan makes it so): the prefix once.
+            if reason.starts_with("Autosave:") {
+                reason.to_owned()
+            } else {
+                format!("Autosave: {reason}")
+            }
         } else {
             let shown = self.lib.shown(&own_name, guid);
             let shown = if shown.is_empty() {

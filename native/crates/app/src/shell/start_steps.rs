@@ -466,7 +466,8 @@ pub(crate) fn update_action_priorities(config: &Config) {
             rows.push(serde_json::json!([name, true]));
         }
     }
-    if let Err(error) = config.set(
+    // The program's own fill, not the user's change: History does not record it (08 S16).
+    if let Err(error) = config.set_initial(
         key.0,
         key.1,
         key.2,
