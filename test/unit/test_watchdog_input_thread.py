@@ -121,15 +121,23 @@ def test_the_stall_goes_to_the_window_events_and_timing(
     monkeypatch.setattr(trace, "timing_on", lambda: True)
     monkeypatch.setattr(trace, "event", events.append)
 
+    # Only the input thread's notes: nothing runs the Qt event loop here, so
+    # the main-loop check notes a "Main window" stall too once the test's
+    # thread is slow to poll (a busy CI runner, run 49182064994).
+    def mine() -> list[tuple[str, str]]:
+        return [n for n in notes if n[0] == "Input thread"]
+
     def body(dog: watchdog.Watchdog) -> None:
         fake.silent = 6.0
-        _wait(lambda: len(notes) >= 1)
+        _wait(lambda: len(mine()) >= 1)
         fake.silent = 0.0
-        _wait(lambda: len(notes) >= 2)
+        _wait(lambda: len(mine()) >= 2)
 
     _run(fake, body)
-    assert notes[0][0] == "Input thread" and notes[0][1].startswith("stall began")
-    assert notes[1][0] == "Input thread" and notes[1][1].startswith("stall ended")
+    got = mine()
+    assert len(got) == 2
+    assert got[0][1].startswith("stall began: no heartbeat for 6 s")
+    assert got[1][1].startswith("stall ended")
     assert any(e.startswith("Input thread not responding") for e in events)
     assert any(e.startswith("Input thread responding again") for e in events)
 
