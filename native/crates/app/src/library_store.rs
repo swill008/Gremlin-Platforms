@@ -1311,9 +1311,16 @@ impl LibraryEnv for LibraryStore {
             })
             .map(|m| {
                 let built_in = module_is_built_in(&ctx, &m.bound_guid, &[&m.name, &m.slug]);
+                // A folder only the Device Mapping Editor saved has no bound id in
+                // module.json; the id is in its device.json (`folder_id`).
+                let guid = if m.bound_guid.is_empty() {
+                    m.folder_id
+                } else {
+                    m.bound_guid
+                };
                 SetUp {
                     name: m.name,
-                    guid: m.bound_guid,
+                    guid,
                     slug: m.slug,
                     built_in,
                 }

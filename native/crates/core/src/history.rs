@@ -201,6 +201,18 @@ pub trait HistoryHost: Send + Sync {
     /// `_restore_module`: the module file with its pictures (`kept` is History's
     /// kept copies; the restore is recorded by the module store itself).
     fn restore_module(&self, entry: &Entry, side: &Entry, kept: &dyn KeptFiles) -> (bool, String);
+    /// The same restore as a part of a Device Library step: the message reads
+    /// "<word> <folder>/<file>." ("Restored" or "Reapplied"). The default is
+    /// `restore_module`'s own words.
+    fn restore_module_in_library_step(
+        &self,
+        entry: &Entry,
+        side: &Entry,
+        kept: &dyn KeptFiles,
+        _word: &str,
+    ) -> (bool, String) {
+        self.restore_module(entry, side, kept)
+    }
     /// `_restore_settings`, step 1: every value worked out first (a value
     /// that can't be read is an error and nothing is applied).
     fn settings_values(
@@ -2110,6 +2122,8 @@ profile until you delete it.",
             parts.reverse();
         }
         let token = self.begin_group(&self.restore_title(entry, which), "modules", None);
+        // A step of the Device Library holds a Library entry; its files are worded for it.
+        let library_step = parts.iter().any(|p| str_of(p, "kind") == "library");
         let mut messages: Vec<String> = Vec::new();
         let mut failed: Option<String> = None;
         for part in &parts {
@@ -2122,12 +2136,15 @@ profile until you delete it.",
             if !can {
                 continue;
             }
-            let (ok, message) = self.restore_one(part, which);
+            let (ok, message) = self.restore_one_in(part, which, library_step);
             if !ok {
                 failed = Some(message);
                 break;
             }
-            messages.push(message);
+            // Parts that say the same (two Library entries) say it once.
+            if !messages.contains(&message) {
+                messages.push(message);
+            }
         }
         self.end_group(&token);
         match failed {
@@ -2138,6 +2155,11 @@ profile until you delete it.",
     }
 
     fn restore_one(&self, entry: &Entry, which: &str) -> (bool, String) {
+        self.restore_one_in(entry, which, false)
+    }
+
+    /// `restore_one`; `library_step`: the entry is a part of a Device Library step.
+    fn restore_one_in(&self, entry: &Entry, which: &str, library_step: bool) -> (bool, String) {
         let side = entry.get(which);
         let area = str_of(entry, "area");
         let kind = str_of(entry, "kind");
@@ -2158,7 +2180,16 @@ profile until you delete it.",
         }
         match side_of(side) {
             Some(s) if s.get("text").is_some_and(|t| !t.is_null()) => {
-                self.host.restore_module(entry, s, self)
+                if library_step {
+                    self.host.restore_module_in_library_step(
+                        entry,
+                        s,
+                        self,
+                        Self::restore_word(which),
+                    )
+                } else {
+                    self.host.restore_module(entry, s, self)
+                }
             }
             _ => (false, "There is no file to put back.".into()),
         }
@@ -2875,7 +2906,10 @@ mod tests {
         }
         fn restore_library(&self, _e: &Entry, _s: Option<&Entry>) -> (bool, String) {
             lock(&self.calls).push("library".into());
-            (true, "Library put back.".into())
+            (
+                true,
+                "Restored the Device Library change; later changes stay.".into(),
+            )
         }
         fn restore_input(&self, _e: &Entry, _s: Option<&Entry>) -> (bool, String) {
             lock(&self.calls).push("input".into());
@@ -2894,6 +2928,16 @@ mod tests {
                 .and_then(|n| kept.kept_file(n));
             lock(&self.calls).push(format!("module:{}", pic.map_or(0, |p| p.len())));
             (true, "Put back x.".into())
+        }
+        fn restore_module_in_library_step(
+            &self,
+            _e: &Entry,
+            _side: &Entry,
+            _kept: &dyn KeptFiles,
+            word: &str,
+        ) -> (bool, String) {
+            lock(&self.calls).push("module-in-library-step".into());
+            (true, format!("{word} Twin Stick/module.json."))
         }
         fn settings_values(
             &self,
@@ -3313,6 +3357,40 @@ mod tests {
         assert_eq!(
             *lock(&host.calls),
             vec!["set global/a/b=1".to_string(), "module:5".to_string()]
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_library_step_says_its_change_once_and_words_its_file_as_restored() {
+        // Full check 2026-12-14 (D4): the Library sentence came twice and the file read
+        // "Put back Twin Stick/module.json."; the shared "Put back" wording of other
+        // restores stays.
+        let (h, _host, dir, _) = setup(FakeHost::default());
+        let token = h.begin_group("Renamed Twin Stick", "modules", None);
+        let lib = |a: &str, b: &str| {
+            (json!({"files": [], "text": a}), json!({"files": [], "text": b}))
+        };
+        let (b1, a1) = lib("1", "2");
+        h.record("modules", "Renamed Twin Stick", json!({}), b1, a1, "library");
+        h.record(
+            "modules",
+            "Changed the module file of Twin Stick",
+            json!({"device": "Twin Stick"}),
+            json!({"text": "{}"}),
+            json!({"text": "{\"a\": 1}"}),
+            "save",
+        );
+        let (b2, a2) = lib("2", "3");
+        h.record("modules", "Renamed Twin Stick again", json!({}), b2, a2, "library");
+        h.end_group(&token);
+        let all = h.entries(None);
+        assert_eq!(all.len(), 1);
+        let r = h.restore(str_of(&all[0], "id"), "before", false);
+        assert!(r.ok, "{r:?}");
+        assert_eq!(
+            r.message,
+            "Restored the Device Library change; later changes stay. Restored Twin Stick/module.json."
         );
         let _ = std::fs::remove_dir_all(dir);
     }

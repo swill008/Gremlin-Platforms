@@ -3141,38 +3141,8 @@ impl Steps {
         }
         self.history.end_group(&token);
         LibResult {
-            notes: Self::tidy_notes(notes, which),
+            notes,
             ..LibResult::good()
-        }
-    }
-
-    /// What Undo and Redo say: each sentence once (a step that holds two
-    /// Library entries restores both, and History joins what they say), and a file
-    /// put back reads "Restored <file>." / "Reapplied <file>." like the Library
-    /// change does. One note, the sentences joined by a space.
-    fn tidy_notes(notes: Vec<String>, which: &str) -> Vec<String> {
-        let word = if which == "before" {
-            "Restored"
-        } else {
-            "Reapplied"
-        };
-        let mut sentences: Vec<String> = Vec::new();
-        for note in &notes {
-            for part in note.split_inclusive(". ") {
-                let part = part.trim_end();
-                let part = match part.strip_prefix("Put back ") {
-                    Some(rest) if !rest.starts_with("into ") => format!("{word} {rest}"),
-                    _ => part.to_owned(),
-                };
-                if !part.is_empty() && !sentences.contains(&part) {
-                    sentences.push(part);
-                }
-            }
-        }
-        if sentences.is_empty() {
-            Vec::new()
-        } else {
-            vec![sentences.join(" ")]
         }
     }
 
@@ -4245,43 +4215,6 @@ mod tests {
     }
 
     #[test]
-    fn undo_says_the_library_change_once_and_names_the_file_restored() {
-        // Full check 2026-12-14 (D4): "Restored that Device Library change; later
-        // changes stay. Put back Twin Stick/module.json. Restored that Device Library
-        // change; later changes stay." became one sentence each.
-        let h = history();
-        let steps = Steps::new(h.clone());
-        record_entry(&h, "g1", "group", "Renamed Twin Stick", 1.0);
-        lock(&h.says).insert(
-            "g1".into(),
-            "Restored the Device Library change; later changes stay. \
-             Put back Twin Stick/module.json. \
-             Restored the Device Library change; later changes stay."
-                .into(),
-        );
-        assert!(steps.note(1.0, "", None, None));
-        let out = steps.undo();
-        assert!(out.ok);
-        assert_eq!(
-            out.notes,
-            ["Restored the Device Library change; later changes stay. Restored Twin Stick/module.json."]
-        );
-        lock(&h.says).insert(
-            "g1".into(),
-            "Reapplied the Device Library change; later changes stay. \
-             Put back Twin Stick/module.json. \
-             Reapplied the Device Library change; later changes stay."
-                .into(),
-        );
-        let out = steps.redo();
-        assert!(out.ok);
-        assert_eq!(
-            out.notes,
-            ["Reapplied the Device Library change; later changes stay. Reapplied Twin Stick/module.json."]
-        );
-    }
-
-    #[test]
     fn an_empty_name_is_refused() {
         // test_an_empty_name_is_refused
         let f = fx();
@@ -4744,8 +4677,6 @@ mod tests {
         restored: Mutex<Vec<(String, String)>>,
         fail_on: Mutex<Option<String>>,
         groups: Mutex<Vec<String>>,
-        /// What History says for an entry put back (nothing when absent).
-        says: Mutex<HashMap<String, String>>,
     }
 
     impl HistoryPort for FakeHistory {
@@ -4763,7 +4694,7 @@ mod tests {
                 return Err("It can't be put back.".to_owned());
             }
             lock(&self.restored).push((id.to_owned(), which.to_owned()));
-            Ok(lock(&self.says).get(id).cloned().unwrap_or_default())
+            Ok(String::new())
         }
         fn begin_group(&self, title: &str, which: &str, ids: &[String]) -> String {
             lock(&self.groups).push(format!("begin {title} {which} {}", ids.join(",")));
@@ -4780,7 +4711,6 @@ mod tests {
             restored: Mutex::new(Vec::new()),
             fail_on: Mutex::new(None),
             groups: Mutex::new(Vec::new()),
-            says: Mutex::new(HashMap::new()),
         })
     }
 
