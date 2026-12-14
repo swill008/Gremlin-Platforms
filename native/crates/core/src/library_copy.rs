@@ -304,6 +304,9 @@ pub trait StickPort {
     fn copyable(&self, guid: &str) -> bool;
     /// `library.is_built_in_guid`.
     fn is_built_in_guid(&self, guid: &str) -> bool;
+    /// A device's shown name by the one naming rule (02 S151); `held` is the name the profile
+    /// holding the binding stored for it ("" when none).
+    fn device_name(&self, guid: &str, held: &str) -> String;
     /// `store.match_known_device(name, guid)`: the known device's name (None: none).
     fn match_known_device(&self, name: &str, guid: &str) -> Option<String>;
     /// `_special`: an internal input or a placeholder id (a device id, normalised).
@@ -637,15 +640,15 @@ fn capitalize(word: &str) -> String {
         .unwrap_or_default()
 }
 
-fn device_name_in(profile: &ProfileModel, uid: &str) -> String {
+/// The name `profile` stored for device `uid` ("" when none).
+fn stored_name(profile: &ProfileModel, uid: &str) -> String {
     profile
         .document()
         .devices
         .iter()
         .find(|d| d.device_id == uid)
         .map(|d| d.device_name.clone())
-        .filter(|n| !n.is_empty())
-        .unwrap_or_else(|| uid.to_owned())
+        .unwrap_or_default()
 }
 
 /// `vjoy\s*\[\s*(\d+)\s*\]`, ignoring case, in a script's code.
@@ -1654,7 +1657,9 @@ impl Copier<'_> {
                                     other.to_owned(),
                                     OtherRow {
                                         guid: other.to_owned(),
-                                        name: device_name_in(profile, other),
+                                        name: self
+                                            .sticks
+                                            .device_name(other, &stored_name(profile, other)),
                                         vjoy: u.vjoy,
                                         to,
                                         inputs: 0,
@@ -2842,6 +2847,8 @@ pub(crate) mod support {
         pub unclaimed: Option<(i64, i64)>,
         pub specials: Vec<String>,
         pub copyable_no: Vec<String>,
+        /// The program's names for devices (the user's, the connected ones'), by id.
+        pub names: Vec<(String, String)>,
         pub scripts: Mutex<BTreeMap<String, String>>,
         pub modules: Mutex<BTreeMap<String, Vec<u8>>>,
         pub pictures: Mutex<BTreeMap<String, Vec<u8>>>,
@@ -2855,6 +2862,7 @@ pub(crate) mod support {
                 unclaimed: None,
                 specials: Vec::new(),
                 copyable_no: Vec::new(),
+                names: Vec::new(),
                 scripts: Mutex::new(BTreeMap::new()),
                 modules: Mutex::new(BTreeMap::new()),
                 pictures: Mutex::new(BTreeMap::new()),
@@ -2876,6 +2884,16 @@ pub(crate) mod support {
         }
         fn is_built_in_guid(&self, guid: &str) -> bool {
             guid == "{BUILT-IN}"
+        }
+        /// The one rule over this fake program: its own name for the device, else the name
+        /// the profile stored, else the id.
+        fn device_name(&self, guid: &str, held: &str) -> String {
+            self.names
+                .iter()
+                .find(|(g, _)| stored_guid_key(g) == stored_guid_key(guid))
+                .map(|(_, name)| name.clone())
+                .or_else(|| (!held.trim().is_empty()).then(|| held.trim().to_owned()))
+                .unwrap_or_else(|| guid.to_owned())
         }
         fn match_known_device(&self, name: &str, guid: &str) -> Option<String> {
             self.known
@@ -3075,6 +3093,28 @@ mod tests {
         assert_eq!(last["op"], "output");
         assert_eq!(last["label"], want["last"][0][2]);
         assert_eq!(last["autosaves"].as_array().unwrap().len(), 1);
+    }
+
+    /// 02 S151: the other stick on the target vJoy is named by the one rule (the program's
+    /// name for it before the name the profile stored), not by the profile's text alone.
+    #[test]
+    fn change_output_names_the_other_stick_by_the_one_rule() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let mut rig = Rig::new(&lib);
+        rig.sticks
+            .names
+            .push((OTHER_ID.to_owned(), "My Other".to_owned()));
+        let path = write(&dir, "co2.xml", CO2_IN);
+        let plan = rig.copier().plan_output(
+            "Left stick",
+            LEFT_ID,
+            &moves(&[(1, 2)]),
+            true,
+            std::slice::from_ref(&path),
+        );
+        assert_eq!(plan.others.len(), 1);
+        assert_eq!(plan.others[0].name, "My Other");
     }
 
     #[test]

@@ -27,8 +27,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use gremlin_core::clock::Clock;
-use gremlin_core::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
-use gremlin_core::modules::UUID_OSC;
+use gremlin_core::event::InputType;
 use gremlin_core::references::IdKey;
 use gremlin_core::search_query::Labels;
 use gremlin_core::sync::lock;
@@ -409,22 +408,11 @@ where
         gremlin_core::references::input_to_ui_string(self.facts.as_ref(), input_type, id)
     }
 
+    /// The one naming rule (02 S151) through the program's labels: built-ins, the user's
+    /// name, ... the id.
     fn device_label(&self, guid: &str) -> String {
-        // `pairing.device_label`: a built-in's own name, else the shown name, else the id.
-        for (id, name) in [
-            (UUID_KEYBOARD, "Keyboard"),
-            (UUID_OSC, "OSC"),
-            (UUID_LOGICAL_DEVICE, "Logical Device"),
-        ] {
-            if gremlin_core::event::normalize_guid(id) == gremlin_core::event::normalize_guid(guid)
-            {
-                return name.to_owned();
-            }
-        }
         self.labels
             .device_name(&serde_json::Value::String(guid.to_owned()))
-            .filter(|name| !name.is_empty())
-            .unwrap_or_else(|| guid.to_owned())
     }
 }
 

@@ -154,9 +154,9 @@
    "changes": [
     {
      "kind": "input",
-     "title": "Changed the actions of A device Button 4 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 4 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "4",
@@ -182,11 +182,11 @@
    "written": [
     {
      "area": "profile",
-     "title": "Changed the actions of A device Button 4 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 4 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "4",
@@ -241,9 +241,9 @@
    "changes": [
     {
      "kind": "input",
-     "title": "Added the actions of A device Button 20 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 20 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "20",
@@ -259,9 +259,9 @@
     },
     {
      "kind": "input",
-     "title": "Changed the actions of A device Button 4 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 4 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "4",
@@ -285,9 +285,9 @@
     },
     {
      "kind": "input",
-     "title": "Changed the actions of A device Button 5 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 5 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "5",
@@ -317,11 +317,11 @@
    "written": [
     {
      "area": "profile",
-     "title": "Added the actions of A device Button 20 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 20 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "20",
@@ -338,11 +338,11 @@
     },
     {
      "area": "profile",
-     "title": "Changed the actions of A device Button 4 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 4 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "4",
@@ -367,11 +367,11 @@
     },
     {
      "area": "profile",
-     "title": "Changed the actions of A device Button 5 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 5 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "5",
@@ -1053,9 +1053,9 @@
    "changes": [
     {
      "kind": "input",
-     "title": "Added the actions of A device Button 20 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 20 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "20",
@@ -1071,9 +1071,9 @@
     },
     {
      "kind": "input",
-     "title": "Changed the actions of A device Button 5 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 5 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "5",
@@ -1104,11 +1104,11 @@
    "written": [
     {
      "area": "profile",
-     "title": "Added the actions of A device Button 20 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 20 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "20",
@@ -1125,11 +1125,11 @@
     },
     {
      "area": "profile",
-     "title": "Changed the actions of A device Button 5 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 5 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "5",
@@ -1189,9 +1189,9 @@
    "changes": [
     {
      "kind": "input",
-     "title": "Changed the actions of A device Button 4 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 4 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "4",
@@ -1215,9 +1215,9 @@
     },
     {
      "kind": "input",
-     "title": "Changed the actions of A device Button 5 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 5 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "5",
@@ -1245,9 +1245,9 @@
     },
     {
      "kind": "input",
-     "title": "Changed the actions of A device Button 6 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 6 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "6",
@@ -1272,11 +1272,11 @@
    "written": [
     {
      "area": "profile",
-     "title": "Changed the actions of A device Button 4 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 4 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "4",
@@ -1301,11 +1301,11 @@
     },
     {
      "area": "profile",
-     "title": "Changed the actions of A device Button 5 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 5 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "5",
@@ -1334,11 +1334,11 @@
     },
     {
      "area": "profile",
-     "title": "Changed the actions of A device Button 6 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 6 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "6",
@@ -2385,9 +2385,9 @@
    "changes": [
     {
      "kind": "input",
-     "title": "Changed the actions of A device Button 1 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 1 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "1",
@@ -2415,9 +2415,9 @@
     },
     {
      "kind": "input",
-     "title": "Changed the actions of A device Button 2 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 2 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "2",
@@ -2469,11 +2469,11 @@
    "written": [
     {
      "area": "profile",
-     "title": "Changed the actions of A device Button 1 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 1 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "1",
@@ -2502,11 +2502,11 @@
     },
     {
      "area": "profile",
-     "title": "Changed the actions of A device Button 2 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 2 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "2",
@@ -2596,9 +2596,9 @@
    "changes": [
     {
      "kind": "input",
-     "title": "Changed the actions of A device Button 1 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 1 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "1",
@@ -2651,11 +2651,11 @@
    "written": [
     {
      "area": "profile",
-     "title": "Changed the actions of A device Button 1 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 1 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "1",
@@ -3644,9 +3644,9 @@
    "changes": [
     {
      "kind": "input",
-     "title": "Added the actions of A device Button 1 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 1 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "1",
@@ -3664,9 +3664,9 @@
     },
     {
      "kind": "input",
-     "title": "Added the actions of A device Button 2 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 2 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "2",
@@ -3685,11 +3685,11 @@
    "written": [
     {
      "area": "profile",
-     "title": "Added the actions of A device Button 1 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 1 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "1",
@@ -3708,11 +3708,11 @@
     },
     {
      "area": "profile",
-     "title": "Added the actions of A device Button 2 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 2 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "2",
@@ -3853,9 +3853,9 @@
    "changes": [
     {
      "kind": "input",
-     "title": "Added the actions of A device Button 1 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 1 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "1",
@@ -3874,9 +3874,9 @@
     },
     {
      "kind": "input",
-     "title": "Added the actions of A device Button 2 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 2 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "2",
@@ -3892,9 +3892,9 @@
     },
     {
      "kind": "input",
-     "title": "Added the actions of A device Button 4 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 4 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "4",
@@ -3912,9 +3912,9 @@
     },
     {
      "kind": "input",
-     "title": "Added the actions of A device Button 5 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 5 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "5",
@@ -3934,9 +3934,9 @@
     },
     {
      "kind": "input",
-     "title": "Added the actions of A device Button 6 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 6 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "6",
@@ -3981,11 +3981,11 @@
    "written": [
     {
      "area": "profile",
-     "title": "Added the actions of A device Button 1 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 1 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "1",
@@ -4005,11 +4005,11 @@
     },
     {
      "area": "profile",
-     "title": "Added the actions of A device Button 2 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 2 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "2",
@@ -4026,11 +4026,11 @@
     },
     {
      "area": "profile",
-     "title": "Added the actions of A device Button 4 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 4 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "4",
@@ -4049,11 +4049,11 @@
     },
     {
      "area": "profile",
-     "title": "Added the actions of A device Button 5 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 5 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "5",
@@ -4074,11 +4074,11 @@
     },
     {
      "area": "profile",
-     "title": "Added the actions of A device Button 6 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 6 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "6",
@@ -5041,9 +5041,9 @@
    "changes": [
     {
      "kind": "input",
-     "title": "Changed the actions of A device Button 1 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 1 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "1",
@@ -5066,11 +5066,11 @@
    "written": [
     {
      "area": "profile",
-     "title": "Changed the actions of A device Button 1 in Default",
+     "title": "Changed the actions of 11111111-1111-4111-8111-111111111111 Button 1 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "1",
@@ -5145,9 +5145,9 @@
     },
     {
      "kind": "input",
-     "title": "Changed the actions of A device Slider 7 in Default",
+     "title": "Changed the actions of 99999999-9999-4999-8999-999999999999 Slider 7 in Default",
      "subject": {
-      "device": "A device",
+      "device": "99999999-9999-4999-8999-999999999999",
       "deviceId": "99999999-9999-4999-8999-999999999999",
       "inputType": "slider",
       "inputId": "7",
@@ -5196,11 +5196,11 @@
     },
     {
      "area": "profile",
-     "title": "Changed the actions of A device Slider 7 in Default",
+     "title": "Changed the actions of 99999999-9999-4999-8999-999999999999 Slider 7 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "99999999-9999-4999-8999-999999999999",
       "deviceId": "99999999-9999-4999-8999-999999999999",
       "inputType": "slider",
       "inputId": "7",
@@ -5556,9 +5556,9 @@
    "changes": [
     {
      "kind": "input",
-     "title": "Added the actions of A device Axis 2 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Axis 2 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "axis",
       "inputId": "2",
@@ -5574,9 +5574,9 @@
     },
     {
      "kind": "input",
-     "title": "Added the actions of A device Button 1 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 1 in Default",
      "subject": {
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "1",
@@ -5604,11 +5604,11 @@
    "written": [
     {
      "area": "profile",
-     "title": "Added the actions of A device Axis 2 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Axis 2 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "axis",
       "inputId": "2",
@@ -5625,11 +5625,11 @@
     },
     {
      "area": "profile",
-     "title": "Added the actions of A device Button 1 in Default",
+     "title": "Added the actions of 11111111-1111-4111-8111-111111111111 Button 1 in Default",
      "subject": {
       "profile": "C:\\Profiles\\My Game.xml",
       "profileName": "My Game.xml",
-      "device": "A device",
+      "device": "11111111-1111-4111-8111-111111111111",
       "deviceId": "11111111-1111-4111-8111-111111111111",
       "inputType": "button",
       "inputId": "1",

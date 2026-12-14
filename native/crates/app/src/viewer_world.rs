@@ -59,10 +59,6 @@ impl ViewerWorld for ProgramViewerWorld {
             .unwrap_or_else(|_| default.to_owned())
     }
 
-    fn shown_name(&self, uid: &str) -> Result<String> {
-        Ok(self.devices.shown_name(&uid.to_uppercase()))
-    }
-
     fn init_device_name(&self, uid: &str) -> Result<String> {
         Ok(self.devices.device_name(&uid.to_uppercase()))
     }

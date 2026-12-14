@@ -32,7 +32,7 @@
 //! lend, not by taking the lock this thread already holds (F-EXPORTHANG).
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
@@ -308,17 +308,31 @@ pub fn known_action_types() -> Vec<String> {
 
 /// History's record of a save and Search's re-read (`history_profile.record_save`,
 /// `search_index.note_saved`), over the program's History: the comparison runs on
-/// History's writer thread (`history.later`), as Python's does.
+/// History's writer thread (`history.later`), as Python's does. Devices are named by the
+/// one rule over `env` ([`history_name`]).
 pub struct HistoryRecorder {
     history: Arc<History>,
-    /// The built-in inputs' names (`history_profile`'s `internal` names).
-    internal: HashMap<String, String>,
+    env: Arc<dyn ProfileEnv>,
 }
 
 impl HistoryRecorder {
-    pub fn new(history: Arc<History>, internal: HashMap<String, String>) -> Self {
-        Self { history, internal }
+    pub fn new(history: Arc<History>, env: Arc<dyn ProfileEnv>) -> Self {
+        Self { history, env }
     }
+}
+
+/// A device's name in History by the one naming rule (02 S151), its stored step being
+/// `held`, the name the saved profile stored. History names on its writer thread, which runs
+/// a job under History's own lock, so the open profile's lock is never taken here: the
+/// built-in list, the user's names, the device list, the modules folder and the driver are
+/// asked, as [`ProfileHost::device_name`] asks them.
+fn history_name(env: &dyn ProfileEnv, guid: &str, held: &str) -> String {
+    let names = RuleNames {
+        env,
+        held,
+        stored: &[],
+    };
+    binding_edit::device_name(guid, None, &names)
 }
 
 impl ProfileHistory for HistoryRecorder {
@@ -331,9 +345,10 @@ impl ProfileHistory for HistoryRecorder {
         let name = file_name(&path).to_owned();
         let before = before.map(str::to_owned);
         let text = text.to_owned();
-        let internal = self.internal.clone();
+        let env = Arc::clone(&self.env);
         self.history.later(move |h| {
-            history_profile::record_save(h, &path, &name, before.as_deref(), &text, &internal);
+            let rule = |guid: &str, held: &str| history_name(env.as_ref(), guid, held);
+            history_profile::record_save(h, &path, &name, before.as_deref(), &text, &rule);
         });
     }
 }
@@ -781,6 +796,12 @@ impl ProfileHost {
             stored: &stored,
         };
         binding_edit::device_name(guid, None, &names)
+    }
+
+    /// How this profile's saves are recorded (History and Search's re-read); the Library
+    /// records the other profiles it saves the same way.
+    pub(crate) fn record(&self) -> Arc<dyn ProfileHistory> {
+        Arc::clone(&self.history)
     }
 
     /// A connected device's name (`device_for_uuid(uid).name`), for the profiles a Library

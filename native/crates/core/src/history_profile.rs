@@ -266,20 +266,6 @@ fn names(root: Option<&XElem>, out: &mut HashMap<String, String>) {
     }
 }
 
-fn device_name(
-    device_id: &str,
-    names: &HashMap<String, String>,
-    internal: &HashMap<String, String>,
-) -> String {
-    if let Some(name) = names.get(device_id).filter(|n| !n.is_empty()) {
-        return name.clone();
-    }
-    internal
-        .get(device_id)
-        .cloned()
-        .unwrap_or_else(|| "A device".to_owned())
-}
-
 /// `_resolved(node, actions)`: a copy with every action id replaced by the action it
 /// names (its own id left out), as `profile_xml` holds it; compared, never written.
 fn resolved(node: &XElem, actions: &Actions<'_>, depth: usize) -> Element {
@@ -368,13 +354,12 @@ fn input_doc(node: Option<&XElem>, actions: &Actions<'_>) -> Value {
     Value::Object(doc)
 }
 
-/// `changes(before_text, after_text)`: what a save changed. `internal` maps a lower-case
-/// built-in device id (`device_class.INTERNAL_INPUTS`) to its name.
-pub fn changes(
-    before: Option<&str>,
-    after: &str,
-    internal: &HashMap<String, String>,
-) -> Vec<Change> {
+/// A device's shown name by the one naming rule (02 S151): `name(device id, held)`, `held`
+/// being the name the saved profile stored for it ("" when none).
+pub type DeviceNames<'a> = &'a dyn Fn(&str, &str) -> String;
+
+/// `changes(before_text, after_text)`: what a save changed; each device is named by `name`.
+pub fn changes(before: Option<&str>, after: &str, name: DeviceNames<'_>) -> Vec<Change> {
     let before = parse(before);
     let Some(after) = parse(Some(after)) else {
         return Vec::new();
@@ -395,7 +380,10 @@ pub fn changes(
             continue;
         }
         let (device_id, kind, number, mode) = key;
-        let device = device_name(device_id, &all_names, internal);
+        let device = name(
+            device_id,
+            all_names.get(device_id).map_or("", String::as_str),
+        );
         let word = WORDS
             .iter()
             .find(|(k, _)| k == kind)
@@ -459,9 +447,9 @@ pub fn record_save(
     file_name: &str,
     before: Option<&str>,
     after: &str,
-    internal: &HashMap<String, String>,
+    name: DeviceNames<'_>,
 ) {
-    let found = changes(before, after, internal);
+    let found = changes(before, after, name);
     let mut profile = Map::new();
     profile.insert("profile".into(), path.into());
     profile.insert("profileName".into(), file_name.into());

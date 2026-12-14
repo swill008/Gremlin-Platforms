@@ -257,8 +257,10 @@ fn the_pack_owner_reads_the_open_profile_with_its_edits_during_the_run() {
 #[test]
 fn a_save_while_running_is_recorded_in_history_and_the_run_goes_on() {
     let rig = Rig::new("history");
-    let recorder =
-        crate::profile_host::HistoryRecorder::new(Arc::clone(&rig.history), Default::default());
+    let recorder = crate::profile_host::HistoryRecorder::new(
+        Arc::clone(&rig.history),
+        rig.run.host.env.clone(),
+    );
     let titles = |rig: &Rig| -> Vec<String> {
         rig.history.flush();
         rig.history

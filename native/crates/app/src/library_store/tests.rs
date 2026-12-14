@@ -145,6 +145,17 @@ impl Outside for FakeOutside {
             .cloned()
             .unwrap_or_else(|| default.to_owned())
     }
+    /// The one rule over this fake program: the user's name, else the stored name, else the id.
+    fn device_name(&self, guid: &str, held: &str) -> String {
+        let alias = self.alias(guid, "");
+        if !alias.is_empty() {
+            alias
+        } else if !held.trim().is_empty() {
+            held.trim().to_owned()
+        } else {
+            guid.to_owned()
+        }
+    }
     fn set_alias(&self, guid: &str, name: &str) -> String {
         let mut aliases = self.aliases.lock().unwrap();
         if name.is_empty() {

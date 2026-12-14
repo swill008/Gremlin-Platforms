@@ -18,7 +18,8 @@ use serde_json::json;
 
 use gremlin_core::binding_edit::device_name;
 use gremlin_core::burst::{Job, Turns};
-use gremlin_core::modules::stored_guid_key;
+use gremlin_core::event::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use gremlin_core::modules::{stored_guid_key, UUID_OSC};
 use gremlin_os_win::osc_discovery::HostInfo;
 
 use super::*;
@@ -131,8 +132,8 @@ impl World {
             .expect("the program's History")
             .history;
         program_profile(
-            env,
-            program_recorder(history),
+            Arc::clone(&env),
+            program_recorder(history, env),
             &self.config,
             &self.notices,
             &self.folders,
@@ -156,9 +157,10 @@ impl World {
             self.runtime.activity().expect("the activity log"),
         ));
         let history = &self.runtime.history().expect("History").history;
+        let env = Arc::new(env);
         program_profile(
-            Arc::new(env),
-            program_recorder(history),
+            Arc::clone(&env),
+            program_recorder(history, env),
             &self.config,
             &self.notices,
             &self.folders,
@@ -203,7 +205,9 @@ fn the_facts_know_the_plugged_in_stick_and_its_name() {
     assert_eq!(facts.device_name("not a guid", ""), "not a guid");
     let labels = ProgramLabels(Arc::clone(&facts));
     let key = gremlin_core::modules::guid_key(&stick);
-    assert_eq!(labels.device_name(&json!(key)), Some(STICK_NAME.to_owned()));
+    assert_eq!(labels.device_name(&json!(key)), STICK_NAME);
+    // A part that is no device id reads as its own text: the rule's answer, not Search's own.
+    assert_eq!(labels.device_name(&json!("not a guid")), "not a guid");
     assert!(labels
         .input_label(3, &json!(2))
         .is_some_and(|t| t.contains('2')));

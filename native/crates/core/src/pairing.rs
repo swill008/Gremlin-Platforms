@@ -73,10 +73,9 @@ pub trait PairingPort: DestFacts + Send + Sync {
     fn vjoy_guid(&self, vjoy_id: i64) -> String;
     /// `device_initialization.device_name(uid) or ""` (`uid`: lower-case dashed).
     fn init_device_name(&self, uid: &str) -> Result<String>;
-    /// `INTERNAL_INPUTS[uid][0]` for a built-in device.
-    fn internal_name(&self, uid: &str) -> Option<String>;
-    /// `device_aliases.shown_name(uid)`.
-    fn shown_name(&self, uid: &str) -> Result<String>;
+    /// A device's shown name by the one naming rule for the open profile (02 S151), from any
+    /// spelling of its id (a text that is no id: its own text).
+    fn device_name(&self, guid: &str) -> String;
     /// The failure the owner just handled (Python caught it) is not raised to the caller.
     fn handled(&self) {}
     /// Whether a call of the port (or of its `DestFacts`) raised: the facts have no way to
@@ -265,7 +264,8 @@ impl Pairing {
     }
 }
 
-/// `_device_name(guid)`: a device's name by its id (the id text when unknown).
+/// `_device_name(guid)`: the device's own name the module files are found by (the id text
+/// when unknown); not a shown name ([`PairingPort::device_name`] is).
 pub fn device_name(port: &dyn PairingPort, guid: &str) -> String {
     let hardware = guid.to_owned();
     let Some(uid) = guid_text(guid) else {
@@ -279,27 +279,6 @@ pub fn device_name(port: &dyn PairingPort, guid: &str) -> String {
             hardware
         }
     }
-}
-
-/// `device_label(guid)`: the name to show for a device: a built-in's own, else the one every
-/// screen shows (alias, twin name, vJoy number), else the device's name.
-pub fn device_label(port: &dyn PairingPort, guid: &str) -> String {
-    if let Some(uid) = guid_text(guid) {
-        if let Some(name) = port.internal_name(&uid) {
-            return name;
-        }
-        let shown = match port.shown_name(&uid) {
-            Ok(shown) => shown,
-            Err(_) => {
-                port.handled();
-                String::new()
-            }
-        };
-        if !shown.is_empty() {
-            return shown;
-        }
-    }
-    device_name(port, guid)
 }
 
 /// `_mapped_rows(guid, input_type)`: the inputs of one type that drive a vJoy or Xbox control,

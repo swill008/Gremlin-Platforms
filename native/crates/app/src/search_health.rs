@@ -27,11 +27,11 @@ use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::device_aliases::DeviceAliases;
-use gremlin_core::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use gremlin_core::event::InputType;
 use gremlin_core::health::Facts;
 use gremlin_core::history::History;
 use gremlin_core::library_profiles::ProfileHistory;
-use gremlin_core::modules::{self, UUID_OSC};
+use gremlin_core::modules;
 use gremlin_core::notices::{Delivery, Handler, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::owners::ConfigOwner;
 use gremlin_core::profile_model::{normalize_uuid, ActionDefaults, OscLookup, ProfileModel};
@@ -69,7 +69,7 @@ impl<F: UsageFacts + Send + Sync> Labels for ProgramLabels<F> {
         FactsLabels(self.0.as_ref()).input_label(input_type, input_id)
     }
 
-    fn device_name(&self, guid: &Value) -> Option<String> {
+    fn device_name(&self, guid: &Value) -> String {
         FactsLabels(self.0.as_ref()).device_name(guid)
     }
 }
@@ -510,18 +510,13 @@ impl ProfileEnv for ProgramProfileEnv {
 }
 
 /// History's record of a save and the index's re-read of a saved file, over the program's
-/// History (`history_profile.record_save`, `search_index.note_saved`). The built-in inputs'
-/// names are `device_class.INTERNAL_INPUTS`' (lower-case ids).
-pub(crate) fn program_recorder(history: &Arc<History>) -> Arc<dyn ProfileHistory> {
-    let internal = [
-        (UUID_KEYBOARD, "Keyboard"),
-        (UUID_OSC, "OSC"),
-        (UUID_LOGICAL_DEVICE, "Logical Device"),
-    ]
-    .iter()
-    .map(|(id, name)| (id.to_lowercase(), (*name).to_owned()))
-    .collect();
-    Arc::new(HistoryRecorder::new(Arc::clone(history), internal))
+/// History (`history_profile.record_save`, `search_index.note_saved`); devices are named by
+/// the one rule over the profile's `env`.
+pub(crate) fn program_recorder(
+    history: &Arc<History>,
+    env: Arc<dyn ProfileEnv>,
+) -> Arc<dyn ProfileHistory> {
+    Arc::new(HistoryRecorder::new(Arc::clone(history), env))
 }
 
 /// `global/internal/recent-profiles`: the Recent list (paths, newest first).
@@ -752,10 +747,10 @@ pub(crate) fn install_program(
     if let Some(activity) = runtime.activity() {
         env = env.with_activity(Arc::clone(activity));
     }
-    let env = Arc::new(env);
+    let env: Arc<dyn ProfileEnv> = Arc::new(env);
     let profile = program_profile(
-        env,
-        program_recorder(&history.history),
+        Arc::clone(&env),
+        program_recorder(&history.history, env),
         config,
         notices,
         folders,

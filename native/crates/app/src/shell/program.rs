@@ -533,7 +533,7 @@ impl AppProgram {
             None;
         // History, the Device Library's owners and Export / Import Device, over the program's
         // one History, module store and open profile.
-        if let (Some(profile), Some(folders), Some(history)) =
+        if let (Some(profile), Some(folders), Some(_)) =
             (profile.as_ref(), self.folders.as_deref(), runtime.history())
         {
             // The device database, the device names' owner and the input names.
@@ -598,7 +598,6 @@ impl AppProgram {
                             folders,
                             clock: &self.clock,
                             profile: Arc::clone(profile),
-                            record: crate::search_health::program_recorder(&history.history),
                             aliases: Arc::clone(&names.aliases),
                             owners: Arc::clone(owners),
                             install_root: &self.root,

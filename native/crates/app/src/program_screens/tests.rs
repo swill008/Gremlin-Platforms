@@ -80,7 +80,6 @@ impl World {
             &search_health::ProfileOwnersSlot::default(),
         )
         .expect("the open profile");
-        let history = self.runtime.history().expect("History");
         let names = install_device_names(
             &self.runtime,
             &self.config,
@@ -97,7 +96,6 @@ impl World {
             folders: &self.folders,
             clock: &self.clock,
             profile,
-            record: search_health::program_recorder(&history.history),
             aliases: names.aliases,
             owners,
             install_root: &self.dir,

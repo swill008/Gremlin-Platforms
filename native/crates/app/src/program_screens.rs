@@ -15,7 +15,6 @@ use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::device_aliases::DeviceAliases;
 use gremlin_core::device_database::DeviceDatabase;
-use gremlin_core::library_profiles::ProfileHistory;
 use gremlin_core::notices::MainThread;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use gremlin_core::owners::{ConfigOwner, OscFilesOwner};
@@ -311,8 +310,6 @@ pub(crate) struct HistoryLibraryParts<'a> {
     pub(crate) clock: &'a Arc<dyn Clock>,
     /// The program's one open profile.
     pub(crate) profile: Arc<ProfileHost>,
-    /// How the open profile's saves are recorded (the same one the profile has).
-    pub(crate) record: Arc<dyn ProfileHistory>,
     /// The device names' owner.
     pub(crate) aliases: Arc<DeviceAliases>,
     /// The program's Logical Device and OSC rows.
@@ -351,7 +348,7 @@ pub(crate) fn install_history_library(parts: HistoryLibraryParts<'_>) -> Option<
         history,
         notices: Arc::clone(parts.notices),
         activity: Arc::clone(activity),
-        record: parts.record,
+        record: parts.profile.record(),
         desktop,
         clock: Arc::clone(parts.clock),
         aliases: parts.aliases,
