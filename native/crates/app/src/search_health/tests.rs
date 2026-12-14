@@ -132,7 +132,7 @@ impl World {
             .expect("the program's History")
             .history;
         program_profile(
-            Arc::clone(&env),
+            env.clone(),
             program_recorder(history, env),
             &self.config,
             &self.notices,
@@ -159,7 +159,7 @@ impl World {
         let history = &self.runtime.history().expect("History").history;
         let env = Arc::new(env);
         program_profile(
-            Arc::clone(&env),
+            env.clone(),
             program_recorder(history, env),
             &self.config,
             &self.notices,

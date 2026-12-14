@@ -800,6 +800,7 @@ impl ProfileHost {
 
     /// How this profile's saves are recorded (History and Search's re-read); the Library
     /// records the other profiles it saves the same way.
+    #[cfg(feature = "qt")]
     pub(crate) fn record(&self) -> Arc<dyn ProfileHistory> {
         Arc::clone(&self.history)
     }
