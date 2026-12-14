@@ -5,3191 +5,1661 @@
  },
  "pyright": [
   {
-   "file": "action_plugins/axis_delta/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Element[str] | None\" cannot be assigned to parameter \"node\" of type \"Element[str]\" in function \"read_action_ids\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/axis_delta/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"change_threshold\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/chain/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"chain_sequences\" for class \"AbstractActionData\"",
-   "count": 4
-  },
-  {
-   "file": "action_plugins/chain/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"timeout\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/chain/model.py",
-   "rule": "reportCallIssue",
-   "message": "Expected N more positional argument",
+   "file": "tools/gremlin_mcp/mcp_ctl_client.py",
+   "rule": "reportMissingImports",
+   "message": "Import \"gremlin\" could not be resolved",
    "count": 1
   },
   {
-   "file": "action_plugins/chain/model.py",
+   "file": "tools/gremlin_mcp/server.py",
    "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/change_mode/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"ModeSequence | None\" cannot be assigned to parameter \"sequence\" of type \"ModeSequence\" in function \"cycle\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/change_mode/__init__.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"modes\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/change_mode/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"change_type\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/change_mode/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"target_modes\" for class \"AbstractActionData\"",
-   "count": 5
-  },
-  {
-   "file": "action_plugins/change_mode/model.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"modes\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/change_mode/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/condition/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Element[str] | None\" cannot be assigned to parameter \"node\" of type \"Element[str]\" in function \"read_action_ids\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/condition/comparator.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"tuple[Literal['direction'], HatDirection | Any, Literal[PropertyType.HatDirection]]\" cannot be assigned to parameter \"object\" of type \"tuple[str, str, PropertyType]\" in function \"append\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int | ScanCode\" cannot be assigned to parameter \"input_id\" of type \"int\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"list[State]\" cannot be assigned to parameter \"state_list\" of type \"List[AbstractState]\" in function \"_update_states\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"device_uuid\" for class \"AbstractState\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"initialize_for_uuid\" for class \"AbstractState\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"input_id\" for class \"AbstractState\"",
-   "count": 7
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"input_type\" for class \"AbstractState\"",
-   "count": 10
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"key\" for class \"AbstractState\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"vjoy_id\" for class \"AbstractState\"",
-   "count": 5
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportIndexIssue",
-   "message": "\"__getitem__\" method not defined on type \"int\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/condition/model.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"InputType | None\" cannot be assigned to parameter \"input_type\" of type \"InputType\" in function \"set_logical_input\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/condition/model.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int | ScanCode | None\" cannot be assigned to parameter \"input_id\" of type \"int\" in function \"set_logical_input\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/condition/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"conditions\" for class \"AbstractActionData\"",
-   "count": 4
-  },
-  {
-   "file": "action_plugins/condition/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"logical_operator\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/condition/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/description/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"description\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/description/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/double_tap/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Element[str] | None\" cannot be assigned to parameter \"node\" of type \"Element[str]\" in function \"read_action_ids\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/double_tap/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Event | None\" cannot be assigned to parameter \"event\" of type \"Event\" in function \"_process_event\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/double_tap/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Event | None\" cannot be assigned to parameter \"event_press\" of type \"Event\" in function \"_pulse_event\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/double_tap/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Value | None\" cannot be assigned to parameter \"value\" of type \"Value\" in function \"_process_event\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/double_tap/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Value | None\" cannot be assigned to parameter \"value_press\" of type \"Value\" in function \"_pulse_event\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/double_tap/__init__.py",
-   "rule": "reportReturnType",
-   "message": "Function with declared return type \"List[AbstractActionData]\" must return value on all code paths",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/double_tap/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"activate_on\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/double_tap/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"threshold\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/double_tap/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Element[str] | None\" cannot be assigned to parameter \"node\" of type \"Element[str]\" in function \"read_action_ids\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/__init__.py",
-   "rule": "reportReturnType",
-   "message": "Function with declared return type \"list[AbstractActionData]\" must return value on all code paths",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"axisN\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"inner_deadzone\" for class \"AbstractActionData\"",
-   "count": 3
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"label\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"outer_deadzone\" for class \"AbstractActionData\"",
-   "count": 3
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/model.py",
-   "rule": "reportRedeclaration",
-   "message": "Method declaration \"innerDeadzone\" is obscured by a declaration of the same name",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/model.py",
-   "rule": "reportRedeclaration",
-   "message": "Method declaration \"label\" is obscured by a declaration of the same name",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/model.py",
-   "rule": "reportRedeclaration",
-   "message": "Method declaration \"outerDeadzone\" is obscured by a declaration of the same name",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/hat_buttons/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"actions_dropped_by\" for class \"AbstractActionData\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/hat_buttons/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"button_count\" for class \"AbstractActionData\"",
-   "count": 3
-  },
-  {
-   "file": "action_plugins/hat_buttons/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"set_button_count\" for class \"AbstractActionData\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/hat_buttons/model.py",
-   "rule": "reportCallIssue",
-   "message": "Expected N more positional argument",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/load_profile/__init__.py",
-   "rule": "reportAssignmentType",
-   "message": "Type \"list[ActionProperty]\" is not assignable to declared type \"tuple[ActionProperty, ...]\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/load_profile/__init__.py",
-   "rule": "reportAssignmentType",
-   "message": "Type \"list[InputType]\" is not assignable to declared type \"tuple[InputType, ...]\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/load_profile/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"profile_filename\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/load_profile/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/macro/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Unknown | MacroData\" cannot be assigned to parameter \"action\" of type \"AbstractAction\" in function \"add_action\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/macro/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot assign to attribute \"repeat\" for class \"Macro\"",
-   "count": 3
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"axis_mode\" for class \"AbstractAction\"",
-   "count": 4
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"button\" for class \"AbstractAction\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"device_guid\" for class \"AbstractAction\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"duration\" for class \"AbstractAction\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"dx\" for class \"AbstractAction\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"dy\" for class \"AbstractAction\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"input_id\" for class \"AbstractAction\"",
-   "count": 5
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"input_type\" for class \"AbstractAction\"",
-   "count": 23
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"is_exclusive\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"is_preemptive\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"is_pressed\" for class \"AbstractAction\"",
-   "count": 4
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"key\" for class \"AbstractAction\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"repeat_data\" for class \"AbstractActionData\"",
-   "count": 6
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"repeat_mode\" for class \"AbstractActionData\"",
-   "count": 6
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"tag\" for class \"AbstractAction\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"value\" for class \"AbstractAction\"",
-   "count": 18
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"vjoy_id\" for class \"AbstractAction\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportGeneralTypeIssues",
-   "message": "\"int\" is not iterable",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/macro/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_keyboard/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"keys\" for class \"AbstractActionData\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_keyboard/model.py",
-   "rule": "reportGeneralTypeIssues",
-   "message": "\"int\" is not iterable",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_keyboard/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_logical_device/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"float | HatDirection | bool | None\" cannot be assigned to parameter \"is_pressed\" of type \"bool | None\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_logical_device/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"axis_mode\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_logical_device/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"axis_scaling\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_logical_device/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"button_inverted\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_logical_device/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"logical_input_id\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_logical_device/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"logical_input_type\" for class \"AbstractActionData\"",
-   "count": 3
-  },
-  {
-   "file": "action_plugins/map_to_logical_device/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_mouse/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"bool | float | HatDirection\" cannot be assigned to parameter \"x\" of type \"SupportsAbs[_T@abs]\" in function \"abs\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_mouse/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"bool | float | HatDirection\" cannot be assigned to parameter \"y\" of type \"_SupportsFloatOrIndex\" in function \"copysign\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_mouse/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"button\" for class \"AbstractActionData\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_mouse/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"direction\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_mouse/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"max_speed\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_mouse/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"min_speed\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_mouse/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"mode\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_mouse/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"time_to_max_speed\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_mouse/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_vjoy/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"axis_mode\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_vjoy/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"axis_scaling\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_vjoy/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"button_inverted\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_vjoy/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"enumeration_index\" for class \"QObject\"",
-   "count": 3
-  },
-  {
-   "file": "action_plugins/map_to_vjoy/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"vjoy_device_id\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_vjoy/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"vjoy_input_id\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_vjoy/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"vjoy_input_type\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_vjoy/model.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"enumeration_index\" is not a known attribute of \"None\"",
-   "count": 3
-  },
-  {
-   "file": "action_plugins/map_to_vjoy/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_xbox/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"object\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_xbox/model.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Literal['QVariant']\" cannot be assigned to parameter \"type\" of type \"type\" in function \"__init__\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_xbox/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"button_inverted\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_xbox/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"enumeration_index\" for class \"QObject\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_xbox/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"trigger_range\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_xbox/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"xbox_device_id\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/map_to_xbox/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"xbox_target\" for class \"AbstractActionData\"",
-   "count": 5
-  },
-  {
-   "file": "action_plugins/map_to_xbox/model.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"enumeration_index\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_xbox/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/merge_axis/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Element[str] | None\" cannot be assigned to parameter \"node\" of type \"Element[str]\" in function \"read_action_ids\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/merge_axis/__init__.py",
-   "rule": "reportReturnType",
-   "message": "Function with declared return type \"list[AbstractActionData]\" must return value on all code paths",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/merge_axis/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"axis_inN\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/merge_axis/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"label\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/merge_axis/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"operation\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/merge_axis/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/pause_resume/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"operation\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/pause_resume/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/play_sound/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"sound_filename\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/play_sound/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"sound_volume\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/play_sound/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/reference/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/response_curve/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"center\" for class \"PointND\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/response_curve/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"handle_left\" for class \"PointND\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/response_curve/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"handle_right\" for class \"PointND\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/response_curve/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"x\" for class \"ControlPoint\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/response_curve/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"y\" for class \"ControlPoint\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/response_curve/model.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"AbstractActionData\" cannot be assigned to parameter \"data\" of type \"ResponseCurveData\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/response_curve/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"curve\" for class \"AbstractActionData\"",
-   "count": 27
-  },
-  {
-   "file": "action_plugins/response_curve/model.py",
-   "rule": "reportOperatorIssue",
-   "message": "Operator \"+=\" not supported for types \"() -> float\" and \"float\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/response_curve/model.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"x\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/response_curve/model.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"y\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/response_curve/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/response_curve/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"QPointF | None\" is not assignable to return type \"QPointF\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/root/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Element[str] | None\" cannot be assigned to parameter \"node\" of type \"Element[str]\" in function \"read_action_ids\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/root/__init__.py",
-   "rule": "reportReturnType",
-   "message": "Function with declared return type \"List[AbstractActionData]\" must return value on all code paths",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/root/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/run_command/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"arguments\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/run_command/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"executable\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/run_command/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/smart_toggle/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Element[str] | None\" cannot be assigned to parameter \"node\" of type \"Element[str]\" in function \"read_action_ids\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/smart_toggle/__init__.py",
-   "rule": "reportReturnType",
-   "message": "Function with declared return type \"List[AbstractActionData]\" must return value on all code paths",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/smart_toggle/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"delay\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/smart_toggle/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/split_axis/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Element[str] | None\" cannot be assigned to parameter \"node\" of type \"Element[str]\" in function \"read_action_ids\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/split_axis/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"bool | float | HatDirection\" cannot be assigned to parameter \"value\" of type \"float\" in function \"linear_axis_value_interpolation\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/split_axis/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"split_value\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/split_axis/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/tempo/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Element[str] | None\" cannot be assigned to parameter \"node\" of type \"Element[str]\" in function \"read_action_ids\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/tempo/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Event | None\" cannot be assigned to parameter \"event\" of type \"Event\" in function \"_process_event\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/tempo/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Event | None\" cannot be assigned to parameter \"event_press\" of type \"Event\" in function \"_pulse_event\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/tempo/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"None\" cannot be assigned to parameter \"raw\" of type \"bool | float | HatDirection\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/tempo/__init__.py",
-   "rule": "reportAssignmentType",
-   "message": "Type \"list[ActionProperty]\" is not assignable to declared type \"tuple[ActionProperty, ...]\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/tempo/__init__.py",
-   "rule": "reportAssignmentType",
-   "message": "Type \"list[InputType]\" is not assignable to declared type \"tuple[InputType, ...]\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/tempo/__init__.py",
-   "rule": "reportReturnType",
-   "message": "Function with declared return type \"List[AbstractActionData]\" must return value on all code paths",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/tempo/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"activate_on\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/tempo/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"threshold\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/tempo/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/text_to_speech/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"playback_pitch\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/text_to_speech/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"playback_rate\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/text_to_speech/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"playback_volume\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/text_to_speech/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"queue_mode\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/text_to_speech/model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"text\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/text_to_speech/model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/action_analysis.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"InputType | None\" cannot be assigned to parameter \"behavior\" of type \"InputType\" in function \"_dual_axis_response_curve_analysis\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/auto_mapping_tool.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"InputItem | None\" cannot be assigned to parameter \"physical_input\" of type \"InputItem\" in function \"_create_new_mapping\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/auto_mapping_tool.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"action_sequences\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/auto_mapping_tool.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"insert_action\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/auto_mapping_tool.py",
-   "rule": "reportOptionalOperand",
-   "message": "Operator \"+\" not supported for \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"(x: Event) -> Event\" cannot be assigned to parameter \"callback\" of type \"CallbackObject | ((Event) -> None)\" in function \"add_callback\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"InputType | None\" cannot be assigned to parameter \"event_type\" of type \"InputType\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Literal[N]\" cannot be assigned to parameter \"device_guid\" of type \"UUID\" in function \"add_callback\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"None\" cannot be assigned to parameter \"event\" of type \"Event\" in function \"add_callback\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"UUID | None\" cannot be assigned to parameter \"device_guid\" of type \"UUID\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"bool | None\" cannot be assigned to parameter \"raw\" of type \"bool | float | HatDirection\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"float | HatDirection | None\" cannot be assigned to parameter \"raw\" of type \"bool | float | HatDirection\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int | ScanCode | None\" cannot be assigned to parameter \"identifier\" of type \"int | ScanCode\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"str | None\" cannot be assigned to parameter \"mode\" of type \"str\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"str | None\" cannot be assigned to parameter \"mode\" of type \"str\" in function \"add_callback\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"connect\" for class \"MethodType\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"disconnect\" for class \"MethodType\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot assign to attribute \"_active_mode\" for class \"EventHandler\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot assign to attribute \"_previous_mode\" for class \"EventHandler\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportOptionalCall",
-   "message": "Object of type \"None\" cannot be called",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"functor\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"get_actions\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"inputs\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"modes\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"scripts\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"settings\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/code_runner.py",
-   "rule": "reportOptionalSubscript",
-   "message": "Object of type \"None\" is not subscriptable",
-   "count": 3
-  },
-  {
-   "file": "gremlin/device_initialization.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Any | object\" cannot be assigned to parameter \"key\" of type \"UUID\" in function \"get\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/device_initialization.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Any | object\" cannot be assigned to parameter \"value\" of type \"UUID\" in function \"from_uuid\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/device_pack.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
-   "count": 4
-  },
-  {
-   "file": "gremlin/device_pack.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"id\" for class \"object\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/device_pack.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"to_xml\" for class \"object\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/device_pack.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"get\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/device_pack.py",
-   "rule": "reportOptionalSubscript",
-   "message": "Object of type \"None\" is not subscriptable",
-   "count": 1
-  },
-  {
-   "file": "gremlin/event_handler.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"(data: DeviceSummary, action: DeviceActionType) -> None\" cannot be assigned to parameter \"callback\" of type \"(DeviceSummary) -> None\" in function \"set_device_change_callback\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/event_handler.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"InputEvent\" cannot be assigned to parameter \"data\" of type \"_JoystickInputData\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/event_handler.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"InputEvent\" cannot be assigned to parameter \"event\" of type \"Event\" in function \"_apply_calibration\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/event_handler.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"float | HatDirection | None\" cannot be assigned to parameter \"value\" of type \"int\" in function \"with_default_center_calibration\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/event_handler.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"list[(Event) -> None]\" cannot be assigned to parameter \"callbacks\" of type \"list[object]\" in function \"record\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/event_handler.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"button_id\" for class \"Event\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/event_handler.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"input_index\" for class \"Event\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/event_handler.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"is_extended\" for class \"Event\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/event_handler.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"scan_code\" for class \"Event\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/event_handler.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot assign to attribute \"known_modes\" for class \"EventHandler*\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/input_cache.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Button\" cannot be assigned to parameter \"object\" of type \"None\" in function \"append\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/input_cache.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Hat\" cannot be assigned to parameter \"object\" of type \"None\" in function \"append\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/input_cache.py",
-   "rule": "reportReturnType",
-   "message": "Type \"list[None]\" is not assignable to return type \"list[Button]\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/input_cache.py",
-   "rule": "reportReturnType",
-   "message": "Type \"list[None]\" is not assignable to return type \"list[Hat]\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/macro.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"bool | float | tuple[int, int] | Any\" cannot be assigned to parameter \"is_pressed\" of type \"bool | None\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/macro.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"bool | float | tuple[int, int] | Any\" cannot be assigned to parameter \"value\" of type \"float | HatDirection | None\" in function \"__init__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/macro.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int | UUID | Any\" cannot be assigned to parameter \"identifier\" of type \"int | ScanCode\" in function \"__init__\"",
-   "count": 3
-  },
-  {
-   "file": "gremlin/macro.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"is_extended\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/macro.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"scan_code\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/modules/claim.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"object | tuple[()] | tuple[Unknown] | list[Unknown]\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/modules/claim.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"object\" cannot be assigned to parameter \"key\" of type \"InputType\" in function \"__getitem__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/modules/claim.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"object\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
-   "count": 4
-  },
-  {
-   "file": "gremlin/modules/claim.py",
-   "rule": "reportGeneralTypeIssues",
-   "message": "\"object\" is not iterable",
-   "count": 1
-  },
-  {
-   "file": "gremlin/modules/gate.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"object\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/modules/ids.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"uuid\" for class \"object\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/modules/runtime.py",
-   "rule": "reportAssignmentType",
-   "message": "Type \"Signal\" is not assignable to declared type \"(self: Self@QObject, event: QEvent, /) -> bool\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/modules/runtime.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"emit\" for class \"MethodType\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/modules/wiring.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"object\" cannot be assigned to parameter \"input_type\" of type \"InputType\" in function \"input_to_ui_string\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/osc.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"str | int\" cannot be assigned to parameter \"ip\" of type \"str\" in function \"add\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Element[str] | None\" cannot be assigned to parameter \"subelement\" of type \"Element[Any]\" in function \"append\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"InputType | None\" cannot be assigned to parameter \"value\" of type \"InputType\" in function \"to_string\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"UUID | None\" cannot be assigned to parameter \"key\" of type \"UUID\" in function \"__getitem__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"UUID | None\" cannot be assigned to parameter \"key\" of type \"UUID\" in function \"__setitem__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"list[Any | None]\" cannot be assigned to parameter \"iterable\" of type \"Iterable[SupportsRichComparisonT@sorted]\" in function \"sorted\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"str | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"",
-   "count": 4
-  },
-  {
-   "file": "gremlin/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"str | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
-   "count": 6
-  },
-  {
-   "file": "gremlin/profile.py",
-   "rule": "reportOperatorIssue",
-   "message": "Operator \"&\" not supported for types \"int | ScanCode | None\" and \"Literal[N]\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/profile.py",
-   "rule": "reportOperatorIssue",
-   "message": "Operator \">>\" not supported for types \"int | ScanCode | None\" and \"Literal[N]\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/profile.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"id\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/profile.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"name\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/profile.py",
-   "rule": "reportReturnType",
-   "message": "Type \"VirtualAxisButton | VirtualHatButton | None\" is not assignable to return type \"AbstractVirtualButton\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/spline.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot assign to attribute \"x\" for class \"ControlPoint\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/spline.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot assign to attribute \"y\" for class \"ControlPoint\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/action_model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"enumeration_index\" for class \"QObject\"",
-   "count": 4
-  },
-  {
-   "file": "gremlin/ui/action_model.py",
-   "rule": "reportCallIssue",
-   "message": "Expected N more positional argument",
-   "count": 13
-  },
-  {
-   "file": "gremlin/ui/action_model.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"enumeration_index\" is not a known attribute of \"None\"",
-   "count": 4
-  },
-  {
-   "file": "gremlin/ui/action_model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"None\" is not assignable to return type \"InputType\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/action_model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"int | None\" is not assignable to return type \"int\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/action_model.py",
-   "rule": "reportReturnType",
-   "message": "Type \"str | None\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/auto_mapping_tool_modules.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"QByteArray | bytes\" cannot be assigned to parameter \"o\" of type \"Iterable[SupportsIndex] | SupportsIndex | SupportsBytes | ReadableBuffer\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/backend.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"device_guid\" for class \"Property\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/backend.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"setVisibility\" for class \"QObject\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/backend.py",
-   "rule": "reportCallIssue",
-   "message": "Expected N more positional argument",
-   "count": 4
-  },
-  {
-   "file": "gremlin/ui/control_layout.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Literal['QVariantList']\" cannot be assigned to parameter \"type\" of type \"type\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"InputType | None\" cannot be assigned to parameter \"input_type\" of type \"InputType\" in function \"osc_label\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"UUID | None\" cannot be assigned to parameter \"device_id\" of type \"str | UUID\" in function \"device_info\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int | ScanCode | None\" cannot be assigned to parameter \"input_id\" of type \"int\" in function \"osc_linear_index\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int | ScanCode | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/device.py",
-   "rule": "reportOperatorIssue",
-   "message": "Operator \"-\" not supported for types \"int | ScanCode | None\" and \"Literal[N]\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/device.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"axis_count\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"device_guid\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/device.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"get_input_item\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device.py",
-   "rule": "reportRedeclaration",
-   "message": "Method declaration \"selectedIndex\" is obscured by a declaration of the same name",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device.py",
-   "rule": "reportReturnType",
-   "message": "Type \"InputItem | None\" is not assignable to return type \"InputItem\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device_map_labels.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Any | None\" cannot be assigned to parameter \"key\" of type \"InputType\" in function \"get\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device_map_labels.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"inputs\" for class \"object\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device_map_labels.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"modes\" for class \"object\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device_map_options.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Literal['QVariantMap']\" cannot be assigned to parameter \"type\" of type \"type\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/hardware_profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Literal['JPG']\" cannot be assigned to parameter \"format\" of type \"bytes | bytearray | memoryview[int] | None\" in function \"save\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/hardware_profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Literal['PNG']\" cannot be assigned to parameter \"format\" of type \"bytes | bytearray | memoryview[int] | None\" in function \"save\"",
-   "count": 3
-  },
-  {
-   "file": "gremlin/ui/hardware_profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"OptionValue\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/hardware_profile.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"grabWindow\" for class \"Object\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/hardware_profile.py",
-   "rule": "reportCallIssue",
-   "message": "No overloads for \"save\" match the provided arguments",
-   "count": 4
-  },
-  {
-   "file": "gremlin/ui/hardware_profile.py",
-   "rule": "reportGeneralTypeIssues",
-   "message": "\"Property\" is not iterable",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/hardware_profile.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"get\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/input_pairing.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"QByteArray | bytes\" cannot be assigned to parameter \"o\" of type \"Iterable[SupportsIndex] | SupportsIndex | SupportsBytes | ReadableBuffer\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/live_input.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Any | float | HatDirection\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/live_input.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"object\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/live_input.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"connect\" for class \"MethodType\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/live_input.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"axis_map\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/logical_layout.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"logical_input_id\" for class \"AbstractActionData\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/logical_layout.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"logical_input_type\" for class \"AbstractActionData\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/logical_layout.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"insert_action\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_calibration.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"QByteArray | bytes\" cannot be assigned to parameter \"o\" of type \"Iterable[SupportsIndex] | SupportsIndex | SupportsBytes | ReadableBuffer\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/module_inputs.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"QByteArray | bytes\" cannot be assigned to parameter \"o\" of type \"Iterable[SupportsIndex] | SupportsIndex | SupportsBytes | ReadableBuffer\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/module_model.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"QByteArray\" cannot be assigned to parameter \"o\" of type \"Iterable[SupportsIndex] | SupportsIndex | SupportsBytes | ReadableBuffer\" in function \"__new__\"",
-   "count": 4
-  },
-  {
-   "file": "gremlin/ui/module_model.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"float | HatDirection | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/module_model.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int | ScanCode\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/module_model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"connect\" for class \"MethodType\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_model.py",
-   "rule": "reportIndexIssue",
-   "message": "\"__getitem__\" method not defined on type \"int\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/module_model.py",
-   "rule": "reportOperatorIssue",
-   "message": "Operator \"-\" not supported for types \"float\" and \"Property\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_model.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"get\" is not a known attribute of \"None\"",
-   "count": 3
-  },
-  {
-   "file": "gremlin/ui/module_pairing.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"QByteArray | bytes\" cannot be assigned to parameter \"o\" of type \"Iterable[SupportsIndex] | SupportsIndex | SupportsBytes | ReadableBuffer\" in function \"__new__\"",
-   "count": 4
-  },
-  {
-   "file": "gremlin/ui/output_modules.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Literal['QVariantList']\" cannot be assigned to parameter \"type\" of type \"type\" in function \"__init__\"",
-   "count": 3
-  },
-  {
-   "file": "gremlin/ui/pair_live.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"float | HatDirection | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/pair_live.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int | ScanCode\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
-   "count": 6
-  },
-  {
-   "file": "gremlin/ui/pair_live.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"connect\" for class \"MethodType\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"AbstractVirtualButton | None\" cannot be assigned to parameter \"virtual_button\" of type \"AbstractVirtualButton\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Any | None\" cannot be assigned to parameter \"key\" of type \"str\" in function \"__setitem__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Any | None\" cannot be assigned to parameter \"object\" of type \"str\" in function \"append\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"InputType | None\" cannot be assigned to parameter \"value\" of type \"InputType\" in function \"to_string\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Literal[InputType.JoystickAxis, InputType.JoystickButton, InputType.JoystickHat, InputType.Mouse, InputType.VirtualButton, InputType.Invalid] | None\" cannot be assigned to parameter \"value\" of type \"InputType\" in function \"to_string\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"None\" cannot be assigned to parameter \"index\" of type \"int\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Unknown | int | SequenceIndex\" cannot be assigned to parameter \"index\" of type \"SequenceIndex\" in function \"get_action_container_index\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"tuple[AbstractActionData, str]\" cannot be assigned to parameter \"object\" of type \"tuple[AbstractActionData, None]\" in function \"append\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"container_name\" for class \"int\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"direction\" for class \"AbstractVirtualButton\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"directions\" for class \"AbstractVirtualButton\"",
-   "count": 6
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"enumeration_index\" for class \"QObject\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"index\" for class \"int\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"lower_limit\" for class \"AbstractVirtualButton\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"parent_index\" for class \"int\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"upper_limit\" for class \"AbstractVirtualButton\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportCallIssue",
-   "message": "Expected N more positional argument",
-   "count": 4
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"modes\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"settings\" is not a known attribute of \"None\"",
-   "count": 8
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"value\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportReturnType",
-   "message": "Type \"AbstractActionData | None\" is not assignable to return type \"AbstractActionData\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportReturnType",
-   "message": "Type \"InputType | None\" is not assignable to return type \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/script.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"_input_type\" for class \"AbstractVariable\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/script.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"input_id\" for class \"AbstractVariable\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/script.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"input_type\" for class \"AbstractVariable\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/script.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"max_value\" for class \"AbstractVariable\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/script.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"min_value\" for class \"AbstractVariable\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/script.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"options\" for class \"AbstractVariable\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/script.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"valid_types\" for class \"AbstractVariable\"",
-   "count": 4
-  },
-  {
-   "file": "gremlin/ui/script.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"vjoy_id\" for class \"AbstractVariable\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/script.py",
-   "rule": "reportCallIssue",
-   "message": "Expected N more positional argument",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/script.py",
-   "rule": "reportGeneralTypeIssues",
-   "message": "\"int\" is not iterable",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/script.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/script.py",
-   "rule": "reportReturnType",
-   "message": "Type \"str | Any | None\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/system_tray.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"None\" cannot be assigned to parameter \"prcRect\" of type \"PyRECT\" in function \"TrackPopupMenu\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/system_tray.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"PyResourceId\" cannot be assigned to parameter \"className\" of type \"str\" in function \"CreateWindowEx\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/system_tray.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"tuple[int | Unknown, Literal[N], Literal[N], Literal[N], Literal[N], Literal[''], Literal[''], Literal[N]]\" cannot be assigned to parameter \"nid\" of type \"PyNOTIFYICONDATA\" in function \"Shell_NotifyIcon\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/system_tray.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"tuple[int | Unknown, Literal[N], int, Literal[N], int, Literal['Gremlin-Platforms'], str, Literal[N], str, int]\" cannot be assigned to parameter \"nid\" of type \"PyNOTIFYICONDATA\" in function \"Shell_NotifyIcon\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/system_tray.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"tuple[int | Unknown, Literal[N], int, Literal[N], int, Literal['Gremlin-Platforms']]\" cannot be assigned to parameter \"nid\" of type \"PyNOTIFYICONDATA\" in function \"Shell_NotifyIcon\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/system_tray.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"tuple[int | Unknown, Literal[N], int, Literal[N], int]\" cannot be assigned to parameter \"nid\" of type \"PyNOTIFYICONDATA\" in function \"Shell_NotifyIcon\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/system_tray.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"tuple[int | Unknown, Literal[N]]\" cannot be assigned to parameter \"nid\" of type \"PyNOTIFYICONDATA\" in function \"Shell_NotifyIcon\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/system_tray.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot assign to attribute \"hInstance\" for class \"PyWNDCLASS\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/system_tray.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot assign to attribute \"lpfnWndProc\" for class \"PyWNDCLASS\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/system_tray.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot assign to attribute \"lpszClassName\" for class \"PyWNDCLASS\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/system_tray.py",
-   "rule": "reportCallIssue",
-   "message": "Expected N positional arguments",
-   "count": 6
-  },
-  {
-   "file": "gremlin/ui/system_tray.py",
-   "rule": "reportReturnType",
-   "message": "Type \"PyGdiHANDLE\" is not assignable to return type \"int\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/tray_memory.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"releaseResources\" for class \"QWindow\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/type_aliases.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"str\" cannot be assigned to parameter \"qml_name\" of type \"bytes | bytearray | memoryview[int]\" in function \"qmlRegisterType\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/type_aliases.py",
-   "rule": "reportCallIssue",
-   "message": "No overloads for \"qmlRegisterType\" match the provided arguments",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/ui_scale_option.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"object\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/update_model.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Property\" cannot be assigned to parameter \"latest\" of type \"str\" in function \"is_newer\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/update_model.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Property\" cannot be assigned to parameter \"running\" of type \"str\" in function \"should_offer\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/update_model.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Property\" cannot be assigned to parameter \"url\" of type \"str\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/update_model.py",
-   "rule": "reportCallIssue",
-   "message": "No overloads for \"__init__\" match the provided arguments",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/update_model.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"name\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/update_model.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"setup\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/update_model.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"shaN\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/update_model.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"size\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/update_model.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"url\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/util.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"bool | None\" cannot be assigned to parameter \"is_pressed\" of type \"bool\" in function \"__init__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/util.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"bool | None\" cannot be assigned to parameter \"value\" of type \"bool | float | tuple[int, int]\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/util.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"float | HatDirection | None\" cannot be assigned to parameter \"initial_value\" of type \"float\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/util.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"float | HatDirection | None\" cannot be assigned to parameter \"new_value\" of type \"float\" in function \"is_significant_change\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/util.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"float | HatDirection | None\" cannot be assigned to parameter \"value\" of type \"bool | float | tuple[int, int]\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/util.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int | ScanCode\" cannot be assigned to parameter \"button\" of type \"MouseButton\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/util.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int | ScanCode\" cannot be assigned to parameter \"input_id\" of type \"int | UUID\" in function \"__init__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/util.py",
-   "rule": "reportGeneralTypeIssues",
-   "message": "\"int\" is not iterable",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/viewer_devices.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"QByteArray | bytes\" cannot be assigned to parameter \"o\" of type \"Iterable[SupportsIndex] | SupportsIndex | SupportsBytes | ReadableBuffer\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/window_placement.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"QObject\" cannot be assigned to parameter \"window\" of type \"QWindow\" in function \"restore_tool\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/window_placement.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"QObject\" cannot be assigned to parameter \"window\" of type \"QWindow\" in function \"restore_window\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/window_placement.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"QObject\" cannot be assigned to parameter \"window\" of type \"QWindow\" in function \"save_tool\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/window_placement.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"QObject\" cannot be assigned to parameter \"window\" of type \"QWindow\" in function \"save_window\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/window_placement.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"primaryScreen\" for class \"QCoreApplication\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/window_placement.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"screenAt\" for class \"QCoreApplication\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/window_placement.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"screens\" for class \"QCoreApplication\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/window_placement.py",
-   "rule": "reportOptionalSubscript",
-   "message": "Object of type \"None\" is not subscriptable",
-   "count": 5
-  },
-  {
-   "file": "gremlin/ui/xbox_device_model.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Any | None\" cannot be assigned to parameter \"value\" of type \"InputType\" in function \"to_string\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/xbox_device_model.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"input_id\" for class \"object\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/xbox_viewer.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"float | HatDirection | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/xbox_viewer.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"connect\" for class \"MethodType\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/updater.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"tag\" of type \"str\" in function \"version_from_tag\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/updater.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/user_script.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"UUID | None\" cannot be assigned to parameter \"script_id\" of type \"UUID\" in function \"get\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/user_script.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"str | Any | None\" cannot be assigned to parameter \"key\" of type \"str\" in function \"__setitem__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/user_script.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"str | Any | None\" cannot be assigned to parameter \"name\" of type \"str\" in function \"get\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/user_script.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"label\" for class \"AbstractVariable\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/user_script.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot assign to attribute \"_script_id\" for class \"ModuleType\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/user_script.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"exec_module\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/user_script.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"modes\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/user_script.py",
-   "rule": "reportReturnType",
-   "message": "Type \"UUID | Any | None\" is not assignable to return type \"UUID\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/user_script.py",
-   "rule": "reportReturnType",
-   "message": "Type \"int | float | Any\" is not assignable to return type \"int\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/user_script.py",
-   "rule": "reportReturnType",
-   "message": "Type \"tuple[UUID | Any | None, InputType | Any, int | Any]\" is not assignable to return type \"Identifier\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/util.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Any | str | None\" cannot be assigned to parameter of type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/util.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"str | None\" cannot be assigned to parameter \"args\" of type \"StrPath\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/util.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"str | None\" cannot be assigned to parameter \"args\" of type \"StrPath\" in function \"__new__\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/util.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"str | None\" cannot be assigned to parameter \"value\" of type \"str\" in function \"to_enum\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/util.py",
-   "rule": "reportAssignmentType",
-   "message": "Type \"float\" is not assignable to declared type \"int\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/util.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "\"_MEIPASS\" is not a known attribute of module \"sys\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/util.py",
-   "rule": "reportInvalidTypeForm",
-   "message": "Call expression not allowed in type expression",
-   "count": 1
-  },
-  {
-   "file": "gremlin/util.py",
-   "rule": "reportReturnType",
-   "message": "Type \"tuple[PropertyType | None, bool]\" is not assignable to return type \"tuple[PropertyType, bool]\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/windows_event_hook.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Literal[MouseButton.Left, MouseButton.Right, MouseButton.Middle, MouseButton.Back, MouseButton.Forward, MouseButton.WheelUp, MouseButton.WheelDown] | None\" cannot be assigned to parameter \"button_id\" of type \"MouseButton\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "joystick_gremlin.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Literal['Gremlin.Style']\" cannot be assigned to parameter \"uri\" of type \"bytes | bytearray | memoryview[int]\" in function \"qmlRegisterSingletonType\"",
-   "count": 1
-  },
-  {
-   "file": "joystick_gremlin.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Literal['Style']\" cannot be assigned to parameter \"qmlName\" of type \"bytes | bytearray | memoryview[int]\" in function \"qmlRegisterSingletonType\"",
-   "count": 1
-  },
-  {
-   "file": "joystick_gremlin.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"QObject\" cannot be assigned to parameter \"window\" of type \"QWindow\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "joystick_gremlin.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "\"wintypes\" is not a known attribute of module \"ctypes\"",
-   "count": 2
-  },
-  {
-   "file": "joystick_gremlin.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"NativeTextRendering\" for class \"type[QQuickWindow]\"",
-   "count": 1
-  },
-  {
-   "file": "joystick_gremlin.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot assign to attribute \"_instance_lock\" for class \"JoystickGremlinApp\"",
-   "count": 1
-  },
-  {
-   "file": "joystick_gremlin.py",
-   "rule": "reportCallIssue",
-   "message": "No overloads for \"qmlRegisterSingletonType\" match the provided arguments",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Unknown | int | None\" cannot be assigned to parameter \"iid\" of type \"int\" in function \"_error_string\"",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Unknown | int | None\" cannot be assigned to parameter \"key\" of type \"int\" in function \"__getitem__\"",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int | None\" cannot be assigned to parameter \"vid\" of type \"int\" in function \"_error_string\"",
-   "count": 13
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int\" cannot be assigned to parameter \"key\" of type \"AxisCode\" in function \"get\"",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"AcquireVJD\" for class \"type[VJoyInterface]\"",
-   "count": 2
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"GetOwnerPid\" for class \"type[VJoyInterface]\"",
-   "count": 4
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"GetVJDAxisExist\" for class \"type[VJoyInterface]\"",
-   "count": 2
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"GetVJDAxisMax\" for class \"type[VJoyInterface]\"",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"GetVJDAxisMin\" for class \"type[VJoyInterface]\"",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"GetVJDButtonNumber\" for class \"type[VJoyInterface]\"",
-   "count": 2
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"GetVJDContPovNumber\" for class \"type[VJoyInterface]\"",
-   "count": 3
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"GetVJDDiscPovNumber\" for class \"type[VJoyInterface]\"",
-   "count": 2
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"GetVJDStatus\" for class \"type[VJoyInterface]\"",
-   "count": 4
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"GetvJoyVersion\" for class \"type[VJoyInterface]\"",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"RelinquishVJD\" for class \"type[VJoyInterface]\"",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"ResetVJD\" for class \"type[VJoyInterface]\"",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"SetAxis\" for class \"type[VJoyInterface]\"",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"SetBtn\" for class \"type[VJoyInterface]\"",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"SetContPov\" for class \"type[VJoyInterface]\"",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"SetDiscPov\" for class \"type[VJoyInterface]\"",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"vJoyEnabled\" for class \"type[VJoyInterface]\"",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy.py",
-   "rule": "reportCallIssue",
-   "message": "No overloads for \"get\" match the provided arguments",
-   "count": 1
-  },
-  {
-   "file": "vjoy/vjoy_interface.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "\"_MEIPASS\" is not a known attribute of module \"sys\"",
+   "message": "Type \"Client\" is not assignable to return type \"_Client\"",
    "count": 1
   }
  ],
  "ruff": [
   {
-   "file": "action_plugins/map_to_xbox/__init__.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `default`",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_xbox/__init__.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `_read_xml_property`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/binding_summary.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `action`",
-   "count": 3
-  },
-  {
-   "file": "gremlin/binding_summary.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `item`",
-   "count": 2
-  },
-  {
-   "file": "gremlin/binding_summary.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `key`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/config.py",
-   "rule": "ANN401",
-   "message": "Dynamically typed expressions (typing.Any) are disallowed in `_retrieve_value`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/config.py",
-   "rule": "ANN401",
-   "message": "Dynamically typed expressions (typing.Any) are disallowed in `get`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/config.py",
-   "rule": "ANN401",
-   "message": "Dynamically typed expressions (typing.Any) are disallowed in `initial_value`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/config.py",
-   "rule": "ANN401",
-   "message": "Dynamically typed expressions (typing.Any) are disallowed in `value`",
-   "count": 2
-  },
-  {
-   "file": "gremlin/device_pack.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `action`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/device_pack.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `item`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/device_pack.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `resolve`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/device_pack.py",
+   "file": "claude/audits/2026-12-13-export-hang/fexporthang_stacks.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
-   "count": 16
+   "count": 9
   },
   {
-   "file": "gremlin/hidhide_setup.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 10
-  },
-  {
-   "file": "gremlin/logical_device.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 5
-  },
-  {
-   "file": "gremlin/osc.py",
-   "rule": "ANN401",
-   "message": "Dynamically typed expressions (typing.Any) are disallowed in `value`",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/backend.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `at`",
    "count": 1
   },
   {
-   "file": "gremlin/ui/device.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `bold`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `box`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `colors`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `d`",
    "count": 4
   },
   {
-   "file": "gremlin/ui/hardware_profile.py",
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
    "rule": "ANN001",
-   "message": "Missing type annotation for function argument `item`",
+   "message": "Missing type annotation for function argument `dst`",
    "count": 1
   },
   {
-   "file": "gremlin/ui/hardware_profile.py",
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
    "rule": "ANN001",
-   "message": "Missing type annotation for function argument `profile`",
+   "message": "Missing type annotation for function argument `h`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `label`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `labels`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `n_box`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `on`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `picked`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `size`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `src`",
+   "count": 3
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `text`",
    "count": 2
   },
   {
-   "file": "gremlin/ui/hardware_profile.py",
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
    "rule": "ANN001",
-   "message": "Missing type annotation for function argument `uid`",
-   "count": 1
+   "message": "Missing type annotation for function argument `x`",
+   "count": 3
   },
   {
-   "file": "gremlin/ui/hardware_profile.py",
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `y`",
+   "count": 3
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
    "rule": "ANN201",
-   "message": "Missing return type annotation for public function `chips`",
+   "message": "Missing return type annotation for public function `advanced`",
    "count": 1
   },
   {
-   "file": "gremlin/ui/hardware_profile.py",
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `base`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `basic`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `font`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `paste`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `seg`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `step`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `summary`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `toggle`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `unfinished`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-13-sensitivity-window-audit/mock.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
-   "count": 5
+   "count": 6
   },
   {
-   "file": "gremlin/ui/hidhide.py",
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
    "rule": "ANN001",
-   "message": "Missing type annotation for function argument `dev`",
+   "message": "Missing type annotation for function argument `bold`",
    "count": 1
   },
   {
-   "file": "gremlin/ui/hidhide.py",
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
    "rule": "ANN001",
-   "message": "Missing type annotation for function argument `hw`",
+   "message": "Missing type annotation for function argument `enabled`",
    "count": 1
   },
   {
-   "file": "gremlin/ui/hidhide.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `deviceAt`",
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `frac`",
    "count": 1
   },
   {
-   "file": "gremlin/ui/hidhide.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `gameAt`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/hidhide.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 16
-  },
-  {
-   "file": "gremlin/ui/live_input.py",
-   "rule": "E402",
-   "message": "Module level import not at top of file",
-   "count": 5
-  },
-  {
-   "file": "gremlin/ui/live_input.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `label`",
    "count": 2
   },
   {
-   "file": "gremlin/ui/log_option.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `n`",
    "count": 1
   },
   {
-   "file": "gremlin/ui/logical_layout.py",
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `on`",
+   "count": 1
+  },
+  {
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `size`",
+   "count": 1
+  },
+  {
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `title`",
+   "count": 1
+  },
+  {
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `unit`",
+   "count": 1
+  },
+  {
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `val`",
+   "count": 1
+  },
+  {
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `x`",
+   "count": 1
+  },
+  {
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `y`",
+   "count": 3
+  },
+  {
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `font`",
+   "count": 1
+  },
+  {
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `radio`",
+   "count": 1
+  },
+  {
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `slider`",
+   "count": 1
+  },
+  {
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `step`",
+   "count": 1
+  },
+  {
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 21
+  },
+  {
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "E702",
+   "message": "Multiple statements on one line (semicolon)",
+   "count": 3
+  },
+  {
+   "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `a`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `axes`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `b`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `buttons`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `case`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `claim`",
+   "count": 3
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `create_if_missing`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `dest`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `folder_devices`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
    "rule": "ANN001",
    "message": "Missing type annotation for function argument `guid`",
    "count": 2
   },
   {
-   "file": "gremlin/ui/logical_layout.py",
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `hats`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `input_id`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `input_type`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
    "rule": "ANN001",
    "message": "Missing type annotation for function argument `item`",
-   "count": 2
+   "count": 1
   },
   {
-   "file": "gremlin/ui/logical_layout.py",
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
    "rule": "ANN001",
-   "message": "Missing type annotation for function argument `src_id`",
+   "message": "Missing type annotation for function argument `items`",
    "count": 1
   },
   {
-   "file": "gremlin/ui/logical_layout.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `src_type`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/logical_layout.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `_add_link`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/logical_layout.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `_input_items`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/logical_layout.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `fn`",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/logical_layout.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 14
-  },
-  {
-   "file": "gremlin/ui/module_calibration.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `data`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_calibration.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_inputs.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `data`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_inputs.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `_input_item`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_inputs.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_model.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `desc`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_model.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `dtype`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_model.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `initial`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_model.py",
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
    "rule": "ANN001",
    "message": "Missing type annotation for function argument `key`",
    "count": 1
   },
   {
-   "file": "gremlin/ui/module_model.py",
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `mode`",
+   "count": 2
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
    "rule": "ANN001",
    "message": "Missing type annotation for function argument `name`",
-   "count": 1
+   "count": 2
   },
   {
-   "file": "gremlin/ui/module_model.py",
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
    "rule": "ANN001",
-   "message": "Missing type annotation for function argument `props`",
+   "message": "Missing type annotation for function argument `self`",
+   "count": 3
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `slug`",
+   "count": 2
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `source`",
    "count": 1
   },
   {
-   "file": "gremlin/ui/module_model.py",
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `target`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `vid`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `vjoy_id`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `dst`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `get_input_item`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `lim`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `main`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `rng`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `roots_of`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `run_case`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `src`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `vjoy_outputs_used`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN202",
+   "message": "Missing return type annotation for private function `create_new_mapping`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN202",
+   "message": "Missing return type annotation for private function `merge`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN202",
+   "message": "Missing return type annotation for private function `source_uuid`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN202",
+   "message": "Missing return type annotation for private function `vjoy_limits`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "ANN204",
+   "message": "Missing return type annotation for special method `__init__`",
+   "count": 2
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 41
+  },
+  {
+   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 2
+  },
+  {
+   "file": "native/crates/app/src/main_facts/testdata/gen_golden.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 2
+  },
+  {
+   "file": "native/crates/core/src/binding_summary/testdata/make_binding_summary_expected.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `group`",
+   "count": 2
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `hide_system`",
+   "count": 2
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `id`",
+   "count": 5
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `kind`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `label`",
+   "count": 5
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `uid`",
+   "count": 5
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `user_label`",
+   "count": 2
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
    "rule": "ANN001",
    "message": "Missing type annotation for function argument `value`",
-   "count": 1
+   "count": 4
   },
   {
-   "file": "gremlin/ui/module_model.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `data`",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/module_model.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 27
-  },
-  {
-   "file": "gremlin/ui/module_pairing.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `item`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_pairing.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `data`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_pairing.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `data`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/module_pairing.py",
-   "rule": "E402",
-   "message": "Module level import not at top of file",
-   "count": 3
-  },
-  {
-   "file": "gremlin/ui/module_pairing.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 3
-  },
-  {
-   "file": "gremlin/ui/option.py",
-   "rule": "E402",
-   "message": "Module level import not at top of file",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/pair_live.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/shell_option.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/ui_scale_option.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/util.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `path_or_url`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/viewer_devices.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `data`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/viewer_devices.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `listRows`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/viewer_devices.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/windows_scale_option.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/xbox_maps.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `item`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/util.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 3
-  },
-  {
-   "file": "test/unit/test_binding_catalog.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `tag`",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_binding_catalog.py",
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
    "rule": "ANN003",
-   "message": "Missing type annotation for `**kw`",
+   "message": "Missing type annotation for `**names`",
+   "count": 3
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `choice_label`",
    "count": 1
   },
   {
-   "file": "test/unit/test_binding_catalog.py",
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `direction`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `group`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `hide_system`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `id`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `identifier`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `is_pressed`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `key`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `label`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `row_title`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `second_name`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `system_name`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `type`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `uid`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `user_label`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `value`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
    "rule": "ANN202",
-   "message": "Missing return type annotation for private function `get_actions`",
+   "message": "Missing return type annotation for private function `_input_type`",
+   "count": 3
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN202",
+   "message": "Missing return type annotation for private function `_live`",
    "count": 1
   },
   {
-   "file": "test/unit/test_binding_catalog.py",
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "ANN202",
+   "message": "Missing return type annotation for private function `_sync`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
    "rule": "ANN204",
    "message": "Missing return type annotation for special method `__init__`",
+   "count": 4
+  },
+  {
+   "file": "native/crates/scripting/src/stubs/logical_device.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 6
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/axis_delta.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
-   "file": "test/unit/test_bound_cards.py",
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/axis_sensitivity.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 2
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/chain.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/change_mode.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/condition.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/description.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/double_tap.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/dual_axis_deadzone.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/frozen_axis_pair_view.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/hat_buttons.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/load_profile.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/macro.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/map_to_keyboard.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/map_to_logical_device.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/map_to_mouse.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/map_to_vjoy.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/map_to_xbox.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/merge_axis.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/pause_resume.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/play_sound.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/reference.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/root.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/run_command.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/send_osc.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/smart_toggle.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/split_axis.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/tempo.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/text_to_speech.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/frozen_response_curve_model.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_axis_pair.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 2
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_base.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_condition.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 2
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `data`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `delete_after`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `input_id`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `input_type`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `kind`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `own`",
+   "count": 2
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `target`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `frozen_module`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `map_data`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `own_control`",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_macro.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 2
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_map_to_keyboard.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 2
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_reference.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_response_curve.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 2
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_send_osc.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 2
+  },
+  {
+   "file": "native/crates/ui/src/action_editors/testdata/gen_simple.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/auto_mapping_tool_window/testdata/frozen_auto_mapping_tool_modules.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/binding_pages/control_layout/testdata/gen_golden.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/binding_pages/hardware_layout/testdata/gen_golden.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/binding_pages/keyboard_layout/testdata/gen_golden.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/binding_pages/logical_layout/testdata/frozen_logical_layout.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/binding_pages/logical_layout/testdata/gen_golden.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/binding_pages/osc_layout/testdata/gen_golden.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/device_library_window/testdata/gen_golden.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/device_map/testdata/frozen_device_map_options.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/device_map/testdata/frozen_input_pairing.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/device_pack_window/testdata/frozen_hardware_profile_pack.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/diagnostics_window/testdata/frozen_debug_mode.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/diagnostics_window/testdata/frozen_diagnostics.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/health_window/testdata/make_health_window.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/input_listener/testdata/frozen_input_listener.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/input_listener/testdata/gen_golden.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/live_log_window/testdata/frozen_live_debug.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/main_window/device/testdata/gen_golden.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/main_window/ui_state/testdata/gen_golden.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/module_window/testdata/gen_golden.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/osc_companion_window/testdata/frozen_osc_companion_model.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/osc_feedback_window/testdata/frozen_osc_feedback_model.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/osc_monitor_window/testdata/frozen_osc_card_status.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/osc_monitor_window/testdata/frozen_osc_monitor_model.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/osc_monitor_window/testdata/frozen_osc_settings_info.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/osc_monitor_window/testdata/gen_golden.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/screen_saver_window/testdata/gen_golden.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/scripts_window/testdata/script_py_frozen.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/search_window/testdata/make_search_window.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/sensitivity_window/testdata/py_model.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 3
+  },
+  {
+   "file": "native/crates/ui/src/tools_window/testdata/frozen_tools.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/trace_window/testdata/frozen_trace_model.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/window_placement/testdata/frozen_window_placement.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/window_plumbing/testdata/frozen_control_windows.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/window_plumbing/testdata/frozen_system_tray.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/window_plumbing/testdata/frozen_tray_memory.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/window_plumbing/testdata/frozen_window_titles.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/window_plumbing/testdata/frozen_window_trace.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/xbox_device_window/testdata/frozen/xbox_device_model.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "native/crates/ui/src/xbox_device_window/testdata/frozen/xbox_viewer.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/behaviour/harness.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 3
+  },
+  {
+   "file": "test/behaviour/osc_support.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/behaviour/test_test_rig.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/conftest.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 1
+  },
+  {
+   "file": "test/conftest.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 2
+  },
+  {
+   "file": "test/fake_input.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/golden_files/editor_backend_common.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/golden_files/golden_boot.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 1
+  },
+  {
+   "file": "test/golden_files/golden_boot.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 2
+  },
+  {
+   "file": "test/golden_files/make_axis_math.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/golden_files/make_device_aliases_expected.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/golden_files/make_device_init_expected.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/golden_files/make_editor_backend_detached_expected.py",
    "rule": "E402",
    "message": "Module level import not at top of file",
-   "count": 1
+   "count": 7
   },
   {
-   "file": "test/unit/test_bound_cards.py",
+   "file": "test/golden_files/make_editor_backend_detached_expected.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
-   "count": 3
+   "count": 8
   },
   {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `action`",
+   "file": "test/golden_files/make_editor_backend_detached_expected.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `children`",
+   "file": "test/golden_files/make_hardware_host_expected.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `name`",
+   "file": "test/golden_files/make_map_store_expected.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `root`",
+   "file": "test/golden_files/make_notice_order.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `seq`",
+   "file": "test/golden_files/make_osc_vectors.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `tag`",
+   "file": "test/golden_files/make_qt_probe_expected.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `where`",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN003",
-   "message": "Missing type annotation for `**kw`",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `_load_helpers`",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `add_item_binding`",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `get_actions`",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `insert_action`",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `remove_item_binding`",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_catalog_actions.py",
-   "rule": "ANN204",
-   "message": "Missing return type annotation for special method `__init__`",
-   "count": 3
-  },
-  {
-   "file": "test/unit/test_catalog_actions.py",
+   "file": "test/golden_files/make_runtime_order_expected.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
    "count": 1
   },
   {
-   "file": "test/unit/test_dest_live_guid.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `node`",
+   "file": "test/golden_files/make_script_host_parts.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 11
+  },
+  {
+   "file": "test/golden_files/make_script_host_parts.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
-   "file": "test/unit/test_dest_live_guid.py",
+   "file": "test/golden_files/make_sensitivity_backend_expected.py",
    "rule": "E402",
    "message": "Module level import not at top of file",
    "count": 2
   },
   {
-   "file": "test/unit/test_dest_live_guid.py",
+   "file": "test/golden_files/make_sensitivity_backend_expected.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 5
+  },
+  {
+   "file": "test/golden_files/make_sensitivity_backend_expected.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/golden_files/make_settings_registry_expected.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
    "count": 1
   },
   {
-   "file": "test/unit/test_hidhide_group.py",
+   "file": "test/golden_files/make_sound_expected.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/golden_files/make_speech_expected.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/golden_files/profile/make_samples.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/parity_ui/harness.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 1
+  },
+  {
+   "file": "test/parity_ui/test_screen_saver_window.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 1
+  },
+  {
+   "file": "test/parity_ui/test_screen_saver_window.py",
+   "rule": "F841",
+   "message": "Local variable `items` is assigned to but never used",
+   "count": 1
+  },
+  {
+   "file": "test/parity_ui/test_test_tools.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/parity_ui/test_trace_tab.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 2
+  },
+  {
+   "file": "test/unit/conftest.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 3
+  },
+  {
+   "file": "test/unit/frozen_input_identifier.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/program_options.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_behaviour_harness_plugins.py",
    "rule": "ANN001",
-   "message": "Missing type annotation for function argument `inst`",
+   "message": "Missing type annotation for function argument `monkeypatch`",
    "count": 1
   },
   {
-   "file": "test/unit/test_hidhide_group.py",
+   "file": "test/unit/test_behaviour_harness_plugins.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `tmp_path`",
+   "count": 7
+  },
+  {
+   "file": "test/unit/test_behaviour_harness_plugins.py",
    "rule": "ANN201",
-   "message": "Missing return type annotation for public function `test_devices_sort_by_name_then_id`",
+   "message": "Missing return type annotation for public function `test_child_env_names_the_plugin_and_offscreen`",
    "count": 1
   },
   {
-   "file": "test/unit/test_hidhide_group.py",
+   "file": "test/unit/test_behaviour_harness_plugins.py",
    "rule": "ANN201",
-   "message": "Missing return type annotation for public function `test_different_usb_parents_stay_apart`",
+   "message": "Missing return type annotation for public function `test_no_plugin_found`",
    "count": 1
   },
   {
-   "file": "test/unit/test_hidhide_group.py",
+   "file": "test/unit/test_behaviour_harness_plugins.py",
    "rule": "ANN201",
-   "message": "Missing return type annotation for public function `test_no_parent_does_not_merge_whole_vendor`",
+   "message": "Missing return type annotation for public function `test_plugin_in_plugins_and_qt_plugins_folders`",
    "count": 1
   },
   {
-   "file": "test/unit/test_hidhide_group.py",
+   "file": "test/unit/test_behaviour_harness_plugins.py",
    "rule": "ANN201",
-   "message": "Missing return type annotation for public function `test_nxt_interfaces_share_usb_parent_group`",
+   "message": "Missing return type annotation for public function `test_plugin_next_to_the_exe`",
    "count": 1
   },
   {
-   "file": "test/unit/test_hidhide_group.py",
+   "file": "test/unit/test_behaviour_harness_plugins.py",
    "rule": "ANN201",
-   "message": "Missing return type annotation for public function `test_saved_programs_load_sorted`",
+   "message": "Missing return type annotation for public function `test_plugin_via_the_fallback_install`",
    "count": 1
   },
   {
-   "file": "test/unit/test_hidhide_group.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `parent`",
+   "file": "test/unit/test_behaviour_harness_plugins.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `test_plugin_via_the_qt_install_qmake`",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_behaviour_harness_plugins.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `test_start_skips_without_a_plugin_and_never_launches`",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_behaviour_harness_plugins.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_child_env_keeps_guards.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_core_plugin_import_fail.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_ctl_client.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_dependency_lock.py",
+   "rule": "F401",
+   "message": "`pytest` imported but unused",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_dest_live_guid.py",
+   "rule": "E402",
+   "message": "Module level import not at top of file",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_device_class.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_device_helper_jobs.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_device_key.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_device_library_DD_menus.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_device_library_setup_wires.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_device_reset_core.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_device_reset_log.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_device_watch.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_diagnostics_window.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_driver_jobs.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_f13_f24_scan_codes.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_fsm.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
@@ -3211,93 +1681,285 @@
    "count": 1
   },
   {
-   "file": "test/unit/test_list_appearance.py",
+   "file": "test/unit/test_hidhide_threads.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_input_thread.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_installer_drivers.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_ld_model.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_lock_callouts.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
-   "count": 14
+   "count": 26
   },
   {
-   "file": "test/unit/test_logical_layout.py",
+   "file": "test/unit/test_logical_device.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_logical_loop.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_osc_discovery.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_osc_input_flag_race.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_osc_pattern.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_osc_rows.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_osc_tosc.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_package_manifest.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 5
+  },
+  {
+   "file": "test/unit/test_process_paths_filetime.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_qt_fetch.py",
    "rule": "ANN001",
-   "message": "Missing type annotation for function argument `qapp`",
-   "count": 7
+   "message": "Missing type annotation for function argument `capsys`",
+   "count": 1
   },
   {
-   "file": "test/unit/test_logical_layout.py",
+   "file": "test/unit/test_qt_fetch.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `monkeypatch`",
+   "count": 5
+  },
+  {
+   "file": "test/unit/test_qt_fetch.py",
    "rule": "ANN001",
    "message": "Missing type annotation for function argument `tmp_path`",
+   "count": 5
+  },
+  {
+   "file": "test/unit/test_qt_fetch.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `with_qmake`",
    "count": 1
   },
   {
-   "file": "test/unit/test_logical_layout.py",
+   "file": "test/unit/test_qt_fetch.py",
+   "rule": "ANN002",
+   "message": "Missing type annotation for `*extra`",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_qt_fetch.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `test_addons_only_needs_the_base_installed`",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_qt_fetch.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `test_addons_only_skips_the_base_and_the_early_return`",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_qt_fetch.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `test_default_fetch_still_takes_the_base`",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_qt_fetch.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `test_without_the_option_an_installed_qt_returns_early`",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_qt_fetch.py",
    "rule": "ANN202",
-   "message": "Missing return type annotation for private function `_button_one`",
+   "message": "Missing return type annotation for private function `_run`",
    "count": 1
   },
   {
-   "file": "test/unit/test_logical_layout.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
+   "file": "test/unit/test_qt_fetch.py",
+   "rule": "F401",
+   "message": "`pytest` imported but unused",
    "count": 1
   },
   {
-   "file": "test/unit/test_output_view_pads.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `all_hw`",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_output_view_pads.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `hw`",
-   "count": 2
-  },
-  {
-   "file": "test/unit/test_output_view_pads.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `meters`",
-   "count": 2
-  },
-  {
-   "file": "test/unit/test_output_view_pads.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `on`",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_output_view_pads.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `meter_on`",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_output_view_pads.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `toggle`",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_pages_fit.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_print_export_window.py",
+   "file": "test/unit/test_release_notes.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
    "count": 2
   },
   {
-   "file": "test/unit/test_sequence_reorder.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `_sequences`",
+   "file": "test/unit/test_sensitivity_for_device_source.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 23
+  },
+  {
+   "file": "test/unit/test_singleton_threads.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
-   "file": "test/unit/test_user_script.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
+   "file": "test/unit/test_splines.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_ssm_disable.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_ssm_helper.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_ssm_scan.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_ssm_switch_record.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_ssm_trace_ring.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_trace_hidhide.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_trace_timing.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_tree.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_types.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_update_check.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_util.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_vjoy_checks_once.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_wake_vjoy_number.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_watchdog_input_thread.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_watchdog_native_stack.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_watchdog_recent.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_watchdog_thread_info.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_watchdog_wait_chain.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
@@ -3313,22 +1975,28 @@
    "count": 1
   },
   {
-   "file": "vigem/ids.py",
-   "rule": "ANN401",
-   "message": "Dynamically typed expressions (typing.Any) are disallowed in `dev`",
+   "file": "test/unit/test_window_placement.py",
+   "rule": "I001",
+   "message": "Import block is un-sorted or un-formatted",
+   "count": 7
+  },
+  {
+   "file": "tools/collect_licences.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 7
+  },
+  {
+   "file": "tools/gremlin_mcp/server.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
    "count": 1
   },
   {
-   "file": "vigem/ids.py",
-   "rule": "ANN401",
-   "message": "Dynamically typed expressions (typing.Any) are disallowed in `device_guid`",
+   "file": "tools/package_native.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
    "count": 1
-  },
-  {
-   "file": "vigem/xbox.py",
-   "rule": "ANN401",
-   "message": "Dynamically typed expressions (typing.Any) are disallowed in `value`",
-   "count": 2
   }
  ]
 }

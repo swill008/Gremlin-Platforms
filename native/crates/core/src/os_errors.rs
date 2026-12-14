@@ -2227,7 +2227,10 @@ mod tests {
         );
 
         // Most codes must still be compared in full, whatever the machine lacks.
-        assert!(no_text < rows.len() / 2, "{no_text} codes lack machine text");
+        assert!(
+            no_text < rows.len() / 2,
+            "{no_text} codes lack machine text"
+        );
     }
 
     #[test]
