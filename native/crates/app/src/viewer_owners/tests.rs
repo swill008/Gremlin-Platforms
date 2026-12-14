@@ -35,6 +35,8 @@ use crate::runtime::devices::{DeviceDriver, DeviceEnv, VJoySetup};
 const LEFT: &str = "97B77B40-07D8-11F0-8028-444553540000";
 const VJOY: &str = "33333333-3333-3333-3333-333333333333";
 const PROFILE: &[u8] = include_bytes!("../library_store/testdata/e2e_in.xml");
+/// The name the open profile stored for Left stick (the one naming rule's stored step).
+const STORED: &str = "Left stick (stored)";
 
 /// The fake joystick driver and the program's side of the device scan.
 struct Drivers {
@@ -319,8 +321,18 @@ fn rig_with(tag: &str, devices: Vec<DeviceInfo>) -> Rig {
         clock,
         &modules,
     );
+    // The fixture with Left stick's name stored in it: the open profile's devices.
+    let text = std::str::from_utf8(PROFILE).unwrap().replace(
+        "<devices/>",
+        &format!(
+            "<devices><device><device-id>{}</device-id><device-name>{STORED}</device-name>\
+             </device></devices>",
+            LEFT.to_lowercase()
+        ),
+    );
+    assert!(text.contains(STORED), "the fixture has a devices section");
     let profile_path = w.dir.0.join("p.xml");
-    std::fs::write(&profile_path, PROFILE).unwrap();
+    std::fs::write(&profile_path, text).unwrap();
     w.host.load(&profile_path).unwrap();
     let world2 = Arc::new(World2::default());
     let owners = Arc::new(AppViewerOwners::new(
@@ -395,14 +407,15 @@ fn the_three_lists_come_from_the_device_list_the_store_and_the_output_module() {
     assert_eq!(axes[0].vjoy_guid, VJOY.to_uppercase());
     assert!(axes[0].dest_claimed);
     let editor = viewer_device_rows(owners).unwrap();
-    // The list keeps the ids as lower-case text; the name is the owner's shown name.
+    // The list keeps the ids as lower-case text; the name is the one naming rule's (02
+    // S151): this world knows Left stick only by the name the open profile stored (step 5).
     let row = editor
         .iter()
         .find(|d| d.guid == LEFT.to_lowercase())
         .expect("Left stick is listed");
     assert!(row.mapped);
     assert_eq!(row.pair_label, "vJoy Device 1, vJoy Device 2");
-    assert_eq!(row.name, format!("shown {}", LEFT.to_lowercase()));
+    assert_eq!(row.name, STORED);
     assert!(editor.iter().any(|d| d.name == "OSC" && !d.mapped));
     // The backend over it gives the window the same rows.
     let viewer = install_program(Arc::clone(&r.owners));

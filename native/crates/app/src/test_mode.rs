@@ -1368,15 +1368,19 @@ impl Engine {
     /// [`crate::profile_host::ProfileHost::device_name`]), from any spelling of its id; `held`
     /// is the name the profile holding the binding stored ("" when none). Before the open
     /// profile's owner is set (an engine without the program's shell) only a built-in's
-    /// name, the connected device's driver name and `held` are known ("" for any other).
+    /// name, the connected device's driver name and `held` are known ("" for any other
+    /// device); a text that is no device id is named by itself, as the rule names it.
     pub(crate) fn device_name(&self, guid: &str, held: &str) -> String {
         if let Some(profile) = self.open_profile.get().and_then(Weak::upgrade) {
             return profile.device_name(guid, held);
         }
+        let wanted = norm(guid);
+        if wanted.len() != 32 || !wanted.chars().all(|c| c.is_ascii_hexdigit()) {
+            return guid.to_owned();
+        }
         if let Some(name) = gremlin_core::references::builtin_name(guid) {
             return name.to_owned();
         }
-        let wanted = norm(guid);
         self.source
             .devices()
             .iter()
