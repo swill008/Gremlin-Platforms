@@ -103,7 +103,10 @@ impl Env for Table {
     }
 
     fn shown_name(&self, guid: &str) -> String {
-        self.env["shown"][guid].as_str().unwrap_or("").to_owned()
+        self.env["shown"][guid]
+            .as_str()
+            .unwrap_or("Unknown Joystick")
+            .to_owned()
     }
 
     fn osc_resolve(
@@ -394,4 +397,28 @@ fn python_int_parsing() {
 #[test]
 fn osc_guid_is_cores() {
     assert_eq!(OSC_GUID, "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70");
+}
+
+/// 02 S151: a joystick state whose device no name is known for shows the id (the rule's last
+/// step), not an "Unknown Joystick" of the editor's own. Fails on the old code, which said
+/// "Unknown Joystick - ...".
+#[test]
+fn joystick_state_without_a_name_shows_its_id() {
+    let guid = "03357CA0-A6E3-11F1-8001-444553540000";
+    let table = Table {
+        env: json!({"shown": {guid: ""}, "mappings": []}),
+        connected: Vec::new(),
+    };
+    let mut editor = ConditionEditor::new(2, it("button"), Vec::new());
+    let mut st = State::Joy {
+        guid: guid.to_owned(),
+        it: it("button"),
+        input: 3,
+        osc_uid: None,
+        joystick: true,
+        lookup: true,
+    };
+    let name = editor.display_name(&mut st, &table).unwrap_or_else(|_| panic!("the name"));
+    assert!(name.starts_with(&format!("{guid} - ")), "{name}");
+    assert!(!name.contains("Unknown Joystick"), "{name}");
 }

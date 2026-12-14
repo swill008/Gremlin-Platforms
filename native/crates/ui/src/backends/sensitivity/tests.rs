@@ -162,6 +162,8 @@ struct FakeWorld {
     inner: Arc<TestWorld>,
     lines: Log,
     traces: Log,
+    /// The world knows no name for any stick (the one rule has nothing: S151).
+    unnamed: bool,
 }
 
 impl OpenProfile for FakeWorld {
@@ -194,7 +196,7 @@ impl LayoutWorld for FakeWorld {
 
 impl SensitivityWorld for FakeWorld {
     fn shown_name(&self, _device: &str) -> Option<String> {
-        None
+        (!self.unnamed).then(|| "Unknown Joystick".to_owned())
     }
 
     fn key_name(&self, scan: i64, extended: bool) -> String {
@@ -303,6 +305,7 @@ fn rig(golden: &Value, xml: &str) -> Rig {
         inner,
         lines: Arc::default(),
         traces: Arc::default(),
+        unnamed: false,
     });
     let editors = Arc::new(FakeEditors {
         next: Mutex::new(100),
@@ -687,4 +690,28 @@ fn axes_lists_the_device_s_axes_with_the_dot_on_saved_ones() {
     // No page: no axes.
     rig.backend.set_page(1, None);
     assert_eq!(rig.backend.call(1, "axes", vec![]), Ok(json!([])));
+}
+
+/// 02 S151: a stick no name is known for shows its id (the rule's last step), not an
+/// "Unknown Joystick" of the button's own. Fails on the old code, which said "Unknown Joystick".
+#[test]
+fn stick_button_without_a_name_shows_its_id() {
+    let golden = golden();
+    let rig = rig(&golden, &start_xml(&golden));
+    let world = Arc::new(FakeWorld {
+        inner: rig.world.inner.clone(),
+        lines: Arc::default(),
+        traces: Arc::default(),
+        unnamed: true,
+    });
+    let button = Button::Stick {
+        device: "03357ca0-a6e3-11f1-8001-444553540000".to_owned(),
+        input_id: 3,
+    };
+    let text = button.name(&*world);
+    assert!(
+        text.starts_with("03357ca0-a6e3-11f1-8001-444553540000 - "),
+        "{text}"
+    );
+    assert!(!text.contains("Unknown Joystick"), "{text}");
 }
