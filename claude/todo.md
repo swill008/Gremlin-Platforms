@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 11 |
+| OPEN | 12 |
 | PARTLY | 5 |
 | HANDS-ON | 1 |
-| PLANNED | 11 |
+| PLANNED | 12 |
 | PARKED | 10 |
-| Total | 38 |
+| Total | 40 |
 
 ## Open concerns
 
@@ -87,6 +87,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Found by the Rust port golden corpus (B3-PROFILE). test/unit/test_golden_profile.py pins it: test_raw_xml_grows_only_in_white_space, and the raw_xml.xml byte test is xfail(strict) so it flags when fixed.
     Proof: test/unit/test_golden_profile.py:81 and :103, 2026-12-11.
 
+194. OPEN (checked 2026-12-14) **NAMES-ONE-PATH** Health and Search show an unplugged device by its id, and about nine screens name devices with fallbacks of their own; every screen should name a device through the one naming rule (D-NAMES-ONE-PATH, D-NAMES-LAST-ID, D-NAMES-RENAME-ALL; audit claude/audits/2026-12-14-unplugged-device-names.md). Planned fix: the next numbered batch.
+    Proof: native/crates/app/src/test_mode.rs EngineFacts::device_name answers only for connected devices; native/crates/core/src/references.rs device_name then falls back to normalize_uuid (the id); live check 2026-12-14 (gremlin-ctl): Health and Search headings show 03357ca0-a6e3-11f1-8001-444553540000.
+
 ## Hands-on checks (the user)
 
 5. HANDS-ON (checked 2026-12-11) The person-only checks from the 2026-10-07 hands-on run are still to be done by the user.
@@ -144,6 +147,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 172. PLANNED (checked 2026-12-13) **RUST-APPROVED-BUILDS** Builds the user approved on 2026-12-13 and that are not built yet: the hook feeds (HOOK-FEEDS, claude/plans/rust-port-hook-feeds.md, decisions 1-6), the mode lock (04 S49, D-04-NO-MODE-EDITS-RUNNING, MODE-LOCK), and Load Profile through the main window (D-04-LOAD-VIA-WINDOW, TMP-760).
     The refusal message's exact words for the mode lock are still open for the user (the message follows the existing running note).
     Kept: approved by the user 2026-12-13 (questions 1-8, 10); waits for build slots.
+
+195. PLANNED (checked 2026-12-14) **RESET-NAME** New feature (New features batch, D-NEW-RESET-NAME): "Reset name" in the Device Library's right-click menu under Rename… (F2) for a renamed device.
+    Kept: the user's decision 2026-12-14 (2b, 5a, 6a, 7a); spec page 10.
 
 ## Parked (the user's choice)
 - **Python program's own known gaps, after the Rust port** (user, 2026-12-11: "we will do it after the port is complete"): the open items in section 10 of program-map pages 01-13 (about 100 by a rough keyword count on 2026-12-11) are not worked during the port; Python stays the reference and the Rust port copies its behaviour. When the port is complete, triage them (page, effect, effort from timings.md) and fix the chosen ones in Rust.
