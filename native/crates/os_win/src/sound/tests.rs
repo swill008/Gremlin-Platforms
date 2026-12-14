@@ -55,7 +55,14 @@ impl Sample for FakeSample {
             }
         }
     }
+    /// Like the real close, it cancels a sound still playing. A sound already cancelled is
+    /// not cancelled again: the golden's one `cancel` per sound came from the Stop, but the
+    /// playback thread may take the list before the Stop does (a loaded CI runner), and then
+    /// this cancel is the one that stops it.
     fn close_within(&self, timeout: Duration) {
+        if !self.is_done() {
+            self.cancel();
+        }
         self.wait_done(timeout);
         self.close();
     }
