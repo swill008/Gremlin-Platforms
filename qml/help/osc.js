@@ -265,7 +265,7 @@ function topics() {
             id: "osc-page",
             section: inputs,
             title: "The OSC page",
-            body: "<p>The OSC page lists every OSC input, one row per input, titled by its address. It works like the Logical Device page.</p>"
+            body: "<p>The OSC page lists every OSC input, one row per input, titled by its kind, number and address, for example \"Button 1 - /hello\". It works like the Logical Device page.</p>"
                 + "<h4>What each row shows</h4>"
                 + _list([
                     "The address, and the custom name when you give one.",
