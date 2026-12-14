@@ -40,6 +40,45 @@ fn finished(_: &Element) -> Vec<String> {
     Vec::new()
 }
 
+/// The Condition's unfinished conditions: the ones the editor marks with the red "!"
+/// (`AbstractCondition.is_valid` false) and a save would drop. One error per condition.
+/// Not Python's `user_feedback` (it has none); spec 05 S45, decision 2a of the 2026-12-14
+/// full check. A condition other than Current Input needs a comparator; a Keyboard or
+/// Joystick one also needs at least one input.
+fn condition_rule(action: &Element) -> Vec<String> {
+    fn walk(node: &Element, errors: &mut Vec<String>) {
+        for child in node.elements() {
+            if child.tag == "condition" {
+                let kind = text(child, "condition-type");
+                if kind != "current_input" {
+                    let name = match kind.as_str() {
+                        "keyboard" => "Keyboard",
+                        "joystick" => "Joystick",
+                        "vjoy" => "vJoy",
+                        "logical_device" => "Logical Device",
+                        _ => "A",
+                    };
+                    let needs_input = matches!(kind.as_str(), "keyboard" | "joystick");
+                    if needs_input && !child.elements().any(|e| e.tag == "input") {
+                        let what = if kind == "keyboard" {
+                            "no key chosen"
+                        } else {
+                            "no input chosen"
+                        };
+                        errors.push(format!("{name} condition has {what}."));
+                    } else if !child.elements().any(|e| e.tag == "comparator") {
+                        errors.push(format!("{name} condition has no test set."));
+                    }
+                }
+            }
+            walk(child, errors);
+        }
+    }
+    let mut errors = Vec::new();
+    walk(action, &mut errors);
+    errors
+}
+
 /// `DualAxisDeadzoneData.user_feedback` (action_plugins/dual_axis_deadzone/__init__.py:201).
 pub(crate) fn dual_axis_deadzone(action: &Element) -> Vec<String> {
     let mut errors = Vec::new();
@@ -505,7 +544,6 @@ pub fn register_rules(rules: &mut ActionRules) {
         ("axis-sensitivity", "Axis Sensitivity"),
         ("chain", "Chain"),
         ("change-mode", "Change Mode"),
-        ("condition", "Condition"),
         ("description", "Description"),
         ("double-tap", "Double Tap"),
         ("hat-buttons", "Hat as Buttons"),
@@ -523,6 +561,7 @@ pub fn register_rules(rules: &mut ActionRules) {
     ] {
         rules.register(tag, name, finished);
     }
+    rules.register("condition", "Condition", condition_rule);
     rules.register(
         "dual-axis-deadzone",
         "Dual Axis Deadzone",
@@ -654,6 +693,49 @@ mod tests {
     fn a_finished_action_has_no_errors_and_an_unknown_one_neither() {
         assert!(errors("tempo", "").is_empty());
         assert!(errors("something-new", "").is_empty());
+    }
+
+    /// An unfinished condition (no key, no input, no comparator) makes the Condition
+    /// unfinished (05 S45, decision 2a); a complete one does not. Fails on the old code:
+    /// "condition" was registered with the rule that never finds an error.
+    #[test]
+    fn a_condition_with_an_unfinished_condition_is_unfinished() {
+        let empty_keyboard = format!(
+            "<condition>{}</condition>",
+            prop("string", "condition-type", "keyboard")
+        );
+        assert_eq!(
+            errors("condition", &empty_keyboard),
+            ["Keyboard condition has no key chosen."]
+        );
+        let key = format!(
+            "<input>{}{}</input>",
+            prop("int", "scan-code", "30"),
+            prop("bool", "is-extended", "False")
+        );
+        let comparator = format!(
+            "<comparator>{}{}</comparator>",
+            prop("string", "comparator-type", "pressed"),
+            prop("bool", "is-pressed", "True")
+        );
+        let keyboard_no_test = format!(
+            "<condition>{}{key}</condition>",
+            prop("string", "condition-type", "keyboard")
+        );
+        assert_eq!(
+            errors("condition", &keyboard_no_test),
+            ["Keyboard condition has no test set."]
+        );
+        let complete = format!(
+            "<condition>{}{comparator}{key}</condition>",
+            prop("string", "condition-type", "keyboard")
+        );
+        assert!(errors("condition", &complete).is_empty());
+        assert!(errors("condition", "").is_empty());
+        assert_eq!(
+            errors("condition", &format!("{complete}{empty_keyboard}")).len(),
+            1
+        );
     }
 
     /// `PlaySoundData.user_feedback`: "Choose a sound file." for a blank file name; a file
