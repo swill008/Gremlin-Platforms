@@ -611,3 +611,10 @@ Plain natural sentences; agent names/commits at the end; headings are short name
 - Not pushed: the local tag v2.0.0-snapshot; the branch Gremlin-Platforms is untouched. An untracked folder rust/spike sits in the main checkout (not ours today; left as is).
 - Still open for the user: the version for the batch after 2.0.1 (2.0.2 recommended) and approval of release-notes/DRAFT-next.md; then version bump, installer, install. No release is published until the user says (RELEASING.md).
 - All agents stopped; nothing running.
+
+## RELEASED 2026-12-14 04:10 (final state; supersedes everything above)
+- Gremlin-Platforms-R2 2.0.1 is published and Latest: https://github.com/swill008/Gremlin-Platforms/releases/tag/Gremlin-Platforms-R2-2.0.1 (release run 49200501611). Assets: Setup.exe 65,215,272 bytes, zip 50,744,457 bytes; Defender scan clean; body = release-notes/2.0.1.md + "How to install".
+- Built from rust-port 080911e38 (CI green on 868b586c0, run 49194750930; 080911e38 only changes release-exe.yml). The tag first landed on the default branch head 7315bfa60; moved to 080911e38 at the user's word ("a) yes move the tag") with a forced ref update. release-exe.yml now sets target_commitish: github.sha (2f04c7842, pushed).
+- Installed on the user's PC (silent install, exit 0); gremlin-ctl state reports 2.0.1, running with the real profile.
+- Sensitivity window clean-up (D-SENS-CLEANUP, D-SENS-BIND) is in 2.0.1; audit: claude/audits/2026-12-13-sensitivity-window-audit.md.
+- Follow-ups (not started, not requested): window_audit test should skip on a non-Qt exe; headless non-Qt main.rs still reports 0.0.0; stale map lines / possible double counts; Python control tools (gremlin MCP) clean-up after pipe_wire removal; hidden vs greyed curve rows (user's open point in the audit); SSM Duration comparison at the source; to-do 193.

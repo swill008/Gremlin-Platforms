@@ -2720,3 +2720,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | CI run 49194750930 on 868b586c0: GREEN (check 4m, package 12m, rust 30m) | ci | ~25 min | 30 min | 19:55-20:25 |
 | 2026-12-13 | Release run 49198282050: build ok, stopped at the Defender scan (relative path -> hr 0x80508023, exit 2 read as a threat); reproduced locally, full-path fix, both targets scan clean | release workflow + lead fix | no data | 18 min + 5 min | 20:25-20:48 |
 | 2026-12-13 | Release run 49200501611: PUBLISHED Gremlin-Platforms-R2 2.0.1 (Setup 65.2 MB + zip 50.7 MB, built from rust-port 080911e38; tag landed on the default branch head 7315bfa60) | release workflow | no data | 15 min | 20:44-21:00 |
+| 2026-12-14 | Moved release tag Gremlin-Platforms-R2-2.0.1 from 7315bfa60 to 080911e38 (gh api ref update), pushed release workflow target_commitish fix, release rechecked | lead | ~2 min (guess) | 2 min | 04:08-04:10 |
