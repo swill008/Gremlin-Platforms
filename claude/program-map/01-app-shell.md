@@ -434,7 +434,7 @@ Duplicated logic
 - S71 New, Load and Recent should first close panels with unsaved display edits (asking), then ask Save / Discard / Cancel when the profile has unsaved changes. [help: Profiles] [test-plan: F-02b] [tracker: AU-15]
 - S72 Save on a never-saved profile should open Save As in the profiles folder. A save that would leave out unfinished actions asks first. [test-plan: F-04b, SAFE-1]
 - S73 Open Program Folder should open the program's folder (the source folder when run from source); Open Data Folder opens the data folder chosen in Options. [test-plan: FM1-OPEN-FOLDERS] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
-- S74 Errors should show in an error dialog whose details wrap and can be copied; notices show in a message box. [tracker: UI9, D16]
+- S74 Errors should show in an error dialog whose details wrap and can be copied; notices show in a message box. [tracker: UI9, D16] Esc closes the error dialog and a message box, as OK does. [changed 2026-12-14, user: D-ESC-ERROR-DIALOG "12a"] (not built yet)
 
 ### Quitting, closing, restarting
 - S75 File → Exit, tray Exit and the X should follow one order. First a Module Setup or Calibration window with unsaved work asks, and the quit stops there. Then open panels and the Logical pane ask, then the profile (Save / Discard / Cancel), then the Device Mapping Editor's own leave prompt. Then Run stops and the program quits. [test-plan: SAFE-3 N4, W-03, F-06a] [tracker: N4]
@@ -872,6 +872,7 @@ Approved by the user as recommended (2026-10-06, blanket approval of the remaini
 | S121, S183 changed | 2026-12-13 (D-WN-CHANGELOG; user: "approved", all seven answers a): the after-update bar shows only while **Show What's New after an update** is on (S204); its What's New button opens the full list with the versions the update brought unfolded; Help › What's New… opens the same list; with the switch off nothing announces the update, and the running version is still recorded. Reason: one window that lists every version, as RecompLauncher's Changelog page does. Not built yet |
 | S203, S203a, S203b, S203c, S203d, S203e, S203f | 2026-12-13 (D-WN-CHANGELOG; user: "approved", answers 1 a to 7 a): the What's New window lists every shipped version as fold-out sections (header "Gremlin-Platforms <version>" and date, Latest version and Installed tags, newest open, ten at a time with Show more), a Check for Updates button, newer versions found by the update check at the top with Get Update…, works offline, and each notes file carries a "Released <YYYY-MM-DD>" line; open sections are remembered while the program runs. Not built yet |
 | S204 | 2026-12-13 (D-WN-CHANGELOG 7 a; user: "approved"): Options › General › Startup and Tray gets **Show What's New after an update**, below Check for updates, key `global/general/show-whats-new-after-update`, on by default, effective at the next start. Not built yet |
+| S74 | 2026-12-14 (D-ESC-ERROR-DIALOG; user: "12a", full check walk-through): Esc closes the error dialog and a message box, as OK does; the error dialog's fixed 800 px width fits the main window's 1300 px minimum, so the off-screen overflow is not a gap |
 
 The section 8 statements (with the changes above) are now the definition
 of correct for this subsystem.
