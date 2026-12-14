@@ -305,20 +305,21 @@ fn enum_prop(e: &Element, name: &str, kind: &str, table: &[&str]) -> Result<Stri
 /// step is the one the editor last set (kept in the element, Python kept it in the object).
 fn read_value(e: &Element, input_type: &str, f: &mut Fields) -> Result<(), String> {
     let mode_name = |e: &Element| enum_prop(e, "axis-mode", "axis_mode", &["absolute", "relative"]);
+    // A step that isn't an axis step has an axis mode only when the editor set one
+    // (`value_props`): it is read only then, since the shared reader logs a missing property
+    // (FC-ACTIONS F4: a vJoy button step logged "A property named 'axis-mode' is missing.").
+    let kept_mode = |e: &Element| match first_property(e, "axis-mode") {
+        Some(_) => mode_name(e).unwrap_or_else(|_| "absolute".to_owned()),
+        None => "absolute".to_owned(),
+    };
     let (value, mode) = match input_type {
         "axis" => (num(float_prop(e, "value")?), mode_name(e)?),
-        "button" => (
-            json!(bool_prop(e, "value")?),
-            mode_name(e).unwrap_or_else(|_| "absolute".to_owned()),
-        ),
+        "button" => (json!(bool_prop(e, "value")?), kept_mode(e)),
         "hat" => (
             json!({ "hat": enum_prop(e, "value", "hat_direction", &HAT_DIRECTIONS)? }),
-            mode_name(e).unwrap_or_else(|_| "absolute".to_owned()),
+            kept_mode(e),
         ),
-        _ => (
-            json!(true),
-            mode_name(e).unwrap_or_else(|_| "absolute".to_owned()),
-        ),
+        _ => (json!(true), kept_mode(e)),
     };
     f.insert("value".into(), value);
     f.insert("axis_mode".into(), json!(mode));
