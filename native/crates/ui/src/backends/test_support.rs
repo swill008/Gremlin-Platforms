@@ -276,7 +276,7 @@ impl Facts for QuietFacts {
         }
         self.plugged.load(Ordering::SeqCst)
     }
-    fn device_name(&self, _guid: &str) -> String {
+    fn device_name(&self, _guid: &str, _held: &str) -> String {
         "Test Stick".to_owned()
     }
     fn vjoy_off(&self, _vjoy_id: u32) -> bool {
@@ -439,7 +439,7 @@ impl Facts for NoFacts {
     fn plugged(&self, _: &str, _: &str) -> bool {
         true
     }
-    fn device_name(&self, _: &str) -> String {
+    fn device_name(&self, _: &str, _: &str) -> String {
         String::new()
     }
     fn vjoy_off(&self, _: u32) -> bool {

@@ -12,6 +12,7 @@ use gremlin_core::modules::guid_key;
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::MainThread;
 use gremlin_core::notices::Origin;
+use gremlin_core::profile_model::normalize_uuid;
 use gremlin_core::sync::lock;
 use serde_json::Value;
 
@@ -50,7 +51,7 @@ impl XboxPageWorld for World {
         self.names
             .iter()
             .find(|(k, _)| *k == key)
-            .map_or_else(|| "Unknown device".to_owned(), |(_, v)| v.clone())
+            .map_or_else(|| normalize_uuid(guid), |(_, v)| v.clone())
     }
     fn logical_label(&self, input_type: &str, number: i64) -> Option<String> {
         self.logical

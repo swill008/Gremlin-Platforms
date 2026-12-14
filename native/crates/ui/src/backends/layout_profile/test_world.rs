@@ -155,7 +155,7 @@ impl Facts for ScenarioFacts {
     fn plugged(&self, guid: &str, _name: &str) -> bool {
         !self.unplugged.contains(&guid_key(guid))
     }
-    fn device_name(&self, guid: &str) -> String {
+    fn device_name(&self, guid: &str, _held: &str) -> String {
         self.device_names
             .get(&guid_key(guid))
             .cloned()

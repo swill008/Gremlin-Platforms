@@ -40,6 +40,23 @@ const ALIAS_SETTING: (&str, &str, &str) = ("devices", "display", "aliases");
 /// holding profile (the engine's [`crate::test_mode::Engine::device_name`] with `held` "").
 pub type Namer = Arc<dyn Fn(&str) -> String + Send + Sync>;
 
+/// The program's notices after which a shown device name may differ: a setting (the user's
+/// names, twin names), the open profile (its stored names) and the device names' owner (a
+/// rename, Reset name).
+const NAME_TRIGGERS: [Topic; 3] = [
+    Topic::ConfigChanged,
+    Topic::ProfileChanged,
+    Topic::DeviceNamesChanged,
+];
+
+/// The names shown so far, per device. `generation` moves on at each clearing, so a name
+/// asked before a clearing is not kept after it.
+#[derive(Default)]
+struct ShownNames {
+    names: HashMap<DeviceKey, String>,
+    generation: u64,
+}
+
 /// The settings and the open profile as the module layer reads them; clones share them.
 #[derive(Clone)]
 pub struct ModuleSources {
@@ -49,6 +66,9 @@ pub struct ModuleSources {
     as_input: Arc<Mutex<BTreeSet<u32>>>,
     /// The one naming rule, set once by the engine.
     namer: Arc<OnceLock<Namer>>,
+    /// The rule's answers, kept until a name can change ([`Self::forget_names`]): an input
+    /// event's label takes only this lock, never the profile's (the namer reads it).
+    shown: Arc<Mutex<ShownNames>>,
 }
 
 impl ModuleSources {
@@ -58,12 +78,35 @@ impl ModuleSources {
             config,
             as_input: Arc::default(),
             namer: Arc::default(),
+            shown: Arc::default(),
         }
     }
 
     /// The one naming rule the device names come from; the first call wins.
     pub fn set_namer(&self, namer: Namer) {
         let _ = self.namer.set(namer);
+        self.forget_names();
+    }
+
+    /// The names shown so far are asked of the rule again (a device list re-read, the
+    /// open profile's owner set).
+    pub fn forget_names(&self) {
+        let mut shown = lock(&self.shown);
+        shown.names.clear();
+        shown.generation = shown.generation.wrapping_add(1);
+    }
+
+    /// The program's notices after which a name may differ ([`NAME_TRIGGERS`]) forget the
+    /// names shown so far, on the sender's thread.
+    pub fn follow_name_changes(&self, hub: &Arc<dyn NoticeHub>) {
+        for topic in NAME_TRIGGERS {
+            let sources = self.clone();
+            hub.subscribe(
+                topic,
+                Delivery::Direct,
+                Arc::new(move |_| sources.forget_names()),
+            );
+        }
     }
 
     pub fn config(&self) -> &Config {
@@ -73,10 +116,12 @@ impl ModuleSources {
     /// The open profile's vJoy numbers read back as an input (`_vjoy_as_input_ids`).
     pub fn set_vjoy_as_input(&self, ids: BTreeSet<u32>) {
         *lock(&self.as_input) = ids;
+        self.forget_names();
     }
 
     /// A device-change event of the joystick driver: the device list follows it.
     pub fn device_changed(&self, device: DeviceSummary, action: u8) {
+        self.forget_names();
         let mut devices = lock(&self.devices);
         match action {
             DEVICE_CONNECTED => {
@@ -218,8 +263,17 @@ impl ModuleSources {
 
     /// The name every screen shows for a device (the Input Monitor, Input Tester and Trace):
     /// the one naming rule's answer (02 S151), else (no namer set, or a fake's "") the id.
-    /// No lock of these sources is held while the namer runs.
+    /// The rule is asked once per device until a name can change ([`Self::forget_names`]):
+    /// the Input Monitor and Trace label every input event, on the input thread. No lock of
+    /// these sources is held while the namer runs.
     pub fn shown_name(&self, device: DeviceKey) -> String {
+        let generation = {
+            let shown = lock(&self.shown);
+            if let Some(name) = shown.names.get(&device) {
+                return name.clone();
+            }
+            shown.generation
+        };
         let guid = trace::uuid_text(device);
         let name = self
             .namer
@@ -227,11 +281,16 @@ impl ModuleSources {
             .map(|namer| namer(&guid))
             .unwrap_or_default();
         let name = name.trim();
-        if name.is_empty() {
+        let name = if name.is_empty() {
             guid
         } else {
             name.to_owned()
+        };
+        let mut shown = lock(&self.shown);
+        if shown.generation == generation {
+            shown.names.insert(device, name.clone());
         }
+        name
     }
 
     /// `trace.control_label`: the short device name plus "Axis n" / "Button n" / "Hat n".
@@ -516,6 +575,125 @@ mod tests {
             s.control_label(0xABCD, trace::Kind::Hat, 1),
             format!("{} Hat 1", trace::uuid_text(0xABCD))
         );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A namer that counts how often it is asked; it answers "Pilot".
+    fn counted(s: &ModuleSources) -> Arc<AtomicUsize> {
+        let asked = Arc::new(AtomicUsize::new(0));
+        let counter = Arc::clone(&asked);
+        s.set_namer(Arc::new(move |_: &str| {
+            counter.fetch_add(1, Ordering::SeqCst);
+            "Pilot".to_owned()
+        }));
+        asked
+    }
+
+    /// The Input Monitor and Trace label every input event on the input thread: the rule
+    /// (which reads the open profile under its lock) is asked once per device, not per event.
+    #[test]
+    fn the_rule_is_asked_once_per_device_not_per_event() {
+        let (s, dir) = sources("cache", None);
+        let asked = counted(&s);
+        let stick = key_of(&guid_text(&stick_guid()));
+        for index in 0..100 {
+            assert_eq!(
+                s.control_label(stick, trace::Kind::Axis, index),
+                format!("Pilot Axis {index}")
+            );
+        }
+        assert_eq!(asked.load(Ordering::SeqCst), 1, "one ask for 100 events");
+        s.shown_name(key_of(&guid_text(&vjoy_guid(1))));
+        assert_eq!(asked.load(Ordering::SeqCst), 2, "each device once");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// After each change that can rename a device, the next label asks the rule again.
+    #[test]
+    fn a_device_or_vjoy_read_back_change_asks_the_rule_again() {
+        let (s, dir) = sources("cache-clear", None);
+        let asked = counted(&s);
+        let stick_summary = FakeJoystickSource::with_vjoy(&VJOY_IDS)
+            .devices()
+            .into_iter()
+            .find(|d| d.device_guid == stick_guid())
+            .unwrap();
+        let stick = key_of(&guid_text(&stick_guid()));
+        s.shown_name(stick);
+        s.device_changed(stick_summary, DEVICE_DISCONNECTED);
+        s.shown_name(stick);
+        assert_eq!(asked.load(Ordering::SeqCst), 2, "a driver device event");
+        s.set_vjoy_as_input(BTreeSet::from([1]));
+        s.shown_name(stick);
+        assert_eq!(
+            asked.load(Ordering::SeqCst),
+            3,
+            "the profile's vJoy read-back"
+        );
+        s.forget_names();
+        s.shown_name(stick);
+        s.shown_name(stick);
+        assert_eq!(asked.load(Ordering::SeqCst), 4, "a device list re-read");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A setting, the open profile and a rename (or Reset name) through the device names'
+    /// owner reach the names through the program's hub.
+    #[test]
+    fn the_programs_name_notices_ask_the_rule_again() {
+        let hub: Arc<dyn NoticeHub> = Arc::new(gremlin_core::notices::hub::Hub::new(Arc::new(
+            crate::runtime::main_jobs::MainJobs::default(),
+        )));
+        let (s, dir) = sources("cache-hub", None);
+        let asked = counted(&s);
+        s.follow_name_changes(&hub);
+        let stick = key_of(&guid_text(&stick_guid()));
+        s.shown_name(stick);
+        for (i, topic) in [
+            Topic::ConfigChanged,
+            Topic::ProfileChanged,
+            Topic::DeviceNamesChanged,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            hub.send(HubNotice::Plain(topic), Origin::Rust);
+            s.shown_name(stick);
+            assert_eq!(asked.load(Ordering::SeqCst), i + 2, "{topic:?}");
+        }
+        hub.send(HubNotice::Plain(Topic::BindingsChanged), Origin::Rust);
+        s.shown_name(stick);
+        assert_eq!(
+            asked.load(Ordering::SeqCst),
+            4,
+            "a notice that renames nothing"
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A name the rule gave before a clearing is not kept after it (the clearing came while
+    /// the rule was being asked).
+    #[test]
+    fn a_name_asked_across_a_clearing_is_not_kept() {
+        let (s, dir) = sources("cache-race", None);
+        let asked = Arc::new(AtomicUsize::new(0));
+        let (counter, inner) = (Arc::clone(&asked), s.clone());
+        s.set_namer(Arc::new(move |_: &str| {
+            if counter.fetch_add(1, Ordering::SeqCst) == 0 {
+                inner.forget_names();
+            }
+            "Pilot".to_owned()
+        }));
+        let stick = key_of(&guid_text(&stick_guid()));
+        s.shown_name(stick);
+        s.shown_name(stick);
+        assert_eq!(
+            asked.load(Ordering::SeqCst),
+            2,
+            "the first answer was not kept"
+        );
+        s.shown_name(stick);
+        assert_eq!(asked.load(Ordering::SeqCst), 2, "the second was");
         let _ = std::fs::remove_dir_all(dir);
     }
 
