@@ -1410,9 +1410,10 @@ ApplicationWindow {
                     text: (_lib.busy ? "Working…     " : "") + (_lib.lib ? _lib.lib.statusText : "")
                     font.pixelSize: Style.dp(12)
                     color: Style.fgSoft
-                    // Shortens when the window is narrow (a third of it at most).
+                    // Shows in full (devices, setups, autosaves, size) unless the
+                    // window is narrow: then it shortens, at most 55% of the row.
                     elide: Text.ElideRight
-                    Layout.maximumWidth: _lib.width / 3
+                    Layout.maximumWidth: _lib.width * 0.55
                 }
                 // S53a: the last change, or what was just undone, with the
                 // shared Undo / Redo pair (01 S143).

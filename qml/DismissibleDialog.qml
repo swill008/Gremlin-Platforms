@@ -166,7 +166,8 @@ Popup {
     anchors.centerIn: parent
     modal: true
     focus: true
-    closePolicy: holdOpen ? Popup.NoAutoClose : (Popup.CloseOnEscape | Popup.CloseOnPressOutside)
+    // Esc always closes (01 S74); a click outside only when nothing is held open.
+    closePolicy: holdOpen ? Popup.CloseOnEscape : (Popup.CloseOnEscape | Popup.CloseOnPressOutside)
     padding: Style.dp(16)
 
     onClosed: {
@@ -178,8 +179,8 @@ Popup {
         if (choice === "confirm" || choice === "save" || choice === "discard" || choice === "ack")
             return
         if (mode === "result") {
-            if (ok)
-                acknowledged()
+            // Esc on a failed save acts as OK, so acknowledged() fires either way.
+            acknowledged()
             return
         }
         cancelled()
