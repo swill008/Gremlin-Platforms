@@ -52,7 +52,7 @@ impl Facts for Quiet {
     fn plugged(&self, _: &str, _: &str) -> bool {
         true
     }
-    fn device_name(&self, _: &str) -> String {
+    fn device_name(&self, _: &str, _: &str) -> String {
         String::new()
     }
     fn vjoy_off(&self, _: u32) -> bool {
@@ -356,7 +356,10 @@ fn xbox_setups_question_lists_the_open_profiles_sends_to_those_pads() {
     // The used device is named by the one rule: the name the profile stored, not "".
     let used = usages.device_name(&all[0].usage);
     assert!(!used.is_empty());
-    assert_eq!(used, page.world.host.device_name(&all[0].usage.device_guid));
+    assert_eq!(
+        used,
+        page.world.host.device_name(&all[0].usage.device_guid, "")
+    );
 }
 
 #[test]

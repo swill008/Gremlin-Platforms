@@ -40,14 +40,13 @@ use std::sync::{Arc, Mutex, Weak};
 use gremlin_core::binding_edit::{self, EditEnv, InputId, Target};
 use gremlin_core::clock::Clock;
 use gremlin_core::device_aliases::DeviceAliases;
-use gremlin_core::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use gremlin_core::event::InputType;
 use gremlin_core::fingerprint::profile_recovery_key;
 use gremlin_core::history::History;
 use gremlin_core::history_profile;
 use gremlin_core::library::os_error_class;
 use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory};
 use gremlin_core::module_file_io;
-use gremlin_core::modules::UUID_OSC;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use gremlin_core::profile_model::{
     normalize_uuid, ActionDefaults, ActionRules, CreateEnv, ItemRef, LoadContext, OscLookup,
@@ -242,18 +241,10 @@ pub trait ProfileEnv: Send + Sync {
     fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
         None
     }
-    /// The name of a built-in input device (`device_class.INTERNAL_INPUTS`): the one naming
-    /// rule's first step (02 S151); the same for every program.
+    /// The name of a built-in input device (Keyboard, Virtual button, OSC, Logical Device):
+    /// the one naming rule's first step (02 S151), core's one list; the same for every program.
     fn internal_name(&self, uid: &str) -> Option<String> {
-        let uid = normalize_uuid(uid);
-        [
-            (UUID_KEYBOARD, "Keyboard"),
-            (UUID_OSC, "OSC"),
-            (UUID_LOGICAL_DEVICE, "Logical Device"),
-        ]
-        .iter()
-        .find(|(id, _)| normalize_uuid(id) == uid)
-        .map(|(_, name)| (*name).to_owned())
+        refs::builtin_name(uid).map(str::to_owned)
     }
     /// The user's name for the device (`device_aliases.display_name`).
     fn alias_name(&self, _uid: &str) -> String {
@@ -774,16 +765,19 @@ impl ProfileHost {
             .collect()
     }
 
-    /// A device's name by the one naming rule (02 S151, `binding_edit::device_name`) for the
-    /// open profile, from any spelling of its id: built-in, the user's name, connected,
-    /// module, stored in the open profile, driver, else the id. The stored names are read as
+    /// A device's name by the one naming rule (02 S151, `binding_edit::device_name`), from any
+    /// spelling of its id: built-in, the user's name, connected, module, stored, driver, else
+    /// the id. The stored step is `held` (the name the profile holding the binding stored for
+    /// the device; "" when there is none or the caller has no holding profile, as the live
+    /// screens), else the open profile's. The open profile's names are read as
     /// [`Self::profile_devices`] reads them (this thread's lend when it has one, so a name
     /// asked while the profile is lent, e.g. by the search index, takes no lock again,
     /// F-EXPORTHANG); no lock is held while the program's owners are asked.
-    pub fn device_name(&self, guid: &str) -> String {
+    pub fn device_name(&self, guid: &str, held: &str) -> String {
         let stored = self.profile_devices();
         let names = RuleNames {
             env: self.env.as_ref(),
+            held,
             stored: &stored,
         };
         binding_edit::device_name(guid, None, &names)
@@ -1008,11 +1002,14 @@ impl ProfileHost {
 
 /// The one naming rule's questions ([`ProfileHost::device_name`]) put to the owner's env.
 /// The rule reads its "stored in the profile" step from a model; the open model may be lent
-/// on this thread, so that step is answered here from the profile's device list, in the
-/// rule's own place: after the module's name and before the driver's (only the driver's
-/// step comes after it). Nothing else is asked of this env.
+/// on this thread, so that step is answered here, in the rule's own place: after the module's
+/// name and before the driver's (only the driver's step comes after it): the holding
+/// profile's name (`held`), else the open profile's. Nothing else is asked of this env.
 struct RuleNames<'a> {
     env: &'a dyn ProfileEnv,
+    /// The name the profile holding the binding stored ("" when none).
+    held: &'a str,
+    /// The open profile's devices: (name, id).
     stored: &'a [(String, String)],
 }
 
@@ -1045,8 +1042,12 @@ impl EditEnv for RuleNames<'_> {
         self.env.module_name(uid)
     }
 
-    /// The name the open profile stored, else the driver's.
+    /// The name the holding profile stored, else the open profile's, else the driver's.
     fn driver_name(&self, uid: &str) -> String {
+        let held = self.held.trim();
+        if !held.is_empty() {
+            return held.to_owned();
+        }
         let wanted = normalize_uuid(uid);
         self.stored
             .iter()

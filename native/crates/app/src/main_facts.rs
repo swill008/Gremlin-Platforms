@@ -244,7 +244,7 @@ impl health::Facts for KeyNames<'_> {
     fn plugged(&self, _: &str, _: &str) -> bool {
         false
     }
-    fn device_name(&self, _: &str) -> String {
+    fn device_name(&self, _: &str, _: &str) -> String {
         String::new()
     }
     fn vjoy_off(&self, _: u32) -> bool {
@@ -303,7 +303,7 @@ impl World for AppWorld {
     }
 
     fn device_name(&self, guid: &str) -> String {
-        self.profile.device_name(guid)
+        self.profile.device_name(guid, "")
     }
 
     fn mapping_of(&self, guid: &str) -> Option<DeviceMapping> {

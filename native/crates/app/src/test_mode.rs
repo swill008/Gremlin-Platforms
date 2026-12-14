@@ -778,6 +778,16 @@ impl Engine {
         let hook_queue = Arc::new(HookQueue::<KeyEvent>::new());
         let hook_rx = hook_queue.open(QUEUE_CAPACITY);
         let me_cell: Arc<OnceLock<Weak<Engine>>> = Arc::default();
+        // The Input Monitor's, Input Tester's and Trace's device names: the one naming rule
+        // (02 S151) with no holding profile. The engine is only reached through a Weak link.
+        let namer_cell = Arc::clone(&me_cell);
+        sources.set_namer(Arc::new(move |guid: &str| {
+            namer_cell
+                .get()
+                .and_then(Weak::upgrade)
+                .map(|engine| engine.device_name(guid, ""))
+                .unwrap_or_default()
+        }));
         // The hook callbacks' wake: one drain job on the input thread (D-HOOK-WAKE-DIRECT).
         let drain_pending = Arc::new(AtomicBool::new(false));
         let wake: Wake = {
@@ -1352,20 +1362,23 @@ impl Engine {
     }
 
     /// A device's name as every screen shows it: the one naming rule (02 S151,
-    /// `binding_edit::device_name`) for the open profile, from any spelling of its id. Before
-    /// the open profile's owner is set (an engine without the program's shell) only the
-    /// connected device's driver name is known ("" for any other).
-    pub(crate) fn device_name(&self, guid: &str) -> String {
+    /// [`crate::profile_host::ProfileHost::device_name`]), from any spelling of its id; `held`
+    /// is the name the profile holding the binding stored ("" when none). Before the open
+    /// profile's owner is set (an engine without the program's shell) only a built-in's
+    /// name, the connected device's driver name and `held` are known ("" for any other).
+    pub(crate) fn device_name(&self, guid: &str, held: &str) -> String {
         if let Some(profile) = self.open_profile.get().and_then(Weak::upgrade) {
-            return profile.device_name(guid);
+            return profile.device_name(guid, held);
+        }
+        if let Some(name) = gremlin_core::references::builtin_name(guid) {
+            return name.to_owned();
         }
         let wanted = norm(guid);
         self.source
             .devices()
             .iter()
             .find(|d| norm(&guid_text(&d.device_guid)) == wanted)
-            .map(device_name)
-            .unwrap_or_default()
+            .map_or_else(|| held.trim().to_owned(), device_name)
     }
 
     /// What Search, Health and the Xbox page ask the running program (read live, each time).
@@ -1963,13 +1976,17 @@ impl Engine {
     }
 
     pub(crate) fn state(&self) -> Value {
-        // Health reads the open profile; taken before `state` so the facts (which read
-        // the output module, not the state) never wait on it.
+        // Health is counted with no engine lock held: its facts name devices through the
+        // open profile's owner, which takes the profile's lock, and that owner's
+        // `editing_locked` takes `state` (slots -> state); holding `state` here would invert it.
         let health = match self.health_count.get() {
             Some(count) => count(),
-            None => lock(&self.state).profile.as_ref().map_or(0, |profile| {
-                health::broken_count_of(profile, &self.health_facts())
-            }),
+            None => {
+                let profile = lock(&self.state).profile.clone();
+                profile.as_ref().map_or(0, |profile| {
+                    health::broken_count_of(profile, &self.health_facts())
+                })
+            }
         };
         let state = lock(&self.state);
         let name = Path::new(&state.path)
@@ -2838,8 +2855,8 @@ impl Facts for TestFacts<'_> {
     }
 
     /// The one naming rule's answer (02 S151, [`Engine::device_name`]).
-    fn device_name(&self, guid: &str) -> String {
-        self.engine.device_name(guid)
+    fn device_name(&self, guid: &str, held: &str) -> String {
+        self.engine.device_name(guid, held)
     }
 
     fn vjoy_off(&self, vjoy_id: u32) -> bool {
@@ -2946,10 +2963,10 @@ impl Facts for EngineFacts {
 
     /// The one naming rule's answer for the open profile (02 S151, [`Engine::device_name`]):
     /// the user's name included, so a label adds no alias of its own.
-    fn device_name(&self, guid: &str) -> String {
+    fn device_name(&self, guid: &str, held: &str) -> String {
         self.0
             .upgrade()
-            .map(|engine| engine.device_name(guid))
+            .map(|engine| engine.device_name(guid, held))
             .unwrap_or_default()
     }
 
@@ -5331,6 +5348,47 @@ pub(crate) mod tests {
                 "Test Stick Button 5".to_owned(),
                 "not claimed, dropped".to_owned()
             )]
+        );
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// 02 S151 (user 11a): the Input Monitor, Input Tester and Trace name a device by the one
+    /// rule through the open profile's owner: an unplugged stick by the name its profile
+    /// stored (not "Unknown device"), the Virtual button by its built-in name.
+    #[test]
+    fn the_monitor_names_an_unplugged_stick_by_the_one_rule() {
+        const GONE: &str = "03357ca0-a6e3-11f1-8001-444553540000";
+        let (engine, dir) = engine("monitor-rule");
+        let w = crate::profile_host::tests::world("monitor-rule", 0);
+        fs::write(
+            w.dir.0.join("p.xml"),
+            format!(
+                "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs/><settings>\
+                 <startup-mode>Last Active</startup-mode>\
+                 <macro-default-delay>0.05</macro-default-delay></settings><library/>\
+                 <modes><mode>Default</mode></modes><scripts/><devices><device>\
+                 <device-id>{{{}}}</device-id><device-name> Stored Stick </device-name>\
+                 </device></devices></profile>",
+                GONE.to_uppercase()
+            ),
+        )
+        .unwrap();
+        w.host.load(&w.dir.0.join("p.xml")).unwrap();
+        engine.set_open_profile(&w.host);
+        let key = |guid: &str| gremlin_core::trace::parse_uuid(guid).unwrap();
+        assert_eq!(engine.sources.shown_name(key(GONE)), "Stored Stick");
+        assert_eq!(
+            engine
+                .sources
+                .control_label(key(GONE), gremlin_core::trace::Kind::Axis, 2),
+            "Stored Stick Axis 2"
+        );
+        assert_eq!(
+            engine
+                .sources
+                .shown_name(key(gremlin_core::event::UUID_VIRTUAL)),
+            "Virtual button"
         );
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);

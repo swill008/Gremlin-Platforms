@@ -99,7 +99,7 @@ impl DeviceMapWorld for ProgramDeviceMapWorld {
 
     /// The one naming rule's answer for the open profile (02 S151).
     fn device_name(&self, guid: &str) -> String {
-        self.profile.device_name(guid)
+        self.profile.device_name(guid, "")
     }
 
     fn vjoy_module_name(&self, vjoy_id: i64) -> String {

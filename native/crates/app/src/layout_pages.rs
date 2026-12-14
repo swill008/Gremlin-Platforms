@@ -210,8 +210,8 @@ impl gremlin_core::health::Facts for SharedFacts {
     fn plugged(&self, guid: &str, name: &str) -> bool {
         self.0.plugged(guid, name)
     }
-    fn device_name(&self, guid: &str) -> String {
-        self.0.device_name(guid)
+    fn device_name(&self, guid: &str, held: &str) -> String {
+        self.0.device_name(guid, held)
     }
     fn vjoy_off(&self, vjoy_id: u32) -> bool {
         self.0.vjoy_off(vjoy_id)
@@ -361,7 +361,7 @@ impl AppLogicalEnv {
 impl LogicalPageEnv for AppLogicalEnv {
     /// The one naming rule's answer for the open profile (02 S151): no "Device" of its own.
     fn device_name(&self, guid: &str) -> String {
-        self.profile.device_name(guid)
+        self.profile.device_name(guid, "")
     }
 
     fn key_name(&self, scan: i64, extended: bool) -> Option<String> {

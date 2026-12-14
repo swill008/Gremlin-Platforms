@@ -99,7 +99,7 @@ impl ProgramNames {
 
     /// The device's name by the one rule, from any spelling of its id.
     pub(crate) fn device_name(&self, guid: &str) -> String {
-        self.profile.device_name(guid)
+        self.profile.device_name(guid, "")
     }
 }
 

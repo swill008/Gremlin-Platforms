@@ -104,7 +104,7 @@ fn input_devices_follow_the_profiles_vjoy_as_input_and_unplugged_names_are_looke
     let unknown = "{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}";
     assert_eq!(
         devices.shown_name(unknown).unwrap(),
-        host.host.device_name(unknown)
+        host.host.device_name(unknown, "")
     );
     assert_eq!(
         devices.shown_name(unknown).unwrap(),

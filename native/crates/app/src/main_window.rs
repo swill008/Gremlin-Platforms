@@ -341,7 +341,7 @@ impl DeviceSource for AppDevices {
     }
     /// The one naming rule's answer for the open profile (02 S151).
     fn shown_name(&self, guid: &str) -> Result<String, PyError> {
-        Ok(self.profile.device_name(guid))
+        Ok(self.profile.device_name(guid, ""))
     }
 }
 

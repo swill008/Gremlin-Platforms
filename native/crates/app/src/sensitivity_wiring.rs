@@ -169,7 +169,7 @@ impl LayoutWorld for AppSensitivityWorld {
 
 impl SensitivityWorld for AppSensitivityWorld {
     fn shown_name(&self, device: &str) -> Option<String> {
-        Some(self.profile.device_name(device))
+        Some(self.profile.device_name(device, ""))
     }
 
     fn key_name(&self, scan: i64, extended: bool) -> String {

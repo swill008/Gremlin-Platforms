@@ -18,7 +18,6 @@ use gremlin_core::notices::{Notice, NoticeHub, Origin};
 use gremlin_core::owners::{ConfigOwner, OscFilesOwner};
 use gremlin_core::wiring::KeyService;
 
-use crate::alias_port::list_key;
 use crate::editor_world::{EditorSources, LaterFn, QtEditorUi};
 use crate::editor_worlds::claims::{AppOutputClaims, EngineClaims};
 use crate::editor_worlds::condition_world::InputNamesPort;
@@ -110,6 +109,10 @@ pub(crate) fn install_program(parts: EditorInstallParts<'_>) -> Option<Arc<AppPr
         Arc::new(EngineClaims::new(engine)),
         Arc::clone(&osc_files),
     )));
+    // The condition's device name (`device_aliases.shown_name`: the user's name, else the
+    // device's): the one naming rule (02 S151), no holding profile. A Weak link: the editors
+    // never keep the profile's owner alive.
+    let named = Arc::downgrade(&profile);
     let src = Arc::new(EditorSources {
         host: profile,
         config: Arc::clone(&config) as Arc<dyn ConfigOwner>,
@@ -124,7 +127,6 @@ pub(crate) fn install_program(parts: EditorInstallParts<'_>) -> Option<Arc<AppPr
         speech: speech_source(engine.host()),
         plugins_dir,
     });
-    let shown = runtime.devices().cloned();
     let output = Arc::downgrade(engine);
     let installed = install_editors(
         src,
@@ -133,9 +135,10 @@ pub(crate) fn install_program(parts: EditorInstallParts<'_>) -> Option<Arc<AppPr
             osc: Arc::clone(&owners.osc),
             names,
             shown_name: Arc::new(move |guid| {
-                shown
-                    .as_ref()
-                    .map_or_else(|| guid.to_owned(), |d| d.shown_name(&list_key(guid)))
+                named
+                    .upgrade()
+                    .map(|profile| profile.device_name(guid, ""))
+                    .unwrap_or_default()
             }),
             vjoy_module_name: Arc::new(move |vjoy_id| {
                 output

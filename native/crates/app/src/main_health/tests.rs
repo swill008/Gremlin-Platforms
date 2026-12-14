@@ -37,7 +37,7 @@ impl Facts for FakeFacts {
     fn plugged(&self, _guid: &str, _name: &str) -> bool {
         true
     }
-    fn device_name(&self, _guid: &str) -> String {
+    fn device_name(&self, _guid: &str, _held: &str) -> String {
         "Test Stick".to_owned()
     }
     fn vjoy_off(&self, _vjoy_id: u32) -> bool {

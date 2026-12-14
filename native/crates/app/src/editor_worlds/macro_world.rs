@@ -175,12 +175,8 @@ pub(crate) fn plain_event(event: &Event) -> Value {
 impl MacroWorld for AppMacroWorld {
     /// `common.joystick_label`: "<device> - X Axis / Button 3 / Hat 1".
     fn joystick_label(&self, guid: &str, input_type: &str, input_id: i64) -> String {
-        let name = self.src.facts.device_name(guid);
-        let name = if name.is_empty() {
-            guid.to_owned()
-        } else {
-            name
-        };
+        // The one naming rule's name (02 S151); the rule itself ends with the id.
+        let name = gremlin_core::references::device_name(self.src.facts.as_ref(), guid, None);
         match InputType::from_name(input_type) {
             Ok(InputType::JoystickAxis) => {
                 format!("{name} - {}", axis_long_name(&IdKey::Num(input_id)))
