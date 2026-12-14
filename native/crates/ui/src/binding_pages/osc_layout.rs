@@ -1909,7 +1909,9 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         b.inputs()
             .iter()
             .find(|r| r.uid == uid)
-            .map_or_else(String::new, |row| live_line(row, b.live(uid).as_ref(), b.now()))
+            .map_or_else(String::new, |row| {
+                live_line(row, b.live(uid).as_ref(), b.now())
+            })
     }
 
     pub fn key_of_uid(&self, uid: &str) -> String {

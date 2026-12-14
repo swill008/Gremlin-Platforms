@@ -162,7 +162,10 @@ pub(crate) fn seed_test_stick_module(user_folder: &Path) -> std::io::Result<()> 
     // A found folder keeps its own device.json (its shown name may be the user's alias).
     let id_path = folder.join(ID_FILE);
     if !id_path.exists() {
-        fs::write(id_path, serde_json::to_string_pretty(&device).unwrap_or_default())?;
+        fs::write(
+            id_path,
+            serde_json::to_string_pretty(&device).unwrap_or_default(),
+        )?;
     }
     fs::write(
         module_path,
@@ -3447,7 +3450,10 @@ pub(crate) mod tests {
             .collect();
         names.sort();
         assert_eq!(names, vec!["Ace Stick".to_owned()], "no second folder");
-        assert_eq!(fs::read_to_string(ace.join("module.json")).unwrap(), module_before);
+        assert_eq!(
+            fs::read_to_string(ace.join("module.json")).unwrap(),
+            module_before
+        );
         assert_eq!(
             fs::read_to_string(ace.join("device.json")).unwrap(),
             device.to_string(),

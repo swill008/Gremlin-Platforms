@@ -943,7 +943,10 @@ fn a_script_in_the_scripts_folder_is_saved_relative_through_the_load_context() {
             .unwrap();
         let xml = model.xml_text();
         assert!(xml.contains("<value>example.py</value>"), "{xml}");
-        assert!(xml.contains(r"<value>C:\Elsewhere\outside.py</value>"), "{xml}");
+        assert!(
+            xml.contains(r"<value>C:\Elsewhere\outside.py</value>"),
+            "{xml}"
+        );
         assert!(!xml.contains(r"GremlinTest\scripts\example.py"), "{xml}");
     }
 }

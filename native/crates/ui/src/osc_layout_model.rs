@@ -277,7 +277,10 @@ impl qobject::OscLayoutModel {
     }
     fn live_line(&self, uid: &QString) -> QString {
         let uid = uid.to_string();
-        q(self.read(|e| e.live_line(&uid)).unwrap_or_default().as_str())
+        q(self
+            .read(|e| e.live_line(&uid))
+            .unwrap_or_default()
+            .as_str())
     }
     fn key_of_uid(self: Pin<&mut Self>, uid: &QString) -> QString {
         let uid = uid.to_string();

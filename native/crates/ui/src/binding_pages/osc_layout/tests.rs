@@ -786,7 +786,10 @@ fn every_input_row_has_its_live_line_released_and_never_before_a_message() {
     assert_eq!(m.live_line("a2"), "last seen: never");
     // After a message (now 1000): the value, then "last seen N ago"; Send Test is marked.
     assert_eq!(m.live_line("u1"), "Pressed  \u{b7}  last seen 5 s ago");
-    assert_eq!(m.live_line("u2"), "Released (test)  \u{b7}  last seen 1 min ago");
+    assert_eq!(
+        m.live_line("u2"),
+        "Released (test)  \u{b7}  last seen 1 min ago"
+    );
     assert_eq!(m.live_line("a1"), "0.46  \u{b7}  last seen 15 min ago");
     assert_eq!(m.live_line("nobody"), "");
 }

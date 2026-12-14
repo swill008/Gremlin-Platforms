@@ -1143,7 +1143,10 @@ fn a_folder_only_device_keeps_its_device_json_id_and_renames_in_full() {
     // Full check 2026-12-14 (5a): a folder the Device Mapping Editor saved (id in
     // device.json, no boundGuidLocal), unplugged, showed in the Library with no id, and
     // Rename wrote a new record with "guid": "" and kept the old name.
-    let root = std::env::temp_dir().join(format!("gremlin-libstore-folderonly-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!(
+        "gremlin-libstore-folderonly-{}",
+        std::process::id()
+    ));
     let _ = std::fs::remove_dir_all(&root);
     let modules = root.join("modules");
     let folder = modules.join("Delta Stick");

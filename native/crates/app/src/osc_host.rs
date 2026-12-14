@@ -1013,7 +1013,12 @@ impl AppOscHost {
     /// ends as the button is. Last seen stays the last message's; an encoder's pulses
     /// leave it alone (its row never tints).
     fn note_button(inner: &mut Inner, uid: &str, pressed: bool) {
-        if let Some(live) = inner.state.live.get_mut(uid).filter(|l| l.pressed.is_some()) {
+        if let Some(live) = inner
+            .state
+            .live
+            .get_mut(uid)
+            .filter(|l| l.pressed.is_some())
+        {
             live.pressed = Some(pressed);
         }
     }

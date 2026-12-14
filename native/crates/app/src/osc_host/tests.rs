@@ -371,11 +371,18 @@ fn an_auto_release_and_stop_leave_the_live_value_released() {
     rig.step(250);
     assert_eq!(pressed("fire"), Some(false), "auto-released after 250 ms");
     assert_eq!(pressed("chg"), Some(false), "auto-released after 50 ms");
-    assert_eq!(rig.host.live("fire").unwrap().last_seen, seen, "no message came");
+    assert_eq!(
+        rig.host.live("fire").unwrap().last_seen,
+        seen,
+        "no message came"
+    );
     assert_eq!(pressed("hold"), Some(true), "held until released");
     rig.stop();
     assert_eq!(pressed("hold"), Some(false), "Stop let go of it");
-    assert_eq!((pressed("fire"), pressed("chg")), (Some(false), Some(false)));
+    assert_eq!(
+        (pressed("fire"), pressed("chg")),
+        (Some(false), Some(false))
+    );
 }
 
 #[test]

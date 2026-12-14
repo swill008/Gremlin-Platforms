@@ -3369,10 +3369,20 @@ mod tests {
         let (h, _host, dir, _) = setup(FakeHost::default());
         let token = h.begin_group("Renamed Twin Stick", "modules", None);
         let lib = |a: &str, b: &str| {
-            (json!({"files": [], "text": a}), json!({"files": [], "text": b}))
+            (
+                json!({"files": [], "text": a}),
+                json!({"files": [], "text": b}),
+            )
         };
         let (b1, a1) = lib("1", "2");
-        h.record("modules", "Renamed Twin Stick", json!({}), b1, a1, "library");
+        h.record(
+            "modules",
+            "Renamed Twin Stick",
+            json!({}),
+            b1,
+            a1,
+            "library",
+        );
         h.record(
             "modules",
             "Changed the module file of Twin Stick",
@@ -3382,7 +3392,14 @@ mod tests {
             "save",
         );
         let (b2, a2) = lib("2", "3");
-        h.record("modules", "Renamed Twin Stick again", json!({}), b2, a2, "library");
+        h.record(
+            "modules",
+            "Renamed Twin Stick again",
+            json!({}),
+            b2,
+            a2,
+            "library",
+        );
         h.end_group(&token);
         let all = h.entries(None);
         assert_eq!(all.len(), 1);

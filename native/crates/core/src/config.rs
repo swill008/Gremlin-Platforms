@@ -1019,7 +1019,8 @@ impl Config {
     /// [`Config::set`], and the History baseline takes the new value too, so the next save is
     /// not recorded as "Changed ..." (08 S16: History records the user's changes).
     pub fn set_initial(&self, section: &str, group: &str, name: &str, value: Value) -> Result<()> {
-        self.set_inner(section, group, name, value, true).map(|_| ())
+        self.set_inner(section, group, name, value, true)
+            .map(|_| ())
     }
 
     fn set_inner(

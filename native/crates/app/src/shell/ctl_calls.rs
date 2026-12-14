@@ -432,7 +432,11 @@ fn devices(p: &Parts) -> Result<Value, CallError> {
         // The one naming rule (02 S151), not the driver's name: a vJoy device reads "vJoy Device
         // N" and a renamed one its own name.
         let shown = source.shown_name(&guid);
-        let shown = if shown.trim().is_empty() { dev.name.clone() } else { shown };
+        let shown = if shown.trim().is_empty() {
+            dev.name.clone()
+        } else {
+            shown
+        };
         found.push(json!({
             "name": shown,
             "label": shown,

@@ -612,7 +612,11 @@ fn the_devices_call_names_each_device_by_the_one_naming_rule() {
         .iter()
         .map(|d| d["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names, ["vJoy Device 1", "vJoy Device 2", "Renamed Probe"], "{got}");
+    assert_eq!(
+        names,
+        ["vJoy Device 1", "vJoy Device 2", "Renamed Probe"],
+        "{got}"
+    );
     assert_eq!(got["result"][2]["label"], json!("Renamed Probe"));
     let _ = std::fs::remove_dir_all(dir);
 }

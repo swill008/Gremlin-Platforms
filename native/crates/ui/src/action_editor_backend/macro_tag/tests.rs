@@ -650,9 +650,10 @@ fn a_vjoy_button_step_is_read_without_an_axis_mode_error() {
                 ("int", "input-id", "3"),
                 ("bool", "value", "True"),
             ] {
-                step.children.push(Node::Element(
-                    gremlin_core::action_write::property_node(kind, name, text),
-                ));
+                step.children
+                    .push(Node::Element(gremlin_core::action_write::property_node(
+                        kind, name, text,
+                    )));
             }
             a.children.push(Node::Element(step));
         });
