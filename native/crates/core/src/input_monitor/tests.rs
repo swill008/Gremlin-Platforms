@@ -11,7 +11,8 @@ use serde_json::Value as Json;
 
 use super::*;
 use crate::clock::{Clock, TimerFn};
-use crate::event::HatDirection;
+use crate::event::{HatDirection, UUID_KEYBOARD, UUID_VIRTUAL};
+use crate::modules::UUID_OSC;
 use crate::sync::Event as SyncEvent;
 use crate::threads::{self, TimerHandle};
 

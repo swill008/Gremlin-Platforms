@@ -158,8 +158,10 @@ pub struct RowFindings {
 pub trait Facts {
     /// The device is there now (`hardware.plugged_in`).
     fn plugged(&self, guid: &str, name: &str) -> bool;
-    /// A device's shown name ("" when unknown).
-    fn device_name(&self, guid: &str) -> String;
+    /// A device's shown name by the one rule (02 S151), any guid form. `held` is the name
+    /// the profile holding the binding stored for it ("" when none, or no holding
+    /// profile): the rule's stored-name step reads it first, then the open profile's.
+    fn device_name(&self, guid: &str, held: &str) -> String;
     /// The driver doesn't list this vJoy (turned off, or no driver; `vjoy_turned_off`).
     fn vjoy_off(&self, vjoy_id: u32) -> bool;
     /// The claim of the output module that drives this vJoy.
@@ -409,11 +411,12 @@ fn collect<'a>(element: &'a Element, tag: &str, out: &mut Vec<&'a Element>) {
 }
 
 /// What one action declares it uses: the shared owner's references
-/// ([`crate::usages::references_of`]) in Health's shape. Mode and action-type targets are
+/// ([`crate::usages::references_of`], devices named as `held` stores them) in Health's
+/// shape. Mode and action-type targets are
 /// not something Health checks.
-pub fn declared(action: &Element, facts: &dyn Facts) -> Vec<Reference> {
+pub fn declared(action: &Element, facts: &dyn Facts, held: Option<&Profile>) -> Vec<Reference> {
     use crate::references::Target as Shared;
-    crate::usages::references_of(facts, action)
+    crate::usages::actions::references(facts, action, held)
         .into_iter()
         .filter_map(|r| {
             let target = match r.target {
@@ -682,7 +685,7 @@ pub fn device_references(profile: &ProfileModel) -> Vec<DeviceRef> {
 }
 
 /// A target as the results show it (`search_query.display`).
-fn display(target: &Target, facts: &dyn Facts) -> String {
+fn display(target: &Target, facts: &dyn Facts, held: &Profile) -> String {
     match target {
         Target::Vjoy(device, input_type, control) => {
             format!("vJoy {device} {}", input_label(input_type, *control))
@@ -708,7 +711,7 @@ fn display(target: &Target, facts: &dyn Facts) -> String {
         }
         Target::Mouse(control) => format!("Mouse {control}"),
         Target::Input(guid, input_type, id) => {
-            let name = crate::references::device_name(facts, guid);
+            let name = crate::references::device_name(facts, guid, Some(held));
             format!(
                 "{name} {}",
                 input_label(input_type, id.parse().unwrap_or(0))
@@ -777,10 +780,11 @@ pub fn rows_of(
                 &mut seen,
                 &mut |action, path| {
                     let tag = action.attribute("type").unwrap_or("");
-                    let declared = declared(action, facts);
+                    let declared = declared(action, facts, Some(profile));
                     if tag != "root" {
                         rows.push(row_for(
                             item,
+                            profile,
                             facts,
                             (source, source_name, source_path),
                             index,
@@ -817,8 +821,10 @@ fn row_input_id(item: &Input) -> String {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn row_for(
     item: &Input,
+    profile: &Profile,
     facts: &dyn Facts,
     (source, source_name, source_path): (&str, &str, &str),
     index: usize,
@@ -826,7 +832,7 @@ fn row_for(
     path: &[String],
     declared: &[Reference],
 ) -> Row {
-    let name = crate::references::device_name(facts, &item.device_id);
+    let name = crate::references::device_name(facts, &item.device_id, Some(profile));
     Row {
         source: source.to_owned(),
         source_name: source_name.to_owned(),
@@ -840,7 +846,10 @@ fn row_for(
         action_tag: tag.to_owned(),
         path: path.to_vec(),
         inherited_from: String::new(),
-        targets: declared.iter().map(|r| display(&r.target, facts)).collect(),
+        targets: declared
+            .iter()
+            .map(|r| display(&r.target, facts, profile))
+            .collect(),
         target_keys: declared.iter().map(|r| r.target.clone()).collect(),
         references: declared.to_vec(),
     }

@@ -3250,7 +3250,7 @@ mod tests {
         assert_eq!(
             wiring_lines(&tracer),
             [(
-                "Unknown device Button 1".to_owned(),
+                format!("{STICK} Button 1"),
                 format!("claimed · mode Default · ran {ran}")
             )]
         );

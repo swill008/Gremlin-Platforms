@@ -1524,14 +1524,17 @@ pub type NoticeSink = Arc<dyn Fn(&Notice) + Send + Sync>;
 /// the short device name plus "Axis n" / "Button n" / "Hat n"); the app knows the names.
 pub type ControlLabeler = Arc<dyn Fn(trace::DeviceKey, trace::Kind, u32) -> String + Send + Sync>;
 
-/// `trace.control_label` when the device name is not known ("Unknown device Axis 3").
-pub fn default_control_label(_device: trace::DeviceKey, kind: trace::Kind, index: u32) -> String {
+/// `trace.control_label` with no labeler set: the device by the one rule's own steps that
+/// need no live state (a built-in's name, else its id), then the control ("<id> Axis 3").
+pub fn default_control_label(device: trace::DeviceKey, kind: trace::Kind, index: u32) -> String {
     let word = match kind {
         trace::Kind::Axis => "Axis",
         trace::Kind::Button => "Button",
         trace::Kind::Hat => "Hat",
     };
-    format!("Unknown device {word} {index}")
+    let id = trace::uuid_text(device);
+    let name = crate::references::builtin_name(&id).map_or(id, str::to_owned);
+    format!("{name} {word} {index}")
 }
 
 /// The tracer and control names the module layer's trace lines use; clones share it.
@@ -1564,7 +1567,7 @@ impl TraceTap {
             .unwrap_or_else(|| trace::global().clone())
     }
 
-    /// The control column for a stick input (the one set, else "Unknown device Axis 3").
+    /// The control column for a stick input (the one set, else [`default_control_label`]).
     pub(crate) fn label(&self, device: trace::DeviceKey, kind: trace::Kind, index: u32) -> String {
         let labeler = lock(&self.inner).labeler.clone();
         labeler.map_or_else(
@@ -4132,11 +4135,11 @@ mod tests {
             lines_of(&tracer, trace::OUTPUT),
             vec![
                 (
-                    "Unknown device Button 5".to_owned(),
+                    format!("{STICK} Button 5"),
                     "vJoy 1 axis X = +0.500 · written".to_owned()
                 ),
                 (
-                    "Unknown device Button 5".to_owned(),
+                    format!("{STICK} Button 5"),
                     "vJoy 1 Button 2 = True · written".to_owned()
                 ),
             ]
@@ -4145,17 +4148,17 @@ mod tests {
             lines_of(&tracer, trace::BLOCKED),
             vec![
                 (
-                    "Unknown device Button 5".to_owned(),
+                    format!("{STICK} Button 5"),
                     "vJoy 1 axis Z Rotation = +0.500 · blocked (not claimed by the vJoy 1 module)"
                         .to_owned()
                 ),
                 (
-                    "Unknown device Button 5".to_owned(),
+                    format!("{STICK} Button 5"),
                     "vJoy 1 Button 7 = True · blocked (not claimed by the vJoy 1 module)"
                         .to_owned()
                 ),
                 (
-                    "Unknown device Button 5".to_owned(),
+                    format!("{STICK} Button 5"),
                     "vJoy 1 Hat 5 = HatDirection.North · missing (vJoy 1 has no hat 5)".to_owned()
                 ),
             ]
@@ -4264,7 +4267,7 @@ mod tests {
         assert_eq!(
             lines_of(&tracer, trace::WIRING),
             vec![(
-                "Unknown device Button 5".to_owned(),
+                format!("{STICK} Button 5"),
                 "not claimed, dropped".to_owned()
             )]
         );

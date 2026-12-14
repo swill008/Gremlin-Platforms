@@ -229,8 +229,23 @@ fn plain(text: &str) -> String {
         .replace(CANT_SEND, "")
 }
 
-/// The program's names for controls and devices, as `search_query.display` reads them.
+/// The program's names for controls and devices, as `search_query.display` reads them
+/// (no holding profile: a device is named as the open profile stores it).
 pub struct FactsLabels<'a>(pub &'a dyn UsageFacts);
+
+/// [`FactsLabels`] for one profile's rows: a device is named as that profile stores it.
+struct HeldLabels<'a> {
+    facts: &'a dyn UsageFacts,
+    held: &'a Profile,
+}
+
+/// A device's label by the one rule (`uuid.UUID(hex=guid_key)`: anything else has no
+/// label and is named by its text).
+fn label_device(facts: &dyn UsageFacts, guid: &Value, held: Option<&Profile>) -> Option<String> {
+    let key = guid_key(guid.as_str()?);
+    (key.len() == 32 && key.chars().all(|c| c.is_ascii_hexdigit()))
+        .then(|| refs::device_name(facts, &key, held))
+}
 
 fn input_type_of(number: i64) -> Option<InputType> {
     Some(match number {
@@ -266,10 +281,17 @@ impl Labels for FactsLabels<'_> {
     }
 
     fn device_name(&self, guid: &Value) -> Option<String> {
-        // `uuid.UUID(hex=guid_key)`: anything else is named by its text.
-        let key = guid_key(guid.as_str()?);
-        (key.len() == 32 && key.chars().all(|c| c.is_ascii_hexdigit()))
-            .then(|| refs::device_name(self.0, &key))
+        label_device(self.0, guid, None)
+    }
+}
+
+impl Labels for HeldLabels<'_> {
+    fn input_label(&self, input_type: i64, input_id: &Value) -> Option<String> {
+        FactsLabels(self.facts).input_label(input_type, input_id)
+    }
+
+    fn device_name(&self, guid: &Value) -> Option<String> {
+        label_device(self.facts, guid, Some(self.held))
     }
 }
 
@@ -317,7 +339,10 @@ pub fn profile_rows(
     device_name: &str,
 ) -> Vec<SearchRow> {
     let custom = custom_names(profile);
-    let labels = FactsLabels(facts);
+    let labels = HeldLabels {
+        facts,
+        held: profile,
+    };
     let mut rows: Vec<SearchRow> = Vec::new();
     let mut pending: Vec<Ref> = Vec::new();
     let mut binding: Vec<(Usage, Vec<Ref>)> = Vec::new();

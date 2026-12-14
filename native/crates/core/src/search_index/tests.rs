@@ -55,12 +55,12 @@ impl Facts for Hooked {
     fn plugged(&self, guid: &str, name: &str) -> bool {
         self.inner.plugged(guid, name)
     }
-    fn device_name(&self, guid: &str) -> String {
+    fn device_name(&self, guid: &str, held: &str) -> String {
         let hook = lock(&self.hook).clone();
         if let Some(hook) = hook {
             hook();
         }
-        self.inner.device_name(guid)
+        self.inner.device_name(guid, held)
     }
     fn vjoy_off(&self, vjoy_id: u32) -> bool {
         self.inner.vjoy_off(vjoy_id)
