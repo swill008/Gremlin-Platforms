@@ -69,8 +69,8 @@ fn health_count_reaches_the_engine_and_a_change_reaches_the_backend() {
 }
 
 /// `input_devices` (Python `device_initialization.input_devices`): the physical devices and the
-/// vJoy devices the open profile marks as inputs; a device that is not plugged in is named from
-/// what the open profile stored, not "".
+/// vJoy devices the open profile marks as inputs; a device that is not plugged in is named by
+/// the one naming rule, not "".
 #[test]
 fn input_devices_follow_the_profiles_vjoy_as_input_and_unplugged_names_are_looked_up() {
     let w = crate::program_screens::tests::world("mainwin-devices");
@@ -99,12 +99,16 @@ fn input_devices_follow_the_profiles_vjoy_as_input_and_unplugged_names_are_looke
     let marked = devices.input_devices().unwrap();
     assert_eq!(vjoy_ids(&marked), [1], "vJoy 1 is an input now");
     assert_eq!(marked.len(), physical + 1);
-    // An unplugged device is named by the device list's rule (the driver's name, else the
-    // one the profile stored), the same as the screens show.
+    // An unplugged device is named by the one naming rule (02 S151) for the open profile, the
+    // same as every screen shows; nothing knows this one, so its id (the rule's last step).
     let unknown = "{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}";
     assert_eq!(
         devices.shown_name(unknown).unwrap(),
-        list.shown_name(unknown)
+        host.host.device_name(unknown, "")
+    );
+    assert_eq!(
+        devices.shown_name(unknown).unwrap(),
+        "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
     );
     w.finish();
 }

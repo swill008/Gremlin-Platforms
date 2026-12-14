@@ -210,8 +210,8 @@ impl gremlin_core::health::Facts for SharedFacts {
     fn plugged(&self, guid: &str, name: &str) -> bool {
         self.0.plugged(guid, name)
     }
-    fn device_name(&self, guid: &str) -> String {
-        self.0.device_name(guid)
+    fn device_name(&self, guid: &str, held: &str) -> String {
+        self.0.device_name(guid, held)
     }
     fn vjoy_off(&self, vjoy_id: u32) -> bool {
         self.0.vjoy_off(vjoy_id)
@@ -309,7 +309,8 @@ impl OscRefs for AppOscRefs {
 
 /// What the Logical Device page asks of the program besides its rows and links.
 pub(crate) struct AppLogicalEnv {
-    pub(crate) devices: Arc<DeviceList>,
+    /// The open profile's owner: a device is named by the one naming rule (02 S151).
+    pub(crate) profile: Arc<ProfileHost>,
     pub(crate) store: Arc<StoreHost>,
     pub(crate) sources: Arc<dyn Fn() -> GateSources + Send + Sync>,
     pub(crate) keys: Arc<Mutex<KeyTables>>,
@@ -358,16 +359,9 @@ impl AppLogicalEnv {
 }
 
 impl LogicalPageEnv for AppLogicalEnv {
+    /// The one naming rule's answer for the open profile (02 S151): no "Device" of its own.
     fn device_name(&self, guid: &str) -> String {
-        let wanted = guid_key(guid);
-        if wanted == guid_key(gremlin_core::event::UUID_KEYBOARD) {
-            return "Keyboard".to_owned();
-        }
-        self.devices
-            .joystick_devices()
-            .into_iter()
-            .find(|d| guid_key(&d.guid) == wanted)
-            .map_or_else(|| "Device".to_owned(), |d| d.name)
+        self.profile.device_name(guid, "")
     }
 
     fn key_name(&self, scan: i64, extended: bool) -> Option<String> {

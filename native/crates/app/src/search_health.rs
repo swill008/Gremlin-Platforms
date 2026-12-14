@@ -27,11 +27,11 @@ use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::device_aliases::DeviceAliases;
-use gremlin_core::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use gremlin_core::event::InputType;
 use gremlin_core::health::Facts;
 use gremlin_core::history::History;
 use gremlin_core::library_profiles::ProfileHistory;
-use gremlin_core::modules::{self, UUID_OSC};
+use gremlin_core::modules;
 use gremlin_core::notices::{Delivery, Handler, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::owners::ConfigOwner;
 use gremlin_core::profile_model::{normalize_uuid, ActionDefaults, OscLookup, ProfileModel};
@@ -69,7 +69,7 @@ impl<F: UsageFacts + Send + Sync> Labels for ProgramLabels<F> {
         FactsLabels(self.0.as_ref()).input_label(input_type, input_id)
     }
 
-    fn device_name(&self, guid: &Value) -> Option<String> {
+    fn device_name(&self, guid: &Value) -> String {
         FactsLabels(self.0.as_ref()).device_name(guid)
     }
 }
@@ -318,6 +318,23 @@ impl ProfileEnv for ProgramProfileEnv {
         self.connected(device_id)
     }
 
+    /// `DeviceList::shown_name`'s connected part: a vJoy device with its number.
+    fn connected_shown_name(&self, device_id: &str) -> Option<String> {
+        let wanted = normalize_uuid(device_id);
+        self.devices
+            .as_ref()?
+            .joystick_devices()
+            .into_iter()
+            .find(|d| normalize_uuid(&d.guid) == wanted)
+            .map(|d| {
+                if d.is_virtual() && d.vjoy_id > 0 {
+                    format!("{} {}", d.name, d.vjoy_id)
+                } else {
+                    d.name
+                }
+            })
+    }
+
     fn editing_locked(&self) -> bool {
         self.engine.upgrade().is_some_and(|e| e.run_active())
     }
@@ -458,19 +475,6 @@ impl ProfileEnv for ProgramProfileEnv {
         Some(Arc::clone(&self.facts) as Arc<dyn UsageFacts + Send + Sync>)
     }
 
-    /// `device_class.INTERNAL_INPUTS`.
-    fn internal_name(&self, uid: &str) -> Option<String> {
-        let uid = normalize_uuid(uid);
-        [
-            (UUID_KEYBOARD, "Keyboard"),
-            (UUID_OSC, "OSC"),
-            (UUID_LOGICAL_DEVICE, "Logical Device"),
-        ]
-        .iter()
-        .find(|(id, _)| normalize_uuid(id) == uid)
-        .map(|(_, name)| (*name).to_owned())
-    }
-
     fn driver_name(&self, uid: &str) -> String {
         self.connected(uid).unwrap_or_default()
     }
@@ -506,18 +510,13 @@ impl ProfileEnv for ProgramProfileEnv {
 }
 
 /// History's record of a save and the index's re-read of a saved file, over the program's
-/// History (`history_profile.record_save`, `search_index.note_saved`). The built-in inputs'
-/// names are `device_class.INTERNAL_INPUTS`' (lower-case ids).
-pub(crate) fn program_recorder(history: &Arc<History>) -> Arc<dyn ProfileHistory> {
-    let internal = [
-        (UUID_KEYBOARD, "Keyboard"),
-        (UUID_OSC, "OSC"),
-        (UUID_LOGICAL_DEVICE, "Logical Device"),
-    ]
-    .iter()
-    .map(|(id, name)| (id.to_lowercase(), (*name).to_owned()))
-    .collect();
-    Arc::new(HistoryRecorder::new(Arc::clone(history), internal))
+/// History (`history_profile.record_save`, `search_index.note_saved`); devices are named by
+/// the one rule over the profile's `env`.
+pub(crate) fn program_recorder(
+    history: &Arc<History>,
+    env: Arc<dyn ProfileEnv>,
+) -> Arc<dyn ProfileHistory> {
+    Arc::new(HistoryRecorder::new(Arc::clone(history), env))
 }
 
 /// `global/internal/recent-profiles`: the Recent list (paths, newest first).
@@ -748,16 +747,18 @@ pub(crate) fn install_program(
     if let Some(activity) = runtime.activity() {
         env = env.with_activity(Arc::clone(activity));
     }
-    let env = Arc::new(env);
+    let env: Arc<dyn ProfileEnv> = Arc::new(env);
     let profile = program_profile(
-        env,
-        program_recorder(&history.history),
+        Arc::clone(&env),
+        program_recorder(&history.history, env),
         config,
         notices,
         folders,
         clock,
     );
     follow_osc(&profile, notices.as_ref());
+    // The program's facts name devices by the one rule for this profile (02 S151).
+    engine.set_open_profile(&profile);
     install(Parts {
         runtime,
         config,

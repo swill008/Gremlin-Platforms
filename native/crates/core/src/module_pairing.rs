@@ -18,7 +18,7 @@ use serde_json::Value as Json;
 use crate::dest_text::{axis_short, claim_allows, claim_ids, kind_of_type, vjoy_dest_short};
 use crate::error::{ErrorText, GremlinError, Result};
 use crate::modules::{always_forwarded, guid_key};
-use crate::pairing::{device_label, device_name, identifier_of, maps_of, PairingPort};
+use crate::pairing::{device_name, identifier_of, maps_of, PairingPort};
 
 /// What the lists read outside themselves, by the Python seam each answers.
 pub trait ModulePairingPort: PairingPort {
@@ -459,7 +459,7 @@ pub fn viewer_device_rows(port: &dyn ModulePairingPort) -> Result<Vec<ViewerDevi
             }
             let label = pair_label(port, items.len())?;
             rows.push(ViewerDevice {
-                name: device_label(port, &guid),
+                name: port.device_name(&guid),
                 pair_label: label,
                 mapped: true,
                 guid,
@@ -479,7 +479,7 @@ pub fn viewer_device_rows(port: &dyn ModulePairingPort) -> Result<Vec<ViewerDevi
             name: if guid.is_empty() {
                 name
             } else {
-                device_label(port, &guid)
+                port.device_name(&guid)
             },
             pair_label: String::new(),
             mapped: false,

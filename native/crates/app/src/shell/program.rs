@@ -533,7 +533,7 @@ impl AppProgram {
             None;
         // History, the Device Library's owners and Export / Import Device, over the program's
         // one History, module store and open profile.
-        if let (Some(profile), Some(folders), Some(history)) =
+        if let (Some(profile), Some(folders), Some(_)) =
             (profile.as_ref(), self.folders.as_deref(), runtime.history())
         {
             // The device database, the device names' owner and the input names.
@@ -542,7 +542,6 @@ impl AppProgram {
             );
             if let Some(names) = &names {
                 profile_owners.set_aliases(Arc::clone(&names.aliases));
-                crate::main_facts::set_aliases(Arc::clone(&names.aliases));
                 // `DeviceNames` (Device Mapping Editor): the shown name over the same owner.
                 gremlin_ui::device_names_model::set_source(Arc::new(AliasNames(Arc::clone(
                     &names.aliases,
@@ -599,7 +598,6 @@ impl AppProgram {
                             folders,
                             clock: &self.clock,
                             profile: Arc::clone(profile),
-                            record: crate::search_health::program_recorder(&history.history),
                             aliases: Arc::clone(&names.aliases),
                             owners: Arc::clone(owners),
                             install_root: &self.root,
@@ -769,16 +767,11 @@ impl AppProgram {
             let layout_names = sensitivity_names.clone();
             // The Sensitivity window (TMP-550): live once the action editors' backend is installed
             // (WIRE-ACT's install; it logs and returns false until then).
-            if let (Some(engine), Some(devices), Some(names)) = (
-                runtime.engine(),
-                runtime.devices(),
-                sensitivity_names.take(),
-            ) {
+            if let (Some(engine), Some(names)) = (runtime.engine(), sensitivity_names.take()) {
                 crate::sensitivity_wiring::install_program(
                     crate::sensitivity_wiring::SensitivityParts {
                         engine: Arc::clone(engine),
                         profile: Arc::clone(profile),
-                        devices: Arc::clone(devices),
                         keys: Arc::clone(&owners.keys),
                         key_layout: Arc::clone(&owners.key_layout),
                         input_names: names,

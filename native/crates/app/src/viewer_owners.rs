@@ -59,8 +59,6 @@ use crate::store_env::Devices;
 pub(crate) trait ViewerWorld: Send + Sync {
     /// `device_aliases.display_name(key, default)`: the user's name for a Home card.
     fn display_name(&self, key: &str, default: &str) -> String;
-    /// `device_initialization.shown_name(uid)` (`uid`: the lower-case dashed id).
-    fn shown_name(&self, uid: &str) -> Result<String>;
     /// `device_initialization.device_name(uid) or ""`.
     fn init_device_name(&self, uid: &str) -> Result<String>;
     /// `OscDevice().rows.uid_of(type, number) or ""`: an OSC input's permanent uid.
@@ -328,16 +326,10 @@ impl PairingPort for AppViewerOwners {
         self.world.init_device_name(uid)
     }
 
-    fn internal_name(&self, uid: &str) -> Option<String> {
-        let key = guid_key(uid);
-        self.internal_inputs()
-            .into_iter()
-            .find(|(guid, _)| guid_key(guid) == key)
-            .map(|(_, name)| name)
-    }
-
-    fn shown_name(&self, uid: &str) -> Result<String> {
-        self.world.shown_name(uid)
+    /// The one naming rule (02 S151) for the open profile ([`ProfileHost::device_name`]; it
+    /// takes the open profile's lock only briefly, or this thread's lend).
+    fn device_name(&self, guid: &str) -> String {
+        self.profile.device_name(guid, "")
     }
 }
 

@@ -21,10 +21,10 @@ impl Labels for FakeLabels {
     fn input_label(&self, kind: i64, id: &Value) -> Option<String> {
         (kind != 99).then(|| format!("L<{kind}:{}>", value_str(id)))
     }
-    fn device_name(&self, guid: &Value) -> Option<String> {
+    fn device_name(&self, guid: &Value) -> String {
         match guid.as_str() {
-            Some("bad" | "empty") => None,
-            _ => Some(format!("D<{}>", value_str(guid))),
+            Some("bad" | "empty") => value_str(guid),
+            _ => format!("D<{}>", value_str(guid)),
         }
     }
 }

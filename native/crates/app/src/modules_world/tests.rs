@@ -185,7 +185,6 @@ fn homed(tag: &str) -> (Parts, ProgramLibrary, ProgramModulesWorld, String, Stri
         folders: &p.w.folders,
         clock: &p.w.clock,
         profile: Arc::clone(&p.profile),
-        record: search_health::program_recorder(&history.history),
         aliases: Arc::clone(&p.names.aliases),
         owners: Arc::clone(&p.owners),
         install_root: &root,

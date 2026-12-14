@@ -151,14 +151,18 @@ impl PairingPort for Owners {
             .unwrap_or_default()
             .to_owned())
     }
-    fn internal_name(&self, uid: &str) -> Option<String> {
-        self.world["internal_name"][uid].as_str().map(str::to_owned)
-    }
-    fn shown_name(&self, uid: &str) -> Result<String> {
-        Ok(self.world["shown_name"][uid]
-            .as_str()
-            .unwrap_or_default()
-            .to_owned())
+    /// The recorded Python world's answer (`pairing.device_label`): a built-in's name, the
+    /// shown name, else the device's own name.
+    fn device_name(&self, guid: &str) -> String {
+        if let Some(uid) = gremlin_core::pairing::guid_text(guid) {
+            for table in ["internal_name", "shown_name"] {
+                match self.world[table][&uid].as_str() {
+                    Some(name) if !name.is_empty() => return name.to_owned(),
+                    _ => {}
+                }
+            }
+        }
+        gremlin_core::pairing::device_name(self, guid)
     }
 }
 

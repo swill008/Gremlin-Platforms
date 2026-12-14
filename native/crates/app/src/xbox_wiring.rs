@@ -19,9 +19,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use gremlin_core::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
-use gremlin_core::modules::{is_gremlin_xbox_name, read_modules, DeviceContext, Module, UUID_OSC};
-use gremlin_core::profile_model::normalize_uuid;
+use gremlin_core::event::InputType;
+use gremlin_core::modules::{is_gremlin_xbox_name, read_modules, DeviceContext, Module};
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::usages::{iter_usages, Ref, Usage, UsageFacts};
 use gremlin_drivers::xbox_output::XboxOutput;
@@ -30,7 +29,6 @@ use gremlin_ui::backends::xbox_page::{PadReport, XboxPageWorld, VIGEM_DOWNLOAD};
 use gremlin_ui::backends::xbox_setup::{pad_name, PadUsages};
 
 use crate::profile_host::ProfileHost;
-use crate::runtime::devices::DeviceList;
 
 #[cfg(feature = "qt")]
 mod install;
@@ -87,72 +85,21 @@ impl Desktop for QuietDesktop {
     }
 }
 
-/// The device names the screens show (`device_initialization`, `pairing.device_label`), over
-/// the device list and the open profile.
+/// The device names the Xbox screens show (`pairing.device_label`,
+/// `output._usage_device_name`): the one naming rule for the open profile (02 S151,
+/// [`ProfileHost::device_name`]).
 pub(crate) struct ProgramNames {
-    devices: Option<Arc<DeviceList>>,
     profile: Arc<ProfileHost>,
 }
 
 impl ProgramNames {
-    pub(crate) fn new(devices: Option<Arc<DeviceList>>, profile: Arc<ProfileHost>) -> Self {
-        Self { devices, profile }
+    pub(crate) fn new(profile: Arc<ProfileHost>) -> Self {
+        Self { profile }
     }
 
-    /// `device_initialization.device_name(guid)`: a connected device's name, else "".
+    /// The device's name by the one rule, from any spelling of its id.
     pub(crate) fn device_name(&self, guid: &str) -> String {
-        self.connected(guid).map(|d| d.name).unwrap_or_default()
-    }
-
-    fn connected(&self, guid: &str) -> Option<crate::runtime::devices::DeviceInfo> {
-        let wanted = normalize_uuid(guid);
-        self.devices
-            .as_ref()?
-            .joystick_devices()
-            .into_iter()
-            .find(|d| normalize_uuid(&d.guid) == wanted)
-    }
-
-    /// `device_initialization.shown_name`: the device's name ("vJoy Device 2" for a vJoy
-    /// device), else the name the open profile stored for it. The user's aliases are not in
-    /// the program yet (J3-DEVICE-ALIASES).
-    fn shown_name(&self, guid: &str) -> String {
-        if let Some(device) = self.connected(guid) {
-            if device.is_virtual() && device.vjoy_id > 0 {
-                return format!("{} {}", device.name, device.vjoy_id);
-            }
-            return device.name;
-        }
-        self.profile
-            .profile_names()
-            .get(&normalize_uuid(guid).to_uppercase())
-            .cloned()
-            .unwrap_or_default()
-    }
-
-    /// `pairing.device_label(guid)`: a built-in's own name, else the shown name, else the
-    /// device's name, else the id text.
-    pub(crate) fn device_label(&self, guid: &str) -> String {
-        let uid = normalize_uuid(guid);
-        for (id, name) in [
-            (UUID_KEYBOARD, "Keyboard"),
-            (UUID_OSC, "OSC"),
-            (UUID_LOGICAL_DEVICE, "Logical Device"),
-        ] {
-            if normalize_uuid(id) == uid {
-                return name.to_owned();
-            }
-        }
-        let shown = self.shown_name(guid);
-        if !shown.is_empty() {
-            return shown;
-        }
-        let name = self.device_name(guid);
-        if name.is_empty() {
-            guid.to_owned()
-        } else {
-            name
-        }
+        self.profile.device_name(guid, "")
     }
 }
 
@@ -263,7 +210,7 @@ impl XboxPageWorld for AppXboxWorld {
     }
 
     fn device_label(&self, guid: &str) -> String {
-        self.names.device_label(guid)
+        self.names.device_name(guid)
     }
 
     fn logical_label(&self, input_type: &str, number: i64) -> Option<String> {
@@ -350,7 +297,7 @@ impl PadUsages for AppPadUsages {
             .with_open(|model| iter_usages(model.document(), self.facts.as_ref()))
     }
 
-    /// `output._usage_device_name`: `device_initialization.device_name(guid)`.
+    /// `output._usage_device_name`: the one naming rule's answer (02 S151).
     fn device_name(&self, usage: &Usage) -> String {
         self.names.device_name(&usage.device_guid)
     }

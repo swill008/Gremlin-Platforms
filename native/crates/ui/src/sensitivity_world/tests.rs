@@ -515,7 +515,7 @@ mod window {
 
     impl BackendWorld for World {
         fn shown_name(&self, _device: &str) -> Option<String> {
-            None
+            Some("Unknown Joystick".to_owned())
         }
         fn key_name(&self, _scan: i64, _extended: bool) -> String {
             String::new()

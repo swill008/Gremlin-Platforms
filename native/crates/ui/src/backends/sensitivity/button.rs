@@ -103,10 +103,7 @@ impl Button {
                     .input_name(device, InputType::JoystickButton, *input_id)
                     .unwrap_or_else(|| format!("Button {input_id}"));
                 let shown = world.shown_name(device).filter(|name| !name.is_empty());
-                format!(
-                    "{} - {input}",
-                    shown.as_deref().unwrap_or("Unknown Joystick")
-                )
+                format!("{} - {input}", shown.as_deref().unwrap_or(device))
             }
             Button::Key { scan, extended } => {
                 let name = world.key_name(*scan, *extended);

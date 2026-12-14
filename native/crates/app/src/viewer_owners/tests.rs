@@ -35,6 +35,8 @@ use crate::runtime::devices::{DeviceDriver, DeviceEnv, VJoySetup};
 const LEFT: &str = "97B77B40-07D8-11F0-8028-444553540000";
 const VJOY: &str = "33333333-3333-3333-3333-333333333333";
 const PROFILE: &[u8] = include_bytes!("../library_store/testdata/e2e_in.xml");
+/// The name the open profile stored for Left stick (the one naming rule's stored step).
+const STORED: &str = "Left stick (stored)";
 
 /// The fake joystick driver and the program's side of the device scan.
 struct Drivers {
@@ -132,7 +134,7 @@ impl Facts for QuietFacts {
     fn plugged(&self, _guid: &str, _name: &str) -> bool {
         true
     }
-    fn device_name(&self, _guid: &str) -> String {
+    fn device_name(&self, _guid: &str, _held: &str) -> String {
         String::new()
     }
     fn vjoy_off(&self, _vjoy_id: u32) -> bool {
@@ -188,9 +190,6 @@ impl ViewerWorld for World2 {
             .get(key)
             .cloned()
             .unwrap_or_else(|| default.to_owned())
-    }
-    fn shown_name(&self, uid: &str) -> Result<String> {
-        Ok(format!("shown {uid}"))
     }
     fn init_device_name(&self, uid: &str) -> Result<String> {
         Ok(format!("init {uid}"))
@@ -322,8 +321,18 @@ fn rig_with(tag: &str, devices: Vec<DeviceInfo>) -> Rig {
         clock,
         &modules,
     );
+    // The fixture with Left stick's name stored in it: the open profile's devices.
+    let text = std::str::from_utf8(PROFILE).unwrap().replace(
+        "<devices/>",
+        &format!(
+            "<devices><device><device-id>{}</device-id><device-name>{STORED}</device-name>\
+             </device></devices>",
+            LEFT.to_lowercase()
+        ),
+    );
+    assert!(text.contains(STORED), "the fixture has a devices section");
     let profile_path = w.dir.0.join("p.xml");
-    std::fs::write(&profile_path, PROFILE).unwrap();
+    std::fs::write(&profile_path, text).unwrap();
     w.host.load(&profile_path).unwrap();
     let world2 = Arc::new(World2::default());
     let owners = Arc::new(AppViewerOwners::new(
@@ -398,14 +407,15 @@ fn the_three_lists_come_from_the_device_list_the_store_and_the_output_module() {
     assert_eq!(axes[0].vjoy_guid, VJOY.to_uppercase());
     assert!(axes[0].dest_claimed);
     let editor = viewer_device_rows(owners).unwrap();
-    // The list keeps the ids as lower-case text; the name is the owner's shown name.
+    // The list keeps the ids as lower-case text; the name is the one naming rule's (02
+    // S151): this world knows Left stick only by the name the open profile stored (step 5).
     let row = editor
         .iter()
         .find(|d| d.guid == LEFT.to_lowercase())
         .expect("Left stick is listed");
     assert!(row.mapped);
     assert_eq!(row.pair_label, "vJoy Device 1, vJoy Device 2");
-    assert_eq!(row.name, format!("shown {}", LEFT.to_lowercase()));
+    assert_eq!(row.name, STORED);
     assert!(editor.iter().any(|d| d.name == "OSC" && !d.mapped));
     // The backend over it gives the window the same rows.
     let viewer = install_program(Arc::clone(&r.owners));
@@ -580,11 +590,16 @@ fn built_in_names_and_labels_and_the_inputs_own_names() {
     assert_eq!(owners.kind_display_name("logical_device"), "Logical Device");
     assert_eq!(owners.kind_display_name("vjoy"), "vJoy");
     assert_eq!(owners.internal_inputs().len(), 3);
+    // The Viewer names a device by the one rule (02 S151): a built-in's name, and an unplugged
+    // device nobody named reads as its id, the rule's last step (not the device list's text).
     assert_eq!(
-        owners.internal_name("A7C3E91B-4D2F-4E18-9B06-2F8C1D5A6E70"),
-        Some("OSC".to_owned())
+        owners.device_name("A7C3E91B-4D2F-4E18-9B06-2F8C1D5A6E70"),
+        "OSC"
     );
-    assert_eq!(owners.internal_name(LEFT), None);
+    assert_eq!(
+        owners.device_name("{11111111-2222-3333-4444-555555555555}"),
+        "11111111-2222-3333-4444-555555555555"
+    );
     assert_eq!(owners.builtin_label("osc", 2, 3), "OSC Axis 3");
     assert_eq!(owners.builtin_label("osc", 3, 4), "OSC Button 4");
     assert_eq!(owners.builtin_label("logical_device", 3, 2), "Button 2");
@@ -607,7 +622,6 @@ fn built_in_names_and_labels_and_the_inputs_own_names() {
     assert_eq!(owners.input_description(LEFT, "axis", 1, "Other mode"), "");
     // What the world answers.
     assert_eq!(owners.display_name("osc", "OSC"), "OSC");
-    assert_eq!(owners.shown_name("x").unwrap(), "shown x");
     assert_eq!(owners.init_device_name("x").unwrap(), "init x");
     assert!(!owners.gremlin_running());
     r.world.running.store(true, Ordering::SeqCst);

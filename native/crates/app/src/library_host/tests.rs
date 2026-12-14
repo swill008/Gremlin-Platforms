@@ -230,7 +230,7 @@ fn a_library_change_while_a_profile_loads_lands_on_one_profile_whole() {
 fn a_profile_save_is_recorded_in_history() {
     let w = world("recorder", 0);
     let h = history(&w.dir.0.join("history"), Arc::new(w.clock.clone()));
-    let recorder = crate::profile_host::HistoryRecorder::new(Arc::clone(&h), Default::default());
+    let recorder = crate::profile_host::HistoryRecorder::new(Arc::clone(&h), w.env.clone());
     let before = w.host.with_open(|m| m.xml_text());
     w.host
         .with_open(|m| m.edit_settings(|s| s.startup_mode = "Default".into()));
@@ -250,6 +250,59 @@ fn a_profile_save_is_recorded_in_history() {
         titles.iter().any(|t| t.starts_with("Saved one.xml")),
         "{titles:?}"
     );
+}
+
+/// History names a device by the one rule (02 S151) over the program's env: the user's name
+/// first, else the name the saved profile stored, else the id; never a text of its own
+/// ("A device", the old fallback for a device the profile didn't store).
+#[test]
+fn history_names_a_saved_device_by_the_one_rule() {
+    struct Aliased;
+    impl crate::profile_host::ProfileEnv for Aliased {
+        fn options_macro_delay(&self) -> f64 {
+            0.05
+        }
+        fn alias_name(&self, uid: &str) -> String {
+            if uid == "22222222-2222-4222-8222-222222222222" {
+                "My Pedals".into()
+            } else {
+                String::new()
+            }
+        }
+    }
+    let w = world("recorder-names", 0);
+    let h = history(&w.dir.0.join("history"), Arc::new(w.clock.clone()));
+    let recorder = crate::profile_host::HistoryRecorder::new(Arc::clone(&h), Arc::new(Aliased));
+    let text = |id: &str| {
+        format!(
+            "<profile><inputs><input><device-id>{id}</device-id><input-type>button</input-type>\
+             <input-id>1</input-id></input></inputs><devices/></profile>"
+        )
+    };
+    for id in [
+        "22222222-2222-4222-8222-222222222222",
+        "33333333-3333-4333-8333-333333333333",
+    ] {
+        gremlin_core::library_profiles::ProfileHistory::record_save(
+            &recorder,
+            "C:/p/one.xml",
+            None,
+            &text(id),
+        );
+    }
+    h.flush();
+    let titles: Vec<String> = h
+        .entries(None)
+        .iter()
+        .map(|e| e["title"].as_str().unwrap_or_default().to_owned())
+        .collect();
+    for want in [
+        "Added the actions of My Pedals Button 1 in Default",
+        "Added the actions of 33333333-3333-4333-8333-333333333333 Button 1 in Default",
+    ] {
+        assert!(titles.iter().any(|t| t == want), "{want}: {titles:?}");
+    }
+    assert!(!titles.iter().any(|t| t.contains("A device")), "{titles:?}");
 }
 
 #[cfg(feature = "qt")]

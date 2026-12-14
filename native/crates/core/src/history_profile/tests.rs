@@ -154,15 +154,67 @@ fn change_json(change: &Change) -> Value {
     })
 }
 
+/// The one naming rule (02 S151) where the program knows no device: a built-in's name, the
+/// name the saved profile stored, else the id.
+struct NoDevices<'a>(&'a str);
+
+impl crate::binding_edit::EditEnv for NoDevices<'_> {
+    fn editing_locked(&self) -> bool {
+        false
+    }
+    fn targets(&self, _action: &crate::profile_xml::Element) -> Vec<crate::binding_edit::Target> {
+        Vec::new()
+    }
+    fn input_label(
+        &self,
+        _input_type: crate::event::InputType,
+        _input_id: &crate::binding_edit::InputId,
+    ) -> String {
+        String::new()
+    }
+    fn internal_name(&self, uid: &str) -> Option<String> {
+        crate::references::builtin_name(uid).map(str::to_owned)
+    }
+    fn driver_name(&self, _uid: &str) -> String {
+        self.0.to_owned()
+    }
+}
+
+fn rule(guid: &str, held: &str) -> String {
+    crate::binding_edit::device_name(guid, None, &NoDevices(held))
+}
+
+/// A device no profile stores and the program doesn't know reads as its id, the rule's last
+/// step, not a text of History's own ("A device"); the user's name comes first.
+#[test]
+fn history_names_a_device_by_the_one_rule() {
+    let text = |name: &str| {
+        format!(
+            "<profile><devices><device><device-id>11111111-1111-4111-8111-111111111111</device-id>\
+             <device-name>{name}</device-name></device></devices><inputs><input>\
+             <device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button\
+             </input-type><input-id>4</input-id></input></inputs></profile>"
+        )
+    };
+    let found = changes(None, &text(""), &rule);
+    assert_eq!(
+        found[0].title,
+        "Added the actions of 11111111-1111-4111-8111-111111111111 Button 4 in Default"
+    );
+    let aliased = |guid: &str, held: &str| {
+        assert_eq!(held, "Stored Stick");
+        format!("Alias of {guid}")
+    };
+    let found = changes(None, &text("Stored Stick"), &aliased);
+    assert_eq!(
+        found[0].subject["device"],
+        "Alias of 11111111-1111-4111-8111-111111111111"
+    );
+}
+
 #[test]
 fn changes_and_entries_match_python() {
     let doc = expected();
-    let internal: HashMap<String, String> = doc["internal"]
-        .as_object()
-        .unwrap()
-        .iter()
-        .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_owned()))
-        .collect();
     let path = doc["path"].as_str().unwrap();
     let file_name = doc["fileName"].as_str().unwrap();
     let cases = doc["cases"].as_array().unwrap();
@@ -172,7 +224,7 @@ fn changes_and_entries_match_python() {
         let before = side(&case["before"]);
         let after = side(&case["after"]).expect("after");
         // changes()
-        let found: Vec<Value> = changes(before.as_deref(), &after, &internal)
+        let found: Vec<Value> = changes(before.as_deref(), &after, &rule)
             .iter()
             .map(change_json)
             .collect();
@@ -192,14 +244,7 @@ fn changes_and_entries_match_python() {
             Arc::new(Host),
             Arc::new(VirtualClock::starting_now()),
         );
-        record_save(
-            &history,
-            path,
-            file_name,
-            before.as_deref(),
-            &after,
-            &internal,
-        );
+        record_save(&history, path, file_name, before.as_deref(), &after, &rule);
         let text = files
             .read_area("profile")
             .map(|d| String::from_utf8(d).unwrap());

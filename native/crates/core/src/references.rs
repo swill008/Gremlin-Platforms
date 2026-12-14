@@ -12,10 +12,11 @@
 use serde_json::{json, Value};
 use std::fmt;
 
-use crate::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use crate::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_VIRTUAL};
 use crate::health::Facts;
 use crate::modules::{guid_key, UUID_OSC};
 use crate::profile_model::normalize_uuid;
+use crate::profile_xml::Profile;
 
 /// The roles a piece can declare (`ROLES`; the walker adds runs-in-mode, inherited and
 /// uses-action itself).
@@ -382,22 +383,38 @@ pub fn input_label(facts: &dyn Facts, input_type: InputType, id: &IdKey) -> Stri
     })
 }
 
-/// `references.device_name`: a device's shown name. The built-in inputs have fixed
-/// names; others come from `Facts::device_name` (the owner of the live state applies
-/// the user's name, the connected name, the module name, the stored name, the driver's
-/// name), else the device id as Python writes a UUID.
-pub fn device_name(facts: &dyn Facts, guid: &str) -> String {
+/// The built-in inputs' fixed names (02 S151 step 1), any guid form; None for a device.
+pub fn builtin_name(guid: &str) -> Option<&'static str> {
     let key = guid_key(guid);
-    if key == guid_key(UUID_KEYBOARD) {
-        return "Keyboard".to_owned();
+    [
+        (UUID_KEYBOARD, "Keyboard"),
+        (UUID_VIRTUAL, "Virtual button"),
+        (UUID_OSC, "OSC"),
+        (UUID_LOGICAL_DEVICE, "Logical Device"),
+    ]
+    .into_iter()
+    .find(|(id, _)| guid_key(id) == key)
+    .map(|(_, name)| name)
+}
+
+/// `references.device_name`: a device's shown name by the one rule (02 S151). A built-in
+/// input has its fixed name; any other device is named by `Facts::device_name`, given the
+/// name `held` (the profile holding the binding; None when there is none) stored for it;
+/// the device id as Python writes a UUID only when the facts know nothing (a test fake).
+pub fn device_name(facts: &dyn Facts, guid: &str, held: Option<&Profile>) -> String {
+    if let Some(name) = builtin_name(guid) {
+        return name.to_owned();
     }
-    if key == guid_key(UUID_OSC) {
-        return "OSC".to_owned();
-    }
-    if key == guid_key(UUID_LOGICAL_DEVICE) {
-        return "Logical Device".to_owned();
-    }
-    let shown = facts.device_name(guid);
+    let key = guid_key(guid);
+    let stored = held
+        .and_then(|profile| {
+            profile
+                .devices
+                .iter()
+                .find(|device| guid_key(&device.device_id) == key)
+        })
+        .map_or("", |device| device.device_name.trim());
+    let shown = facts.device_name(guid, stored);
     if shown.trim().is_empty() {
         normalize_uuid(guid)
     } else {

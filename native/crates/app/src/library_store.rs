@@ -91,6 +91,9 @@ pub trait Outside: Send + Sync {
     fn profile_devices(&self) -> Vec<(String, String)>;
     /// `device_aliases.display_name(guid, default)` ("" guid: the default).
     fn alias(&self, guid: &str, default: &str) -> String;
+    /// A device's shown name by the one naming rule (02 S151); `held` is the name the profile
+    /// holding the binding stored for it ("" when none).
+    fn device_name(&self, guid: &str, held: &str) -> String;
     /// Sets the Home card's name; "" when done, else why it was refused.
     fn set_alias(&self, guid: &str, name: &str) -> String;
     /// `output.vjoy_allows`.
@@ -942,6 +945,10 @@ impl StickPort for LibraryStore {
     fn is_built_in_guid(&self, guid: &str) -> bool {
         let want = guid_key(guid);
         !want.is_empty() && is_input_kind(kind_of(&self.ctx(), &want, ""))
+    }
+
+    fn device_name(&self, guid: &str, held: &str) -> String {
+        self.outside.device_name(guid, held)
     }
 
     fn match_known_device(&self, name: &str, guid: &str) -> Option<String> {

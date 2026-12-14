@@ -57,16 +57,13 @@ impl World for Fake {
             guid_text: STICK.to_uppercase(),
         })
     }
+    /// The one rule as the fake knows it: the user's name, else the device's own.
     fn device_name(&self, guid: &str) -> String {
         lock(&self.asked).push(format!("name:{guid}"));
-        format!("Stick {}", &guid[..4])
-    }
-    fn alias(&self, key: &str, default: &str) -> String {
-        lock(&self.asked).push(format!("alias:{key}"));
         self.aliases
             .iter()
-            .find(|(k, _)| k == key)
-            .map_or_else(|| default.to_owned(), |(_, a)| a.clone())
+            .find(|(k, _)| guid_key(k) == guid_key(guid))
+            .map_or_else(|| format!("Stick {}", &guid[..4]), |(_, a)| a.clone())
     }
     fn mapping_of(&self, guid: &str) -> Option<DeviceMapping> {
         lock(&self.asked).push(format!("mapping:{}", guid_key(guid)));
@@ -179,11 +176,12 @@ fn a_key_is_named_by_the_key_table_and_no_database_name_applies() {
     assert!(key(1, true).starts_with("InputType.Keyboard"));
 }
 
+/// 02 S151: the shown name is the one rule's answer, asked once; the user's name is part of
+/// it and is not put on top a second time.
 #[test]
-fn a_shown_name_puts_the_alias_on_the_devices_own_name() {
+fn a_shown_name_is_the_one_rules_answer_with_the_alias_once() {
     let plain = MainFacts::new(Fake::new());
     assert_eq!(plain.shown_name(STICK).unwrap(), "Stick 1111");
-    // The key is the lower-case id (`str(uuid)`); the name's id is upper case with dashes.
     let fake = Fake::with_alias(STICK, "Left stick");
     let facts = MainFacts::new(fake.clone());
     assert_eq!(
@@ -192,10 +190,7 @@ fn a_shown_name_puts_the_alias_on_the_devices_own_name() {
     );
     assert_eq!(
         *lock(&fake.asked),
-        vec![
-            format!("name:{}", STICK.to_uppercase()),
-            format!("alias:{STICK}")
-        ]
+        vec![format!("name:{}", STICK.to_uppercase())]
     );
     let bad = facts.shown_name("not an id").unwrap_err();
     assert_eq!(bad.class, "ValueError");

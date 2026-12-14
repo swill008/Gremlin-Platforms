@@ -170,8 +170,9 @@ impl ConditionEnv for AppConditionEnv {
                     .map_err(|e| gremlin_py_error("KeyboardError", e.to_string().as_str()))?;
                 json!(key.name())
             }
-            // `Joystick()[uuid]` raises for a stick the device list lacks.
-            "joystick_present" => json!(!src.facts.device_name(text_arg(args, 0)?).is_empty()),
+            // `Joystick()[uuid]` raises for a stick the device list lacks: whether it is
+            // plugged in (a name is no answer: the one naming rule names any id).
+            "joystick_present" => json!(src.facts.plugged(text_arg(args, 0)?, "")),
             "has_mapping" => json!(src.names.has_mapping(text_arg(args, 0)?)),
             "input_name" => {
                 let (guid, kind, id) =

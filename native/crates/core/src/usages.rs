@@ -489,7 +489,7 @@ fn item_usages_in(
     let guid_text = normalize_uuid(&item.device_id);
     let device_name = names
         .entry(guid_text.clone())
-        .or_insert_with(|| refs::device_name(facts, &item.device_id))
+        .or_insert_with(|| refs::device_name(facts, &item.device_id, Some(profile)))
         .clone();
     let number = refs::type_number(input_type);
     let input_id = input_id_of(item);
@@ -539,7 +539,7 @@ fn item_usages_in(
             let (name, text) = action_text(facts, action);
             let mut here = path.to_vec();
             here.push(name);
-            for reference in declared(facts, action) {
+            for reference in declared(facts, action, Some(profile)) {
                 let mut where_ = here.clone();
                 where_.extend(reference.where_.iter().cloned());
                 let gone = reference.missing();
@@ -627,15 +627,20 @@ fn item_usages_in(
 
 /// What one action declares it uses (`action.references()`), the text of each as the
 /// action gave it ("" for the action's own Bindings text, see [`declared`]).
+/// No holding profile: a device is named as the open profile stores it.
 pub fn references_of(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
-    actions::references(facts, action)
+    actions::references(facts, action, None)
 }
 
 /// `_declared`: what one action declares it uses, an empty text filled with the
-/// action's Bindings text.
-pub fn declared(facts: &dyn UsageFacts, action: &Element) -> Vec<Reference> {
+/// action's Bindings text. `held`: the profile holding the action (see [`references_of`]).
+pub fn declared(
+    facts: &dyn UsageFacts,
+    action: &Element,
+    held: Option<&Profile>,
+) -> Vec<Reference> {
     let mut text: Option<String> = None;
-    actions::references(facts, action)
+    actions::references(facts, action, held)
         .into_iter()
         .map(|mut reference| {
             if reference.text.is_empty() {

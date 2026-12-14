@@ -151,16 +151,21 @@ impl PairingPort for FakePort {
             .ok_or_else(|| missing(uid))
     }
 
-    fn internal_name(&self, uid: &str) -> Option<String> {
-        self.world["internal"][uid].as_str().map(str::to_owned)
-    }
-
-    fn shown_name(&self, uid: &str) -> Result<String> {
-        self.log(json!(["alias", "shown_name", uid]));
-        match self.world["shown"][uid].as_str() {
-            Some("RAISE") | None => Err(missing(uid)),
-            Some(text) => Ok(text.to_owned()),
+    /// The recorded Python world's answer (`pairing.device_label`): a built-in's name, the
+    /// device list's shown name (asked, a failure passed over), else the device's own name;
+    /// the program's answer is the one rule's (02 S151).
+    fn device_name(&self, guid: &str) -> String {
+        if let Some(uid) = guid_text(guid) {
+            if let Some(name) = self.world["internal"][&uid].as_str() {
+                return name.to_owned();
+            }
+            self.log(json!(["alias", "shown_name", uid]));
+            match self.world["shown"][&uid].as_str() {
+                Some("RAISE") | None | Some("") => {}
+                Some(text) => return text.to_owned(),
+            }
         }
+        device_name(self, guid)
     }
 }
 
@@ -227,7 +232,7 @@ fn replay(scenario: &Json) -> Vec<Json> {
                 ))
             }),
             "device_label" => call(kind, args, &|| {
-                Ok(json!(device_label(&port, op[1].as_str().unwrap())))
+                Ok(json!(port.device_name(op[1].as_str().unwrap())))
             }),
             "device_name" => call(kind, args, &|| {
                 Ok(json!(device_name(&port, op[1].as_str().unwrap())))
@@ -404,11 +409,8 @@ impl PairingPort for Failing {
     fn init_device_name(&self, uid: &str) -> Result<String> {
         self.inner.init_device_name(uid)
     }
-    fn internal_name(&self, uid: &str) -> Option<String> {
-        self.inner.internal_name(uid)
-    }
-    fn shown_name(&self, uid: &str) -> Result<String> {
-        self.inner.shown_name(uid)
+    fn device_name(&self, guid: &str) -> String {
+        self.inner.device_name(guid)
     }
     fn failed(&self) -> bool {
         *self.calls.lock().unwrap() >= 2

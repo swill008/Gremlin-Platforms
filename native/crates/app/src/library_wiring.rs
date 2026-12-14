@@ -390,6 +390,12 @@ impl Outside for ProgramOutside {
         self.profile.profile_devices()
     }
 
+    /// The one naming rule over the open profile's owner ([`ProfileHost::device_name`]): asked
+    /// from inside a lend of the open profile too, it reads that lend, never a second lock.
+    fn device_name(&self, guid: &str, held: &str) -> String {
+        self.profile.device_name(guid, held)
+    }
+
     /// `device_aliases.display_name(guid, default)`.
     fn alias(&self, guid: &str, default: &str) -> String {
         if guid.trim().is_empty() {

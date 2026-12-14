@@ -83,6 +83,8 @@ impl Engine {
     /// (`_CantSendNotice.listen`). Called once, when the program builds the engine.
     pub(crate) fn set_notice_hub(&self, hub: &Arc<dyn NoticeHub>) {
         self.told.set_hub(Arc::clone(hub));
+        // The Monitor's and Trace's device names follow a setting, the profile and a rename.
+        self.sources.follow_name_changes(hub);
         let me = self.me.clone();
         // The subscriptions last as long as the hub does (it closes at the program's end).
         let _ = crate::module_sources::follow_cant_send_triggers(

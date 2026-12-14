@@ -92,7 +92,7 @@ struct AppPageMakers {
 
 /// What the Logical page's env is made from (the env itself is made per model: `Rc`).
 struct LogicalEnvMaker {
-    devices: Arc<crate::runtime::devices::DeviceList>,
+    profile: Arc<ProfileHost>,
     store: Arc<StoreHost>,
     sources: Arc<dyn Fn() -> gremlin_core::modules::GateSources + Send + Sync>,
     keys: Arc<Mutex<KeyTables>>,
@@ -104,7 +104,7 @@ struct LogicalEnvMaker {
 impl LogicalEnvMaker {
     fn make(&self) -> Rc<dyn LogicalPageEnv> {
         Rc::new(AppLogicalEnv {
-            devices: Arc::clone(&self.devices),
+            profile: Arc::clone(&self.profile),
             store: Arc::clone(&self.store),
             sources: Arc::clone(&self.sources),
             keys: Arc::clone(&self.keys),
@@ -375,7 +375,7 @@ pub(crate) fn install_program(parts: LayoutPagesParts<'_>) -> bool {
     );
     let sources_engine = Arc::clone(engine);
     let logical_env = Arc::new(LogicalEnvMaker {
-        devices: Arc::clone(devices),
+        profile: Arc::clone(&profile),
         store: Arc::clone(store),
         sources: Arc::new(move || sources_engine.gate_sources()),
         keys: Arc::clone(&keys),

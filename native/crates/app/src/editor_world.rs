@@ -131,7 +131,7 @@ impl FeedbackFacts for AppFeedbackFacts<'_> {
 impl EditorWorld for AppEditorWorld {
     fn device_name(&self, guid: &str) -> String {
         match self.src.host.facts() {
-            Some(facts) => refs::device_name(facts.as_ref(), guid),
+            Some(facts) => refs::device_name(facts.as_ref(), guid, None),
             None => String::new(),
         }
     }
@@ -612,7 +612,7 @@ mod tests {
         fn plugged(&self, _: &str, _: &str) -> bool {
             true
         }
-        fn device_name(&self, _: &str) -> String {
+        fn device_name(&self, _: &str, _: &str) -> String {
             String::new()
         }
         fn vjoy_off(&self, _: u32) -> bool {
