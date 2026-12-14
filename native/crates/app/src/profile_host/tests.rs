@@ -639,6 +639,75 @@ fn the_device_list_reads_the_open_profiles_names() {
     );
 }
 
+/// An unplugged device (not `STICK`, which the test env has connected).
+const GONE: &str = "03357ca0-a6e3-11f1-8001-444553540000";
+
+/// The open profile with `GONE` stored as `stored`.
+fn open_with_gone(tag: &str, stored: &str) -> World {
+    let w = world(tag, 0);
+    std::fs::write(
+        w.dir.0.join("p.xml"),
+        format!(
+            "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs/><settings><startup-mode>Last Active</startup-mode>\n             <macro-default-delay>0.05</macro-default-delay></settings><library/>\
+             <modes><mode>Default</mode></modes><scripts/><devices><device>\
+             <device-id>{{{}}}</device-id><device-name>{stored}</device-name></device>\
+             </devices></profile>",
+            GONE.to_uppercase()
+        ),
+    )
+    .unwrap();
+    w.host.load(&w.dir.0.join("p.xml")).unwrap();
+    w
+}
+
+/// 02 S151 (gap NAMES-ONE-PATH): an unplugged device is named by the one rule, from any
+/// spelling of its id: the name the open profile stored (trimmed), never its id.
+#[test]
+fn an_unplugged_device_is_named_by_the_profiles_stored_name_in_any_id_form() {
+    let w = open_with_gone("rule-stored", " VKBsim Gladiator EVO R  ");
+    let bare = GONE.replace('-', "");
+    for form in [
+        GONE.to_owned(),
+        GONE.to_uppercase(),
+        format!("{{{}}}", GONE.to_uppercase()),
+        bare.clone(),
+        bare.to_uppercase(),
+    ] {
+        assert_eq!(
+            w.host.device_name(&form),
+            "VKBsim Gladiator EVO R",
+            "{form}"
+        );
+    }
+}
+
+/// 02 S151: the rule's other steps: a built-in by its own name, a connected device by its
+/// connected name, and a device nothing knows by its id (the last step only).
+#[test]
+fn the_one_rule_names_built_ins_connected_devices_and_unknown_ids() {
+    let w = open_with_gone("rule-steps", "Stored Name");
+    assert_eq!(
+        w.host
+            .device_name(&gremlin_core::event::UUID_KEYBOARD.to_uppercase()),
+        "Keyboard"
+    );
+    assert_eq!(w.host.device_name(&STICK.to_uppercase()), "Test Stick");
+    let unknown = "11111111-2222-3333-4444-555555555555";
+    assert_eq!(w.host.device_name(&unknown.replace('-', "")), unknown);
+}
+
+/// F-EXPORTHANG: a name asked while this thread has the open profile lent (the search index
+/// builds its rows inside a lend) comes from the lend, without taking the lock again.
+#[test]
+fn a_name_asked_inside_a_lend_takes_no_lock_again() {
+    let w = open_with_gone("rule-lent", "Lent Stick");
+    let host = Arc::clone(&w.host);
+    let joiner = spawn("name inside a lend", move || {
+        host.with_open(|_| host.device_name(GONE))
+    });
+    assert_eq!(joiner.join(), "Lent Stick");
+}
+
 // ---- races ---------------------------------------------------------------------------
 
 /// Runs `f` on a program thread; `join` waits for its answer (bounded).

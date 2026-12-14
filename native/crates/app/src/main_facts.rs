@@ -20,9 +20,9 @@
 )]
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
-use gremlin_core::device_aliases::{id_upper, DeviceAliases};
+use gremlin_core::device_aliases::id_upper;
 use gremlin_core::device_database::DeviceMapping;
 use gremlin_core::event::{InputType, UUID_LOGICAL_DEVICE};
 use gremlin_core::health;
@@ -34,7 +34,7 @@ use gremlin_core::references::{self, IdKey};
 use gremlin_core::sync::lock;
 use gremlin_core::wiring::LogicalDevice;
 use gremlin_ui::main_window::device::{
-    uuid_text, DeviceFacts, DeviceInfo, DeviceInputFacts, LogicalFacts, LogicalInput,
+    DeviceFacts, DeviceInfo, DeviceInputFacts, LogicalFacts, LogicalInput,
 };
 use gremlin_ui::main_window::PyError;
 
@@ -48,10 +48,9 @@ pub(crate) trait World: Send + Sync {
     /// `hardware.device_info(guid)` of a connected device (`guid`: any form of the id);
     /// `None` for a device that is not connected.
     fn device_info(&self, guid: &str) -> Option<DeviceInfo>;
-    /// `device_initialization.shown_name(guid)`: the name before any alias.
+    /// The device's name by the one naming rule (02 S151): the user's name included, so
+    /// nothing adds it again.
     fn device_name(&self, guid: &str) -> String;
-    /// `device_aliases.display_name(key, default)`.
-    fn alias(&self, key: &str, default: &str) -> String;
     /// `DeviceDatabase().get_mapping_by_uuid(guid)`: `None` for a device it has no mapping
     /// for.
     fn mapping_of(&self, guid: &str) -> Option<DeviceMapping>;
@@ -143,11 +142,11 @@ impl DeviceFacts for MainFacts {
         })
     }
 
-    /// `device_names.shown_name`: the user's alias, else the device's own name.
+    /// `device_names.shown_name`: the one naming rule's answer (02 S151; the user's name is
+    /// part of it, added once).
     fn shown_name(&self, guid: &str) -> Result<String, PyError> {
         let upper = id_upper(guid).ok_or_else(bad_uuid)?;
-        let own = self.world.device_name(&upper);
-        Ok(self.world.alias(&uuid_text(guid), &own))
+        Ok(self.world.device_name(&upper))
     }
 
     /// `references.input_label(type, id, device_guid)`: the device's database name applied.
@@ -285,15 +284,6 @@ impl health::Facts for KeyNames<'_> {
 
 // ---- the program's owners ---------------------------------------------------------------------
 
-/// The program's user names for devices (`device_aliases`), kept once at start-up.
-static ALIASES: OnceLock<Arc<DeviceAliases>> = OnceLock::new();
-
-/// Keeps the program's device aliases (once): the shown names put the user's alias on top of
-/// the device's own name. Called where `program_screens::install_device_names` made them.
-pub(crate) fn set_aliases(aliases: Arc<DeviceAliases>) {
-    let _ = ALIASES.set(aliases);
-}
-
 struct AppWorld {
     devices: Option<Arc<DeviceList>>,
     profile: Arc<ProfileHost>,
@@ -313,19 +303,7 @@ impl World for AppWorld {
     }
 
     fn device_name(&self, guid: &str) -> String {
-        self.devices
-            .as_ref()
-            .map(|d| d.shown_name(guid))
-            .unwrap_or_default()
-    }
-
-    fn alias(&self, key: &str, default: &str) -> String {
-        match ALIASES.get() {
-            Some(aliases) => aliases
-                .display_name(key, default)
-                .unwrap_or_else(|_| default.to_owned()),
-            None => default.to_owned(),
-        }
+        self.profile.device_name(guid)
     }
 
     fn mapping_of(&self, guid: &str) -> Option<DeviceMapping> {

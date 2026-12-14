@@ -33,7 +33,6 @@ use gremlin_ui::sensitivity_world::{FeedEvent, SensitivityQt, SensitivityWindow,
 use crate::device_names::AppInputNames;
 use crate::layout_world::AppLayoutWorld;
 use crate::profile_host::ProfileHost;
-use crate::runtime::devices::DeviceList;
 use crate::test_mode::Engine;
 
 /// A key's id as the engine's key listener gives it: the scan code, extended in bit 16
@@ -130,7 +129,8 @@ impl WindowWorld for AppWindowWorld {
 pub(crate) struct AppSensitivityWorld {
     layout: AppLayoutWorld,
     engine: Weak<Engine>,
-    devices: Arc<DeviceList>,
+    /// The open profile's owner: a device is named by the one naming rule (02 S151).
+    profile: Arc<ProfileHost>,
     keys: Arc<Mutex<KeyTables>>,
     key_layout: Arc<dyn CoreKeyLayout + Send + Sync>,
 }
@@ -169,7 +169,7 @@ impl LayoutWorld for AppSensitivityWorld {
 
 impl SensitivityWorld for AppSensitivityWorld {
     fn shown_name(&self, device: &str) -> Option<String> {
-        Some(self.devices.shown_name(device))
+        Some(self.profile.device_name(device))
     }
 
     fn key_name(&self, scan: i64, extended: bool) -> String {
@@ -211,7 +211,6 @@ pub(crate) struct SensitivityParts {
     pub engine: Arc<Engine>,
     /// The program's one open profile.
     pub profile: Arc<ProfileHost>,
-    pub devices: Arc<DeviceList>,
     /// The program's key tables and the Windows key layout (test mode: the fake layout).
     pub keys: Arc<Mutex<KeyTables>>,
     pub key_layout: Arc<dyn CoreKeyLayout + Send + Sync>,
@@ -233,16 +232,15 @@ pub(crate) fn install_program(parts: SensitivityParts) -> bool {
     let SensitivityParts {
         engine,
         profile,
-        devices,
         keys,
         key_layout,
         input_names,
         clock,
     } = parts;
     let world = Arc::new(AppSensitivityWorld {
-        layout: AppLayoutWorld::new(profile).with_input_names(input_names),
+        layout: AppLayoutWorld::new(Arc::clone(&profile)).with_input_names(input_names),
         engine: Arc::downgrade(&engine),
-        devices,
+        profile,
         keys,
         key_layout,
     });

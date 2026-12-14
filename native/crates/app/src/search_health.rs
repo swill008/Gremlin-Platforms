@@ -318,6 +318,23 @@ impl ProfileEnv for ProgramProfileEnv {
         self.connected(device_id)
     }
 
+    /// `DeviceList::shown_name`'s connected part: a vJoy device with its number.
+    fn connected_shown_name(&self, device_id: &str) -> Option<String> {
+        let wanted = normalize_uuid(device_id);
+        self.devices
+            .as_ref()?
+            .joystick_devices()
+            .into_iter()
+            .find(|d| normalize_uuid(&d.guid) == wanted)
+            .map(|d| {
+                if d.is_virtual() && d.vjoy_id > 0 {
+                    format!("{} {}", d.name, d.vjoy_id)
+                } else {
+                    d.name
+                }
+            })
+    }
+
     fn editing_locked(&self) -> bool {
         self.engine.upgrade().is_some_and(|e| e.run_active())
     }
@@ -456,19 +473,6 @@ impl ProfileEnv for ProgramProfileEnv {
 
     fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
         Some(Arc::clone(&self.facts) as Arc<dyn UsageFacts + Send + Sync>)
-    }
-
-    /// `device_class.INTERNAL_INPUTS`.
-    fn internal_name(&self, uid: &str) -> Option<String> {
-        let uid = normalize_uuid(uid);
-        [
-            (UUID_KEYBOARD, "Keyboard"),
-            (UUID_OSC, "OSC"),
-            (UUID_LOGICAL_DEVICE, "Logical Device"),
-        ]
-        .iter()
-        .find(|(id, _)| normalize_uuid(id) == uid)
-        .map(|(_, name)| (*name).to_owned())
     }
 
     fn driver_name(&self, uid: &str) -> String {
@@ -758,6 +762,8 @@ pub(crate) fn install_program(
         clock,
     );
     follow_osc(&profile, notices.as_ref());
+    // The program's facts name devices by the one rule for this profile (02 S151).
+    engine.set_open_profile(&profile);
     install(Parts {
         runtime,
         config,

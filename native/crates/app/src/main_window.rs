@@ -339,19 +339,9 @@ impl DeviceSource for AppDevices {
             .map(|(d, note)| (row(d), (*note).to_owned()))
             .collect())
     }
+    /// The one naming rule's answer for the open profile (02 S151).
     fn shown_name(&self, guid: &str) -> Result<String, PyError> {
-        let key = gremlin_core::modules::guid_key(guid);
-        let found = self
-            .list
-            .joystick_devices()
-            .into_iter()
-            .find(|d| gremlin_core::modules::guid_key(&d.guid) == key);
-        Ok(match found {
-            Some(d) if d.is_virtual() && d.vjoy_id > 0 => format!("{} {}", d.name, d.vjoy_id),
-            Some(d) => d.name,
-            // Unplugged: the driver's name, else the one the open profile stored.
-            None => self.list.shown_name(guid),
-        })
+        Ok(self.profile.device_name(guid))
     }
 }
 

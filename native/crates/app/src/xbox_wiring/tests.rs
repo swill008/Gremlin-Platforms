@@ -156,7 +156,7 @@ fn open_profile(tag: &str) -> Page {
 
 impl Page {
     fn names(&self) -> Arc<ProgramNames> {
-        Arc::new(ProgramNames::new(None, Arc::clone(&self.world.host)))
+        Arc::new(ProgramNames::new(Arc::clone(&self.world.host)))
     }
 
     fn app_world(&self, bus: Arc<dyn XboxOutput>) -> AppXboxWorld {
@@ -328,20 +328,21 @@ fn device_names_follow_the_built_ins_then_the_profiles_own() {
     let page = open_profile("names");
     let names = page.names();
     assert_eq!(
-        names.device_label("6f1d2b61-d5a0-11cf-bfc7-444553540000"),
+        names.device_name("6f1d2b61-d5a0-11cf-bfc7-444553540000"),
         "Keyboard"
     );
     assert_eq!(
-        names.device_label("{A7C3E91B-4D2F-4E18-9B06-2F8C1D5A6E70}"),
+        names.device_name("{A7C3E91B-4D2F-4E18-9B06-2F8C1D5A6E70}"),
         "OSC"
     );
-    // A device the program has not seen: the name its profile stored, else the id text.
+    // A device the program has not seen: the name its profile stored (02 S151), in any
+    // spelling of its id; a text that is no id is shown as it is.
     let stored = page.world.host.profile_names();
     let (guid, name) = stored.iter().next().expect("the profile names a device");
-    assert_eq!(&names.device_label(guid), name);
-    assert_eq!(names.device_label("not-an-id"), "not-an-id");
-    // The driver's name is only a connected device's.
-    assert_eq!(names.device_name(guid), "");
+    assert_eq!(&names.device_name(guid), name.trim());
+    let bare = guid.to_lowercase().replace('-', "");
+    assert_eq!(&names.device_name(&bare), name.trim());
+    assert_eq!(names.device_name("not-an-id"), "not-an-id");
 }
 
 #[test]
@@ -352,7 +353,10 @@ fn xbox_setups_question_lists_the_open_profiles_sends_to_those_pads() {
     assert!(all
         .iter()
         .any(|r| matches!(r.target, gremlin_core::references::Target::Xbox(1, _))));
-    assert_eq!(usages.device_name(&all[0].usage), "");
+    // The used device is named by the one rule: the name the profile stored, not "".
+    let used = usages.device_name(&all[0].usage);
+    assert!(!used.is_empty());
+    assert_eq!(used, page.world.host.device_name(&all[0].usage.device_guid));
 }
 
 #[test]

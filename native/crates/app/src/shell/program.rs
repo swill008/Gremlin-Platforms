@@ -542,7 +542,6 @@ impl AppProgram {
             );
             if let Some(names) = &names {
                 profile_owners.set_aliases(Arc::clone(&names.aliases));
-                crate::main_facts::set_aliases(Arc::clone(&names.aliases));
                 // `DeviceNames` (Device Mapping Editor): the shown name over the same owner.
                 gremlin_ui::device_names_model::set_source(Arc::new(AliasNames(Arc::clone(
                     &names.aliases,
@@ -769,16 +768,11 @@ impl AppProgram {
             let layout_names = sensitivity_names.clone();
             // The Sensitivity window (TMP-550): live once the action editors' backend is installed
             // (WIRE-ACT's install; it logs and returns false until then).
-            if let (Some(engine), Some(devices), Some(names)) = (
-                runtime.engine(),
-                runtime.devices(),
-                sensitivity_names.take(),
-            ) {
+            if let (Some(engine), Some(names)) = (runtime.engine(), sensitivity_names.take()) {
                 crate::sensitivity_wiring::install_program(
                     crate::sensitivity_wiring::SensitivityParts {
                         engine: Arc::clone(engine),
                         profile: Arc::clone(profile),
-                        devices: Arc::clone(devices),
                         keys: Arc::clone(&owners.keys),
                         key_layout: Arc::clone(&owners.key_layout),
                         input_names: names,

@@ -638,6 +638,9 @@ pub struct Engine {
     /// The Logical Device's rows (`program_owners`), once the program's owners stand: OSC
     /// Feedback's picker reads the controls in memory from it.
     logical_rows: OnceLock<Arc<gremlin_core::logical_device::LogicalDeviceRows>>,
+    /// The open profile's owner, once the program has built it (`search_health::install_program`):
+    /// the program's facts name a device by the one naming rule for it (02 S151).
+    open_profile: OnceLock<Weak<crate::profile_host::ProfileHost>>,
     /// OSC's targets as the program's file owner reads them (`OscFilesOwner::read_targets`), for
     /// a script's `osc.send`; unset: the module file is read here (an engine without the shell).
     script_targets: OnceLock<Targets>,
@@ -994,6 +997,7 @@ impl Engine {
             screen_saver,
             calibration_feed: OnceLock::new(),
             logical_rows: OnceLock::new(),
+            open_profile: OnceLock::new(),
             script_targets: OnceLock::new(),
             script_errors: Mutex::new(Arc::clone(&own_errors)),
             own_scripts: Mutex::new(Some(own_scripts)),
@@ -1334,6 +1338,34 @@ impl Engine {
             self.osc_manager
                 .release_open(gremlin_os_win::osc_manager::RECORDER_TOKEN);
         }
+    }
+
+    /// The open profile's owner the program's facts name devices for (set once, after it is
+    /// built).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the program's open profile (feature qt)")
+    )]
+    pub(crate) fn set_open_profile(&self, profile: &Arc<crate::profile_host::ProfileHost>) {
+        // A second owner never replaces the first: the program has one open profile.
+        let _ = self.open_profile.set(Arc::downgrade(profile));
+    }
+
+    /// A device's name as every screen shows it: the one naming rule (02 S151,
+    /// `binding_edit::device_name`) for the open profile, from any spelling of its id. Before
+    /// the open profile's owner is set (an engine without the program's shell) only the
+    /// connected device's driver name is known ("" for any other).
+    pub(crate) fn device_name(&self, guid: &str) -> String {
+        if let Some(profile) = self.open_profile.get().and_then(Weak::upgrade) {
+            return profile.device_name(guid);
+        }
+        let wanted = norm(guid);
+        self.source
+            .devices()
+            .iter()
+            .find(|d| norm(&guid_text(&d.device_guid)) == wanted)
+            .map(device_name)
+            .unwrap_or_default()
     }
 
     /// What Search, Health and the Xbox page ask the running program (read live, each time).
@@ -2805,8 +2837,9 @@ impl Facts for TestFacts<'_> {
         self.devices.contains(&guid_key(guid))
     }
 
-    fn device_name(&self, _guid: &str) -> String {
-        String::new()
+    /// The one naming rule's answer (02 S151, [`Engine::device_name`]).
+    fn device_name(&self, guid: &str) -> String {
+        self.engine.device_name(guid)
     }
 
     fn vjoy_off(&self, vjoy_id: u32) -> bool {
@@ -2911,20 +2944,12 @@ impl Facts for EngineFacts {
         self.ask(false, |f| f.plugged(guid, name))
     }
 
-    /// The driver's name for a connected device ("" when it isn't); the user's names
-    /// (aliases) are the Search labels' business, not a fact.
+    /// The one naming rule's answer for the open profile (02 S151, [`Engine::device_name`]):
+    /// the user's name included, so a label adds no alias of its own.
     fn device_name(&self, guid: &str) -> String {
-        let wanted = norm(guid);
         self.0
             .upgrade()
-            .and_then(|engine| {
-                engine
-                    .source
-                    .devices()
-                    .iter()
-                    .find(|d| norm(&guid_text(&d.device_guid)) == wanted)
-                    .map(device_name)
-            })
+            .map(|engine| engine.device_name(guid))
             .unwrap_or_default()
     }
 
