@@ -7,6 +7,7 @@ that exist: the file, and the test in that file."""
 
 from __future__ import annotations
 
+import bisect
 import fnmatch
 import re
 from pathlib import Path
@@ -55,26 +56,55 @@ def _rust_tests() -> set[str]:
             mods = [Path(p).stem for p in inner[1:]]
             if mods and mods[-1] in ("lib", "main", "mod"):
                 mods.pop()
+        lines = _Lines(text)
         for m in _RS_TEST.finditer(text):
-            inline = [n for n, _ in _enclosing(text, m.start())]
+            inline = [n for n, _ in lines.enclosing(m.start())]
             found.add("::".join([crate, *mods, *inline, m.group(1)]))
     return found
 
 
-def _enclosing(text: str, pos: int) -> list[tuple[str, int]]:
-    """The inline `mod x {` blocks that contain the character at pos."""
-    stack: list[tuple[str, int]] = []
-    depth = 0
-    offset = 0
-    for line in text[:pos].splitlines(keepends=True):
-        opened = _RS_MOD.match(line)
-        if opened:
-            stack.append((opened.group(1), depth))
-        depth += line.count("{") - line.count("}")
-        while stack and depth <= stack[-1][1]:
-            stack.pop()
-        offset += len(line)
-    return stack
+def _step(
+    stack: list[tuple[str, int]], depth: int, line: str
+) -> tuple[list[tuple[str, int]], int]:
+    """The open `mod x {` blocks and brace depth after one more line."""
+    opened = _RS_MOD.match(line)
+    if opened:
+        stack = [*stack, (opened.group(1), depth)]
+    depth += line.count("{") - line.count("}")
+    while stack and depth <= stack[-1][1]:
+        stack = stack[:-1]
+    return stack, depth
+
+
+class _Lines:
+    """One pass over a file's lines, keeping the open blocks after each, so
+    finding the blocks around a test doesn't re-read the file from the top
+    for every test (that made the scan quadratic: over 2 minutes for the
+    spec pages' Rust tags on CI, run 49182064994)."""
+
+    def __init__(self, text: str) -> None:
+        self._text = text
+        self._starts: list[int] = []  # where each line begins
+        self._before: list[tuple[list[tuple[str, int]], int]] = []  # open as it begins
+        stack: list[tuple[str, int]] = []
+        depth = 0
+        offset = 0
+        for line in text.splitlines(keepends=True):
+            self._starts.append(offset)
+            self._before.append((stack, depth))
+            stack, depth = _step(stack, depth, line)
+            offset += len(line)
+
+    def enclosing(self, pos: int) -> list[tuple[str, int]]:
+        """The inline `mod x {` blocks that contain the character at pos."""
+        index = bisect.bisect_right(self._starts, pos) - 1
+        if index < 0:
+            return []
+        stack, depth = self._before[index]
+        start = self._starts[index]
+        if pos > start:  # the part of pos's own line before it
+            stack, depth = _step(stack, depth, self._text[start:pos])
+        return stack
 
 
 def _bad_rust_ref(ref: str, tests: set[str]) -> list[str]:
@@ -121,13 +151,15 @@ def _bad_refs(
 
 def test_every_test_tag_names_a_test_that_exists() -> None:
     tests = _tests()
+    rust = _rust_tests()  # once: each Rust tag rescanning native/ took minutes
     bad, tags = [], 0
     for page in sorted(_PAGES.glob("*.md")):
         lines = page.read_text(encoding="utf-8").splitlines()
         for number, line in enumerate(lines, 1):
             for tag in _TAG.findall(line):
                 tags += 1
-                bad += [f"{page.name}:{number}: {b}" for b in _bad_refs(tag, tests)]
+                found = _bad_refs(tag, tests, rust)
+                bad += [f"{page.name}:{number}: {b}" for b in found]
     assert tags > 1000  # the pages were read
     assert not bad, "Point these at a test that exists:\n" + "\n".join(bad)
 
