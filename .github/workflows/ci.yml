@@ -107,6 +107,12 @@ jobs:
         with:
           workspaces: native
 
+      # `cargo metadata --offline` needs every locked crate in CARGO_HOME. The
+      # cache above may be cold or lack the registry (run 49182064994: "no
+      # matching package named 'base64'"), so fetch them; a no-op on a hit.
+      - name: Fetch the locked crates
+        run: cargo fetch --locked --manifest-path native/Cargo.toml
+
       # Qt 6.11.2 for test/qml/test_qml_pieces.py (it wants C:\Qt\6.11.2\msvc2022_64).
       # The same cache key as the rust and package jobs, so a hit is quick.
       - name: Cache Qt
