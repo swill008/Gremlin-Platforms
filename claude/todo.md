@@ -87,6 +87,10 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Found by the Rust port golden corpus (B3-PROFILE). test/unit/test_golden_profile.py pins it: test_raw_xml_grows_only_in_white_space, and the raw_xml.xml byte test is xfail(strict) so it flags when fixed.
     Proof: test/unit/test_golden_profile.py:81 and :103, 2026-12-11.
 
+191. IN PROGRESS (2026-12-14) **FULLCHECK-FIX-BATCH** Fixes approved from the full functional check, batch fu24-fc (building): empty condition saved, Library rename of a folder-only device (reopened), History old name, second module folder after restart, script path, OSC last seen and release at Stop, About R2, Esc on error dialog, Library status bar and Undo wording, Auto Mapping "1 inputs", first-start History entries, log errors, API devices reply and Delete Device dialog name.
+    19 gaps on pages 01-10 of the program map, each marked approved 2026-12-14, fix batch fu24-fc (building).
+    Proof: claude/audits/2026-12-14-full-check/README.md (Decisions with the user).
+
 ## Hands-on checks (the user)
 
 5. HANDS-ON (checked 2026-12-11) The person-only checks from the 2026-10-07 hands-on run are still to be done by the user.
