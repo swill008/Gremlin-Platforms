@@ -197,8 +197,10 @@ fn the_facts_know_the_plugged_in_stick_and_its_name() {
     assert!(
         !ProgramPlugged(Arc::clone(&facts)).plugged("00000000-0000-0000-0000-000000000000", "x")
     );
-    assert_eq!(facts.device_name(&stick.to_uppercase()), STICK_NAME);
-    assert_eq!(facts.device_name("not a guid"), "");
+    assert_eq!(facts.device_name(&stick.to_uppercase(), ""), STICK_NAME);
+    // The one rule (`binding_edit::device_name`) answers a non-guid with its own text; the
+    // facts no longer answer "" (02 S151).
+    assert_eq!(facts.device_name("not a guid", ""), "not a guid");
     let labels = ProgramLabels(Arc::clone(&facts));
     let key = gremlin_core::modules::guid_key(&stick);
     assert_eq!(labels.device_name(&json!(key)), Some(STICK_NAME.to_owned()));
@@ -763,6 +765,8 @@ fn the_profile_env_reads_the_saved_action_defaults() {
 // ---- 02 S151: one naming rule on the index Health and Search read (NAMES-E2E) -----------------
 
 const EVO_ID: &str = "03357ca0-a6e3-11f1-8001-444553540000";
+/// A second unplugged device the open profile binds, so it does not store `EVO_ID`.
+const STICK_OTHER_ID: &str = "0b0b0b0b-1111-2222-3333-444455556666";
 
 /// A profile with one button on `device` mapped to vJoy 1 button 1, plus the given
 /// `<devices>` entries.
@@ -925,6 +929,79 @@ fn s151_a_plugged_in_device_shows_its_connected_name() {
     assert!(!rows.is_empty());
     for row in &rows {
         assert_eq!(row.device_name, STICK_NAME);
+    }
+    stop();
+    w.finish();
+}
+
+/// Writes `xml` as a profile file in the profiles folder (not the open profile) and waits for
+/// the program's index to read it; returns that file's rows.
+fn other_profile_rows(
+    w: &World,
+    file: &str,
+    xml: &str,
+) -> Vec<Arc<gremlin_core::search_index::SearchRow>> {
+    let index = search_index::current_index().expect("the program's one index");
+    let folder = w.folders.profiles_dir();
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join(file);
+    std::fs::write(&path, xml).unwrap();
+    let read = index.file_saved(&path).expect("the file is inside the profiles folder");
+    assert!(read.wait(Duration::from_secs(10)));
+    index
+        .rows()
+        .iter()
+        .filter(|row| row.source == "profile")
+        .cloned()
+        .collect()
+}
+
+/// 02 S151 step 5, user 10a: a binding in a profile that is NOT open, on a device that is
+/// unplugged and stored only in that profile with a name, is shown (Search heading, Health
+/// group, and found by name) by the name that profile stored. Fails on the old code: the index
+/// made that profile's rows with the engine's facts, which answered "" for an unplugged device
+/// and fell back to the id (and the open profile, which does not store the device, was the only
+/// one ever asked for a stored name).
+#[test]
+fn s151_a_binding_in_a_profile_that_is_not_open_shows_the_name_that_profile_stored() {
+    let w = world("s151-held");
+    let slot = ProfileOwnersSlot::default();
+    // The open profile has no binding for the device and does not store it.
+    let (_profile, _) = open_rows_of(&w, &slot, &named_profile_xml(STICK_OTHER_ID, ""));
+    let xml = named_profile_xml(EVO_ID, &stored_device(EVO_ID, " VKBsim Gladiator EVO R  "));
+    let rows = other_profile_rows(&w, "other.xml", &xml);
+    assert!(!rows.is_empty(), "the other profile's binding is a row");
+    let labels = ProgramLabels(w.engine().program_facts());
+    let query = gremlin_core::search_query::parse("Gladiator", false, false, false);
+    for row in &rows {
+        assert_eq!(row.device_name, "VKBsim Gladiator EVO R");
+        assert!(
+            gremlin_core::search_query::match_one(row.as_ref(), &query, &labels).is_some(),
+            "'Gladiator' finds the row of {}",
+            row.device_name
+        );
+    }
+    stop();
+    w.finish();
+}
+
+/// 02 S151 step 5, user 10a: when the open profile stores a different name for the same device,
+/// each profile's rows keep the name of the profile that holds them. Fails on the old code (the
+/// id was shown for both).
+#[test]
+fn s151_each_profiles_rows_show_the_name_their_own_profile_stored() {
+    let w = world("s151-held-two");
+    let slot = ProfileOwnersSlot::default();
+    let open_xml = named_profile_xml(EVO_ID, &stored_device(EVO_ID, "Open Name"));
+    let (_profile, open_rows) = open_rows_of(&w, &slot, &open_xml);
+    let other_xml = named_profile_xml(EVO_ID, &stored_device(EVO_ID, "Held Name"));
+    let held_rows = other_profile_rows(&w, "held.xml", &other_xml);
+    assert!(!open_rows.is_empty() && !held_rows.is_empty());
+    for row in &open_rows {
+        assert_eq!(row.device_name, "Open Name");
+    }
+    for row in &held_rows {
+        assert_eq!(row.device_name, "Held Name");
     }
     stop();
     w.finish();
