@@ -1137,3 +1137,49 @@ fn a_copy_while_a_profile_loads_and_a_folder_sync_runs_gives_pythons_answer() {
     // Not the Swap-then-Restore-then-Copy run: Right is the Swap's, then the Copy's.
     assert!(right.get("device").is_some());
 }
+
+#[test]
+fn a_folder_only_device_keeps_its_device_json_id_and_renames_in_full() {
+    // Full check 2026-12-14 (5a): a folder the Device Mapping Editor saved (id in
+    // device.json, no boundGuidLocal), unplugged, showed in the Library with no id, and
+    // Rename wrote a new record with "guid": "" and kept the old name.
+    let root = std::env::temp_dir().join(format!("gremlin-libstore-folderonly-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let modules = root.join("modules");
+    let folder = modules.join("Delta Stick");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("module.json"), r#"{"device": "Delta Stick"}"#).unwrap();
+    std::fs::write(
+        folder.join("device.json"),
+        r#"{"id": "7E57000300037E577E57000000000003", "name": "Delta Stick"}"#,
+    )
+    .unwrap();
+    let (store, _host) = shared_store_and_host(modules);
+    let library = gremlin_core::library::Library::new(
+        Box::new(DiskFs::new(root.join("library"))),
+        Box::new(EnvOf(Arc::clone(&store))),
+        Arc::new(SystemClock),
+    );
+    let row = library
+        .devices()
+        .into_iter()
+        .find(|r| r.name == "Delta Stick")
+        .expect("the folder's device is listed");
+    assert_eq!(row.guid, "7E57000300037E577E57000000000003");
+    let out = library.rename(&row.key, "Epsilon Stick");
+    assert!(out.ok, "{}", out.error);
+    assert_eq!(
+        out.titles,
+        ["Renamed Delta Stick to Epsilon Stick in the Device Library"]
+    );
+    // The alias went through the one owner of names, under the device's id.
+    assert_eq!(
+        store.outside.alias("7E57000300037E577E57000000000003", ""),
+        "Epsilon Stick"
+    );
+    let rows: Vec<_> = library.devices();
+    assert!(rows.iter().all(|r| r.name != "Delta Stick"));
+    let renamed = rows.iter().find(|r| r.name == "Epsilon Stick").unwrap();
+    assert_eq!(renamed.guid, "7E57000300037E577E57000000000003");
+    let _ = std::fs::remove_dir_all(&root);
+}

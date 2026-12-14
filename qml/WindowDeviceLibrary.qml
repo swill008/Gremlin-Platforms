@@ -188,7 +188,7 @@ ApplicationWindow {
             var text = _lib.doneText[op] || "Done."
             var more = (res.warnings || []).concat(res.notes || [])
             if (more.length)
-                text += "  " + more.join("  ")
+                text += " " + more.join("  ")
             _lib.showMessage(text, (res.warnings || []).length > 0,
                              ["remove", "delete", "deleteMany", "deleteSetups"].indexOf(op) >= 0)
         }
