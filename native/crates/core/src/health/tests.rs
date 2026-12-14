@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use serde_json::{Map, Value};
 
 use super::*;
-use crate::event::InputType;
+use crate::event::{InputType, UUID_LOGICAL_DEVICE};
 use crate::wiring::LogicalControl;
 
 const GUID: &str = "{4DCB3090-97EC-11EB-8003-444553540000}";
@@ -33,14 +33,16 @@ struct Fake {
     osc_inputs: Vec<crate::osc_rows::OscInput>,
     controls: Vec<LogicalControl>,
     key_names: BTreeMap<String, String>,
+    /// The one naming rule's answers, by guid key (`device_name`).
+    names: BTreeMap<String, String>,
 }
 
 impl Facts for Fake {
     fn plugged(&self, guid: &str, _name: &str) -> bool {
         !self.unplugged.contains(&guid_key(guid))
     }
-    fn device_name(&self, _guid: &str) -> String {
-        String::new()
+    fn device_name(&self, guid: &str) -> String {
+        self.names.get(&guid_key(guid)).cloned().unwrap_or_default()
     }
     fn vjoy_off(&self, vjoy_id: u32) -> bool {
         self.vjoy.get(&vjoy_id).is_none_or(|(listed, _, _)| !listed)
@@ -464,13 +466,19 @@ const EXPECTED: &str = include_str!("testdata/expected.json");
 fn rows_findings_and_count_match_python() {
     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
     for (name, scenario) in expected.as_object().unwrap() {
-        let fake = fake_from(&scenario["spec"]);
+        let mut fake = fake_from(&scenario["spec"]);
         let (text, stem) = match scenario["spec"]["profile"].as_str() {
             Some("macro_osc.xml") => (MACRO_OSC_PROFILE, "macro_osc"),
             None => (PROFILE, "actions_all"),
             Some(other) => panic!("{name}: unknown profile {other}"),
         };
         let profile = crate::profile_xml::read(text.trim_start_matches('\u{feff}')).unwrap();
+        // The rule's "stored in the profile" step, for the open profile.
+        fake.names = profile
+            .devices
+            .iter()
+            .map(|d| (guid_key(&d.device_id), d.device_name.clone()))
+            .collect();
         let rows = rows_of(&profile, "open", stem, "", &fake);
         let found = compute(&rows, &fake);
         let want = scenario["rows"].as_array().unwrap();
@@ -518,4 +526,57 @@ fn rows_findings_and_count_match_python() {
             "{name}: broken_count"
         );
     }
+}
+
+// ---- one naming rule (02 S151, gap NAMES-ONE-PATH) ---------------------------------------
+
+/// A target's text names its device by the rule's answer, built-ins by their own names.
+/// Old code: a device the facts did not name showed its undashed guid key; now the
+/// rule's last step, the id as `normalize_uuid` writes it.
+#[test]
+fn a_target_names_its_device_by_the_one_rule() {
+    let key = guid_key(GONE);
+    let target = Target::Input(key.clone(), "button".to_owned(), "3".to_owned());
+    let bare = Fake::default();
+    assert_eq!(
+        display(&target, &bare),
+        format!("{} Button 3", crate::profile_model::normalize_uuid(GONE))
+    );
+    let mut named = Fake::default();
+    named.names.insert(key, "Left Throttle".to_owned());
+    assert_eq!(display(&target, &named), "Left Throttle Button 3");
+    let logical = Target::Input(
+        guid_key(UUID_LOGICAL_DEVICE),
+        "button".to_owned(),
+        "1".to_owned(),
+    );
+    assert_eq!(display(&logical, &named), "Logical Device Button 1");
+}
+
+/// A row's device name is the rule's answer alone: the profile's stored name is a step
+/// inside the rule (facts), not a second path here. Old code: the empty facts answer fell
+/// to the profile's stored name ("Stick"); and an empty name read "This device isn't
+/// plugged in." (now the id, so the text never says "This device").
+#[test]
+fn a_row_takes_its_device_name_from_the_one_rule_only() {
+    let profile =
+        crate::profile_xml::read(MACRO_OSC_PROFILE.trim_start_matches('\u{feff}')).unwrap();
+    let mut fake = Fake::default();
+    let rows = rows_of(&profile, "open", "macro_osc", "", &fake);
+    let first = rows.first().expect("a row");
+    assert_eq!(
+        first.device_name,
+        crate::profile_model::normalize_uuid(&first.device_guid)
+    );
+    fake.names
+        .insert(guid_key(&first.device_guid), "The User's Name".to_owned());
+    let rows = rows_of(&profile, "open", "macro_osc", "", &fake);
+    assert_eq!(rows[0].device_name, "The User's Name");
+    fake.unplugged.insert(guid_key(&rows[0].device_guid));
+    let found = compute(&rows, &fake);
+    assert!(found
+        .iter()
+        .flat_map(|f| &f.findings)
+        .filter(|f| f.check == "notPlugged")
+        .all(|f| f.why == "The User's Name isn't plugged in."));
 }

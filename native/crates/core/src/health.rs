@@ -15,8 +15,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
-use crate::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
-use crate::modules::{guid_key, Claim, Kind, UUID_OSC};
+use crate::event::{InputType, UUID_KEYBOARD};
+use crate::modules::{guid_key, Claim, Kind};
 use crate::profile_model::actions::child_ids;
 use crate::profile_model::ProfileModel;
 use crate::profile_xml::{Element, Input, Profile};
@@ -708,18 +708,7 @@ fn display(target: &Target, facts: &dyn Facts) -> String {
         }
         Target::Mouse(control) => format!("Mouse {control}"),
         Target::Input(guid, input_type, id) => {
-            let name = if *guid == guid_key(UUID_LOGICAL_DEVICE) {
-                "Logical Device".to_owned()
-            } else if *guid == guid_key(UUID_OSC) {
-                "OSC".to_owned()
-            } else {
-                let shown = facts.device_name(guid);
-                if shown.is_empty() {
-                    guid.clone()
-                } else {
-                    shown
-                }
-            };
+            let name = crate::references::device_name(facts, guid);
             format!(
                 "{name} {}",
                 input_label(input_type, id.parse().unwrap_or(0))
@@ -792,7 +781,6 @@ pub fn rows_of(
                     if tag != "root" {
                         rows.push(row_for(
                             item,
-                            profile,
                             facts,
                             (source, source_name, source_path),
                             index,
@@ -829,10 +817,8 @@ fn row_input_id(item: &Input) -> String {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn row_for(
     item: &Input,
-    profile: &Profile,
     facts: &dyn Facts,
     (source, source_name, source_path): (&str, &str, &str),
     index: usize,
@@ -840,19 +826,7 @@ fn row_for(
     path: &[String],
     declared: &[Reference],
 ) -> Row {
-    let name = {
-        let shown = facts.device_name(&item.device_id);
-        if shown.is_empty() {
-            profile
-                .devices
-                .iter()
-                .find(|d| guid_key(&d.device_id) == guid_key(&item.device_id))
-                .map(|d| d.device_name.clone())
-                .unwrap_or_default()
-        } else {
-            shown
-        }
-    };
+    let name = crate::references::device_name(facts, &item.device_id);
     Row {
         source: source.to_owned(),
         source_name: source_name.to_owned(),
@@ -1011,12 +985,7 @@ fn not_plugged(rows: &[Row], facts: &dyn Facts) -> Hits {
             .entry(key)
             .or_insert_with(|| facts.plugged(&row.device_guid, &row.device_name));
         if !plugged {
-            let name = if row.device_name.is_empty() {
-                "This device"
-            } else {
-                &row.device_name
-            };
-            found.insert(i, format!("{name} isn't plugged in."));
+            found.insert(i, format!("{} isn't plugged in.", row.device_name));
         }
     }
     found
