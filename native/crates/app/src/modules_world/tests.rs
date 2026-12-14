@@ -421,6 +421,38 @@ fn delete_device_removes_the_folder_after_the_automatic_copy() {
     p.w.finish();
 }
 
+/// Fails on old code: the dialog, the notice and the History group said the module/driver name
+/// of a renamed stick; they say the user's name (the one naming rule, 02 S151).
+#[test]
+fn delete_device_says_the_users_name_for_a_renamed_stick() {
+    let (p, library, world, name, guid) = homed("delete-alias");
+    let key = gremlin_core::modules::stored_guid_key(&guid);
+    p.names.aliases.set_alias(&key, "Ace Stick").unwrap();
+    let preview: Value =
+        serde_json::from_str(&text(world.store_call("delete_preview", &[&name, &guid]))).unwrap();
+    assert_eq!(preview["name"], json!("Ace Stick"), "{preview}");
+    let parts = world.store.as_ref().expect("the store");
+    assert_eq!(
+        DeleteWorld::new(&world, parts).shown_name(&guid, &name),
+        "Ace Stick"
+    );
+    let path = module_path(&library, &name, &guid);
+    put_module(&path, &json!({"kind": "control.hardware", "device": name}));
+    let answer: Value =
+        serde_json::from_str(&text(world.store_call("delete_device", &[&name, &guid]))).unwrap();
+    assert_eq!(answer["ok"], json!(true), "{answer}");
+    assert_eq!(answer["name"], json!("Ace Stick"), "{answer}");
+    let history = p.w.runtime.history().expect("History");
+    for entry in history.history.entries(Some("modules")) {
+        if let Some(title) = entry.get("title").and_then(Value::as_str) {
+            if title.starts_with("Deleted ") {
+                assert_eq!(title, "Deleted Ace Stick");
+            }
+        }
+    }
+    p.w.finish();
+}
+
 /// Fails on old code: there was no `_drop_profile_wires`, so a deleted device's wires stayed
 /// in the open profile. The device's inputs leave, and an input with no actions leaves on
 /// every device (`_prune_empty_inputs`); the profile is left unsaved.

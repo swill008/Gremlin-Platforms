@@ -43,6 +43,9 @@ pub trait DeleteEnv {
     fn drop_profile_wires(&self, name: &str, guid: &str);
     /// `profile is None or not profile.has_unsaved_changes()`.
     fn profile_saved(&self) -> bool;
+    /// The device's name by the one naming rule (02 S151): the user's name when it has one,
+    /// else the module/driver name `raw`. What the dialog, the notice and History say.
+    fn shown_name(&self, guid: &str, raw: &str) -> String;
 }
 
 fn squeeze(text: &str) -> String {
@@ -151,7 +154,7 @@ pub fn delete_preview(env: &dyn DeleteEnv, device_name: &str, guid: &str) -> Str
     let path = env.module_file(&name, guid);
     let running = env.profile_running();
     dumps_default(&json!({
-        "name": name,
+        "name": env.shown_name(guid, &name),
         "running": running,
         "runningText": if running { STOP_FIRST } else { "" },
         "canPack": path.is_file(),
@@ -170,6 +173,8 @@ pub fn delete_device(env: &dyn DeleteEnv, device_name: &str, guid: &str) -> Stri
     if env.profile_running() {
         return dumps_default(&json!({"ok": false, "error": STOP_FIRST}));
     }
+    // Asked first: the user's name may leave with the device.
+    let shown = env.shown_name(guid, &name);
     let failed = autosave(
         env,
         &name,
@@ -202,7 +207,7 @@ pub fn delete_device(env: &dyn DeleteEnv, device_name: &str, guid: &str) -> Stri
     let listed = env.plugged_in(&name, guid);
     dumps_default(&json!({
         "ok": true,
-        "name": name,
+        "name": shown,
         "autosaved": true,
         "keptFile": protected && own_left,
         "keepModule": protected,
