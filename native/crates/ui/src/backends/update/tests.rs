@@ -68,6 +68,29 @@ static FOLDER: AtomicU64 = AtomicU64::new(0);
 /// the loopback take this first.
 static ENV: Mutex<()> = Mutex::new(());
 
+/// Holds [`ENV`] with `GREMLIN_OFFLINE` cleared for a test that goes out on the loopback, and
+/// puts the process's value back when dropped. CI sets `GREMLIN_OFFLINE=1` for every job, so
+/// these tests must not depend on another test having cleared it first.
+struct Online {
+    before: Option<std::ffi::OsString>,
+    _env: std::sync::MutexGuard<'static, ()>,
+}
+
+fn online() -> Online {
+    let env = lock(&ENV);
+    let before = std::env::var_os("GREMLIN_OFFLINE");
+    std::env::remove_var("GREMLIN_OFFLINE");
+    Online { before, _env: env }
+}
+
+impl Drop for Online {
+    fn drop(&mut self) {
+        if let Some(value) = self.before.take() {
+            std::env::set_var("GREMLIN_OFFLINE", value);
+        }
+    }
+}
+
 struct Rig {
     backend: RustUpdateBackend,
     config: Arc<Config>,
@@ -437,7 +460,7 @@ fn golden_headers(v: &Json) -> Json {
 
 #[test]
 fn fetch_and_download_match_python_over_a_scripted_server() {
-    let _env = lock(&ENV);
+    let _env = online();
     let g = golden();
     let server = Server::start();
     let rig = rig(true);
@@ -550,7 +573,7 @@ fn fetch_and_download_match_python_over_a_scripted_server() {
 /// ends `Cancelled` at the next piece, with what had arrived on disk and in `progress`.
 #[test]
 fn a_cancel_from_another_thread_ends_the_download() {
-    let _env = lock(&ENV);
+    let _env = online();
     let server = Server::start();
     let rig = Arc::new(rig(true));
     let cancelled = Arc::new(AtomicBool::new(false));
@@ -608,7 +631,7 @@ fn a_cancel_from_another_thread_ends_the_download() {
 /// the program does not hang.
 #[test]
 fn a_stalled_download_ends_after_the_stall_time() {
-    let _env = lock(&ENV);
+    let _env = online();
     let server = Server::start();
     let rig = rig(true);
     let started = SystemClock.monotonic();
