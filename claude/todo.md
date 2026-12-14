@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 12 |
+| OPEN | 11 |
 | PARTLY | 5 |
 | HANDS-ON | 1 |
 | PLANNED | 12 |
 | PARKED | 10 |
-| Total | 40 |
+| Total | 39 |
 
 ## Open concerns
 
@@ -86,9 +86,6 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 168. OPEN (checked 2026-12-11) Raw XML kept as is (an unknown action, an unreadable macro step) gains two blank indented lines per tag on every load and save, so the file grows without limit; its meaning is unchanged.
     Found by the Rust port golden corpus (B3-PROFILE). test/unit/test_golden_profile.py pins it: test_raw_xml_grows_only_in_white_space, and the raw_xml.xml byte test is xfail(strict) so it flags when fixed.
     Proof: test/unit/test_golden_profile.py:81 and :103, 2026-12-11.
-
-194. OPEN (checked 2026-12-14) **NAMES-ONE-PATH** Health and Search show an unplugged device by its id, and about nine screens name devices with fallbacks of their own; every screen should name a device through the one naming rule (D-NAMES-ONE-PATH, D-NAMES-LAST-ID, D-NAMES-RENAME-ALL; audit claude/audits/2026-12-14-unplugged-device-names.md). Planned fix: the next numbered batch.
-    Proof: native/crates/app/src/test_mode.rs EngineFacts::device_name answers only for connected devices; native/crates/core/src/references.rs device_name then falls back to normalize_uuid (the id); live check 2026-12-14 (gremlin-ctl): Health and Search headings show 03357ca0-a6e3-11f1-8001-444553540000.
 
 ## Hands-on checks (the user)
 
