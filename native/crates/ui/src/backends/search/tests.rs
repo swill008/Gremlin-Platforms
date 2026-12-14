@@ -23,8 +23,8 @@ impl Labels for Names {
     fn input_label(&self, input_type: i64, input_id: &Value) -> Option<String> {
         Some(format!("control {input_type} {input_id}"))
     }
-    fn device_name(&self, _guid: &Value) -> Option<String> {
-        None
+    fn device_name(&self, guid: &Value) -> String {
+        gremlin_core::search_query::value_str(guid)
     }
 }
 
