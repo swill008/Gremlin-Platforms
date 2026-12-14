@@ -961,9 +961,18 @@ impl EditorBackend for RustEditorBackend {
         if let Some(answer) = self.detached_call(handle, name, &args) {
             return answer;
         }
-        let mut record = self
-            .record(handle)
-            .ok_or_else(|| key_error(&handle.to_string()))?;
+        let Some(mut record) = self.record(handle) else {
+            // A notice call reads no record. The editor's own slot may have closed it: a flow
+            // that changes the tree (`binding.sync_data`, move, remove) redraws the binding,
+            // which makes its editors again (`action_tree_editors::remake`) before the slot's
+            // last effect, `Later("inputItemChanged")`, is replayed. The input's row still
+            // redraws, as Python's `QTimer.singleShot` did (FC-ACTIONS F5: this logged
+            // `inputItemChanged raised: KeyError: '<handle>'` on every pane OK).
+            if NOTICE_CALLS.contains(&name) {
+                return self.notice_call(name, &args);
+            }
+            return Err(key_error(&handle.to_string()));
+        };
         if self.outlived_binding(&record) {
             return Ok(Value::Null);
         }

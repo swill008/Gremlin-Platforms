@@ -448,3 +448,51 @@ fn an_editor_whose_panes_draft_is_gone_is_read_without_an_error() {
     );
     assert!(backend.call(handle, "id", vec![]).unwrap().is_null());
 }
+
+/// FC-ACTIONS F5 (full check 2026-12-14; the user's log on the OSC page, Button 1 -
+/// /gear_toggle): every OK in the action pane logged `ERROR inputItemChanged raised:
+/// KeyError: '<n>'`. The key is the editor's handle, not an input or a page row: the slot's
+/// tree change (`binding.sync_data` here) redraws the binding, which closes the calling
+/// editor's record and makes the editors again (`action_tree_editors::remake`), and the
+/// slot's last replayed effect, `Later("inputItemChanged", index)`, then reached a backend
+/// that looked the closed record up first. The notice reads no record, so it still goes out
+/// (the input's row redraws) and the call answers without an error (the host logs an Err as
+/// the ERROR line). Fails on the old code with `KeyError: '<handle>'`.
+#[test]
+fn a_later_notice_from_an_editor_its_own_redraw_closed_goes_out_without_an_error() {
+    let mut model = fake::load("actions_all.xml");
+    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
+    let root = model
+        .inputs()
+        .find_map(|i| i.bindings.first().map(|b| b.root_action.clone()))
+        .expect("a binding");
+    let port = Arc::new(FakePort::new(Some(model)));
+    let world = Arc::new(FakeWorld {
+        port: Arc::clone(&port),
+        facts: json!({}),
+        trace_on: Mutex::new(false),
+    });
+    let backend = RustEditorBackend::new(port.clone(), world);
+    let at = with_open(&*port, |m| binding_at(m, &root)).unwrap();
+    let handle = backend
+        .open_editor(&at, 0, ENUMERATION_INDEX)
+        .expect("the root's editor");
+    backend
+        .call(handle, "binding.sync_data", vec![])
+        .expect("sync_data");
+    // What the app's redraw does to the editors of that binding.
+    backend.close_editor(handle);
+    port.take();
+    let got = backend.call(
+        handle,
+        "later",
+        vec![json!("inputItemChanged"), json!(ENUMERATION_INDEX)],
+    );
+    assert_eq!(got, Ok(Value::Null));
+    assert_eq!(
+        port.take(),
+        vec![format!("later:inputItemChanged[{ENUMERATION_INDEX}]")]
+    );
+    // A call that reads the record still finds none.
+    assert!(backend.call(handle, "base_state", vec![]).is_err());
+}
