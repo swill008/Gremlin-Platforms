@@ -19,7 +19,7 @@ use std::time::Duration;
 use gremlin_core::activity_log::ActivityLog;
 use gremlin_core::clock::{Clock, VirtualClock};
 use gremlin_core::config::Config;
-use gremlin_core::fingerprint::sha1_hex;
+use gremlin_core::fingerprint::{sha1_hex, stored_guid_key};
 use gremlin_core::history::{FolderFiles, History, HistoryHost};
 use gremlin_core::library::{DiskFs, LibResult};
 use gremlin_core::notices::NoticeHub;
@@ -465,11 +465,13 @@ fn every_library_change_is_the_history_entry_python_wrote_and_undo_redo_put_it_b
             .rev()
             .map(|e| rig.shown_entry(e, &ids))
             .collect();
-        assert_eq!(
-            Value::Array(added),
-            call["added"],
-            "{label}: its History entries"
-        );
+        // The record holds the id in the one stored form (full check 2026-12-14, 5a);
+        // Python's golden holds what each call was given.
+        let mut want_added = call["added"].clone();
+        let mut got_added = Value::Array(added);
+        one_id_form(&mut want_added);
+        one_id_form(&mut got_added);
+        assert_eq!(got_added, want_added, "{label}: its History entries");
         assert_eq!(
             rig.library_files(),
             call["library"],
@@ -549,7 +551,7 @@ fn a_change_while_undo_runs_is_an_entry_of_its_own() {
             rows.as_array()
                 .unwrap()
                 .iter()
-                .find(|r| r["guid"].as_str().unwrap().eq_ignore_ascii_case(guid))
+                .find(|r| stored_guid_key(r["guid"].as_str().unwrap()) == stored_guid_key(guid))
                 .map_or(0, |r| r["setups"].as_array().unwrap().len())
         };
         assert_eq!(setups(LEFT_ID), 0, "round {round}");
@@ -596,5 +598,21 @@ fn two_changes_at_once_are_two_entries() {
             files[0].as_str().unwrap().starts_with(stick),
             "{title}: {files:?}"
         );
+    }
+}
+
+/// Every "guid" text in the stored form (upper case, no braces, no dashes).
+fn one_id_form(value: &mut Value) {
+    match value {
+        Value::Object(map) => {
+            for (key, item) in map.iter_mut() {
+                match item {
+                    Value::String(text) if key == "guid" => *text = stored_guid_key(text),
+                    other => one_id_form(other),
+                }
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(one_id_form),
+        _ => {}
     }
 }

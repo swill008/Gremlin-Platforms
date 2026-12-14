@@ -317,9 +317,29 @@ fn stamps(text: &str) -> String {
             && at(i + 17, b'_')
             && digit(i + 18)
             && digit(i + 19);
-        if found {
+        // The program's own stamp since the full check 2026-12-14: `2026-03-07_04_05_06`.
+        let numbered = digit(i)
+            && digit(i + 1)
+            && digit(i + 2)
+            && digit(i + 3)
+            && at(i + 4, b'-')
+            && digit(i + 5)
+            && digit(i + 6)
+            && at(i + 7, b'-')
+            && digit(i + 8)
+            && digit(i + 9)
+            && at(i + 10, b'_')
+            && digit(i + 11)
+            && digit(i + 12)
+            && at(i + 13, b'_')
+            && digit(i + 14)
+            && digit(i + 15)
+            && at(i + 16, b'_')
+            && digit(i + 17)
+            && digit(i + 18);
+        if found || numbered {
             out.push_str("<stamp>");
-            i += 20;
+            i += if found { 20 } else { 19 };
         } else {
             let c = text[i..].chars().next().unwrap();
             out.push(c);

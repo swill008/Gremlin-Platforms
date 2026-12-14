@@ -891,13 +891,13 @@ fn a_library_restore_knows_which_side_it_puts_back() {
     assert!(ok, "{text}");
     assert_eq!(
         text,
-        "Restored that Device Library change; later changes stay."
+        "Restored the Device Library change; later changes stay."
     );
     let (ok, text) = r.host.restore_library(&entry, entry["after"].as_object());
     assert!(ok, "{text}");
     assert_eq!(
         text,
-        "Reapplied that Device Library change; later changes stay."
+        "Reapplied the Device Library change; later changes stay."
     );
 }
 
