@@ -23,6 +23,7 @@ use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi,
 use gremlin_core::device_aliases::{python_uuid, uuid_text};
 use gremlin_core::fingerprint::stored_guid_key;
 use gremlin_core::history::History;
+use gremlin_core::library_copy::StickPort;
 use gremlin_core::modules::DeviceContext;
 use gremlin_core::owners::ConfigOwner;
 use gremlin_core::pytext;
@@ -43,6 +44,9 @@ const START_WITH_WINDOWS: (&str, &str, &str) = ("global", "general", "start-with
 pub(crate) trait DeviceSource: Send + Sync {
     /// The devices plugged in now, with their counts.
     fn plugged(&self) -> Vec<OutsideDevice>;
+    /// A device's name by the one naming rule (02 S151: alias, connected name with the vJoy
+    /// number, ...), from its id.
+    fn shown_name(&self, guid: &str) -> String;
     /// `store.known_devices()`: one row per device the program knows (`name`, `guid`,
     /// `connected`, `hasFile`, `fileName`, `label`).
     fn known(&self) -> Vec<Map<String, Value>>;
@@ -53,6 +57,9 @@ pub(crate) trait DeviceSource: Send + Sync {
 impl DeviceSource for LibraryStore {
     fn plugged(&self) -> Vec<OutsideDevice> {
         self.live_devices_listed()
+    }
+    fn shown_name(&self, guid: &str) -> String {
+        StickPort::device_name(self, guid, "")
     }
     fn known(&self) -> Vec<Map<String, Value>> {
         self.known_rows()
@@ -422,9 +429,13 @@ fn devices(p: &Parts) -> Result<Value, CallError> {
     for dev in source.plugged() {
         let guid = device_id(&dev.live.guid);
         plugged.insert(stored_guid_key(&guid));
+        // The one naming rule (02 S151), not the driver's name: a vJoy device reads "vJoy Device
+        // N" and a renamed one its own name.
+        let shown = source.shown_name(&guid);
+        let shown = if shown.trim().is_empty() { dev.name.clone() } else { shown };
         found.push(json!({
-            "name": dev.name,
-            "label": dev.name,
+            "name": shown,
+            "label": shown,
             "guid": guid,
             "virtual": dev.live.is_virtual,
             "vjoy_id": if dev.live.is_virtual { json!(dev.live.vjoy_id) } else { Value::Null },

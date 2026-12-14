@@ -474,6 +474,8 @@ fn option_get_reads_the_stored_value_where_a_custom_row_shares_the_key() {
 struct FakeDevices {
     plugged: Vec<OutsideDevice>,
     known: Vec<Map<String, Value>>,
+    /// The naming rule's answers by guid; a device not listed is named by its own name.
+    shown: std::collections::HashMap<String, String>,
 }
 
 impl FakeDevices {
@@ -502,11 +504,24 @@ impl FakeDevices {
             .iter()
             .map(|r| r.as_object().unwrap().clone())
             .collect();
-        Arc::new(Self { plugged, known })
+        Arc::new(Self {
+            plugged,
+            known,
+            shown: std::collections::HashMap::new(),
+        })
     }
 }
 
 impl DeviceSource for FakeDevices {
+    fn shown_name(&self, guid: &str) -> String {
+        self.shown.get(guid).cloned().unwrap_or_else(|| {
+            self.plugged
+                .iter()
+                .find(|d| d.live.guid == guid)
+                .map(|d| d.name.clone())
+                .unwrap_or_default()
+        })
+    }
     fn plugged(&self) -> Vec<OutsideDevice> {
         self.plugged.clone()
     }
@@ -553,6 +568,52 @@ fn the_devices_call_lists_devices_as_python_does() {
     // Before the program gives the lists the call waits, as the others do.
     let (api, _) = api(&dir, 0);
     assert_eq!(api.dispatch("devices", None)["code"], json!("not_ready"));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn the_devices_call_names_each_device_by_the_one_naming_rule() {
+    // 02 S151. Fails on the old code: the reply gave the driver's name ("vJoy Device" for all
+    // three vJoy devices, the old name after a rename).
+    let dir = temp_dir("devices-names");
+    let guid = |n: u32| format!("11111111-2222-3333-4444-00000000000{n}");
+    let dev = |n: u32, name: &str, virt: bool| OutsideDevice {
+        name: name.to_owned(),
+        live: LiveDevice {
+            guid: guid(n),
+            is_virtual: virt,
+            vjoy_id: if virt { i64::from(n) } else { 0 },
+            ..LiveDevice::default()
+        },
+    };
+    let plugged = vec![
+        dev(1, "vJoy Device", true),
+        dev(2, "vJoy Device", true),
+        dev(3, "Probe Stick", false),
+    ];
+    let shown = [
+        (guid(1), "vJoy Device 1"),
+        (guid(2), "vJoy Device 2"),
+        (guid(3), "Renamed Probe"),
+    ]
+    .into_iter()
+    .map(|(g, n)| (g, n.to_owned()))
+    .collect();
+    let source = Arc::new(FakeDevices {
+        plugged,
+        known: Vec::new(),
+        shown,
+    });
+    let (api, _) = api_over(&dir, 0, |c| c, Some(source));
+    let got = api.dispatch("devices", None);
+    let names: Vec<&str> = got["result"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| d["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["vJoy Device 1", "vJoy Device 2", "Renamed Probe"], "{got}");
+    assert_eq!(got["result"][2]["label"], json!("Renamed Probe"));
     let _ = std::fs::remove_dir_all(dir);
 }
 
