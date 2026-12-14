@@ -161,6 +161,9 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: Gremlin-Platforms-R2-${{ steps.version.outputs.version }}
+          # The tag marks the commit the files were built from, not the default branch's
+          # head (2.0.1 was built from rust-port but first tagged on the default branch).
+          target_commitish: ${{ github.sha }}
           name: Gremlin-Platforms-R2 ${{ steps.version.outputs.version }}
           body_path: release-body.md
           files: |
