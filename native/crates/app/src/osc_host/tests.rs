@@ -352,6 +352,32 @@ fn stop_releases_every_held_button_once_and_drops_the_state() {
     assert!(rig.taken().is_empty());
 }
 
+/// S141, S40a (full check F4): the row's live value follows the button, not only the
+/// messages. An auto-release (address only, Change) reads Released again, and so does a held
+/// button Stop lets go of; last seen stays the message's.
+#[test]
+fn an_auto_release_and_stop_leave_the_live_value_released() {
+    let rig = Rig::new();
+    rig.run();
+    let pressed = |uid: &str| rig.host.live(uid).and_then(|l| l.pressed);
+    rig.send("/fire", vec![]);
+    rig.send("/chg", vec![float(2.0)]);
+    rig.send("/hold", vec![float(1.0)]);
+    let seen = rig.host.live("fire").unwrap().last_seen;
+    assert_eq!(
+        (pressed("fire"), pressed("chg"), pressed("hold")),
+        (Some(true), Some(true), Some(true))
+    );
+    rig.step(250);
+    assert_eq!(pressed("fire"), Some(false), "auto-released after 250 ms");
+    assert_eq!(pressed("chg"), Some(false), "auto-released after 50 ms");
+    assert_eq!(rig.host.live("fire").unwrap().last_seen, seen, "no message came");
+    assert_eq!(pressed("hold"), Some(true), "held until released");
+    rig.stop();
+    assert_eq!(pressed("hold"), Some(false), "Stop let go of it");
+    assert_eq!((pressed("fire"), pressed("chg")), (Some(false), Some(false)));
+}
+
 #[test]
 fn a_message_with_no_run_makes_no_event() {
     let rig = Rig::new();

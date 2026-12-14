@@ -986,6 +986,9 @@ impl AppOscHost {
         } else {
             inner.state.held.remove(key);
         }
+        if !others && row.mode != "encoder" {
+            Self::note_button(inner, &row.uid, pressed);
+        }
         if others {
             self.trace(
                 || {
@@ -1002,6 +1005,17 @@ impl AppOscHost {
             return;
         }
         self.emit_button(inner, out, row, pressed, mode);
+    }
+
+    /// A button's live pressed state follows the button itself, not only the messages: an
+    /// auto-release (its wait ran out) and Stop letting go of a held button read Released
+    /// again on the row (S141, S40a), and a message noted before an older one was applied
+    /// ends as the button is. Last seen stays the last message's; an encoder's pulses
+    /// leave it alone (its row never tints).
+    fn note_button(inner: &mut Inner, uid: &str, pressed: bool) {
+        if let Some(live) = inner.state.live.get_mut(uid).filter(|l| l.pressed.is_some()) {
+            live.pressed = Some(pressed);
+        }
     }
 
     fn cancel_release(inner: &mut Inner, key: &Key) {
@@ -1681,6 +1695,7 @@ impl OscHost for AppOscHost {
                 if !released.insert(uid.clone()) {
                     continue;
                 }
+                Self::note_button(inner, &uid, false);
                 let Some(row) = inner.rows.by_uid(&uid).cloned() else {
                     continue;
                 };
