@@ -288,7 +288,8 @@ fn an_autosave_is_kept_through_the_port_and_read_back_as_python_writes_it() {
     let paths = vec!["C:/profiles/Flight Profile.xml".to_owned()];
     let out = build.autosave(LEFT, BRACED, "copy", "  Autosave:  before  Copy ", &paths);
     assert!(out.ok, "{}", out.error);
-    assert_eq!(out.titles, ["Autosave: Autosave: before Copy"]);
+    // The "Autosave:" prefix once (full check B); the old code made "Autosave: Autosave: ...".
+    assert_eq!(out.titles, ["Autosave: before Copy"]);
     assert_eq!(out.setups.len(), 1);
     let row = &out.setups[0];
     assert_eq!(row.origin, "autosave");

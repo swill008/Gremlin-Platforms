@@ -731,15 +731,17 @@ impl PackStore for LibraryStore {
         LibraryStore::put_picture_at(self, dest, data)
     }
 
+    /// The kept file's date: year-month-day, then the time (`2026-12-14_12_45_08`).
     fn archive_stamp(&self) -> String {
-        const MONTHS: [&str; 12] = [
-            "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
-        ];
         let m = self.outside.moment();
-        let month = MONTHS[(m.month.clamp(1, 12) - 1) as usize];
         format!(
-            "{:04}-{:02}-{}_{:02}_{:02}_{:02}",
-            m.year, m.day, month, m.hour, m.minute, m.second
+            "{:04}-{:02}-{:02}_{:02}_{:02}_{:02}",
+            m.year,
+            m.month.clamp(1, 12),
+            m.day,
+            m.hour,
+            m.minute,
+            m.second
         )
     }
 

@@ -140,7 +140,7 @@ pub trait PackStore {
     fn delete_path(&self, path: &Path) -> io::Result<()>;
     /// `store.put_picture_at(dest, data)`: atomic.
     fn put_picture_at(&self, dest: &Path, data: &[u8]) -> io::Result<()>;
-    /// `store.archive_stamp()`: "2026-11-JAN_hh_mm_ss" style, local time.
+    /// `store.archive_stamp()`: "2026-12-14_hh_mm_ss" (year-month-day) style, local time.
     fn archive_stamp(&self) -> String;
     /// `store.folder_name_for(shown)`.
     fn folder_name_for(&self, shown: &str) -> String;
