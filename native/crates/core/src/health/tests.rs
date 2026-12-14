@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use serde_json::{Map, Value};
 
 use super::*;
-use crate::event::InputType;
+use crate::event::{InputType, UUID_LOGICAL_DEVICE, UUID_VIRTUAL};
 use crate::wiring::LogicalControl;
 
 const GUID: &str = "{4DCB3090-97EC-11EB-8003-444553540000}";
@@ -33,14 +33,23 @@ struct Fake {
     osc_inputs: Vec<crate::osc_rows::OscInput>,
     controls: Vec<LogicalControl>,
     key_names: BTreeMap<String, String>,
+    /// The one naming rule's live answers (alias, connected, module), by guid key.
+    names: BTreeMap<String, String>,
+    /// The open profile's stored names, by guid key (the rule's step after `held`).
+    open_stored: BTreeMap<String, String>,
 }
 
 impl Facts for Fake {
     fn plugged(&self, guid: &str, _name: &str) -> bool {
         !self.unplugged.contains(&guid_key(guid))
     }
-    fn device_name(&self, _guid: &str) -> String {
-        String::new()
+    fn device_name(&self, guid: &str, held: &str) -> String {
+        let key = guid_key(guid);
+        match self.names.get(&key) {
+            Some(live) if !live.is_empty() => live.clone(),
+            _ if !held.is_empty() => held.to_owned(),
+            _ => self.open_stored.get(&key).cloned().unwrap_or_default(),
+        }
     }
     fn vjoy_off(&self, vjoy_id: u32) -> bool {
         self.vjoy.get(&vjoy_id).is_none_or(|(listed, _, _)| !listed)
@@ -181,7 +190,7 @@ fn row(input_id: i64) -> Row {
         action_tag: "map-to-vjoy".to_owned(),
         path: vec!["Map to vJoy".to_owned()],
         inherited_from: String::new(),
-        targets: vec![display(&target, &Fake::default())],
+        targets: vec![display(&target, &Fake::default(), &Profile::default())],
         target_keys: vec![target.clone()],
         references: vec![Reference::sends(target)],
     }
@@ -190,7 +199,7 @@ fn row(input_id: i64) -> Row {
 fn row_to(input_id: i64, control: i64) -> Row {
     let target = Target::Vjoy(1, "button".to_owned(), control);
     Row {
-        targets: vec![display(&target, &Fake::default())],
+        targets: vec![display(&target, &Fake::default(), &Profile::default())],
         target_keys: vec![target.clone()],
         references: vec![Reference::sends(target)],
         ..row(input_id)
@@ -325,7 +334,7 @@ fn findings_are_in_check_order() {
     let target = Target::Vjoy(9, "button".to_owned(), 1);
     let mut first = Row {
         device_guid: GONE.to_owned(),
-        targets: vec![display(&target, &Fake::default())],
+        targets: vec![display(&target, &Fake::default(), &Profile::default())],
         target_keys: vec![target.clone()],
         ..row(1)
     };
@@ -358,7 +367,7 @@ fn counts_and_broken_count() {
     let mut r1 = row(1);
     r1.references = vec![gone.clone()];
     r1.target_keys = vec![gone.target.clone()];
-    r1.targets = vec![display(&gone.target, &Fake::default())];
+    r1.targets = vec![display(&gone.target, &Fake::default(), &Profile::default())];
     let mut r2 = r1.clone();
     r2.source = "profile".to_owned();
     r2.input_id = "2".to_owned();
@@ -518,4 +527,125 @@ fn rows_findings_and_count_match_python() {
             "{name}: broken_count"
         );
     }
+}
+
+// ---- one naming rule (02 S151, gap NAMES-ONE-PATH) ---------------------------------------
+
+/// A target's text names its device by the rule's answer, built-ins by their own names.
+/// Old code: a device the facts did not name showed its undashed guid key; now the
+/// rule's last step, the id as `normalize_uuid` writes it.
+#[test]
+fn a_target_names_its_device_by_the_one_rule() {
+    let key = guid_key(GONE);
+    let target = Target::Input(key.clone(), "button".to_owned(), "3".to_owned());
+    let bare = Fake::default();
+    assert_eq!(
+        display(&target, &bare, &Profile::default()),
+        format!("{} Button 3", crate::profile_model::normalize_uuid(GONE))
+    );
+    let mut named = Fake::default();
+    named.names.insert(key, "Left Throttle".to_owned());
+    assert_eq!(
+        display(&target, &named, &Profile::default()),
+        "Left Throttle Button 3"
+    );
+    let logical = Target::Input(
+        guid_key(UUID_LOGICAL_DEVICE),
+        "button".to_owned(),
+        "1".to_owned(),
+    );
+    assert_eq!(
+        display(&logical, &named, &Profile::default()),
+        "Logical Device Button 1"
+    );
+}
+
+/// A row's device name is the rule's answer alone: the profile's stored name is a step
+/// inside the rule (facts, given as `held`), not a second path here. Old code: an empty
+/// name read "This device isn't plugged in." (now the id, so the text never says "This
+/// device").
+#[test]
+fn a_row_takes_its_device_name_from_the_one_rule_only() {
+    let mut profile =
+        crate::profile_xml::read(MACRO_OSC_PROFILE.trim_start_matches('\u{feff}')).unwrap();
+    profile.devices.clear();
+    let mut fake = Fake::default();
+    let rows = rows_of(&profile, "open", "macro_osc", "", &fake);
+    let first = rows.first().expect("a row");
+    assert_eq!(
+        first.device_name,
+        crate::profile_model::normalize_uuid(&first.device_guid)
+    );
+    fake.names
+        .insert(guid_key(&first.device_guid), "The User's Name".to_owned());
+    let rows = rows_of(&profile, "open", "macro_osc", "", &fake);
+    assert_eq!(rows[0].device_name, "The User's Name");
+    fake.unplugged.insert(guid_key(&rows[0].device_guid));
+    let found = compute(&rows, &fake);
+    assert!(found
+        .iter()
+        .flat_map(|f| &f.findings)
+        .filter(|f| f.check == "notPlugged")
+        .all(|f| f.why == "The User's Name isn't plugged in."));
+}
+
+/// 10a: the rule's stored-name step reads the profile that HOLDS the binding first, then
+/// the open profile's. A closed profile's rows name its device as that profile stored it
+/// ("Stick"), not as the open profile did. Old code: `references::device_name` and
+/// `Facts::device_name` had no holding profile, so the facts could only answer the open
+/// profile's stored name ("Open Name").
+#[test]
+fn a_closed_profiles_stored_name_wins_over_the_open_profiles() {
+    let profile =
+        crate::profile_xml::read(MACRO_OSC_PROFILE.trim_start_matches('\u{feff}')).unwrap();
+    let stored = &profile.devices[0];
+    assert_eq!(stored.device_name, "Stick");
+    let key = guid_key(&stored.device_id);
+    let mut fake = Fake::default();
+    fake.open_stored.insert(key.clone(), "Open Name".to_owned());
+    let rows = rows_of(&profile, "library", "macro_osc", "", &fake);
+    let row = rows
+        .iter()
+        .find(|r| guid_key(&r.device_guid) == key)
+        .expect("a row of the stored device");
+    assert_eq!(row.device_name, "Stick");
+    // Any guid form finds the holding profile's entry; no holding profile: the open one's.
+    let upper = format!("{{{}}}", stored.device_id.to_uppercase());
+    assert_eq!(
+        crate::references::device_name(&fake, &upper, Some(&profile)),
+        "Stick"
+    );
+    assert_eq!(
+        crate::references::device_name(&fake, &stored.device_id, None),
+        "Open Name"
+    );
+    // A user's name (a live step) still comes before any stored name.
+    fake.names.insert(key, "Left Throttle".to_owned());
+    assert_eq!(
+        crate::references::device_name(&fake, &stored.device_id, Some(&profile)),
+        "Left Throttle"
+    );
+}
+
+/// 11a: "Virtual button" is a built-in name next to Keyboard, OSC and Logical Device, in
+/// any guid form, before the facts are asked. Old code: no `builtin_name`, and
+/// `references::device_name` named the virtual button by the facts (here "Wrong"), or by
+/// its id.
+#[test]
+fn built_in_inputs_are_named_by_the_one_list() {
+    let mut fake = Fake::default();
+    fake.names
+        .insert(guid_key(UUID_VIRTUAL), "Wrong".to_owned());
+    for (guid, name) in [
+        (crate::event::UUID_KEYBOARD, "Keyboard"),
+        (UUID_VIRTUAL, "Virtual button"),
+        (crate::modules::UUID_OSC, "OSC"),
+        (UUID_LOGICAL_DEVICE, "Logical Device"),
+    ] {
+        assert_eq!(crate::references::builtin_name(guid), Some(name));
+        let braced = format!("{{{}}}", guid.to_uppercase());
+        assert_eq!(crate::references::builtin_name(&braced), Some(name));
+        assert_eq!(crate::references::device_name(&fake, guid, None), name);
+    }
+    assert_eq!(crate::references::builtin_name(GONE), None);
 }

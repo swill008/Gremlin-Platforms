@@ -9,7 +9,7 @@ use super::UsageFacts;
 use crate::event::InputType;
 use crate::health::{action_name, osc_cant_send, vjoy_cant_send, xbox_cant_send, Facts};
 use crate::modules::{guid_key, kind_of, Kind, UUID_OSC};
-use crate::profile_xml::Element;
+use crate::profile_xml::{Element, Profile};
 use crate::references::{
     self as refs, axis_long_name, basename, device_name, in_condition, in_step, input_label,
     input_to_ui_string, IdKey, Reference,
@@ -117,14 +117,19 @@ fn logical_ref(
 // ---- references() --------------------------------------------------------------------------
 
 /// What one action declares it uses (`action.references()`; its child actions are
-/// walked by the finder).
-pub(crate) fn references(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
+/// walked by the finder). `held` is the profile holding the action (None when there is
+/// none): the devices it reads are named as that profile stores them.
+pub(crate) fn references(
+    facts: &dyn Facts,
+    action: &Element,
+    held: Option<&Profile>,
+) -> Vec<Reference> {
     match tag_of(action) {
         "change-mode" => change_mode(action),
-        "condition" => conditions(facts, action),
-        "dual-axis-deadzone" | "merge-axis" => axis_pair(facts, action),
+        "condition" => conditions(facts, action, held),
+        "dual-axis-deadzone" | "merge-axis" => axis_pair(facts, action, held),
         "load-profile" => load_profile(facts, action),
-        "macro" => macro_steps(facts, action),
+        "macro" => macro_steps(facts, action, held),
         "map-to-keyboard" => map_to_keyboard(action),
         "map-to-logical-device" => map_to_logical(facts, action),
         "map-to-mouse" => map_to_mouse(action),
@@ -280,7 +285,7 @@ fn send_osc(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
 }
 
 /// `axis_pair.axis_references`: the two axes Merge Axis / Dual Axis Deadzone read.
-fn axis_pair(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
+fn axis_pair(facts: &dyn Facts, action: &Element, held: Option<&Profile>) -> Vec<Reference> {
     let name = label_of(action);
     let mut found = Vec::new();
     for number in ["axis1", "axis2"] {
@@ -292,7 +297,7 @@ fn axis_pair(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
         };
         let text = format!(
             "{name}: {} {}",
-            device_name(facts, &guid),
+            device_name(facts, &guid, held),
             input_label(facts, InputType::JoystickAxis, &axis)
         );
         found.push(
@@ -307,19 +312,19 @@ fn axis_pair(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
 }
 
 /// A macro's steps (`MacroData.references`: each step's, numbered over all steps).
-fn macro_steps(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
+fn macro_steps(facts: &dyn Facts, action: &Element, held: Option<&Profile>) -> Vec<Reference> {
     let mut steps = Vec::new();
     collect(action, "macro-action", &mut steps);
     let mut found = Vec::new();
     for (index, step) in steps.into_iter().enumerate() {
-        for reference in step_references(facts, step) {
+        for reference in step_references(facts, step, held) {
             found.push(in_step(index + 1, reference));
         }
     }
     found
 }
 
-fn step_references(facts: &dyn Facts, step: &Element) -> Vec<Reference> {
+fn step_references(facts: &dyn Facts, step: &Element, held: Option<&Profile>) -> Vec<Reference> {
     match step.attribute("type").unwrap_or("") {
         "vjoy" => {
             let (Some(device), Some(control), Some(input_type)) = (
@@ -353,7 +358,7 @@ fn step_references(facts: &dyn Facts, step: &Element) -> Vec<Reference> {
             let id = IdKey::Num(id);
             let text = format!(
                 "{} {}",
-                device_name(facts, &guid),
+                device_name(facts, &guid, held),
                 input_label(facts, input_type, &id)
             );
             vec![
@@ -410,7 +415,7 @@ fn step_references(facts: &dyn Facts, step: &Element) -> Vec<Reference> {
 }
 
 /// The conditions of a Condition, numbered over all of them (`ConditionData.references`).
-fn conditions(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
+fn conditions(facts: &dyn Facts, action: &Element, held: Option<&Profile>) -> Vec<Reference> {
     let mut entries = Vec::new();
     collect(action, "condition", &mut entries);
     let mut found = Vec::new();
@@ -418,7 +423,7 @@ fn conditions(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
     for entry in entries {
         let own = match prop(entry, "condition-type").as_deref() {
             Some("current_input") => Vec::new(),
-            Some("joystick") => joystick_condition(facts, entry),
+            Some("joystick") => joystick_condition(facts, entry, held),
             Some("keyboard") => keyboard_condition(facts, entry),
             Some("vjoy") => vjoy_condition(facts, entry),
             Some("logical_device") => logical_condition(facts, entry),
@@ -433,7 +438,11 @@ fn conditions(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
     found
 }
 
-fn joystick_condition(facts: &dyn Facts, entry: &Element) -> Vec<Reference> {
+fn joystick_condition(
+    facts: &dyn Facts,
+    entry: &Element,
+    held: Option<&Profile>,
+) -> Vec<Reference> {
     let mut found = Vec::new();
     for state in entry.elements().filter(|e| e.tag == "input") {
         let (Some(guid), Some(mut input_type), Some(mut id)) = (
@@ -455,7 +464,7 @@ fn joystick_condition(facts: &dyn Facts, entry: &Element) -> Vec<Reference> {
         let id = IdKey::Num(id);
         let text = format!(
             "{} {}",
-            device_name(facts, &guid),
+            device_name(facts, &guid, held),
             input_label(facts, input_type, &id)
         );
         found.push(

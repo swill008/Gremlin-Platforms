@@ -1380,7 +1380,7 @@ impl Library {
             let Some(row) = rows.iter().find(|r| r.key == key) else {
                 return Self::gone();
             };
-            if (row.state == "connected" || !row.module.is_empty()) && !row.guid.is_empty() {
+            if !row.guid.is_empty() {
                 let refused = self.env.set_alias(&row.guid, &name);
                 if !refused.is_empty() {
                     return LibResult::bad(refused);
@@ -4199,7 +4199,6 @@ mod tests {
         let out = f.lib.rename(&key, "  Big   Stick ");
         assert!(out.ok, "{}", out.error);
         assert_eq!(f.row(&key).name, "Big Stick");
-        assert!(lock(&f.env).aliases.is_empty());
         assert_eq!(
             out.titles,
             ["Renamed Stick Größe 日本 to Big Stick in the Device Library"]
@@ -4207,6 +4206,33 @@ mod tests {
         let gone = f.lib.rename("dev-nope", "X");
         assert!(!gone.ok);
         assert_eq!(gone.error, "That is no longer in the Device Library.");
+    }
+
+    #[test]
+    fn renaming_a_library_only_device_saves_the_users_name() {
+        // Spec 10 S7/S67, gap RENAME-LIBRARY-ONLY. The golden list's device is only in
+        // the Library: not connected, no module file. Old code called set_alias only
+        // for a connected device or one with a module, so no alias was saved and Home,
+        // Search and Health kept the old name.
+        let f = fx();
+        f.write_list(GOLDEN_LIST);
+        let key = f.first().key;
+        let guid = f.first().guid;
+        assert!(!guid.is_empty());
+        assert!(lock(&f.env).aliases.is_empty());
+        assert!(f.lib.rename(&key, "Big Stick").ok);
+        assert_eq!(
+            lock(&f.env).aliases.get(&stored_guid_key(&guid)).unwrap(),
+            "Big Stick"
+        );
+        // A refused alias changes nothing, here too.
+        lock(&f.env).alias_refusal = "A file is open elsewhere.".into();
+        let out = f.lib.rename(&key, "Other");
+        assert_eq!(
+            (out.ok, out.error.as_str()),
+            (false, "A file is open elsewhere.")
+        );
+        assert_eq!(f.row(&key).name, "Big Stick");
     }
 
     #[test]

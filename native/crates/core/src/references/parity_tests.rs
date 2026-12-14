@@ -26,7 +26,7 @@ impl Facts for NoFacts {
     fn plugged(&self, _: &str, _: &str) -> bool {
         false
     }
-    fn device_name(&self, _: &str) -> String {
+    fn device_name(&self, _: &str, _: &str) -> String {
         String::new()
     }
     fn vjoy_off(&self, _: u32) -> bool {

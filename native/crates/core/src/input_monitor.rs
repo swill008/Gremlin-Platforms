@@ -9,8 +9,8 @@
 //! per event). It only reads. An axis is recorded at most every [`AXIS_INTERVAL`] seconds; its
 //! latest value in between is kept and recorded on the next read.
 //!
-//! What the names are made from comes through [`MonitorNames`] (the alias owner and the key
-//! names); the callbacks an event ran come as [`Callback`]s.
+//! What the names are made from comes through [`MonitorNames`] (the one device naming rule
+//! and the key names); the callbacks an event ran come as [`Callback`]s.
 //!
 //! Differences from Python: the time of one entry is read once (Python read it twice, so the
 //! milliseconds could belong to the next second); an event that cannot be described does not
@@ -22,11 +22,11 @@ use std::sync::{Arc, Mutex};
 use std::time::UNIX_EPOCH;
 
 use crate::clock::Clock;
-use crate::event::{Event, InputId, InputType, InputValue, UUID_KEYBOARD, UUID_VIRTUAL};
+use crate::event::{Event, InputId, InputType, InputValue};
 use crate::log::time_of_day;
-use crate::modules::UUID_OSC;
+use crate::profile_model::normalize_uuid;
 use crate::py_repr::float_repr;
-use crate::references::{axis_long_name, IdKey};
+use crate::references::{axis_long_name, builtin_name, IdKey};
 use crate::sync::lock;
 
 /// Most entries kept; older ones drop off the top.
@@ -63,8 +63,8 @@ pub struct ActionLabel {
 
 /// The names an entry shows.
 pub trait MonitorNames: Send + Sync {
-    /// `device_aliases.shown_name(guid)`: the name every screen shows (alias, twin name,
-    /// vJoy number); None when there is none.
+    /// The device's name by the one rule (02 S151), the name every screen shows; None
+    /// when there is none (only a test fake).
     fn shown_name(&self, guid: &str) -> Option<String>;
     /// `key_from_code(scan_code, extended).name` (as it is, even when empty); None when it
     /// raises.
@@ -209,21 +209,17 @@ impl InputMonitor {
         (Kind::None, format!("{head}  \u{2192}  {tail}"))
     }
 
-    /// `device_name`: Keyboard, Virtual button, OSC, else the name every screen shows.
+    /// `device_name` by the one rule (02 S151): a built-in input's own name, else the name
+    /// every screen shows; the id only when that is empty (the rule's last step).
     pub fn device_name(&self, guid: &str) -> String {
-        if guid == UUID_KEYBOARD {
-            return "Keyboard".to_owned();
-        }
-        if guid == UUID_VIRTUAL {
-            return "Virtual button".to_owned();
-        }
-        if guid == UUID_OSC {
-            return "OSC".to_owned();
+        if let Some(name) = builtin_name(guid) {
+            return name.to_owned();
         }
         self.names
             .shown_name(guid)
+            .map(|name| name.trim().to_owned())
             .filter(|name| !name.is_empty())
-            .unwrap_or_else(|| "Unknown device".to_owned())
+            .unwrap_or_else(|| normalize_uuid(guid))
     }
 
     /// `input_name`: `common.input_to_ui_string`, or the identifier as text when that fails.

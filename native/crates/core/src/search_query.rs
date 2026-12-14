@@ -73,7 +73,8 @@ pub type TargetKey = Vec<Value>;
 pub trait Labels {
     /// `references.input_label(InputType(input_type), input_id)`.
     fn input_label(&self, input_type: i64, input_id: &Value) -> Option<String>;
-    /// The shown name of a device from its guid or guid key; `None` or empty when no name.
+    /// The shown name of a device from its guid or guid key, by the one naming rule
+    /// (`references::device_name`); `None` when the part is not a device id.
     fn device_name(&self, guid: &Value) -> Option<String>;
 }
 
@@ -141,11 +142,9 @@ fn input_label(labels: &dyn Labels, input_type: &Value, input_id: &Value) -> Str
         .unwrap_or_else(|| format!("{} {}", value_str(input_type), value_str(input_id)))
 }
 
+/// A device by the rule's answer; a part that is no device id reads as its own text.
 fn device_name(labels: &dyn Labels, guid: &Value) -> String {
-    labels
-        .device_name(guid)
-        .filter(|name| !name.is_empty())
-        .unwrap_or_else(|| value_str(guid))
+    labels.device_name(guid).unwrap_or_else(|| value_str(guid))
 }
 
 /// `os.path.splitext(os.path.basename(path))[0] or path` with Windows path rules.
