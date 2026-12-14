@@ -67,7 +67,7 @@ pub trait LogicalLinks {
 /// What only the program knows (devices, the keyboard table, OSC's rows, the claims, the
 /// options and run state).
 pub trait LogicalPageEnv {
-    /// `device_name(guid)`: the device's name, "Keyboard", or "Device" when unknown.
+    /// `device_name(guid)`: the device's name from the one naming rule (02 S151), or "Keyboard".
     fn device_name(&self, guid: &str) -> String;
     /// `keyboard.key_from_code(scan, extended).name`; `None` where Python raised.
     fn key_name(&self, scan: i64, extended: bool) -> Option<String>;

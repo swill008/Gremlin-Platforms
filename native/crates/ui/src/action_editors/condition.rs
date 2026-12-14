@@ -349,7 +349,7 @@ pub trait Env {
     fn input_name(&self, guid: &str, it: It, id: i64) -> String;
     /// `common.input_to_ui_string(type, id)`.
     fn ui_string(&self, it: It, id: i64) -> String;
-    /// `device_aliases.shown_name(guid)`.
+    /// The device's name from the one naming rule (02 S151).
     fn shown_name(&self, guid: &str) -> String;
     /// `resolve_osc_reference(uid, type, id)`.
     fn osc_resolve(
@@ -707,11 +707,8 @@ impl ConditionEditor {
                     input_name = env.input_name(guid, *it, *input);
                 }
                 let name = env.shown_name(guid);
-                let name = if name.is_empty() {
-                    "Unknown Joystick".to_owned()
-                } else {
-                    name
-                };
+                // S151: the one naming rule answers; its last step is the id.
+                let name = if name.is_empty() { guid.to_owned() } else { name };
                 format!("{name} - {input_name}")
             }
         })
