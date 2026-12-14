@@ -176,6 +176,21 @@ impl DeleteEnv for DeleteWorld<'_> {
     fn profile_saved(&self) -> bool {
         !self.world.profile.has_unsaved_changes()
     }
+
+    /// The one naming rule's name (02 S151, `ProfileHost::device_name(guid, "")`): the user's
+    /// name first. A device the rule does not know (it answers the id) keeps `raw`.
+    fn shown_name(&self, guid: &str, raw: &str) -> String {
+        let guid = guid.trim();
+        if guid.is_empty() {
+            return raw.to_owned();
+        }
+        let name = self.world.profile.device_name(guid, "");
+        if name.is_empty() || name.eq_ignore_ascii_case(guid) {
+            raw.to_owned()
+        } else {
+            name
+        }
+    }
 }
 
 impl ProgramModulesWorld {
@@ -209,9 +224,8 @@ impl ProgramModulesWorld {
             "undo_last_import" => json!(parts.imports.undo(env, arg(0), arg(1), IMPORT_WINDOW)),
             "delete_preview" => json!(delete::delete_preview(&delete_world, arg(0), arg(1))),
             "delete_device" => {
-                use gremlin_ui::backends::modules::ModulesWorld;
                 let collapsed = arg(0).split_whitespace().collect::<Vec<_>>().join(" ");
-                let shown = self.display_name(arg(1), &collapsed);
+                let shown = delete_world.shown_name(arg(1), &collapsed);
                 let token = parts
                     .history
                     .begin_group(&format!("Deleted {shown}"), "modules", None);
