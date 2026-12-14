@@ -196,6 +196,8 @@ pub trait BackendLink {
 
     // ---- properties ----
     fn gremlin_version(&self) -> Result<String, PyError>;
+    /// The release line from `version.json`'s name ("R2"), shown by About before the version.
+    fn release_name(&self) -> Result<String, PyError>;
     fn gremlin_paused(&self) -> Result<bool, PyError>;
     fn gremlin_active(&self) -> Result<bool, PyError>;
     fn use_dark_mode(&self) -> Result<bool, PyError>;

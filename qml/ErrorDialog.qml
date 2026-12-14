@@ -22,7 +22,9 @@ Popup {
     anchors.centerIn: parent
 
     popupType: Popup.Item
-    closePolicy: Popup.NoAutoClose
+    // Esc closes it, as OK does (01 S74).
+    closePolicy: Popup.CloseOnEscape
+    focus: true
     modal: true
     dim: false
 

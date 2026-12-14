@@ -161,6 +161,8 @@ STUB
                 var c = row.children[i]
                 if (!c.visible)
                     continue
+                if (c.objectName === "libraryStatus")
+                    out.push("full:" + Math.round((row.x + c.x + c.implicitWidth) * 10) / 10)
                 out.push((c.text !== undefined && String(c.text).indexOf("Library folder") === 0 ? "folder" : "item")
                          + ":" + Math.round((row.x + c.x + c.width) * 10) / 10)
             }
@@ -283,7 +285,7 @@ fn narrow_rows_stay_inside_the_window() {
     // the folder text reaches to it. Old source: the status and last-change bar kept their
     // full width and the folder ended at 563 + 380 = 943.
     let got = qml_check(&footer_qml(760), &[]);
-    for (name, edge) in edges(&got) {
+    for (name, edge) in edges(&got).into_iter().filter(|(n, _)| n != "full") {
         assert!(
             edge <= 760.0 - 12.0 + 0.5,
             "footer: {name} ends at {edge} of 760 ({got})"
@@ -302,5 +304,20 @@ fn narrow_rows_stay_inside_the_window() {
             .iter()
             .any(|(n, e)| n == "folder" && *e >= 1600.0 - 12.0 - 1.0),
         "wide footer: the folder at the right edge ({got})"
+    );
+
+    // The status shows in full in a 1111 wide window (the real text, size last). Old source:
+    // the status was capped at a third of the width (370) and ended "Libr...".
+    let real = footer_qml(1111).replace(
+        "4 devices, 12 saved setups, autosaves kept 5, Library: 48 MB",
+        "7 devices \u00b7 no saved setups     Autosaves: newest 10 per stick     Library: 1.8 KB",
+    );
+    let got = qml_check(&real, &[]);
+    let all = edges(&got);
+    let shown = all.iter().find(|(n, _)| n == "item").map(|e| e.1);
+    let full = all.iter().find(|(n, _)| n == "full").map(|e| e.1);
+    assert!(
+        shown.zip(full).is_some_and(|(s, f)| s >= f - 0.5),
+        "1111 footer: the status ends at {shown:?}, its full text at {full:?} ({got})"
     );
 }
