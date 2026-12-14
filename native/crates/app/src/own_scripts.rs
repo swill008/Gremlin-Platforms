@@ -131,12 +131,13 @@ impl OwnScripts {
     /// The profile at `path` was opened: its scripts start (a profile that does not read has
     /// none).
     pub(crate) fn open(&self, text: &str, path: &str) {
-        let model = ProfileModel::load(text, Some(PathBuf::from(path)), &LoadContext::default());
+        let context = LoadContext {
+            scripts_dir: Some(self.scripts_dir.clone()),
+            ..LoadContext::default()
+        };
+        let model = ProfileModel::load(text, Some(PathBuf::from(path)), &context);
         *lock(&self.profile.0) = match model {
-            Ok(mut model) => {
-                model.set_scripts_dir(Some(self.scripts_dir.clone()));
-                Some(model)
-            }
+            Ok(model) => Some(model),
             Err(error) => {
                 ::log::warn!(target: "system", "Scripts of '{path}' not started: {error}");
                 None

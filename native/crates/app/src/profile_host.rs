@@ -197,6 +197,11 @@ pub trait ProfileEnv: Send + Sync {
     fn osc_lookup(&self) -> Option<OscLookup> {
         None
     }
+    /// The scripts folder (`util.scripts_dir()`): a script inside it is saved relative
+    /// (04 S86); None: scripts keep their full paths.
+    fn scripts_dir(&self) -> Option<String> {
+        None
+    }
     /// A connected device's name (`device_initialization.device_for_uuid(uid).name`);
     /// None when it isn't connected.
     fn connected_name(&self, _device_id: &str) -> Option<String> {
@@ -459,6 +464,7 @@ impl ProfileHost {
             known_action_types: self.env.known_action_types(),
             rules: Some(Arc::clone(&self.rules)),
             osc: self.env.osc_lookup(),
+            scripts_dir: self.env.scripts_dir(),
         }
     }
 
@@ -479,7 +485,7 @@ impl ProfileHost {
 
     /// `profile.Profile()` then `mark_clean()`.
     fn new_model(&self) -> ProfileModel {
-        let mut model = ProfileModel::new();
+        let mut model = ProfileModel::new_in(&self.load_context());
         self.bind(&mut model);
         model.mark_clean();
         model
