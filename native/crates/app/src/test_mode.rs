@@ -436,10 +436,11 @@ impl HotPlugSink for EngineHotPlug {
 
     fn devices_read(&self) {}
 
-    /// `device_change_event`: the input modules read again and what can't be sent may have
-    /// changed.
+    /// `device_change_event`: the input modules read again, what can't be sent may have
+    /// changed and the shown device names are asked of the re-read list.
     fn device_change(&self) {
         if let Some(engine) = self.0.upgrade() {
+            engine.sources.forget_names();
             engine.modules.on_device_change();
             engine.output.notify_cant_send();
             engine.tell_device_listeners();
@@ -1359,6 +1360,8 @@ impl Engine {
     pub(crate) fn set_open_profile(&self, profile: &Arc<crate::profile_host::ProfileHost>) {
         // A second owner never replaces the first: the program has one open profile.
         let _ = self.open_profile.set(Arc::downgrade(profile));
+        // The names shown before it knew only the built-ins and the drivers'.
+        self.sources.forget_names();
     }
 
     /// A device's name as every screen shows it: the one naming rule (02 S151,
@@ -5391,6 +5394,55 @@ pub(crate) mod tests {
             "Virtual button"
         );
         engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// The Monitor's and Trace's names are kept per device; the open profile's owner being
+    /// set, and a device list re-read, ask the rule again (a name shown before is not kept).
+    #[test]
+    fn the_open_profiles_owner_and_a_list_re_read_rename_a_shown_device() {
+        const GONE: &str = "03357ca0-a6e3-11f1-8001-444553540000";
+        let write_profile = |dir: &std::path::Path| {
+            fs::write(
+                dir.join("p.xml"),
+                format!(
+                    "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs/><settings>\
+                     <startup-mode>Last Active</startup-mode>\
+                     <macro-default-delay>0.05</macro-default-delay></settings><library/>\
+                     <modes><mode>Default</mode></modes><scripts/><devices><device>\
+                     <device-id>{{{}}}</device-id><device-name>Stored Stick</device-name>\
+                     </device></devices></profile>",
+                    GONE.to_uppercase()
+                ),
+            )
+            .unwrap();
+            dir.join("p.xml")
+        };
+        let key = gremlin_core::trace::parse_uuid(GONE).unwrap();
+        let id = gremlin_core::trace::uuid_text(key);
+        // The owner set through the engine's own call.
+        let (first, dir) = engine("names-owner");
+        let w = crate::profile_host::tests::world("names-owner", 0);
+        w.host.load(&write_profile(&w.dir.0)).unwrap();
+        assert_eq!(first.sources.shown_name(key), id, "no owner yet: the id");
+        first.set_open_profile(&w.host);
+        assert_eq!(first.sources.shown_name(key), "Stored Stick");
+        first.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+        // The owner already there, a name kept from before: the hot-plug's re-read asks again.
+        let (second, dir) = engine("names-hot-plug");
+        let w = crate::profile_host::tests::world("names-hot-plug", 0);
+        w.host.load(&write_profile(&w.dir.0)).unwrap();
+        assert_eq!(second.sources.shown_name(key), id);
+        let _ = second.open_profile.set(Arc::downgrade(&w.host));
+        assert_eq!(
+            second.sources.shown_name(key),
+            id,
+            "kept until a name can change"
+        );
+        EngineHotPlug(Arc::downgrade(&second)).device_change();
+        assert_eq!(second.sources.shown_name(key), "Stored Stick");
+        second.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }
 
