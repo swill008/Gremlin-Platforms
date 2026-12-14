@@ -121,12 +121,21 @@ jobs:
             if (-not (Test-Path $t)) {
               throw "$t is missing, so there is nothing to scan"
             }
-            # MpCmdRun exit codes: 0 = no threat, 2 = threat found, anything else = the scan itself failed.
-            & $mp -Scan -ScanType 3 -File $t -DisableRemediation
-            switch ($LASTEXITCODE) {
-              0 { Write-Host "clean: $t" }
-              2 { throw "Windows Defender found a threat in $t; the release is stopped (see the scan output above)" }
-              default { throw "Windows Defender scan of $t failed (exit $LASTEXITCODE)" }
+            # MpCmdRun needs a full path: a relative one fails with hr 0x80508023 and exit 2,
+            # the same code as a threat (release run 49198282050). Exit codes: 0 = no threat,
+            # 2 = threat found or the scan failed (told apart by its output), else the scan failed.
+            $full = (Resolve-Path $t).Path
+            $out = & $mp -Scan -ScanType 3 -File $full -DisableRemediation 2>&1 | Out-String
+            $code = $LASTEXITCODE
+            Write-Host $out
+            if ($code -eq 0) {
+              Write-Host "clean: $full"
+            } elseif ($out -match 'Failed with hr') {
+              throw "Windows Defender scan of $full failed to run (exit $code); see the output above"
+            } elseif ($code -eq 2) {
+              throw "Windows Defender found a threat in $full; the release is stopped (see the scan output above)"
+            } else {
+              throw "Windows Defender scan of $full failed (exit $code)"
             }
           }
 
