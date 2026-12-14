@@ -406,7 +406,7 @@ fn osc_guid_is_cores() {
 fn joystick_state_without_a_name_shows_its_id() {
     let guid = "03357CA0-A6E3-11F1-8001-444553540000";
     let table = Table {
-        env: json!({"shown": {guid: ""}, "mappings": []}),
+        env: json!({"shown": {guid: ""}, "mappings": [], "ui": {"button|3": "Button 3"}}),
         connected: Vec::new(),
     };
     let mut editor = ConditionEditor::new(2, it("button"), Vec::new());
