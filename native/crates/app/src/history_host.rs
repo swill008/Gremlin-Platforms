@@ -468,6 +468,7 @@ impl AppHistoryHost {
         entry: &Entry,
         side: &Entry,
         kept: &dyn KeptFiles,
+        word: &str,
     ) -> Result<(bool, String), String> {
         let Some(text) = side.get("text").filter(|v| !v.is_null()) else {
             return Ok((false, "There is no file to put back.".into()));
@@ -555,12 +556,12 @@ impl AppHistoryHost {
         }
         self.changed_everywhere();
         if missing.is_empty() {
-            Ok((true, format!("Put back {shown}.")))
+            Ok((true, format!("{word} {shown}.")))
         } else {
             Ok((
                 true,
                 format!(
-                    "Put back {shown}, without these pictures (no copy was kept): {}.",
+                    "{word} {shown}, without these pictures (no copy was kept): {}.",
                     missing.join(", ")
                 ),
             ))
@@ -724,7 +725,20 @@ impl HistoryHost for AppHistoryHost {
         let Some(t) = self.targets() else {
             return (false, STARTING.into());
         };
-        couldnt(self.restore_module_inner(t, entry, side, kept))
+        couldnt(self.restore_module_inner(t, entry, side, kept, "Put back"))
+    }
+
+    fn restore_module_in_library_step(
+        &self,
+        entry: &Entry,
+        side: &Entry,
+        kept: &dyn KeptFiles,
+        word: &str,
+    ) -> (bool, String) {
+        let Some(t) = self.targets() else {
+            return (false, STARTING.into());
+        };
+        couldnt(self.restore_module_inner(t, entry, side, kept, word))
     }
 
     /// `_restore_settings` step 1: every value worked out first, so one that can't be read

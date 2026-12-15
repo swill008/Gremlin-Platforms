@@ -43,8 +43,8 @@ use crate::sync::lock;
 
 mod move_to;
 mod record;
-use record::RecordingFs;
 pub use record::{HistoryRecorder, LibraryRecorder};
+use record::{NameChange, RecordingFs};
 
 /// The parts a saved setup can hold, in the order Copy and Swap list them.
 pub const PARTS: [&str; 5] = [
@@ -1099,7 +1099,7 @@ impl Library {
                 &mut by_key,
                 match_record(&owned, &m.name, &m.guid),
                 &m.name,
-                &m.guid,
+                &stored_guid_key(&m.guid),
             );
             let row = &mut rows[i].row;
             row.module = m.slug.clone();
@@ -1125,7 +1125,7 @@ impl Library {
                     &mut by_key,
                     match_record(&owned, "", &guid),
                     &name,
-                    &guid,
+                    &want,
                 )
             });
             let row = &mut rows[i].row;
@@ -1240,7 +1240,7 @@ impl Library {
                 "name": clean(name),
                 "ownName": clean(name),
                 "description": "",
-                "guid": guid,
+                "guid": stored_guid_key(guid),
                 "kind": "setup",
                 "seen": "",
                 "setups": [],
@@ -1253,7 +1253,7 @@ impl Library {
             let rec = &mut devices_mut(doc)[at];
             if !truthy(rec.get("guid")) {
                 if let Some(o) = rec.as_object_mut() {
-                    o.insert("guid".into(), json!(guid));
+                    o.insert("guid".into(), json!(stored_guid_key(guid)));
                 }
             }
         }
@@ -1375,23 +1375,88 @@ impl Library {
             Ok(d) => d,
             Err(e) => return LibResult::bad(fail_text(&e)),
         };
+        // The name the device has now, read before the alias changes it: History's
+        // title and the record are found by it.
+        let mut old_name = String::new();
+        let mut renamed = None;
         if find_setup(&before, key).is_none() {
             let rows = self.view(&before);
             let Some(row) = rows.iter().find(|r| r.key == key) else {
                 return Self::gone();
             };
+            old_name = row.name.clone();
             if !row.guid.is_empty() {
+                let alias_before = self.env.alias(&row.guid, "");
                 let refused = self.env.set_alias(&row.guid, &name);
                 if !refused.is_empty() {
                     return LibResult::bad(refused);
                 }
+                renamed = Some(NameChange {
+                    guid: row.guid.clone(),
+                    alias_before,
+                    name_before: old_name.clone(),
+                    alias_after: name.clone(),
+                    name_after: name.clone(),
+                });
             }
         }
-        self.changing("", false, || self.rename_unlocked(key, &name))
+        self.changing("", false, || {
+            // S67a: the entry holds the name before and after, so Undo puts it back.
+            if let Some(change) = renamed {
+                self.fs.note_name(change);
+            }
+            self.rename_unlocked(key, &old_name, &name)
+        })
+    }
+
+    /// S67a: a rename's name put back (or given again) by History's Restore of its entry:
+    /// the user's name as it was on that side, through the one rename owner (`set_alias`:
+    /// the folder and its `device.json` first, refused while a file in it is open). With
+    /// no user's name on that side the device takes that side's name first (its folder and
+    /// `device.json` follow) and the user's name is then removed. Only while the name is
+    /// still as the entry's other side left it: a later rename stays. "" when done.
+    fn put_name_back(&self, side: &Map<String, Value>, other: &Map<String, Value>) -> String {
+        let Some(want) = side.get("name").filter(|v| v.is_object()) else {
+            return String::new();
+        };
+        let guid = st(want, "guid");
+        if guid.is_empty() {
+            return String::new();
+        }
+        let alias = clean(&st(want, "alias"));
+        let name = clean(&st(want, "name"));
+        let was = other.get("name").filter(|v| v.is_object());
+        let left = was.map(|o| clean(&st(o, "alias"))).unwrap_or_default();
+        let now = clean(&self.env.alias(&guid, ""));
+        if now != left || now == alias {
+            return String::new();
+        }
+        let first = if alias.is_empty() { &name } else { &alias };
+        if !first.is_empty() {
+            let refused = self.env.set_alias(&guid, first);
+            if !refused.is_empty() {
+                return refused;
+            }
+        }
+        if alias.is_empty() {
+            let refused = self.env.set_alias(&guid, "");
+            if !refused.is_empty() {
+                return refused;
+            }
+        }
+        let shown_now = was.map(|o| clean(&st(o, "name"))).unwrap_or_default();
+        self.fs.note_name(NameChange {
+            guid,
+            alias_before: now,
+            name_before: shown_now,
+            alias_after: alias,
+            name_after: name,
+        });
+        String::new()
     }
 
     /// `rename`'s change of the list, the lock held.
-    fn rename_unlocked(&self, key: &str, name: &str) -> LibResult {
+    fn rename_unlocked(&self, key: &str, old_name: &str, name: &str) -> LibResult {
         let mut titles = Vec::new();
         let done = self.editing_unlocked(|doc| {
             if let Some((d, s)) = find_setup(doc, key) {
@@ -1412,10 +1477,9 @@ impl Library {
                 return Err(GONE.to_owned());
             };
             titles.push(format!(
-                "Renamed {} to {name} in the Device Library",
-                row.name
+                "Renamed {old_name} to {name} in the Device Library"
             ));
-            let at = self.record(doc, &row.name, &row.guid);
+            let at = self.record(doc, old_name, &row.guid);
             if let Some(o) = devices_mut(doc)[at].as_object_mut() {
                 o.insert("name".into(), json!(name));
             }
@@ -2423,6 +2487,11 @@ impl Library {
             // Device Library entry of its own (inside History's Restore group).
             let _action = self.fs.action(&self.fs.restore_title(entry, which), false);
             let _guard = lock(&self.lock);
+            // A rename's name first: refused, nothing is put back (S67a).
+            let refused = self.put_name_back(side, &other);
+            if !refused.is_empty() {
+                return (false, refused);
+            }
             let files = side.get("files").and_then(Value::as_array);
             for item in files.into_iter().flatten() {
                 let rel = st(item, "file");
@@ -2507,7 +2576,7 @@ impl Library {
             return (
                 true,
                 format!(
-                    "{done} that Device Library change, without these saved setups \
+                    "{done} the Device Library change, without these saved setups \
                      (no copy was kept): {}.",
                     missing.join(", ")
                 ),
@@ -2515,7 +2584,7 @@ impl Library {
         }
         (
             true,
-            format!("{done} that Device Library change; later changes stay."),
+            format!("{done} the Device Library change; later changes stay."),
         )
     }
 
@@ -3230,6 +3299,8 @@ mod tests {
         removed_folders: Vec<String>,
         folder_refusal: String,
         alias_refusal: String,
+        /// Each `set_alias(guid, name)` asked for, in order.
+        alias_calls: Vec<(String, String)>,
     }
 
     struct FakeEnv(Arc<Mutex<EnvState>>);
@@ -3272,7 +3343,13 @@ mod tests {
             if !s.alias_refusal.is_empty() {
                 return s.alias_refusal.clone();
             }
-            s.aliases.insert(stored_guid_key(guid), name.to_owned());
+            s.alias_calls.push((guid.to_owned(), name.to_owned()));
+            // An empty value removes the user's name (S67 step 4).
+            if name.is_empty() {
+                s.aliases.remove(&stored_guid_key(guid));
+            } else {
+                s.aliases.insert(stored_guid_key(guid), name.to_owned());
+            }
             String::new()
         }
         fn remove_device_folder(&self, name: &str, _guid: &str) -> String {
@@ -4183,6 +4260,35 @@ mod tests {
     }
 
     #[test]
+    fn renaming_a_set_up_device_titles_history_with_the_old_name() {
+        // Full check 2026-12-14 (3a): the alias was saved first, so the title read
+        // "Renamed Ace Stick to Ace Stick".
+        let f = fx();
+        f.module("Test Stick", GUID);
+        let key = f.first().key;
+        let out = f.lib.rename(&key, "Ace Stick");
+        assert!(out.ok, "{}", out.error);
+        assert_eq!(
+            out.titles,
+            ["Renamed Test Stick to Ace Stick in the Device Library"]
+        );
+    }
+
+    #[test]
+    fn a_record_made_by_a_rename_holds_the_id_in_the_one_stored_form() {
+        // Full check 2026-12-14 (5a): the list held "7E57...01" and
+        // "7E570002-0002-...". One form: upper case, no braces, no dashes.
+        let f = fx();
+        f.module(NAME, "7E570002-0002-7E57-7E57-000000000002");
+        let key = f.first().key;
+        assert!(f.lib.rename(&key, "Ace Stick").ok);
+        let doc = f.lib.read();
+        let guids: Vec<String> = devices_of(&doc).iter().map(|r| st(r, "guid")).collect();
+        assert_eq!(guids, ["7E57000200027E577E57000000000002"]);
+        assert_eq!(f.row(&key).guid, "7E57000200027E577E57000000000002");
+    }
+
+    #[test]
     fn an_empty_name_is_refused() {
         // test_an_empty_name_is_refused
         let f = fx();
@@ -4232,6 +4338,98 @@ mod tests {
             (out.ok, out.error.as_str()),
             (false, "A file is open elsewhere.")
         );
+        assert_eq!(f.row(&key).name, "Big Stick");
+    }
+
+    /// Each History entry the Library writes, as History holds it.
+    #[derive(Default)]
+    struct Entries(Mutex<Vec<Map<String, Value>>>);
+
+    impl LibraryRecorder for Entries {
+        fn keep_file(&self, _content: &[u8], _file_name: &str) -> String {
+            String::new()
+        }
+        fn record(&self, title: &str, _subject: Value, before: Value, after: Value) {
+            let mut e = Map::new();
+            e.insert("title".into(), json!(title));
+            e.insert("before".into(), before);
+            e.insert("after".into(), after);
+            lock(&self.0).push(e);
+        }
+        fn restore_title(&self, entry: &Map<String, Value>, which: &str) -> String {
+            format!("{which}: {}", entry["title"].as_str().unwrap_or(""))
+        }
+    }
+
+    #[test]
+    fn undo_of_a_rename_puts_the_old_name_back_and_redo_renames_again() {
+        // Spec 10 S67a (D-UNDO-RENAME). Old code: the rename's History entry held only the
+        // list, so its Restore ("before", as Edit > Undo runs it) took the record back and
+        // left the user's name (and with it the folder and device.json) on the new name.
+        let f = fx();
+        let rec = Arc::new(Entries::default());
+        f.lib
+            .fs
+            .set_recorder(Some(Arc::clone(&rec) as Arc<dyn LibraryRecorder>));
+        f.write_list(GOLDEN_LIST);
+        let key = f.first().key;
+        let guid = f.first().guid;
+        let old = f.first().name;
+        assert!(!guid.is_empty());
+        let alias = || lock(&f.env).aliases.get(&stored_guid_key(&guid)).cloned();
+        assert!(f.lib.rename(&key, "Epsilon Stick").ok);
+        let entry = lock(&rec.0).last().cloned().unwrap();
+        assert_eq!(alias().as_deref(), Some("Epsilon Stick"));
+        lock(&f.env).alias_calls.clear();
+        let kept = KeptMap(HashMap::new());
+        let (ok, text) = f.lib.restore_history(&entry, "before", &kept);
+        assert!(ok, "{text}");
+        // The old name first (the folder and device.json follow it through the one
+        // rename owner), then the user's name removed: there was none.
+        assert_eq!(
+            lock(&f.env).alias_calls,
+            [(guid.clone(), old.clone()), (guid.clone(), String::new())]
+        );
+        assert_eq!(alias(), None);
+        assert_eq!(f.row(&key).name, old);
+        // The undo's own entry carries the name too.
+        let undone = lock(&rec.0).last().cloned().unwrap();
+        assert_eq!(undone["after"]["name"]["name"], json!(old));
+        // Redo renames again.
+        let (ok, text) = f.lib.restore_history(&entry, "after", &kept);
+        assert!(ok, "{text}");
+        assert_eq!(alias().as_deref(), Some("Epsilon Stick"));
+        assert_eq!(f.row(&key).name, "Epsilon Stick");
+        // A refused folder rename puts nothing back, in the rename's own words.
+        lock(&f.env).alias_refusal = "The folder X could not be renamed to Y.".into();
+        let (ok, text) = f.lib.restore_history(&entry, "before", &kept);
+        assert_eq!(
+            (ok, text.as_str()),
+            (false, "The folder X could not be renamed to Y.")
+        );
+        assert_eq!(f.row(&key).name, "Epsilon Stick");
+    }
+
+    #[test]
+    fn undo_of_a_rename_gives_back_the_users_old_name() {
+        // Spec 10 S67a: a device that had a user's name gets it back.
+        let f = fx();
+        let rec = Arc::new(Entries::default());
+        f.lib
+            .fs
+            .set_recorder(Some(Arc::clone(&rec) as Arc<dyn LibraryRecorder>));
+        f.write_list(GOLDEN_LIST);
+        let key = f.first().key;
+        let guid = f.first().guid;
+        assert!(f.lib.rename(&key, "Big Stick").ok);
+        assert!(f.lib.rename(&key, "Epsilon Stick").ok);
+        let entry = lock(&rec.0).last().cloned().unwrap();
+        let (ok, text) = f
+            .lib
+            .restore_history(&entry, "before", &KeptMap(HashMap::new()));
+        assert!(ok, "{text}");
+        let alias = lock(&f.env).aliases.get(&stored_guid_key(&guid)).cloned();
+        assert_eq!(alias.as_deref(), Some("Big Stick"));
         assert_eq!(f.row(&key).name, "Big Stick");
     }
 
@@ -4889,7 +5087,7 @@ mod tests {
         assert!(ok, "{text}");
         assert_eq!(
             text,
-            "Restored that Device Library change; later changes stay."
+            "Restored the Device Library change; later changes stay."
         );
         assert_eq!(
             setup_keys(&f),
@@ -4901,7 +5099,7 @@ mod tests {
         // Done again: only that setup goes again.
         let (ok, text) = f.lib.restore_history(&entry, "after", &kept);
         assert!(
-            ok && text.starts_with("Reapplied that Device Library change"),
+            ok && text.starts_with("Reapplied the Device Library change"),
             "{text}"
         );
         assert!(setup_keys(&f).is_empty());
@@ -4946,7 +5144,7 @@ mod tests {
         assert_eq!(
             text,
             format!(
-                "Restored that Device Library change, without these saved setups (no copy was kept): {rel1}."
+                "Restored the Device Library change, without these saved setups (no copy was kept): {rel1}."
             )
         );
         // The list is back, the pack file is not.

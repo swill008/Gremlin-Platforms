@@ -770,3 +770,26 @@ fn texts() {
     assert_eq!(pattern_line(1), "Pattern \u{b7} 1 address seen");
     assert_eq!(pattern_line(2), "Pattern \u{b7} 2 addresses seen");
 }
+
+/// S141, D-OSC-ROW-NUMBERS: every input row shows its live value and last seen at its right
+/// end; before any message a button reads "Released · last seen: never" (today's page showed
+/// nothing until a message came).
+#[test]
+fn every_input_row_has_its_live_line_released_and_never_before_a_message() {
+    let setup = golden()["scenarios"][0]["setup"].clone();
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(OscPage::new(OFake::new(&setup, log)));
+    m.rebuild();
+    // No message yet: a button reads Released; an axis (and an encoder to an axis) has no value.
+    assert_eq!(m.live_line("u3"), "Released  \u{b7}  last seen: never");
+    assert_eq!(m.live_line("u5"), "last seen: never");
+    assert_eq!(m.live_line("a2"), "last seen: never");
+    // After a message (now 1000): the value, then "last seen N ago"; Send Test is marked.
+    assert_eq!(m.live_line("u1"), "Pressed  \u{b7}  last seen 5 s ago");
+    assert_eq!(
+        m.live_line("u2"),
+        "Released (test)  \u{b7}  last seen 1 min ago"
+    );
+    assert_eq!(m.live_line("a1"), "0.46  \u{b7}  last seen 15 min ago");
+    assert_eq!(m.live_line("nobody"), "");
+}

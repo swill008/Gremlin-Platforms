@@ -188,7 +188,7 @@ ApplicationWindow {
             var text = _lib.doneText[op] || "Done."
             var more = (res.warnings || []).concat(res.notes || [])
             if (more.length)
-                text += "  " + more.join("  ")
+                text += " " + more.join("  ")
             _lib.showMessage(text, (res.warnings || []).length > 0,
                              ["remove", "delete", "deleteMany", "deleteSetups"].indexOf(op) >= 0)
         }
@@ -1406,20 +1406,28 @@ ApplicationWindow {
                     Layout.preferredHeight: Style.dp(18)
                 }
                 Label {
+                    id: _libStatus
                     objectName: "libraryStatus"
                     text: (_lib.busy ? "Working…     " : "") + (_lib.lib ? _lib.lib.statusText : "")
                     font.pixelSize: Style.dp(12)
                     color: Style.fgSoft
-                    // Shortens when the window is narrow (a third of it at most).
+                    // Shows in full (devices, setups, autosaves, size): the Undo/Redo
+                    // bar and the folder path give way first. Only in a narrow window
+                    // does it shorten (to 55% of the row at least).
                     elide: Text.ElideRight
-                    Layout.maximumWidth: _lib.width / 3
+                    Layout.fillWidth: false
+                    Layout.maximumWidth: Math.max(0, _lib.width - Style.dp(48))
                 }
                 // S53a: the last change, or what was just undone, with the
                 // shared Undo / Redo pair (01 S143).
                 UndoBar {
                     id: _lastChange
                     objectName: "libraryLastChange"
-                    Layout.maximumWidth: _lib.width / 3
+                    // Gives way first: only what the status leaves (the folder path
+                    // then takes nothing and shortens to nothing).
+                    Layout.maximumWidth: Math.max(0, Math.min(_lib.width / 3,
+                        _lib.width - Style.dp(24) - Style.dp(40) - _libStatus.implicitWidth))
+                    Layout.minimumWidth: 0
                     canUndo: !_lib.busy && _lib.undoText.length > 0
                     canRedo: !_lib.busy && _lib.redoText.length > 0
                     undoTip: _lib.undoTitle

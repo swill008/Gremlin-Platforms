@@ -71,11 +71,13 @@ fn condition_action(conditions: &str) -> String {
 }
 
 #[test]
-fn a_draft_condition_is_left_out_and_the_others_and_the_action_are_written() {
+fn a_condition_action_with_a_draft_condition_is_left_out_whole() {
+    // 05 S45, decision 2a (full check 2026-12-14): a draft condition (no states, or no
+    // comparator at all) makes the Condition action unfinished, and a save leaves the
+    // whole action out. A finished one is written.
     let good = pressed(&stick());
     let want = written(&condition_action(&good)).unwrap_or_default();
     assert!(want.contains("<condition>"));
-    // No states, and no comparator at all: both are drafts.
     let no_states = pressed("");
     let no_comparator = format!(
         "<condition>{}{}</condition>",
@@ -84,13 +86,12 @@ fn a_draft_condition_is_left_out_and_the_others_and_the_action_are_written() {
     );
     for draft in [&no_states, &no_comparator] {
         assert_eq!(
-            written(&condition_action(&format!("{good}{draft}"))).as_deref(),
-            Some(want.as_str()),
+            written(&condition_action(&format!("{good}{draft}"))),
+            None,
             "{draft}"
         );
     }
-    let only_draft = written(&condition_action(&no_comparator)).unwrap_or_default();
-    assert!(!only_draft.contains("<condition>"));
+    assert_eq!(written(&condition_action(&no_comparator)), None);
 }
 
 fn macro_action(steps: &str) -> String {

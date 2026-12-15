@@ -140,23 +140,33 @@ fn test_stick_module_files() -> (Value, Value) {
     (module, device)
 }
 
-/// Writes the Test Stick's module into `<user folder>/modules/Test Stick` at test-mode start,
-/// when it is not there yet (the program's temporary user folder, never a real one). Called
-/// before the runtime is built, so the module store reads it.
+/// Writes the Test Stick's module at test-mode start, when it has none yet (the program's
+/// temporary user folder, never a real one). Its folder is found by its id first, as every
+/// writer finds a device's folder (03 S130, 10 S64: one folder per device): a stick renamed in
+/// the Device Library keeps its renamed folder, and no second "Test Stick" folder is made.
+/// With no folder holding its id: `modules/Test Stick`. Called before the runtime is built,
+/// so the module store reads it.
 pub(crate) fn seed_test_stick_module(user_folder: &Path) -> std::io::Result<()> {
-    let folder = user_folder
-        .join("modules")
-        .join(gremlin_drivers::fakes::STICK_NAME);
-    let module_path = folder.join(gremlin_core::modules::MODULE_FILE);
+    use gremlin_core::modules::{dir_of_id, folder_name_for, read_folders, ID_FILE, MODULE_FILE};
+    let (module, device) = test_stick_module_files();
+    let id = device["id"].as_str().unwrap_or_default();
+    let modules = user_folder.join("modules");
+    let folder = dir_of_id(&read_folders(&modules), id)
+        .map(|found| found.path.clone())
+        .unwrap_or_else(|| modules.join(folder_name_for(gremlin_drivers::fakes::STICK_NAME)));
+    let module_path = folder.join(MODULE_FILE);
     if module_path.exists() {
         return Ok(());
     }
-    let (module, device) = test_stick_module_files();
     fs::create_dir_all(&folder)?;
-    fs::write(
-        folder.join(gremlin_core::modules::ID_FILE),
-        serde_json::to_string_pretty(&device).unwrap_or_default(),
-    )?;
+    // A found folder keeps its own device.json (its shown name may be the user's alias).
+    let id_path = folder.join(ID_FILE);
+    if !id_path.exists() {
+        fs::write(
+            id_path,
+            serde_json::to_string_pretty(&device).unwrap_or_default(),
+        )?;
+    }
     fs::write(
         module_path,
         serde_json::to_string_pretty(&module).unwrap_or_default(),
@@ -3412,6 +3422,48 @@ pub(crate) mod tests {
         fs::write(&path, "{}").unwrap();
         seed_test_stick_module(&dir).unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "{}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    // 03 S130, 10 S64 (decision 6a): one folder per device. A Test Stick renamed in the Device
+    // Library ("Ace Stick": folder renamed, device.json's name the alias, same id) keeps that
+    // folder at the next start; the seed finds it by id and makes no second "Test Stick".
+    #[test]
+    fn a_renamed_test_stick_keeps_its_one_folder_at_the_next_start() {
+        let dir = std::env::temp_dir().join(format!("gremlin-seed-ace-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        seed_test_stick_module(&dir).unwrap();
+        let modules = dir.join("modules");
+        let ace = modules.join("Ace Stick");
+        fs::rename(modules.join("Test Stick"), &ace).unwrap();
+        let id = gremlin_core::modules::stored_guid_key(&guid_text(&stick_guid()));
+        let device = json!({"format": 1, "id": id, "name": "Ace Stick"});
+        fs::write(ace.join("device.json"), device.to_string()).unwrap();
+        let module_before = fs::read_to_string(ace.join("module.json")).unwrap();
+
+        seed_test_stick_module(&dir).unwrap();
+
+        let mut names: Vec<String> = fs::read_dir(&modules)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        assert_eq!(names, vec!["Ace Stick".to_owned()], "no second folder");
+        assert_eq!(
+            fs::read_to_string(ace.join("module.json")).unwrap(),
+            module_before
+        );
+        assert_eq!(
+            fs::read_to_string(ace.join("device.json")).unwrap(),
+            device.to_string(),
+            "the renamed folder keeps its own name"
+        );
+        // Its folder without a module file (only pictures kept) gets the module there.
+        fs::remove_file(ace.join("module.json")).unwrap();
+        seed_test_stick_module(&dir).unwrap();
+        assert!(ace.join("module.json").is_file());
+        assert!(!modules.join("Test Stick").exists());
         let _ = fs::remove_dir_all(&dir);
     }
 

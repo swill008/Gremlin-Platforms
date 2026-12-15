@@ -304,11 +304,14 @@ fn the_mapper_matches_the_python_mapper_case_by_case() {
             &options_of(case),
         )
         .unwrap();
-        assert_eq!(
-            report,
-            expected["report"].as_str().unwrap(),
-            "{name}: the result line"
-        );
+        // Python says "Made 1 actions" and "1 inputs kept their actions"; the Rust report words
+        // one of each in the singular (full check 2026-12-14), so the golden is read the same way.
+        let python_line = expected["report"]
+            .as_str()
+            .unwrap()
+            .replace("Made 1 actions", "Made 1 action")
+            .replace("1 inputs kept their actions", "1 input kept its actions");
+        assert_eq!(report, python_line, "{name}: the result line");
         // The actions made: those now sending that were not before (an overwritten one that is
         // made again is in both).
         let made: BTreeSet<String> = expected["created"]

@@ -55,6 +55,7 @@ pub mod qobject {
         #[qobject]
         #[qml_element]
         #[qproperty(QString, gremlin_version, READ = get_gremlin_version, NOTIFY = property_changed)]
+        #[qproperty(QString, release_name, READ = get_release_name, NOTIFY = property_changed)]
         #[qproperty(QVariant, ui_state, READ = get_ui_state, NOTIFY = ui_changed)]
         #[qproperty(bool, gremlin_paused, READ = get_gremlin_paused, NOTIFY = activity_changed)]
         #[qproperty(bool, gremlin_active, READ = get_gremlin_active, NOTIFY = activity_changed)]
@@ -105,6 +106,7 @@ pub mod qobject {
         fn health_changed(self: Pin<&mut Backend>);
 
         fn get_gremlin_version(self: &Backend) -> QString;
+        fn get_release_name(self: &Backend) -> QString;
         fn get_ui_state(self: &Backend) -> QVariant;
         fn get_gremlin_paused(self: &Backend) -> bool;
         fn get_gremlin_active(self: &Backend) -> bool;
@@ -406,6 +408,10 @@ impl qobject::Backend {
             self.read("gremlinVersion", |l| l.gremlin_version())
                 .as_str(),
         )
+    }
+
+    fn get_release_name(&self) -> QString {
+        QString::from(self.read("releaseName", |l| l.release_name()).as_str())
     }
 
     fn get_ui_state(&self) -> QVariant {

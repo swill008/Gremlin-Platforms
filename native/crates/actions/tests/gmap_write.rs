@@ -220,7 +220,13 @@ fn check(tag: &str) {
             Written::Unknown => panic!("{tag}: no hook ran"),
         };
         let expected_loaded = expected["loaded"].as_bool() == Some(true);
-        let expected = expected["xml"].as_str().map(str::to_owned);
+        let mut expected = expected["xml"].as_str().map(str::to_owned);
+        // On purpose different from Python (05 S45, decision 2a, full check 2026-12-14): a
+        // Condition action holding an unfinished condition (a Keyboard one with no key, a test
+        // not set) is unfinished, so its save drops it. Python's golden writes it.
+        if tag == "condition" && !gremlin_actions::validity::rules().is_valid(action) {
+            expected = None;
+        }
         assert_eq!(got, expected, "{tag}: case {i} ({})", expected_id(action));
         if expected_loaded {
             loaded.insert(normalize_uuid(action.attribute("id").unwrap_or("")));

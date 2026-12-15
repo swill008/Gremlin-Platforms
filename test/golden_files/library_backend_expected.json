@@ -79,26 +79,14 @@
    "at": 0,
    "out": [
     {
-     "key": "dev-0c7f31e9",
+     "key": "dev-b495d578",
      "name": "Gone stick",
      "description": "",
      "state": "not_connected",
-     "guid": "",
+     "guid": "44444444444444444444444444444444",
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
-     "seen": "",
-     "setups": []
-    },
-    {
-     "key": "dev-ecf5dd1d",
-     "name": "Left stick",
-     "description": "",
-     "state": "not_connected",
-     "guid": "",
-     "module": "Left stick",
-     "builtIn": false,
-     "ownName": "Left stick",
      "seen": "",
      "setups": []
     },
@@ -107,23 +95,11 @@
      "name": "Left stick",
      "description": "",
      "state": "connected",
-     "guid": "97b77b40-07d8-11f0-8028-444553540000",
-     "module": "",
+     "guid": "97B77B4007D811F08028444553540000",
+     "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
      "seen": "now",
-     "setups": []
-    },
-    {
-     "key": "dev-f488ea7e",
-     "name": "Right stick",
-     "description": "",
-     "state": "not_connected",
-     "guid": "",
-     "module": "Right stick",
-     "builtIn": false,
-     "ownName": "Right stick",
-     "seen": "",
      "setups": []
     },
     {
@@ -131,23 +107,11 @@
      "name": "Right stick",
      "description": "",
      "state": "connected",
-     "guid": "12345678-1234-1234-1234-1234567890ab",
-     "module": "",
+     "guid": "123456781234123412341234567890AB",
+     "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
      "seen": "now",
-     "setups": []
-    },
-    {
-     "key": "dev-26699bbb",
-     "name": "Twin stick",
-     "description": "",
-     "state": "not_connected",
-     "guid": "",
-     "module": "Twin stick",
-     "builtIn": false,
-     "ownName": "Twin stick",
-     "seen": "",
      "setups": []
     },
     {
@@ -155,8 +119,8 @@
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
-     "module": "",
+     "guid": "AAAAAAAA000000000000000000000001",
+     "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
      "seen": "now",
@@ -167,7 +131,7 @@
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "guid": "AAAAAAAA000000000000000000000002",
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
@@ -175,11 +139,11 @@
      "setups": []
     },
     {
-     "key": "dev-4af8d8aa",
+     "key": "dev-74c6be3b",
      "name": "Keyboard",
      "description": "",
      "state": "builtin",
-     "guid": "",
+     "guid": "6F1D2B61D5A011CFBFC7444553540000",
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
@@ -240,7 +204,6 @@
    ],
    "at": 0,
    "out": [
-    "dev-ecf5dd1d",
     "dev-ec08619a"
    ],
    "library": null,
@@ -389,26 +352,14 @@
    "at": 5,
    "out": [
     {
-     "key": "dev-0c7f31e9",
+     "key": "dev-b495d578",
      "name": "Gone stick",
      "description": "",
      "state": "not_connected",
-     "guid": "",
+     "guid": "44444444444444444444444444444444",
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
-     "seen": "",
-     "setups": []
-    },
-    {
-     "key": "dev-ecf5dd1d",
-     "name": "Left stick",
-     "description": "",
-     "state": "not_connected",
-     "guid": "",
-     "module": "Left stick",
-     "builtIn": false,
-     "ownName": "Left stick",
      "seen": "",
      "setups": []
     },
@@ -417,23 +368,11 @@
      "name": "Left stick",
      "description": "",
      "state": "connected",
-     "guid": "97b77b40-07d8-11f0-8028-444553540000",
-     "module": "",
+     "guid": "97B77B4007D811F08028444553540000",
+     "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
      "seen": "now",
-     "setups": []
-    },
-    {
-     "key": "dev-f488ea7e",
-     "name": "Right stick",
-     "description": "",
-     "state": "not_connected",
-     "guid": "",
-     "module": "Right stick",
-     "builtIn": false,
-     "ownName": "Right stick",
-     "seen": "",
      "setups": []
     },
     {
@@ -441,23 +380,11 @@
      "name": "Right stick",
      "description": "",
      "state": "connected",
-     "guid": "12345678-1234-1234-1234-1234567890ab",
-     "module": "",
+     "guid": "123456781234123412341234567890AB",
+     "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
      "seen": "now",
-     "setups": []
-    },
-    {
-     "key": "dev-26699bbb",
-     "name": "Twin stick",
-     "description": "",
-     "state": "not_connected",
-     "guid": "",
-     "module": "Twin stick",
-     "builtIn": false,
-     "ownName": "Twin stick",
-     "seen": "",
      "setups": []
     },
     {
@@ -465,8 +392,8 @@
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
-     "module": "",
+     "guid": "AAAAAAAA000000000000000000000001",
+     "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
      "seen": "now",
@@ -477,7 +404,7 @@
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "guid": "AAAAAAAA000000000000000000000002",
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
@@ -485,11 +412,11 @@
      "setups": []
     },
     {
-     "key": "dev-4af8d8aa",
+     "key": "dev-74c6be3b",
      "name": "Keyboard",
      "description": "",
      "state": "builtin",
-     "guid": "",
+     "guid": "6F1D2B61D5A011CFBFC7444553540000",
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
@@ -528,14 +455,14 @@
   {
    "method": "inputs",
    "args": [
-    "dev-ecf5dd1d"
+    "dev-ec08619a"
    ],
    "at": 5,
    "out": {
-    "buttons": 2,
-    "axes": 1,
-    "hats": 0,
-    "from": "module file"
+    "buttons": 5,
+    "axes": 3,
+    "hats": 1,
+    "from": "device"
    },
    "library": null,
    "modules": null,
@@ -544,7 +471,7 @@
   {
    "method": "photo",
    "args": [
-    "dev-ecf5dd1d"
+    "dev-ec08619a"
    ],
    "at": 5,
    "out": "",
@@ -555,10 +482,15 @@
   {
    "method": "inputs",
    "args": [
-    "dev-f488ea7e"
+    "dev-9e6ad9d7"
    ],
    "at": 5,
-   "out": {},
+   "out": {
+    "buttons": 6,
+    "axes": 2,
+    "hats": 1,
+    "from": "device"
+   },
    "library": null,
    "modules": null,
    "put": {}
@@ -566,7 +498,7 @@
   {
    "method": "photo",
    "args": [
-    "dev-f488ea7e"
+    "dev-9e6ad9d7"
    ],
    "at": 5,
    "out": "",
@@ -577,10 +509,15 @@
   {
    "method": "inputs",
    "args": [
-    "dev-26699bbb"
+    "dev-f99378c3"
    ],
    "at": 5,
-   "out": {},
+   "out": {
+    "buttons": 4,
+    "axes": 2,
+    "hats": 0,
+    "from": "device"
+   },
    "library": null,
    "modules": null,
    "put": {}
@@ -588,7 +525,7 @@
   {
    "method": "photo",
    "args": [
-    "dev-26699bbb"
+    "dev-f99378c3"
    ],
    "at": 5,
    "out": "",
@@ -599,7 +536,7 @@
   {
    "method": "inputs",
    "args": [
-    "dev-4af8d8aa"
+    "dev-74c6be3b"
    ],
    "at": 5,
    "out": {},
@@ -610,7 +547,7 @@
   {
    "method": "photo",
    "args": [
-    "dev-4af8d8aa"
+    "dev-74c6be3b"
    ],
    "at": 5,
    "out": "",
@@ -621,7 +558,7 @@
   {
    "method": "inputs",
    "args": [
-    "dev-0c7f31e9"
+    "dev-b495d578"
    ],
    "at": 5,
    "out": {},
@@ -632,7 +569,7 @@
   {
    "method": "photo",
    "args": [
-    "dev-0c7f31e9"
+    "dev-b495d578"
    ],
    "at": 5,
    "out": "",
@@ -704,7 +641,7 @@
   {
    "method": "rename",
    "args": [
-    "dev-ecf5dd1d",
+    "dev-ec08619a",
     ""
    ],
    "at": 10,
@@ -770,7 +707,7 @@
   {
    "method": "removal_plan",
    "args": [
-    "dev-4af8d8aa"
+    "dev-74c6be3b"
    ],
    "at": 10,
    "out": {
@@ -786,7 +723,7 @@
   {
    "method": "removal_plan",
    "args": [
-    "dev-ecf5dd1d"
+    "dev-ec08619a"
    ],
    "at": 10,
    "out": {
@@ -798,7 +735,7 @@
     "shown": "Left stick",
     "setups": 0,
     "module_file": true,
-    "connected": false
+    "connected": true
    },
    "library": null,
    "modules": null,
@@ -807,15 +744,14 @@
   {
    "method": "remove_device",
    "args": [
-    "dev-ecf5dd1d"
+    "dev-ec08619a"
    ],
    "at": 10,
    "out": {
     "ok": false,
-    "error": "Left stick still has a module file here: Delete Device removes it first.",
+    "error": "Left stick is plugged in: use Clear Setup\u2026 or Delete Saved Setups\u2026 instead.",
     "warnings": [],
-    "notes": [],
-    "module_file": true
+    "notes": []
    },
    "library": null,
    "modules": null,
@@ -856,7 +792,7 @@
   {
    "method": "delete_saved_setups",
    "args": [
-    "dev-4af8d8aa"
+    "dev-74c6be3b"
    ],
    "at": 10,
    "out": {
@@ -908,7 +844,7 @@
    "args": [
     [
      "nothing",
-     "dev-4af8d8aa"
+     "dev-74c6be3b"
     ]
    ],
    "at": 10,
@@ -924,7 +860,7 @@
       "error": "That device is no longer in the Device Library."
      },
      {
-      "key": "dev-4af8d8aa",
+      "key": "dev-74c6be3b",
       "error": "Keyboard is a built-in input: Remove from Library isn't offered for it."
      }
     ]
@@ -1336,7 +1272,7 @@
    },
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "0c585a443bd30327e3e8b8876b28fd1618be77e9"
+    "library.json": "57f87db971fbd62507e470ce93859876d30b445e"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -1449,9 +1385,9 @@
     ]
    },
    "library": {
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "f0ab6dce279dc06df6360031ea2e062ccd6dec7b"
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
+    "library.json": "82c76addc7af15efd143a6066bc5aba418f40e69"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -1483,9 +1419,9 @@
     "notes": []
    },
    "library": {
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "f0ab6dce279dc06df6360031ea2e062ccd6dec7b"
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
+    "library.json": "82c76addc7af15efd143a6066bc5aba418f40e69"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -1564,10 +1500,10 @@
     ]
    },
    "library": {
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "a75b15644587b137b90c63d623869dbf56936c21",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "c1dfaa2c9e7d4c608eb56ebbec614ccb9e992708"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -1606,11 +1542,11 @@
    "at": 45,
    "out": [
     {
-     "key": "dev-0c7f31e9",
+     "key": "dev-b495d578",
      "name": "Gone stick",
      "description": "",
      "state": "not_connected",
-     "guid": "",
+     "guid": "44444444444444444444444444444444",
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
@@ -1622,7 +1558,7 @@
      "name": "Left stick",
      "description": "",
      "state": "connected",
-     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "guid": "97B77B4007D811F08028444553540000",
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
@@ -1694,7 +1630,7 @@
      "name": "Right stick",
      "description": "",
      "state": "connected",
-     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "guid": "123456781234123412341234567890AB",
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
@@ -1723,24 +1659,12 @@
      ]
     },
     {
-     "key": "dev-26699bbb",
-     "name": "Twin stick",
-     "description": "",
-     "state": "not_connected",
-     "guid": "",
-     "module": "Twin stick",
-     "builtIn": false,
-     "ownName": "Twin stick",
-     "seen": "",
-     "setups": []
-    },
-    {
      "key": "dev-f99378c3",
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
-     "module": "",
+     "guid": "AAAAAAAA000000000000000000000001",
+     "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
      "seen": "now",
@@ -1751,7 +1675,7 @@
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "guid": "AAAAAAAA000000000000000000000002",
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
@@ -1759,11 +1683,11 @@
      "setups": []
     },
     {
-     "key": "dev-4af8d8aa",
+     "key": "dev-74c6be3b",
      "name": "Keyboard",
      "description": "",
      "state": "builtin",
-     "guid": "",
+     "guid": "6F1D2B61D5A011CFBFC7444553540000",
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
@@ -1813,10 +1737,10 @@
     "notes": []
    },
    "library": {
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "4b50384f9098759bf43b4f1f1bb17cb0eed5f05a",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "10d6ebdb951f5b459bdab5d726de9641da713d2a"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -1862,10 +1786,10 @@
     "notes": []
    },
    "library": {
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "0b7f22d54c1031c5cbde10c40c749c530ca3ed92",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "415b7c28df80337be93349e4f029606b4d2c6328"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -1886,11 +1810,11 @@
    "at": 51,
    "out": [
     {
-     "key": "dev-0c7f31e9",
+     "key": "dev-b495d578",
      "name": "Gone stick",
      "description": "",
      "state": "not_connected",
-     "guid": "",
+     "guid": "44444444444444444444444444444444",
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
@@ -1902,7 +1826,7 @@
      "name": "Left stick renamed",
      "description": "",
      "state": "connected",
-     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "guid": "97B77B4007D811F08028444553540000",
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
@@ -1978,7 +1902,7 @@
      "name": "Right stick",
      "description": "",
      "state": "connected",
-     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "guid": "123456781234123412341234567890AB",
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
@@ -2007,24 +1931,12 @@
      ]
     },
     {
-     "key": "dev-26699bbb",
-     "name": "Twin stick",
-     "description": "",
-     "state": "not_connected",
-     "guid": "",
-     "module": "Twin stick",
-     "builtIn": false,
-     "ownName": "Twin stick",
-     "seen": "",
-     "setups": []
-    },
-    {
      "key": "dev-f99378c3",
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
-     "module": "",
+     "guid": "AAAAAAAA000000000000000000000001",
+     "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
      "seen": "now",
@@ -2035,7 +1947,7 @@
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "guid": "AAAAAAAA000000000000000000000002",
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
@@ -2043,11 +1955,11 @@
      "setups": []
     },
     {
-     "key": "dev-4af8d8aa",
+     "key": "dev-74c6be3b",
      "name": "Keyboard",
      "description": "",
      "state": "builtin",
-     "guid": "",
+     "guid": "6F1D2B61D5A011CFBFC7444553540000",
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
@@ -2097,10 +2009,10 @@
     "notes": []
    },
    "library": {
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "4b50384f9098759bf43b4f1f1bb17cb0eed5f05a",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "10d6ebdb951f5b459bdab5d726de9641da713d2a"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -2129,10 +2041,10 @@
     "notes": []
    },
    "library": {
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "701f97e8b655dde6310f7c5e043de61bba612601",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "66270109e8a27ad25516efc0071be58d47ab8987"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -2161,10 +2073,10 @@
     "notes": []
    },
    "library": {
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "6fdd2f0089d303e4fe39d9d8e8f2a73c09ef9309",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "5d324ba8fe9b0635b1a711c524de233b6a4afa6f"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -2307,10 +2219,10 @@
     "sizeText": "3.3 KB"
    },
    "library": {
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "4843c015fec11ec0923b2ae6b84c58b9283dcc1a",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "e3040940c692279a676e993a421c96eb40788828"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -2343,10 +2255,10 @@
     "sizeText": "723 bytes"
    },
    "library": {
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "08a9b6534ebf59e2121f6c689196ca016c00eb02",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "3f1c5f485d02b59f6b47866f9a2177f4a66ebe11"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -2396,10 +2308,10 @@
     "sizeText": "1.3 KB"
    },
    "library": {
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "08a9b6534ebf59e2121f6c689196ca016c00eb02",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "3f1c5f485d02b59f6b47866f9a2177f4a66ebe11"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -2417,7 +2329,7 @@
   {
    "method": "export_current",
    "args": [
-    "dev-4af8d8aa",
+    "dev-74c6be3b",
     "<exports>/kb.gmap"
    ],
    "at": 64,
@@ -2485,11 +2397,11 @@
     "device": "dev-ec08619a"
    },
    "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/e2e 2026-12-11 103030.gmap": "pack",
-    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "1175e4741c2a3dd594399420a67ed635ad77dddb",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "e2f08faf6264cb4923b2d0b81cc1751937e88df1"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -2575,12 +2487,12 @@
     "device": "dev-ec08619a"
    },
    "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/e2e 2026-12-11 103030.gmap": "pack",
-    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "468691c3c3c827b0e496e52a92d38ee76da54506",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "d8bad17da27556d69b3df23a07c0ff97956a3e30"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -2645,13 +2557,13 @@
     "device": "dev-ad321baa"
    },
    "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/e2e 2026-12-11 103030.gmap": "pack",
-    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "dc6cf658c33a9ab45318b58f455abaecccff2682",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "28d446c1a9ec1d6af0d0da63b9f8423bb747729f"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -2674,11 +2586,11 @@
    "at": 76,
    "out": [
     {
-     "key": "dev-0c7f31e9",
+     "key": "dev-b495d578",
      "name": "Gone stick",
      "description": "",
      "state": "not_connected",
-     "guid": "",
+     "guid": "44444444444444444444444444444444",
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
@@ -2690,7 +2602,7 @@
      "name": "Left stick",
      "description": "a device",
      "state": "connected",
-     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "guid": "97B77B4007D811F08028444553540000",
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
@@ -2886,7 +2798,7 @@
      "name": "Right stick",
      "description": "",
      "state": "connected",
-     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "guid": "123456781234123412341234567890AB",
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
@@ -2915,24 +2827,12 @@
      ]
     },
     {
-     "key": "dev-26699bbb",
-     "name": "Twin stick",
-     "description": "",
-     "state": "not_connected",
-     "guid": "",
-     "module": "Twin stick",
-     "builtIn": false,
-     "ownName": "Twin stick",
-     "seen": "",
-     "setups": []
-    },
-    {
      "key": "dev-f99378c3",
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
-     "module": "",
+     "guid": "AAAAAAAA000000000000000000000001",
+     "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
      "seen": "now",
@@ -2943,7 +2843,7 @@
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "guid": "AAAAAAAA000000000000000000000002",
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
@@ -2951,11 +2851,11 @@
      "setups": []
     },
     {
-     "key": "dev-4af8d8aa",
+     "key": "dev-74c6be3b",
      "name": "Keyboard",
      "description": "",
      "state": "builtin",
-     "guid": "",
+     "guid": "6F1D2B61D5A011CFBFC7444553540000",
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
@@ -3044,13 +2944,13 @@
    "at": 80,
    "out": null,
    "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/e2e 2026-12-11 103030.gmap": "pack",
-    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "ebfa40fef141a6200f94bd903c228e04479b2617",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "1d4fbe835b5588929d155018b3198c56ace5ebf1"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -3167,14 +3067,14 @@
     ]
    },
    "library": {
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "8e328ce11429cef3f7de382dc4a5a8bbac5a993b",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "679f464e1405182a9241d714959e06086faa6fcc"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -3195,11 +3095,11 @@
    "at": 95,
    "out": [
     {
-     "key": "dev-0c7f31e9",
+     "key": "dev-b495d578",
      "name": "Gone stick",
      "description": "",
      "state": "not_connected",
-     "guid": "",
+     "guid": "44444444444444444444444444444444",
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
@@ -3211,7 +3111,7 @@
      "name": "Left stick",
      "description": "a device",
      "state": "connected",
-     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "guid": "97B77B4007D811F08028444553540000",
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
@@ -3430,7 +3330,7 @@
      "name": "Right stick",
      "description": "",
      "state": "connected",
-     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "guid": "123456781234123412341234567890AB",
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
@@ -3459,24 +3359,12 @@
      ]
     },
     {
-     "key": "dev-26699bbb",
-     "name": "Twin stick",
-     "description": "",
-     "state": "not_connected",
-     "guid": "",
-     "module": "Twin stick",
-     "builtIn": false,
-     "ownName": "Twin stick",
-     "seen": "",
-     "setups": []
-    },
-    {
      "key": "dev-f99378c3",
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
-     "module": "",
+     "guid": "AAAAAAAA000000000000000000000001",
+     "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
      "seen": "now",
@@ -3487,7 +3375,7 @@
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "guid": "AAAAAAAA000000000000000000000002",
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
@@ -3495,11 +3383,11 @@
      "setups": []
     },
     {
-     "key": "dev-4af8d8aa",
+     "key": "dev-74c6be3b",
      "name": "Keyboard",
      "description": "",
      "state": "builtin",
-     "guid": "",
+     "guid": "6F1D2B61D5A011CFBFC7444553540000",
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
@@ -3775,15 +3663,15 @@
     "failed": []
    },
    "library": {
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "37d842fa0aadc7597d5acb15579e003f73cd3c37",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103150.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "90642fbc608e396c08d75018202703735ac5a904"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -3823,11 +3711,11 @@
    "at": 111,
    "out": [
     {
-     "key": "dev-0c7f31e9",
+     "key": "dev-b495d578",
      "name": "Gone stick",
      "description": "",
      "state": "not_connected",
-     "guid": "",
+     "guid": "44444444444444444444444444444444",
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
@@ -3839,7 +3727,7 @@
      "name": "Left stick",
      "description": "a device",
      "state": "connected",
-     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "guid": "97B77B4007D811F08028444553540000",
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
@@ -4062,7 +3950,7 @@
      "name": "Right stick",
      "description": "",
      "state": "connected",
-     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "guid": "123456781234123412341234567890AB",
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
@@ -4126,24 +4014,12 @@
      ]
     },
     {
-     "key": "dev-26699bbb",
-     "name": "Twin stick",
-     "description": "",
-     "state": "not_connected",
-     "guid": "",
-     "module": "Twin stick",
-     "builtIn": false,
-     "ownName": "Twin stick",
-     "seen": "",
-     "setups": []
-    },
-    {
      "key": "dev-f99378c3",
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
-     "module": "",
+     "guid": "AAAAAAAA000000000000000000000001",
+     "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
      "seen": "now",
@@ -4154,7 +4030,7 @@
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "guid": "AAAAAAAA000000000000000000000002",
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
@@ -4162,11 +4038,11 @@
      "setups": []
     },
     {
-     "key": "dev-4af8d8aa",
+     "key": "dev-74c6be3b",
      "name": "Keyboard",
      "description": "",
      "state": "builtin",
-     "guid": "",
+     "guid": "6F1D2B61D5A011CFBFC7444553540000",
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
@@ -4220,16 +4096,16 @@
     "failed": []
    },
    "library": {
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "0c1326537064cb869981aa26a769b1d6fa5c309e",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103150.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103200.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "acd1841670bf972bf6e034b0b7b873437c407b9f"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -4281,17 +4157,17 @@
     "failed": []
    },
    "library": {
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "3923468d8043909584addbdb3a4b7b67f41d01ee",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103150.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103200.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103201.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "2ca198391b25fa4d552813d00c49334220047f24"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -4342,17 +4218,17 @@
     "failed": []
    },
    "library": {
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "056cee4afd6b8b0caa809c4fe84ecb367f87904d",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103200.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103201.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "081d85b58e878669612fb98b0edc115132294d47"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -4401,18 +4277,18 @@
     "failed": []
    },
    "library": {
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "867f8b5726f87d2f9d434ad0eccdbaf854869a6b",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103200.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103201.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103210.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
+    "library.json": "327d8c35de87312efffb6143ca6862ce7c3d3ca7"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -4455,18 +4331,18 @@
     "notes": []
    },
    "library": {
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "867f8b5726f87d2f9d434ad0eccdbaf854869a6b",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103200.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103201.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103210.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
+    "library.json": "327d8c35de87312efffb6143ca6862ce7c3d3ca7"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -4568,18 +4444,18 @@
    },
    "library": {
     "Left stick/Autosave 2026-12-11 103230.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "33a07d7e06ee8d2b5519036c3e737e0960a6c2bb",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103201.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103230.gmap": "pack",
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103210.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
+    "library.json": "de4681491c1e1a8f45c2645edfa048f62524494f"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -4765,18 +4641,18 @@
    "library": {
     "Left stick/Autosave 2026-12-11 103230.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103240.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "6724d18e67d86c56864d6509af47365daddb98d9",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103230.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103240.gmap": "pack",
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103210.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
+    "library.json": "4a90b2047a58dc9767e4d6220a20282fb42b7b6a"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -4832,12 +4708,11 @@
    "library": {
     "Left stick/Autosave 2026-12-11 103230.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103240.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "a351a2e9f31011f5416d20f04a7bbdbe4bd638bd",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103230.gmap": "pack",
@@ -4845,7 +4720,8 @@
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "2e8b378d56ce3f6dbdbba4854f48e19ad5a468c3"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5009,12 +4885,11 @@
     "Left stick/Autosave 2026-12-11 103230.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103240.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103255.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "bf7f2a99813f04884f985b7768944a9ed7ea3127",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103230.gmap": "pack",
@@ -5022,7 +4897,8 @@
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "99bfa52dfb75abccaa9865f993f5e20a3ee28d8a"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5088,12 +4964,11 @@
     "Left stick/Autosave 2026-12-11 103240.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103255.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103300.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "bf094189db28b120b452db2e89d7f1ea8e56c076",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103230.gmap": "pack",
@@ -5101,7 +4976,8 @@
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "ca94a8961479350e381d6ece19ed49de0dc980ff"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5156,12 +5032,11 @@
     "Left stick/Autosave 2026-12-11 103255.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103300.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103305.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "50141c8f81ca8e83d9db94ef7d8a50a949579a69",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103230.gmap": "pack",
@@ -5169,7 +5044,8 @@
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "b83e842df6352d4b754757a805c94f4befc871a7"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5226,12 +5102,11 @@
     "Left stick/Autosave 2026-12-11 103300.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103305.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103310.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "2bba4da7e298415b5775d63f9a6b580a7383a1b3",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103230.gmap": "pack",
@@ -5239,7 +5114,8 @@
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "8ab9ea29c3f7e4769c2aca8b4351ddff08093945"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5287,12 +5163,11 @@
     "Left stick/Autosave 2026-12-11 103300.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103305.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103310.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "e0e3b0d625dd75645ad49307be326c4018720805",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103230.gmap": "pack",
@@ -5300,7 +5175,8 @@
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "618a8e45873f5722caf48e892cbdee13637e4883"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5338,11 +5214,11 @@
    "at": 195,
    "out": [
     {
-     "key": "dev-0c7f31e9",
+     "key": "dev-b495d578",
      "name": "Gone stick",
      "description": "",
      "state": "not_connected",
-     "guid": "",
+     "guid": "44444444444444444444444444444444",
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
@@ -5354,7 +5230,7 @@
      "name": "Left stick",
      "description": "a device",
      "state": "connected",
-     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "guid": "97B77B4007D811F08028444553540000",
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
@@ -5721,7 +5597,7 @@
      "name": "Right stick",
      "description": "",
      "state": "connected",
-     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "guid": "123456781234123412341234567890AB",
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
@@ -5872,7 +5748,7 @@
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+     "guid": "AAAAAAAA000000000000000000000001",
      "module": "Twin stick (2)",
      "builtIn": false,
      "ownName": "Twin stick",
@@ -5941,7 +5817,7 @@
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "guid": "AAAAAAAA000000000000000000000002",
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
@@ -5982,11 +5858,11 @@
      ]
     },
     {
-     "key": "dev-4af8d8aa",
+     "key": "dev-74c6be3b",
      "name": "Keyboard",
      "description": "",
      "state": "builtin",
-     "guid": "",
+     "guid": "6F1D2B61D5A011CFBFC7444553540000",
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
@@ -6123,12 +5999,11 @@
     "Left stick/Autosave 2026-12-11 103300.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103305.gmap": "pack",
     "Left stick/Autosave 2026-12-11 103310.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "e0e3b0d625dd75645ad49307be326c4018720805",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103230.gmap": "pack",
@@ -6136,7 +6011,8 @@
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "618a8e45873f5722caf48e892cbdee13637e4883"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6186,12 +6062,11 @@
    },
    "library": {
     "Left stick/Autosave 2026-12-11 103300.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
-    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
+    "Left stick/e2e 2026-12-11 103030.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "5e11b4dfd1b0f5bfebb47777eb8a4f506b0e9610",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103230.gmap": "pack",
@@ -6199,7 +6074,8 @@
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "fb5ef0b82143273ad30484214bd759378bcc7e59"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6287,11 +6163,10 @@
    },
    "library": {
     "Left stick/Autosave 2026-12-11 103300.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
     "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/e2e 2026-12-11 103030.gmap": "pack",
-    "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "5ce5073fb52904394aef47ffeedc29356c12a71a",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103205.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103230.gmap": "pack",
@@ -6299,7 +6174,8 @@
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "7930309e0ae2ed14a8c608019536396d27ac698e"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6361,15 +6237,15 @@
    },
    "library": {
     "Left stick/Autosave 2026-12-11 103300.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
     "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/e2e 2026-12-11 103030.gmap": "pack",
-    "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "cb5d5994e54c56136340d73bb577302dff7fbfac",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "c8848f7196d70a1be7cb9d50591e266b5dbbd32c"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6404,7 +6280,7 @@
   {
    "method": "delete_saved_setups",
    "args": [
-    "dev-4af8d8aa"
+    "dev-74c6be3b"
    ],
    "at": 212,
    "out": {
@@ -6445,14 +6321,14 @@
    },
    "library": {
     "Left stick/Autosave 2026-12-11 103300.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "1f4e2f1f153e61ac7b838a68c46399531c36b5ab",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "15b786ec2122a6eb85caeeeabee78dde5bd61c7e"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6519,14 +6395,14 @@
    },
    "library": {
     "Left stick/Autosave 2026-12-11 103300.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "1f4e2f1f153e61ac7b838a68c46399531c36b5ab",
     "Phantom stick/phantom 2026-12-11 103115.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "15b786ec2122a6eb85caeeeabee78dde5bd61c7e"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6572,13 +6448,13 @@
    },
    "library": {
     "Left stick/Autosave 2026-12-11 103300.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "c9926be47e25d628f7440bc4ba91b137d25547f1",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "0de5409fe99de348c3949adda2fa4fa5e812bc2c"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6624,13 +6500,13 @@
    },
    "library": {
     "Left stick/Autosave 2026-12-11 103300.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "c9926be47e25d628f7440bc4ba91b137d25547f1",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "0de5409fe99de348c3949adda2fa4fa5e812bc2c"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6665,7 +6541,7 @@
   {
    "method": "remove_device",
    "args": [
-    "dev-0c7f31e9"
+    "dev-b495d578"
    ],
    "at": 225,
    "out": {
@@ -6677,13 +6553,13 @@
    },
    "library": {
     "Left stick/Autosave 2026-12-11 103300.gmap": "pack",
-    "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103130.gmap": "pack",
+    "Left stick/base 2026-12-11 103110.gmap": "pack",
     "Left stick/second 2026-12-11 103113.gmap": "pack",
-    "library.json": "c9926be47e25d628f7440bc4ba91b137d25547f1",
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
+    "library.json": "0de5409fe99de348c3949adda2fa4fa5e812bc2c"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6721,11 +6597,11 @@
    "at": 230,
    "out": [
     {
-     "key": "dev-0c7f31e9",
+     "key": "dev-b495d578",
      "name": "Gone stick",
      "description": "",
      "state": "not_connected",
-     "guid": "",
+     "guid": "44444444444444444444444444444444",
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
@@ -6737,7 +6613,7 @@
      "name": "Left stick",
      "description": "a device",
      "state": "connected",
-     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "guid": "97B77B4007D811F08028444553540000",
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
@@ -6876,7 +6752,7 @@
      "name": "Right stick",
      "description": "",
      "state": "connected",
-     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "guid": "123456781234123412341234567890AB",
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
@@ -6888,7 +6764,7 @@
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+     "guid": "AAAAAAAA000000000000000000000001",
      "module": "Twin stick (2)",
      "builtIn": false,
      "ownName": "Twin stick",
@@ -6957,7 +6833,7 @@
      "name": "Twin stick",
      "description": "",
      "state": "connected",
-     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "guid": "AAAAAAAA000000000000000000000002",
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
@@ -6998,11 +6874,11 @@
      ]
     },
     {
-     "key": "dev-4af8d8aa",
+     "key": "dev-74c6be3b",
      "name": "Keyboard",
      "description": "",
      "state": "builtin",
-     "guid": "",
+     "guid": "6F1D2B61D5A011CFBFC7444553540000",
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",

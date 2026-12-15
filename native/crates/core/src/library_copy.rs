@@ -2883,7 +2883,7 @@ pub(crate) mod support {
                 .any(|g| stored_guid_key(g) == stored_guid_key(guid))
         }
         fn is_built_in_guid(&self, guid: &str) -> bool {
-            guid == "{BUILT-IN}"
+            stored_guid_key(guid) == stored_guid_key("{BUILT-IN}")
         }
         /// The one rule over this fake program: its own name for the device, else the name
         /// the profile stored, else the id.

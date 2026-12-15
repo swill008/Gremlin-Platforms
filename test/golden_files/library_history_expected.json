@@ -87,7 +87,7 @@
       ],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
@@ -110,13 +110,13 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+      "text": "484de088dbb413cb61f984ae0bbd26bcd5793b17"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+    "library.json": "484de088dbb413cb61f984ae0bbd26bcd5793b17"
    }
   },
   {
@@ -126,7 +126,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Restored that Device Library change; later changes stay."
+     "Restored the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -147,7 +147,7 @@
       ],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
@@ -160,7 +160,7 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+      "text": "484de088dbb413cb61f984ae0bbd26bcd5793b17"
      },
      "after": {
       "files": [
@@ -183,7 +183,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Reapplied that Device Library change; later changes stay."
+     "Reapplied the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -204,7 +204,7 @@
       ],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
@@ -227,13 +227,13 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+      "text": "484de088dbb413cb61f984ae0bbd26bcd5793b17"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
-    "library.json": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+    "library.json": "484de088dbb413cb61f984ae0bbd26bcd5793b17"
    }
   },
   {
@@ -323,7 +323,7 @@
       ],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
@@ -336,7 +336,7 @@
         "keptFile": ""
        }
       ],
-      "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+      "text": "484de088dbb413cb61f984ae0bbd26bcd5793b17"
      },
      "after": {
       "files": [
@@ -346,14 +346,14 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "9ea4830fa9ce69cd4808561713d33ee9cb30f0ad"
+      "text": "dd2f841a6864efd938b97193c1a7b6e16a8bd787"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "9ea4830fa9ce69cd4808561713d33ee9cb30f0ad"
+    "library.json": "dd2f841a6864efd938b97193c1a7b6e16a8bd787"
    }
   },
   {
@@ -437,7 +437,7 @@
       ],
       "devices": [
        {
-        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "guid": "123456781234123412341234567890AB",
         "name": "Right stick"
        }
       ]
@@ -450,7 +450,7 @@
         "keptFile": ""
        }
       ],
-      "text": "9ea4830fa9ce69cd4808561713d33ee9cb30f0ad"
+      "text": "dd2f841a6864efd938b97193c1a7b6e16a8bd787"
      },
      "after": {
       "files": [
@@ -460,15 +460,15 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+      "text": "0abd810934aa8865f20af7514830ce3ff6e5069f"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "0abd810934aa8865f20af7514830ce3ff6e5069f"
    }
   },
   {
@@ -500,26 +500,26 @@
       "files": [],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+      "text": "0abd810934aa8865f20af7514830ce3ff6e5069f"
      },
      "after": {
       "files": [],
-      "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+      "text": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
    }
   },
   {
@@ -529,7 +529,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Restored that Device Library change; later changes stay."
+     "Restored the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -548,26 +548,26 @@
       "files": [],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+      "text": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
      },
      "after": {
       "files": [],
-      "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+      "text": "0abd810934aa8865f20af7514830ce3ff6e5069f"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "0abd810934aa8865f20af7514830ce3ff6e5069f"
    }
   },
   {
@@ -577,7 +577,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Reapplied that Device Library change; later changes stay."
+     "Reapplied the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -596,26 +596,26 @@
       "files": [],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+      "text": "0abd810934aa8865f20af7514830ce3ff6e5069f"
      },
      "after": {
       "files": [],
-      "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+      "text": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
    }
   },
   {
@@ -638,8 +638,8 @@
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
    }
   },
   {
@@ -671,26 +671,26 @@
       "files": [],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+      "text": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
      },
      "after": {
       "files": [],
-      "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+      "text": "6082184db647e43ab445c663ab17fba11ab08b66"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "fb75d229067e904e66ca8bb2d1d4e4be3889878c",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "6082184db647e43ab445c663ab17fba11ab08b66"
    }
   },
   {
@@ -700,7 +700,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Restored that Device Library change; later changes stay."
+     "Restored the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -719,26 +719,26 @@
       "files": [],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+      "text": "6082184db647e43ab445c663ab17fba11ab08b66"
      },
      "after": {
       "files": [],
-      "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+      "text": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
    }
   },
   {
@@ -748,7 +748,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Reapplied that Device Library change; later changes stay."
+     "Reapplied the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -767,26 +767,26 @@
       "files": [],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+      "text": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
      },
      "after": {
       "files": [],
-      "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+      "text": "6082184db647e43ab445c663ab17fba11ab08b66"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "fb75d229067e904e66ca8bb2d1d4e4be3889878c",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "6082184db647e43ab445c663ab17fba11ab08b66"
    }
   },
   {
@@ -818,26 +818,26 @@
       "files": [],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+      "text": "6082184db647e43ab445c663ab17fba11ab08b66"
      },
      "after": {
       "files": [],
-      "text": "6f6fde0431665490ca123d81991e180783702470"
+      "text": "ee416ef155dec1dc7096464aa3ee253fb699c576"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "6f6fde0431665490ca123d81991e180783702470",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "ee416ef155dec1dc7096464aa3ee253fb699c576"
    }
   },
   {
@@ -847,7 +847,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Restored that Device Library change; later changes stay."
+     "Restored the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -866,26 +866,26 @@
       "files": [],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "6f6fde0431665490ca123d81991e180783702470"
+      "text": "ee416ef155dec1dc7096464aa3ee253fb699c576"
      },
      "after": {
       "files": [],
-      "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+      "text": "6082184db647e43ab445c663ab17fba11ab08b66"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "fb75d229067e904e66ca8bb2d1d4e4be3889878c",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "6082184db647e43ab445c663ab17fba11ab08b66"
    }
   },
   {
@@ -895,7 +895,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Reapplied that Device Library change; later changes stay."
+     "Reapplied the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -914,26 +914,26 @@
       "files": [],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+      "text": "6082184db647e43ab445c663ab17fba11ab08b66"
      },
      "after": {
       "files": [],
-      "text": "6f6fde0431665490ca123d81991e180783702470"
+      "text": "ee416ef155dec1dc7096464aa3ee253fb699c576"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "6f6fde0431665490ca123d81991e180783702470",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "ee416ef155dec1dc7096464aa3ee253fb699c576"
    }
   },
   {
@@ -967,19 +967,19 @@
      },
      "before": {
       "files": [],
-      "text": "6f6fde0431665490ca123d81991e180783702470"
+      "text": "ee416ef155dec1dc7096464aa3ee253fb699c576"
      },
      "after": {
       "files": [],
-      "text": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06"
+      "text": "ee4fefab33dfaa77a19cba309410a65769a19268"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "ee4fefab33dfaa77a19cba309410a65769a19268"
    }
   },
   {
@@ -989,7 +989,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Restored that Device Library change; later changes stay."
+     "Restored the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -1010,19 +1010,19 @@
      },
      "before": {
       "files": [],
-      "text": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06"
+      "text": "ee4fefab33dfaa77a19cba309410a65769a19268"
      },
      "after": {
       "files": [],
-      "text": "6f6fde0431665490ca123d81991e180783702470"
+      "text": "ee416ef155dec1dc7096464aa3ee253fb699c576"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "6f6fde0431665490ca123d81991e180783702470",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "ee416ef155dec1dc7096464aa3ee253fb699c576"
    }
   },
   {
@@ -1032,7 +1032,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Reapplied that Device Library change; later changes stay."
+     "Reapplied the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -1053,19 +1053,19 @@
      },
      "before": {
       "files": [],
-      "text": "6f6fde0431665490ca123d81991e180783702470"
+      "text": "ee416ef155dec1dc7096464aa3ee253fb699c576"
      },
      "after": {
       "files": [],
-      "text": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06"
+      "text": "ee4fefab33dfaa77a19cba309410a65769a19268"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "ee4fefab33dfaa77a19cba309410a65769a19268"
    }
   },
   {
@@ -1092,8 +1092,8 @@
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "cbafb20a6e8727d8543276d874f2fc47eea4643c",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "3721894da228ba7051c3535d99e004bc2f01f3a2"
    }
   },
   {
@@ -1150,7 +1150,7 @@
       ],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
@@ -1163,7 +1163,7 @@
         "keptFile": ""
        }
       ],
-      "text": "cbafb20a6e8727d8543276d874f2fc47eea4643c"
+      "text": "3721894da228ba7051c3535d99e004bc2f01f3a2"
      },
      "after": {
       "files": [
@@ -1173,16 +1173,16 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+      "text": "5952b176a26e075ec8e0764d979cafb8f8585fa6"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "d4c69a48d983caa293839fedca2283b44edf0af4",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "5952b176a26e075ec8e0764d979cafb8f8585fa6"
    }
   },
   {
@@ -1192,7 +1192,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Restored that Device Library change; later changes stay."
+     "Restored the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -1213,7 +1213,7 @@
       ],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
@@ -1226,7 +1226,7 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+      "text": "5952b176a26e075ec8e0764d979cafb8f8585fa6"
      },
      "after": {
       "files": [
@@ -1236,15 +1236,15 @@
         "keptFile": ""
        }
       ],
-      "text": "cbafb20a6e8727d8543276d874f2fc47eea4643c"
+      "text": "3721894da228ba7051c3535d99e004bc2f01f3a2"
      }
     }
    ],
    "library": {
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "cbafb20a6e8727d8543276d874f2fc47eea4643c",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "3721894da228ba7051c3535d99e004bc2f01f3a2"
    }
   },
   {
@@ -1254,7 +1254,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Reapplied that Device Library change; later changes stay."
+     "Reapplied the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -1275,7 +1275,7 @@
       ],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
@@ -1288,7 +1288,7 @@
         "keptFile": ""
        }
       ],
-      "text": "cbafb20a6e8727d8543276d874f2fc47eea4643c"
+      "text": "3721894da228ba7051c3535d99e004bc2f01f3a2"
      },
      "after": {
       "files": [
@@ -1298,16 +1298,16 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+      "text": "5952b176a26e075ec8e0764d979cafb8f8585fa6"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "d4c69a48d983caa293839fedca2283b44edf0af4",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "5952b176a26e075ec8e0764d979cafb8f8585fa6"
    }
   },
   {
@@ -1377,7 +1377,7 @@
         "keptFile": ""
        }
       ],
-      "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+      "text": "5952b176a26e075ec8e0764d979cafb8f8585fa6"
      },
      "after": {
       "files": [
@@ -1387,17 +1387,17 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "63809afae2634d936c00b253df96d88c85f40943"
+      "text": "bd696309f59c8e2a3bda10c9fe39bea7418653be"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "63809afae2634d936c00b253df96d88c85f40943",
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "bd696309f59c8e2a3bda10c9fe39bea7418653be"
    },
    "put": {
     "<exports>/phantom.gmap": "504b030414000000080067878c5d5969395db00000000e01000009000000676d61702e6a736f6e658f4f0bc2300cc5bfcae8d90d3b75606f7a16f1e04d76286ba6c5f50f6d1c8af8dd4d3bd1839043f27e2fe4e5c97a178c44260a760e60066d4b05a3ee80cd0a364288da59829ca68f4ecec3455a74a688a8bb2bfba2bd3419efa0c71fd32a699698f8dfd3013a9c4eb0e86e61ba0b77ef0282dae45cf5bc6e4a5e531d7923566bc197c924bd4f9457bc5aa4d9cb80919413bd342808ac25d14805db47ce4c4f92601de68cb2c85db2380579af7dbd01504b030414000000080067878c5d9b24727cbf000000970100000b0000006d6f64756c652e6a736f6e858f4d0e83201085f79e82b036366d773d436fd0b8180181aa4070ac4d8c772fa2adb631e90678ef9b9fc79010422b6d38bd10caac416feb4c81e73d7841d38972f1d04c4cfc2a4a242d6a56cd84d5a09b008620822c3a446bda60dca241c8315d1ea778e7b3a4f014dbaaf317548011e6418e718db17c533f2c5d54c7cc85a4ef259f7f700ffdeab60a5c8caf1b9062f55d0d26fa05b04a7adb85e6b5c9b30939cdb0f3a23d3865d166772769ac18d3bd2ce54e969fa5ffe686334fc6e405504b030414000000080067878c5d54633fe50c0000000a0000001200000070696374757265732f70686f746f2e6a7067cb494d2b5128c8c82fc90700504b0102140014000000080067878c5d5969395db00000000e010000090000000000000000000000800100000000676d61702e6a736f6e504b0102140014000000080067878c5d9b24727cbf000000970100000b00000000000000000000008001d70000006d6f64756c652e6a736f6e504b0102140014000000080067878c5d54633fe50c0000000a0000001200000000000000000000008001bf01000070696374757265732f70686f746f2e6a7067504b05060000000003000300b0000000fb0100000000"
@@ -1436,11 +1436,11 @@
     "failed": []
    },
    "noted": true,
-   "undoText": "Undo Autosave: Autosave: before Copy from Left stick",
+   "undoText": "Undo Autosave: before Copy from Left stick",
    "redoText": "",
    "added": [
     {
-     "title": "Autosave: Autosave: before Copy from Left stick",
+     "title": "Autosave: before Copy from Left stick",
      "area": "modules",
      "kind": "library",
      "at": 90.0,
@@ -1453,7 +1453,7 @@
       ],
       "devices": [
        {
-        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "guid": "123456781234123412341234567890AB",
         "name": "Right stick"
        }
       ]
@@ -1466,7 +1466,7 @@
         "keptFile": ""
        }
       ],
-      "text": "63809afae2634d936c00b253df96d88c85f40943"
+      "text": "bd696309f59c8e2a3bda10c9fe39bea7418653be"
      },
      "after": {
       "files": [
@@ -1476,18 +1476,18 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "aa2d8a07d03c63cc40ad741749019a51e76069e1"
+      "text": "053babc92a1c1b985a845f271d11c812ef99cc83"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "f9a911cbbe9a2d53bb5f1719a7b3517dfc12eda4",
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "8550db8b3a5945b000faf8255d32fb62c580b82f"
    }
   },
   {
@@ -1519,11 +1519,11 @@
     "failed": []
    },
    "noted": true,
-   "undoText": "Undo Autosave: Autosave: before Copy from Left stick",
+   "undoText": "Undo Autosave: before Copy from Left stick",
    "redoText": "",
    "added": [
     {
-     "title": "Autosave: Autosave: before Copy from Left stick",
+     "title": "Autosave: before Copy from Left stick",
      "area": "modules",
      "kind": "library",
      "at": 95.0,
@@ -1536,7 +1536,7 @@
       ],
       "devices": [
        {
-        "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+        "guid": "AAAAAAAA000000000000000000000001",
         "name": "Twin stick"
        }
       ]
@@ -1549,7 +1549,7 @@
         "keptFile": ""
        }
       ],
-      "text": "f9a911cbbe9a2d53bb5f1719a7b3517dfc12eda4"
+      "text": "8550db8b3a5945b000faf8255d32fb62c580b82f"
      },
      "after": {
       "files": [
@@ -1559,19 +1559,19 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "a168ecb49a5f12f6b79dcb02f3cc49b5cb20e9cd"
+      "text": "f5db03133ca5ca53d23206b9aa1967368868f1c3"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "111513fdbd477a9bb3fce89518064bb7697808e2",
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack",
+    "library.json": "d1728df6c0716057eb44574c542d73dda4927a21"
    }
   },
   {
@@ -1602,30 +1602,30 @@
       "files": [],
       "devices": [
        {
-        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "guid": "123456781234123412341234567890AB",
         "name": "Right stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "111513fdbd477a9bb3fce89518064bb7697808e2"
+      "text": "d1728df6c0716057eb44574c542d73dda4927a21"
      },
      "after": {
       "files": [],
-      "text": "ea2699071c3462edec6141259693a619d191f9bf"
+      "text": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "ea2699071c3462edec6141259693a619d191f9bf",
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack",
+    "library.json": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
    }
   },
   {
@@ -1635,11 +1635,11 @@
    "out": {
     "ok": true,
     "notes": [
-     "Restored that Device Library change; later changes stay."
+     "Restored the Device Library change; later changes stay."
     ]
    },
    "noted": null,
-   "undoText": "Undo Autosave: Autosave: before Copy from Left stick",
+   "undoText": "Undo Autosave: before Copy from Left stick",
    "redoText": "Redo Kept autosave Autosave: before Copy from Left stick as your own",
    "added": [
     {
@@ -1654,30 +1654,30 @@
       "files": [],
       "devices": [
        {
-        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "guid": "123456781234123412341234567890AB",
         "name": "Right stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "ea2699071c3462edec6141259693a619d191f9bf"
+      "text": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
      },
      "after": {
       "files": [],
-      "text": "111513fdbd477a9bb3fce89518064bb7697808e2"
+      "text": "d1728df6c0716057eb44574c542d73dda4927a21"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "111513fdbd477a9bb3fce89518064bb7697808e2",
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack",
+    "library.json": "d1728df6c0716057eb44574c542d73dda4927a21"
    }
   },
   {
@@ -1687,7 +1687,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Reapplied that Device Library change; later changes stay."
+     "Reapplied the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -1706,30 +1706,30 @@
       "files": [],
       "devices": [
        {
-        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "guid": "123456781234123412341234567890AB",
         "name": "Right stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "111513fdbd477a9bb3fce89518064bb7697808e2"
+      "text": "d1728df6c0716057eb44574c542d73dda4927a21"
      },
      "after": {
       "files": [],
-      "text": "ea2699071c3462edec6141259693a619d191f9bf"
+      "text": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "ea2699071c3462edec6141259693a619d191f9bf",
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack",
+    "library.json": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
    }
   },
   {
@@ -1768,7 +1768,7 @@
       ],
       "devices": [
        {
-        "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+        "guid": "AAAAAAAA000000000000000000000001",
         "name": "Twin stick"
        }
       ]
@@ -1781,7 +1781,7 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "ea2699071c3462edec6141259693a619d191f9bf"
+      "text": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
      },
      "after": {
       "files": [
@@ -1791,18 +1791,18 @@
         "keptFile": ""
        }
       ],
-      "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+      "text": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964",
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
    }
   },
   {
@@ -1812,7 +1812,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Restored that Device Library change; later changes stay."
+     "Restored the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -1833,7 +1833,7 @@
       ],
       "devices": [
        {
-        "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+        "guid": "AAAAAAAA000000000000000000000001",
         "name": "Twin stick"
        }
       ]
@@ -1846,7 +1846,7 @@
         "keptFile": ""
        }
       ],
-      "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+      "text": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
      },
      "after": {
       "files": [
@@ -1856,19 +1856,19 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "ea2699071c3462edec6141259693a619d191f9bf"
+      "text": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "ea2699071c3462edec6141259693a619d191f9bf",
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
     "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
-    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack"
+    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack",
+    "library.json": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
    }
   },
   {
@@ -1878,7 +1878,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Reapplied that Device Library change; later changes stay."
+     "Reapplied the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -1899,7 +1899,7 @@
       ],
       "devices": [
        {
-        "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+        "guid": "AAAAAAAA000000000000000000000001",
         "name": "Twin stick"
        }
       ]
@@ -1912,7 +1912,7 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "ea2699071c3462edec6141259693a619d191f9bf"
+      "text": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
      },
      "after": {
       "files": [
@@ -1922,18 +1922,18 @@
         "keptFile": ""
        }
       ],
-      "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+      "text": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964",
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
    }
   },
   {
@@ -1966,7 +1966,7 @@
       ],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
@@ -1979,7 +1979,7 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+      "text": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
      },
      "after": {
       "files": [
@@ -1989,17 +1989,17 @@
         "keptFile": ""
        }
       ],
-      "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+      "text": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "86b8226f7316e3c23e6f7986a35522c1fefc799f",
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
    }
   },
   {
@@ -2009,7 +2009,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Restored that Device Library change; later changes stay."
+     "Restored the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -2030,7 +2030,7 @@
       ],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
@@ -2043,7 +2043,7 @@
         "keptFile": ""
        }
       ],
-      "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+      "text": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
      },
      "after": {
       "files": [
@@ -2053,18 +2053,18 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+      "text": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964",
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
    }
   },
   {
@@ -2074,7 +2074,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Reapplied that Device Library change; later changes stay."
+     "Reapplied the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -2095,7 +2095,7 @@
       ],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
@@ -2108,7 +2108,7 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+      "text": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
      },
      "after": {
       "files": [
@@ -2118,17 +2118,17 @@
         "keptFile": ""
        }
       ],
-      "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+      "text": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "86b8226f7316e3c23e6f7986a35522c1fefc799f",
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
    }
   },
   {
@@ -2162,7 +2162,7 @@
       ],
       "devices": [
        {
-        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "guid": "123456781234123412341234567890AB",
         "name": "Right stick"
        }
       ]
@@ -2180,7 +2180,7 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+      "text": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
      },
      "after": {
       "files": [
@@ -2195,15 +2195,15 @@
         "keptFile": ""
        }
       ],
-      "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+      "text": "045da160816f715cdc37166f2ed13779aa723d50"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "9c28416047dca046e9d5db7cff67f016bb8def8a",
-    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack"
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "library.json": "045da160816f715cdc37166f2ed13779aa723d50"
    }
   },
   {
@@ -2213,7 +2213,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Restored that Device Library change; later changes stay."
+     "Restored the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -2235,7 +2235,7 @@
       ],
       "devices": [
        {
-        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "guid": "123456781234123412341234567890AB",
         "name": "Right stick"
        }
       ]
@@ -2253,7 +2253,7 @@
         "keptFile": ""
        }
       ],
-      "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+      "text": "045da160816f715cdc37166f2ed13779aa723d50"
      },
      "after": {
       "files": [
@@ -2268,17 +2268,17 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+      "text": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "86b8226f7316e3c23e6f7986a35522c1fefc799f",
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
     "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
-    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "library.json": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
    }
   },
   {
@@ -2288,7 +2288,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Reapplied that Device Library change; later changes stay."
+     "Reapplied the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -2310,7 +2310,7 @@
       ],
       "devices": [
        {
-        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "guid": "123456781234123412341234567890AB",
         "name": "Right stick"
        }
       ]
@@ -2328,7 +2328,7 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+      "text": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
      },
      "after": {
       "files": [
@@ -2343,15 +2343,15 @@
         "keptFile": ""
        }
       ],
-      "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+      "text": "045da160816f715cdc37166f2ed13779aa723d50"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "9c28416047dca046e9d5db7cff67f016bb8def8a",
-    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack"
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "library.json": "045da160816f715cdc37166f2ed13779aa723d50"
    }
   },
   {
@@ -2398,7 +2398,7 @@
       ],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
@@ -2411,7 +2411,7 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+      "text": "045da160816f715cdc37166f2ed13779aa723d50"
      },
      "after": {
       "files": [
@@ -2421,14 +2421,14 @@
         "keptFile": ""
        }
       ],
-      "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+      "text": "a01fda65eed718ae999c63435faaffb70a4b5d05"
      }
     }
    ],
    "library": {
     "Left stick/base 2026-12-11 103112.gmap": "pack",
-    "library.json": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc",
-    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack"
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "library.json": "a01fda65eed718ae999c63435faaffb70a4b5d05"
    }
   },
   {
@@ -2438,7 +2438,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Restored that Device Library change; later changes stay."
+     "Restored the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -2459,7 +2459,7 @@
       ],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
@@ -2472,7 +2472,7 @@
         "keptFile": ""
        }
       ],
-      "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+      "text": "a01fda65eed718ae999c63435faaffb70a4b5d05"
      },
      "after": {
       "files": [
@@ -2482,15 +2482,15 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+      "text": "045da160816f715cdc37166f2ed13779aa723d50"
      }
     }
    ],
    "library": {
-    "Left stick/base 2026-12-11 103112.gmap": "pack",
     "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
-    "library.json": "9c28416047dca046e9d5db7cff67f016bb8def8a",
-    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack"
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "library.json": "045da160816f715cdc37166f2ed13779aa723d50"
    }
   },
   {
@@ -2500,7 +2500,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Reapplied that Device Library change; later changes stay."
+     "Reapplied the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -2521,7 +2521,7 @@
       ],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
@@ -2534,7 +2534,7 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+      "text": "045da160816f715cdc37166f2ed13779aa723d50"
      },
      "after": {
       "files": [
@@ -2544,14 +2544,14 @@
         "keptFile": ""
        }
       ],
-      "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+      "text": "a01fda65eed718ae999c63435faaffb70a4b5d05"
      }
     }
    ],
    "library": {
     "Left stick/base 2026-12-11 103112.gmap": "pack",
-    "library.json": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc",
-    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack"
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "library.json": "a01fda65eed718ae999c63435faaffb70a4b5d05"
    }
   },
   {
@@ -2597,7 +2597,7 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+      "text": "a01fda65eed718ae999c63435faaffb70a4b5d05"
      },
      "after": {
       "files": [
@@ -2607,13 +2607,13 @@
         "keptFile": ""
        }
       ],
-      "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+      "text": "2bd1a45365009f2d2f603a862095439068d6c1fe"
      }
     }
    ],
    "library": {
     "Left stick/base 2026-12-11 103112.gmap": "pack",
-    "library.json": "cfa86ed6cabe380ead56279569bd29720790cf60"
+    "library.json": "2bd1a45365009f2d2f603a862095439068d6c1fe"
    }
   },
   {
@@ -2623,7 +2623,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Restored that Device Library change; later changes stay."
+     "Restored the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -2657,7 +2657,7 @@
         "keptFile": ""
        }
       ],
-      "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+      "text": "2bd1a45365009f2d2f603a862095439068d6c1fe"
      },
      "after": {
       "files": [
@@ -2667,14 +2667,14 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+      "text": "a01fda65eed718ae999c63435faaffb70a4b5d05"
      }
     }
    ],
    "library": {
     "Left stick/base 2026-12-11 103112.gmap": "pack",
-    "library.json": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc",
-    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack"
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "library.json": "a01fda65eed718ae999c63435faaffb70a4b5d05"
    }
   },
   {
@@ -2684,7 +2684,7 @@
    "out": {
     "ok": true,
     "notes": [
-     "Reapplied that Device Library change; later changes stay."
+     "Reapplied the Device Library change; later changes stay."
     ]
    },
    "noted": null,
@@ -2718,7 +2718,7 @@
         "keptFile": "<kept>.gmap"
        }
       ],
-      "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+      "text": "a01fda65eed718ae999c63435faaffb70a4b5d05"
      },
      "after": {
       "files": [
@@ -2728,13 +2728,13 @@
         "keptFile": ""
        }
       ],
-      "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+      "text": "2bd1a45365009f2d2f603a862095439068d6c1fe"
      }
     }
    ],
    "library": {
     "Left stick/base 2026-12-11 103112.gmap": "pack",
-    "library.json": "cfa86ed6cabe380ead56279569bd29720790cf60"
+    "library.json": "2bd1a45365009f2d2f603a862095439068d6c1fe"
    }
   },
   {
@@ -2755,7 +2755,7 @@
    "added": [],
    "library": {
     "Left stick/base 2026-12-11 103112.gmap": "pack",
-    "library.json": "cfa86ed6cabe380ead56279569bd29720790cf60"
+    "library.json": "2bd1a45365009f2d2f603a862095439068d6c1fe"
    }
   },
   {
@@ -2767,7 +2767,7 @@
    "at": 140,
    "out": {
     "ok": true,
-    "message": "Restored that Device Library change; later changes stay."
+    "message": "Restored the Device Library change; later changes stay."
    },
    "noted": null,
    "undoText": "Undo Removed Phantom stick from the Device Library",
@@ -2785,24 +2785,24 @@
       "files": [],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+      "text": "2bd1a45365009f2d2f603a862095439068d6c1fe"
      },
      "after": {
       "files": [],
-      "text": "d85676dd5e5b253b80bb631e9b1ea86f8b013f9a"
+      "text": "8837d04d3d488f96baa4d8d7c43db4f6992539c6"
      }
     }
    ],
    "library": {
     "Left stick/base 2026-12-11 103112.gmap": "pack",
-    "library.json": "d85676dd5e5b253b80bb631e9b1ea86f8b013f9a"
+    "library.json": "8837d04d3d488f96baa4d8d7c43db4f6992539c6"
    }
   },
   {
@@ -2814,7 +2814,7 @@
    "at": 141,
    "out": {
     "ok": true,
-    "message": "Reapplied that Device Library change; later changes stay."
+    "message": "Reapplied the Device Library change; later changes stay."
    },
    "noted": null,
    "undoText": "Undo Removed Phantom stick from the Device Library",
@@ -2832,24 +2832,24 @@
       "files": [],
       "devices": [
        {
-        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "guid": "97B77B4007D811F08028444553540000",
         "name": "Left stick"
        }
       ]
      },
      "before": {
       "files": [],
-      "text": "d85676dd5e5b253b80bb631e9b1ea86f8b013f9a"
+      "text": "8837d04d3d488f96baa4d8d7c43db4f6992539c6"
      },
      "after": {
       "files": [],
-      "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+      "text": "2bd1a45365009f2d2f603a862095439068d6c1fe"
      }
     }
    ],
    "library": {
     "Left stick/base 2026-12-11 103112.gmap": "pack",
-    "library.json": "cfa86ed6cabe380ead56279569bd29720790cf60"
+    "library.json": "2bd1a45365009f2d2f603a862095439068d6c1fe"
    }
   }
  ],
@@ -2868,7 +2868,7 @@
     ],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
@@ -2891,7 +2891,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+    "text": "484de088dbb413cb61f984ae0bbd26bcd5793b17"
    }
   },
   {
@@ -2908,7 +2908,7 @@
     ],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
@@ -2921,7 +2921,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+    "text": "484de088dbb413cb61f984ae0bbd26bcd5793b17"
    },
    "after": {
     "files": [
@@ -2948,7 +2948,7 @@
     ],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
@@ -2971,7 +2971,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+    "text": "484de088dbb413cb61f984ae0bbd26bcd5793b17"
    }
   },
   {
@@ -2988,7 +2988,7 @@
     ],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
@@ -3001,7 +3001,7 @@
       "keptFile": ""
      }
     ],
-    "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+    "text": "484de088dbb413cb61f984ae0bbd26bcd5793b17"
    },
    "after": {
     "files": [
@@ -3011,7 +3011,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "9ea4830fa9ce69cd4808561713d33ee9cb30f0ad"
+    "text": "dd2f841a6864efd938b97193c1a7b6e16a8bd787"
    }
   },
   {
@@ -3028,7 +3028,7 @@
     ],
     "devices": [
      {
-      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "guid": "123456781234123412341234567890AB",
       "name": "Right stick"
      }
     ]
@@ -3041,7 +3041,7 @@
       "keptFile": ""
      }
     ],
-    "text": "9ea4830fa9ce69cd4808561713d33ee9cb30f0ad"
+    "text": "dd2f841a6864efd938b97193c1a7b6e16a8bd787"
    },
    "after": {
     "files": [
@@ -3051,7 +3051,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+    "text": "0abd810934aa8865f20af7514830ce3ff6e5069f"
    }
   },
   {
@@ -3066,18 +3066,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+    "text": "0abd810934aa8865f20af7514830ce3ff6e5069f"
    },
    "after": {
     "files": [],
-    "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+    "text": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
    }
   },
   {
@@ -3092,18 +3092,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+    "text": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
    },
    "after": {
     "files": [],
-    "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+    "text": "0abd810934aa8865f20af7514830ce3ff6e5069f"
    }
   },
   {
@@ -3118,18 +3118,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+    "text": "0abd810934aa8865f20af7514830ce3ff6e5069f"
    },
    "after": {
     "files": [],
-    "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+    "text": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
    }
   },
   {
@@ -3144,18 +3144,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+    "text": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
    },
    "after": {
     "files": [],
-    "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+    "text": "6082184db647e43ab445c663ab17fba11ab08b66"
    }
   },
   {
@@ -3170,18 +3170,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+    "text": "6082184db647e43ab445c663ab17fba11ab08b66"
    },
    "after": {
     "files": [],
-    "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+    "text": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
    }
   },
   {
@@ -3196,18 +3196,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+    "text": "862e556efe3a81fd1f39a9c79f89eeb308e7882d"
    },
    "after": {
     "files": [],
-    "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+    "text": "6082184db647e43ab445c663ab17fba11ab08b66"
    }
   },
   {
@@ -3222,18 +3222,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+    "text": "6082184db647e43ab445c663ab17fba11ab08b66"
    },
    "after": {
     "files": [],
-    "text": "6f6fde0431665490ca123d81991e180783702470"
+    "text": "ee416ef155dec1dc7096464aa3ee253fb699c576"
    }
   },
   {
@@ -3248,18 +3248,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "6f6fde0431665490ca123d81991e180783702470"
+    "text": "ee416ef155dec1dc7096464aa3ee253fb699c576"
    },
    "after": {
     "files": [],
-    "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+    "text": "6082184db647e43ab445c663ab17fba11ab08b66"
    }
   },
   {
@@ -3274,18 +3274,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+    "text": "6082184db647e43ab445c663ab17fba11ab08b66"
    },
    "after": {
     "files": [],
-    "text": "6f6fde0431665490ca123d81991e180783702470"
+    "text": "ee416ef155dec1dc7096464aa3ee253fb699c576"
    }
   },
   {
@@ -3302,11 +3302,11 @@
    },
    "before": {
     "files": [],
-    "text": "6f6fde0431665490ca123d81991e180783702470"
+    "text": "ee416ef155dec1dc7096464aa3ee253fb699c576"
    },
    "after": {
     "files": [],
-    "text": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06"
+    "text": "ee4fefab33dfaa77a19cba309410a65769a19268"
    }
   },
   {
@@ -3323,11 +3323,11 @@
    },
    "before": {
     "files": [],
-    "text": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06"
+    "text": "ee4fefab33dfaa77a19cba309410a65769a19268"
    },
    "after": {
     "files": [],
-    "text": "6f6fde0431665490ca123d81991e180783702470"
+    "text": "ee416ef155dec1dc7096464aa3ee253fb699c576"
    }
   },
   {
@@ -3344,11 +3344,11 @@
    },
    "before": {
     "files": [],
-    "text": "6f6fde0431665490ca123d81991e180783702470"
+    "text": "ee416ef155dec1dc7096464aa3ee253fb699c576"
    },
    "after": {
     "files": [],
-    "text": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06"
+    "text": "ee4fefab33dfaa77a19cba309410a65769a19268"
    }
   },
   {
@@ -3365,7 +3365,7 @@
     ],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
@@ -3378,7 +3378,7 @@
       "keptFile": ""
      }
     ],
-    "text": "cbafb20a6e8727d8543276d874f2fc47eea4643c"
+    "text": "3721894da228ba7051c3535d99e004bc2f01f3a2"
    },
    "after": {
     "files": [
@@ -3388,7 +3388,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+    "text": "5952b176a26e075ec8e0764d979cafb8f8585fa6"
    }
   },
   {
@@ -3405,7 +3405,7 @@
     ],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
@@ -3418,7 +3418,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+    "text": "5952b176a26e075ec8e0764d979cafb8f8585fa6"
    },
    "after": {
     "files": [
@@ -3428,7 +3428,7 @@
       "keptFile": ""
      }
     ],
-    "text": "cbafb20a6e8727d8543276d874f2fc47eea4643c"
+    "text": "3721894da228ba7051c3535d99e004bc2f01f3a2"
    }
   },
   {
@@ -3445,7 +3445,7 @@
     ],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
@@ -3458,7 +3458,7 @@
       "keptFile": ""
      }
     ],
-    "text": "cbafb20a6e8727d8543276d874f2fc47eea4643c"
+    "text": "3721894da228ba7051c3535d99e004bc2f01f3a2"
    },
    "after": {
     "files": [
@@ -3468,7 +3468,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+    "text": "5952b176a26e075ec8e0764d979cafb8f8585fa6"
    }
   },
   {
@@ -3498,7 +3498,7 @@
       "keptFile": ""
      }
     ],
-    "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+    "text": "5952b176a26e075ec8e0764d979cafb8f8585fa6"
    },
    "after": {
     "files": [
@@ -3508,11 +3508,11 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "63809afae2634d936c00b253df96d88c85f40943"
+    "text": "bd696309f59c8e2a3bda10c9fe39bea7418653be"
    }
   },
   {
-   "title": "Autosave: Autosave: before Copy from Left stick",
+   "title": "Autosave: before Copy from Left stick",
    "area": "modules",
    "kind": "library",
    "at": 90.0,
@@ -3525,7 +3525,7 @@
     ],
     "devices": [
      {
-      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "guid": "123456781234123412341234567890AB",
       "name": "Right stick"
      }
     ]
@@ -3538,7 +3538,7 @@
       "keptFile": ""
      }
     ],
-    "text": "63809afae2634d936c00b253df96d88c85f40943"
+    "text": "bd696309f59c8e2a3bda10c9fe39bea7418653be"
    },
    "after": {
     "files": [
@@ -3548,11 +3548,11 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "aa2d8a07d03c63cc40ad741749019a51e76069e1"
+    "text": "053babc92a1c1b985a845f271d11c812ef99cc83"
    }
   },
   {
-   "title": "Autosave: Autosave: before Copy from Left stick",
+   "title": "Autosave: before Copy from Left stick",
    "area": "modules",
    "kind": "library",
    "at": 95.0,
@@ -3565,7 +3565,7 @@
     ],
     "devices": [
      {
-      "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+      "guid": "AAAAAAAA000000000000000000000001",
       "name": "Twin stick"
      }
     ]
@@ -3578,7 +3578,7 @@
       "keptFile": ""
      }
     ],
-    "text": "f9a911cbbe9a2d53bb5f1719a7b3517dfc12eda4"
+    "text": "8550db8b3a5945b000faf8255d32fb62c580b82f"
    },
    "after": {
     "files": [
@@ -3588,7 +3588,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "a168ecb49a5f12f6b79dcb02f3cc49b5cb20e9cd"
+    "text": "f5db03133ca5ca53d23206b9aa1967368868f1c3"
    }
   },
   {
@@ -3603,18 +3603,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "guid": "123456781234123412341234567890AB",
       "name": "Right stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "111513fdbd477a9bb3fce89518064bb7697808e2"
+    "text": "d1728df6c0716057eb44574c542d73dda4927a21"
    },
    "after": {
     "files": [],
-    "text": "ea2699071c3462edec6141259693a619d191f9bf"
+    "text": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
    }
   },
   {
@@ -3629,18 +3629,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "guid": "123456781234123412341234567890AB",
       "name": "Right stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "ea2699071c3462edec6141259693a619d191f9bf"
+    "text": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
    },
    "after": {
     "files": [],
-    "text": "111513fdbd477a9bb3fce89518064bb7697808e2"
+    "text": "d1728df6c0716057eb44574c542d73dda4927a21"
    }
   },
   {
@@ -3655,18 +3655,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "guid": "123456781234123412341234567890AB",
       "name": "Right stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "111513fdbd477a9bb3fce89518064bb7697808e2"
+    "text": "d1728df6c0716057eb44574c542d73dda4927a21"
    },
    "after": {
     "files": [],
-    "text": "ea2699071c3462edec6141259693a619d191f9bf"
+    "text": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
    }
   },
   {
@@ -3683,7 +3683,7 @@
     ],
     "devices": [
      {
-      "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+      "guid": "AAAAAAAA000000000000000000000001",
       "name": "Twin stick"
      }
     ]
@@ -3696,7 +3696,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "ea2699071c3462edec6141259693a619d191f9bf"
+    "text": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
    },
    "after": {
     "files": [
@@ -3706,7 +3706,7 @@
       "keptFile": ""
      }
     ],
-    "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+    "text": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
    }
   },
   {
@@ -3723,7 +3723,7 @@
     ],
     "devices": [
      {
-      "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+      "guid": "AAAAAAAA000000000000000000000001",
       "name": "Twin stick"
      }
     ]
@@ -3736,7 +3736,7 @@
       "keptFile": ""
      }
     ],
-    "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+    "text": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
    },
    "after": {
     "files": [
@@ -3746,7 +3746,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "ea2699071c3462edec6141259693a619d191f9bf"
+    "text": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
    }
   },
   {
@@ -3763,7 +3763,7 @@
     ],
     "devices": [
      {
-      "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+      "guid": "AAAAAAAA000000000000000000000001",
       "name": "Twin stick"
      }
     ]
@@ -3776,7 +3776,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "ea2699071c3462edec6141259693a619d191f9bf"
+    "text": "a8b975b51b1b89085a4ba94165a5fcefa49b7627"
    },
    "after": {
     "files": [
@@ -3786,7 +3786,7 @@
       "keptFile": ""
      }
     ],
-    "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+    "text": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
    }
   },
   {
@@ -3803,7 +3803,7 @@
     ],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
@@ -3816,7 +3816,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+    "text": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
    },
    "after": {
     "files": [
@@ -3826,7 +3826,7 @@
       "keptFile": ""
      }
     ],
-    "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+    "text": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
    }
   },
   {
@@ -3843,7 +3843,7 @@
     ],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
@@ -3856,7 +3856,7 @@
       "keptFile": ""
      }
     ],
-    "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+    "text": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
    },
    "after": {
     "files": [
@@ -3866,7 +3866,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+    "text": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
    }
   },
   {
@@ -3883,7 +3883,7 @@
     ],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
@@ -3896,7 +3896,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+    "text": "2ef21a5768275922a1e8b4c9e4d674093cb71cba"
    },
    "after": {
     "files": [
@@ -3906,7 +3906,7 @@
       "keptFile": ""
      }
     ],
-    "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+    "text": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
    }
   },
   {
@@ -3924,7 +3924,7 @@
     ],
     "devices": [
      {
-      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "guid": "123456781234123412341234567890AB",
       "name": "Right stick"
      }
     ]
@@ -3942,7 +3942,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+    "text": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
    },
    "after": {
     "files": [
@@ -3957,7 +3957,7 @@
       "keptFile": ""
      }
     ],
-    "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+    "text": "045da160816f715cdc37166f2ed13779aa723d50"
    }
   },
   {
@@ -3975,7 +3975,7 @@
     ],
     "devices": [
      {
-      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "guid": "123456781234123412341234567890AB",
       "name": "Right stick"
      }
     ]
@@ -3993,7 +3993,7 @@
       "keptFile": ""
      }
     ],
-    "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+    "text": "045da160816f715cdc37166f2ed13779aa723d50"
    },
    "after": {
     "files": [
@@ -4008,7 +4008,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+    "text": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
    }
   },
   {
@@ -4026,7 +4026,7 @@
     ],
     "devices": [
      {
-      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "guid": "123456781234123412341234567890AB",
       "name": "Right stick"
      }
     ]
@@ -4044,7 +4044,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+    "text": "35e660df92d3bbb7cd514151b12792e6ad14a01c"
    },
    "after": {
     "files": [
@@ -4059,7 +4059,7 @@
       "keptFile": ""
      }
     ],
-    "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+    "text": "045da160816f715cdc37166f2ed13779aa723d50"
    }
   },
   {
@@ -4076,7 +4076,7 @@
     ],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
@@ -4089,7 +4089,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+    "text": "045da160816f715cdc37166f2ed13779aa723d50"
    },
    "after": {
     "files": [
@@ -4099,7 +4099,7 @@
       "keptFile": ""
      }
     ],
-    "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+    "text": "a01fda65eed718ae999c63435faaffb70a4b5d05"
    }
   },
   {
@@ -4116,7 +4116,7 @@
     ],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
@@ -4129,7 +4129,7 @@
       "keptFile": ""
      }
     ],
-    "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+    "text": "a01fda65eed718ae999c63435faaffb70a4b5d05"
    },
    "after": {
     "files": [
@@ -4139,7 +4139,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+    "text": "045da160816f715cdc37166f2ed13779aa723d50"
    }
   },
   {
@@ -4156,7 +4156,7 @@
     ],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
@@ -4169,7 +4169,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+    "text": "045da160816f715cdc37166f2ed13779aa723d50"
    },
    "after": {
     "files": [
@@ -4179,7 +4179,7 @@
       "keptFile": ""
      }
     ],
-    "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+    "text": "a01fda65eed718ae999c63435faaffb70a4b5d05"
    }
   },
   {
@@ -4209,7 +4209,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+    "text": "a01fda65eed718ae999c63435faaffb70a4b5d05"
    },
    "after": {
     "files": [
@@ -4219,7 +4219,7 @@
       "keptFile": ""
      }
     ],
-    "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+    "text": "2bd1a45365009f2d2f603a862095439068d6c1fe"
    }
   },
   {
@@ -4249,7 +4249,7 @@
       "keptFile": ""
      }
     ],
-    "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+    "text": "2bd1a45365009f2d2f603a862095439068d6c1fe"
    },
    "after": {
     "files": [
@@ -4259,7 +4259,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+    "text": "a01fda65eed718ae999c63435faaffb70a4b5d05"
    }
   },
   {
@@ -4289,7 +4289,7 @@
       "keptFile": "<kept>.gmap"
      }
     ],
-    "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+    "text": "a01fda65eed718ae999c63435faaffb70a4b5d05"
    },
    "after": {
     "files": [
@@ -4299,7 +4299,7 @@
       "keptFile": ""
      }
     ],
-    "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+    "text": "2bd1a45365009f2d2f603a862095439068d6c1fe"
    }
   },
   {
@@ -4314,18 +4314,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+    "text": "2bd1a45365009f2d2f603a862095439068d6c1fe"
    },
    "after": {
     "files": [],
-    "text": "d85676dd5e5b253b80bb631e9b1ea86f8b013f9a"
+    "text": "8837d04d3d488f96baa4d8d7c43db4f6992539c6"
    }
   },
   {
@@ -4340,18 +4340,18 @@
     "files": [],
     "devices": [
      {
-      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "guid": "97B77B4007D811F08028444553540000",
       "name": "Left stick"
      }
     ]
    },
    "before": {
     "files": [],
-    "text": "d85676dd5e5b253b80bb631e9b1ea86f8b013f9a"
+    "text": "8837d04d3d488f96baa4d8d7c43db4f6992539c6"
    },
    "after": {
     "files": [],
-    "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+    "text": "2bd1a45365009f2d2f603a862095439068d6c1fe"
    }
   }
  ]

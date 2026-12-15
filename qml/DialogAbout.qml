@@ -32,7 +32,8 @@ ApplicationWindow {
 
         DisplayLabel {
             // Version from version.json, so About always matches the build.
-            text: "R1 " + (backend ? backend.gremlinVersion : "")
+            // The release line (version.json's name, "R2") and the version.
+            text: backend ? backend.releaseName + " " + backend.gremlinVersion : ""
             font.pixelSize: Style.dp(19)
         }
 

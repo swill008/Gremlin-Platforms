@@ -109,6 +109,10 @@ impl DeleteEnv for Env {
         self.log.borrow_mut().push(json!(["unsaved?"]));
         self.s("unsaved") != json!(true)
     }
+    /// The user's name when the state holds one ("alias"), else the raw name.
+    fn shown_name(&self, _guid: &str, raw: &str) -> String {
+        self.s("alias").as_str().unwrap_or(raw).to_owned()
+    }
 }
 
 fn root() -> PathBuf {
@@ -122,6 +126,33 @@ fn root() -> PathBuf {
     fs::create_dir_all(dir.join("Has File")).unwrap();
     fs::write(dir.join("Has File").join("module.json"), "{}").unwrap();
     dir.canonicalize().unwrap()
+}
+
+/// Fails on old code: the preview and the result said the raw module name ("Has File"), not the
+/// user's name for the stick (and `shown_name` did not exist).
+#[test]
+fn the_dialog_and_the_notice_say_the_users_name_for_the_stick() {
+    let dir = root();
+    let env = Env {
+        root: PathBuf::from(dir.to_string_lossy().trim_start_matches(r"\\?\")),
+        state: RefCell::new(
+            json!({"running": false, "autosave": "ok", "delete_error": "", "listed": false, "unsaved": false, "left": true, "alias": "Ace Stick"}),
+        ),
+        log: RefCell::new(vec![]),
+        profile: RefCell::new(None),
+    };
+    let preview: Value = serde_json::from_str(&delete_preview(&env, "Has File", "G")).unwrap();
+    assert_eq!(preview["name"], json!("Ace Stick"));
+    let done: Value = serde_json::from_str(&delete_device(&env, "Has File", "G")).unwrap();
+    assert_eq!(done["ok"], json!(true));
+    assert_eq!(done["name"], json!("Ace Stick"));
+    // The files are still found by the raw name.
+    assert!(env
+        .log
+        .borrow()
+        .iter()
+        .any(|l| l == &json!(["delete", "Has File", "G", true, "Delete Device"])));
+    let _ = fs::remove_dir_all(&env.root);
 }
 
 #[test]

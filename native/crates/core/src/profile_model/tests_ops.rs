@@ -921,12 +921,41 @@ fn an_osc_input_without_a_uid_gets_one_at_a_save() {
 
 // ---- scripts -----------------------------------------------------------------------------
 
+fn scripts_ctx() -> LoadContext {
+    LoadContext {
+        scripts_dir: Some(r"C:\GremlinTest\scripts".to_owned()),
+        ..LoadContext::default()
+    }
+}
+
+#[test]
+fn a_script_in_the_scripts_folder_is_saved_relative_through_the_load_context() {
+    // 04 S86 / D-04-S86-RELATIVE: the profile the window edits gets the folder from the
+    // LoadContext of its load (File > New: `new_in`), not from a later setter.
+    let mut loaded = ProfileModel::load(DEVICES_MIXED, None, &scripts_ctx()).unwrap();
+    let mut fresh = ProfileModel::new_in(&scripts_ctx());
+    for model in [&mut loaded, &mut fresh] {
+        model
+            .add_script(r"C:\GremlinTest\scripts\example.py", Vec::new())
+            .unwrap();
+        model
+            .add_script(r"C:\Elsewhere\outside.py", Vec::new())
+            .unwrap();
+        let xml = model.xml_text();
+        assert!(xml.contains("<value>example.py</value>"), "{xml}");
+        assert!(
+            xml.contains(r"<value>C:\Elsewhere\outside.py</value>"),
+            "{xml}"
+        );
+        assert!(!xml.contains(r"GremlinTest\scripts\example.py"), "{xml}");
+    }
+}
+
 #[test]
 fn scripts_follow_python() {
     // ScriptManager: add (named "Instance n"), order by (path, name), rename, remove.
-    let mut model = ProfileModel::load(DEVICES_MIXED, None, &LoadContext::default()).unwrap();
+    let mut model = ProfileModel::load(DEVICES_MIXED, None, &scripts_ctx()).unwrap();
     python_ids(&mut model, 1);
-    model.set_scripts_dir(Some(r"C:\GremlinTest\scripts".to_owned()));
     for path in [
         r"C:\Scripts\golden_a.py",
         r"C:\Scripts\aaa.py",
@@ -972,8 +1001,7 @@ fn scripts_follow_python() {
 
 #[test]
 fn script_settings_are_set_and_counted_as_an_edit() {
-    let mut model = ProfileModel::new();
-    model.set_scripts_dir(Some(r"C:\GremlinTest\scripts".to_owned()));
+    let mut model = ProfileModel::new_in(&scripts_ctx());
     model.add_script("inside.py", Vec::new()).unwrap();
     let variable = parse_element(
         "<variable type=\"bool\"><property type=\"string\"><name>name</name><value>flag</value></property><property type=\"bool\"><name>value</name><value>True</value></property></variable>",

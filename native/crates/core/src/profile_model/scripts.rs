@@ -74,12 +74,6 @@ fn property(kind: &str, name: &str, value: &str) -> Node {
 }
 
 impl ProfileModel {
-    /// The scripts folder (Python `util.scripts_dir()`): relative script paths are under it,
-    /// and a script inside it is saved with a relative path (D-04-S86-RELATIVE).
-    pub fn set_scripts_dir(&mut self, dir: Option<String>) {
-        self.scripts_dir = dir;
-    }
-
     /// Python `_resolve_path`.
     fn resolve_script_path(&self, path: &str) -> String {
         match &self.scripts_dir {

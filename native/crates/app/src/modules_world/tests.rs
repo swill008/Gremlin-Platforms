@@ -29,18 +29,21 @@ struct Parts {
 
 fn parts(tag: &str) -> Parts {
     let w = world(tag);
+    let slot = search_health::ProfileOwnersSlot::default();
     let profile = search_health::install_program(
         &w.runtime,
         &w.config,
         &w.notices,
         Some(&w.folders),
         &w.clock,
-        &search_health::ProfileOwnersSlot::default(),
+        &slot,
     )
     .expect("the open profile");
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let names = install_device_names(&w.runtime, &w.config, &w.notices, &profile, &root)
         .expect("the device names");
+    // As the program does (shell/program.rs): the profile's naming rule reads the aliases.
+    assert!(slot.set_aliases(Arc::clone(&names.aliases)));
     let owners = install_owners(&w.runtime, &w.notices, &profile).expect("the owners");
     let hardware = install_hardware(
         &w.runtime, &w.notices, &profile, &owners, &w.clock, &w.folders, &root, true,
@@ -418,6 +421,38 @@ fn delete_device_removes_the_folder_after_the_automatic_copy() {
     let none: Value =
         serde_json::from_str(&text(world.store_call("delete_device", &["  ", ""]))).unwrap();
     assert_eq!(none, json!({"ok": false, "error": "Choose a device."}));
+    p.w.finish();
+}
+
+/// Fails on old code: the dialog, the notice and the History group said the module/driver name
+/// of a renamed stick; they say the user's name (the one naming rule, 02 S151).
+#[test]
+fn delete_device_says_the_users_name_for_a_renamed_stick() {
+    let (p, library, world, name, guid) = homed("delete-alias");
+    let key = gremlin_core::modules::stored_guid_key(&guid);
+    p.names.aliases.set_alias(&key, "Ace Stick").unwrap();
+    let preview: Value =
+        serde_json::from_str(&text(world.store_call("delete_preview", &[&name, &guid]))).unwrap();
+    assert_eq!(preview["name"], json!("Ace Stick"), "{preview}");
+    let parts = world.store.as_ref().expect("the store");
+    assert_eq!(
+        DeleteWorld::new(&world, parts).shown_name(&guid, &name),
+        "Ace Stick"
+    );
+    let path = module_path(&library, &name, &guid);
+    put_module(&path, &json!({"kind": "control.hardware", "device": name}));
+    let answer: Value =
+        serde_json::from_str(&text(world.store_call("delete_device", &[&name, &guid]))).unwrap();
+    assert_eq!(answer["ok"], json!(true), "{answer}");
+    assert_eq!(answer["name"], json!("Ace Stick"), "{answer}");
+    let history = p.w.runtime.history().expect("History");
+    for entry in history.history.entries(Some("modules")) {
+        if let Some(title) = entry.get("title").and_then(Value::as_str) {
+            if title.starts_with("Deleted ") {
+                assert_eq!(title, "Deleted Ace Stick");
+            }
+        }
+    }
     p.w.finish();
 }
 

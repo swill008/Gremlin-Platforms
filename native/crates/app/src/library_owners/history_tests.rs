@@ -19,7 +19,7 @@ use std::time::Duration;
 use gremlin_core::activity_log::ActivityLog;
 use gremlin_core::clock::{Clock, VirtualClock};
 use gremlin_core::config::Config;
-use gremlin_core::fingerprint::sha1_hex;
+use gremlin_core::fingerprint::{sha1_hex, stored_guid_key};
 use gremlin_core::history::{FolderFiles, History, HistoryHost};
 use gremlin_core::library::{DiskFs, LibResult};
 use gremlin_core::notices::NoticeHub;
@@ -485,8 +485,6 @@ fn every_library_change_is_the_history_entry_python_wrote_and_undo_redo_put_it_b
     assert_eq!(Value::Array(all), golden["entries"], "every Library entry");
 }
 
-/// A save while an Undo puts back another change: both land, each is one entry of its own, and
-/// the Undo's entry holds only what it put back.
 #[test]
 fn a_change_while_undo_runs_is_an_entry_of_its_own() {
     const LEFT_ID: &str = "97b77b40-07d8-11f0-8028-444553540000";
@@ -549,7 +547,7 @@ fn a_change_while_undo_runs_is_an_entry_of_its_own() {
             rows.as_array()
                 .unwrap()
                 .iter()
-                .find(|r| r["guid"].as_str().unwrap().eq_ignore_ascii_case(guid))
+                .find(|r| stored_guid_key(r["guid"].as_str().unwrap()) == stored_guid_key(guid))
                 .map_or(0, |r| r["setups"].as_array().unwrap().len())
         };
         assert_eq!(setups(LEFT_ID), 0, "round {round}");
@@ -597,4 +595,65 @@ fn two_changes_at_once_are_two_entries() {
             "{title}: {files:?}"
         );
     }
+}
+
+/// Spec 10 S67a (D-UNDO-RENAME), the live path: the window's Undo step
+/// (`device_library_ops::Steps`) -> the backend's `put_back` -> History's Restore of the
+/// rename's entry -> the Library. A folder-only device (Gone stick: unplugged, its folder
+/// and device.json only) renamed, then Undo: the old code took back only the record and the
+/// user's name stayed "Epsilon Stick", so the row still read it. Redo renames again.
+#[test]
+fn undo_of_a_rename_in_the_window_puts_the_old_name_back_and_redo_renames_again() {
+    use gremlin_core::library::LibraryEnv;
+    use gremlin_ui::device_library_ops::Steps;
+
+    let rig = Rig::new();
+    let be: &dyn Backend = rig.backend.as_ref();
+    let library = rig.host.library();
+    let row = library
+        .devices()
+        .into_iter()
+        .find(|r| r.name == "Gone stick")
+        .expect("the folder's device is listed");
+    let (key, guid) = (row.key.clone(), row.guid.clone());
+    assert!(!guid.is_empty());
+    let alias = || LibraryEnv::alias(&*rig._owners.store, &guid, "");
+    // The row by its id (a rename may give the row a record of its own).
+    let shown = || {
+        library
+            .devices()
+            .into_iter()
+            .find(|r| stored_guid_key(&r.guid) == stored_guid_key(&guid))
+            .map(|r| r.name)
+            .unwrap_or_default()
+    };
+    assert_eq!(alias(), "");
+    let steps = Steps::new();
+
+    rig.set_time(10);
+    let since = rig.now();
+    let out = be
+        .call("rename", vec![json!(key), json!("Epsilon Stick")])
+        .unwrap();
+    assert_eq!(out["ok"], true, "{out}");
+    assert!(steps.note(be, since, "", None, None).unwrap());
+    assert_eq!(alias(), "Epsilon Stick");
+    assert_eq!(shown(), "Epsilon Stick");
+
+    rig.set_time(20);
+    let out = steps.undo(be).unwrap();
+    assert_eq!(out["ok"], true, "{out}");
+    assert_eq!(
+        out["notes"],
+        json!(["Restored the Device Library change; later changes stay."])
+    );
+    assert_eq!(alias(), "", "the user's name is removed: there was none");
+    assert_eq!(shown(), "Gone stick");
+    assert!(library.devices().iter().all(|r| r.name != "Epsilon Stick"));
+
+    rig.set_time(30);
+    let out = steps.redo(be).unwrap();
+    assert_eq!(out["ok"], true, "{out}");
+    assert_eq!(alias(), "Epsilon Stick");
+    assert_eq!(shown(), "Epsilon Stick");
 }

@@ -257,7 +257,9 @@ fn it_is_refused_while_the_profile_runs() {
 fn a_module_without_an_id_finds_its_device_by_folder() {
     let unbound = vec![module("nxt", Direction::Source, "", &[1])];
     let one = setup(unbound.clone(), vec![("NXT".to_owned(), DEVICE.to_owned())]);
-    assert!(run(&one, &options()).unwrap().starts_with("Made 1 actions"));
+    assert!(run(&one, &options())
+        .unwrap()
+        .starts_with("Made 1 action in"));
     let twins = setup(
         unbound,
         vec![

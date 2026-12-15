@@ -59,7 +59,7 @@ pub mod qobject {
         #[qinvokable]
         fn redo(self: Pin<&mut OscLayoutModel>);
         #[qinvokable]
-        fn last_seen_text(self: &OscLayoutModel, at: f64) -> QString;
+        fn live_line(self: &OscLayoutModel, uid: &QString) -> QString;
         #[qinvokable]
         fn key_of_uid(self: Pin<&mut OscLayoutModel>, uid: &QString) -> QString;
         #[qinvokable]
@@ -164,7 +164,7 @@ use cxx_qt_lib::{QList, QString, QVariant};
 use crate::backends::layout_profile::RustLayoutProfile;
 use crate::backends::osc_layout::{Notices as OscNotices, RustOscBackend};
 use crate::binding_pages::control_layout::{ControlLayout, Res};
-use crate::binding_pages::osc_layout::{truthy, OscBackend, OscNotice, OscPage};
+use crate::binding_pages::osc_layout::{truthy, OscNotice, OscPage};
 use crate::binding_pages::qt_base::{Call, Driver, EventQueue, LayoutDriver};
 use crate::device_library_model::{json_map, json_of, map_value, VariantMap};
 use crate::osc_feedback_window::Arg;
@@ -275,9 +275,10 @@ impl qobject::OscLayoutModel {
     fn redo(self: Pin<&mut Self>) {
         self.slot("redo", (), |e| e.osc_redo());
     }
-    fn last_seen_text(&self, at: f64) -> QString {
+    fn live_line(&self, uid: &QString) -> QString {
+        let uid = uid.to_string();
         q(self
-            .read(|e| crate::binding_pages::osc_layout::last_seen_text(at, e.page.b.now()))
+            .read(|e| e.live_line(&uid))
             .unwrap_or_default()
             .as_str())
     }

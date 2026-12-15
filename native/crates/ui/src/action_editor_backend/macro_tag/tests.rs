@@ -622,3 +622,50 @@ fn a_macro_gremlin_error_logs_once_when_made() {
         .count();
     assert_eq!(n, 1);
 }
+
+/// FC-ACTIONS F4 (full check 2026-12-14): opening a pane that holds a Macro with a vJoy
+/// button step logged about 15 `ERROR A property named 'axis-mode' is missing.` lines. A
+/// button step has no axis mode: reading it (the pane's `macro_steps` and `step_read`) logs
+/// nothing and the step reads as Absolute. Fails on the old code, where the button branch
+/// read `axis-mode` through the shared reader, which logs the missing property when made.
+#[test]
+fn a_vjoy_button_step_is_read_without_an_axis_mode_error() {
+    crate::test_log::capture_logs();
+    let missing = "ERROR: A property named 'axis-mode' is missing.";
+    let count = || {
+        crate::test_log::lines()
+            .iter()
+            .filter(|l| *l == missing)
+            .count()
+    };
+    let (backend, port, _world, _tag, h) = macro_editor();
+    let id = backend.record(h).unwrap().action;
+    with_open(&*port, |m| {
+        m.edit_action(&id, |a| {
+            let mut step = Element::new("macro-action");
+            step.set_attribute("type", "vjoy");
+            for (kind, name, text) in [
+                ("int", "vjoy-id", "1"),
+                ("input_type", "input-type", "button"),
+                ("int", "input-id", "3"),
+                ("bool", "value", "True"),
+            ] {
+                step.children
+                    .push(Node::Element(gremlin_core::action_write::property_node(
+                        kind, name, text,
+                    )));
+            }
+            a.children.push(Node::Element(step));
+        });
+    })
+    .unwrap();
+    let before = count();
+    let keys = call(&backend, h, "macro_steps", vec![]);
+    let keys = keys.as_array().unwrap();
+    let last = keys.last().unwrap();
+    assert_eq!(last[1], "vjoy");
+    let read = call(&backend, h, "step_read", vec![last[0].clone()]);
+    assert_eq!(read["f"]["input_type"], "button");
+    assert_eq!(read["f"]["axis_mode"], "absolute");
+    assert_eq!(count(), before, "a button step logged a missing axis mode");
+}

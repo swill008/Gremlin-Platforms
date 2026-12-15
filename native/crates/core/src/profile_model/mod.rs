@@ -124,6 +124,10 @@ pub struct LoadContext {
     /// OSC's input rows, for OSC inputs (Python `osc_persist.resolve_osc_reference`); None:
     /// OSC inputs are kept as read.
     pub osc: Option<OscLookup>,
+    /// The scripts folder (Python `util.scripts_dir()`): relative script paths are under it,
+    /// and a script inside it is saved with a relative path (04 S86, D-04-S86-RELATIVE);
+    /// None: every script keeps its full path.
+    pub scripts_dir: Option<String>,
 }
 
 impl Default for LoadContext {
@@ -133,6 +137,7 @@ impl Default for LoadContext {
             known_action_types: None,
             rules: None,
             osc: None,
+            scripts_dir: None,
         }
     }
 }
@@ -760,6 +765,17 @@ impl ProfileModel {
         }
     }
 
+    /// An empty profile that knows what a load needs from the program (File > New takes the
+    /// same [`LoadContext`] a load does).
+    pub fn new_in(ctx: &LoadContext) -> Self {
+        let mut model = Self::new();
+        model.options_macro_delay = ctx.options_macro_delay;
+        model.rules.clone_from(&ctx.rules);
+        model.osc.clone_from(&ctx.osc);
+        model.scripts_dir.clone_from(&ctx.scripts_dir);
+        model
+    }
+
     /// Reads a profile file's text (Python `Profile.from_xml`); counts as saved.
     pub fn load(text: &str, fpath: Option<PathBuf>, ctx: &LoadContext) -> Result<Self> {
         // Python `from_xml`: parsed, the version checked, then `_read_root` reads the
@@ -777,11 +793,8 @@ impl ProfileModel {
             Settings::check_element(settings)?;
         }
         let (mut doc, mode_warnings) = profile_xml::read_with_warnings(text)?;
-        let mut model = Self::new();
+        let mut model = Self::new_in(ctx);
         model.fpath = fpath;
-        model.options_macro_delay = ctx.options_macro_delay;
-        model.rules.clone_from(&ctx.rules);
-        model.osc.clone_from(&ctx.osc);
         model.settings = Settings::from_element(&doc.settings);
         let mut ids: HashSet<&str> = HashSet::new();
         for action in &doc.library {

@@ -139,6 +139,8 @@ pub trait ProgramPort: Send + Sync {
     fn thread_name(&self) -> String;
     /// `util.get_code_version()`.
     fn version(&self) -> String;
+    /// The release line from `version.json`'s name ("R2").
+    fn release_name(&self) -> String;
     /// `sys.executable`.
     fn executable(&self) -> String;
     /// `config.get_profile_with_regex(path)`.
@@ -422,6 +424,9 @@ impl BackendLink for RustBackendLink {
 
     fn gremlin_version(&self) -> Result<String, PyError> {
         Ok(self.ports.program.version())
+    }
+    fn release_name(&self) -> Result<String, PyError> {
+        Ok(self.ports.program.release_name())
     }
     fn gremlin_paused(&self) -> Result<bool, PyError> {
         Ok(self.ports.run.paused())
