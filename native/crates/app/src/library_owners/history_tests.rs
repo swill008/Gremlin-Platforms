@@ -465,13 +465,11 @@ fn every_library_change_is_the_history_entry_python_wrote_and_undo_redo_put_it_b
             .rev()
             .map(|e| rig.shown_entry(e, &ids))
             .collect();
-        // The record holds the id in the one stored form (full check 2026-12-14, 5a);
-        // Python's golden holds what each call was given.
-        let mut want_added = call["added"].clone();
-        let mut got_added = Value::Array(added);
-        one_id_form(&mut want_added);
-        one_id_form(&mut got_added);
-        assert_eq!(got_added, want_added, "{label}: its History entries");
+        assert_eq!(
+            Value::Array(added),
+            call["added"],
+            "{label}: its History entries"
+        );
         assert_eq!(
             rig.library_files(),
             call["library"],
@@ -487,121 +485,6 @@ fn every_library_change_is_the_history_entry_python_wrote_and_undo_redo_put_it_b
     assert_eq!(Value::Array(all), golden["entries"], "every Library entry");
 }
 
-/// The device keys the 5a change moves (a folder-only device's key now comes from its
-/// device.json id, not its name): old key -> new key. TEMP (TMP-996).
-const MOVED_KEYS: [(&str, &str); 5] = [
-    // Left stick's folder row joins the connected row (the same id).
-    ("dev-ecf5dd1d", "dev-ec08619a"),
-    // Gone stick: the id of its folder.
-    ("dev-0c7f31e9", "dev-b495d578"),
-    // Keyboard, Right stick and Twin stick: the ids of their folders.
-    ("dev-4af8d8aa", "dev-74c6be3b"),
-    ("dev-f488ea7e", "dev-9e6ad9d7"),
-    ("dev-26699bbb", "dev-f99378c3"),
-];
-
-fn with_moved_keys(golden: &Value) -> Value {
-    let mut text = serde_json::to_string(golden).unwrap();
-    for (old, new) in MOVED_KEYS {
-        text = text.replace(old, new);
-    }
-    serde_json::from_str(&text).unwrap()
-}
-
-/// TEMP (TMP-996): removed when the 5a regeneration is merged. Writes the
-/// History golden again from this program's run, where "added", "library" or the final
-/// "entries" differ (the approved 5a deviations: ids in the one stored form, a folder-only
-/// device keeps its device.json id). Run once:
-/// `cargo test -p gremlin-app regenerate_the_history_golden -- --ignored`, then
-/// re-indent `test/golden_files/library_history_expected.json` with Python's `json.dumps(data, indent=1)` (the file's form).
-#[test]
-#[ignore = "regenerates test/golden_files/library_history_expected.json"]
-fn regenerate_the_history_golden() {
-    let rig = Rig::new();
-    let mut golden = with_moved_keys(&serde_json::from_str(GOLDEN).unwrap());
-    let count = golden["calls"].as_array().unwrap().len();
-    let steps = rig.host.steps();
-    for i in 0..count {
-        let call = golden["calls"][i].clone();
-        let op = call["op"].as_str().unwrap().to_owned();
-        rig.set_time(call["at"].as_u64().unwrap());
-        for (name, hex) in call
-            .get("put")
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
-        {
-            let bytes: Vec<u8> = (0..hex.as_str().unwrap().len() / 2)
-                .map(|k| u8::from_str_radix(&hex.as_str().unwrap()[2 * k..2 * k + 2], 16).unwrap())
-                .collect();
-            std::fs::write(rig.real(name), bytes).unwrap();
-        }
-        let had = rig.library_entries().len();
-        let since = rig.now();
-        let args: Vec<Value> = call["args"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|a| rig.real_value(a))
-            .collect();
-        match op.as_str() {
-            "undo" => {
-                steps.undo();
-            }
-            "redo" => {
-                steps.redo();
-            }
-            "restore" => {
-                let found = rig.library_entries();
-                let id = found[args[0].as_u64().unwrap() as usize]["id"]
-                    .as_str()
-                    .unwrap()
-                    .to_owned();
-                rig.history.restore(&id, args[1].as_str().unwrap(), false);
-            }
-            _ => {
-                let _ = rig.backend.call(&op, args);
-                steps.note(since, "", None, None);
-            }
-        }
-        let found = rig.library_entries();
-        let ids: Vec<String> = found
-            .iter()
-            .map(|e| e["id"].as_str().unwrap().to_owned())
-            .collect();
-        let added: Vec<Value> = found[had..]
-            .iter()
-            .rev()
-            .map(|e| rig.shown_entry(e, &ids))
-            .collect();
-        let (mut want, mut got) = (call["added"].clone(), Value::Array(added));
-        one_id_form(&mut want);
-        one_id_form(&mut got);
-        if want != got {
-            golden["calls"][i]["added"] = got;
-        }
-        if rig.library_files() != call["library"] {
-            golden["calls"][i]["library"] = rig.library_files();
-        }
-    }
-    let found = rig.library_entries();
-    let ids: Vec<String> = found
-        .iter()
-        .map(|e| e["id"].as_str().unwrap().to_owned())
-        .collect();
-    let all = Value::Array(found.iter().map(|e| rig.shown_entry(e, &ids)).collect());
-    if all != golden["entries"] {
-        golden["entries"] = all;
-    }
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../test/golden_files/library_history_expected.json"
-    );
-    std::fs::write(path, serde_json::to_string_pretty(&golden).unwrap()).unwrap();
-}
-
-/// A save while an Undo puts back another change: both land, each is one entry of its own, and
-/// the Undo's entry holds only what it put back.
 #[test]
 fn a_change_while_undo_runs_is_an_entry_of_its_own() {
     const LEFT_ID: &str = "97b77b40-07d8-11f0-8028-444553540000";
@@ -773,20 +656,4 @@ fn undo_of_a_rename_in_the_window_puts_the_old_name_back_and_redo_renames_again(
     assert_eq!(out["ok"], true, "{out}");
     assert_eq!(alias(), "Epsilon Stick");
     assert_eq!(shown(), "Epsilon Stick");
-}
-
-/// Every "guid" text in the stored form (upper case, no braces, no dashes).
-fn one_id_form(value: &mut Value) {
-    match value {
-        Value::Object(map) => {
-            for (key, item) in map.iter_mut() {
-                match item {
-                    Value::String(text) if key == "guid" => *text = stored_guid_key(text),
-                    other => one_id_form(other),
-                }
-            }
-        }
-        Value::Array(items) => items.iter_mut().for_each(one_id_form),
-        _ => {}
-    }
 }

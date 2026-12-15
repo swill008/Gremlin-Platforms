@@ -43,8 +43,8 @@ use crate::sync::lock;
 
 mod move_to;
 mod record;
-use record::{NameChange, RecordingFs};
 pub use record::{HistoryRecorder, LibraryRecorder};
+use record::{NameChange, RecordingFs};
 
 /// The parts a saved setup can hold, in the order Copy and Swap list them.
 pub const PARTS: [&str; 5] = [
