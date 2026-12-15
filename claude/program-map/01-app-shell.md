@@ -434,7 +434,7 @@ Duplicated logic
 - S71 New, Load and Recent should first close panels with unsaved display edits (asking), then ask Save / Discard / Cancel when the profile has unsaved changes. [help: Profiles] [test-plan: F-02b] [tracker: AU-15]
 - S72 Save on a never-saved profile should open Save As in the profiles folder. A save that would leave out unfinished actions asks first. [test-plan: F-04b, SAFE-1]
 - S73 Open Program Folder should open the program's folder (the source folder when run from source); Open Data Folder opens the data folder chosen in Options. [test-plan: FM1-OPEN-FOLDERS] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
-- S74 Errors should show in an error dialog whose details wrap and can be copied; notices show in a message box. [tracker: UI9, D16] Esc closes the error dialog and a message box, as OK does. [changed 2026-12-14, user: D-ESC-ERROR-DIALOG "12a"] (built 2026-12-14, fu24-fc-batch)
+- S74 Errors should show in an error dialog whose details wrap and can be copied; notices show in a message box. [tracker: UI9, D16] Esc closes the error dialog and a message box, as OK does. [changed 2026-12-14, user: D-ESC-ERROR-DIALOG "12a"] (built 2026-12-14, fu24-fc-batch; live re-tested 2026-12-14) [test: test_dialog_escape.py]
 
 ### Quitting, closing, restarting
 - S75 File → Exit, tray Exit and the X should follow one order. First a Module Setup or Calibration window with unsaved work asks, and the quit stops there. Then open panels and the Logical pane ask, then the profile (Save / Discard / Cancel), then the Device Mapping Editor's own leave prompt. Then Run stops and the program quits. [test-plan: SAFE-3 N4, W-03, F-06a] [tracker: N4]

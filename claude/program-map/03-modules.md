@@ -682,7 +682,7 @@ All [code only] statements in section 8 confirmed; S36 now says "at once" (page 
 | Q7 | Logical Device card: no Module Setup, Calibration, Auto Mapping Tool, Device Information or Swap Device |
 | Q8 | Cards always show claimed counts |
 | Q9 | Calibration lists every axis; unclaimed ones marked "not claimed" |
-| Q10 | Stacks keep cards that aren't showing, as card order does. 2026-12-13 (D-NF2-BUILD): it also holds for a card that is Not connected (S96); not built yet: batch NF2 |
+| Q10 | Stacks keep cards that aren't showing, as card order does. 2026-12-13 (D-NF2-BUILD): it also holds for a card that is Not connected (S96); built 2026-12-13 (batch NF2) |
 | Q11 | "Input Module Setup" / "Output Module Setup" kept and added to the glossary |
 | Q12 | Help's Home topic lists Keyboard, OSC and Logical Device cards |
 | Q13 | Import goes into the file the device uses (map 1) |

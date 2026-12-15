@@ -62,3 +62,4 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - `2026-12-13-sensitivity-window-audit.md` — Sensitivity window: usability walk-through through the control API, live-ball check, code audit (4 study agents) and cleanup mock-ups (folder of the same name)
 - `2026-12-14-unplugged-device-names.md` — Unplugged device shown by its id in Health and Search: live check, root cause (EngineFacts + references::device_name dropped the binding_edit fallback), the nine split naming functions
 - `2026-12-14-full-check/` — Full functional check of the names build (installed + 7 off-screen copies, 8 agents): per-page PASS/FAIL files and README with the ranked failures
+- `2026-12-14-prerelease-map-check.md` — Full program-map check before the release (REL-MAPCHECK): counts recounted (S 1616, Q 182, gaps 113), the 2026-12-14 gaps checked for fixed + tests, stale built marks fixed, items left for the user
