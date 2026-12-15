@@ -9,9 +9,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | OPEN | 11 |
 | PARTLY | 6 |
 | HANDS-ON | 2 |
-| PLANNED | 12 |
+| PLANNED | 13 |
 | PARKED | 11 |
-| Total | 41 |
+| Total | 42 |
 
 ## Open concerns
 
@@ -156,6 +156,11 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 195. PLANNED (checked 2026-12-14) **RESET-NAME** New feature (New features batch, D-NEW-RESET-NAME): "Reset name" in the Device Library's right-click menu under Rename… (F2) for a renamed device.
     Kept: the user's decision 2026-12-14 (2b, 5a, 6a, 7a); spec page 10.
+
+199. PLANNED (checked 2026-12-15) **GUI-IDLE-WHEN-HIDDEN** Stop the live screen updates while nobody can see them: none while the main window is minimized or in the tray, and only for the page in view (at screen speed) while it is shown.
+    Measured on 2.0.2 (claude/audits/2026-12-15-rust-size-speed.md): moving two sticks costs about 20 % of one core, 8.7 % of it on the main thread, and minimizing saved only about 2 %. The pages are already unloaded in the tray (01 S87), but the input pump still hands every input to each follower of the module feed (`follow_module_events`: native/crates/app/src/program_screens.rs, modules_feed.rs, layout_pages/install.rs, shell/program.rs).
+    First step: measure the main thread with the window minimized and each follower's share. Must keep working while hidden: the Run and its outputs, the tray icon, notices, Screen Saver Mode, and any tool window still open (for example the vJoy Viewer). On showing the window, its live values are read again at once, so nothing stale shows. Needs spec lines (01, 03) before code.
+    Kept: the user's idea, 2026-12-15 ("if the window is minimized, can we not just stop updating the gui"); to be built only on the user's word.
 
 ## Parked (the user's choice)
 
