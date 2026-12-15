@@ -1410,10 +1410,12 @@ ApplicationWindow {
                     text: (_lib.busy ? "Working…     " : "") + (_lib.lib ? _lib.lib.statusText : "")
                     font.pixelSize: Style.dp(12)
                     color: Style.fgSoft
-                    // Shows in full (devices, setups, autosaves, size) unless the
-                    // window is narrow: then it shortens, at most 55% of the row.
+                    // Shows in full (devices, setups, autosaves, size): the Undo/Redo
+                    // bar and the folder path give way first. Only in a narrow window
+                    // does it shorten (to 55% of the row at least).
                     elide: Text.ElideRight
-                    Layout.maximumWidth: _lib.width * 0.55
+                    Layout.minimumWidth: Math.min(implicitWidth, _lib.width * 0.55)
+                    Layout.maximumWidth: _lib.width
                 }
                 // S53a: the last change, or what was just undone, with the
                 // shared Undo / Redo pair (01 S143).
