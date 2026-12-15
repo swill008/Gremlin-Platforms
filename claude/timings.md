@@ -2769,3 +2769,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-15 | Lead: size, memory and speed of 2.0.2 (user program read only + off-screen test copy, 2 scripts), Python figures from logs and audits | lead measurement | no timing data yet | ~8 min | 04:31-04:39 |
 | 2026-12-15 | Real-stick timing test with the user: trace on, 51 s Run, report, trace off, audit updated | lead + user test | no timing data yet | ~4 min | 04:36-04:40 |
 | 2026-12-15 | Processor-use test with the user: 75 s Run, trace off, outside sampler, audit updated | lead + user test | no timing data yet | ~5 min | 04:41-04:46 |
+| 2026-12-15 | Per-thread processor-use test with the user: 42 s Run, outside sampler, code lead, audit updated | lead + user test | no timing data yet | ~7 min | 04:45-04:52 |

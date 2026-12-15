@@ -38,8 +38,24 @@ Tracing off; the process's time read from Windows once a second by an outside sc
 | Before the Run, sticks at rest | 0.75 | | 0.05 |
 
 The run with the trace on gave 17-29 % (mean 21.6) in the same unit, so neither the trace nor the visible window is the main cost.
-The input thread was 3-5 % in those TIMING lines; what uses the other 15 % or so is not known yet (no per-thread reading was taken).
+The input thread was 3-5 % in those TIMING lines; the rest is split by thread below.
 The number of inputs was not counted in this run.
+
+### By thread, 04:46:33-04:47:14 (40 s, window shown, trace off, 22.5 % of one core)
+
+| Thread | % of one core |
+|---|---|
+| main (windows and screens) | 8.7 (4.6 of it inside Windows) |
+| "test driver pump" (the real driver pump, `app/src/test_mode.rs` `start_pump`; the name is left from the test engine) | 3.8 |
+| unnamed, starts in ucrtbase (probably dill's) | 3.0 |
+| input thread | 2.7 |
+| unnamed, starts in dinput8 (DirectInput) | 2.5 |
+| render thread and graphics driver | 1.4 |
+| everything else | 0.5 |
+
+Getting an input in and out is about 12 %, the main thread about 9 %. Lead, not proven: the pump hands every input to each follower of the
+module feed (`module_listeners`: Home, the live device states, the vJoy Viewer's cards, the Xbox page, Logical Device), and their models
+queue it to the main thread. Not measured: the main thread with the window minimized, and each follower's share.
 
 **Limits.** The log times are whole seconds, and the Python log starts after Python itself has loaded, so its real start was longer.
 The Python logs hold only 93 events with outputs, about 9 at each Run start, when every axis is sent at once and waits its turn
