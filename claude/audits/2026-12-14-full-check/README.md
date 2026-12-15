@@ -108,3 +108,17 @@ Search box text is "Gladiator" (a typed restore to "03357ca0" did not stick). In
 - D4 Library Undo message: user's wording — "Undone. Restored the Device Library change; later changes stay. Restored
   Twin Stick/module.json." (sentence said once; "the" not "that"; "Restored" not "Put back"). Not built yet.
 - D5 Auto Mapping result: approved — "1 input kept its actions" / "2 inputs kept their actions". Not built yet.
+- Delete Device dialog name (picture `scratchpad/show/N-delete-proposed.png`): **20a** — dialog, "Deleted" notice and
+  History entry use the one naming rule ("Delete Ace Stick."). Built in fu24-fc-delete.
+- Issue 1 (vJoy outputs "vJoy 1"): **1a** — keep "vJoy 1" for outputs; "vJoy Device N" only where vJoy is a device. No change.
+- Issue 3 part 3 (second folder after restart): FX-FOLDER found it was test mode only (`app/src/test_mode.rs`
+  `seed_test_stick_module` looked up "modules/Test Stick" by name); the real program's writers all find folders by id.
+  Fixed in test mode only (fu24-fc-folder). Not a bug in the user's program.
+
+## Fix batch result (2026-12-14, merged into rust-port 7ead0fd2e)
+fu24-fc-batch (12 branches + builder fixes, 3 build rounds; all suites green, old-code proof for every new test, window
+audit 5/5). Live re-test, test copy then the installed program: Esc on error box, About "R2 2.0.1", empty condition asks
+"Unfinished Actions" and the profile runs, no ERROR after OK, History "Renamed Test Stick to Ace Stick", Delete Device
+"Delete Ace Stick.", folder-only rename in full, Undo message wording, Undo of a rename puts the name back (S67a), one
+folder after restart (test mode), Library status in full, OSC rows "Released · last seen: never", control tool "vJoy
+Device 1/2/3", Health names — all pass. Open: 09 OSC-LAST-SEEN-UPTIME-TEST-MODE (test mode only).
