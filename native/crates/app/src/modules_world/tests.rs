@@ -29,18 +29,21 @@ struct Parts {
 
 fn parts(tag: &str) -> Parts {
     let w = world(tag);
+    let slot = search_health::ProfileOwnersSlot::default();
     let profile = search_health::install_program(
         &w.runtime,
         &w.config,
         &w.notices,
         Some(&w.folders),
         &w.clock,
-        &search_health::ProfileOwnersSlot::default(),
+        &slot,
     )
     .expect("the open profile");
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let names = install_device_names(&w.runtime, &w.config, &w.notices, &profile, &root)
         .expect("the device names");
+    // As the program does (shell/program.rs): the profile's naming rule reads the aliases.
+    assert!(slot.set_aliases(Arc::clone(&names.aliases)));
     let owners = install_owners(&w.runtime, &w.notices, &profile).expect("the owners");
     let hardware = install_hardware(
         &w.runtime, &w.notices, &profile, &owners, &w.clock, &w.folders, &root, true,
