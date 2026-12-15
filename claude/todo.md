@@ -8,10 +8,10 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 |---|---|
 | OPEN | 11 |
 | PARTLY | 6 |
-| HANDS-ON | 1 |
+| HANDS-ON | 2 |
 | PLANNED | 12 |
 | PARKED | 10 |
-| Total | 39 |
+| Total | 40 |
 
 ## Open concerns
 
@@ -96,6 +96,11 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 5. HANDS-ON (checked 2026-12-11) The person-only checks from the 2026-10-07 hands-on run are still to be done by the user.
     They are the "Needs a person" sections of each file in claude/hands-on-results/ (real sticks, sound, native dialogs, network and update, a fresh exe). The program-run part (247 rows) and its fixes and decisions (old 5a, 5b) were done 2026-10-07.
     Kept: only the user can run them on real hardware.
+
+197. HANDS-ON (checked 2026-12-14) Voice Settings (and the Device Map options built in the same batch) are still marked "live check pending" on the map; the user will test them.
+    Voice Settings (01 S202 rows, 05 S182, 09 S181-S193, 14 voice rows) and the Device Map Options sub-options Press to find / Filter the pool (07, near line 72), built 2026-12-13 (NF-BUILD). Only the Kokoro download and playback is recorded as tried. User, 2026-12-14: "Ill test the voice settings later. put on the to do". When tested, the lead clears the "live check pending" marks on those pages.
+    Proof: claude/audits/2026-12-14-prerelease-map-check.md lists the pages still marked "live check pending".
+    Kept: only the user can test the voices by ear (user's choice, 2026-12-14).
 
 ## Planned features and ideas (need the user's decisions)
 
