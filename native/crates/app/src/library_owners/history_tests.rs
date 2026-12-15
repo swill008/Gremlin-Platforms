@@ -714,6 +714,67 @@ fn two_changes_at_once_are_two_entries() {
     }
 }
 
+/// Spec 10 S67a (D-UNDO-RENAME), the live path: the window's Undo step
+/// (`device_library_ops::Steps`) -> the backend's `put_back` -> History's Restore of the
+/// rename's entry -> the Library. A folder-only device (Gone stick: unplugged, its folder
+/// and device.json only) renamed, then Undo: the old code took back only the record and the
+/// user's name stayed "Epsilon Stick", so the row still read it. Redo renames again.
+#[test]
+fn undo_of_a_rename_in_the_window_puts_the_old_name_back_and_redo_renames_again() {
+    use gremlin_core::library::LibraryEnv;
+    use gremlin_ui::device_library_ops::Steps;
+
+    let rig = Rig::new();
+    let be: &dyn Backend = rig.backend.as_ref();
+    let library = rig.host.library();
+    let row = library
+        .devices()
+        .into_iter()
+        .find(|r| r.name == "Gone stick")
+        .expect("the folder's device is listed");
+    let (key, guid) = (row.key.clone(), row.guid.clone());
+    assert!(!guid.is_empty());
+    let alias = || LibraryEnv::alias(&*rig._owners.store, &guid, "");
+    // The row by its id (a rename may give the row a record of its own).
+    let shown = || {
+        library
+            .devices()
+            .into_iter()
+            .find(|r| stored_guid_key(&r.guid) == stored_guid_key(&guid))
+            .map(|r| r.name)
+            .unwrap_or_default()
+    };
+    assert_eq!(alias(), "");
+    let steps = Steps::new();
+
+    rig.set_time(10);
+    let since = rig.now();
+    let out = be
+        .call("rename", vec![json!(key), json!("Epsilon Stick")])
+        .unwrap();
+    assert_eq!(out["ok"], true, "{out}");
+    assert!(steps.note(be, since, "", None, None).unwrap());
+    assert_eq!(alias(), "Epsilon Stick");
+    assert_eq!(shown(), "Epsilon Stick");
+
+    rig.set_time(20);
+    let out = steps.undo(be).unwrap();
+    assert_eq!(out["ok"], true, "{out}");
+    assert_eq!(
+        out["notes"],
+        json!(["Restored the Device Library change; later changes stay."])
+    );
+    assert_eq!(alias(), "", "the user's name is removed: there was none");
+    assert_eq!(shown(), "Gone stick");
+    assert!(library.devices().iter().all(|r| r.name != "Epsilon Stick"));
+
+    rig.set_time(30);
+    let out = steps.redo(be).unwrap();
+    assert_eq!(out["ok"], true, "{out}");
+    assert_eq!(alias(), "Epsilon Stick");
+    assert_eq!(shown(), "Epsilon Stick");
+}
+
 /// Every "guid" text in the stored form (upper case, no braces, no dashes).
 fn one_id_form(value: &mut Value) {
     match value {

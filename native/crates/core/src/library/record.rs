@@ -88,7 +88,34 @@ struct Act {
     /// `Some(None)` no list then.
     list: Option<Option<String>>,
     files: BTreeMap<String, Kept>,
+    /// A device's name the action changed (a rename, S67a): its id and its name before and
+    /// after, so Undo and Redo put the name back too.
+    name: Option<NameChange>,
     quiet: bool,
+}
+
+/// A device's name as a rename (or its restore) found it and left it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NameChange {
+    pub guid: String,
+    /// The user's name (`devices/display/aliases`) before; "" for none.
+    pub alias_before: String,
+    /// The name the device showed before (its folder and `device.json` name go back to it).
+    pub name_before: String,
+    pub alias_after: String,
+    pub name_after: String,
+}
+
+impl NameChange {
+    /// One side of the entry's `"name"`: `{"guid", "alias", "name"}`.
+    fn side(&self, before: bool) -> Value {
+        let (alias, name) = if before {
+            (&self.alias_before, &self.name_before)
+        } else {
+            (&self.alias_after, &self.name_after)
+        };
+        json!({"guid": self.guid, "alias": alias, "name": name})
+    }
 }
 
 #[derive(Default)]
@@ -312,6 +339,18 @@ impl RecordingFs {
         });
     }
 
+    /// `name` (S67a): the device name this action changes, kept in its History entry
+    /// (`before.name`, `after.name`) so Undo and Redo put the name back with the list.
+    /// The first one noted stays.
+    pub fn note_name(&self, change: NameChange) {
+        if !self.noting() {
+            return;
+        }
+        self.with_act(|act| {
+            act.name.get_or_insert(change);
+        });
+    }
+
     /// The folder itself for a step that runs on a program thread (`_bg(..., _write_pack,
     /// dest, ...)`, 10 section 6): `rel` is noted into the action open on this thread first,
     /// so the step's own write (or removal) of it is in this action's History entry although
@@ -358,11 +397,20 @@ impl RecordingFs {
             changed = changed || &now != was;
             names.push(rel.clone());
         }
+        if let Some(name) = &act.name {
+            changed = changed
+                || name.alias_before != name.alias_after
+                || name.name_before != name.name_after;
+        }
         if !changed {
             return;
         }
         before.insert("files".into(), Value::Array(before_files));
         after.insert("files".into(), Value::Array(after_files));
+        if let Some(name) = &act.name {
+            before.insert("name".into(), name.side(true));
+            after.insert("name".into(), name.side(false));
+        }
         if has_list {
             before.insert("text".into(), json!(texts.0));
             after.insert("text".into(), json!(texts.1));
