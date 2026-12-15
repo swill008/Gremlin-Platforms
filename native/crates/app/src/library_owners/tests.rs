@@ -470,6 +470,84 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
     let _ = (&rig.owners, &rig.os);
 }
 
+/// The device keys the 5a change moves (a folder-only device's key now comes from its
+/// device.json id, not its name): old key -> new key. TEMP (TMP-996).
+const MOVED_KEYS: [(&str, &str); 5] = [
+    // Left stick's folder row joins the connected row (the same id).
+    ("dev-ecf5dd1d", "dev-ec08619a"),
+    // Gone stick: the id of its folder.
+    ("dev-0c7f31e9", "dev-b495d578"),
+    // Keyboard, Right stick and Twin stick: the ids of their folders.
+    ("dev-4af8d8aa", "dev-74c6be3b"),
+    ("dev-f488ea7e", "dev-9e6ad9d7"),
+    ("dev-26699bbb", "dev-f99378c3"),
+];
+
+fn with_moved_keys(golden: &Value) -> Value {
+    let mut text = serde_json::to_string(golden).unwrap();
+    for (old, new) in MOVED_KEYS {
+        text = text.replace(old, new);
+    }
+    serde_json::from_str(&text).unwrap()
+}
+
+/// TEMP (TMP-996): removed when the 5a regeneration is merged. Writes the
+/// backend golden again from this program's answers, only where they differ from it (the
+/// approved 5a deviations from Python: a folder-only device keeps its device.json id, so
+/// "Left stick" is one connected row; every id in the one stored form). Run once:
+/// `cargo test -p gremlin-app regenerate_the_backend_golden -- --ignored`, then
+/// re-indent `test/golden_files/library_backend_expected.json` with Python's `json.dumps(data, indent=1)` (the file's form).
+#[test]
+#[ignore = "regenerates test/golden_files/library_backend_expected.json"]
+fn regenerate_the_backend_golden() {
+    let rig = Rig::new();
+    let mut golden = with_moved_keys(&golden());
+    let count = golden["calls"].as_array().unwrap().len();
+    for i in 0..count {
+        let call = golden["calls"][i].clone();
+        let method = call["method"].as_str().unwrap().to_owned();
+        rig.set_time(call["at"].as_f64().unwrap() as u64);
+        for (name, hex) in call["put"].as_object().unwrap() {
+            std::fs::write(rig.real(name), unhex(hex.as_str().unwrap())).unwrap();
+        }
+        let args: Vec<Value> = call["args"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| rig.real_value(a))
+            .collect();
+        let out = match rig.backend.call(&method, args) {
+            Ok(value) => value,
+            Err(f) => json!({"raised": format!("{}: {}", f.kind, f.message)}),
+        };
+        let got = rig.norm(&out);
+        if !skipped(&method) {
+            let (mut a, mut b) = (got.clone(), call["out"].clone());
+            steady(&method, &mut a);
+            steady(&method, &mut b);
+            if a != b {
+                golden["calls"][i]["out"] = got;
+            }
+        }
+        if !call["library"].is_null() {
+            let (mut a, mut b) = (rig.library_files(), call["library"].clone());
+            steady("", &mut a);
+            steady("", &mut b);
+            if a != b {
+                golden["calls"][i]["library"] = rig.library_files();
+            }
+            if rig.modules_tree() != call["modules"] {
+                golden["calls"][i]["modules"] = rig.modules_tree();
+            }
+        }
+    }
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../test/golden_files/library_backend_expected.json"
+    );
+    std::fs::write(path, serde_json::to_string_pretty(&golden).unwrap()).unwrap();
+}
+
 const LEFT_ID: &str = "97b77b40-07d8-11f0-8028-444553540000";
 const RIGHT_ID: &str = "12345678-1234-1234-1234-1234567890ab";
 
