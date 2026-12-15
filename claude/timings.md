@@ -2760,3 +2760,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-14 | FC-BUILD round 2: reruns green but goldens diff (stopped as told) + status bar test; ui_shim file-dialog test hung 12 min once (passes alone) | batch build | ~20 min | 25 min | 18:05-18:30 |
 | 2026-12-14 | FC-BUILD round 3: goldens refreshed (TMP-996 removed), status bar layout fixed with test loop, undo merged, all green, release 1m14, deploy, audit 5/5, undo old-code proof | batch build | ~25 min | ~20 min | 18:25-18:44 |
 | 2026-12-14 | Lead live tests: test copy (9 checks) + package/installer/silent install + installed-program re-check (About, Esc, devices, OSC rows, Health, Library status, log clean) | lead live test + install | no timing data yet; rough guess 15 min | ~20 min (spread) | 17:58-18:52 |
+| 2026-12-14 | Release 2.0.2 prep: push, notes draft, version bump, REL-MAPCHECK agent (3 min), spec 01 S152/S193 + to-do 197 | lead release prep + map agent | no timing data yet; rough guess 20 min | ~25 min | 18:48-19:12 |
+| 2026-12-14 | CI run 49433091369 on daf4d013f: rust + package green, check failed (4 ruff errors in new test_dialog_escape.py); lead fix | ci + lead fix | ~30 min | 24 min + 2 min | 18:52-19:17 |
+| 2026-12-14 | CI run 49436815962 on 2634d29a3: GREEN (check, package, rust) | ci | ~30 min | ~26 min | 19:17-19:43 |
+| 2026-12-14 | Release workflow 49440796173 (publish): 2.0.2 published, Setup 65.2 MB + zip 50.7 MB, tag on 2634d29a3 | release workflow | ~15 min (2.0.1: 15m16s) | 18 min | 19:44-20:02 |
