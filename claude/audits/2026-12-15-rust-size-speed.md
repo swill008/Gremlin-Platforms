@@ -27,6 +27,20 @@ sent to real vJoy: 27,929 events, about 550 a second, up to 740. No stall over 5
 use was 17-29 % in the program's own TIMING line, with the trace writing about 57,000 lines at the same time. The test copy with fake vJoy
 (400 presses) gave 0.05 / 0.10 / 0.22 ms median / p99 / max.
 
+## Processor use without the trace, 04:42:48-04:44:03
+
+Tracing off; the process's time read from Windows once a second by an outside script. The user moved both sticks for the whole Run.
+
+| | Mean, % of one core | Highest second | Of the whole PC (16 threads) |
+|---|---|---|---|
+| Window shown (31 s) | 21.3 | 31.2 | 1.3 |
+| Window minimized (36 s) | 19.2 | 35.9 | 1.2 |
+| Before the Run, sticks at rest | 0.75 | | 0.05 |
+
+The run with the trace on gave 17-29 % (mean 21.6) in the same unit, so neither the trace nor the visible window is the main cost.
+The input thread was 3-5 % in those TIMING lines; what uses the other 15 % or so is not known yet (no per-thread reading was taken).
+The number of inputs was not counted in this run.
+
 **Limits.** The log times are whole seconds, and the Python log starts after Python itself has loaded, so its real start was longer.
 The Python logs hold only 93 events with outputs, about 9 at each Run start, when every axis is sent at once and waits its turn
 (3.58 ms median end to end). They are not normal use, so they are not a fair end-to-end comparison. The Python driver and hand-over
