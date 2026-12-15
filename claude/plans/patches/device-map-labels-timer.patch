@@ -1,0 +1,280 @@
+diff --git a/native/crates/ui/src/hardware_profile_model.rs b/native/crates/ui/src/hardware_profile_model.rs
+index 769fc8d4c..9cc3861c3 100644
+--- a/native/crates/ui/src/hardware_profile_model.rs
++++ b/native/crates/ui/src/hardware_profile_model.rs
+@@ -312,12 +312,13 @@ pub mod qobject {
+ use std::cell::RefCell;
+ use std::path::{Path, PathBuf};
+ use std::pin::Pin;
++use std::sync::atomic::{AtomicU64, Ordering};
+ use std::sync::{Arc, Mutex};
+ use std::time::Duration;
+ 
+ use cxx_qt::Threading;
+ use cxx_qt_lib::{QImage, QList, QString, QVariant};
+-use gremlin_core::clock::{Clock, SystemClock};
++use gremlin_core::clock::{self, Clock};
+ use gremlin_core::py_repr::str_repr;
+ use serde_json::Value;
+ 
+@@ -409,13 +410,63 @@ fn host() -> Option<Arc<dyn HardwareHost>> {
+     HOST.lock().unwrap_or_else(|e| e.into_inner()).clone()
+ }
+ 
+-/// Handles to the models that exist (for the bindings notice).
+-static LIVE: Mutex<Vec<cxx_qt::CxxQtThread<qobject::HardwareProfile>>> = Mutex::new(Vec::new());
++/// Handles to the models that exist, each with its labels timer (for the bindings notice).
++static LIVE: Mutex<Vec<(cxx_qt::CxxQtThread<qobject::HardwareProfile>, LabelsTimer)>> =
++    Mutex::new(Vec::new());
++
++/// One model's labels timer (`_labels_timer`: single shot, `QTimer.start` restarts it). A
++/// start counts when it is made, not when the model's turn comes on the Qt thread: Python's
++/// slot ran inside the emit, so a restart dropped a timeout that was due but not yet
++/// delivered (the event loop held by a slow save). Here such a tick is already queued to
++/// the model; it checks on arrival that no start came after its own.
++#[derive(Clone, Default)]
++struct LabelsTimer(Arc<AtomicU64>);
++
++/// What a tick carries: its start, checked against the latest when it reaches the model.
++struct LabelsTick {
++    timer: LabelsTimer,
++    start: u64,
++}
++
++impl LabelsTick {
++    /// True while no start came after this tick's own (the model should send the signal).
++    fn is_last(&self) -> bool {
++        self.timer.0.load(Ordering::SeqCst) == self.start
++    }
++}
++
++impl LabelsTimer {
++    /// (Re)starts the timer on `clock`: `deliver` gets the tick after [`LABELS_DELAY`].
++    fn start(&self, clock: &dyn Clock, deliver: impl FnOnce(LabelsTick) + Send + 'static) {
++        let start = self.0.fetch_add(1, Ordering::SeqCst) + 1;
++        let tick = LabelsTick {
++            timer: self.clone(),
++            start,
++        };
++        clock.call_after(
++            "Device Map labels",
++            LABELS_DELAY,
++            Box::new(move || deliver(tick)),
++        );
++    }
++
++    /// Starts the timer for the model behind `handle`; the tick reaches it on the Qt thread
++    /// and sends `profileLabelsChanged` if it is still the last start. The window may have
++    /// closed and the model gone: nothing then (Python's timer was the object's child and
++    /// went with it).
++    fn start_for(&self, handle: cxx_qt::CxxQtThread<qobject::HardwareProfile>) {
++        self.start(clock::program().as_ref(), move |tick| {
++            let _ = handle.queue(move |model| {
++                if tick.is_last() {
++                    model.profile_labels_changed();
++                }
++            });
++        });
++    }
++}
+ 
+ /// The Python object's other fields (the rules' ones are [`Fields`]).
+ struct State {
+-    /// Which start of the labels timer a tick belongs to (`QTimer.start` restarts).
+-    labels_gen: u64,
+     /// `_exporting`, `_export_error`, `_clipboard_serial`.
+     exporting: bool,
+     export_error: String,
+@@ -431,6 +482,7 @@ pub struct HardwareProfileRust {
+     /// and written by the rules where Python read and assigned them.
+     fields: RefCell<Fields>,
+     st: RefCell<State>,
++    labels: LabelsTimer,
+     /// This model's number in the C++ list the signals go through.
+     id: u64,
+ }
+@@ -440,11 +492,11 @@ impl Default for HardwareProfileRust {
+         Self {
+             fields: RefCell::new(Fields::default()),
+             st: RefCell::new(State {
+-                labels_gen: 0,
+                 exporting: false,
+                 export_error: String::new(),
+                 clipboard_serial: 0,
+             }),
++            labels: LabelsTimer::default(),
+             id: NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+         }
+     }
+@@ -467,7 +519,7 @@ impl cxx_qt::Initialize for qobject::HardwareProfile {
+         }
+         LIVE.lock()
+             .unwrap_or_else(|e| e.into_inner())
+-            .push(self.qt_thread());
++            .push((self.qt_thread(), self.labels.clone()));
+     }
+ }
+ 
+@@ -482,11 +534,15 @@ pub fn clipboard_changed() {
+     qobject::hp_deliver(&QString::from("_clipboard_changed"));
+ }
+ 
+-/// Python's `signal.bindingsChanged`: every live model restarts its labels timer (queued,
+-/// as Python's connected slot only started a timer).
++/// Python's `signal.bindingsChanged`: every live model restarts its labels timer now, inside
++/// the notice, as Python's connected slot did (only the tick waits for the model's turn).
+ pub fn bindings_changed() {
+     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+-    live.retain(|handle| handle.queue(|m| m.bindings_changed()).is_ok());
++    // A deleted model's handle fails: drop it.
++    live.retain(|(handle, _)| handle.queue(|_| {}).is_ok());
++    for (handle, timer) in live.iter() {
++        timer.start_for(handle.clone());
++    }
+ }
+ 
+ fn qs(text: &str) -> QString {
+@@ -546,26 +602,7 @@ impl qobject::HardwareProfile {
+     }
+ 
+     fn bindings_changed(&self) {
+-        let generation = {
+-            let mut s = self.st.borrow_mut();
+-            s.labels_gen += 1;
+-            s.labels_gen
+-        };
+-        let handle = self.qt_thread();
+-        SystemClock.call_after(
+-            "Device Map labels",
+-            LABELS_DELAY,
+-            Box::new(move || {
+-                // The window may have closed and the model gone: nothing then (Python's
+-                // timer was the object's child and went with it).
+-                let _ = handle.queue(move |model| {
+-                    let current = model.st.borrow().labels_gen;
+-                    if current == generation {
+-                        model.profile_labels_changed();
+-                    }
+-                });
+-            }),
+-        );
++        self.labels.start_for(self.qt_thread());
+     }
+ 
+     fn action_labels(
+@@ -1129,3 +1166,62 @@ impl qobject::HardwareProfile {
+         })
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use gremlin_core::clock::VirtualClock;
++
++    /// The Qt queue: ticks wait here until the model's turn.
++    type Queue = Arc<Mutex<Vec<LabelsTick>>>;
++
++    fn start(timer: &LabelsTimer, clock: &VirtualClock, queue: &Queue) {
++        let queue = Arc::clone(queue);
++        timer.start(clock, move |tick| queue.lock().unwrap().push(tick));
++    }
++
++    /// The model's turn: how many queued ticks would send the signal.
++    fn deliver(queue: &Queue) -> usize {
++        queue
++            .lock()
++            .unwrap()
++            .drain(..)
++            .filter(LabelsTick::is_last)
++            .count()
++    }
++
++    #[test]
++    fn a_restart_drops_a_tick_that_is_due_but_not_delivered() {
++        // Python: the loop held past the delay (a slow save), then a notice: QTimer.start
++        // restarts the timer before its timeout is delivered, so one signal, after the
++        // second start's delay.
++        let clock = VirtualClock::starting_now();
++        let (timer, queue) = (LabelsTimer::default(), Queue::default());
++        start(&timer, &clock, &queue);
++        clock.step(Duration::from_millis(150));
++        assert_eq!(queue.lock().unwrap().len(), 1);
++        start(&timer, &clock, &queue);
++        assert_eq!(deliver(&queue), 0);
++        clock.step(Duration::from_millis(99));
++        assert_eq!(deliver(&queue), 0);
++        clock.step(Duration::from_millis(1));
++        assert_eq!(deliver(&queue), 1);
++    }
++
++    #[test]
++    fn restarts_while_running_fire_once_after_the_last() {
++        let clock = VirtualClock::starting_now();
++        let (timer, queue) = (LabelsTimer::default(), Queue::default());
++        start(&timer, &clock, &queue);
++        clock.step(Duration::from_millis(40));
++        start(&timer, &clock, &queue);
++        clock.step(Duration::from_millis(60));
++        assert_eq!(deliver(&queue), 0);
++        clock.step(Duration::from_millis(39));
++        assert_eq!(deliver(&queue), 0);
++        clock.step(Duration::from_millis(1));
++        assert_eq!(deliver(&queue), 1);
++        clock.step(Duration::from_millis(500));
++        assert_eq!(deliver(&queue), 0);
++    }
++}
+diff --git a/test/unit/test_rust_hardware_profile.py b/test/unit/test_rust_hardware_profile.py
+index 51380b19f..80c93d810 100644
+--- a/test/unit/test_rust_hardware_profile.py
++++ b/test/unit/test_rust_hardware_profile.py
+@@ -376,7 +376,48 @@ def test_the_labels_timer_restarts_and_fires_once_after_the_edits(
+     last = time.monotonic()
+     signal.bindingsChanged.emit()
+     gone.deleteLater()
++    _settle_until_fired(fired)
++    assert len(fired) == 1
++    assert fired[0] - last >= 0.09
++
++
++def _settle_until_fired(fired: list[float]) -> None:
++    """Runs the event loop until the labels signal came (at most 10 s on a loaded
++    PC), then 300 ms more so a second one would show."""
++    import time
++
++    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
++
++    end = time.monotonic() + 10
++    while not fired and time.monotonic() < end:
++        rust_models.settle(20)
+     rust_models.settle(300)
++
++
++@pytest.mark.parametrize("which", ["rust", "python"])
++def test_a_notice_after_the_loop_was_held_past_the_delay_fires_once(
++    which: str,
++) -> None:
++    """The event loop held past the 100 ms (a slow save on a loaded PC), then a
++    notice: QTimer.start restarts the timer before its due timeout is delivered,
++    so one signal, 100 ms after the second notice; Rust's tick from the first
++    start, already queued, is dropped."""
++    import time
++
++    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
++
++    from gremlin.signal import signal
++
++    cls = rdm.HardwareProfile if which == "rust" else python_hp.HardwareProfile
++    hp = cls()
++    fired: list[float] = []
++    hp.profileLabelsChanged.connect(lambda: fired.append(time.monotonic()))
++    signal.bindingsChanged.emit()
++    rust_models.settle(40)
++    time.sleep(0.15)  # the loop doesn't run: the first start's tick comes due
++    last = time.monotonic()
++    signal.bindingsChanged.emit()
++    _settle_until_fired(fired)
+     assert len(fired) == 1
+     assert fired[0] - last >= 0.09
+ 

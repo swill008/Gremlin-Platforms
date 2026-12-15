@@ -2764,3 +2764,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-14 | CI run 49433091369 on daf4d013f: rust + package green, check failed (4 ruff errors in new test_dialog_escape.py); lead fix | ci + lead fix | ~30 min | 24 min + 2 min | 18:52-19:17 |
 | 2026-12-14 | CI run 49436815962 on 2634d29a3: GREEN (check, package, rust) | ci | ~30 min | ~26 min | 19:17-19:43 |
 | 2026-12-14 | Release workflow 49440796173 (publish): 2.0.2 published, Setup 65.2 MB + zip 50.7 MB, tag on 2634d29a3 | release workflow | ~15 min (2.0.1: 15m16s) | 18 min | 19:44-20:02 |
+| 2026-12-15 | Lead: compared 57 old local branches and 25 worktrees' unsaved edits with all of rust-port's history (2 read-only scripts) | lead check | no timing data yet | ~10 min | 03:36-03:46 |
+| 2026-12-15 | Lead clean-up (user: "Delete all four"): 448 worktrees on C: (~3 min, C: 73.5 -> 331 GB free), 447 old local branches, old builds in E:\RustBuild + dist, build, native/target, rust/spike (E: +94.6 GB); j3 and sccache-cache kept; label fix kept as a patch, to-do 198 | lead clean-up | no timing data yet; rough guess 30-60 min | ~7 min | 03:51-03:58 |

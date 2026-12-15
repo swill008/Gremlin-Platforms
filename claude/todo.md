@@ -10,8 +10,8 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | PARTLY | 6 |
 | HANDS-ON | 2 |
 | PLANNED | 12 |
-| PARKED | 10 |
-| Total | 40 |
+| PARKED | 11 |
+| Total | 41 |
 
 ## Open concerns
 
@@ -158,6 +158,11 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Kept: the user's decision 2026-12-14 (2b, 5a, 6a, 7a); spec page 10.
 
 ## Parked (the user's choice)
+
+198. PARKED (checked 2026-12-15) **LABELS-TIMER-RACE** When an action is changed while the program is busy, the Device Mapping Editor's labels can refresh one extra time; the final labels are correct.
+    An unfinished fix from 2026-12-12 (with its tests) is kept in claude/plans/patches/device-map-labels-timer.patch, made against 1f5bef580. It changes the labels timer in native/crates/ui/src/hardware_profile_model.rs (`bindings_changed`) so a late tick is dropped; its Python test file no longer exists, so the test must be written in Rust.
+    Kept: the user agreed on 2026-12-15 to keep the fix as a patch and not build it now, when the old worktrees were deleted.
+
 - **Python program's own known gaps, after the Rust port** (user, 2026-12-11: "we will do it after the port is complete"): the open items in section 10 of program-map pages 01-13 (about 100 by a rough keyword count on 2026-12-11) are not worked during the port; Python stays the reference and the Rust port copies its behaviour. When the port is complete, triage them (page, effect, effort from timings.md) and fix the chosen ones in Rust.
 
 13. PARKED (checked 2026-12-11) Startup time: load rarely used pages on first open, with a startup-time test.
