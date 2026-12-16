@@ -734,11 +734,23 @@ Item {
         title: "Choose Device Image"
         nameFilters: ["Images (*.jpg *.jpeg *.png *.webp *.bmp)"]
         onPicked: (selectedFile) => {
-            if (_page.model && _page._imageSlug
-                    && _page.model.setCardImage(_page._imageSlug, String(selectedFile)))
+            if (!_page.model || !_page._imageSlug)
+                return
+            // A file that is not an image: the store's own refusal, in the
+            // page's usual notice (32).
+            var why = String(_cardPictureStore.pictureRefusal(selectedFile) || "")
+            if (why.length) {
+                _page._doneTitle = "Device Image"
+                _page._doneMessage = why
+                _doneDialog.open()
+                return
+            }
+            if (_page.model.setCardImage(_page._imageSlug, String(selectedFile)))
                 _page.refreshCards()
         }
     }
+    // The Rust HardwareProfile (Gremlin.Backend): the picture store's refusal.
+    readonly property HardwareProfile _cardPictureStore: HardwareProfile {}
 
     function refreshCards() {
         for (var i = 0; i < _liveCards.length; ++i) {

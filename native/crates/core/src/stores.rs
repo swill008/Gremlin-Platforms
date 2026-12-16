@@ -986,6 +986,7 @@ impl DeviceJournal {
 pub const PACK_MAX_UNPACKED: u64 = 64 * 1024 * 1024;
 /// The zip reader's cause for bytes that are no zip; the window shows the plain sentence.
 const NOT_A_ZIP: &str = "Not a valid zip.";
+const TOO_BIG: &str = "This file is too big to read.";
 const GMAP_JSON: &str = "gmap.json";
 const GMAP_FORMAT: &str = "gremlin-device";
 const GMAP_VERSION: i64 = 1;
@@ -1041,7 +1042,7 @@ impl PackMembers {
                     .read_to_end(&mut data)
                     .map_err(|e| bad("pack", &e.to_string()))?;
                 if data.len() as u64 > budget {
-                    return Err(bad("pack", "This file is too big to read."));
+                    return Err(bad("pack", TOO_BIG));
                 }
                 budget -= data.len() as u64;
             }
@@ -1167,17 +1168,21 @@ impl DevicePack {
         let pack = PackMembers::read(bytes).map_err(|e| match e {
             GremlinError::Gremlin(m) => {
                 let why = m.strip_prefix("pack: ").unwrap_or(m.as_str()).to_string();
-                if why == NOT_A_ZIP {
+                if why.starts_with("This file is too big to read") {
+                    // Already a plain sentence.
+                    pack_reason(why)
+                } else {
                     // Gripe 92: plain words in the window, the exact cause in the log.
                     log::warn!(target: "system", "A device file could not be read: {why}");
                     pack_reason(plain_read_reason(FileKind::DeviceFile, &why))
-                } else {
-                    pack_reason(why)
                 }
             }
             other => other,
         })?;
-        let cant = |why: &str| pack_reason(format!("This file can't be read. {why}"));
+        let cant = |why: &str| {
+            log::warn!(target: "system", "A device file could not be read: {why}");
+            pack_reason(plain_read_reason(FileKind::DeviceFile, why))
+        };
         let names = pack.names();
         if !names.contains(&GMAP_JSON) {
             log::warn!(target: "system", "A device file could not be read: it has no gmap.json.");
@@ -1331,11 +1336,8 @@ fn py_utf8_error(data: &[u8], error: &std::str::Utf8Error) -> String {
     }
 }
 
-/// The box's sentence for a file that was not written (gripe 93): "name.xml wasn't saved:
-/// the file is read-only. Your changes are still open." The file's own name and the reason
-/// in plain words; `class` and `text` are Python's error class and text, which the caller
-/// logs as the exact cause.
-pub fn plain_save_failure(path: &str, class: &str, text: &str) -> String {
+/// The file's name and why it wasn't written, in plain words (gripe 93).
+fn save_failure_parts(path: &str, class: &str, text: &str) -> (String, &'static str) {
     let name = path.rsplit(['\\', '/']).next().unwrap_or(path);
     let name = if name.is_empty() { "The file" } else { name };
     let reason = if text.contains("WinError 32") || text.contains("used by another process") {
@@ -1355,7 +1357,23 @@ pub fn plain_save_failure(path: &str, class: &str, text: &str) -> String {
     } else {
         "it couldn't be written"
     };
+    (name.to_owned(), reason)
+}
+
+/// The box's sentence for a file that was not written (gripe 93): "name.xml wasn't saved:
+/// the file is read-only. Your changes are still open." The file's own name and the reason
+/// in plain words; `class` and `text` are Python's error class and text, which the caller
+/// logs as the exact cause.
+pub fn plain_save_failure(path: &str, class: &str, text: &str) -> String {
+    let (name, reason) = save_failure_parts(path, class, text);
     format!("{name} wasn't saved: {reason}. Your changes are still open.")
+}
+
+/// [`plain_save_failure`] where nothing stays open after the failure (a file written by a
+/// step that has no window to keep): the same sentence without "Your changes are still open."
+pub fn plain_save_failure_closed(path: &str, class: &str, text: &str) -> String {
+    let (name, reason) = save_failure_parts(path, class, text);
+    format!("{name} wasn't saved: {reason}.")
 }
 
 /// The sentence for the last file this thread failed to write (module files, device maps,
@@ -1365,6 +1383,14 @@ pub fn last_write_failure_notice() -> String {
     match crate::module_file_io::last_write_failure() {
         Some(f) => plain_save_failure(&f.path, f.class, &f.text),
         None => plain_save_failure("", "OSError", ""),
+    }
+}
+
+/// [`last_write_failure_notice`] where nothing stays open after the failure.
+pub fn last_write_failure_notice_closed() -> String {
+    match crate::module_file_io::last_write_failure() {
+        Some(f) => plain_save_failure_closed(&f.path, f.class, &f.text),
+        None => plain_save_failure_closed("", "OSError", ""),
     }
 }
 
@@ -2261,5 +2287,49 @@ mod plain_save_failure_tests {
         let full = plain_save_failure("a.xml", "OSError", "[Errno 28] No space left on device");
         assert!(full.contains("the disk is full"));
         assert!(!ro.contains("Errno"));
+    }
+}
+
+#[cfg(test)]
+mod save_notice_belongs_to_its_save_tests {
+    use super::{last_write_failure_notice, plain_save_failure_closed};
+    use crate::clock::SystemClock;
+    use crate::module_file_io::{begin_save, write_bytes, write_bytes_unnoted};
+
+    fn blocked(tag: &str) -> (std::path::PathBuf, std::path::PathBuf) {
+        let dir = std::env::temp_dir().join(format!("gg4x2-{tag}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let blocker = dir.join("blocker");
+        std::fs::write(&blocker, "x").unwrap();
+        // A file where the folder should be: any write below it fails.
+        (dir, blocker.join("inner.xml"))
+    }
+
+    /// Gripe 93: the notice belongs to the save. Fails on the old code: `begin_save` and
+    /// `write_bytes_unnoted` did not exist; a failed History write replaced the file named, and
+    /// a save that failed without writing showed the older save's file.
+    #[test]
+    fn a_save_that_does_not_write_shows_no_older_file_and_history_does_not_replace_it() {
+        let (dir, target) = blocked("notice");
+        let (dir2, other) = blocked("history");
+        let clock = SystemClock;
+        assert!(write_bytes(&target, b"a", &clock).is_err());
+        assert!(last_write_failure_notice().starts_with("inner.xml wasn't saved: "));
+
+        // History's own write fails on another file: the notice still names the save's file.
+        assert!(write_bytes_unnoted(&other, b"b", &clock).is_err());
+        assert!(last_write_failure_notice().starts_with("inner.xml wasn't saved: "));
+
+        // The next save starts and fails without writing: no file from before is named.
+        begin_save();
+        assert!(last_write_failure_notice().starts_with("The file wasn't saved: "));
+        let _ = std::fs::remove_dir_all(dir);
+        let _ = std::fs::remove_dir_all(dir2);
+    }
+
+    #[test]
+    fn the_closed_wording_leaves_out_the_open_changes_sentence() {
+        let text = plain_save_failure_closed("C:/x/configuration.json", "OSError", "disk");
+        assert_eq!(text, "configuration.json wasn't saved: it couldn't be written.");
     }
 }

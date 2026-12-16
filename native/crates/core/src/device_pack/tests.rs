@@ -689,7 +689,7 @@ fn a_file_that_is_not_a_pack_is_refused() {
     );
     assert_eq!(
         read_zip(&pack_bytes(&[("gmap.json", LABEL)])).unwrap_err(),
-        "This file can't be read. It has no module.json."
+        "This file can't be read."
     );
     let newer = LABEL.replace("\"version\":1", "\"version\":9,\"app\":\"2.0\"");
     assert_eq!(
@@ -710,7 +710,7 @@ fn bad_wires_are_named_with_their_path() {
     ]);
     assert_eq!(
         read_zip(&bad).unwrap_err(),
-        "This file can't be read. Its bindings/wires.json has inputs in mode \"A\" that can't be read."
+        "This file can't be read."
     );
     assert_eq!(
         wires_problem(&serde_json::json!({"modes": 3})),
@@ -1412,10 +1412,10 @@ fn the_library_port_reads_a_pack_file() {
     assert_eq!(plan.counts["Default"], 1);
     assert_eq!(plan.left_out, ["Button 99"]);
     let missing = dir.0.join("none.gmap").to_string_lossy().into_owned();
-    assert!(port
-        .readable(&missing)
-        .unwrap_err()
-        .starts_with("This file can't be read ("));
+    assert_eq!(
+        port.readable(&missing).unwrap_err(),
+        "This file can't be read."
+    );
     let applied = port.apply(
         &pack,
         "Right stick",
@@ -2279,10 +2279,7 @@ fn a_pack_that_cannot_be_described_says_why() {
         "This file can't be read."
     );
     let missing = importer.describe("no/such/file.gmap").unwrap_err();
-    assert!(
-        missing.starts_with("This file can't be read ("),
-        "{missing}"
-    );
+    assert_eq!(missing, "This file can't be read.");
 }
 
 /// Imports a pack as a new device and compares everything with Python's.

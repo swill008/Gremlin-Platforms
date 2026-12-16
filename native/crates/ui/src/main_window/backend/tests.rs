@@ -890,6 +890,25 @@ fn several_load_warnings_make_one_message_at_opening() {
     );
 }
 
+/// Repairs and bindings that can't be sent come in the same message: the window shows one notice,
+/// and a second replaced the first.
+#[test]
+fn repairs_and_what_cannot_be_sent_make_one_message_at_opening() {
+    let rules = BackendRules::new();
+    let mut host = load_host(false, None);
+    host.env["load_warnings"] = json!(["Mode 'B' was moved."]);
+    host.env["cant_send"] = json!([{}]);
+    rules.read_profile(&mut host, "C:\\p\\a.xml").unwrap();
+    let notices: Vec<&String> = host
+        .log
+        .iter()
+        .filter(|l| l.starts_with("notify:"))
+        .collect();
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(notices[0].starts_with("notify:Open Profile:Mode 'B' was moved.\n\n"));
+    assert!(notices[0].contains("1 binding output not found"));
+}
+
 /// Over unsaved changes nothing is loaded and nothing stops: the notice shows. Fails on the old
 /// code, which stopped the Run and replaced the profile without asking.
 #[test]

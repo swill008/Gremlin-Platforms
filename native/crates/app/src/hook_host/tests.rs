@@ -373,3 +373,43 @@ fn a_listener_that_does_not_want_the_mouse_never_hears_it_nor_takes_the_hook() {
     assert_eq!(host.drain_mouse(), 0);
     assert!(lock(&done).is_empty());
 }
+
+// Gripe 83: the hook hears a click on the prompt's Cancel button before the button does, so
+// the press (and the release) must reach no listener while the pointer is on it. Fails on the
+// old code, where the press is recorded as the chosen mouse button and ends the listening.
+#[test]
+fn a_press_and_release_on_cancel_are_not_recorded() {
+    let (listener, host, fake, done) = listener_over_the_bus(&["mouse"]);
+    listener.set_enabled(true);
+    listener.set_pointer_on_cancel(true);
+    assert!(fake.click(click(Some(MouseButton::Left), true)));
+    assert!(fake.click(click(Some(MouseButton::Left), false)));
+    assert_eq!(host.drain_mouse(), 2, "both events were queued by the hook");
+    assert!(lock(&done).is_empty(), "the click on Cancel is no input");
+    assert!(listener.enabled(), "still listening until Cancel's onClicked");
+    assert_eq!(listener.input_count(), 0);
+
+    // The pointer leaves Cancel: clicks count again.
+    listener.set_pointer_on_cancel(false);
+    assert!(fake.click(click(Some(MouseButton::Right), true)));
+    assert_eq!(host.drain_mouse(), 1);
+    let done = lock(&done).clone();
+    assert_eq!(done.len(), 1);
+    assert_eq!(done[0][0].identifier, vec![2], "the right button");
+}
+
+#[test]
+fn ending_the_listening_lets_the_mouse_go_again() {
+    let (listener, host, fake, done) = listener_over_the_bus(&["mouse"]);
+    listener.set_enabled(true);
+    listener.set_pointer_on_cancel(true);
+    listener.set_enabled(false);
+    // A second listener hears the mouse: nothing was left held back.
+    drop(listener);
+    let (second, host2, fake2, done2) = listener_over_the_bus(&["mouse"]);
+    second.set_enabled(true);
+    assert!(fake2.click(click(Some(MouseButton::Left), true)));
+    assert_eq!(host2.drain_mouse(), 1);
+    assert_eq!(lock(&done2).len(), 1);
+    let _ = (host, fake, done);
+}

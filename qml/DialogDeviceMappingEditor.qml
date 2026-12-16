@@ -441,6 +441,8 @@ ApplicationWindow {
         return _cardComp
     }
 
+    property string _damageSaid: ""
+
     function _loadLiveSteps(followChange) {
         if (_hw.setDeviceGuid)
             _hw.setDeviceGuid(targetGuid)
@@ -453,9 +455,12 @@ ApplicationWindow {
         _fileParts = filePartsNow()
         var text = _hw.load(targetName)
         // A damaged module file is said in this window, not only in a box behind it (35).
+        // Said once per file: a live reload doesn't repeat it.
         var damaged = String(_hw.moduleDamage(targetName) || "")
-        if (damaged.length)
-            say(targetName + "'s module file is damaged (" + damaged + ").", true)
+        var damageLine = damaged.length ? targetName + "'s module file is damaged (" + damaged + ")." : ""
+        if (damageLine.length && damageLine !== _damageSaid)
+            say(damageLine, true)
+        _damageSaid = damageLine
         _hw.responseBegin("map.parse")
         var doc = parseDoc(text)
         _hw.responseEnd("map.parse")
@@ -2086,6 +2091,16 @@ ApplicationWindow {
         }
         var p = e.mapFromItem(from, x, y)
         var rels = _hw.importPictureFiles(urls, targetName)
+        if (!rels || rels.length === 0) {
+            // Nothing was an image: the store's own words for the first refused file (32).
+            for (var i = 0; i < urls.length; i++) {
+                var why = String(_hw.pictureRefusal(urls[i]) || "")
+                if (why.length) {
+                    say(why, true)
+                    return false
+                }
+            }
+        }
         addPictures(rels, { fx: e.xToFx(p.x), fy: e.yToFy(p.y) })
         return rels.length > 0
     }
@@ -3279,7 +3294,7 @@ ApplicationWindow {
         if (!clean.length)
             return
         var ok = _opts.saveStyle(clean, _styleKind, _styleFields)
-        say(ok ? "Saved style " + clean + "." : "The style was not saved.", !ok)
+        say(ok ? "Saved style " + clean + "." : (backend ? backend.lastWriteFailure() : "The style wasn't saved: it couldn't be written. Your changes are still open."), !ok)
     }
 
     Dialog {
@@ -3354,7 +3369,7 @@ ApplicationWindow {
         }
         var ok = _hw.saveTemplate(clean, JSON.stringify(layoutNow() || []), targetName)
         refreshTemplates()
-        say(ok ? "Saved as template " + clean + "." : "The template was not saved.", !ok)
+        say(ok ? "Saved as template " + clean + "." : (backend ? backend.lastWriteFailure() : "The template wasn't saved: it couldn't be written. Your changes are still open."), !ok)
     }
 
     DismissibleDialog {
@@ -4870,6 +4885,9 @@ ApplicationWindow {
                     font.pixelSize: Style.dp(11)
                     elide: Text.ElideRight
                     Layout.maximumWidth: _statusLine.width * 0.6
+                    HoverHandler { id: _statusHover }
+                    ToolTip.visible: _statusHover.hovered && _statusMessage.truncated
+                    ToolTip.text: _editorWin.statusText
                 }
                 Label {
                     objectName: "dmeStatusUndo"

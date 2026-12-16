@@ -232,7 +232,7 @@ impl ImportUndo {
                 Some(bytes) => store.replace(path, bytes, WHO, true),
             };
             if done.is_err() {
-                notes.push(format!("{} could not be put back.", shown_path(path)));
+                notes.push(format!("{} could not be restored.", shown_path(path)));
             }
         }
         for folder in &record.dirs {
@@ -302,19 +302,19 @@ impl ImportUndo {
                     }
                 }
                 _ => notes
-                    .push("Another profile is open now, so the wires were not put back.".into()),
+                    .push("Another profile is open now, so the wires were not restored.".into()),
             }
         }
         if osc_changed {
             // OSC's file after the Device Pack changed its rows.
             if let Err(e) = world.osc_save() {
-                notes.push(format!("OSC's file could not be saved: {e}"));
+                notes.push(e);
             }
         }
         if logical_changed {
             // Out of the module file too (08 S80).
             if let Err(e) = world.logical_save() {
-                notes.push(format!("The Logical Device file could not be saved: {e}"));
+                notes.push(e);
             }
         }
         let mut lines = vec!["Restored the device as it was before the import.".to_owned()];

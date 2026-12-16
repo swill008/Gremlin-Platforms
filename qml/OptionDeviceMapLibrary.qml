@@ -138,8 +138,9 @@ Item {
                     open: _library.renaming === _templateRow.key
                     onRenamed: (newName) => {
                         if (!_hw.renameTemplate(modelData.name, newName)) {
-                            _failNotice.announce(false, "Could not rename " + modelData.name + " to " + newName
-                                + ". A template may have that name already, or its file could not be written.")
+                            _failNotice.announce(false, _hw.templateExists(newName)
+                                ? "A template called " + newName + " exists already."
+                                : (backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open."))
                             _failNotice.titleText = "Rename Failed"
                         }
                     }

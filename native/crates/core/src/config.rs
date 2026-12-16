@@ -1237,6 +1237,12 @@ fn save_file(path: &Path, shared: &Mutex<Inner>) -> Result<()> {
         }
         Err(e) => {
             let reason = e.to_string();
+            crate::module_file_io::note_io_failure(path, &e);
+            let plain = crate::stores::plain_save_failure_closed(
+                &path.to_string_lossy(),
+                crate::module_file_io::error_class(&e),
+                &reason,
+            );
             tell("failed");
             log::error!(target: "system", "Settings could not be saved: {reason}");
             let mut inner = lock(shared);
@@ -1245,7 +1251,7 @@ fn save_file(path: &Path, shared: &Mutex<Inner>) -> Result<()> {
                 inner.write_failure_told = true;
                 let notice = Notice {
                     title: "Settings Not Saved".to_owned(),
-                    message: format!("Settings could not be saved: {reason}"),
+                    message: plain,
                 };
                 match inner.on_notice.clone() {
                     Some(sink) => deliver = Some((sink, notice)),
@@ -2173,6 +2179,18 @@ mod tests {
         let notices = cfg.take_notices();
         assert_eq!(notices.len(), 1);
         assert_eq!(notices[0].title, "Settings Not Saved");
+        // Gripe 93: the file and the reason in the one wording; nothing stays open, and the
+        // raw error text goes to the log only.
+        let message = &notices[0].message;
+        assert!(
+            message.starts_with("configuration.json wasn't saved: ")
+                && !message.contains("Settings could not")
+                && !message.contains("still open"),
+            "{message}"
+        );
+        // The same file is what a window asking for the last failure names.
+        assert!(crate::stores::last_write_failure_notice_closed()
+            .starts_with("configuration.json wasn't saved: "));
     }
 
     #[test]

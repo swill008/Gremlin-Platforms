@@ -1162,20 +1162,21 @@ impl BackendRules {
         host.persist_log(&format!("Persist profile load path={fpath}"));
         // What opened but won't run as saved (actions of an unknown type, GL-105): said
         // once, at load.
-        // One message, all of it: what was repaired and what was left out (gripe 87).
-        let warnings = host.profile_load_warnings();
+        // One message, all of it: what was repaired, what was left out (gripe 87) and what
+        // can't be sent; the window has one notice, so a second would replace the first.
+        let mut warnings = host.profile_load_warnings();
         for warning in &warnings {
             host.log_system("warning", warning);
+        }
+        let notice = Self::cant_send_notice(host);
+        if !notice.is_empty() {
+            warnings.push(notice);
         }
         if !warnings.is_empty() {
             host.emit(
                 "notify",
                 &["Open Profile".to_owned(), warnings.join("\n\n")],
             );
-        }
-        let notice = Self::cant_send_notice(host);
-        if !notice.is_empty() {
-            host.emit("notify", &["Open Profile".to_owned(), notice]);
         }
     }
 

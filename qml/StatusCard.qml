@@ -77,9 +77,10 @@ Rectangle {
     // listens, the last message, or why it isn't open. Made for the OSC card
     // only.
     readonly property bool _isOsc: slug === "osc"
-    // No button / axis / hat count line on these cards (03 S73).
-    readonly property bool _noCounts: ["keyboard", "osc", "logical"].indexOf(tab) >= 0
-                                      || ["keyboard", "osc", "logical"].indexOf(slug) >= 0
+    // No button / axis / hat count line on these cards (03 S73; the Xbox card, gripe 111).
+    readonly property bool _noCounts: ["keyboard", "osc", "logical", "xbox"].indexOf(tab) >= 0
+                                      || ["keyboard", "osc", "logical", "xbox"].indexOf(slug) >= 0
+                                      || bus === "XInput"
     readonly property QtObject _oscStatus: _oscMaker.object ? _oscMaker.object.status : null
     Instantiator {
         id: _oscMaker

@@ -173,3 +173,32 @@ fn a_mouse_hook_event_is_converted_and_an_unknown_button_is_dropped() {
     assert_eq!(heard[1].identifier, InputId::Index(11));
     assert_eq!(heard[1].value, InputValue::Button(false));
 }
+
+#[test]
+fn a_muted_mouse_stream_reaches_no_sink_until_every_hold_is_let_go() {
+    let bus = ProgramBus::new();
+    let heard = Arc::new(AtomicU64::new(0));
+    let counter = Arc::clone(&heard);
+    let _guard = bus.connect_kind(
+        Kind::Mouse,
+        Arc::new(move |_| {
+            counter.fetch_add(1, Ordering::SeqCst);
+        }),
+    );
+    let click = Event::new(
+        InputType::Mouse,
+        InputId::Index(1),
+        UUID_KEYBOARD,
+        InputValue::Button(true),
+    );
+    bus.mute_mouse(true);
+    bus.mute_mouse(true);
+    bus.emit_mouse(&click);
+    bus.mute_mouse(false);
+    bus.emit_mouse(&click);
+    assert_eq!(heard.load(Ordering::SeqCst), 0, "one hold is still on");
+    bus.mute_mouse(false);
+    bus.mute_mouse(false); // an extra release is ignored
+    bus.emit_mouse(&click);
+    assert_eq!(heard.load(Ordering::SeqCst), 1);
+}

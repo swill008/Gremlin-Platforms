@@ -757,6 +757,7 @@ fn store_styles(cfg: &dyn Settings, rows: Vec<Json>) -> Res<()> {
 
 /// `save_style`: keeps a look under a name; one of the same name and kind is replaced.
 pub fn save_style(cfg: &dyn Settings, name: &str, kind: &str, fields: &Json) -> Res<bool> {
+    gremlin_core::module_file_io::begin_save();
     let clean = gremlin_core::pytext::strip(name);
     if clean.is_empty() || !STYLE_KINDS.contains(&kind) {
         return Ok(false);

@@ -597,11 +597,13 @@ fn restoring_a_module_file_leaves_what_python_leaves() {
         assert_eq!(ok, want[0].as_bool().unwrap(), "{name}: ok ({message})");
         let want_message = want[1].as_str().unwrap();
         if name.contains("can't be written") {
-            // The OS's own words carry a temporary file's name.
+            // Gripe 93: the file's own name and the reason in plain words; the OS's own
+            // words (they carry a temporary file's name) go to the log.
             assert!(
-                message.starts_with(
-                    "Test Stick/module.json could not be put back. [WinError 5] Access is denied: "
-                ),
+                message.starts_with("module.json wasn't saved: ")
+                    && message.ends_with('.')
+                    && !message.contains("WinError")
+                    && !message.contains("still open"),
                 "{name}: {message}"
             );
         } else {
@@ -721,7 +723,7 @@ fn restoring_settings_leaves_what_python_leaves() {
                     r.host.set_setting(section, group, key, value);
                 }
                 r.host.settings_changed();
-                (true, "Settings put back.".to_owned())
+                (true, "Settings restored.".to_owned())
             }
         };
         let want = &case["result"];
@@ -881,11 +883,11 @@ fn a_library_restore_knows_which_side_it_puts_back() {
     let entry = entry_of(&json!({"before": {}, "after": {}}));
     assert_eq!(
         r.host.restore_library(&entry, entry["before"].as_object()),
-        (false, "There is nothing to put back.".to_owned())
+        (false, "There is nothing to restore.".to_owned())
     );
     assert_eq!(
         r.host.restore_library(&entry, None),
-        (false, "There is nothing to put back.".to_owned())
+        (false, "There is nothing to restore.".to_owned())
     );
     // The side that is the entry's "before" is put back as "Restored", the other as
     // "Reapplied" (`which = "before" if side is entry.get("before") else "after"`).

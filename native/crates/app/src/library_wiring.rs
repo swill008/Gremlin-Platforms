@@ -145,11 +145,11 @@ impl PackWorld for ProgramWorld {
         });
     }
     fn logical_save(&self) -> Result<(), String> {
-        self.owners
-            .logical
-            .save(PACK_WHO)
-            .map(|_| ())
-            .map_err(|error| error.to_string())
+        self.owners.logical.save(PACK_WHO).map(|_| ()).map_err(|error| {
+            // The exact cause goes to the log; the Device Pack's note gets the plain sentence.
+            log::error!(target: "system", "Device Pack: the Logical Device file could not be saved: {error}");
+            gremlin_core::stores::last_write_failure_notice_closed()
+        })
     }
     /// `osc_persist.resolve_osc_reference(uid, kind, number)`: a uid wins (one the file lacks
     /// is missing, never re-targeted by number); no uid, the type and number.
@@ -194,11 +194,11 @@ impl PackWorld for ProgramWorld {
             .and_then(|made| made.uid_text().map(str::to_owned))
     }
     fn osc_save(&self) -> Result<(), String> {
-        self.owners
-            .osc
-            .save(PACK_WHO)
-            .map(|_| ())
-            .map_err(|error| error.to_string())
+        self.owners.osc.save(PACK_WHO).map(|_| ()).map_err(|error| {
+            // The exact cause goes to the log; the Device Pack's note gets the plain sentence.
+            log::error!(target: "system", "Device Pack: the OSC file could not be saved: {error}");
+            gremlin_core::stores::last_write_failure_notice_closed()
+        })
     }
     fn logical_ident_of_uid(&self, uid: &str) -> Option<(InputType, i64)> {
         self.owners

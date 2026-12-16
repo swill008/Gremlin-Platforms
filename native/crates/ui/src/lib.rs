@@ -309,11 +309,14 @@ mod gg4c_qml_tests; // GG4-C: Screen Saver status wrap, Calibration captions, Sc
 #[cfg(all(test, feature = "qt_base"))]
 mod gg4g_qml_tests; // GG4-G: reasons on greyed controls, light grey tabs, larger small text, scroll bars only when needed
 #[cfg(test)]
+mod gripes_batch4x2_tests; // GG4-X2: gripe 93 style / template failures name the file in the QML sources
+#[cfg(test)]
 mod gripes_95_words_tests; // GG4-F: batch 95 words (image, not photo or picture; › menu paths) in the QML sources
 #[cfg(test)]
 mod gripes_batch2a_tests; // GG2-A: gripes 15, 17, 70, 88, 108, 109 pinned in the QML sources
 #[cfg(test)]
 mod gripes_batch4e_tests; // GG4-E: gripes 94, 99, 101 wording pinned in the QML sources
+mod gripes_gg4_x1_tests; // GG4-X1: gaps found in batches 2 and 4 (17, 87/108, 113, 84, 85, 80, 35) pinned in the sources
 #[cfg(test)]
 mod gui_gripes_gg4b_tests; // GG4-B: gripes 62, 83, 84, 85 as their QML sources ship
 #[cfg(all(test, feature = "qt_base"))]
@@ -333,6 +336,8 @@ pub mod program_types;
 mod qml_types_guard; // QML-TYPES: every type the QML files make is registered
 #[cfg(all(test, feature = "qt_base"))]
 mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen
+#[cfg(test)]
+mod gg4_x4_gripes_tests; // GRIPES 74/71/38/32/111: check-fix QML wiring
 #[cfg(all(test, feature = "qt_base"))]
 mod side_panel_state_qml_tests; // SIDE-PANELS: the kept side-panel state as QML reads it
 #[cfg(all(test, feature = "qt_base"))]

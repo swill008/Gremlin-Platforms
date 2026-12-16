@@ -289,7 +289,6 @@ const HOME_OF: &[(&str, &str)] = &[
     ("voice", "Voice Settings"),
     ("profile", "Profiles"),
     ("display", "Home"),
-    ("osc", "OSC"),
 ];
 
 /// `GROUP_TITLES`.

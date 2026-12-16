@@ -304,6 +304,7 @@ impl ModuleStore {
     /// as the backups in `imported`, are not kept). An `Err` is a write that failed: no
     /// History entry (08 S13).
     pub fn write(&self, path: &Path, data: &[u8], text: Option<&str>) -> Result<(), WriteError> {
+        module_file_io::begin_save();
         let is_module = self.history.is_module_file(path);
         let old = if is_module {
             self.history.text_before(path)
@@ -444,6 +445,7 @@ impl ModuleStore {
         who: &str,
         force: bool,
     ) -> Result<(), ReplaceError> {
+        module_file_io::begin_save();
         if !force && self.history.is_module_file(path) {
             let reason = module_file_io::damage_reason(path);
             if !reason.is_empty() {
@@ -511,6 +513,7 @@ impl ModuleStore {
         who: &str,
         report: bool,
     ) -> Result<bool, WriteError> {
+        module_file_io::begin_save();
         let mut doc = match module_file_io::load_for_update(path) {
             Ok(doc) => doc,
             Err(damaged) => {

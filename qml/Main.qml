@@ -163,6 +163,18 @@ ApplicationWindow {
     onHeightChanged: _placementChanged()
     onVisibilityChanged: _placementChanged()
 
+    // Every way out (File > Exit, the tray's Exit, restart, update, the mapping
+    // editor's quit) ends in the program's quit: one save there catches a move or
+    // resize of the last 500 ms (17).
+    Connections {
+        target: Qt.application
+        function onAboutToQuit() {
+            if (_root._placementTracked && _root.visibility !== Window.Minimized
+                    && _root.visibility !== Window.Hidden)
+                _root._windowPlacement.save(_root)
+        }
+    }
+
     // The mode selector's list (the toolbar): kept with the window, which
     // lives for the app.
     readonly property ModeListModel _modeList:
@@ -563,6 +575,7 @@ ApplicationWindow {
         _panelReady = false
         configTitleName = "Logical Device"
         configDirection = "logical"
+        refreshSourceModuleCount()
         uiState.setCurrentDevice(uiState.logicalDeviceGuid)
         uiState.setCurrentTab("logical")
         uiState.setCurrentRoom("configuration")
@@ -911,20 +924,29 @@ ApplicationWindow {
     }
 
     // The list under the title: offered on a device's page when there is more than one.
-    readonly property bool deviceListOffered: configDirection === "source" && sourceModuleCount > 1
+    // The list holds the input devices, Keyboard, OSC and the Logical Device, so it is
+    // offered on every one of their pages.
+    readonly property bool deviceListOffered:
+        (configDirection === "source" || configDirection === "logical") && sourceModuleCount > 0
     property var _deviceChoices: []
     property string _deviceChoiceCurrent: ""
 
     function openDeviceList() {
         if (!deviceListOffered)
             return
-        _deviceChoices = deviceStepList("source")
-        _deviceChoiceCurrent = String(_moduleModel.focusedSlug || "")
+        var list = deviceStepList("source")
         // The pile's leader stands for its members, as < and > count them.
-        var list = _deviceChoices
-        _deviceChoiceCurrent = list.length
-            ? String(list[moduleIndex(list.map(function(e) { return e.slug }), _deviceChoiceCurrent)].slug) : ""
-        _deviceMenu.popup(_configTitle, 0, _configTitle.height)
+        var current = "logical"
+        if (configDirection !== "logical" && list.length)
+            current = String(list[moduleIndex(list.map(function(e) { return e.slug }),
+                                              String(_moduleModel.focusedSlug || ""))].slug)
+        // The Logical Device is a choice here; < and > still step through the list only.
+        if (!list.some(function(e) { return e.slug === "logical" }))
+            list.push({ slug: "logical", card: null, label: "Logical Device" })
+        _deviceChoices = list
+        _deviceChoiceCurrent = current
+        var anchor = _configTitle.visible ? _configTitle : _deviceListArrow
+        _deviceMenu.popup(anchor, 0, anchor.height)
     }
 
     // The devices < and > step through, in their order (the Logical Device
@@ -958,7 +980,9 @@ ApplicationWindow {
 
     // The device chosen in the list under the title.
     function chooseDevice(card) {
-        if (card && card.slug)
+        if (!card)
+            openLogicalDevice()
+        else if (card.slug)
             openDeviceBindingsForCard(card)
     }
 
@@ -2782,6 +2806,10 @@ ApplicationWindow {
                             text: "Logical Device"
                             font.pixelSize: Style.dp(22)
                             font.bold: true
+                            TapHandler {
+                                enabled: _root.deviceListOffered
+                                onTapped: _root.openDeviceList()
+                            }
                         }
                         IconButton {
                             text: "\uF284"

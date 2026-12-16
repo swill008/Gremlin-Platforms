@@ -739,6 +739,7 @@ impl<'a> HardwareRules<'a> {
 
     /// `saveTemplate`: a layout under a name, with its own copies of the pictures it uses.
     pub fn save_template(&mut self, name: &str, nodes_json: &str, device_name: &str) -> bool {
+        gremlin_core::module_file_io::begin_save();
         let folder = self.template_dir(name);
         let Ok(mut nodes) = pyjson::parse(nodes_json) else {
             return false;
@@ -827,6 +828,7 @@ impl<'a> HardwareRules<'a> {
     /// `renameTemplate`: renames a template's folder and the name inside it.
     pub fn rename_template(&mut self, name: &str, new_name: &str) -> bool {
         let lead = "Rename failed.";
+        gremlin_core::module_file_io::begin_save();
         self.assign(|f| f.template_error.clear());
         let path = self.template_file(name);
         let target = self.template_file(new_name);

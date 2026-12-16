@@ -289,6 +289,8 @@ ApplicationWindow {
         }
         // Saved: the photo this session started with is no longer needed.
         dropPhotoStash()
+        // A good save leaves a readable file: the damaged line goes (35).
+        showDamage()
         var profilePath = backend ? backend.profilePath() : ""
         // A profile save would leave out unfinished actions without asking:
         // keep the profile unsaved and say so; the main window's Save asks.
@@ -691,7 +693,6 @@ ApplicationWindow {
             UndoBar {
                 id: _undoBar
                 objectName: "moduleUndoBar"
-                Layout.fillWidth: true
                 canUndo: _driver.canUndo
                 canRedo: _driver.canRedo
                 undoTip: "Undo (Ctrl+Z)"
@@ -716,6 +717,8 @@ ApplicationWindow {
                     commitModule()
                 }
             }
+            // Tick All and Clear All sit at the bottom right (80).
+            Item { Layout.fillWidth: true }
             // Only the ticks on screen change; Save Module writes them (80).
             Button {
                 objectName: "moduleTickAll"

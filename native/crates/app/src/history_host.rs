@@ -32,7 +32,7 @@ use gremlin_core::event::InputType;
 use gremlin_core::health::action_name;
 use gremlin_core::history::{Entry, History, HistoryHost, KeptFiles};
 use gremlin_core::history_modules::IMPORTED_REF;
-use gremlin_core::module_file_io::{encode, write_bytes, Encoding, Newline};
+use gremlin_core::module_file_io::{encode, write_bytes, write_bytes_unnoted, Encoding, Newline};
 use gremlin_core::module_pictures::{
     module_file_in, picture_path, ModulePicturesOwner, PictureSrc, DEVICE_PHOTO,
 };
@@ -452,7 +452,7 @@ impl AppHistoryHost {
                     Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e.to_string()),
                     _ => Ok(()),
                 },
-                Some(data) => write_bytes(dest, data, self.clock.as_ref()).map_err(|e| e.text),
+                Some(data) => write_bytes_unnoted(dest, data, self.clock.as_ref()).map_err(|e| e.text),
             };
             if let Err(why) = done {
                 log::error!(
@@ -472,7 +472,7 @@ impl AppHistoryHost {
         word: &str,
     ) -> Result<(bool, String), String> {
         let Some(text) = side.get("text").filter(|v| !v.is_null()) else {
-            return Ok((false, "There is no file to put back.".into()));
+            return Ok((false, "There is no file to restore.".into()));
         };
         let empty = Map::new();
         let subject = entry
@@ -559,7 +559,15 @@ impl AppHistoryHost {
         // History keeps the restore as a new entry.
         if let Err(e) = t.store.write_text(&path, &text, "History") {
             self.put_pictures_back(&was);
-            return Ok((false, format!("{shown} could not be put back. {}", e.text)));
+            log::error!("History: {shown} could not be restored: {}", e.text);
+            return Ok((
+                false,
+                gremlin_core::stores::plain_save_failure_closed(
+                    &path.to_string_lossy(),
+                    gremlin_core::module_file_io::error_class(&e.error),
+                    &e.text,
+                ),
+            ));
         }
         self.changed_everywhere();
         if missing.is_empty() {
@@ -666,7 +674,7 @@ fn beside_a_newer_file(dest: PathBuf, bytes: &[u8]) -> PathBuf {
 
 /// Python's `exception -> "It couldn't be put back: {exc}"` of `restore()`.
 fn couldnt(result: Result<(bool, String), String>) -> (bool, String) {
-    result.unwrap_or_else(|why| (false, format!("It couldn't be put back: {why}")))
+    result.unwrap_or_else(|why| (false, format!("It couldn't be restored: {why}")))
 }
 
 impl HistoryHost for AppHistoryHost {
@@ -731,7 +739,7 @@ impl HistoryHost for AppHistoryHost {
             return (false, STARTING.into());
         };
         let Some(side) = side.filter(|s| !s.is_empty()) else {
-            return (false, "There is nothing to put back.".into());
+            return (false, "There is nothing to restore.".into());
         };
         // `which = "before" if side is entry.get("before") else "after"`.
         let before = entry.get("before").and_then(Value::as_object);
@@ -784,7 +792,7 @@ impl HistoryHost for AppHistoryHost {
         let Some(t) = self.targets() else {
             return Err(STARTING.into());
         };
-        let fail = |why: String| format!("It couldn't be put back: {why}");
+        let fail = |why: String| format!("It couldn't be restored: {why}");
         let mut values = Vec::new();
         for (key, value) in side.into_iter().flatten() {
             let mut parts = key.splitn(3, '/');

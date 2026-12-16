@@ -958,15 +958,23 @@ pub fn wires_problem(wires: &Value) -> String {
     String::new()
 }
 
+/// A device file that can't be read, in plain words (gripe 92); the exact cause goes to the log.
+pub(crate) fn plain_pack_problem(cause: &str) -> String {
+    log::warn!(target: "system", "A device file could not be read: {cause}");
+    crate::device_pack::xml_error::plain_read_reason(
+        crate::device_pack::xml_error::FileKind::DeviceFile,
+        cause,
+    )
+}
+
 /// `_read_zip(path)` over the file's bytes: `Err` is the reason it can't be read.
 pub fn read_zip(bytes: &[u8]) -> Result<Loaded, String> {
     let pack = DevicePack::read(bytes).map_err(error_text)?;
     if let Some(wires) = &pack.wires {
         let problem = wires_problem(wires);
         if !problem.is_empty() {
-            return Err(format!(
-                "This file can't be read. {}",
-                problem.replace("wires.json", "bindings/wires.json")
+            return Err(plain_pack_problem(
+                &problem.replace("wires.json", "bindings/wires.json"),
             ));
         }
     }
@@ -1602,13 +1610,14 @@ fn vjoy_moves(
     moves
 }
 
-/// `This file can't be read (<str(OSError)>).`: a pack that could not be opened, as Python's
-/// `Path.read_bytes` words it (`[Errno 2] No such file or directory: 'path'`).
+/// A pack that could not be opened: "This file can't be read." (gripe 92); Python's own
+/// words (`[Errno 2] No such file or directory: 'path'`) go to the log.
 pub fn read_failure(e: &std::io::Error, path: &str) -> String {
-    format!(
-        "This file can't be read ({}).",
-        crate::library::os_error_text(e, path, crate::library::OsStyle::Errno)
-    )
+    plain_pack_problem(&crate::library::os_error_text(
+        e,
+        path,
+        crate::library::OsStyle::Errno,
+    ))
 }
 
 /// Who an import's writes name in History and the logs.
@@ -2261,12 +2270,12 @@ impl<'a> PackImport<'a> {
         }
         if !created_logical.is_empty() {
             if let Err(e) = self.world.logical_save() {
-                notes.push(format!("The Logical Device file could not be saved: {e}"));
+                notes.push(e);
             }
         }
         if !created_osc.is_empty() {
             if let Err(e) = self.world.osc_save() {
-                notes.push(format!("OSC's file could not be saved: {e}"));
+                notes.push(e);
             }
         }
         (

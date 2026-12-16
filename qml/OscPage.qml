@@ -715,6 +715,7 @@ Item {
             ActionPane {
                 id: _pane
                 layout: _layout
+                mode: _root.mode
                 locked: _root.editorLocked
                 namePrefix: "osc"
                 onLeaveDone: (resolved) => {
