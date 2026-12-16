@@ -290,6 +290,7 @@ Item {
             layout: _layout
             locked: _root.editorLocked
             tree: _tree
+            mode: _root.mode
             namePrefix: "keyboard"
         }
 

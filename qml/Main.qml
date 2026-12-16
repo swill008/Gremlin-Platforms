@@ -885,18 +885,54 @@ ApplicationWindow {
         return index
     }
 
-    // The Logical Device page is a step of the input cycle (to-do 132).
+    // The list under the title: offered on a device's page when there is more than one.
+    readonly property bool deviceListOffered: configDirection === "source" && sourceModuleCount > 1
+    property var _deviceChoices: []
+    property string _deviceChoiceCurrent: ""
+
+    function openDeviceList() {
+        if (!deviceListOffered)
+            return
+        _deviceChoices = deviceStepList("source")
+        _deviceChoiceCurrent = String(_moduleModel.focusedSlug || "")
+        // The pile's leader stands for its members, as < and > count them.
+        var list = _deviceChoices
+        _deviceChoiceCurrent = list.length
+            ? String(list[moduleIndex(list.map(function(e) { return e.slug }), _deviceChoiceCurrent)].slug) : ""
+        _deviceMenu.popup(_configTitle, 0, _configTitle.height)
+    }
+
+    // The devices < and > step through, in their order (the Logical Device
+    // page is a step of the input cycle, to-do 132), each named as the page
+    // title names it (the user's name, 10 S7). The list under the title
+    // shows these same entries (to-do 85).
+    function deviceStepList(direction) {
+        var slugs = _moduleModel ? (_moduleModel.pileLeaders(direction) || []) : []
+        var list = []
+        for (var i = 0; i < slugs.length; ++i) {
+            var card = _moduleModel.cardMap(slugs[i])
+            if (card && card.slug)
+                list.push({ slug: String(slugs[i]), card: card,
+                            label: _moduleModel.shownName(String(card.guid || ""), cardDeviceName(card)) })
+        }
+        return list
+    }
+
     function cycleModules(direction, step) {
         var shown = configDirection === "logical" ? "source" : configDirection
         if (shown !== direction || !_moduleModel)
             return
-        var slugs = _moduleModel.pileLeaders(direction) || []
-        if (slugs.length < 2)
+        var list = deviceStepList(direction)
+        if (list.length < 2)
             return
         var focus = configDirection === "logical" ? "logical"
                                                   : String(_moduleModel.focusedSlug || "")
-        var index = moduleIndex(slugs, focus)
-        var card = _moduleModel.cardMap(slugs[(index + step + slugs.length) % slugs.length])
+        var index = moduleIndex(list.map(function(e) { return e.slug }), focus)
+        openDeviceBindingsForCard(list[(index + step + list.length) % list.length].card)
+    }
+
+    // The device chosen in the list under the title.
+    function chooseDevice(card) {
         if (card && card.slug)
             openDeviceBindingsForCard(card)
     }
@@ -2714,15 +2750,50 @@ ApplicationWindow {
                                 show: true
                             }
                         }
-                        Label {
-                            id: _configTitle
-                            visible: configDirection !== "logical"
-                            // The user's name for the device (10 S7).
-                            text: configTitleName.length ? _root.configTitleShown() : "device"
-                            font.pixelSize: Style.dp(22)
-                            font.bold: true
-                            elide: Text.ElideRight
+                        // A click on the device's name opens the list of the devices
+                        // (the ones < and > step through); the current one is marked.
+                        RowLayout {
                             Layout.fillWidth: true
+                            spacing: Style.dp(4)
+                            Label {
+                                id: _configTitle
+                                visible: configDirection !== "logical"
+                                // The user's name for the device (10 S7).
+                                text: configTitleName.length ? _root.configTitleShown() : "device"
+                                font.pixelSize: Style.dp(22)
+                                font.bold: true
+                                elide: Text.ElideRight
+                                Layout.maximumWidth: Math.max(0, parent.width
+                                    - (_deviceListArrow.visible ? _deviceListArrow.width + parent.spacing : 0))
+                                TapHandler {
+                                    enabled: _root.deviceListOffered
+                                    onTapped: _root.openDeviceList()
+                                }
+                            }
+                            IconButton {
+                                id: _deviceListArrow
+                                objectName: "deviceListArrow"
+                                text: "\uF282"
+                                font.pixelSize: Style.dp(14)
+                                visible: _root.deviceListOffered
+                                onClicked: _root.openDeviceList()
+                            }
+                            Item { Layout.fillWidth: true }
+                            ThemedMenu {
+                                id: _deviceMenu
+                                objectName: "deviceListMenu"
+                                Instantiator {
+                                    model: _root._deviceChoices
+                                    delegate: ThemedMenuItem {
+                                        required property var modelData
+                                        text: modelData.label
+                                        highlighted: String(modelData.slug) === _root._deviceChoiceCurrent
+                                        onTriggered: () => { _root.chooseDevice(modelData.card) }
+                                    }
+                                    onObjectAdded: (index, object) => _deviceMenu.insertItem(index, object)
+                                    onObjectRemoved: (index, object) => _deviceMenu.removeItem(object)
+                                }
+                            }
                         }
                     }
                     Label {

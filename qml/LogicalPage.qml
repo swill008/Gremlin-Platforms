@@ -255,6 +255,7 @@ Item {
             id: _pane
             layout: _layout
             locked: _root.editorLocked
+            mode: _root.mode
             namePrefix: "logical"
         }
 

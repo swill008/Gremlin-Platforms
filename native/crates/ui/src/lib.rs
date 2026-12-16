@@ -300,6 +300,8 @@ mod config_group_heading_qml_tests;
 pub mod device_names_model;
 #[cfg(all(test, feature = "qt_base"))]
 mod find_pool_qml_tests; // FIND-POOL: Press to find for a control with no chip, as QML runs it
+#[cfg(test)]
+mod gui_gripes_gg4b_tests; // GG4-B: gripes 62, 83, 84, 85 as their QML sources ship
 #[cfg(all(test, feature = "qt_base"))]
 mod layout_qml_tests; // W-LAYOUT: narrow rows stay inside the window
 #[cfg(all(test, feature = "qt_base"))]
