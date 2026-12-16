@@ -277,22 +277,30 @@ impl qobject::UIState {
         self.flush();
     }
 
+    // A page switch (Response Times): the signals `flush` sends make the page Loaders load
+    // their pages in this call, so the call is the time from the command to the new page.
     fn set_current_tab(mut self: Pin<&mut Self>, tab: &QString) {
-        self.as_mut()
-            .rust()
-            .rules
-            .borrow_mut()
-            .set_current_tab(&tab.to_string());
-        self.flush();
+        let tab = tab.to_string();
+        gremlin_core::trace_response::timed_detail("page.switch", page_name(&tab), || {
+            self.as_mut()
+                .rust()
+                .rules
+                .borrow_mut()
+                .set_current_tab(&tab);
+            self.flush();
+        });
     }
 
     fn set_current_room(mut self: Pin<&mut Self>, room: &QString) {
-        self.as_mut()
-            .rust()
-            .rules
-            .borrow_mut()
-            .set_current_room(&room.to_string());
-        self.flush();
+        let room = room.to_string();
+        gremlin_core::trace_response::timed_detail("page.switch", page_name(&room), || {
+            self.as_mut()
+                .rust()
+                .rules
+                .borrow_mut()
+                .set_current_room(&room);
+            self.flush();
+        });
     }
 
     fn device_change(mut self: Pin<&mut Self>) {
@@ -342,4 +350,18 @@ pub fn new_address(parent: usize) -> usize {
 /// Python's signal `kind` (0 device change event, 1 profile changed).
 pub fn deliver(kind: i32) {
     qobject::ui_state_deliver(kind);
+}
+
+/// The page a room or tab id opens, as the glossary names it (an id it does not know is shown
+/// as it is).
+fn page_name(id: &str) -> &str {
+    match id {
+        "" | "status" => "Home",
+        "physical" => "Device Bindings",
+        "logical" => "Logical Device",
+        "osc" => "OSC",
+        "keyboard" => "Keyboard",
+        "configuration" => "Configuration",
+        other => other,
+    }
 }

@@ -45,6 +45,8 @@ Popup {
     property int sourceIndex: 0
     // trigger as loaded for an edit (false is kept when the box stays off).
     property var _loadedTrigger: null
+    // The address Bulk capture put in the box: it is in the list already, so OK only closes.
+    property string _bulkAddress: ""
     // An input with actions keeps its type (axis or button): "" / "axis" / "button".
     property string lockedKind: ""
     // Every change to the window's settings (pushed to the model while listening).
@@ -137,6 +139,7 @@ Popup {
         _dzLow.text = "0"
         _dzHigh.text = "0"
         _shapingAll = false
+        _bulkAddress = ""
         _message.clear()
     }
 
@@ -481,7 +484,13 @@ Popup {
         if (!cmd.length)
             return
         _listenSettings.close()
-        _root.accepted(_root.settings())
+        var chosen = _root.settings()
+        var why = deviceModel ? String(deviceModel.checkNewInput(chosen) || "") : ""
+        if (why.length) {
+            _message.show(why, true)
+            return
+        }
+        _root.accepted(chosen)
         _root.close()
     }
 
@@ -497,6 +506,17 @@ Popup {
         var s = settings()
         if (!s.address.length)
             return false
+        if (_bulkAddress.length > 0 && s.address === _bulkAddress.trim()) {
+            close()
+            return true
+        }
+        // A refused address (no leading "/", a pattern that can't be, an address an input
+        // already answers) keeps this window open with what was typed.
+        var why = deviceModel ? String(deviceModel.checkNewInput(s) || "") : ""
+        if (why.length) {
+            _message.show(why, true)
+            return false
+        }
         _root.accepted(s)
         close()
         return true
@@ -552,8 +572,10 @@ Popup {
             if (sourceIndex >= Math.max(capturedValues.length, 1))
                 sourceIndex = 0
             _data.text = capturedValues.join(", ")
-            if (!_root.closeOnCapture)
+            if (!_root.closeOnCapture) {
+                _root._bulkAddress = address
                 return
+            }
             _root.bindCapturedCommand(address)
         }
     }

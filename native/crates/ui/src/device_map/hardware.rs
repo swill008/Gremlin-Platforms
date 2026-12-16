@@ -114,9 +114,19 @@ pub trait MapStore {
     /// back; `change` returning false writes nothing. True when written.
     fn update_path(&self, path: &Path, change: Change, who: &str) -> Result<bool, StoreError>;
     /// `store.commit_edit`: the edit's pictures go into the device's folder, the map is
-    /// written and pictures nothing names go. The error text, or "".
+    /// written and pictures nothing names go (Module Setup's Save). The error text, or "".
     fn commit_edit(&self, name: &str, guid: &str, change: Change, owner: &str, who: &str)
         -> String;
+    /// `commit_edit` for the mapping editor's Save: the pictures nothing names stay until
+    /// the edit ends (07 S106), so Undo after a Save can bring one back.
+    fn commit_map_edit(
+        &self,
+        name: &str,
+        guid: &str,
+        change: Change,
+        owner: &str,
+        who: &str,
+    ) -> String;
     fn edit_temp_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf;
     fn begin_edit(&self, name: &str, guid: &str, owner: &str) -> Result<(), StoreError>;
     fn cancel_edit(&self, name: &str, guid: &str, owner: &str);

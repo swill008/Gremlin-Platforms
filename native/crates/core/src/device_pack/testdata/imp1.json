@@ -190,7 +190,8 @@
     "Button 5"
    ],
    "moves": [],
-   "deviceKnown": true
+   "deviceKnown": true,
+   "unchanged": false
   },
   "preview_new": {
    "drivers": [],
@@ -220,6 +221,7 @@
    "leftOut": [],
    "moves": [],
    "deviceKnown": false,
+   "unchanged": false,
    "target": "new",
    "folder": ""
   },

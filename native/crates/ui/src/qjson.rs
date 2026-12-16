@@ -58,15 +58,18 @@ pub fn map_of(map: &Map<String, Value>) -> VariantMap {
     out
 }
 
-/// What QML handed a slot, as the Python value PySide6 made of it.
+/// What QML handed a slot, as the Python value PySide6 made of it. A JavaScript object or
+/// array given to a `QVariant` parameter arrives as a `QJSValue`; it is read as the plain
+/// value first, for every slot (one owner, not each slot).
 pub fn json_of(variant: &QVariant) -> Value {
-    match variant.type_name() {
-        "bool" => variant.value::<bool>().map_or(Value::Null, Value::Bool),
+    let plain = crate::hardware_profile_model::qobject::plain_variant(variant);
+    match plain.type_name() {
+        "bool" => plain.value::<bool>().map_or(Value::Null, Value::Bool),
         "int" | "short" | "qlonglong" | "long" | "char" | "signed char" => {
-            variant.value::<i64>().map_or(Value::Null, Value::from)
+            plain.value::<i64>().map_or(Value::Null, Value::from)
         }
         "uint" | "ushort" | "qulonglong" | "ulong" | "uchar" => {
-            variant.value::<u64>().map_or(Value::Null, Value::from)
+            plain.value::<u64>().map_or(Value::Null, Value::from)
         }
         "double" | "float" => variant
             .value::<f64>()
@@ -79,10 +82,10 @@ pub fn json_of(variant: &QVariant) -> Value {
         "QUrl" => variant
             .value::<cxx_qt_lib::QUrl>()
             .map_or(Value::Null, |u| Value::String(u.to_qstring().to_string())),
-        "QStringList" => variant.value::<QStringList>().map_or(Value::Null, |l| {
+        "QStringList" => plain.value::<QStringList>().map_or(Value::Null, |l| {
             Value::Array(l.iter().map(|s| Value::String(s.to_string())).collect())
         }),
-        "QVariantList" => variant.value::<QList<QVariant>>().map_or(Value::Null, |l| {
+        "QVariantList" => plain.value::<QList<QVariant>>().map_or(Value::Null, |l| {
             Value::Array(l.iter().map(json_of).collect())
         }),
         "QVariantMap" => variant

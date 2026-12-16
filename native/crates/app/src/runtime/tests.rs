@@ -525,6 +525,7 @@ impl HotPlugSink for CountingSink {
     fn devices_read(&self) {
         self.reads.fetch_add(1, Ordering::SeqCst);
     }
+    fn changed_by(&self, _what: &str) {}
     fn device_change(&self) {
         self.changes.fetch_add(1, Ordering::SeqCst);
     }

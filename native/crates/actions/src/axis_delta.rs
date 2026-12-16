@@ -82,6 +82,13 @@ impl Action for AxisDelta {
         lock(&self.positive).reset();
         lock(&self.negative).reset();
     }
+
+    /// Found at the unplug; its lists run as pulses of a change, so none is worked out
+    /// again.
+    fn reads_axes_of(&self, device_guid: &str) -> bool {
+        lock(&self.positive).reads_axes_of(device_guid)
+            || lock(&self.negative).reads_axes_of(device_guid)
+    }
 }
 
 /// `AxisDeltaData._from_xml` (:98), with the base `from_xml` activation mode (unused).

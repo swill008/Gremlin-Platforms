@@ -131,7 +131,7 @@ Item {
         title: "Select an Executable"
 
         onAccepted: () => {
-            _executable.text = selectedFile.toString().substring("file:///".length)
+            _executable.text = backend.toLocalPath(selectedFile.toString())
         }
     }
 }

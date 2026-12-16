@@ -15,7 +15,7 @@ use gremlin_core::modules;
 use serde_json::{json, Value};
 
 use crate::program_bus::{Guard, Kind, ProgramBus};
-use crate::test_mode::Engine;
+use crate::test_mode::{Engine, ModuleEventListener};
 
 /// Where a notice goes: (class, kind, a, b, n). Class 0 is Home's cards, 1 Configure Module's
 /// list; the program passes `module_model::notice(.., queued = true)`.
@@ -95,10 +95,13 @@ fn released(event: &Event) -> Value {
 /// connections; the module feed's listener lives as long as the engine.
 pub(crate) fn follow(engine: &Engine, bus: &Arc<ProgramBus>, deliver: &Deliver) -> Vec<Guard> {
     let home = Arc::clone(deliver);
-    engine.follow_module_events(Arc::new(move |event| {
+    let card: ModuleEventListener = Arc::new(move |event: &Event| {
         let (guid, kind, hid) = home_joy(event);
         home(0, "joy", &guid, kind, hid);
-    }));
+    });
+    engine.follow_module_events(Arc::clone(&card));
+    // OSC's inputs reach Home's OSC card only (not the other screens of the feed).
+    engine.follow_osc_events(card);
     let joy = Arc::clone(deliver);
     let keys = Arc::clone(deliver);
     vec![

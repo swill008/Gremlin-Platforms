@@ -125,6 +125,9 @@ impl MapStore for Store {
     fn commit_edit(&self, _n: &str, _g: &str, _c: Change, _o: &str, _w: &str) -> String {
         unreachable!()
     }
+    fn commit_map_edit(&self, _n: &str, _g: &str, _c: Change, _o: &str, _w: &str) -> String {
+        unreachable!()
+    }
     fn edit_temp_dir(&self, _n: &str, _g: &str, _o: &str) -> PathBuf {
         unreachable!()
     }

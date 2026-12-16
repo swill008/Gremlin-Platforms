@@ -130,15 +130,13 @@ fn condition(entry: &Element, ctx: &WriteCtx<'_>) -> Option<Option<Element>> {
     );
     // `ConditionType.to_enum` of the text: only these five read.
     let kind = kind?;
-    // `is_valid`: a condition other than Current Input with no comparator, or (keyboard,
-    // joystick) with no states, is a draft the editor made; `to_xml` leaves it out
-    // (CONDITION-DRAFT-SAVE) before it reads anything else of it.
-    if kind != "current_input" {
-        let no_states =
-            matches!(kind, "keyboard" | "joystick") && !entry.elements().any(|e| e.tag == "input");
-        if no_states || !entry.elements().any(|e| e.tag == "comparator") {
-            return Some(None);
-        }
+    // `is_valid`: a condition with no comparator (Current Input too, 05 S45, GC-ACTIONS-2-2),
+    // or (keyboard, joystick) with no states, is a draft the editor made; `to_xml` leaves it
+    // out (CONDITION-DRAFT-SAVE) before it reads anything else of it.
+    let no_states =
+        matches!(kind, "keyboard" | "joystick") && !entry.elements().any(|e| e.tag == "input");
+    if no_states || !entry.elements().any(|e| e.tag == "comparator") {
+        return Some(None);
     }
     let comparator = comparator(entry)?;
     let mut node = Element::new("condition");
@@ -284,4 +282,27 @@ pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
     node.children
         .push(Node::Element(action_ids_node("false-actions", &false_ids)));
     Some(node)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gremlin_core::profile_model::NoWriteEnv;
+    use gremlin_core::profile_xml::parse_element;
+
+    /// 29: a Current Input condition with no test is a draft, left out of the save like the
+    /// others (old code: the write failed, so the whole action was reported unwritable).
+    #[test]
+    fn a_current_input_condition_with_no_test_is_left_out_alone() {
+        let has = |_: &str| true;
+        let ctx = WriteCtx {
+            has_action: &has,
+            env: &NoWriteEnv,
+        };
+        let draft = parse_element(
+            "<condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property></condition>",
+        )
+        .unwrap();
+        assert_eq!(condition(&draft, &ctx), Some(None));
+    }
 }

@@ -1359,6 +1359,19 @@ impl<'a> PackImport<'a> {
             ),
         );
         out.insert("deviceKnown".into(), limits.is_some().into());
+        // Import would change nothing on the device: the window says so (08 S116).
+        let unchanged = self.changes_nothing(
+            &loaded,
+            &target,
+            &target_guid,
+            &guid,
+            selection,
+            &chosen,
+            &plan,
+            limits.as_ref(),
+            profile,
+        );
+        out.insert("unchanged".into(), unchanged.into());
         Ok(out)
     }
 }

@@ -28,6 +28,11 @@ impl Env {
     }
 }
 
+thread_local! {
+    /// Per Library change the body ended: the log's length then, and whether it went.
+    static ENDED: RefCell<Vec<(usize, bool)>> = const { RefCell::new(Vec::new()) };
+}
+
 impl DeleteEnv for Env {
     fn module_file(&self, name: &str, _guid: &str) -> PathBuf {
         self.root.join(name).join("module.json")
@@ -66,6 +71,15 @@ impl DeleteEnv for Env {
             "raise_empty" => Err("RuntimeError".to_owned()),
             _ => Ok(json!("not a dict")),
         }
+    }
+    fn in_one_library_change(&self, body: &mut dyn FnMut() -> String) -> String {
+        // The log stays as the golden file has it: what the change ended with is kept apart.
+        let text = body();
+        ENDED.with(|e| {
+            e.borrow_mut()
+                .push((self.log.borrow().len(), text.is_empty()))
+        });
+        text
     }
     fn trace(&self, action: &str, who: &str, function: &str, target: &str, result: &str) {
         self.log.borrow_mut().push(json!([
@@ -225,5 +239,33 @@ fn delete_matches_python() {
             .collect();
         assert_eq!(got, want, "{case}");
     }
+    let _ = fs::remove_dir_all(&env.root);
+}
+
+/// Fails on old code: Delete File's autosave and delete ran as separate Library changes, so a
+/// failed delete could not be taken back as a whole (`in_one_library_change` did not exist).
+#[test]
+fn delete_file_runs_its_autosave_and_delete_as_one_library_change() {
+    let dir = root();
+    let env = Env {
+        root: PathBuf::from(dir.to_string_lossy().trim_start_matches(r"\\?\")),
+        state: RefCell::new(
+            json!({"running": false, "autosave": "ok", "delete_error": "The module file could not be deleted. In use.", "listed": false, "unsaved": false, "left": true}),
+        ),
+        log: RefCell::new(vec![]),
+        profile: RefCell::new(None),
+    };
+    let text = delete_module_file(&env, "Has File", "G");
+    assert!(
+        text.starts_with("The module file could not be deleted"),
+        "{text}"
+    );
+    let log = env.log.borrow();
+    let at = |what: &str| log.iter().position(|l| l[0] == json!(what)).unwrap();
+    // The autosave and the delete both ran inside the one change, which ended with the error.
+    let ended = ENDED.with(|e| e.borrow().clone());
+    assert_eq!(ended.len(), 1);
+    assert!(at("autosave") < ended[0].0 && at("delete") < ended[0].0);
+    assert!(!ended[0].1);
     let _ = fs::remove_dir_all(&env.root);
 }

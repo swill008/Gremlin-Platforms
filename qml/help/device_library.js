@@ -605,6 +605,7 @@ function topics() {
             + "<ul>"
             + "<li>The question's last line reads <i>You can restore it from Tools › History.</i></li>"
             + "<li>Remove from Library takes everything about the device: its settings, pictures, saved setups, autosaves, name, Home card settings and calibration.</li>"
+            + "<li>Undo brings it all back, including the backups of its imports, beside a newer file of the same name.</li>"
             + "<li>Its bindings leave the open profile. Save the profile to make that stick.</li>"
             + "<li>For a device still set up here, Remove from Library runs Delete Device first. If that can't run, nothing is removed and the message says why.</li>"
             + "<li>The <b>Delete</b> key does nothing on a connected stick or an internal input, or while you type in a box.</li>"

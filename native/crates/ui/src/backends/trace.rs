@@ -18,6 +18,7 @@ use std::sync::Arc;
 use gremlin_core::clock::Clock;
 use gremlin_core::pyfloat::python_float;
 use gremlin_core::trace::{self as core_trace, DeviceKey, Kind, OscArea, Tracer};
+use gremlin_core::trace_response::Part as ResponsePart;
 use gremlin_os_win::process_paths;
 
 use crate::trace_window::{Device, Line, Ticks, TraceEnv, FILE_NAME};
@@ -256,6 +257,24 @@ impl TraceEnv for RustTraceBackend {
 
     fn set_timing(&self, on: bool) {
         self.tracer.set_timing(on);
+    }
+
+    fn response_ticked(&self) -> Vec<String> {
+        self.tracer
+            .response_ticked()
+            .into_iter()
+            .map(|p| p.key().to_owned())
+            .collect()
+    }
+
+    fn set_response(&self, part: &str, on: bool) {
+        if let Some(part) = ResponsePart::from_key(part) {
+            self.tracer.set_response(part, on);
+        }
+    }
+
+    fn set_response_all(&self, on: bool) {
+        self.tracer.set_response_all(on);
     }
 
     fn set_osc(&self, area: &str, on: bool) {

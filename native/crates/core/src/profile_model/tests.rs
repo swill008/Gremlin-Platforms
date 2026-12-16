@@ -754,6 +754,20 @@ fn a_snapshot_puts_an_input_back() {
 }
 
 #[test]
+fn a_snapshot_taken_before_a_mode_rename_goes_back_under_the_new_name() {
+    let mut model = load(ACTIONS_ALL);
+    let old_key = key(STICK, InputType::JoystickButton, 2, "Default");
+    let snapshot = model.input_snapshot(&old_key).unwrap();
+    model.rename_mode("Default", "Flight").unwrap();
+    let new_key = key(STICK, InputType::JoystickButton, 2, "Flight");
+    model.put_input(&new_key, None, false).unwrap();
+    model.put_input(&new_key, Some(&snapshot), false).unwrap();
+    assert!(model.input(&new_key).is_some());
+    assert!(model.input(&old_key).is_none());
+    assert!(model.inputs().all(|i| i.mode != "Default"));
+}
+
+#[test]
 fn added_inputs_get_new_ids_when_theirs_are_taken() {
     let mut model = load(ACTIONS_ALL);
     python_ids(&mut model, 900);
@@ -885,19 +899,49 @@ fn a_binding_to_an_action_the_library_lacks_stops_the_load_in_pythons_words() {
     .unwrap();
 }
 
-/// Python `Library.from_xml`: an action holding one the file doesn't have is left out
-/// ("action resolution chain"), so a binding to it stops the load (a recovery copy of a
-/// profile with an unfinished action inside a Chain holds one).
+/// 05 S67 (list 25), was Python's "action resolution chain": a link to an action the file
+/// doesn't have is left out, the profile opens, one message counts and names it, and the
+/// model counts as saved (the file changes only at Save).
 #[test]
-fn an_action_holding_a_missing_one_is_left_out_and_its_binding_stops_the_load() {
+fn a_link_to_a_missing_action_is_left_out_and_told_once() {
     let root = "aaaaaaaa-0000-4000-8000-000000000001";
     let library = format!(
         "<action id=\"{root}\" type=\"root\"><actions>\
          <action-id>aaaaaaaa-0000-4000-8000-000000000009</action-id></actions></action>"
     );
+    let model = ProfileModel::load(
+        &bound_to(root, &library, "button", 3),
+        None,
+        &LoadContext::default(),
+    )
+    .expect("a missing child action doesn't stop the load");
     assert_eq!(
-        load_error(&bound_to(root, &library, "button", 3)),
-        format!("{STICK}: button 3 links to an invalid library item {root}")
+        model.load_warnings(),
+        ["1 action is missing from this profile and was left out: Button 3 (Default)."]
+    );
+    assert!(
+        !model.xml_text().contains("000000000009"),
+        "the link is gone from the model"
+    );
+}
+
+#[test]
+fn several_missing_links_are_counted_in_the_plural() {
+    let root = "aaaaaaaa-0000-4000-8000-000000000001";
+    let library = format!(
+        "<action id=\"{root}\" type=\"root\"><actions>\
+         <action-id>aaaaaaaa-0000-4000-8000-000000000008</action-id>\
+         <action-id>aaaaaaaa-0000-4000-8000-000000000009</action-id></actions></action>"
+    );
+    let model = ProfileModel::load(
+        &bound_to(root, &library, "button", 3),
+        None,
+        &LoadContext::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        model.load_warnings(),
+        ["2 actions are missing from this profile and were left out: Button 3 (Default)."]
     );
 }
 

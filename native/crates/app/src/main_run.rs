@@ -53,6 +53,12 @@ pub(crate) trait BackendCalls: Send + Sync {
     /// A Backend call by name (`on_run_started` [ok, error], `on_run_stopped`,
     /// `on_mode_changed` [name], `run_profile` [path]).
     fn call(&self, name: &str, args: &Value);
+    /// `call("on_run_started", [ok, error])`; false when the Backend says the start-failed box
+    /// is not to show again (auto-load failing again the same way, gripe 22).
+    fn run_started(&self, ok: bool, error: &str) -> bool {
+        self.call("on_run_started", &json!([ok, error]));
+        true
+    }
     /// `EventListener().joystick_event`: the axis series, then the Backend's highlight.
     fn joystick(&self, event: &Event);
 }
@@ -70,6 +76,21 @@ impl BackendAt {
 }
 
 impl BackendCalls for BackendAt {
+    fn run_started(&self, ok: bool, error: &str) -> bool {
+        let Some(address) = self.0.get() else {
+            return true;
+        };
+        let answer = gremlin_ui::backend_model::call_address(
+            *address,
+            "on_run_started",
+            &json!([ok, error]),
+        );
+        if let Some(e) = answer.get("error") {
+            log::warn!(target: "system", "The main window's on_run_started failed: {e}");
+        }
+        answer.as_bool().unwrap_or(true)
+    }
+
     fn call(&self, name: &str, args: &Value) {
         let Some(address) = self.0.get() else {
             return;
@@ -227,10 +248,10 @@ pub(crate) type RunWatch = Arc<dyn Fn() + Send + Sync>;
 
 impl RunEvents for WindowEvents {
     fn on_run_started(&self, ok: bool, error: &str) {
-        self.window.call("on_run_started", &json!([ok, error]));
+        let show_box = self.window.run_started(ok, error);
         // The live device states ask again whether they are locked (`control.runStarted`).
         (self.run_watch)();
-        if !ok {
+        if !ok && show_box {
             // The box Python's `CodeRunner` showed: "Could not run the profile."
             show_start_failed(&*self.notices, error);
         }

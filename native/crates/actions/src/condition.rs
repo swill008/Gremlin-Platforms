@@ -14,8 +14,8 @@ use gremlin_core::modules::{guid_key, UUID_OSC};
 use gremlin_core::output::OscRuntime;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{
-    action_ids, property_text, Action, ActionContext, ActionFactory, Activation, ActivationMode,
-    BuildContext, ControlId, InputState, LogicalDevice,
+    action_ids, property_text, Action, ActionContext, ActionFactory, ActionProperty, Activation,
+    ActivationMode, BuildContext, ControlId, InputState, LogicalDevice, Request,
 };
 
 use crate::props::{read_bool, read_float, read_int, read_named, read_string, truthy};
@@ -173,6 +173,9 @@ enum Failure {
     /// A `GremlinError` (a stick that is not there, a wrong input type): the Condition
     /// catches it, logs it and runs neither list (`_select_functors`, :169-175).
     Gremlin(String),
+    /// A vJoy output whose driver fails (the reason): neither list runs and the profile
+    /// pauses (06 Q10).
+    VJoy(String),
     /// Any other Python exception (a TypeError or IndexError from a malformed comparator):
     /// nothing catches it in the Condition, so the binding's call ends and the event
     /// handler logs it (`event_handler.py:816`).
@@ -363,6 +366,18 @@ impl Check {
         if never {
             return Ok(false);
         }
+        for state in &self.states {
+            if let State::VJoy {
+                vjoy_id,
+                input_type,
+                id,
+            } = state
+            {
+                if let Some(reason) = reads.inputs.vjoy_failure(*vjoy_id, *input_type, *id) {
+                    return Err(Failure::VJoy(reason));
+                }
+            }
+        }
         let reads_switched = matches!(self.comparator, Comparator::Pressed { switched: true, .. })
             && self.can_switch();
         if reads_switched {
@@ -505,7 +520,12 @@ impl Condition {
     /// every test runs, then All / Any; a `GremlinError` runs no list. Any other error
     /// is raised as Python lets it go: the call ends (the core catches the panic and logs
     /// it), no list runs and the Condition's memory of the last list stays as it was.
-    fn select(&self, value: &Value, inputs: &dyn InputState) -> Branch {
+    /// `Err`: a vJoy output's driver fails (the reason).
+    fn select(
+        &self,
+        value: &Value,
+        inputs: &dyn InputState,
+    ) -> std::result::Result<Branch, String> {
         let reads = Reads {
             inputs,
             logical: &self.logical,
@@ -516,7 +536,7 @@ impl Condition {
             .iter()
             .map(|c| c.evaluate(value, &reads))
             .collect::<std::result::Result<Vec<_>, _>>();
-        match outcomes {
+        Ok(match outcomes {
             Ok(outcomes) => {
                 let truth = match self.operator {
                     Operator::All => outcomes.iter().all(|o| *o),
@@ -534,8 +554,18 @@ impl Condition {
                 log::error!(target: "system", "ConditionAction: Error executing condition - {e}");
                 Branch::Neither
             }
+            Err(Failure::VJoy(reason)) => return Err(reason),
             Err(Failure::Raised(text)) => panic!("{text}"),
-        }
+        })
+    }
+
+    /// [`select`](Self::select) for a running binding: a failing vJoy driver pauses the
+    /// profile and runs no list.
+    fn pick(&self, value: &Value, ctx: &ActionContext<'_>) -> Branch {
+        self.select(value, ctx.inputs()).unwrap_or_else(|reason| {
+            ctx.request(Request::VJoyFailed(reason));
+            Branch::Neither
+        })
     }
 
     fn list(&mut self, branch: Branch) -> &mut [Box<dyn Action>] {
@@ -554,8 +584,17 @@ impl Condition {
         value: &mut Value,
         ctx: &mut ActionContext<'_>,
     ) {
-        for action in self.list(branch) {
-            action.process(event, value, ctx);
+        let one_end = self.activation.mode != ActivationMode::Both;
+        let list = self.list(branch);
+        let run = |ctx: &mut ActionContext<'_>| {
+            for action in list {
+                action.process(event, value, ctx);
+            }
+        };
+        if one_end {
+            ctx.with_property(ActionProperty::OneEnd, run);
+        } else {
+            run(ctx);
         }
     }
 
@@ -564,13 +603,13 @@ impl Condition {
     fn process_button(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
         // Python truthiness: a hat, centred too, is true.
         if truthy(value.current) {
-            let branch = self.select(value, ctx.inputs());
+            let branch = self.pick(value, ctx);
             self.cache = Some(branch);
             self.run(branch, event, value, ctx);
         } else {
             let branch = match self.cache.take() {
                 Some(b) => b,
-                None => self.select(value, ctx.inputs()),
+                None => self.pick(value, ctx),
             };
             self.run(branch, event, value, ctx);
         }
@@ -579,7 +618,7 @@ impl Condition {
     /// `_process_axis` (:89): every move is evaluated; a change of list resets the old one
     /// so what it left running stops.
     fn process_axis(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
-        let branch = self.select(value, ctx.inputs());
+        let branch = self.pick(value, ctx);
         if let Some(old) = self.cache {
             if old != branch {
                 for action in self.list(old) {
@@ -597,12 +636,12 @@ impl Condition {
         if value.current == InputValue::Hat(HatDirection::Center) {
             let branch = match self.cache.take() {
                 Some(b) => b,
-                None => self.select(value, ctx.inputs()),
+                None => self.pick(value, ctx),
             };
             self.run(branch, event, value, ctx);
             return;
         }
-        let branch = self.select(value, ctx.inputs());
+        let branch = self.pick(value, ctx);
         if let Some(old) = self.cache {
             if old != branch {
                 let mut centre = event.clone();
@@ -659,6 +698,26 @@ impl Action for Condition {
             action.reset();
         }
     }
+
+    fn reads_axes_of(&self, device_guid: &str) -> bool {
+        self.true_actions
+            .iter()
+            .chain(&self.false_actions)
+            .any(|a| a.reads_axes_of(device_guid))
+    }
+
+    /// Only the readers of the list the test picks now; the Condition's own memory of the
+    /// last list is left as it is.
+    fn work_out_centred(
+        &mut self,
+        device_guid: &str,
+        event: &Event,
+        value: &mut Value,
+        ctx: &mut ActionContext<'_>,
+    ) {
+        let branch = self.pick(value, ctx);
+        gremlin_core::wiring::work_out_readers(self.list(branch), device_guid, event, value, ctx);
+    }
 }
 
 /// Every `condition` element below `element`, in file order (`node.iter("condition")`).
@@ -674,6 +733,11 @@ fn conditions<'a>(element: &'a Element, out: &mut Vec<&'a Element>) {
 /// `ConditionData._from_xml` (condition/__init__.py:234): the true and false action ids,
 /// "logical-operator", every `condition`, and the base class's "activation-mode".
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    // An unfinished condition (no test, no key or input) leaves the whole Condition out of
+    // the Run and the rest runs (05 S45, S99), as a save leaves it out.
+    if !crate::validity::condition_rule(element).is_empty() {
+        return Ok(None);
+    }
     Ok(Some(Box::new(build_with(element, ctx, ctx.behavior())?)))
 }
 

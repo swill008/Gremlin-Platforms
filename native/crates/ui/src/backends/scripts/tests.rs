@@ -425,3 +425,39 @@ fn file_urls_read_as_qt_reads_them_scripts() {
         assert_eq!(to_local_path(url), want, "{row}");
     }
 }
+
+/// Gripe 2: a chosen name with %, # and + in it keeps those characters, and a space
+/// (sent as %20) is a space; the choosers store this converter's answer.
+#[cfg(feature = "qt_base")]
+#[test]
+fn a_chosen_name_with_percent_hash_plus_and_space_survives() {
+    assert_eq!(
+        to_local_path("file:///C:/My%20Stuff/100%25%20%23a+b.xml"),
+        "C:\\My Stuff\\100% #a+b.xml"
+    );
+}
+
+/// Gripe 2: no chooser cuts "file:///" off a picked address by hand (that stores %20 for
+/// a space); every one goes through the converter.
+#[test]
+fn no_chooser_cuts_the_file_prefix_by_hand() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../");
+    let mut bad = Vec::new();
+    for folder in ["qml", "action_plugins"] {
+        let mut stack = vec![root.join(folder)];
+        while let Some(dir) = stack.pop() {
+            for entry in std::fs::read_dir(&dir).unwrap().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    stack.push(path);
+                } else if path.extension().is_some_and(|e| e == "qml") {
+                    let text = std::fs::read_to_string(&path).unwrap();
+                    if text.contains("substring(\"file:///\".length)") {
+                        bad.push(path.display().to_string());
+                    }
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}

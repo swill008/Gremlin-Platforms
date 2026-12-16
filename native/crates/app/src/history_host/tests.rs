@@ -1058,3 +1058,30 @@ fn two_restores_from_two_threads_leave_a_whole_file() {
         r.history.flush();
     }
 }
+
+/// A Restore of a deleted device puts an import backup back in its own place, but never over a
+/// newer file of that name with other bytes (the folder was made again): that one stays and the
+/// restored copy goes beside it. Old code wrote over it.
+#[test]
+fn an_import_backup_is_not_put_over_a_newer_file_of_its_name() {
+    let dir = std::env::temp_dir().join(format!("gp-imported-beside-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let dest = dir.join("module 1.json");
+    // Nothing there: its own place.
+    assert_eq!(beside_a_newer_file(dest.clone(), b"old"), dest);
+    // The same bytes there: its own place (nothing is lost).
+    std::fs::write(&dest, b"old").unwrap();
+    assert_eq!(beside_a_newer_file(dest.clone(), b"old"), dest);
+    // Newer bytes: it goes beside, and again beside that.
+    std::fs::write(&dest, b"newer").unwrap();
+    let second = dir.join("module 1 (2).json");
+    assert_eq!(beside_a_newer_file(dest.clone(), b"old"), second);
+    std::fs::write(&second, b"other").unwrap();
+    assert_eq!(
+        beside_a_newer_file(dest.clone(), b"old"),
+        dir.join("module 1 (3).json")
+    );
+    assert_eq!(std::fs::read(&dest).unwrap(), b"newer");
+    let _ = std::fs::remove_dir_all(&dir);
+}

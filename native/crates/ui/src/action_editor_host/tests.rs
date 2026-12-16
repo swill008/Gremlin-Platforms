@@ -279,3 +279,61 @@ fn a_detached_label_edit_says_edited_then_raises_python_s_attribute_error() {
         ["3:base_state()", "3:set_label(\"new\")"]
     );
 }
+
+/// 27 (05 S45): a change that goes out as the program's `actionsChanged` and then a
+/// signal of the model other than `actionChanged` also tells the feedback to be read again;
+/// the base's own `actionChanged` is not doubled. Fails on the old replay, which sent only
+/// the model's own signal, so the red icon stayed until OK.
+#[test]
+fn every_change_of_the_editor_rereads_the_feedback() {
+    let _g = serial();
+    let _f = fake();
+    let mut sink = rec();
+    let outcome: Outcome<()> = Outcome {
+        effects: vec![Effect::ActionsChanged, Effect::Signal("curveChanged")],
+        result: Ok(()),
+    };
+    finish(3, "slot", outcome, &mut sink);
+    assert_eq!(sink.seen, ["sig:actionChanged", "sig:curveChanged"]);
+
+    let mut sink = rec();
+    let outcome: Outcome<()> = Outcome {
+        effects: vec![Effect::ActionsChanged, Effect::Signal("actionChanged")],
+        result: Ok(()),
+    };
+    finish(3, "slot", outcome, &mut sink);
+    assert_eq!(sink.seen, ["sig:actionChanged"]);
+}
+
+#[test]
+fn a_changed_part_re_reads_the_feedback_once_and_an_unchanged_one_not_at_all() {
+    let _g = serial();
+    let _f = fake();
+    // A condition's row or a macro's step written: its own signal, then one actionChanged.
+    let part = |changed: bool, effects: Vec<Effect>| {
+        let mut sink = rec();
+        let outcome: Outcome<()> = Outcome {
+            effects,
+            result: Ok(()),
+        };
+        finish_changed(3, "slot", outcome, &mut sink, changed);
+        sink.seen
+    };
+    assert_eq!(
+        part(true, vec![Effect::ItemSignal("changed", 0)]),
+        ["sig:changed[0]", "sig:actionChanged"]
+    );
+    // The same value again: nothing written, nothing sent.
+    assert_eq!(
+        part(false, vec![Effect::ItemSignal("changed", 0)]),
+        ["sig:changed[0]"]
+    );
+    assert!(part(false, Vec::new()).is_empty());
+    // Effects that say it already (the base's ActionsChanged, or the signal): no second one.
+    let seen = part(true, vec![Effect::ActionsChanged, Effect::Signal("x")]);
+    assert_eq!(seen, ["sig:actionChanged", "sig:x"]);
+    assert_eq!(
+        part(true, vec![Effect::Signal("actionChanged")]),
+        ["sig:actionChanged"]
+    );
+}

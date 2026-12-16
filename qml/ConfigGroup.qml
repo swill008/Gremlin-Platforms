@@ -258,7 +258,7 @@ ColumnLayout {
                         ? ["Profile files (*.xml)"] : []
                     title: _pickerTitle()
                     onPicked: (selected) => {
-                        model.value = String(selected).substring("file:///".length)
+                        model.value = _pathPicker.localPath(selected)
                     }
                 }
             }

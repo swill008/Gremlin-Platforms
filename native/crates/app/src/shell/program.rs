@@ -1132,6 +1132,13 @@ impl Program for AppProgram {
                 &config,
                 Arc::new(main_thread_qt::QtMainThread),
                 engine.input_heartbeat(),
+                &format!(
+                    "version {}, commit {}",
+                    self.version,
+                    Some(crate::trace_program::build_of(&self.root))
+                        .filter(|c| !c.is_empty())
+                        .unwrap_or_else(|| "unknown".to_owned())
+                ),
             ) {
                 Ok(wired) => self.watchdog = Some(wired),
                 Err(error) => ::log::error!(target: "system", "{error}"),

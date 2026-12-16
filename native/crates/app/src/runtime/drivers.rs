@@ -57,7 +57,7 @@ pub(crate) trait VJoyDriver: VJoyOutput {
 
 impl VJoyDriver for DllVJoy {
     fn ids(&self) -> Vec<u32> {
-        self.device_ids()
+        gremlin_core::trace_response::timed("dev.vjoy_list", || self.device_ids())
     }
 
     fn button_count(&self, vjoy_id: u32) -> u32 {
@@ -228,7 +228,9 @@ struct SourceDevices(Arc<dyn JoystickSource>);
 
 impl DeviceDriver for SourceDevices {
     fn devices(&self) -> Vec<DeviceInfo> {
-        self.0.devices().iter().map(device_info).collect()
+        gremlin_core::trace_response::timed("dev.scan_list", || {
+            self.0.devices().iter().map(device_info).collect()
+        })
     }
 
     fn device_name(&self, guid: &str) -> String {

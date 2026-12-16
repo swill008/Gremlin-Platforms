@@ -49,6 +49,8 @@ pub mod props;
 mod test_log;
 #[cfg(test)]
 mod testkit;
+#[cfg(test)]
+mod unplug_tests;
 pub mod validity;
 
 use gremlin_core::wiring::ActionFactory;

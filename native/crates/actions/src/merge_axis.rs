@@ -39,6 +39,33 @@ impl Action for MergeAxis {
     fn reset(&mut self) {
         self.children.reset();
     }
+
+    fn reads_axes_of(&self, device_guid: &str) -> bool {
+        [&self.axis1, &self.axis2]
+            .iter()
+            .any(|axis| axis.device_guid == device_guid)
+            || self.children.reads_axes_of(device_guid)
+    }
+
+    /// Works the merge out again; a reader inside it (one of its children) is worked out by
+    /// it, as every child gets the merged value.
+    fn work_out_centred(
+        &mut self,
+        device_guid: &str,
+        event: &Event,
+        value: &mut Value,
+        ctx: &mut ActionContext<'_>,
+    ) {
+        if [&self.axis1, &self.axis2]
+            .iter()
+            .any(|axis| axis.device_guid == device_guid)
+        {
+            self.process(event, value, ctx);
+        } else {
+            self.children
+                .work_out_centred(device_guid, event, value, ctx);
+        }
+    }
 }
 
 /// `MergeAxisData._from_xml` (:187), with the base `from_xml` activation mode (unused).
@@ -213,6 +240,36 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// List 5 (05 S105): at the moment a stick is unplugged its axes read centred and the
+    /// merged output is worked out again then, not at the next movement; another stick's
+    /// unplugging leaves it alone.
+    #[test]
+    fn an_unplugged_stick_works_the_merge_out_again_centred() {
+        use gremlin_core::output::{VJoyWrite, Write};
+        let (mut w, rec, sticks) = rig("sum").unwrap();
+        sticks.set(&axis(1, 0.5));
+        sticks.set(&axis(2, 0.25));
+        assert!((move_axis(&mut w, &rec, 1, 0.5)[0].1 + 0.375).abs() < 0.001);
+        rec.take();
+        w.centre_readers("7e570001-0001-7e57-7e57-0000000000ff");
+        assert!(
+            rec.take().is_empty(),
+            "another stick: nothing is worked out"
+        );
+        sticks.centre_axes(STICK);
+        w.centre_readers(STICK);
+        let axes: Vec<f64> = rec
+            .take()
+            .into_iter()
+            .filter_map(|write| match write {
+                Write::VJoy(1, VJoyWrite::Axis(1, v)) => Some(v),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(axes.len(), 1, "once, on the unplug");
+        assert!(axes[0].abs() < 0.001, "both axes centred: {axes:?}");
     }
 
     #[test]

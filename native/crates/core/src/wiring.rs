@@ -131,10 +131,16 @@ impl<'a> ActionContext<'a> {
         // The chain of the event that set the timer goes on when it fires (`logical_loop`, 06
         // S94a: a macro step or a delayed send continues its event's chain).
         let path = self.dispatch.ld_path.clone();
+        // A one-end parent (a press-only Condition) stays one-end when its timer fires: no
+        // release would end a hold the timer's press started. Nothing else is carried.
+        let one_end = self.has_property(ActionProperty::OneEnd);
         self.dispatch
             .run_scope
             .timer(name, delay, at_stop, move |ctx| {
                 ctx.dispatch.ld_path = path;
+                if one_end {
+                    ctx.properties.push(ActionProperty::OneEnd);
+                }
                 f(ctx);
             })
     }
@@ -217,6 +223,9 @@ pub enum ActionProperty {
     /// The outputs below do not hold the binding pending for their release (Smart Toggle;
     /// Map to vJoy and Map to Logical Device read it).
     DisableAutoRelease,
+    /// The parent acts on the press only, or on the release only: Map to vJoy sets its
+    /// button without holding it, as no release would end the hold.
+    OneEnd,
 }
 
 /// What a mode-change watch is kept under (Python's `Hashable` key): an owner (the action's
@@ -272,6 +281,11 @@ pub trait InputState: Send {
     fn device_connected(&self, device_guid: &str) -> bool;
     /// A vJoy output's axis (-1..1), button or hat now; asked only for those three types.
     fn vjoy_value(&self, vjoy_id: u32, input_type: InputType, id: u32) -> InputValue;
+    /// Why the vJoy driver can't give this output's value: its device couldn't be opened.
+    /// None for a missing or unclaimed output, which reads neutral.
+    fn vjoy_failure(&self, _vjoy_id: u32, _input_type: InputType, _id: u32) -> Option<String> {
+        None
+    }
 }
 
 /// Reads everything as neutral and every device as unplugged (the default before the app
@@ -374,6 +388,18 @@ impl InputStateTable {
             table.switched.insert(key);
         } else {
             table.switched.remove(&key);
+        }
+    }
+
+    /// An unplugged stick's axes read centred from now on (05 S105); buttons and hats stay for
+    /// their own release.
+    pub fn centre_axes(&self, device_guid: &str) {
+        let guid = normalize_guid(device_guid);
+        let mut table = lock(&self.0);
+        for (key, value) in table.inputs.iter_mut() {
+            if key.input_type == InputType::JoystickAxis && key.device_guid == guid {
+                *value = InputValue::Axis(0.0);
+            }
         }
     }
 
@@ -586,6 +612,9 @@ impl InputState for Inputs {
     }
     fn vjoy_value(&self, vjoy_id: u32, input_type: InputType, id: u32) -> InputValue {
         self.app.vjoy_value(vjoy_id, input_type, id)
+    }
+    fn vjoy_failure(&self, vjoy_id: u32, input_type: InputType, id: u32) -> Option<String> {
+        self.app.vjoy_failure(vjoy_id, input_type, id)
     }
 }
 
@@ -956,6 +985,43 @@ pub trait Action: Send {
     fn always_execute(&self) -> bool {
         false
     }
+
+    /// The action works its output out from an axis of this stick (Merge Axis, Dual Axis
+    /// Deadzone), so it is worked out again when the stick is unplugged (05 S105).
+    fn reads_axes_of(&self, _device_guid: &str) -> bool {
+        false
+    }
+
+    /// The stick was unplugged and its axes read centred: work out again, and only, what
+    /// reads an axis of it, so nothing else in the binding fires (a press, a macro, a mode
+    /// change). A reader works itself out; a container passes it on to the readers in the
+    /// children that would take an axis event now ([`work_out_readers`]); the default does
+    /// nothing (05 S105).
+    fn work_out_centred(
+        &mut self,
+        _device_guid: &str,
+        _event: &Event,
+        _value: &mut Value,
+        _ctx: &mut ActionContext<'_>,
+    ) {
+    }
+}
+
+/// [`Action::work_out_centred`] for the children that read an axis of the stick, each on its
+/// own copy of the value.
+pub fn work_out_readers(
+    children: &mut [Box<dyn Action>],
+    device_guid: &str,
+    event: &Event,
+    value: &Value,
+    ctx: &mut ActionContext<'_>,
+) {
+    for child in children {
+        if child.reads_axes_of(device_guid) {
+            let mut own = *value;
+            child.work_out_centred(device_guid, event, &mut own, ctx);
+        }
+    }
 }
 
 /// Children run in order with the same value (Python `RootFunctor`, `_process_event`).
@@ -998,6 +1064,20 @@ impl Action for ActionSequence {
     /// Any direct child (Python `CallbackObject.always_execute` reads the root's children).
     fn always_execute(&self) -> bool {
         self.children.iter().any(|c| c.always_execute())
+    }
+
+    fn reads_axes_of(&self, device_guid: &str) -> bool {
+        self.children.iter().any(|c| c.reads_axes_of(device_guid))
+    }
+
+    fn work_out_centred(
+        &mut self,
+        device_guid: &str,
+        event: &Event,
+        value: &mut Value,
+        ctx: &mut ActionContext<'_>,
+    ) {
+        work_out_readers(&mut self.children, device_guid, event, value, ctx);
     }
 }
 
@@ -1419,6 +1499,16 @@ impl BuildContext<'_> {
     /// earlier binding built as another type keeps that type and is logged once
     /// (`Library.bind_behavior`).
     pub fn build_id(&self, id: &str) -> Result<Option<Box<dyn Action>>> {
+        // A child the profile doesn't have is left out (05 S67); a binding's own root is not
+        // (`build_binding_root`).
+        if self.profile.action(id).is_none() {
+            log::warn!(
+                target: "system",
+                "{}: the action {id} is missing from the profile and is left out.",
+                self.place
+            );
+            return Ok(None);
+        }
         let wanted = self.behavior.get();
         let first = *self
             .bound
@@ -1486,6 +1576,9 @@ pub enum Request {
     Pause,
     Resume,
     ToggleActive,
+    /// A script or a Condition met a failing vJoy driver (the reason): an error box shows
+    /// and the profile pauses; nothing while it is paused already (06 Q10).
+    VJoyFailed(String),
     /// Load Profile: Stop, open this profile file and Run it, on the main thread
     /// (`load_profile._load_on_main`, 06 S16, S105). The wiring only keeps it for the app
     /// ([`Wiring::take_profile_loads`]); a Stop before then drops it.
@@ -2134,6 +2227,8 @@ struct Dispatch {
     ld_notified: bool,
     /// Where the app wants the "Logical Device Loop" notice (title, text).
     notice: Option<NoticeFn>,
+    /// Where the app wants an error box (title, details).
+    error: Option<NoticeFn>,
     reentered: Vec<Reentry>,
     inputs: Inputs,
     logical: LogicalDevice,
@@ -2329,6 +2424,7 @@ impl Wiring {
                 ld_loop_told: HashSet::new(),
                 ld_notified: false,
                 notice: None,
+                error: None,
                 reentered: Vec::new(),
                 inputs: Inputs {
                     app: Box::new(NoInputState),
@@ -2406,6 +2502,11 @@ impl Wiring {
         self.dispatch.notice = Some(sink);
     }
 
+    /// Where an error box's title and details go (a failing vJoy driver).
+    pub fn set_error_sink(&mut self, sink: NoticeFn) {
+        self.dispatch.error = Some(sink);
+    }
+
     /// Where each processed event and its matching bindings go while the Input Monitor is on.
     pub fn set_monitor(&mut self, tap: Arc<dyn MonitorTap>) {
         self.dispatch.monitor = Some(tap);
@@ -2450,7 +2551,7 @@ impl Wiring {
         let d = &mut self.dispatch;
         for f in d.run_scope.take_due() {
             d.run_timer(&mut self.outputs, f, true);
-            d.apply_requests();
+            d.apply_requests(&mut self.outputs);
         }
     }
 
@@ -2487,7 +2588,7 @@ impl Wiring {
 
     /// Pause (false) or resume (true): while paused only always-execute bindings run.
     pub fn set_active(&mut self, active: bool) {
-        self.dispatch.active = active;
+        self.dispatch.set_active(&mut self.outputs, active);
     }
 
     /// Whether both modes route `key` to the same binding (06 S88, `is_same_binding`).
@@ -2497,7 +2598,16 @@ impl Wiring {
 
     /// Applies one request now (as an action's request is after its binding runs).
     pub fn apply(&mut self, request: Request) {
-        self.dispatch.apply(request);
+        self.dispatch.apply(&mut self.outputs, request);
+    }
+
+    /// A stick was unplugged (05 S105): every binding of the current mode with a Merge Axis or
+    /// Dual Axis Deadzone that reads it works its output out again, as the event of the
+    /// binding's own axis (the input state already reads the stick's axes centred); only the
+    /// readers inside a binding run, nothing else in it. An axis used as a button that is
+    /// pressed on this stick has its vJoy button holds forgotten (02 S28).
+    pub fn centre_readers(&mut self, device_guid: &str) {
+        self.dispatch.centre_readers(&mut self.outputs, device_guid);
     }
 
     /// Dispatches one event (`EventHandler.process_event`): the pending bindings of an
@@ -2579,14 +2689,25 @@ impl Dispatch {
             return false;
         }
         // Python's Change Mode and Pause act at once, so they hold for the sent event.
-        self.apply_requests();
+        self.apply_requests(outputs);
         self.ld_path.push(key);
         self.process_event(outputs, event);
         self.ld_path.pop();
         true
     }
 
-    fn apply(&mut self, request: Request) {
+    /// Pause (false) or resume (true). A release while paused reaches no binding, so a vJoy
+    /// button hold from before would stay behind: they are forgotten, and the next release
+    /// lets the button go.
+    fn set_active(&mut self, outputs: &mut Outputs, active: bool) {
+        // A timer may press during a Pause (Tempo's long action), so a Resume forgets too.
+        if self.active != active {
+            outputs.forget_vjoy_holds();
+        }
+        self.active = active;
+    }
+
+    fn apply(&mut self, outputs: &mut Outputs, request: Request) {
         let current = self.modes.current().to_owned();
         let changed = match request {
             Request::SwitchMode(name) => self.modes.switch_to(Mode::new(&name, Some(&current))),
@@ -2597,15 +2718,25 @@ impl Dispatch {
             Request::CycleModes(modes) => self.modes.cycle(&modes),
             Request::Cycle(sequence) => self.modes.cycle_sequence(&mut lock(&sequence.0)),
             Request::Pause => {
-                self.active = false;
+                self.set_active(outputs, false);
                 false
             }
             Request::Resume => {
-                self.active = true;
+                self.set_active(outputs, true);
                 false
             }
             Request::ToggleActive => {
-                self.active = !self.active;
+                self.set_active(outputs, !self.active);
+                false
+            }
+            Request::VJoyFailed(reason) => {
+                if self.active {
+                    self.set_active(outputs, false);
+                    log::error!(target: "system", "Profile paused, vJoy failed: {reason}");
+                    if let Some(error) = &self.error {
+                        error("Error encountered with vJoy.", &reason);
+                    }
+                }
                 false
             }
             Request::LoadProfile(path) => {
@@ -2648,9 +2779,105 @@ impl Dispatch {
         });
     }
 
-    fn apply_requests(&mut self) {
+    fn apply_requests(&mut self, outputs: &mut Outputs) {
         for request in self.requests.take() {
-            self.apply(request);
+            self.apply(outputs, request);
+        }
+    }
+
+    fn centre_readers(&mut self, outputs: &mut Outputs, device_guid: &str) {
+        let guid = normalize_guid(device_guid);
+        let mode = self.modes.current().to_owned();
+        let mut axes: Vec<(String, u32)> = self
+            .lookup
+            .get(&mode)
+            .into_iter()
+            .flat_map(|table| table.keys())
+            .filter(|key| key.input_type == InputType::JoystickAxis)
+            .filter_map(|key| match key.identifier {
+                InputId::Index(index) => Some((key.device_guid.clone(), index)),
+                InputId::Key { .. } => None,
+            })
+            .collect();
+        axes.sort();
+        for (device, index) in axes {
+            let value = self.inputs.axis_value(&device, &ControlId::Index(index));
+            let mut event = Event::new(
+                InputType::JoystickAxis,
+                InputId::Index(index),
+                &device,
+                InputValue::Axis(value),
+            );
+            event.mode = mode.clone();
+            for cb in self.matching(&event) {
+                let reads = matches!(
+                    &self.callbacks[cb].kind,
+                    Some(CallbackKind::Actions(root)) if root.reads_axes_of(&guid)
+                );
+                if !reads {
+                    continue;
+                }
+                if let Err(text) = self.call_centred(outputs, cb, &event, &guid) {
+                    log::error!(target: "system", "An action for {event} failed: {text}");
+                }
+            }
+        }
+        self.forget_holds_of_axis_buttons(outputs, &guid);
+    }
+
+    /// An axis used as a button whose stick is unplugged while inside its range sends no
+    /// release (02 S28) and goes on holding its vJoy button, so no other input's release
+    /// frees it: when one is down, every vJoy button hold is forgotten (the buttons stay as
+    /// they are; the next release lets go). A latched Smart Toggle stays on.
+    fn forget_holds_of_axis_buttons(&mut self, outputs: &mut Outputs, guid: &str) {
+        let down = self
+            .lookup
+            .values()
+            .flat_map(|table| table.iter())
+            .filter(|(key, _)| key.input_type == InputType::JoystickAxis && key.device_guid == guid)
+            .flat_map(|(_, &list)| self.lists[list].iter())
+            .any(|&cb| {
+                matches!(
+                    &self.callbacks[cb].kind,
+                    Some(CallbackKind::Virtual { button, .. }) if button.is_down()
+                )
+            });
+        if down {
+            outputs.forget_vjoy_holds();
+        }
+    }
+
+    /// [`call`](Self::call) for the unplug: the binding's root works out again only what
+    /// reads the stick ([`Action::work_out_centred`]); nothing else in it runs.
+    fn call_centred(
+        &mut self,
+        outputs: &mut Outputs,
+        cb: usize,
+        event: &Event,
+        guid: &str,
+    ) -> std::result::Result<(), String> {
+        let Some(mut kind) = self.callbacks[cb].kind.take() else {
+            return Ok(());
+        };
+        let path = self.ld_path.clone();
+        let outcome = {
+            let mut ctx = ActionContext::new(outputs, self, true);
+            panic::catch_unwind(AssertUnwindSafe(|| {
+                if let CallbackKind::Actions(root) = &mut kind {
+                    let mut value = Value::new(event.value, ModeType::Native);
+                    root.work_out_centred(guid, event, &mut value, &mut ctx);
+                }
+            }))
+        };
+        self.ld_path = path;
+        self.callbacks[cb].kind = Some(kind);
+        match outcome {
+            Ok(()) => {
+                self.apply_requests(outputs);
+                self.run_reentries(outputs, cb);
+                Ok(())
+            }
+            Err(payload) => Err(panic_text(&*payload)),
         }
     }
 
@@ -2854,7 +3081,7 @@ impl Dispatch {
         self.callbacks[cb].kind = Some(kind);
         let result = match outcome {
             Ok(Ok(emitted)) => {
-                self.apply_requests();
+                self.apply_requests(outputs);
                 for virtual_event in emitted {
                     self.process_event(outputs, virtual_event);
                 }
@@ -3574,13 +3801,23 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_child_action_fails_the_build() {
+    fn a_missing_child_action_is_left_out_of_the_build() {
+        // 05 S67 (list 25): the link to the missing action is left out; the one beside it runs.
         let p = profile(
             &[("button", "Default", "1", "r1", "")],
-            &[root("r1", &["gone"])],
+            &[
+                root("r1", &["gone", "known"]),
+                recorder("known", "known", "both"),
+            ],
             MODES,
         );
-        assert!(Wiring::build(&p, &factory()).is_err());
+        assert!(
+            Wiring::build(&p, &factory()).is_ok(),
+            "a missing child doesn't fail the build"
+        );
+        let mut w = wiring(&p, "Default");
+        w.process_event(button(1, true));
+        assert_eq!(seen(), ["known true Native"]);
     }
 
     #[test]

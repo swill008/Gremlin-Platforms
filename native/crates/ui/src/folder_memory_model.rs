@@ -33,6 +33,8 @@ pub mod qobject {
         fn remember(self: &FolderMemory, kind: &QString, url: &QString) -> bool;
         #[qinvokable]
         fn kinds(self: &FolderMemory) -> QStringList;
+        #[qinvokable]
+        fn to_local_path(self: &FolderMemory, url: &QString) -> QString;
     }
 }
 
@@ -74,6 +76,11 @@ impl qobject::FolderMemory {
         store().is_some_and(|store| {
             rules::remember(&*store, &kind.to_string(), &url.to_string(), &local_file)
         })
+    }
+
+    /// A chooser's file URL as the local path text (the shared converter).
+    fn to_local_path(&self, url: &QString) -> QString {
+        QString::from(crate::backends::scripts::to_local_path(&url.to_string()).as_str())
     }
 
     fn kinds(&self) -> QStringList {

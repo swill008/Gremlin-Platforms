@@ -31,6 +31,10 @@ pub trait DeleteEnv {
     ) -> Result<Value, String>;
     /// `activity_log.trace(action, window, function, target, result)`.
     fn trace(&self, action: &str, who: &str, function: &str, target: &str, result: &str);
+    /// Runs `body` as ONE Device Library change: when it answers an error, the Library (its
+    /// list and files, older autosaves too) is put back as it was and keeps no History line
+    /// (a failed Delete File leaves no autosave, 03 S63).
+    fn in_one_library_change(&self, body: &mut dyn FnMut() -> String) -> String;
     /// `store.delete(name, guid, pictures=, who=)`: the error text, "" when it went.
     fn store_delete(&self, name: &str, guid: &str, pictures: bool, who: &str) -> String;
     /// `run_scope.running() or shared_state.runtime_active()`.
@@ -124,24 +128,29 @@ pub fn kept_note(result: &Value, name: &str, trace: &mut dyn FnMut(&str, &str)) 
 }
 
 /// `delete_module_file`: Delete File: keeps a "module file deleted" autosave first; nothing is
-/// deleted when it can't be kept. The pictures stay. The error text, "" when it went.
+/// deleted when it can't be kept, and a failed delete leaves the Library as it was. The pictures
+/// stay. The error text, "" when it went.
 pub fn delete_module_file(env: &dyn DeleteEnv, device_name: &str, guid: &str) -> String {
     let name = squeeze(device_name);
     let path = env.module_file(&name, guid);
-    if path.is_file() {
-        let failed = autosave(
-            env,
-            &name,
-            guid,
-            "module_file",
-            "Autosave: module file deleted",
-            &[],
-        );
-        if !failed.is_empty() {
-            return format!("The module file was not deleted. {failed}");
+    // One Library change: when the delete fails, the autosave taken for it is taken back and
+    // the Library's History keeps no line for either.
+    env.in_one_library_change(&mut || {
+        if path.is_file() {
+            let failed = autosave(
+                env,
+                &name,
+                guid,
+                "module_file",
+                "Autosave: module file deleted",
+                &[],
+            );
+            if !failed.is_empty() {
+                return format!("The module file was not deleted. {failed}");
+            }
         }
-    }
-    env.store_delete(&name, guid, false, "Configure Module")
+        env.store_delete(&name, guid, false, "Configure Module")
+    })
 }
 
 fn dumps_default(v: &Value) -> String {

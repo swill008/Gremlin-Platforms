@@ -127,6 +127,10 @@ fn damage_and_doc(path: &Path) -> (Option<Map<String, Value>>, String) {
 /// The module file's content to change and write back: `{}` when there is no file yet;
 /// `Err` when it exists but can't be read (`load_for_update`).
 pub fn load_for_update(path: &Path) -> Result<Map<String, Value>, ModuleFileDamaged> {
+    crate::trace_response::timed("file.module_load", || load_for_update_steps(path))
+}
+
+fn load_for_update_steps(path: &Path) -> Result<Map<String, Value>, ModuleFileDamaged> {
     if !path.is_file() {
         return Ok(Map::new());
     }
@@ -243,6 +247,17 @@ pub fn write_bytes(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), Wr
 
 /// [`write_bytes`] with the temporary file's suffix given (`<name>.<suffix>.tmp`).
 pub fn write_bytes_named(
+    path: &Path,
+    data: &[u8],
+    clock: &dyn Clock,
+    suffix: &str,
+) -> Result<(), WriteError> {
+    crate::trace_response::timed("file.module_write", || {
+        write_bytes_steps(path, data, clock, suffix)
+    })
+}
+
+fn write_bytes_steps(
     path: &Path,
     data: &[u8],
     clock: &dyn Clock,

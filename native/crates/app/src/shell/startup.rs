@@ -193,18 +193,23 @@ fn fail_start<P: Program>(program: &mut P, error: &StartupError, clean_up: bool)
 /// Python `main()`: the start, the event loop and the quit. The exit code (0, or 1 after a
 /// start failure); the real program never returns from it, it ends the process.
 pub(crate) fn run<P: Program>(program: &mut P) -> i32 {
+    // Response Times (01 S205): from here to the main window's first painted frame
+    // (Main.qml ends it), and the stages of the start below as steps of their own.
+    gremlin_core::trace_response::mark_named("start.first_frame");
     if let Some(error) = program.early_failure() {
         fail_start(program, &error, false);
         return 1;
     }
     program.no_hooks_off_screen();
-    let (lock, start) = program.check_second_copy();
+    let (lock, start) =
+        gremlin_core::trace_response::timed("start.second_copy", || program.check_second_copy());
     if !start {
         return 0;
     }
     let installed = program.install_qt_log();
     log_failure(program, "qt.log", installed);
-    let mut app = match program.build_app() {
+    let built = gremlin_core::trace_response::timed("start.build_app", || program.build_app());
+    let mut app = match built {
         Ok(app) => app,
         Err(error) => {
             fail_start(program, &error, true);
@@ -214,14 +219,16 @@ pub(crate) fn run<P: Program>(program: &mut P) -> i32 {
             return 1;
         }
     };
-    let started = program.start_osc_discovery();
-    log_failure(program, "OSC discovery", started);
-    let opened = program.open_osc_always();
-    log_failure(program, "OSC listening", opened);
-    let started = program.start_screen_saver_mode();
-    log_failure(program, "Screen Saver Mode", started);
-    let started = program.start_control_api();
-    log_failure(program, "the control API", started);
+    gremlin_core::trace_response::timed("start.services", || {
+        let started = program.start_osc_discovery();
+        log_failure(program, "OSC discovery", started);
+        let opened = program.open_osc_always();
+        log_failure(program, "OSC listening", opened);
+        let started = program.start_screen_saver_mode();
+        log_failure(program, "Screen Saver Mode", started);
+        let started = program.start_control_api();
+        log_failure(program, "the control API", started);
+    });
     program.exec(&mut app);
     quit::about_to_quit(program, &mut app);
     quit::after_exec(program, &mut app, lock);

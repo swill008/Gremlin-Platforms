@@ -50,6 +50,8 @@ struct Host {
     sys_path: Vec<String>,
     /// The events `should_process` was asked about, in order.
     asked: Vec<HighlightEvent>,
+    /// The open profile's path at the moment of each Stop.
+    path_at_stop: Vec<Option<String>>,
 }
 
 impl Host {
@@ -80,6 +82,7 @@ impl Host {
             }
             InputCommand::Stop => {
                 self.note("stop".to_owned());
+                self.path_at_stop.push(self.path.clone());
                 if self.flag("stop_raises") {
                     return Err(PyError::new("RuntimeError", "stop failed"));
                 }
@@ -460,6 +463,7 @@ fn backend_matches_python_op_by_op() {
         pending: None,
         sys_path: vec!["C:\\known".to_owned()],
         asked: Vec::new(),
+        path_at_stop: Vec::new(),
     };
     for (n, step) in golden["steps"].as_array().unwrap().iter().enumerate() {
         let name = step["op"].as_str().unwrap();
@@ -504,14 +508,16 @@ fn backend_matches_python_op_by_op() {
                 let r = rules.toggle_active_state(&mut host);
                 keep(r.map(|()| Value::Null), &mut result, &mut error);
             }
-            "runStarted" => rules.on_run_started(
-                &mut host,
-                args[0].as_bool().unwrap(),
-                args[1].as_str().unwrap(),
-            ),
+            "runStarted" => {
+                rules.on_run_started(
+                    &mut host,
+                    args[0].as_bool().unwrap(),
+                    args[1].as_str().unwrap(),
+                );
+            }
             "runStopped" => rules.on_run_stopped(&mut host),
             "deviceChange" => {
-                let r = rules.device_change(&mut host);
+                let r = rules.device_change(&mut host, "");
                 keep(r.map(|()| Value::Null), &mut result, &mut error);
             }
             "setConfig" => {
@@ -729,6 +735,7 @@ fn plain_host() -> Host {
         pending: None,
         sys_path: Vec::new(),
         asked: Vec::new(),
+        path_at_stop: Vec::new(),
     }
 }
 
@@ -843,4 +850,206 @@ fn the_window_mode_is_the_mode_box() {
     assert_eq!(rules.window_mode(), "Independant");
     rules.on_mode_changed(&mut host, Some("beta"));
     assert_eq!(rules.window_mode(), "beta");
+}
+
+// ---- Load Profile through the window (04 S38; gripes 1 and 24) ----
+
+fn load_host(unsaved: bool, from_xml: Option<&str>) -> Host {
+    let mut host = plain_host();
+    host.env = json!({
+        "unsaved": unsaved,
+        "files": ["C:\\p\\a.xml"],
+        "from_xml": from_xml,
+        "thread_running": false,
+        "thread_inline": false,
+        "runner_running": true,
+        "mode_names": ["Default"],
+        "config": {},
+        "regex": {},
+    });
+    host.path = Some("C:\\p\\open.xml".to_owned());
+    host
+}
+
+/// Over unsaved changes nothing is loaded and nothing stops: the notice shows. Fails on the old
+/// code, which stopped the Run and replaced the profile without asking.
+#[test]
+fn load_profile_over_unsaved_changes_waits_and_stops_nothing() {
+    let rules = BackendRules::new();
+    let mut host = load_host(true, None);
+    assert!(!rules.run_profile(&mut host, "C:\\p\\a.xml").unwrap());
+    assert!(host
+        .log
+        .iter()
+        .any(|l| l.starts_with("notify:Load Profile Waited:")));
+    assert!(!host
+        .log
+        .iter()
+        .any(|l| l == "stop" || l.starts_with("from_xml")));
+    assert_eq!(host.path.as_deref(), Some("C:\\p\\open.xml"));
+}
+
+/// A file that can't be read: its error shows and the Run goes on (no stop, no restore). Fails
+/// on the old code, which stopped the Run first.
+#[test]
+fn load_profile_of_an_unreadable_file_keeps_the_run_going() {
+    let rules = BackendRules::new();
+    let mut host = load_host(false, Some("error"));
+    assert!(!rules.run_profile(&mut host, "C:\\p\\a.xml").unwrap());
+    assert!(host
+        .log
+        .iter()
+        .any(|l| l.starts_with("display_error:Could not load the profile C:\\p\\a.xml.")));
+    assert!(!host
+        .log
+        .iter()
+        .any(|l| l == "stop" || l.starts_with("start:")));
+    assert_eq!(host.path.as_deref(), Some("C:\\p\\open.xml"));
+}
+
+/// A file that reads: only then Stop, then Run.
+#[test]
+fn load_profile_stops_only_after_the_new_file_is_read() {
+    let rules = BackendRules::new();
+    let mut host = load_host(false, None);
+    assert!(rules.run_profile(&mut host, "C:\\p\\a.xml").unwrap());
+    let at = |what: &str| host.log.iter().position(|l| l.starts_with(what)).unwrap();
+    assert!(at("from_xml") < at("stop"));
+    assert!(at("stop") < at("start:"));
+}
+
+/// The Stop sees the old profile: the new one is taken in after it. Fails on the old code, which
+/// adopted the new file before the Stop (Screen Saver Mode, scripts and the last mode of the
+/// old profile then met the new one).
+#[test]
+fn load_profile_stops_the_old_profile_before_taking_the_new_one_in() {
+    let rules = BackendRules::new();
+    let mut host = load_host(false, None);
+    assert!(rules.run_profile(&mut host, "C:\\p\\a.xml").unwrap());
+    assert_eq!(host.path_at_stop, [Some("C:\\p\\open.xml".to_owned())]);
+    assert_eq!(host.path.as_deref(), Some("C:\\p\\a.xml"));
+}
+
+// ---- auto-load: a profile that can't start says so once per program (gripe 22) ----
+
+fn auto_load_host() -> Host {
+    let mut host = load_host(false, None);
+    host.env["regex"] =
+        json!({"C:\\g\\one.exe": "C:\\p\\open.xml", "C:\\g\\two.exe": "C:\\p\\open.xml"});
+    host.env["files"] = json!(["C:\\p\\open.xml"]);
+    // The start fails: nothing runs after it.
+    host.env["runner_running"] = json!(false);
+    host.config.insert(
+        "profile.automation.enable-auto-loading".to_owned(),
+        json!(true),
+    );
+    host.exe = "C:\\gremlin.exe".to_owned();
+    host
+}
+
+fn starts(host: &Host) -> usize {
+    host.log.iter().filter(|l| l.starts_with("start:")).count()
+}
+
+/// Auto-load tries again at every switch to the program (the user may have fixed the script);
+/// only the box is held back for the same error. Fails on the old code, which never tried the
+/// same profile and program again.
+#[test]
+fn auto_load_tries_again_and_shows_the_same_error_once() {
+    let rules = BackendRules::new();
+    let mut host = auto_load_host();
+    let one = "C:\\g\\one.exe";
+    rules.active_process_changed(&mut host, one).unwrap();
+    assert_eq!(starts(&host), 1);
+    assert!(
+        rules.on_run_started(&mut host, false, "boom"),
+        "first failure: box"
+    );
+    rules.active_process_changed(&mut host, one).unwrap();
+    assert_eq!(starts(&host), 2, "tried again");
+    assert!(
+        !rules.on_run_started(&mut host, false, "boom"),
+        "same error: no second box"
+    );
+    rules.active_process_changed(&mut host, one).unwrap();
+    assert!(
+        rules.on_run_started(&mut host, false, "other"),
+        "another error: box"
+    );
+    // Another program shows it again.
+    rules
+        .active_process_changed(&mut host, "C:\\g\\two.exe")
+        .unwrap();
+    assert!(
+        rules.on_run_started(&mut host, false, "other"),
+        "another program: box"
+    );
+    // The script is fixed: the next switch starts it, and a later failure shows the box.
+    rules.active_process_changed(&mut host, one).unwrap();
+    assert!(rules.on_run_started(&mut host, true, ""));
+    rules.set_wanted_active(false);
+    rules.active_process_changed(&mut host, one).unwrap();
+    assert!(
+        rules.on_run_started(&mut host, false, "other"),
+        "after a success: box"
+    );
+}
+
+/// A start by the user always shows the box, even right after the same auto-load failure.
+#[test]
+fn a_start_by_the_user_always_shows_the_error_box() {
+    let rules = BackendRules::new();
+    let mut host = auto_load_host();
+    rules
+        .active_process_changed(&mut host, "C:\\g\\one.exe")
+        .unwrap();
+    assert!(rules.on_run_started(&mut host, false, "boom"));
+    rules.activate_gremlin(&mut host, true).unwrap();
+    assert!(rules.on_run_started(&mut host, false, "boom"));
+}
+
+// ---- a device change that stops the Run names the device (06 S42; gripe 23) ----
+
+fn disable_host() -> Host {
+    let mut host = load_host(false, None);
+    host.config.insert(
+        "global.general.device-change-behavior".to_owned(),
+        json!("Disable"),
+    );
+    host
+}
+
+/// Fails on the old code, which stopped silently (and whose `device_change` took no text).
+#[test]
+fn a_device_change_that_stops_the_run_says_which_device() {
+    let rules = BackendRules::new();
+    rules.set_wanted_active(true);
+    let mut host = disable_host();
+    rules
+        .device_change(&mut host, "Stick One was unplugged.")
+        .unwrap();
+    assert!(host.log.iter().any(|l| l == "stop"));
+    assert!(host
+        .log
+        .contains(&"notify:Profile Stopped:Profile stopped: Stick One was unplugged.".to_owned()));
+}
+
+/// No Run to stop, or Reload / Ignore: no notice.
+#[test]
+fn a_device_change_that_stops_nothing_stays_silent() {
+    let rules = BackendRules::new();
+    let mut host = disable_host();
+    rules
+        .device_change(&mut host, "Stick One was unplugged.")
+        .unwrap();
+    assert!(!host.log.iter().any(|l| l.starts_with("notify:")));
+    rules.set_wanted_active(true);
+    host.config.insert(
+        "global.general.device-change-behavior".to_owned(),
+        json!("Ignore"),
+    );
+    rules
+        .device_change(&mut host, "Stick One was unplugged.")
+        .unwrap();
+    assert!(!host.log.iter().any(|l| l.starts_with("notify:")));
 }

@@ -784,7 +784,8 @@ impl ConditionEditor {
     /// `isValid`.
     pub fn is_valid(&self, i: usize) -> bool {
         let c = &self.conds[i];
-        c.kind == Kind::CurrentInput || (c.comparator.is_some() && !c.states.is_empty())
+        // Current Input has no input to choose, but a test it needs (GC-ACTIONS-2-2).
+        c.comparator.is_some() && (c.kind == Kind::CurrentInput || !c.states.is_empty())
     }
 
     /// `states`: the names, or the error Python raised reading them (the effects are the
@@ -802,15 +803,17 @@ impl ConditionEditor {
 
     /// `vjoyDeviceId`, `vjoyInputId`, `vjoyInputType`.
     pub fn vjoy(&self, i: usize) -> (i64, i64, &'static str) {
-        match &self.conds[i].states[0] {
-            State::VJoy { id, it, input } => (*id, *input, it.name()),
-            _ => unreachable!("not a vJoy condition"),
-        }
+        let (id, it, input) = self.vjoy_state(i);
+        (id, input, it.name())
     }
 
+    /// The condition's vJoy output. A damaged file can leave a vJoy condition with no
+    /// output (spec 05 S107, GC-ACTIONS-2-1): it opens as unfinished with device -1, "nothing
+    /// chosen" for the vJoy selector, so any output the user picks is a change.
     fn vjoy_state(&self, i: usize) -> (i64, It, i64) {
-        match &self.conds[i].states[0] {
-            State::VJoy { id, it, input } => (*id, *it, *input),
+        match self.conds[i].states.first() {
+            Some(State::VJoy { id, it, input }) => (*id, *it, *input),
+            None => (-1, It::Button, 0),
             _ => unreachable!("not a vJoy condition"),
         }
     }

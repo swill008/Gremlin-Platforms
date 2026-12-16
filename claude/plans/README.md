@@ -92,3 +92,5 @@
 | `voice-settings.md` | VOICE-STUDY (2026-12-13): a Voice Settings section for Options from the SC assistant (Windows, Piper, Kokoro, Microsoft online engines; speed, volume, test, downloads), licences, sizes, privacy, 9 questions; decided D-VOICE-SETTINGS. To-do 192. |
 | `voice-settings-contract.md` | Contract 2026-12-13 (V-CONTRACT, New features batch, branch nf-voice): Voice Settings types, speech owner API, settings keys, Speed/Volume rules, sherpa-onnx neural owner, Microsoft online client and confirm, the download owner and pinned manifests, the six-agent file split, the unverified checks. |
 | `rust-port-main-window.md` | Study 2026-12-12 (MAINWIN-STUDY): TMP-83 and TMP-661, the main window's stand-ins and the real engine; the 3 questions answered 2026-12-13 (Q8 mode edits refused while running, Q9 mapper later, Q10 Load Profile via the window) |
+| `gui-gripes-build-plan.md` | Plan 2026-12-15: the 110 approved changes of the 2.0.2 gripe list in four batches, agents, effort, the spec texts to approve; 3 questions answered. NOT approved to build |
+| `gui-gripes-batch1-contract.md` | Rules and contract for the agents of gripe batch 1 (2026-12-15) |

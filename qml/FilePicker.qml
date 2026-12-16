@@ -95,6 +95,12 @@ Item {
         prepare().open()
     }
 
+    // A picked URL as the local path text (the shared converter: %20, %25
+    // and the like come back as the characters they stand for).
+    function localPath(url) {
+        return _memory.toLocalPath(String(url))
+    }
+
     function _accept(url) {
         if (!url)
             return

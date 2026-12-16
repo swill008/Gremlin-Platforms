@@ -573,7 +573,9 @@ impl ProfileHost {
     /// only when the XML can't be parsed) and raises what it couldn't read.
     pub fn read_pending(&self, path: &Path) -> Result<(), LoadIssue> {
         self.outside.note();
-        let bytes = match self.files.read(&path.to_string_lossy()) {
+        let bytes = match gremlin_core::trace_response::timed("profile.read_file", || {
+            self.files.read(&path.to_string_lossy())
+        }) {
             Ok(bytes) => bytes,
             Err(error) => {
                 self.env.trace("READ", "Profile", "from_xml", path, "error");
@@ -595,8 +597,13 @@ impl ProfileHost {
         fpath: Option<PathBuf>,
     ) -> Result<ProfileModel, LoadIssue> {
         let body = text.strip_prefix('\u{feff}').unwrap_or(text);
-        let parsed = gremlin_core::profile_xml::parse_element(body).is_ok();
-        let result = ProfileModel::load_python(body, fpath, &self.load_context());
+        let (parsed, result) = gremlin_core::trace_response::timed("profile.parse", || {
+            let parsed = gremlin_core::profile_xml::parse_element(body).is_ok();
+            (
+                parsed,
+                ProfileModel::load_python(body, fpath, &self.load_context()),
+            )
+        });
         self.env.trace(
             "READ",
             "Profile",
@@ -669,22 +676,24 @@ impl ProfileHost {
             let env = Arc::clone(&self.env);
             let files = Arc::clone(&self.files);
             let mut failure = None;
-            let saved = slots.open.save(
-                path,
-                |device| env.connected_name(device),
-                |target, bytes| {
-                    env.write_module_file(target, bytes)
-                        .unwrap_or_else(|| files.write(&target.to_string_lossy(), bytes))
-                        .map_err(|error| {
-                            failure = Some(error);
-                            gremlin_core::error::GremlinError::Gremlin(
-                                // Carries the failure out of the save closure (`failure` holds the real error).
-                                // UNLOGGED: Rust-only; Python has no such error.
-                                gremlin_core::error::ErrorText::unlogged("not written"),
-                            )
-                        })
-                },
-            );
+            let saved = gremlin_core::trace_response::timed("profile.write", || {
+                slots.open.save(
+                    path,
+                    |device| env.connected_name(device),
+                    |target, bytes| {
+                        env.write_module_file(target, bytes)
+                            .unwrap_or_else(|| files.write(&target.to_string_lossy(), bytes))
+                            .map_err(|error| {
+                                failure = Some(error);
+                                gremlin_core::error::GremlinError::Gremlin(
+                                    // Carries the failure out of the save closure (`failure` holds the real error).
+                                    // UNLOGGED: Rust-only; Python has no such error.
+                                    gremlin_core::error::ErrorText::unlogged("not written"),
+                                )
+                            })
+                    },
+                )
+            });
             match saved {
                 Ok(saved) => saved,
                 Err(_) => {
@@ -694,15 +703,20 @@ impl ProfileHost {
                 }
             }
         };
-        self.history.note_saved(&shown);
-        if saved.before.as_deref() != Some(saved.text.as_str()) {
-            self.history
-                .record_save(&shown, saved.before.as_deref(), &saved.text);
-        }
+        gremlin_core::trace_response::timed("profile.history", || {
+            self.history.note_saved(&shown);
+            if saved.before.as_deref() != Some(saved.text.as_str()) {
+                self.history
+                    .record_save(&shown, saved.before.as_deref(), &saved.text);
+            }
+        });
         self.env.trace("SAVE", "Profile", "to_xml", path, "ok");
         let mut failed = Vec::new();
         for file in OtherFile::ALL {
-            if let Err(error) = self.env.save_other(file) {
+            let written = gremlin_core::trace_response::timed("profile.save_other", || {
+                self.env.save_other(file)
+            });
+            if let Err(error) = written {
                 ::log::error!(target: "system", "Save: {} not written", file.label());
                 failed.push(failed_file(
                     file.label(),
@@ -879,6 +893,10 @@ impl ProfileHost {
 
     /// `_keep_recovery_copy`: `self._recovery.tick(self.profile)`.
     pub fn keep_recovery_copy(&self) {
+        gremlin_core::trace_response::timed("file.autosave", || self.keep_recovery_copy_steps());
+    }
+
+    fn keep_recovery_copy_steps(&self) {
         let mut slots = lock(&self.slots);
         let open = &mut slots.open;
         let (id, count) = (open.id(), open.edit_count());

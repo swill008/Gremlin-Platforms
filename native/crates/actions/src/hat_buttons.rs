@@ -99,6 +99,15 @@ impl Action for HatButtons {
             }
         }
     }
+
+    /// Found at the unplug; its actions run from a hat's direction, never from an axis
+    /// value, so none is worked out again.
+    fn reads_axes_of(&self, device_guid: &str) -> bool {
+        self.buttons
+            .iter()
+            .flat_map(|b| &b.actions)
+            .any(|a| a.reads_axes_of(device_guid))
+    }
 }
 
 /// Every element at or below `element` that has an `action-id` child, by tag; a later

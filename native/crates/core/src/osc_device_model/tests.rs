@@ -324,3 +324,24 @@ fn the_touchosc_import_gives_pythons_answers_notices_and_rows() {
     assert!(checked > 20, "{checked}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// 82: the Add window asks before it closes. A refused address and an address an input
+/// already answers come back as the reason, and nothing is added by asking. The old code
+/// had no such question: the window added or failed only after it was closed.
+#[test]
+fn a_refused_or_duplicate_address_is_reported_before_anything_is_added() {
+    let fx = model_fixture();
+    let new = |address: &str| map(&json!({"address": address, "mode": "button"}));
+    assert_eq!(fx.device.new_input_problem(&new("/a/1")), "");
+    let why = fx.device.new_input_problem(&new("nosla"));
+    assert!(!why.is_empty(), "no leading slash is refused");
+    assert_eq!(fx.device.rows().len(), 0, "asking adds nothing");
+    fx.device.create_configured_input(&new("/a/1"));
+    assert_eq!(fx.device.rows().len(), 1);
+    assert_eq!(
+        fx.device.new_input_problem(&new("/A/1")),
+        "/A/1 is already in the list.",
+        "a duplicate is refused, whatever its case"
+    );
+    assert_eq!(fx.device.new_input_problem(&new("/a/2")), "");
+}

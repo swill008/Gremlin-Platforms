@@ -77,6 +77,35 @@ impl Action for Chain {
             child.reset();
         }
     }
+
+    fn reads_axes_of(&self, device_guid: &str) -> bool {
+        self.sequences
+            .iter()
+            .flatten()
+            .any(|c| c.reads_axes_of(device_guid))
+    }
+
+    /// Only the readers of the step that is current; the chain doesn't advance.
+    fn work_out_centred(
+        &mut self,
+        device_guid: &str,
+        event: &Event,
+        value: &mut Value,
+        ctx: &mut ActionContext<'_>,
+    ) {
+        let count = self.sequences.len();
+        if count == 0 {
+            return;
+        }
+        let index = self.pressed_index.unwrap_or(self.current_index % count);
+        gremlin_core::wiring::work_out_readers(
+            &mut self.sequences[index],
+            device_guid,
+            event,
+            value,
+            ctx,
+        );
+    }
 }
 
 /// `ChainData._from_xml` (:124): "timeout", and every `chain-N` child (empty ones too) in

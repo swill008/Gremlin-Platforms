@@ -38,8 +38,15 @@ Item {
 
             model: _root.model
             textRole: "label"
+            valueRole: "value"
             currentIndex: model ? model.currentSelectionIndex : 0
             delegate: OptionDelegate {}
+
+            // A row chosen with the mouse or with Enter counts the same (05 S45, no. 28).
+            onActivated: function(index) {
+                _root.model.currentValue = valueAt(index)
+                _root.selectionChanged()
+            }
         }
     }
 
@@ -72,12 +79,6 @@ Item {
              Label {
                 text: label
              }
-        }
-
-        onClicked: function()
-        {
-            _root.model.currentValue = value
-            selectionChanged()
         }
     }
 

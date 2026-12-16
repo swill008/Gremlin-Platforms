@@ -320,6 +320,8 @@ function topics() {
                     "Choose <b>OK</b>. The new input opens in the action pane; add its actions."
                 ])
                 + _good([
+                    "A new or changed input shows its life at once and works in a Run at once, saved or not.",
+                    "If the address is empty, doesn't start with \"/\" or is already used with the same data and source, the window says why and stays open with what you typed.",
                     "While Listen waits, its <b>Listening for OSC</b> box shows where OSC listens and sends. <b>Stop</b> cancels.",
                     "Listen works even when the profile isn't running. Only the window that started Listen gets the message.",
                     "If OSC is off or the port can't be opened, Listen says \"Could not start OSC listener.\". Check the <b>Server</b> tab.",
@@ -344,7 +346,7 @@ function topics() {
                     "Untick <b>Bulk capture</b> to stop."
                 ])
                 + _list([
-                    "Each new address becomes an input with the window's settings.",
+                    "Each new address becomes an input with the window's settings, including its <b>Action mode</b>.",
                     "The same address twice within 0.3 seconds counts once.",
                     "Addresses that already have an input are skipped. The window says how many: \"Skipped <i>n</i> already answered\"."
                 ])
@@ -426,6 +428,7 @@ function topics() {
                     "A button is pressed while any of its addresses is pressed. An axis takes the last value received.",
                     "When an exact input and a pattern input both match a message, only the exact input gets it.",
                     "Pattern inputs that overlap all get the message.",
+                    "A message can have a pattern as its address too. It then goes to every input with an exact address that matches, so one message can press several buttons.",
                     "In the Add window, a pattern says how many of the addresses seen so far it matches.",
                     "A stray <code>]</code> or <code>}</code> is refused, saying where. A space or <code>#</code> is refused in every address.",
                     "Send OSC and Feedback rows send to one exact address, never a pattern.",

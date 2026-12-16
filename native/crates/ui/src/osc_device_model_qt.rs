@@ -88,6 +88,12 @@ pub mod qobject {
         fn role_names(self: &OscDeviceManagementModel) -> QHash_i32_QByteArray;
 
         #[qinvokable]
+        fn check_new_input(
+            self: &OscDeviceManagementModel,
+            settings: &QMap_QString_QVariant,
+        ) -> QString;
+
+        #[qinvokable]
         fn create_configured_input(
             self: Pin<&mut OscDeviceManagementModel>,
             settings: &QMap_QString_QVariant,
@@ -393,6 +399,15 @@ impl qobject::OscDeviceManagementModel {
         out.added
     }
 
+    /// Why these settings can't become a new input ("" when they can): the Add window asks
+    /// it before it closes, so a refused address leaves it open (82).
+    fn check_new_input(&self, settings: &VariantMap) -> QString {
+        let why = hosts::host()
+            .map(|host| host.device.new_input_problem(&json_map(settings)))
+            .unwrap_or_default();
+        text(&why)
+    }
+
     fn create_configured_input(mut self: Pin<&mut Self>, settings: &VariantMap) -> bool {
         let Some(host) = hosts::host() else {
             return false;
@@ -671,6 +686,17 @@ impl qobject::OscDeviceManagementModel {
             }
         }
     }
+}
+
+/// The mode of the capture settings the model holds (tests).
+#[cfg(test)]
+pub fn capture_mode(model: &qobject::OscDeviceManagementModel) -> Option<String> {
+    model
+        .rust()
+        .capture
+        .get("mode")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
 }
 
 impl qobject::OscBulkCapture {

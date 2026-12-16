@@ -218,6 +218,11 @@ pub(crate) fn build(runtime: &Runtime, inputs: OwnerInputs) -> Option<ProgramOwn
             host: inputs.host,
         }),
     ));
+    // The running side reads the inputs from what the page holds, saved or not (09 S141, S172a).
+    let page = Arc::downgrade(&osc);
+    engine.osc_host().set_rows_source(Arc::new(move || {
+        page.upgrade().map(|device| device.to_dict())
+    }));
     // `store._reload_internal`: weak, so the store and the owners do not hold each other.
     let reload = |read: fn(&Path, &LogicalDeviceRows, &OscDevice)| {
         let (rows, device) = (Arc::downgrade(&logical), Arc::downgrade(&osc));

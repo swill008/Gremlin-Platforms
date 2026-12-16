@@ -276,6 +276,22 @@ fn turning_on_clearing_and_turning_off_write_the_same_lines_and_file() {
 }
 
 #[test]
+fn the_response_times_parts_tick_through_the_backend_and_the_tree() {
+    let r = rig("response-times");
+    assert!(r.backend.response_ticked().is_empty());
+    r.backend.set_response("device-maps", true);
+    r.backend.set_response("nothing", true);
+    assert_eq!(r.backend.response_ticked(), ["device-maps"]);
+    r.backend.set_response_all(true);
+    assert_eq!(
+        r.backend.response_ticked(),
+        ["device-maps", "windows-pages", "profiles-files", "devices"]
+    );
+    r.backend.set_response_all(false);
+    assert!(r.backend.response_ticked().is_empty());
+}
+
+#[test]
 fn a_file_that_cannot_be_emptied_says_which_and_why() {
     let r = rig("clearfail");
     let path = r.base.join("logs").join("trace.log");

@@ -1070,8 +1070,9 @@ impl MacroEditor {
             .push(Effect::Backend("list.actionAdded", String::new()));
     }
 
-    /// `addAction(name)`: a new step of that kind; a Logical Device, OSC or vJoy step with
-    /// nothing to point at is added all the same with a notice.
+    /// `addAction(name)`: a new step of that kind. A Logical Device or OSC step with
+    /// nothing to point at is not added, only the notice shows (D-06-Q15, 118); a vJoy step
+    /// with no claimed output is added with its notice.
     pub fn add_action(&mut self, name: &str, world: &dyn World) -> Outcome {
         self.out.clear();
         let result = self.add_action_inner(name, world);
@@ -1085,7 +1086,10 @@ impl MacroEditor {
             Kind::Joystick => Step::joystick(UUID_INVALID, It::Button, 0, Pv::Bool(true)),
             Kind::Key => Step::key(None, true),
             Kind::Logical => match world.logical_first() {
-                None => Step::logical(It::Button, None, None, Pv::Bool(true)),
+                None => {
+                    self.notify("Add a Logical Device control first.");
+                    return Ok(());
+                }
                 Some((t, id, value)) => {
                     // the constructor sets the number, then its permanent id: both edits
                     self.out.push(Effect::EditNoted);
@@ -1102,7 +1106,10 @@ impl MacroEditor {
             Kind::MouseButton => Step::mouse_button(Mb::Left, true),
             Kind::MouseMotion => Step::mouse_motion(0, 0),
             Kind::Osc => match world.osc_rows().first() {
-                None => Step::osc(None, It::Button, Pv::Bool(true)),
+                None => {
+                    self.notify("Add an OSC input first.");
+                    return Ok(());
+                }
                 Some(row) if row.input_type == It::Axis => {
                     Step::osc(Some(&row.uid), It::Axis, Pv::F(0.0))
                 }
@@ -1115,12 +1122,6 @@ impl MacroEditor {
         let no_claim = kind == Kind::VJoy && !self.start_on_claimed(&mut step, world);
         self.append(step.clone());
         self.changed();
-        if kind == Kind::Logical && step.input_id.is_none() {
-            self.notify("Add a Logical Device control first.");
-        }
-        if kind == Kind::Osc && step.uid.is_none() {
-            self.notify("Add an OSC input first.");
-        }
         if no_claim {
             self.notify("Claim an output on a vJoy output module first.");
         }

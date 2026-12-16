@@ -43,32 +43,31 @@ fn finished(_: &Element) -> Vec<String> {
 /// The Condition's unfinished conditions: the ones the editor marks with the red "!"
 /// (`AbstractCondition.is_valid` false) and a save would drop. One error per condition.
 /// Not Python's `user_feedback` (it has none); spec 05 S45, decision 2a of the 2026-12-14
-/// full check. A condition other than Current Input needs a comparator; a Keyboard or
-/// Joystick one also needs at least one input.
-fn condition_rule(action: &Element) -> Vec<String> {
+/// full check. Every condition needs a comparator (a Current Input one too: a damaged file
+/// can lack it, GC-ACTIONS-2-2); a Keyboard or Joystick one also needs at least one input.
+pub(crate) fn condition_rule(action: &Element) -> Vec<String> {
     fn walk(node: &Element, errors: &mut Vec<String>) {
         for child in node.elements() {
             if child.tag == "condition" {
                 let kind = text(child, "condition-type");
-                if kind != "current_input" {
-                    let name = match kind.as_str() {
-                        "keyboard" => "Keyboard",
-                        "joystick" => "Joystick",
-                        "vjoy" => "vJoy",
-                        "logical_device" => "Logical Device",
-                        _ => "A",
+                let name = match kind.as_str() {
+                    "keyboard" => "Keyboard",
+                    "joystick" => "Joystick",
+                    "vjoy" => "vJoy",
+                    "logical_device" => "Logical Device",
+                    "current_input" => "Current Input",
+                    _ => "A",
+                };
+                let needs_input = matches!(kind.as_str(), "keyboard" | "joystick");
+                if needs_input && !child.elements().any(|e| e.tag == "input") {
+                    let what = if kind == "keyboard" {
+                        "no key chosen"
+                    } else {
+                        "no input chosen"
                     };
-                    let needs_input = matches!(kind.as_str(), "keyboard" | "joystick");
-                    if needs_input && !child.elements().any(|e| e.tag == "input") {
-                        let what = if kind == "keyboard" {
-                            "no key chosen"
-                        } else {
-                            "no input chosen"
-                        };
-                        errors.push(format!("{name} condition has {what}."));
-                    } else if !child.elements().any(|e| e.tag == "comparator") {
-                        errors.push(format!("{name} condition has no test set."));
-                    }
+                    errors.push(format!("{name} condition has {what}."));
+                } else if !child.elements().any(|e| e.tag == "comparator") {
+                    errors.push(format!("{name} condition has no test set."));
                 }
             }
             walk(child, errors);
@@ -732,6 +731,21 @@ mod tests {
         );
         assert!(errors("condition", &complete).is_empty());
         assert!(errors("condition", "").is_empty());
+        // 29: a Current Input condition with no test is unfinished too (fails on the old
+        // rule, which skipped Current Input).
+        let current_no_test = format!(
+            "<condition>{}</condition>",
+            prop("string", "condition-type", "current_input")
+        );
+        assert_eq!(
+            errors("condition", &current_no_test),
+            ["Current Input condition has no test set."]
+        );
+        let current = format!(
+            "<condition>{}{comparator}</condition>",
+            prop("string", "condition-type", "current_input")
+        );
+        assert!(errors("condition", &current).is_empty());
         assert_eq!(
             errors("condition", &format!("{complete}{empty_keyboard}")).len(),
             1

@@ -11,8 +11,9 @@
 //! pending layout changes the Device Mapping Editor holds) is reached through
 //! [`ModuleStoreHooks`]: every method has a do-nothing default.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Map, Value};
 
@@ -245,9 +246,32 @@ pub struct ModuleStore {
     history: Arc<dyn ModuleHistoryPort>,
     clock: Arc<dyn Clock>,
     hooks: Arc<dyn ModuleStoreHooks>,
+    /// The devices (by id key, which a rename doesn't change; the key the store finds the
+    /// folder by) whose Device Mapping Editor edit is open (07 S106). Memory only: a program
+    /// that crashed leaves no mark behind.
+    map_edits: Mutex<BTreeSet<String>>,
 }
 
 impl ModuleStore {
+    /// A mapping editor edit of the device with id key `key` starts (`open`) or ends. No one
+    /// removes the device's unused pictures while it is open.
+    pub fn set_map_edit(&self, key: &str, open: bool) {
+        let mut edits = self.map_edits.lock().unwrap_or_else(|e| e.into_inner());
+        if open {
+            edits.insert(key.to_owned());
+        } else {
+            edits.remove(key);
+        }
+    }
+
+    /// True while a mapping editor edit of the device with id key `key` is open.
+    pub fn map_edit_open(&self, key: &str) -> bool {
+        self.map_edits
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(key)
+    }
+
     /// A store over the Rust History.
     pub fn new(
         history: Arc<History>,
@@ -272,6 +296,7 @@ impl ModuleStore {
             history,
             clock,
             hooks,
+            map_edits: Mutex::new(BTreeSet::new()),
         }
     }
 
@@ -437,8 +462,37 @@ impl ModuleStore {
 
     /// `_write_id`: a device folder's `device.json`.
     pub fn write_id(&self, folder: &Path, key: &str, shown: &str) -> Result<(), WriteError> {
-        let doc = json!({"format": 1, "id": key, "name": shown});
-        let mut text = dumps_indent2(&doc);
+        let mut doc = json!({"format": 1, "id": key, "name": shown});
+        // The stick's real control numbers stay (03 S109, list 10).
+        if let Some(controls) = read_json(&folder.join(ID_FILE)).remove("controls") {
+            doc["controls"] = controls;
+        }
+        self.put_id_doc(folder, &doc)
+    }
+
+    /// Stores the real numbers of buttons, axes and hats of the stick this folder belongs to
+    /// in `device.json` (03 S109, list 10): when the folder is written or its stick is seen
+    /// with it. Nothing is written when the file holds them already, or has no id (it is not
+    /// a device folder yet). Not a module file: no History line, nothing unsaved.
+    pub fn note_controls(
+        &self,
+        folder: &Path,
+        (buttons, axes, hats): (usize, usize, usize),
+    ) -> Result<(), WriteError> {
+        let mut doc = read_json(&folder.join(ID_FILE));
+        if doc.is_empty() {
+            return Ok(());
+        }
+        let controls = json!({"buttons": buttons, "axes": axes, "hats": hats});
+        if doc.get("controls") == Some(&controls) {
+            return Ok(());
+        }
+        doc.insert("controls".into(), controls);
+        self.put_id_doc(folder, &Value::Object(doc))
+    }
+
+    fn put_id_doc(&self, folder: &Path, doc: &Value) -> Result<(), WriteError> {
+        let mut text = dumps_indent2(doc);
         text.push('\n');
         module_file_io::write_bytes(&folder.join(ID_FILE), text.as_bytes(), self.clock.as_ref())?;
         self.hooks.dirs_changed();

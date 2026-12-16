@@ -251,6 +251,7 @@ function topics() {
             + "<li>A device image you added yourself shows there instead.</li>"
             + "<li><b>Edit › Background › Add Picture to Background…</b> (<b>Ctrl+I</b>) adds a picture on top of the background, sized to fit the map.</li>"
             + "<li><b>Clear Background</b> removes every background layer.</li>"
+            + "<li>A picture the map no longer uses stays on disk until you leave Edit. So after you save, <b>Undo</b> still brings it back.</li>"
             + "<li>To move items to the other plane, right-click them and choose <b>Move to Background</b> or <b>Move to Foreground</b> (<b>Ctrl+Shift+B</b>).</li>"
             + "<li>Items the background can't hold have those commands grayed out. Their tooltip says why.</li>"
             + "<li>The Background row in Layers has an <b>eye</b>, a <b>lock</b> and an <b>Opacity</b> slider:<ul>"

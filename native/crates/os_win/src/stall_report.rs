@@ -298,9 +298,9 @@ thread_local! {
 }
 
 /// dbghelp is single-threaded.
-static WALK_LOCK: Mutex<()> = Mutex::new(());
+pub(crate) static WALK_LOCK: Mutex<()> = Mutex::new(());
 
-fn module_of(address: u64) -> usize {
+pub(crate) fn module_of(address: u64) -> usize {
     let mut handle = HMODULE::default();
     // SAFETY: FROM_ADDRESS treats the pointer as an address, not a name.
     let ok = unsafe {
@@ -510,6 +510,24 @@ pub fn name_address(address: u64) -> String {
         Some(i) => format!("{name}!{}+0x{:x}", names[i], address - addrs[i]),
         None => format!("{name}+0x{:x}", address - base as u64),
     }
+}
+
+/// One sample of a thread's native stack as code addresses, innermost first (the freeze
+/// sampler names them itself, `freeze_sample`).
+pub fn sample_native_pcs(thread_id: u32) -> Result<Vec<u64>, String> {
+    let pcs = walk(capture(thread_id)?);
+    if pcs.is_empty() {
+        return Err("no frames".to_owned());
+    }
+    Ok(pcs)
+}
+
+/// The full path of the module loaded at `base` ("" when Windows doesn't say).
+pub(crate) fn module_path(base: usize) -> String {
+    let mut buf = [0u16; 520];
+    // SAFETY: `base` came from the loader.
+    let n = unsafe { GetModuleFileNameW(Some(HMODULE(base as *mut c_void)), &mut buf) } as usize;
+    String::from_utf16_lossy(&buf[..n.min(buf.len())])
 }
 
 /// One sample of a thread's native stack, innermost first.

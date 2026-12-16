@@ -227,7 +227,10 @@ impl Mapped {
         let Some(p) = pairing() else {
             return Some(Vec::new());
         };
-        match chips::mapped_rows(p.as_ref(), &self.guid, self.kind) {
+        let read = gremlin_core::trace_response::timed("map.mapped_reload", || {
+            chips::mapped_rows(p.as_ref(), &self.guid, self.kind)
+        });
+        match read {
             Ok(rows) => Some(rows),
             Err(_) => {
                 log::error!(

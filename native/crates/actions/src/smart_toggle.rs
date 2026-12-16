@@ -123,9 +123,18 @@ impl Action for SmartToggle {
         let me = &self.shared;
         let mut inner = lock(me);
         let mut sequence = None;
+        if value.mode_type() == ModeType::Foreign {
+            // A latch only ends with a tap in its own mode (06 S38; upstream 188a44d6).
+            if inner.state == State::Toggle {
+                return false;
+            }
+            // No sequence runs: only inverted outputs waiting for the event act on it.
+            if inner.state == State::Wait {
+                return run_all(&mut inner.children, event, value, ctx);
+            }
+        }
         if inner.state == State::Wait {
-            // A press in another mode (06 S38) never starts a sequence.
-            if value.mode_type() == ModeType::Foreign || !truthy(value.current) {
+            if !truthy(value.current) {
                 return false;
             }
             inner.value_press = Some(*value);
@@ -155,17 +164,30 @@ impl Action for SmartToggle {
         true
     }
 
-    /// Held or toggled on waits for the release that lets go, even when the button is up
-    /// (06 S38).
+    /// A press still down (waiting or held) waits for its release, also after a mode
+    /// change; a latched toggle ignores other modes (06 S38).
     fn waits_for_end(&self) -> bool {
         let inner = lock(&self.shared);
-        inner.state != State::Wait || inner.children.iter().any(|c| c.waits_for_end())
+        match inner.state {
+            State::Down | State::Held => true,
+            State::Toggle => false,
+            State::Wait => inner.children.iter().any(|c| c.waits_for_end()),
+        }
     }
 
     fn reset(&mut self) {
         for child in &mut lock(&self.shared).children {
             child.reset();
         }
+    }
+
+    /// Found at the unplug; it holds its children from a button's press, so none is worked
+    /// out again (a latched toggle stays on).
+    fn reads_axes_of(&self, device_guid: &str) -> bool {
+        lock(&self.shared)
+            .children
+            .iter()
+            .any(|c| c.reads_axes_of(device_guid))
     }
 }
 
@@ -296,10 +318,10 @@ mod tests {
         assert_eq!(g.watch(500), [vec![] as Vec<u32>]);
     }
 
-    /// test_mode_change_release_containers.py
-    /// `test_smart_toggle_foreign_events_let_go_of_the_toggle`.
+    /// D3 (06 S38, upstream 188a44d6): a latched Smart Toggle ignores events of another
+    /// mode and ends only with a tap in its own mode.
     #[test]
-    fn foreign_events_let_go_of_the_toggle() {
+    fn a_latched_toggle_ignores_other_modes() {
         let mut inputs = Vec::new();
         inputs.extend(SWITCH_INPUTS);
         let p = smart("0.5", &inputs, switchers(), TWO_MODES);
@@ -315,10 +337,28 @@ mod tests {
         g.send(9, true);
         g.send(1, true);
         g.send(1, false);
-        // Let go with the Native mode type of the press that toggled on.
-        assert_eq!(g.writes(), [(1, true), (1, false)]);
+        // The press and release in Other don't let go of the latch.
+        assert_eq!(g.writes(), [(1, true)]);
+        g.send(8, true);
         g.send(1, true);
-        assert!(g.writes().is_empty());
+        g.send(1, false); // a tap in its own mode ends it
+        assert_eq!(g.writes(), [(1, false)]);
+    }
+
+    /// A toggle held past its delay when the mode changes still gets its release (06 S38):
+    /// the press is held (not a latch), so the release in the other mode reaches the child.
+    /// (The old test let go before the delay, so it only proved a quick press toggles.)
+    #[test]
+    fn a_held_toggle_gets_its_release_after_a_mode_change() {
+        let mut inputs = Vec::new();
+        inputs.extend(SWITCH_INPUTS);
+        let p = smart("0.5", &inputs, switchers(), TWO_MODES);
+        let mut g = Run::new(&p);
+        g.press(1);
+        g.step(600); // held past the delay
+        g.press(9); // to Other while it is held
+        g.release(1);
+        assert_eq!(g.writes(), [(1, true), (1, false)]);
     }
 
     /// `test_smart_toggle_native_release_still_lets_go_when_held`.

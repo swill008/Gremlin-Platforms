@@ -243,7 +243,14 @@ impl ImportUndo {
         if let Some(wires) = &record.wires {
             match profile {
                 Some((token, profile)) if token == record.profile_token => {
-                    put_inputs_back(profile, &wires.uid, &wires.restore, &wires.added);
+                    let left_out =
+                        put_inputs_back(profile, &wires.uid, &wires.restore, &wires.added);
+                    if !left_out.is_empty() {
+                        notes.push(format!(
+                            "Left out, because the mode isn't in the profile: {}.",
+                            left_out.join(", ")
+                        ));
+                    }
                     // The full delete (running modes, main window, pages) is the app's;
                     // the profile alone is done here.
                     for mode in wires.modes.iter().rev() {

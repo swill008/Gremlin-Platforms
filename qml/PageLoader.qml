@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import QtQuick
+import QtQuick.Window
 
 // A page Loader that tells the Window trace (01 S176, D-01-WINDOW-TRACE)
 // when its page loads, unloads or fails to load, and asks for the unused
@@ -23,7 +24,27 @@ Loader {
                 memoryRelease.request()
         }
     }
-    onLoaded: _tell("loaded")
+    // The first frame painted after the page loaded (Response Times, 01 S205): the
+    // load itself is timed where the switch is made (UIState page.switch). A window
+    // that is hidden paints nothing, so no step is started for it.
+    function _firstFrame() {
+        var win = Window.window
+        if (traceName === "" || typeof windowTrace === "undefined" || !windowTrace
+                || !win || !win.visible || win.visibility === Window.Minimized)
+            return
+        windowTrace.responseMark("page.first_frame", traceName)
+        var name = traceName
+        var painted = function() {
+            win.frameSwapped.disconnect(painted)
+            windowTrace.responseSince("page.first_frame", name)
+        }
+        win.frameSwapped.connect(painted)
+    }
+
+    onLoaded: {
+        _tell("loaded")
+        _firstFrame()
+    }
     onStatusChanged: {
         if (status === Loader.Error)
             _tell("failed to load")

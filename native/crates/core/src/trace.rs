@@ -2,7 +2,7 @@
 
 //! Control tracing (Python `gremlin/trace.py`, D-01-TRACE): while it is on, each ticked
 //! control is followed from the driver (RAW) through the wiring (WIRING) to the output
-//! (OUTPUT/BLOCKED), with EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING and OUT OF
+//! (OUTPUT/BLOCKED), with EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE and OUT OF
 //! STEP lines. Lines go to a bounded ring the Trace tab reads and to `trace.log`.
 //!
 //! Tracing is always off at start and is never saved on; the ticks are saved by the
@@ -30,6 +30,7 @@ use crate::config::{Config, PropertyType, Value as Setting};
 use crate::fingerprint::python_json_dumps_sorted;
 use crate::sync::lock;
 use crate::threads::TimerHandle;
+use crate::trace_response::{Part as ResponsePart, Response};
 
 // Points.
 pub const RAW: &str = "RAW";
@@ -42,6 +43,7 @@ pub const SCREEN_SAVER: &str = "SCREEN SAVER";
 pub const OSC: &str = "OSC";
 pub const WINDOW: &str = "WINDOW";
 pub const TIMING: &str = "TIMING";
+pub const RESPONSE: &str = "RESPONSE";
 pub const OUT_OF_STEP: &str = "OUT OF STEP";
 /// The control column of the state snapshot lines.
 pub const STATE: &str = "State";
@@ -321,6 +323,7 @@ struct State {
     screen_saver_on: bool,
     window_on: bool,
     timing_on: bool,
+    response_parts: BTreeSet<ResponsePart>,
     osc_areas: BTreeSet<OscArea>,
     osc_device: DeviceKey,
 
@@ -328,6 +331,9 @@ struct State {
     version: u64,
     notice: String,
     recent: VecDeque<String>,
+    /// Response Times lines, one entry per step with its parts (gripe 16); its own ring so it
+    /// can't push window and Screen Saver Mode events out of `recent`.
+    response_recent: VecDeque<Vec<String>>,
     last_date: Option<String>,
 
     axis_rate: f64,
@@ -676,6 +682,7 @@ const CFG_SCREEN_SAVER: &str = "screen-saver-mode";
 const CFG_OSC: &str = "osc";
 const CFG_WINDOW: &str = "window";
 const CFG_TIMING: &str = "timing";
+const CFG_RESPONSE: &str = "response-times";
 const CFG_MAX_MB: &str = "max-mb";
 const CFG_AXIS_RATE: &str = "axis-rate";
 const CFG_KEEP_ON: &str = "keep-on";
@@ -735,6 +742,7 @@ pub fn register_options(config: &Config) -> crate::Result<()> {
     text(CFG_OSC, "[]", "Trace: ticked OSC areas.")?;
     text(CFG_WINDOW, "", "Trace: Window row ticked (on or empty).")?;
     text(CFG_TIMING, "", "Trace: Timing row ticked (on or empty).")?;
+    text(CFG_RESPONSE, "[]", "Trace: ticked Response Times parts.")?;
     config.register(
         CFG_SECTION,
         CFG_GROUP,
@@ -775,6 +783,8 @@ pub(crate) struct Inner {
     /// Tracing on and Timing ticked, for the timing hops' one atomic load.
     pub(crate) timing_flag: AtomicBool,
     pub(crate) timing: crate::trace_timing::Timing,
+    /// The Response Times row (gripe 16): steps, freezes.
+    response: Response,
     /// Python `run_hint`: 0 none, 1 stopped, 2 started; set while the Program section of the
     /// snapshot is written after a Profile started/stopped line. Outside the state lock: a
     /// section provider reads it.
@@ -812,6 +822,7 @@ impl Tracer {
             enabled: AtomicBool::new(false),
             timing_flag: AtomicBool::new(false),
             timing: crate::trace_timing::Timing::default(),
+            response: Response::new(Arc::clone(&clock)),
             run_hint: AtomicU8::new(0),
             state: Mutex::new(State {
                 clock,
@@ -825,12 +836,14 @@ impl Tracer {
                 screen_saver_on: false,
                 window_on: false,
                 timing_on: false,
+                response_parts: BTreeSet::new(),
                 osc_areas: BTreeSet::new(),
                 osc_device: OSC_DEVICE,
                 lines: VecDeque::new(),
                 version: 0,
                 notice: String::new(),
                 recent: VecDeque::new(),
+                response_recent: VecDeque::new(),
                 last_date: None,
                 axis_rate: AXIS_RATE_DEFAULT,
                 axis_interval: AXIS_INTERVAL,
@@ -1201,6 +1214,118 @@ impl Tracer {
         self.run_hooks();
     }
 
+    /// The ticked Response Times parts, in order.
+    pub fn response_ticked(&self) -> Vec<ResponsePart> {
+        self.state().response_parts.iter().copied().collect()
+    }
+
+    pub fn set_response(&self, part: ResponsePart, on: bool) {
+        {
+            let mut s = self.state();
+            if on {
+                s.response_parts.insert(part);
+            } else {
+                s.response_parts.remove(&part);
+            }
+        }
+        self.persist();
+    }
+
+    /// The Response Times row's tick: every part on, or all off.
+    pub fn set_response_all(&self, on: bool) {
+        self.state().response_parts = if on {
+            ResponsePart::ALL.into_iter().collect()
+        } else {
+            BTreeSet::new()
+        };
+        self.persist();
+    }
+
+    /// The Response Times state (steps and freezes), see `trace_response`.
+    pub(crate) fn response(&self) -> &Response {
+        &self.inner.response
+    }
+
+    /// One RESPONSE line (a freeze), see [`Tracer::response_group`].
+    pub fn response_line(&self, part: Option<ResponsePart>, text: &str, warning: bool) {
+        self.response_group(part, &[text.to_owned()], warning);
+    }
+
+    /// A step's lines (the step, then its parts). The Response Times ring keeps them as ONE
+    /// entry of the last [`RECENT_MAX`] whatever Tracing says; `trace.log` gets them while
+    /// Tracing is on and the step's part is ticked (a freeze, `None`, whatever is ticked).
+    pub fn response_group(&self, part: Option<ResponsePart>, texts: &[String], warning: bool) {
+        self.response_entry(part, texts, &[], warning);
+    }
+
+    /// An entry with places in the code after it (a freeze's samples): they go to the ring and
+    /// to trace.log only; the Trace tab says that they are there, one line instead of dozens.
+    pub(crate) fn response_entry(
+        &self,
+        part: Option<ResponsePart>,
+        texts: &[String],
+        places: &[String],
+        warning: bool,
+    ) {
+        {
+            let mut s = self.state();
+            let stamp = s.stamp(s.clock.now());
+            let group = texts
+                .iter()
+                .chain(places)
+                .map(|t| format!("{stamp}  Response Times  {t}"))
+                .collect();
+            if s.response_recent.len() == RECENT_MAX {
+                s.response_recent.pop_front();
+            }
+            s.response_recent.push_back(group);
+        }
+        if !self.enabled() {
+            return;
+        }
+        let mut s = self.state();
+        if part.is_none_or(|p| s.response_parts.contains(&p)) {
+            for text in texts {
+                s.add(RESPONSE, "Response Times", text, warning, None);
+            }
+            if !places.is_empty() {
+                let stamp = s.stamp(s.clock.now());
+                for place in places {
+                    s.write_file(&format!("{stamp}  Response Times  {RESPONSE}  {place}"));
+                }
+                s.push_line(Line {
+                    stamp,
+                    control: "Response Times".to_owned(),
+                    point: RESPONSE.to_owned(),
+                    detail: "    Where it was stuck is in trace.log and in Save Diagnostics."
+                        .to_owned(),
+                    warning,
+                });
+            }
+        }
+    }
+
+    /// The Response Times ring, oldest first, in the recent ring's format.
+    pub fn response_lines(&self) -> Vec<String> {
+        self.state()
+            .response_recent
+            .iter()
+            .flatten()
+            .cloned()
+            .collect()
+    }
+
+    /// The window ring and the Response Times ring together in time order (the stamp leads
+    /// each line): what Save Diagnostics, Save Window State and the "Not responding" dump
+    /// write.
+    pub fn recent_all_lines(&self) -> Vec<String> {
+        let s = self.state();
+        let mut all: Vec<String> = s.recent.iter().cloned().collect();
+        all.extend(s.response_recent.iter().flatten().cloned());
+        all.sort_by(|a, b| a.get(..12).cmp(&b.get(..12)));
+        all
+    }
+
     /// The ticked OSC areas, in order.
     pub fn osc_ticked(&self) -> Vec<OscArea> {
         self.state().osc_areas.iter().copied().collect()
@@ -1256,7 +1381,7 @@ impl Tracer {
     }
 
     /// The rows in the Trace tab's order (`hidhide`, `screen-saver-mode`, `window`,
-    /// `timing`, `osc`, then `osc/<area>`), each with whether it is ticked.
+    /// `timing`, `osc`, `osc/<area>`, `response-times`, then `response-times/<part>`), each with whether it is ticked.
     pub fn categories(&self) -> Vec<Category> {
         let s = self.state();
         let mut out = vec![
@@ -1285,6 +1410,14 @@ impl Tracer {
             name: format!("osc/{}", a.key()),
             ticked: s.osc_areas.contains(a),
         }));
+        out.push(Category {
+            name: "response-times".into(),
+            ticked: s.response_parts.len() == ResponsePart::ALL.len(),
+        });
+        out.extend(ResponsePart::ALL.iter().map(|p| Category {
+            name: format!("response-times/{}", p.key()),
+            ticked: s.response_parts.contains(p),
+        }));
         out
     }
 
@@ -1295,7 +1428,17 @@ impl Tracer {
             "screen-saver-mode" => self.set_screen_saver(on),
             "window" => self.set_window(on),
             "timing" => self.set_timing(on),
+            "response-times" => self.set_response_all(on),
             "osc" => self.set_osc_all(on),
+            other if other.starts_with("response-times/") => {
+                match other
+                    .strip_prefix("response-times/")
+                    .and_then(ResponsePart::from_key)
+                {
+                    Some(part) => self.set_response(part, on),
+                    None => return false,
+                }
+            }
             other => match other.strip_prefix("osc/").and_then(OscArea::from_key) {
                 Some(area) => self.set_osc(area, on),
                 None => return false,
@@ -1453,6 +1596,19 @@ impl Tracer {
         let detail = format!("vJoy {vjoy_id} {name} = {shown} · {result}");
         let control = self.input_label(cur, label);
         self.state().input_add(cur, point, &key, &detail, control);
+    }
+
+    /// An OUTPUT line for a write that is not a vJoy one (the mouse): logged only for a ticked
+    /// current input (or an OSC input with the Inputs area ticked), like [`Tracer::output`].
+    /// `key` names the output for the OSC rate limit; `label` builds the current input's
+    /// control column.
+    pub fn output_text(&self, key: &str, detail: &str, label: impl FnOnce() -> String) {
+        if !self.enabled() {
+            return;
+        }
+        let Some(cur) = current_input() else { return };
+        let control = self.input_label(cur, label);
+        self.state().input_add(cur, OUTPUT, key, detail, control);
     }
 
     /// The current input's control column when it is ticked: `label()` is the caller's code,
@@ -1716,6 +1872,19 @@ impl Tracer {
 
     // --- the file ---
 
+    /// The folder of trace.log, for a tracer made without one; false if it has one.
+    fn take_folder(&self, dir: PathBuf) -> bool {
+        let mut state = self.state();
+        if state.dir.is_some() {
+            return false;
+        }
+        state.dir = Some(dir);
+        if self.enabled() {
+            state.open_file();
+        }
+        true
+    }
+
     pub fn file_path(&self) -> Option<PathBuf> {
         self.state().dir.as_ref().map(|d| d.join(FILE_NAME))
     }
@@ -1804,6 +1973,15 @@ impl Tracer {
                 s.window_on = text(CFG_WINDOW) == "on";
                 s.timing_on = text(CFG_TIMING) == "on";
             }
+            let response = or(text(CFG_RESPONSE), "[]");
+            self.state().response_parts = match serde_json::from_str::<Json>(&response) {
+                Ok(Json::Array(rows)) => rows
+                    .iter()
+                    .filter_map(Json::as_str)
+                    .filter_map(ResponsePart::from_key)
+                    .collect(),
+                _ => BTreeSet::new(),
+            };
             let osc = or(text(CFG_OSC), "[]");
             match serde_json::from_str::<Json>(&osc) {
                 Ok(Json::Array(rows)) => {
@@ -1845,7 +2023,7 @@ impl Tracer {
         let Some(config) = self.state().config.clone() else {
             return;
         };
-        let (hidhide, saver, window, timing, osc) = {
+        let (hidhide, saver, window, timing, response, osc) = {
             let s = self.state();
             let on = |b: bool| if b { "on" } else { "" }.to_owned();
             (
@@ -1853,6 +2031,13 @@ impl Tracer {
                 on(s.screen_saver_on),
                 on(s.window_on),
                 on(s.timing_on),
+                python_json_dumps_sorted(&Json::Array(
+                    ResponsePart::ALL
+                        .iter()
+                        .filter(|p| s.response_parts.contains(p))
+                        .map(|p| json!(p.key()))
+                        .collect(),
+                )),
                 python_json_dumps_sorted(&Json::Array(
                     OscArea::ALL
                         .iter()
@@ -1869,6 +2054,7 @@ impl Tracer {
             (CFG_SCREEN_SAVER, saver),
             (CFG_WINDOW, window),
             (CFG_TIMING, timing),
+            (CFG_RESPONSE, response),
             (CFG_OSC, osc),
         ]
         .into_iter()
@@ -1990,11 +2176,10 @@ pub fn global() -> &'static Tracer {
 
 static GLOBAL: OnceLock<Tracer> = OnceLock::new();
 
-/// Makes the program's tracer with its logs folder; false if it already exists.
+/// Gives the program's tracer its logs folder; false if it already has one. The tracer may be
+/// in use before that (the start-up steps of Response Times run first).
 pub fn init_global(dir: PathBuf) -> bool {
-    GLOBAL
-        .set(Tracer::new(Arc::new(SystemClock), Some(dir)))
-        .is_ok()
+    global().take_folder(dir)
 }
 
 #[cfg(test)]
@@ -2002,6 +2187,31 @@ mod tests {
     use super::*;
     use crate::clock::VirtualClock;
     use std::sync::atomic::AtomicUsize;
+
+    /// Response Times measures the program's start, so the tracer is in use before the program
+    /// knows its logs folder: trace.log must be written all the same.
+    #[test]
+    fn a_tracer_used_before_it_knows_its_folder_writes_its_file() {
+        let dir = temp_dir("late_folder");
+        let t = Tracer::new(Arc::new(SystemClock), None);
+        t.timed("start.services", || {});
+        assert!(t.file_path().is_none());
+        assert!(t.take_folder(dir.clone()));
+        assert!(!t.take_folder(dir.join("other")), "only once");
+        t.set_enabled(true);
+        t.event("after the folder");
+        let text = std::fs::read_to_string(dir.join(FILE_NAME)).unwrap();
+        assert!(text.contains("after the folder"), "{text}");
+        assert!(t.file_size() > 0);
+        // A tracer that was on before it got its folder writes from then on.
+        let late = temp_dir("late_folder_on");
+        let t = Tracer::new(Arc::new(SystemClock), None);
+        t.set_enabled(true);
+        assert!(t.take_folder(late.clone()));
+        t.event("second");
+        let text = std::fs::read_to_string(late.join(FILE_NAME)).unwrap();
+        assert!(text.contains("second"), "{text}");
+    }
 
     const T0: Duration = Duration::from_millis(1_700_000_000_123);
     const DEV: DeviceKey = 7;
@@ -2175,7 +2385,12 @@ mod tests {
                 "osc/inputs",
                 "osc/output",
                 "osc/feedback",
-                "osc/setup"
+                "osc/setup",
+                "response-times",
+                "response-times/device-maps",
+                "response-times/windows-pages",
+                "response-times/profiles-files",
+                "response-times/devices"
             ]
         );
         assert!(t.categories().iter().all(|c| !c.ticked));
@@ -2253,6 +2468,34 @@ mod tests {
         assert!(u.ticked(9, Kind::Axis, 1));
         u.load_ticks_json("not json");
         assert!(u.ticked_devices().is_empty());
+    }
+
+    #[test]
+    fn a_mouse_write_is_an_output_line_for_a_ticked_current_input() {
+        let (t, _c, _d) = make("mouse-output");
+        t.set_tick(DEV, Kind::Button, 1, true);
+        t.set_enabled(true);
+        let before = t.lines().len();
+        // No current input, and an input that is not ticked: nothing.
+        t.output_text(
+            "mouse Left button",
+            "Mouse Left button = pressed · written",
+            || "L Button 1".into(),
+        );
+        begin_input(DEV, Kind::Button, 2);
+        t.output_text("mouse Left button", "unticked", || "L Button 2".into());
+        assert_eq!(t.lines().len(), before);
+        begin_input(DEV, Kind::Button, 1);
+        t.output_text(
+            "mouse Left button",
+            "Mouse Left button = pressed · written",
+            || "L Button 1".into(),
+        );
+        end_input();
+        let line = t.lines().pop().unwrap();
+        assert_eq!(line.point, OUTPUT);
+        assert_eq!(line.control, "L Button 1");
+        assert_eq!(line.detail, "Mouse Left button = pressed · written");
     }
 
     #[test]
@@ -2701,6 +2944,12 @@ Broken: not available\n"
         t.set_timing(true);
         t.set_osc(OscArea::Output, true);
         t.set_osc(OscArea::Receive, true);
+        t.set_response(ResponsePart::Devices, true);
+        t.set_response(ResponsePart::DeviceMaps, true);
+        assert_eq!(
+            text(&config, "response-times"),
+            "[\"device-maps\", \"devices\"]"
+        );
         assert_eq!(
             text(&config, "ticks"),
             "{\"00000000-0000-0000-0000-000000000007\": {\"all\": false, \"axis\": [3], \
@@ -2724,6 +2973,10 @@ Broken: not available\n"
             u.hidhide_ticked() && u.screen_saver_ticked() && u.window_ticked() && u.timing_ticked()
         );
         assert_eq!(u.osc_ticked(), vec![OscArea::Receive, OscArea::Output]);
+        assert_eq!(
+            u.response_ticked(),
+            vec![ResponsePart::DeviceMaps, ResponsePart::Devices]
+        );
         assert_eq!(u.device_ticks(DEV).axis, BTreeSet::from([3]));
         u.set_device(other, false);
         assert!(!u.ticked(other, Kind::Hat, 1));

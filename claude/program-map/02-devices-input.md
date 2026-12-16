@@ -85,6 +85,9 @@ This part finds the controllers Windows reports (sticks, throttles, pedals, vJoy
 - QML factory, stage 2 (2026-11-23, PYSIDE-WRAPPERS, gap on page 01; plan `claude/plans/memory-qml-factory.md`, answers 1a-8a and "Contract change for stage 2"; built, commit a4845a3e): these files make their Python objects through `ModelFactory.create("Type", parent, {constants})` (`gremlin/ui/model_factory.py` (deleted), page 09) instead of declaring `TypeName {}`, so each object is freed with its QML parent and leaves no Python shell; changing values reach the object by `Binding`, or by `Component.onCompleted` plus a change handler where the Python object sends its own change signal. No behaviour change. `DialogInputViewer.qml` (`ModulePairDeviceModel`); `InputViewerCard.qml` (`ModulePairAxisModel`, `ModulePairButtonModel`, `PairLiveThrottle`); `AxesStateSeries.qml` (`DeviceAxisSeries`); `InputListener.qml` (`InputListenerModel`); `DialogDeviceInformation.qml` (`DeviceListModel`). The Reset Devices window (`DialogResetDevices.qml`, H6, 2026-12-11) is not in this list: it creates `ResetDevicesModel {}` from `Gremlin.Backend` itself (Rust, `native/crates/ui/src/reset_devices_model.rs`).
 - Batch 9 fixes (2026-12-13; Spec: 02 S32, S33, S38, S41a, S43, S48; details on page 14): F-DEVCHANGE: `native/crates/app/src/main_window.rs` (`wire_device_change`) and `native/crates/ui/src/backends/main_backend.rs` (`device_change(backend)`). F-RUN: `native/crates/core/src/wiring.rs` (`InputStateTable::set` flips Switched on while a Run is on, `run_started`, `run_stopped`), `native/crates/app/src/test_mode.rs` and `test_mode/main_run.rs` (`start_run` reads the input modules again, `follow_config_changes`). F-CALINFO / F-UI17: `native/crates/core/src/modules.rs` (`Calibrations::curve` Info line), `native/crates/ui/src/backends/calibration.rs` (`older_data_curve` asks `exists` first).
 
+
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): changed `app/src/runtime/devices.rs` (`changed_by`: what the last device list change was, for 06 S42's notice) and `ui/src/input_viewer_model.rs`, `ui/src/input_viewer_window.rs` (`list_rows_now`).
+
 ## 3. What it owns
 
 **In memory**
@@ -188,6 +191,9 @@ This part finds the controllers Windows reports (sticks, throttles, pedals, vJoy
 | Options auto-load "Select Executable" | `ProcessListModel.refresh` (Rust since H7; the process list comes through `OptionsBackend`) | `list_current_processes` (WMI) | main |
 | Tools > Device Setup > Device Information | `DeviceListModel` ("all") | `joystick_devices()` | main |
 | Exit | `shutdown_cleanup` | cancel hot-plug timer, `listener.terminate` (hooks off, DLL callbacks to no-ops), mouse hook stop, `process_monitor.stop` | main |
+
+
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): a device change tells the main window what changed ("Name was unplugged." or "Name was plugged in.") just before `device_change`.
 
 ## 5. Talks to
 
@@ -340,7 +346,7 @@ This part finds the controllers Windows reports (sticks, throttles, pedals, vJoy
 
 - **S54** It should run every action registered for an input in the current mode, and a child mode should use its parent's actions for inputs it leaves empty. [glossary: Mode] [user confirmed 2026-10-06; was code only for the copy at Run]
 - **S55** One failing action should not stop the others or the release handling. [test: none (Python test removed at the J3 gate; Rust tests cover it)]
-- **S56** A vJoy error during an action should be logged like any other action failure; it shows no error box and does not pause the profile, and the other actions still run. [changed 2026-10-06 to follow decision 06 Q10 (auto-pause removed), which wins over the earlier wording]
+- **S56** A vJoy error during an action should be logged like any other action failure; it shows no error box and does not pause the profile, and the other actions still run. [changed 2026-10-06 to follow decision 06 Q10 (auto-pause removed), which wins over the earlier wording] [changed 2026-12-15, D-06-VJOY-DRIVER-PAUSE (gripe 114)] A failing vJoy driver met by a script or a Condition that checks a vJoy output does show an error box and pause the profile (06 S192); Map to vJoy and macro steps still only log it. This line holds for them. (built 2026-12-15, gripe batch 1)
 - **S57** While paused, only actions marked "always execute" (Pause and Resume) should run; a script callback should not stop the rest. [test: none (Python test removed at the J3 gate; Rust tests cover it)] [test: test_pause_resume.py::test_pause_resume]
 - **S58** A Change Mode to a mode the running profile does not have should be ignored and logged once. [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - **S59** Renaming a mode while running should move its actions to the new name; deleting a mode should drop its actions. [tracker: AU-99 group] [user confirmed 2026-10-06; was code only for the running case] [note 2026-12-13, D-04-NO-MODE-EDITS-RUNNING (04 S49): mode renames and deletes are refused while a Run is going, so "while running" no longer applies to the edit itself; switching modes while running is unchanged]
@@ -359,7 +365,7 @@ This part finds the controllers Windows reports (sticks, throttles, pedals, vJoy
 
 - **S66** HidHide should hide physical controllers from games so they only see vJoy or Xbox; Gremlin-Platforms always sees them. [help: HidHide]
 - **S67** It should not ship or install the HidHide driver; "Get HidHide" opens the Nefarius releases page; without the driver it says "HidHide is not installed"; when the driver refuses access because HidHide's own window is open (err 5), the Hardware Hide page says "HidHide is in use by another program (its window is open)." and never "not installed" (built 2026-10-10, D7: `HidHideModel.inUse` from `hidhide_driver.last_open_error()`). [help: HidHide] [user confirmed 2026-10-06; was code only for the text] [changed 2026-10-10, user: D-02-HIDHIDE-BUSY] (was: only the missing-driver wording)
-- **S68** It should change nothing in HidHide until "Gremlin-Platforms controls HidHide" is on; until then the settings show but can't be changed, with a note saying why. [help: HidHide] [tracker: C16] [glossary: program's name]
+- **S68** It should change nothing in HidHide until "Gremlin-Platforms controls HidHide" is on; until then the settings show but can't be changed, except the program list: Add Program and Remove work and change only the saved list, which is sent to HidHide when the switch is turned on or at the next start with Automatically Start on. The yellow line reads "Turn on 'Gremlin-Platforms controls HidHide' (above) to change HidHide from here." and nothing more. [help: HidHide] [tracker: C16] [glossary: program's name] [changed 2026-12-15, user: "change the spec to allow the buttons to be functional", "approved as recommended"] (the line's shorter text waits for the build) (was: until then the settings show but can't be changed, with a note saying why)
 - **S69** Turning that control off should leave HidHide as it is (devices may stay hidden). [user decision: DEV12 wont-fix]
 - **S70** "HidHide Enabled" should turn hiding on or off; if the driver refuses, the switch flips back and the error shows. [tracker: B18]
 - **S71** "Automatically Start" should, at each start, turn on Gremlin control and HidHide Enabled and write the saved lists. [help: HidHide]
@@ -651,12 +657,16 @@ An Xbox pad can change layout under the same Device ID: when its Xbox connection
 
 - Full-check fix batch fu24-fc (2026-12-14, built, live re-tested 2026-12-14 on the installed build; Spec: 02 S151): the control API `devices` reply names plugged devices by the one naming rule (`app/src/shell/ctl_calls.rs` `DeviceSource::shown_name`, LibraryStore through `StickPort::device_name`; the Delete Device dialog, notice and History group use it too: `ui/src/device_map/delete.rs` `DeleteEnv::shown_name`, `app/src/modules_world/store_calls.rs` `DeleteWorld::shown_name`). Tests: `rs: shell::ctl_calls::tests::the_devices_call_names_each_device_by_the_one_naming_rule`, `rs: delete::tests::the_dialog_and_the_notice_say_the_users_name_for_the_stick`, `rs: modules_world::tests::delete_device_says_the_users_name_for_a_renamed_stick`. Decision D-VJOY-OUTPUT-NAME (section 12): S151 covers devices only.
 
+
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): `main_window/backend/tests.rs` (the notice names the device), `test_mode/main_run/tests/gripes1.rs` (real Run with fake devices).
+
 ## 12. Review (user, 2026-10-06)
 
 Approved by the user as recommended (2026-10-06, blanket approval of the remaining pages): every [code only] statement in section 8 is confirmed, except where a question's recommendation changes it; every question in section 9 is decided as its **Recommend** says. Where a recommendation and a section 8 statement disagree, the recommendation wins.
 
 | Q | Decision |
 |---|---|
+| S56 note | 2026-12-15 (D-06-VJOY-DRIVER-PAUSE; user, gripe 114): a failing vJoy driver met by a script or a Condition pauses the profile (06 S192); Map to vJoy and macro steps still only log it; built 2026-12-15 in gripe batch 1 |
 | All | As recommended in section 9 |
 | S95-S98 | 2026-10-09 (D-01-TRACE; user: "go with your recommendations, approved, go ahead"): trace taps and the HidHide trace |
 | S99-S114 | 2026-10-10 (D-02-INPUT-TESTER): Gremlin Input Tester |

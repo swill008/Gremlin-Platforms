@@ -19,12 +19,12 @@ _ROOT = pathlib.Path(__file__).parents[2]
 _QML = _ROOT / "qml" / "DialogDevicePack.qml"
 
 _EXISTING = (
-    "You can restore the device as it was with Restore Import until you "
-    "import the file again or close this window."
+    "You can restore the device as it was with Restore Import until an "
+    "import changes something, you open another file or you close this window."
 )
 _NEW = (
-    "You can remove the new device with Restore Import until you import "
-    "the file again or close this window."
+    "You can remove the new device with Restore Import until an import "
+    "changes something, you open another file or you close this window."
 )
 
 
@@ -46,3 +46,34 @@ def test_the_page_says_restore_import_and_file() -> None:
     shown = _shown_strings()
     assert not [s for s in shown if "pack" in s.lower()], shown
     assert not [s for s in shown if "undo" in s.lower()], shown
+
+
+def test_a_failed_open_empties_the_window_and_names_the_file() -> None:
+    # Gripe 14: the list empties, Import is off, the message names the file.
+    text = _QML.read_text(encoding="utf-8")
+    fail = text[text.index("var info = _parse(_hw.peekPackZip(fileUrl))"):]
+    fail = fail[: fail.index("mode = \"import\"")]
+    assert 'fileUrl = ""' in fail
+    assert "loadPack({})" in fail
+    assert "can't be read. Nothing is open." in fail
+    assert "info.error" not in fail
+
+
+def test_an_import_that_changes_nothing_opens_import_ignored() -> None:
+    # Gripe 11: a popup instead of the Replace question; no import runs.
+    text = _QML.read_text(encoding="utf-8")
+    ask = text[text.index("function askImport()"):]
+    ask = ask[: ask.index("_warn.open()")]
+    assert "p.unchanged === true" in ask
+    assert "_ignored.open()" in ask
+    assert 'title: "Import Ignored"' in text
+    assert "is already on this device. Nothing was changed." in text
+
+def test_choosing_the_imported_file_again_keeps_restore_import() -> None:
+    # Gripe 11: the same file isn't another file (08 S82); only another one ends it.
+    text = _QML.read_text(encoding="utf-8")
+    opened = text[text.index("function openFile(url)"):]
+    opened = opened[: opened.index("canUndo = _hw.canUndoPackImport()")]
+    assert "if (fileUrl !== _importedUrl)" in opened
+    assert "_hw.keepPackImport()" in opened
+    assert "_importedUrl = String(url)" in text

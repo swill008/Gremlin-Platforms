@@ -1484,9 +1484,8 @@ pub struct WiresUndo {
 #[derive(Debug, Clone)]
 pub struct InputBack {
     pub key: InputKey,
-    pub snapshot: Option<InputSnapshot>,
-    /// The input's XML, for one without actions.
-    pub xml: Option<String>,
+    /// The input as it was, with no actions too (the input itself comes back).
+    pub snapshot: InputSnapshot,
 }
 
 fn key_of(input: &Input) -> InputKey {
@@ -2207,25 +2206,20 @@ impl<'a> PackImport<'a> {
             .count();
         let restore: Vec<InputBack> = removed_keys
             .iter()
-            .map(|key| {
-                let snapshot = profile.input_snapshot(key);
-                let xml = if snapshot.is_some() {
-                    None
-                } else {
-                    profile.input(key).map(input_xml)
-                };
-                InputBack {
-                    key: key.clone(),
-                    snapshot,
-                    xml,
-                }
+            .filter_map(|key| {
+                profile
+                    .input_snapshot_keeping_empty(key)
+                    .map(|snapshot| InputBack {
+                        key: key.clone(),
+                        snapshot,
+                    })
             })
             .collect();
         profile.drop_inputs(&uid, &removed_keys);
         let added = match profile.add_inputs(&uid, &osc_inputs, &action_xml, true) {
             Ok(added) => added,
             Err(e) => {
-                put_inputs_back(profile, &uid, &restore, &[]);
+                let _ = put_inputs_back(profile, &uid, &restore, &[]);
                 for mode in created_modes.iter().rev() {
                     let _ = profile.delete_mode(mode);
                 }
@@ -2291,27 +2285,34 @@ fn not_written(why: &str) -> String {
     format!("The wires were not written, and nothing in the profile was changed. {why}")
 }
 
-/// `_put_inputs_back`: the imported inputs go, the replaced ones come back.
+/// `_put_inputs_back`: the imported inputs go, the replaced ones come back, each under its
+/// mode's name now (04 S44: a rename since the import is followed, as Undo does). An input
+/// whose mode is gone is never put back (04 S48); the answer names those modes, once each.
 pub fn put_inputs_back(
     profile: &mut ProfileModel,
     uid: &str,
     restore: &[InputBack],
     added: &[InputKey],
-) {
+) -> Vec<String> {
     if !added.is_empty() {
         profile.drop_inputs(uid, added);
     }
+    let mut left_out: Vec<String> = Vec::new();
     for back in restore {
-        match (&back.snapshot, &back.xml) {
-            (Some(snapshot), _) => {
-                let _ = profile.put_input(&back.key, Some(snapshot), false);
+        let mode = profile.mode_now_called(&back.key.mode);
+        if !profile.mode_exists(&mode) {
+            if !left_out.contains(&mode) {
+                left_out.push(mode);
             }
-            (None, Some(xml)) => {
-                let _ = profile.add_inputs(uid, std::slice::from_ref(xml), &[], false);
-            }
-            (None, None) => {}
+            continue;
         }
+        let key = InputKey {
+            mode,
+            ..back.key.clone()
+        };
+        let _ = profile.put_input(&key, Some(&back.snapshot), false);
     }
+    left_out
 }
 
 // ---- merging a module file ---------------------------------------------------------
@@ -2815,51 +2816,22 @@ impl<'a> PackImport<'a> {
         image: bool,
     ) -> io::Result<BTreeMap<String, String>> {
         let mut written: BTreeMap<String, String> = BTreeMap::new();
-        let folder = base.join(PICTURES);
-        let mut wanted: HashSet<String> = chosen
-            .iter()
-            .filter_map(|i| i.strip_prefix("pic:").map(str::to_owned))
-            .collect();
-        let mut used: HashSet<String> = HashSet::new();
-        let nodes = doc
-            .get("nodes")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        for node in nodes.iter().filter(|n| n.is_object()) {
-            let name = path_name(&node.get("src").map(py_str).unwrap_or_default());
-            if !name.is_empty() {
-                used.insert(name);
-            }
-        }
-        let image_arc = if image {
-            path_name(&device_image_ref(doc))
-        } else {
-            String::new()
-        };
-        if !image_arc.is_empty() {
-            wanted.insert(image_arc.clone());
-            used.insert(image_arc.clone());
-        }
-        for (arc, data) in files.iter() {
-            if arc.replace('\\', "/").contains('/') {
+        let (targets, image_arc) = picture_targets(base, files, chosen, doc, image);
+        for (arc, dest) in &targets {
+            let Some(data) = files.get(arc) else {
                 continue;
-            }
-            if !wanted.contains(arc) || !used.contains(arc) {
-                continue;
-            }
-            let dest = folder.join(safe_picture_name(arc, arc));
+            };
             let previous = if dest.is_file() {
-                Some(std::fs::read(&dest)?)
+                Some(std::fs::read(dest)?)
             } else {
                 None
             };
             record.push((dest.clone(), previous.clone()));
             if let Some(previous) = &previous {
                 self.store
-                    .replace(&self.archive_picture(base, &dest), previous, WHO, false)?;
+                    .replace(&self.archive_picture(base, dest), previous, WHO, false)?;
             }
-            self.store.put_picture_at(&dest, data)?;
+            self.store.put_picture_at(dest, data)?;
             written.insert(
                 arc.clone(),
                 dest.file_name()
@@ -2867,19 +2839,243 @@ impl<'a> PackImport<'a> {
                     .unwrap_or_default(),
             );
         }
-        if let Some(nodes) = doc.get_mut("nodes").and_then(Value::as_array_mut) {
-            for node in nodes.iter_mut().filter(|n| n.is_object()) {
-                let key = path_name(&node.get("src").map(py_str).unwrap_or_default());
-                if let Some(file) = written.get(&key) {
-                    node["src"] = picture_ref(file).into();
-                }
-            }
-        }
-        if let Some(file) = written.get(&image_arc) {
-            doc.insert(DEVICE_IMAGE_KEY.into(), picture_ref(file).into());
-        }
+        point_pictures_at(doc, &written, &image_arc);
         self.take_device_photo(base, files, doc, record)?;
         Ok(written)
+    }
+
+    /// Whether Import onto the existing device `target` would change nothing, on the device
+    /// or in the profile (08 S116). The module file, the pictures and the output modules are
+    /// worked out as the import works them out and compared with the files; the wires are
+    /// worked out by the import's own `apply_wires` on a copy of the profile, and the copy's
+    /// text is compared with the profile's. What can't be compared for certain counts as a
+    /// change: Logical Device or OSC inputs the import would create, a profile that isn't
+    /// open, a file that is damaged or missing, and any wire the import would give a new id.
+    #[allow(clippy::too_many_arguments)]
+    pub fn changes_nothing(
+        &self,
+        loaded: &Loaded,
+        target: &str,
+        target_guid: &str,
+        guid: &str,
+        selection: &Selection,
+        chosen: &HashSet<String>,
+        plan: &Plan,
+        limits: Option<&Controls>,
+        profile: Option<&ProfileModel>,
+    ) -> bool {
+        let doc = &loaded.doc;
+        let touches_input = INPUT_KEYS.iter().any(|k| chosen.contains(*k))
+            || chosen
+                .iter()
+                .any(|i| i.starts_with("pic:") && picture_is_input(i, doc));
+        let wires = !plan.modes.is_empty();
+        let outputs = loaded.outputs.iter().any(|o| {
+            let prefix = format!("out:{}.", self.output_slug(o));
+            chosen.iter().any(|i| {
+                i.starts_with(&prefix) || (i.starts_with("pic:") && picture_is_input(i, o))
+            })
+        });
+        if !touches_input && !wires && !outputs {
+            return false;
+        }
+        let tree = tree_of(&loaded.wires);
+        let mut id_moves: Vec<(String, String)> = Vec::new();
+        if wires {
+            let Some(profile) = profile else {
+                return false;
+            };
+            // The window names the device by its name alone when it wasn't opened from a card:
+            // `guid` is then the one the store found, as for the import itself.
+            if guid.is_empty() || !plan.missing_logical.is_empty() || !plan.missing_osc.is_empty() {
+                return false;
+            }
+            id_moves = self.action_id_moves(plan, &tree, guid, Some(profile));
+            if !id_moves.is_empty() {
+                // An action id here is taken by an action that stays: a new id each time.
+                return false;
+            }
+            // The unfinished actions an input uses come along, so the copy reads back whole.
+            let Ok(mut copy) = ProfileModel::load(
+                &profile.xml_text_keeping_unfinished(),
+                None,
+                &crate::profile_model::LoadContext::default(),
+            ) else {
+                return false;
+            };
+            let Some(before) = profile_parts(&copy) else {
+                return false;
+            };
+            let moves = vjoy_moves(&loaded.outputs, &selection.outputs, &|n| {
+                self.store.folder_name_for(n)
+            });
+            let (_, undo) = self.apply_wires(
+                plan,
+                &tree,
+                guid,
+                target,
+                &moves,
+                false,
+                Some(&mut copy),
+                &id_moves,
+            );
+            if undo.is_none() || profile_parts(&copy).as_ref() != Some(&before) {
+                return false;
+            }
+        }
+        if touches_input {
+            let arg_guid = if target_guid.is_empty() { "" } else { guid };
+            let dest = self
+                .store
+                .module_file(target, &self.guid_by_name(target, arg_guid));
+            if !self.store.damage_of(&dest).is_empty() {
+                return false;
+            }
+            let incoming = feedback_moved(doc, &id_moves);
+            if !self.module_matches(
+                loaded, &incoming, &dest, chosen, "in.", target, guid, limits,
+            ) {
+                return false;
+            }
+        }
+        for output in &loaded.outputs {
+            let prefix = format!("out:{}.", self.output_slug(output));
+            if !chosen.iter().any(|i| {
+                i.starts_with(&prefix) || (i.starts_with("pic:") && picture_is_input(i, output))
+            }) {
+                continue;
+            }
+            let slug = self.output_slug(output);
+            let out_label = dict_of(output.get("pack"));
+            let wanted_name = selection
+                .outputs
+                .get(&slug)
+                .filter(|n| !n.is_empty())
+                .cloned()
+                .unwrap_or_else(|| {
+                    first_text(&[out_label.get("exportedName"), output.get("device")])
+                });
+            let out_name = collapse(&wanted_name);
+            if out_name.is_empty()
+                || doc_direction(output, &out_name) != self.direction_for(&out_name)
+            {
+                return false;
+            }
+            let out_guid = self
+                .store
+                .match_known_device(&out_name, "")
+                .map(|m| m.guid)
+                .unwrap_or_default();
+            let dest = self
+                .store
+                .module_file(&out_name, &self.guid_by_name(&out_name, ""));
+            if !self.store.damage_of(&dest).is_empty() {
+                return false;
+            }
+            let number = vjoy_number(&out_name);
+            let out_limits = if number == 0 {
+                None
+            } else {
+                let live = self.store.live_devices();
+                live.iter()
+                    .find(|d| d.is_virtual && d.vjoy_id == number)
+                    .and_then(|d| device_limits(&live, &d.guid))
+            };
+            if !self.module_matches(
+                loaded,
+                output,
+                &dest,
+                chosen,
+                &prefix,
+                &out_name,
+                &out_guid,
+                out_limits.as_ref(),
+            ) {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// The output module's folder name in the file (its label's slug, else its device's).
+    fn output_slug(&self, output: &Doc) -> String {
+        let label = dict_of(output.get("pack"));
+        let slug = first_text(&[label.get("slug")]);
+        if slug.is_empty() {
+            self.store
+                .folder_name_for(&output.get("device").map(py_str).unwrap_or_default())
+        } else {
+            slug
+        }
+    }
+
+    /// Whether the module file at `dest` already is what the import would write there from
+    /// `incoming`: the merged module text and the pictures it writes, byte for byte.
+    #[allow(clippy::too_many_arguments)]
+    fn module_matches(
+        &self,
+        loaded: &Loaded,
+        incoming: &Doc,
+        dest: &Path,
+        chosen: &HashSet<String>,
+        prefix: &str,
+        name: &str,
+        guid: &str,
+        limits: Option<&Controls>,
+    ) -> bool {
+        let Some(existing) = self.read_doc(dest) else {
+            return false;
+        };
+        let Ok((mut merged, _)) = self.merge_module(
+            Some(&existing),
+            incoming,
+            chosen,
+            prefix,
+            name,
+            guid,
+            limits,
+        ) else {
+            return false;
+        };
+        let base = dest.parent().unwrap_or_else(|| Path::new(""));
+        let image = chosen.contains(&format!("{prefix}image"));
+        let (targets, image_arc) = picture_targets(base, &loaded.files, chosen, &merged, image);
+        let same_bytes = |path: &Path, data: &[u8]| std::fs::read(path).is_ok_and(|b| b == data);
+        let mut written: BTreeMap<String, String> = BTreeMap::new();
+        for (arc, at) in &targets {
+            let Some(data) = loaded.files.get(arc) else {
+                continue;
+            };
+            if !same_bytes(at, data) {
+                return false;
+            }
+            written.insert(
+                arc.clone(),
+                at.file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+            );
+        }
+        point_pictures_at(&mut merged, &written, &image_arc);
+        // Only a photo the import would write counts (the same test `take_device_photo` uses).
+        if let Some(data) = self.photo_to_write(base, &loaded.files, &merged) {
+            if !same_bytes(&base.join(PICTURES).join(DEVICE_PHOTO), data) {
+                return false;
+            }
+        }
+        std::fs::read(dest).is_ok_and(|b| b == module_text(&merged).as_bytes())
+    }
+
+    /// The pack's device photo when the import writes it: there is one, a background is
+    /// visible and the photo's key matches that background (08 S75). One test for the import
+    /// and for "would change nothing", so the two always agree.
+    fn photo_to_write<'f>(&self, base: &Path, files: &'f Pictures, doc: &Doc) -> Option<&'f [u8]> {
+        let data = files.get(DEVICE_PHOTO).filter(|d| !d.is_empty())?;
+        let visible = doc.get("nodes").and_then(Value::as_array).is_some_and(|n| {
+            n.iter()
+                .any(|v| is_background(v) && !v.get("hidden").is_some_and(truthy))
+        });
+        (visible && self.store.photo_key_matches(data, doc, base)).then_some(data.as_slice())
     }
 
     /// `_take_device_photo`: the pack's background picture goes in the device folder when
@@ -2891,16 +3087,9 @@ impl<'a> PackImport<'a> {
         doc: &Doc,
         record: &mut Vec<Written>,
     ) -> io::Result<()> {
-        let Some(data) = files.get(DEVICE_PHOTO).filter(|d| !d.is_empty()) else {
+        let Some(data) = self.photo_to_write(base, files, doc) else {
             return Ok(());
         };
-        let visible = doc.get("nodes").and_then(Value::as_array).is_some_and(|n| {
-            n.iter()
-                .any(|v| is_background(v) && !v.get("hidden").is_some_and(truthy))
-        });
-        if !visible || !self.store.photo_key_matches(data, doc, base) {
-            return Ok(());
-        }
         let dest = base.join(PICTURES).join(DEVICE_PHOTO);
         let previous = if dest.is_file() {
             Some(std::fs::read(&dest)?)
@@ -2919,6 +3108,90 @@ impl<'a> PackImport<'a> {
                 Some(bytes) => self.store.replace(path, bytes, WHO, true),
             };
         }
+    }
+}
+
+/// What the profile's saved text would hold, order aside: its actions, its inputs and its
+/// modes. The profile is written with its own writer and read again, so what is compared is
+/// what Save and a later Load would give (white space, the actions no input uses, inputs
+/// with no wires, the order a replaced device's inputs and actions come back in), not how
+/// the elements were built in memory. None: the text doesn't read back.
+fn profile_parts(profile: &ProfileModel) -> Option<(Vec<String>, Vec<String>, Vec<String>)> {
+    let again = ProfileModel::load(
+        &profile.xml_text_keeping_unfinished(),
+        None,
+        &crate::profile_model::LoadContext::default(),
+    )
+    .ok()?;
+    let mut actions: Vec<String> = again.library().iter().map(et_tostring).collect();
+    actions.sort();
+    let mut inputs: Vec<String> = again.inputs().map(input_xml).collect();
+    inputs.sort();
+    let mut modes = again.mode_names();
+    modes.sort();
+    Some((actions, inputs, modes))
+}
+
+/// The pictures an import writes into a device folder: (name in the file, where it goes),
+/// and the device image's name in the file ("" when it isn't taken).
+fn picture_targets(
+    base: &Path,
+    files: &Pictures,
+    chosen: &HashSet<String>,
+    doc: &Doc,
+    image: bool,
+) -> (Vec<(String, PathBuf)>, String) {
+    let folder = base.join(PICTURES);
+    let mut wanted: HashSet<String> = chosen
+        .iter()
+        .filter_map(|i| i.strip_prefix("pic:").map(str::to_owned))
+        .collect();
+    let mut used: HashSet<String> = HashSet::new();
+    let nodes = doc
+        .get("nodes")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    for node in nodes.iter().filter(|n| n.is_object()) {
+        let name = path_name(&node.get("src").map(py_str).unwrap_or_default());
+        if !name.is_empty() {
+            used.insert(name);
+        }
+    }
+    let image_arc = if image {
+        path_name(&device_image_ref(doc))
+    } else {
+        String::new()
+    };
+    if !image_arc.is_empty() {
+        wanted.insert(image_arc.clone());
+        used.insert(image_arc.clone());
+    }
+    let mut out = Vec::new();
+    for (arc, _) in files.iter() {
+        if arc.replace('\\', "/").contains('/') {
+            continue;
+        }
+        if !wanted.contains(arc) || !used.contains(arc) {
+            continue;
+        }
+        out.push((arc.clone(), folder.join(safe_picture_name(arc, arc))));
+    }
+    (out, image_arc)
+}
+
+/// Points the map's chips and the device image at the pictures just written.
+fn point_pictures_at(doc: &mut Doc, written: &BTreeMap<String, String>, image_arc: &str) {
+    if let Some(nodes) = doc.get_mut("nodes").and_then(Value::as_array_mut) {
+        for node in nodes.iter_mut().filter(|n| n.is_object()) {
+            let key = path_name(&node.get("src").map(py_str).unwrap_or_default());
+            if let Some(file) = written.get(&key) {
+                node["src"] = picture_ref(file).into();
+            }
+        }
+    }
+    if let Some(file) = written.get(image_arc) {
+        doc.insert(DEVICE_IMAGE_KEY.into(), picture_ref(file).into());
     }
 }
 
@@ -2947,6 +3220,20 @@ impl<'a> PackImport<'a> {
     /// `target_name`; `profile` is the profile the wires go into (None: none is open).
     /// The caller records the undo from the answer's `files` and `wires`.
     pub fn apply_zip(
+        &self,
+        bytes: &[u8],
+        target_name: &str,
+        selection: &Selection,
+        profile: Option<&mut ProfileModel>,
+        fresh: bool,
+        target_guid: &str,
+    ) -> ApplyOutcome {
+        crate::trace_response::timed("pack.import", || {
+            self.apply_zip_steps(bytes, target_name, selection, profile, fresh, target_guid)
+        })
+    }
+
+    fn apply_zip_steps(
         &self,
         bytes: &[u8],
         target_name: &str,

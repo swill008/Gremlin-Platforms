@@ -200,6 +200,100 @@ fn a_store_with_no_hooks_still_writes_the_id_file() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// List 10 (03 S109): a plugged-in stick's real numbers of buttons, axes and hats go into its
+/// folder's `device.json`, once: nothing is written when they are held already, a rewrite of
+/// the id file keeps them, and the module file is not touched (no History line, nothing
+/// unsaved).
+#[test]
+fn a_seen_stick_stores_its_control_numbers_once_and_only_in_the_id_file() {
+    let dir = std::env::temp_dir().join(format!("gp-folders-controls-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let events: Events = Arc::default();
+    let store = ModuleStore::with_history(
+        Arc::new(History(dir.clone())),
+        Arc::new(VirtualClock::starting_now()),
+        Arc::new(Hooks {
+            events: Arc::clone(&events),
+            root: dir.clone(),
+        }),
+    );
+    let guid = "{AAAAAAAA-0000-4000-8000-000000000001}";
+    let mut ctx = DeviceContext::default();
+    ctx.counts.insert(crate::modules::guid_key(guid), (4, 2, 1));
+    let path = ensure_device_dir(&store, &dir, &ctx, "Stick", guid).unwrap();
+    assert_eq!(crate::modules::stored_controls(&path), Some((4, 2, 1)));
+    assert!(!path.join("module.json").exists(), "no module file written");
+    let saved = |events: &Events| {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|e| e[0] == "saved")
+            .count()
+    };
+    assert_eq!(saved(&events), 0, "not a module save");
+    // Seen again with the same numbers: no write at all.
+    events.lock().unwrap().clear();
+    sync_dir_name(&store, &dir, &ctx, "Stick", guid);
+    ensure_device_dir(&store, &dir, &ctx, "Stick", guid).unwrap();
+    assert!(
+        events.lock().unwrap().is_empty(),
+        "{:?}",
+        events.lock().unwrap()
+    );
+    // The id file rewritten (a rename) keeps them.
+    store
+        .write_id(&path, &crate::modules::stored_guid_key(guid), "Stick")
+        .unwrap();
+    assert_eq!(crate::modules::stored_controls(&path), Some((4, 2, 1)));
+    // New numbers replace them.
+    ctx.counts.insert(crate::modules::guid_key(guid), (8, 2, 1));
+    sync_dir_name(&store, &dir, &ctx, "Stick", guid);
+    assert_eq!(crate::modules::stored_controls(&path), Some((8, 2, 1)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// List 10 (gripe 10): the numbers of a stick are never written into a folder of another
+/// stick (two sticks of one name), and a stick that gets a new folder although a folder of its
+/// name exists says why in the system log. Fails on the old code, which wrote the numbers into
+/// whatever folder it was handed and logged nothing.
+#[test]
+fn a_twin_never_writes_its_numbers_into_the_other_sticks_folder() {
+    let dir = std::env::temp_dir().join(format!("gp-folders-twin-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let events: Events = Arc::default();
+    let store = ModuleStore::with_history(
+        Arc::new(History(dir.clone())),
+        Arc::new(VirtualClock::starting_now()),
+        Arc::new(Hooks {
+            events: Arc::clone(&events),
+            root: dir.clone(),
+        }),
+    );
+    let first = "{AAAAAAAA-0000-4000-8000-000000000001}";
+    let twin = "{BBBBBBBB-0000-4000-8000-000000000002}";
+    let mut ctx = DeviceContext::default();
+    ctx.counts
+        .insert(crate::modules::guid_key(first), (4, 2, 1));
+    let own = ensure_device_dir(&store, &dir, &ctx, "Stick", first).unwrap();
+    assert_eq!(crate::modules::stored_controls(&own), Some((4, 2, 1)));
+    // The twin, handed the first stick's folder (a stale id), leaves its numbers out.
+    ctx.counts.insert(crate::modules::guid_key(twin), (8, 3, 2));
+    note_controls(&store, &own, &ctx, "Stick", twin);
+    assert_eq!(crate::modules::stored_controls(&own), Some((4, 2, 1)));
+    // It gets a folder of its own, and the log says why it did not take the one of its name.
+    let made = ensure_device_dir(&store, &dir, &ctx, "Stick", twin).unwrap();
+    assert_ne!(made, own);
+    assert_eq!(crate::modules::stored_controls(&made), Some((8, 3, 2)));
+    assert!(events.lock().unwrap().iter().any(|e| e[0] == "log"
+        && e[2]
+            .as_str()
+            .is_some_and(|t| t.contains("gets a new folder although the folder Stick exists"))));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// R9 (J1-E): a folder that can't be removed gives the text `shutil.rmtree` gives, naming
 /// the inner file that failed, and leaves what Python leaves (a read-only file and a file
 /// held open are refused; the files of folders walked before are gone).

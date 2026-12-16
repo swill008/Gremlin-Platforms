@@ -176,7 +176,6 @@ impl Outside for FakeOutside {
     fn wire(&self) -> &dyn WireEnv {
         &self.wires
     }
-    fn reload_internal(&self, _path: &Path) {}
     fn code_version(&self) -> String {
         "test".to_owned()
     }
@@ -1184,5 +1183,30 @@ fn a_folder_only_device_keeps_its_device_json_id_and_renames_in_full() {
     assert!(rows.iter().all(|r| r.name != "Delta Stick"));
     let renamed = rows.iter().find(|r| r.name == "Epsilon Stick").unwrap();
     assert_eq!(renamed.guid, "7E57000300037E577E57000000000003");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// 9: a module file the Device Pack import replaces (OSC's, the Logical Device's) is read
+/// again by its owner, so the page shows what came in at once. Fails on the old code: the
+/// store told the app's `Outside::reload_internal`, which did nothing, and never the readers
+/// registered with `StoreHost::on_file_replaced`.
+#[test]
+fn a_file_the_import_replaces_reaches_the_readers_of_replaced_files() {
+    use gremlin_core::device_pack::PackStore;
+    let root =
+        std::env::temp_dir().join(format!("gremlin-libstore-replaced-{}", std::process::id()));
+    let modules = root.join("modules");
+    std::fs::create_dir_all(modules.join("osc")).unwrap();
+    let (store, host) = shared_store_and_host(modules.clone());
+    let heard: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
+    let sink = Arc::clone(&heard);
+    host.on_file_replaced(Arc::new(move |path: &Path| {
+        sink.lock().unwrap().push(path.to_path_buf());
+    }));
+    let file = modules.join("osc").join("module.json");
+    store
+        .replace(&file, b"{\"inputs\": []}", "Device Pack", true)
+        .unwrap();
+    assert_eq!(*heard.lock().unwrap(), vec![file]);
     let _ = std::fs::remove_dir_all(&root);
 }

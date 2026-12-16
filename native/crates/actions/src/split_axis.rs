@@ -65,6 +65,28 @@ impl Action for SplitAxis {
         self.lower.reset();
         self.upper.reset();
     }
+
+    fn reads_axes_of(&self, device_guid: &str) -> bool {
+        self.lower.reads_axes_of(device_guid) || self.upper.reads_axes_of(device_guid)
+    }
+
+    /// Only the readers of the half the value is in now; the remembered side stays.
+    fn work_out_centred(
+        &mut self,
+        device_guid: &str,
+        event: &Event,
+        value: &mut Value,
+        ctx: &mut ActionContext<'_>,
+    ) {
+        let InputValue::Axis(current) = value.current else {
+            return;
+        };
+        let (side, half) = split_axis(current, self.split_value);
+        let mut half_value = *value;
+        half_value.current = InputValue::Axis(half);
+        self.list(side)
+            .work_out_centred(device_guid, event, &mut half_value, ctx);
+    }
 }
 
 /// The action ids below a required child element (`util.read_action_ids(node.find(..))`).

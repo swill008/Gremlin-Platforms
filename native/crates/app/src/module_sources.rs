@@ -197,10 +197,20 @@ impl ModuleSources {
                     sources.vjoy_names.insert(id, device_name(summary));
                     sources.vjoys.push((id, guid));
                 }
-                None => sources.sticks.push(ConnectedDevice {
-                    guid,
-                    name: device_name(summary),
-                }),
+                None => {
+                    sources.counts.insert(
+                        gremlin_core::modules::guid_key(&guid),
+                        (
+                            summary.button_count as usize,
+                            summary.axis_count as usize,
+                            summary.hat_count as usize,
+                        ),
+                    );
+                    sources.sticks.push(ConnectedDevice {
+                        guid,
+                        name: device_name(summary),
+                    });
+                }
             }
         }
         sources.vjoy_as_input = lock(&self.as_input).clone();
@@ -433,6 +443,17 @@ impl Told {
             told.send(HubNotice::ShowNotification {
                 title: title.to_owned(),
                 text: text.to_owned(),
+            });
+        })
+    }
+
+    /// The sink for `Wiring::set_error_sink` (a failing vJoy driver): the program's error box.
+    pub fn wiring_error_sink(self: &Arc<Self>) -> gremlin_core::wiring::NoticeFn {
+        let sink = self.sink();
+        Arc::new(move |title: &str, detail: &str| {
+            sink(&Notice::Error {
+                title: title.to_owned(),
+                detail: detail.to_owned(),
             });
         })
     }

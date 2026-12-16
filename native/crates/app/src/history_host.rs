@@ -31,6 +31,7 @@ use gremlin_core::device_zip::{dumps_indent2, normal_ref, picture_ref};
 use gremlin_core::event::InputType;
 use gremlin_core::health::action_name;
 use gremlin_core::history::{Entry, History, HistoryHost, KeptFiles};
+use gremlin_core::history_modules::IMPORTED_REF;
 use gremlin_core::module_file_io::{encode, write_bytes, Encoding, Newline};
 use gremlin_core::module_pictures::{
     module_file_in, picture_path, ModulePicturesOwner, PictureSrc, DEVICE_PHOTO,
@@ -518,7 +519,13 @@ impl AppHistoryHost {
                 let bytes = kept
                     .kept_file(&text_or_empty(picture.get("keptFile")))
                     .ok_or(())?;
-                let dest = picture_path(&folder, &normal_ref(&reference));
+                // An import backup keeps its own place (`imported/...`); a picture ref is
+                // brought to today's `pictures/<file>`.
+                let dest = if reference.starts_with(IMPORTED_REF) {
+                    beside_a_newer_file(folder.join(&reference), &bytes)
+                } else {
+                    picture_path(&folder, &normal_ref(&reference))
+                };
                 if !was.iter().any(|(d, _)| *d == dest) {
                     let before = if dest.is_file() {
                         Some(std::fs::read(&dest).map_err(|_| ())?)
@@ -627,6 +634,33 @@ impl AppHistoryHost {
             true,
             "Put back into the open profile. Save the profile to keep it.".into(),
         ))
+    }
+}
+
+/// Where an import backup is put back: its own place, unless a file of that name is there
+/// now with other bytes (the folder was made again and has newer backups). That file stays,
+/// as the module file's own text is kept by History when a restore replaces it, and the
+/// restored copy goes beside it as `<name> (2)`, `(3)`, ...
+fn beside_a_newer_file(dest: PathBuf, bytes: &[u8]) -> PathBuf {
+    let same = |path: &Path| std::fs::read(path).is_ok_and(|now| now == bytes);
+    if !dest.is_file() || same(&dest) {
+        return dest;
+    }
+    let stem = dest
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let ext = dest
+        .extension()
+        .map(|e| format!(".{}", e.to_string_lossy()))
+        .unwrap_or_default();
+    let mut n = 2;
+    loop {
+        let next = dest.with_file_name(format!("{stem} ({n}){ext}"));
+        if !next.is_file() || same(&next) {
+            return next;
+        }
+        n += 1;
     }
 }
 

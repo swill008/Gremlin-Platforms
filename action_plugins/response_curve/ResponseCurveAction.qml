@@ -398,6 +398,10 @@ Item {
                     onValueModified: (newValue) => {
                         _root.action.updateSelectedPoint(newValue, _coordY.value)
                         _root._noteEdit()
+                        // A refused number goes back to the point's real value.
+                        const _real = _root.action.selectedPointCoord
+                        _coordX.showValue(_real.x)
+                        _coordY.showValue(_real.y)
                     }
                 }
 
@@ -436,6 +440,10 @@ Item {
                     onValueModified: (newValue) => {
                         _root.action.updateSelectedPoint(_coordX.value, newValue)
                         _root._noteEdit()
+                        // A refused number goes back to the point's real value.
+                        const _real = _root.action.selectedPointCoord
+                        _coordX.showValue(_real.x)
+                        _coordY.showValue(_real.y)
                     }
                 }
 

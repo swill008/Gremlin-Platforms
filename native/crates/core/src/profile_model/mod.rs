@@ -452,6 +452,10 @@ pub struct ProfileModel {
     /// the old object of a replaced action and keeps an edited one.
     obj_gen: HashMap<String, u64>,
     next_gen: u64,
+    /// Modes renamed in this session, as (name it had, name it has now): what Restore Import
+    /// needs to put an input back under the mode's new name (04 S44). A mode made again under an
+    /// old name ends that name's entry.
+    renamed: Vec<(String, String)>,
 }
 
 impl Default for ProfileModel {
@@ -563,6 +567,93 @@ fn normalize_input(input: &mut Input) {
             binding.behavior = kind.name().to_owned();
         }
     }
+}
+
+/// Takes every `<action-id>` out of the library's actions that names an action the library
+/// doesn't have (05 S67, list 25). The message counts the links left out and names the inputs
+/// whose actions held them ("Button 3 (Default)"), an action no input reaches by its label;
+/// None when nothing was missing.
+fn leave_out_missing_children(doc: &mut Profile) -> Option<String> {
+    fn prune(element: &mut Element, known: &HashSet<String>) -> usize {
+        let before = element.children.len();
+        element.children.retain(|node| match node {
+            Node::Element(e) if e.tag == "action-id" => e
+                .text()
+                .is_some_and(|t| known.contains(&normalize_uuid(&t))),
+            _ => true,
+        });
+        let mut gone = before - element.children.len();
+        for node in &mut element.children {
+            if let Node::Element(e) = node {
+                gone += prune(e, known);
+            }
+        }
+        gone
+    }
+    let known: HashSet<String> = doc
+        .library
+        .iter()
+        .filter_map(|a| a.attribute("id").map(normalize_uuid))
+        .collect();
+    let mut holders: Vec<(String, usize)> = Vec::new();
+    for action in &mut doc.library {
+        let gone = prune(action, &known);
+        if gone > 0 {
+            holders.push((action.attribute("id").unwrap_or_default().to_owned(), gone));
+        }
+    }
+    let total: usize = holders.iter().map(|(_, n)| n).sum();
+    if total == 0 {
+        return None;
+    }
+    let mut names: Vec<String> = Vec::new();
+    for (id, _) in &holders {
+        let mut found = false;
+        for input in &doc.inputs {
+            let reaches = input.bindings.iter().any(|b| {
+                actions::reachable(&doc.library, std::slice::from_ref(&b.root_action))
+                    .iter()
+                    .any(|r| normalize_uuid(r) == normalize_uuid(id))
+            });
+            if reaches {
+                found = true;
+                let name = missing_input_name(input);
+                if !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+        }
+        if !found {
+            let label = doc
+                .library
+                .iter()
+                .find(|a| a.attribute("id") == Some(id.as_str()))
+                .map(action_label)
+                .unwrap_or_default();
+            if !names.contains(&label) {
+                names.push(label);
+            }
+        }
+    }
+    let (count, verb) = if total == 1 {
+        ("1 action is".to_owned(), "was")
+    } else {
+        (format!("{total} actions are"), "were")
+    };
+    Some(format!(
+        "{count} missing from this profile and {verb} left out: {}.",
+        names.join(", ")
+    ))
+}
+
+/// "Button 3 (Default)": an input as the message names it.
+fn missing_input_name(input: &Input) -> String {
+    let mut word: Vec<char> = input.input_type.chars().collect();
+    if let Some(first) = word.first_mut() {
+        *first = first.to_ascii_uppercase();
+    }
+    let word: String = word.into_iter().collect();
+    format!("{word} {} ({})", input.input_id, input.mode)
 }
 
 /// Python `Library.from_xml`'s passes: the ids (normalized) of the actions that can be
@@ -761,6 +852,7 @@ impl ProfileModel {
             change_guards: Vec::new(),
             obj_gen: HashMap::new(),
             next_gen: 1,
+            renamed: Vec::new(),
             doc,
         }
     }
@@ -828,6 +920,11 @@ impl ProfileModel {
             ));
         }
         model.load_warnings.extend(mode_warnings);
+        // 05 S67 (list 25): a link to an action the file doesn't have is left out and told
+        // once; the file itself changes only at Save.
+        if let Some(text) = leave_out_missing_children(&mut doc) {
+            model.load_warnings.push(text);
+        }
         // Python `Library.from_xml`: an action is read once every action it holds is;
         // one that holds an action the file doesn't have (or one of those) is left out
         // ("action resolution chain"), and a binding to it stops the load below.
@@ -2065,9 +2162,9 @@ impl ProfileModel {
                 }
             }
             input.device_id = device.clone();
-            if input.mode.is_empty() {
-                input.mode = "Default".into();
-            }
+            // The key names the mode now; the copy may hold the name it had when it was
+            // taken (04 S44: a step follows a renamed mode, so Undo puts it under the new name).
+            input.mode.clone_from(&key.mode);
             self.group_mut(&device).push(input);
         }
         self.sync();

@@ -119,3 +119,28 @@ pub fn reuse_or_replace(
     }
     Reuse::Replace(made)
 }
+
+#[cfg(test)]
+mod tests {
+    /// 28: a row chosen with Enter must count like a click. The combo box's `activated`
+    /// covers both; the old delegate had only `onClicked`, which Enter never reaches.
+    #[test]
+    fn the_combo_box_takes_a_row_chosen_with_the_keyboard() {
+        let qml = include_str!("../../../../../qml/LabelValueComboBox.qml");
+        assert!(qml.contains("onActivated: function(index)"));
+        assert!(qml.contains("valueAt(index)"));
+        assert!(!qml.contains("onClicked"));
+    }
+
+    /// 117: after the X or Y box sends a number to the point, both boxes show the point's
+    /// real value again, so a refused number does not stay. The old handlers only sent.
+    #[test]
+    fn the_response_curve_boxes_show_the_real_value_after_an_edit() {
+        let qml =
+            include_str!("../../../../../action_plugins/response_curve/ResponseCurveAction.qml");
+        assert_eq!(qml.matches("_coordX.showValue(_real.x)").count(), 2);
+        assert_eq!(qml.matches("_coordY.showValue(_real.y)").count(), 2);
+        let spin = include_str!("../../../../../theme/Gremlin/Base/FloatSpinBox.qml");
+        assert!(spin.contains("function showValue(number)"));
+    }
+}

@@ -378,8 +378,8 @@ def test_as_new_device_with_a_taken_name_makes_a_2_folder_and_restore_removes_it
     question = ph.press_import(ui)
     # The new device's question says how to take it back (Restore Import).
     assert (
-        "You can remove the new device with Restore Import until you import "
-        "the file again or close this window."
+        "You can remove the new device with Restore Import until an import "
+        "changes something, you open another file or you close this window."
     ) in ph.warning(question)
     ui.press(T, "packReplace")
     ph.wait_message(ui, "the import", lambda m: "Test Stick" in m["text"])
@@ -436,8 +436,8 @@ def test_import_onto_existing_merges_after_the_warning_and_restore_puts_it_back(
     assert named(items, "packCreateLogical") is not None
     # The words (D-TESTLIST-1 items 7 and 8): Restore Import, "file", never "pack".
     assert (
-        "You can restore the device as it was with Restore Import until you "
-        "import the file again or close this window."
+        "You can restore the device as it was with Restore Import until an "
+        "import changes something, you open another file or you close this window."
     ) in text
     assert "Undo Import" not in text and "pack" not in text.lower(), text
     ui.press(T, "packReplace")

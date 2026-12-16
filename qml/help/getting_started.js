@@ -217,6 +217,7 @@ function topics() {
                 + "<li>Your controls keep working even when the window is busy or frozen. Only what the window shows waits.</li>"
                 + "<li>Running does not hide controllers from games. Use <b>HidHide</b> <a href=\"open:tools.hidhide\">Open ›</a> for that.</li>"
                 + "<li>A controller plugged in or removed while running is handled by <b>Device change behavior</b> <a href=\"show:option/Device change behavior\">Show me ›</a> in <b>Options</b>: Stop, Ignore, or Reload.</li>"
+                + "<li>When that setting stops the run, a notice names the device, for example \"Profile stopped: Left stick was unplugged.\" or \"was plugged in.\" Ignore and Reload say nothing.</li>"
                 + "</ul>",
             related: ["getting-started-what-stop-releases", "modes-mode-box", "tools-hidhide", "getting-started-nothing-reaches-vjoy"]
         },

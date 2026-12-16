@@ -296,13 +296,17 @@ impl qobject::HistoryModel {
 
     fn reload(mut self: Pin<&mut Self>) {
         let Some(be) = win::backend() else { return };
-        let pending = self.as_mut().rust_mut().st.reload(be.as_ref());
+        let pending = gremlin_core::trace_response::timed("list.history", || {
+            self.as_mut().rust_mut().st.reload(be.as_ref())
+        });
         self.reset_to(pending);
     }
 
     fn refresh(mut self: Pin<&mut Self>) {
         let Some(be) = win::backend() else { return };
-        let (changed, moved) = self.as_mut().rust_mut().st.refresh(be.as_ref());
+        let (changed, moved) = gremlin_core::trace_response::timed("list.history", || {
+            self.as_mut().rust_mut().st.refresh(be.as_ref())
+        });
         let role = win::role_id("tag").unwrap_or_default();
         for row in changed {
             let index = self.index(row as i32, 0, &QModelIndex::default());

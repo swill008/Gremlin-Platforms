@@ -9,9 +9,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | OPEN | 11 |
 | PARTLY | 6 |
 | HANDS-ON | 2 |
-| PLANNED | 13 |
+| PLANNED | 14 |
 | PARKED | 11 |
-| Total | 42 |
+| Total | 44 |
 
 ## Open concerns
 
@@ -161,6 +161,10 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Measured on 2.0.2 (claude/audits/2026-12-15-rust-size-speed.md): moving two sticks costs about 20 % of one core, 8.7 % of it on the main thread, and minimizing saved only about 2 %. The pages are already unloaded in the tray (01 S87), but the input pump still hands every input to each follower of the module feed (`follow_module_events`: native/crates/app/src/program_screens.rs, modules_feed.rs, layout_pages/install.rs, shell/program.rs).
     First step: measure the main thread with the window minimized and each follower's share. Must keep working while hidden: the Run and its outputs, the tray icon, notices, Screen Saver Mode, and any tool window still open (for example the vJoy Viewer). On showing the window, its live values are read again at once, so nothing stale shows. Needs spec lines (01, 03) before code.
     Kept: the user's idea, 2026-12-15 ("if the window is minimized, can we not just stop updating the gui"); to be built only on the user's word.
+
+200. PLANNED (checked 2026-12-15) **AUTO-HELP** New feature (New features batch): automatic help on the Device Bindings page and in the action editors.
+    Came up with gripe 116: in a Reference, picking an action isn't enough, you must also press Share or Duplicate, and nothing on screen says so. For now that is in Help only (topic Reference). What "auto help" shows, where and when is not designed yet: bring the user a plan with pictures first, and keep their earlier wish in mind that no notes are added to windows.
+    Kept: the user's idea, 2026-12-15 ("log as a new feature an auto help in the bindings and action editor. but for now we will document it in the help"); to be built only on the user's word.
 
 ## Parked (the user's choice)
 

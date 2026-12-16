@@ -8361,7 +8361,10 @@
    "log": [
     "assert_main:Backend.run_profile",
     "to_local_path:C:\\p\\a.xml",
+    "has_unsaved_changes",
     "isfile:C:\\p\\a.xml",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
     "assert_main:Backend.activate_gremlin",
     "input_thread.is_running",
     "input_thread.is_inline",
@@ -8371,8 +8374,6 @@
     "runner.is_running",
     "release:run",
     "emit:activityChanged",
-    "Profile()",
-    "from_xml:C:\\p\\a.xml",
     "persist_log:Persist profile load path=C:\\p\\a.xml",
     "cant_send_bindings",
     "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
@@ -8448,10 +8449,9 @@
    "log": [
     "assert_main:Backend.run_profile",
     "to_local_path:C:\\p\\missing.xml",
+    "has_unsaved_changes",
     "isfile:C:\\p\\missing.xml",
-    "display_error:Could not load the profile C:\\p\\missing.xml: the file does not exist.:",
-    "emit:profileChanged",
-    "reloadCurrentInputItem"
+    "display_error:Could not load the profile C:\\p\\missing.xml: the file does not exist.:"
    ],
    "result": false,
    "error": null,

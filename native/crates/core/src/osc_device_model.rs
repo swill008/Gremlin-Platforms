@@ -308,8 +308,13 @@ pub fn find_duplicate(
         .find(|r| r.uid.as_str() != Some(skip_uid) && r.match_key() == key)
 }
 
-/// `add_input(settings)` on the rows: (the row, "") or (the existing row or None, the error).
-pub fn add_input_in(rows: &mut OscRows, tracer: &Tracer, settings: &Map<String, Value>) -> Added {
+/// What stops `settings` from becoming a new input: a refused address, an input that
+/// already answers it (returned with the reason) or a bad dead zone. The Add window asks it
+/// before it closes (82), and [`add_input_in`] before it adds.
+pub fn new_input_problem(
+    rows: &OscRows,
+    settings: &Map<String, Value>,
+) -> Option<(Option<OscRow>, String)> {
     let address = pytext::strip(&text_or_empty(settings.get("address"))).to_owned();
     let mut fields = normalize_settings(settings);
     if !fields.contains_key("mode") {
@@ -317,10 +322,37 @@ pub fn add_input_in(rows: &mut OscRows, tracer: &Tracer, settings: &Map<String, 
     }
     let error = osc::check(&address, true);
     if !error.is_empty() {
-        return (None, error);
+        return Some((None, error));
     }
     if let Some(existing) = find_duplicate(rows, &address, &fields, "") {
-        return (Some(existing), format!("{address} is already in the list."));
+        return Some((Some(existing), format!("{address} is already in the list.")));
+    }
+    let fields = row_fields(&fields, (0.0, 0.0));
+    let mode = fields.get("mode").map(value_str).unwrap_or_default();
+    let enc_output = fields
+        .get("enc_output")
+        .map_or_else(|| "axis".to_owned(), value_str);
+    if is_axis_input(&mode, &enc_output) {
+        if let Some(Value::Array(zone)) = fields.get("deadzone") {
+            let at = |i: usize| zone.get(i).and_then(Value::as_f64).unwrap_or(f64::NAN);
+            let error = deadzone_error(at(0), at(1));
+            if !error.is_empty() {
+                return Some((None, error));
+            }
+        }
+    }
+    None
+}
+
+/// `add_input(settings)` on the rows: (the row, "") or (the existing row or None, the error).
+pub fn add_input_in(rows: &mut OscRows, tracer: &Tracer, settings: &Map<String, Value>) -> Added {
+    if let Some(problem) = new_input_problem(rows, settings) {
+        return problem;
+    }
+    let address = pytext::strip(&text_or_empty(settings.get("address"))).to_owned();
+    let mut fields = normalize_settings(settings);
+    if !fields.contains_key("mode") {
+        fields.insert("mode".into(), Value::from("button"));
     }
     let mut fields = row_fields(&fields, (0.0, 0.0));
     let mode = fields.get("mode").map(value_str).unwrap_or_default();
@@ -330,12 +362,6 @@ pub fn add_input_in(rows: &mut OscRows, tracer: &Tracer, settings: &Map<String, 
     if !is_axis_input(&mode, &enc_output) {
         fields.shift_remove("invert");
         fields.shift_remove("deadzone");
-    } else if let Some(Value::Array(zone)) = fields.get("deadzone") {
-        let at = |i: usize| zone.get(i).and_then(Value::as_f64).unwrap_or(f64::NAN);
-        let error = deadzone_error(at(0), at(1));
-        if !error.is_empty() {
-            return (None, error);
-        }
     }
     // The reason is returned to the window; no error log for it.
     let _quiet = Quiet::enter();
@@ -502,6 +528,14 @@ impl OscDevice {
         skip_uid: &str,
     ) -> Option<OscRow> {
         self.with_rows(|rows| find_duplicate(rows, address, settings, skip_uid))
+    }
+
+    /// What stops these settings from becoming a new input, "" when nothing does (the Add
+    /// window asks it before it closes).
+    pub fn new_input_problem(&self, settings: &Map<String, Value>) -> String {
+        self.with_rows(|rows| {
+            new_input_problem(rows, settings).map_or_else(String::new, |(_, why)| why)
+        })
     }
 
     /// `add_input(settings)`: add one row; (row, "") or (existing row or None, error).

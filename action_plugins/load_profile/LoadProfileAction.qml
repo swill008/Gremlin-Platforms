@@ -54,7 +54,7 @@ Item {
         title: "Choose Profile"
         currentFolder: backend.profilesFolderUrl()
         onAccepted: () =>{
-            _profileFilename.text = selectedFile.toString().substring("file:///".length)
+            _profileFilename.text = backend.toLocalPath(selectedFile.toString())
         }
     }
 }

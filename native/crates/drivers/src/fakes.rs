@@ -290,6 +290,8 @@ struct FakeDevice {
     owned: bool,
     /// Held by another program (vJoy status busy).
     busy: bool,
+    /// The driver fails: it can't be opened and refuses every write.
+    failing: bool,
     buttons: u32,
     /// Axis number to raw value.
     axes: BTreeMap<u32, i32>,
@@ -387,6 +389,14 @@ impl FakeVJoy {
         }
     }
 
+    /// Makes the driver fail for the device (or work again): opening it and every write to it
+    /// give an error.
+    pub fn set_failing(&self, vjoy_id: u32, failing: bool) {
+        if let Some(device) = lock(&self.devices).get_mut(&vjoy_id) {
+            device.failing = failing;
+        }
+    }
+
     /// The raw value last sent to axis `axis`.
     pub fn axis_raw_value(&self, vjoy_id: u32, axis: u32) -> Option<i32> {
         lock(&self.devices).get(&vjoy_id)?.axes.get(&axis).copied()
@@ -409,7 +419,7 @@ impl FakeVJoy {
         let mut devices = lock(&self.devices);
         devices
             .get_mut(&vjoy_id)
-            .filter(|device| device.owned)
+            .filter(|device| device.owned && !device.failing)
             .and_then(f)
             .ok_or_else(|| GremlinError::vjoy(failure()))
     }
@@ -431,6 +441,11 @@ impl VJoyOutput for FakeVJoy {
         if device.busy {
             return Err(GremlinError::VJoyBusy(format!(
                 "vJoy {vjoy_id} is in use by another program"
+            )));
+        }
+        if device.failing {
+            return Err(GremlinError::vjoy(format!(
+                "Failed to acquire the vJoy device - vid: {vjoy_id}"
             )));
         }
         device.owned = true;

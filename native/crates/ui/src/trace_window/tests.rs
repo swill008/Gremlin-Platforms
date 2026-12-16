@@ -3,6 +3,11 @@
 //! The Trace tab rules against golden.json: what the real Python models
 //! (`testdata/frozen_trace_model.py`, a copy of `gremlin/ui/trace_model.py`) did for the same
 //! scripted scenarios over a fake `gremlin.trace` (`testdata/gen_golden.py` rewrites the file).
+//!
+//! NOTE: golden.json was EXTENDED BY HAND for the Response Times row (gripe 16): the "response"
+//! tree rows and the "Response Times" point were added to the expected tree and Points lists
+//! without running `gen_golden.py`, because the frozen Python model has no such row. Running the
+//! generator again would drop them; add them to the generator first.
 
 use super::*;
 use serde_json::{json, Value};
@@ -133,6 +138,13 @@ impl TraceEnv for Fake {
     fn keep_on(&self) -> bool {
         self.state.lock().unwrap().keep_on
     }
+    // Response Times (gripe 16): golden.json carries its rows (all unticked); no scenario
+    // ticks them, so they only answer.
+    fn response_ticked(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn set_response(&self, _part: &str, _on: bool) {}
+    fn set_response_all(&self, _on: bool) {}
     fn set_keep_on(&self, on: bool) {
         let mut st = self.state.lock().unwrap();
         st.calls.push(json!(["set_keep_on", on]));

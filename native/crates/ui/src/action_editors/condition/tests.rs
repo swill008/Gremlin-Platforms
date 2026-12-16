@@ -424,3 +424,46 @@ fn joystick_state_without_a_name_shows_its_id() {
     assert!(name.starts_with(&format!("{guid} - ")), "{name}");
     assert!(!name.contains("Unknown Joystick"), "{name}");
 }
+
+/// 7 (GC-ACTIONS-2-1): a vJoy condition with no output (a damaged file) opens as
+/// unfinished and its output can be picked. Fails on the old code, which indexed
+/// `states[0]` on an empty list and panicked.
+#[test]
+fn a_vjoy_condition_with_no_output_opens_unfinished_and_can_be_picked() {
+    let table = Table {
+        env: json!({}),
+        connected: Vec::new(),
+    };
+    let mut editor = ConditionEditor::new(
+        1,
+        it("button"),
+        vec![Cond {
+            kind: Kind::VJoy,
+            comparator: None,
+            states: Vec::new(),
+        }],
+    );
+    assert!(!editor.is_valid(0));
+    let (id, input, _) = editor.vjoy(0);
+    assert_eq!((id, input), (-1, 0));
+    let _ = editor.set_vjoy_device_id(0, 1, &table);
+    let _ = editor.set_vjoy_input_id(0, 3, &table);
+    assert_eq!(editor.vjoy(0).0, 1);
+    assert_eq!(editor.vjoy(0).1, 3);
+    assert!(editor.is_valid(0));
+}
+
+/// 29: a Current Input condition with no test is unfinished (old code: always valid).
+#[test]
+fn a_current_input_condition_with_no_test_is_unfinished() {
+    let editor = ConditionEditor::new(
+        1,
+        it("button"),
+        vec![Cond {
+            kind: Kind::CurrentInput,
+            comparator: None,
+            states: vec![State::Current],
+        }],
+    );
+    assert!(!editor.is_valid(0));
+}

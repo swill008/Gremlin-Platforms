@@ -1065,6 +1065,8 @@ pub struct MacroStepRust {
 /// A step model's effects: its `changed` signal (`step.changed[0]`: the one step).
 struct StepSink {
     address: usize,
+    /// The Macro model (`actionChanged`: the action's feedback); 0 when it is gone.
+    model: usize,
 }
 
 impl Sink for StepSink {
@@ -1074,6 +1076,14 @@ impl Sink for StepSink {
 
     fn item_signal(&mut self, _name: &'static str, _index: usize) {
         emit(self.address, "changed");
+    }
+
+    /// A step has no feedback of its own: the Macro model's `actionChanged` re-reads the
+    /// action's (the red icon follows a filled-in step).
+    fn feedback_changed(&mut self) {
+        if self.model != 0 {
+            emit(self.model, "actionChanged");
+        }
     }
 }
 
@@ -1185,7 +1195,8 @@ impl qobject::MacroStep {
             .map(|s| changed_fields(&before, &step_json(s)))
             .unwrap_or_default();
         let expected = edits_noted(&outcome.effects);
-        if !fields.is_empty() || expected > 0 {
+        let changed = !fields.is_empty() || expected > 0;
+        if changed {
             host::call(
                 handle,
                 slot,
@@ -1199,8 +1210,9 @@ impl qobject::MacroStep {
         }
         let mut sink = StepSink {
             address: self.address(),
+            model: super::editor_model_address(handle).unwrap_or(0),
         };
-        host::finish(handle, slot, outcome, &mut sink);
+        host::finish_changed(handle, slot, outcome, &mut sink, changed);
     }
 
     pub(super) fn assign(&self, name: &str, value: Prop) {

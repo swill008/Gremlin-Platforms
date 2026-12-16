@@ -230,6 +230,18 @@ impl MapStore for Fake {
         let _ = fs::remove_dir_all(&temp);
         String::new()
     }
+    fn commit_map_edit(
+        &self,
+        name: &str,
+        guid: &str,
+        change: Change,
+        owner: &str,
+        who: &str,
+    ) -> String {
+        // This fake never removes unused pictures at a commit; the real one's difference is
+        // tested in core (`commit_edit_keeping_pictures`).
+        self.commit_edit(name, guid, change, owner, who)
+    }
     fn edit_temp_dir(&self, name: &str, _guid: &str, owner: &str) -> PathBuf {
         let who = if owner.is_empty() { "map" } else { owner };
         self.root.join("edit").join(who).join(folder_name_for(name))

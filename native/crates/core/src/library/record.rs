@@ -92,6 +92,16 @@ struct Act {
     /// after, so Undo and Redo put the name back too.
     name: Option<NameChange>,
     quiet: bool,
+    /// An action that can be taken back whole ([`RecordingFs::undoable`]): the bytes of the
+    /// list and of every file as they were before this action first touched them.
+    back: Option<Back>,
+}
+
+/// What an action that can be taken back keeps: `None` for a file that was not there.
+#[derive(Default)]
+struct Back {
+    list: Option<Option<Vec<u8>>>,
+    files: BTreeMap<String, Option<Vec<u8>>>,
 }
 
 /// A device's name as a rename (or its restore) found it and left it.
@@ -312,8 +322,12 @@ impl RecordingFs {
             return;
         }
         let text = self.list_text();
+        let bytes = self.inner.read(LIST_NAME).ok().flatten();
         self.with_act(|act| {
             act.list.get_or_insert(text);
+            if let Some(back) = act.back.as_mut() {
+                back.list.get_or_insert(bytes);
+            }
         });
     }
 
@@ -334,9 +348,60 @@ impl RecordingFs {
             return;
         }
         let was = self.kept(rel);
+        let bytes = self.inner.read(rel).ok().flatten();
         self.with_act(|act| {
             act.files.entry(rel.to_owned()).or_insert(was);
+            if let Some(back) = act.back.as_mut() {
+                back.files.entry(rel.to_owned()).or_insert(bytes);
+            }
         });
+    }
+
+    /// The action open on this thread keeps what it needs to be taken back by
+    /// [`RecordingFs::take_back`].
+    pub fn undoable(&self) {
+        self.with_act(|act| {
+            act.back.get_or_insert_with(Back::default);
+        });
+    }
+
+    /// Puts the list and every file the open action touched back as they were, and the action
+    /// leaves no History entry (it changed nothing).
+    pub fn take_back(&self) {
+        let Some(Some(back)) = self.with_act(|act| {
+            act.list = None;
+            act.files.clear();
+            act.name = None;
+            act.back.take()
+        }) else {
+            return;
+        };
+        for (rel, bytes) in back.files.iter().filter(|(rel, _)| *rel != ".") {
+            let done = match bytes {
+                Some(bytes) => self.inner.write(rel, bytes),
+                None => self.inner.remove_file(rel),
+            };
+            if let Err(error) = done {
+                log::warn!(
+                    target: "system",
+                    "Device Library: {rel} could not be put back: {error}"
+                );
+            }
+            if bytes.is_none() {
+                if let Some((dir, _)) = rel.rsplit_once('/') {
+                    self.inner.remove_dir_if_empty(dir);
+                }
+            }
+        }
+        match back.list {
+            Some(Some(bytes)) => {
+                let _ = self.inner.write(LIST_NAME, &bytes);
+            }
+            Some(None) => {
+                let _ = self.inner.remove_file(LIST_NAME);
+            }
+            None => {}
+        }
     }
 
     /// `name` (S67a): the device name this action changes, kept in its History entry

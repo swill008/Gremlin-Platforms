@@ -613,6 +613,71 @@ fn a_free_name_follows_the_python_numbering() {
 }
 
 #[test]
+fn the_mapping_editors_save_keeps_a_picture_the_map_no_longer_names_until_the_edit_ends() {
+    let rig = device_rig("keep-unused");
+    rig.write("Stick A/pictures/old.png", b"old");
+    let host = rig.host();
+    let error = host
+        .commit_edit_keeping_pictures("Stick A", GUID, &mut |_| true, "", "Tester")
+        .unwrap();
+    assert_eq!(error, "");
+    // Undo after the Save needs the file again.
+    assert!(rig.abs("Stick A/pictures/old.png").is_file());
+    // The mapping edit ends; Module Setup's Save then removes the unused picture.
+    host.cancel_edit("Stick A", GUID, "");
+    host.commit_edit("Stick A", GUID, &mut |_| true, "setup", "Tester")
+        .unwrap();
+    assert!(!rig.abs("Stick A/pictures/old.png").exists());
+}
+
+#[test]
+fn no_save_removes_the_unused_pictures_of_a_device_while_its_mapping_edit_is_open() {
+    let rig = device_rig("map-edit-open");
+    rig.write("Stick A/pictures/old.png", b"old");
+    let host = rig.host();
+    host.begin_edit("Stick A", GUID, "").unwrap();
+    host.commit_edit_keeping_pictures("Stick A", GUID, &mut |_| true, "", "Tester")
+        .unwrap();
+    // Module Setup's Save and its clean-up, and a plain clean-up, leave the picture alone.
+    host.begin_edit("Stick A", GUID, "setup").unwrap();
+    host.commit_edit("Stick A", GUID, &mut |_| true, "setup", "Tester")
+        .unwrap();
+    host.remove_unused_pictures("Stick A", GUID, None);
+    assert!(rig.abs("Stick A/pictures/old.png").is_file());
+    // The edit ends: the clean-up works again.
+    host.cancel_edit("Stick A", GUID, "");
+    host.remove_unused_pictures("Stick A", GUID, None);
+    assert!(!rig.abs("Stick A/pictures/old.png").exists());
+}
+
+/// The mark is kept by the device's id, not its folder path: a rename during the edit moves the
+/// folder, and the mark still holds, then clears for the same device. Fails on the old code,
+/// which keyed the mark by the old folder path.
+#[test]
+fn a_rename_during_a_mapping_edit_keeps_its_mark_and_clears_it() {
+    let rig = device_rig("map-edit-rename");
+    rig.write("Stick A/pictures/old.png", b"old");
+    let host = rig.host();
+    host.begin_edit("Stick A", GUID, "").unwrap();
+    std::fs::rename(rig.abs("Stick A"), rig.abs("Stick B")).unwrap();
+    host.remove_unused_pictures("Stick A", GUID, None);
+    assert!(rig.abs("Stick B/pictures/old.png").is_file());
+    host.cancel_edit("Stick A", GUID, "");
+    host.remove_unused_pictures("Stick A", GUID, None);
+    assert!(!rig.abs("Stick B/pictures/old.png").exists());
+}
+
+#[test]
+fn a_program_that_crashed_in_a_mapping_edit_leaves_no_mark_behind() {
+    let rig = device_rig("map-edit-crash");
+    rig.write("Stick A/pictures/old.png", b"old");
+    rig.host().begin_edit("Stick A", GUID, "").unwrap();
+    // A new program (a new host) knows of no open edit.
+    rig.host().remove_unused_pictures("Stick A", GUID, None);
+    assert!(!rig.abs("Stick A/pictures/old.png").exists());
+}
+
+#[test]
 fn a_picture_that_cannot_be_written_says_so_and_a_failed_save_keeps_the_edit() {
     let rig = Rig::new("write-fails");
     rig.write(
@@ -817,7 +882,7 @@ fn removing_unused_pictures_while_one_is_staged_keeps_the_staged_picture() {
     let rig = device_rig("unused-vs-stage");
     rig.write("Stick A/pictures/dead.png", b"nothing names me");
     let host = rig.host();
-    host.begin_edit("Stick A", GUID, "").unwrap();
+    host.begin_edit("Stick A", GUID, "setup").unwrap();
     let done = AtomicBool::new(false);
     std::thread::scope(|scope| {
         let cleaner = scope.spawn(|| {
@@ -834,7 +899,7 @@ fn removing_unused_pictures_while_one_is_staged_keeps_the_staged_picture() {
                 GUID,
                 &PictureSrc::Bytes(vec![n; 8]),
                 &format!("s{n}.png"),
-                "",
+                "setup",
             )
             .unwrap();
         }
@@ -842,6 +907,6 @@ fn removing_unused_pictures_while_one_is_staged_keeps_the_staged_picture() {
         assert_eq!(cleaner.join().unwrap(), 1, "only the dead picture goes");
     });
     assert!(!rig.abs("Stick A/pictures/dead.png").exists());
-    let added = rig.abs("cache/edit/AAAAAAAA000040008000000000000001/added");
+    let added = rig.abs("cache/edit-setup/AAAAAAAA000040008000000000000001/added");
     assert_eq!(std::fs::read_dir(added).unwrap().count(), 25);
 }

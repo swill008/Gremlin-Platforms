@@ -552,6 +552,18 @@ impl ModulePicturesOwner for StoreHost {
             .map_err(io_error)
     }
 
+    fn commit_edit_keeping_pictures(
+        &self,
+        name: &str,
+        guid: &str,
+        change: &mut dyn FnMut(&mut Doc) -> bool,
+        owner: &str,
+        who: &str,
+    ) -> crate::error::Result<String> {
+        self.pictures(|w| w.commit_edit_keeping_pictures(name, guid, change, owner, who))
+            .map_err(io_error)
+    }
+
     fn cancel_edit(&self, name: &str, guid: &str, owner: &str) {
         self.pictures(|w| w.cancel_edit(name, guid, owner));
     }

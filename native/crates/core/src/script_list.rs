@@ -314,6 +314,10 @@ impl ScriptList {
     /// The profile was loaded or made new: its scripts start again from what it saved.
     /// Call it after the profile's lock is let go.
     pub fn reload(&self) {
+        crate::trace_response::timed("list.scripts", || self.reload_steps());
+    }
+
+    fn reload_steps(&self) {
         let mut st = lock(&self.0.state);
         let found = self.with_ctx(|model, _| {
             model.map(|m| {

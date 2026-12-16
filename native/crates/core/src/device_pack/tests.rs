@@ -1895,6 +1895,55 @@ fn an_import_and_a_restore_that_edit_modes_are_refused_while_a_run_goes() {
     assert!(!profile.mode_exists("Combat"));
 }
 
+/// 04 S44, S48: Restore Import puts a replaced input back under its mode's new name after a
+/// rename (it went to the old name, which no longer exists, and the error was swallowed), and
+/// never into a mode that is gone: that one is named, once.
+#[test]
+fn restore_import_follows_a_renamed_mode_and_leaves_out_a_deleted_one() {
+    let g = golden!("und1");
+    let (_n, next) = counter();
+    let mut profile = load_profile(g.input, next);
+    let first = profile
+        .inputs()
+        .find(|i| !i.bindings.is_empty())
+        .map(key_of)
+        .expect("an input with actions");
+    let uid = first.device_id.clone();
+    let before = profile.input_snapshot_keeping_empty(&first).unwrap();
+    let restore = vec![InputBack {
+        key: first.clone(),
+        snapshot: before.clone(),
+    }];
+    profile.add_mode("Spare").unwrap();
+
+    // Renamed since the import: it comes back under the new name.
+    profile.drop_inputs(&uid, std::slice::from_ref(&first));
+    profile.rename_mode(&first.mode, "Renamed").unwrap();
+    let left_out = put_inputs_back(&mut profile, &uid, &restore, &[]);
+    assert!(left_out.is_empty(), "{left_out:?}");
+    let renamed = InputKey {
+        mode: "Renamed".into(),
+        ..first.clone()
+    };
+    let back = profile
+        .input_snapshot_keeping_empty(&renamed)
+        .expect("put back");
+    assert_eq!(back.actions, before.actions);
+    assert!(
+        profile.input(&first).is_none(),
+        "nothing under the old name"
+    );
+
+    // The mode is gone: nothing is put back, and the message names it once.
+    profile.drop_inputs(&uid, std::slice::from_ref(&renamed));
+    profile.delete_mode("Renamed").unwrap();
+    let two = vec![restore[0].clone(), restore[0].clone()];
+    let left_out = put_inputs_back(&mut profile, &uid, &two, &[]);
+    assert_eq!(left_out, vec!["Renamed".to_owned()]);
+    assert!(profile.inputs().all(|i| i.mode != "Renamed"));
+    assert!(!profile.mode_exists("Renamed"));
+}
+
 #[test]
 fn undo_import_asks_about_a_later_save_then_puts_everything_back() {
     // test_undo_import_puts_everything_back, test_undo_import_asks_before_losing_a_later_save,
@@ -2478,4 +2527,340 @@ fn preview_fails_where_python_raises_and_answers_where_python_answers() {
         needs(&["<a></b>".to_owned()]).unwrap_err(),
         "mismatched tag: line 1, column 5"
     );
+}
+
+#[test]
+fn an_import_that_changes_nothing_is_found_before_it_is_asked() {
+    // Gripe 11: the file's ticked pieces already are on the device, whatever the file's
+    // name; the window then shows "Import Ignored" instead of the Replace question.
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    let module = r#"{"kind":"control.hardware","device":"Left stick","claim":{"buttons":[1,2],"axes":[],"hats":[],"keys":[],"friendly":{"button:1":"Fire"}}}"#;
+    let bytes = pack_bytes(&[("gmap.json", LABEL), ("module.json", module)]);
+    let (_d, path) = write_pack_file(&bytes);
+    let sel = selection(&["in.checks"]);
+    let first = imp
+        .preview_import(&path, "Right stick", &sel, RIGHT, None)
+        .unwrap();
+    assert_eq!(first["unchanged"], Value::Bool(false), "{first:?}");
+    let out = imp.apply_zip(&bytes, "Right stick", &sel, None, false, RIGHT);
+    assert!(out.ok, "{}", out.error);
+    // The same file again, and a copy of it under another name: nothing would change.
+    let again = imp
+        .preview_import(&path, "Right stick", &sel, RIGHT, None)
+        .unwrap();
+    assert_eq!(again["unchanged"], Value::Bool(true), "{again:?}");
+    let (_d2, copy) = write_pack_file(&bytes);
+    let other = imp
+        .preview_import(&copy, "Right stick", &sel, RIGHT, None)
+        .unwrap();
+    assert_eq!(other["unchanged"], Value::Bool(true), "{other:?}");
+    // A file that ticks a button the device doesn't have yet is a change.
+    let wider = module.replace("[1,2]", "[1,2,3]");
+    let (_d3, wide) = write_pack_file(&pack_bytes(&[
+        ("gmap.json", LABEL),
+        ("module.json", &wider),
+    ]));
+    let changed = imp
+        .preview_import(&wide, "Right stick", &sel, RIGHT, None)
+        .unwrap();
+    assert_eq!(changed["unchanged"], Value::Bool(false), "{changed:?}");
+}
+
+#[test]
+fn as_a_new_device_an_identical_file_is_never_ignored() {
+    // Gripe 11: "As a new device" makes a new folder, so a file the existing device already
+    // holds is not "Import Ignored" there (old code: preview_new answered unchanged = true).
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    let module = r#"{"kind":"control.hardware","device":"Left stick","claim":{"buttons":[1,2],"axes":[],"hats":[],"keys":[],"friendly":{"button:1":"Fire"}}}"#;
+    let bytes = pack_bytes(&[("gmap.json", LABEL), ("module.json", module)]);
+    let (_d, path) = write_pack_file(&bytes);
+    let sel = selection(&["in.checks"]);
+    let out = imp.apply_zip(&bytes, "Right stick", &sel, None, false, RIGHT);
+    assert!(out.ok, "{}", out.error);
+    let existing = imp
+        .preview_import(&path, "Right stick", &sel, RIGHT, None)
+        .unwrap();
+    assert_eq!(existing["unchanged"], Value::Bool(true), "{existing:?}");
+    let mut as_new = selection(&["in.checks"]);
+    as_new.target_guid = RIGHT.into();
+    let new = imp
+        .preview_new(&path, "Right stick", &as_new, None)
+        .unwrap();
+    assert_eq!(new["unchanged"], Value::Bool(false), "{new:?}");
+}
+
+#[test]
+fn a_file_with_wires_imported_twice_changes_nothing_the_second_time() {
+    // Gripe 11 with actions ticked: the profile after the import is what the file makes of
+    // it, so the same file again changes nothing; a changed or an added action does.
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    let mine = "12345678-1234-1234-1234-1234567890ab";
+    let bytes = simple_pack(SIMPLE_MODULE, &simple_wires());
+    let (_d, path) = write_pack_file(&bytes);
+    let sel = selection(&["wire:Default"]);
+    let mut profile = empty_profile();
+    let first = imp
+        .preview_import(&path, "Right stick", &sel, RIGHT, Some(&profile))
+        .unwrap();
+    assert_eq!(first["unchanged"], Value::Bool(false), "{first:?}");
+    let out = imp.apply_zip(
+        &bytes,
+        "Right stick",
+        &sel,
+        Some(&mut profile),
+        false,
+        RIGHT,
+    );
+    assert!(out.ok, "{}", out.error);
+    let again = imp
+        .preview_import(&path, "Right stick", &sel, RIGHT, Some(&profile))
+        .unwrap();
+    assert_eq!(again["unchanged"], Value::Bool(true), "{again:?}");
+    // The window opened from the menu passes the device's name only, no id.
+    let by_name = imp
+        .preview_import(&path, "Right stick", &sel, "", Some(&profile))
+        .unwrap();
+    assert_eq!(by_name["unchanged"], Value::Bool(true), "{by_name:?}");
+    // The preview worked on a copy: the open profile is as it was.
+    assert_eq!(profile.inputs().filter(|i| i.device_id == mine).count(), 1);
+    // The user adds an action on another input of the device: the import would replace it.
+    let extra = [
+        WIRE_ACTION
+            .replace("1111", "3333")
+            .replace("2222-4222-8222-222222222222", "2222-4222-8222-333333333333"),
+        WIRE_CHILD.replace("2222-4222-8222-222222222222", "2222-4222-8222-333333333333"),
+    ];
+    profile
+        .add_inputs(
+            mine,
+            &[input_block("button", 2, "Default", mine)],
+            &extra,
+            false,
+        )
+        .unwrap();
+    let added = imp
+        .preview_import(&path, "Right stick", &sel, RIGHT, Some(&profile))
+        .unwrap();
+    assert_eq!(added["unchanged"], Value::Bool(false), "{added:?}");
+}
+
+#[test]
+fn a_changed_action_makes_the_same_file_ask_again() {
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    let mine = "12345678-1234-1234-1234-1234567890ab";
+    let bytes = simple_pack(SIMPLE_MODULE, &simple_wires());
+    let (_d, path) = write_pack_file(&bytes);
+    let sel = selection(&["wire:Default"]);
+    let mut profile = empty_profile();
+    let out = imp.apply_zip(
+        &bytes,
+        "Right stick",
+        &sel,
+        Some(&mut profile),
+        false,
+        RIGHT,
+    );
+    assert!(out.ok, "{}", out.error);
+    // The user replaces the imported input's action with another one.
+    let key: Vec<_> = profile
+        .inputs()
+        .filter(|i| i.device_id == mine)
+        .map(key_of)
+        .collect();
+    profile.drop_inputs(mine, &key);
+    let other = [
+        WIRE_ACTION.to_owned(),
+        WIRE_CHILD.replace("<value>2</value>", "<value>3</value>"),
+    ];
+    profile
+        .add_inputs(
+            mine,
+            &[input_block("button", 1, "Default", mine)],
+            &other,
+            false,
+        )
+        .unwrap();
+    let changed = imp
+        .preview_import(&path, "Right stick", &sel, RIGHT, Some(&profile))
+        .unwrap();
+    assert_eq!(changed["unchanged"], Value::Bool(false), "{changed:?}");
+}
+
+// ---- Gripe 11: the same file twice, on a profile that was saved and loaded again --------
+
+const GUID_FILE: &str = "97b77b40-07d8-11f0-8028-444553540000";
+
+fn export_action(id: &str, kind: &str, children: &[&str], props: &str) -> String {
+    let kids: String = children
+        .iter()
+        .map(|c| format!("<action-id>{c}</action-id>"))
+        .collect();
+    let holds = if kids.is_empty() {
+        String::new()
+    } else {
+        format!("<actions>{kids}</actions>")
+    };
+    format!(
+        "<action id=\"{id}\" type=\"{kind}\">{holds}{props}<property type=\"string\"><name>action-label</name><value>{kind}</value></property></action>"
+    )
+}
+
+fn export_input(kind: &str, number: i64, root: &str) -> String {
+    format!(
+        "<input><device-id>{GUID_FILE}</device-id><input-type>{kind}</input-type><mode>Default</mode><input-id>{number}</input-id><action-configuration><root-action>{root}</root-action><behavior>{kind}</behavior></action-configuration></input>"
+    )
+}
+
+/// A file as the program's own export writes it: an axis, a button inside a container
+/// action, and a hat; `value` is the Map to vJoy button number of the button.
+fn export_pack(value: &str) -> Vec<u8> {
+    let vjoy = |input: &str, kind: &str, number: &str| {
+        format!(
+            "<property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>{number}</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>{kind}</value></property><property type=\"string\"><name>note</name><value>{input}</value></property>"
+        )
+    };
+    let id = |n: u32| format!("aaaaaaaa-0000-4000-8000-{n:012x}");
+    let actions = [
+        export_action(&id(1), "root", &[&id(2)], ""),
+        export_action(&id(2), "map-to-vjoy", &[], &vjoy("axis", "axis", "3")),
+        export_action(&id(3), "root", &[&id(4)], ""),
+        export_action(
+            &id(4),
+            "condition",
+            &[&id(5)],
+            "<property type=\"bool\"><name>invert</name><value>False</value></property>",
+        ),
+        export_action(&id(5), "map-to-vjoy", &[], &vjoy("button", "button", value)),
+        export_action(&id(6), "root", &[&id(7)], ""),
+        export_action(&id(7), "map-to-vjoy", &[], &vjoy("hat", "hat", "1")),
+    ];
+    let inputs = [
+        export_input("axis", 1, &id(1)),
+        export_input("button", 1, &id(3)),
+        export_input("hat", 1, &id(6)),
+    ];
+    let wires = serde_json::json!({
+        "modes": [{"name": "Default", "inputs": inputs}],
+        "actions": actions,
+        "tree": {"Default": ""},
+    })
+    .to_string();
+    simple_pack(SIMPLE_MODULE, &wires)
+}
+
+/// The profile as a saved file gives it back: written pretty-printed, read again.
+fn saved_and_loaded(profile: &ProfileModel) -> ProfileModel {
+    let text = profile.xml_text();
+    assert!(
+        text.contains("\n    <"),
+        "the saved text is indented: {text}"
+    );
+    ProfileModel::load(&text, None, &LoadContext::default()).unwrap_or_else(|e| panic!("{e}"))
+}
+
+#[test]
+fn the_same_exported_file_twice_changes_nothing_on_a_profile_read_from_its_saved_text() {
+    // Gripe 11 (found on the running program): the second import of a complete file asked
+    // "Replace with This File?". The comparison now writes both profiles with the profile's
+    // own writer and reads them again, so only what a Save would change counts.
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    let mine = "12345678-1234-1234-1234-1234567890ab";
+    let bytes = export_pack("5");
+    let (_d, path) = write_pack_file(&bytes);
+    let sel = selection(&["wire:Default"]);
+    let mut profile = empty_profile();
+    let out = imp.apply_zip(
+        &bytes,
+        "Right stick",
+        &sel,
+        Some(&mut profile),
+        false,
+        RIGHT,
+    );
+    assert!(out.ok, "{}", out.error);
+    assert_eq!(profile.inputs().filter(|i| i.device_id == mine).count(), 3);
+    let mut reloaded = saved_and_loaded(&profile);
+    let again = imp
+        .preview_import(&path, "Right stick", &sel, RIGHT, Some(&reloaded))
+        .unwrap();
+    assert_eq!(again["unchanged"], Value::Bool(true), "{again:?}");
+    // Twice more, the second time on a profile that went through another save and load.
+    let out = imp.apply_zip(
+        &bytes,
+        "Right stick",
+        &sel,
+        Some(&mut reloaded),
+        false,
+        RIGHT,
+    );
+    assert!(out.ok, "{}", out.error);
+    let third = saved_and_loaded(&reloaded);
+    let again = imp
+        .preview_import(&path, "Right stick", &sel, RIGHT, Some(&third))
+        .unwrap();
+    assert_eq!(again["unchanged"], Value::Bool(true), "{again:?}");
+}
+
+#[test]
+fn a_changed_value_inside_one_action_makes_the_exported_file_ask_again() {
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    let bytes = export_pack("5");
+    let (_d, path) = write_pack_file(&bytes);
+    let sel = selection(&["wire:Default"]);
+    let mut profile = empty_profile();
+    let out = imp.apply_zip(
+        &bytes,
+        "Right stick",
+        &sel,
+        Some(&mut profile),
+        false,
+        RIGHT,
+    );
+    assert!(out.ok, "{}", out.error);
+    // The user changes the button number inside the container, then saves and reloads.
+    let text = profile.xml_text();
+    let edited = text.replace("<value>5</value>", "<value>6</value>");
+    assert_ne!(text, edited, "the value 5 is in the saved text");
+    let reloaded = ProfileModel::load(&edited, None, &LoadContext::default())
+        .unwrap_or_else(|e| panic!("{e}"));
+    let changed = imp
+        .preview_import(&path, "Right stick", &sel, RIGHT, Some(&reloaded))
+        .unwrap();
+    assert_eq!(changed["unchanged"], Value::Bool(false), "{changed:?}");
+}
+
+#[test]
+fn a_device_photo_the_import_would_not_write_does_not_make_it_a_change() {
+    // The import writes pictures/device-photo.png only for a visible background whose key
+    // matches (08 S75); the store here never matches, so the photo isn't written, and the
+    // file's photo must not make "would change nothing" false.
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    let module = r#"{"kind":"control.hardware","device":"Left stick","claim":{"buttons":[1,2],"axes":[],"hats":[],"keys":[],"friendly":{"button:1":"Fire"}}}"#;
+    let bytes = pack_bytes(&[
+        ("gmap.json", LABEL),
+        ("module.json", module),
+        ("pictures/device-photo.png", "PHOTO"),
+    ]);
+    let (_d, path) = write_pack_file(&bytes);
+    let sel = selection(&["in.checks"]);
+    let out = imp.apply_zip(&bytes, "Right stick", &sel, None, false, RIGHT);
+    assert!(out.ok, "{}", out.error);
+    let again = imp
+        .preview_import(&path, "Right stick", &sel, RIGHT, None)
+        .unwrap();
+    assert_eq!(again["unchanged"], Value::Bool(true), "{again:?}");
 }

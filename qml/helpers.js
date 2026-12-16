@@ -31,8 +31,18 @@ function createComponent(componentSpec, properties)
     return createHere(componentSpec, properties)
 }
 
+// A window's name for the Response Times lines: "DialogDeviceLibrary.qml" is
+// "Device Library".
+function windowName(componentSpec)
+{
+    return String(componentSpec).replace(/^.*[\/\\]/, "").replace(/\.qml$/, "")
+        .replace(/^(Dialog|Window)(?=[A-Z])/, "").replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+}
+
 // createComponent in this copy of the script (Main.qml's, or where no main
-// window is registered).
+// window is registered). Every tool window opens here, so it is timed here
+// (Response Times, 01 S205): from the command to the window's start-up code
+// (window.open) and on to its first painted frame (window.first_frame).
 function createHere(componentSpec, properties)
 {
     let existing = _openWindows[componentSpec]
@@ -43,12 +53,32 @@ function createHere(componentSpec, properties)
         existing.requestActivate()
         return existing
     }
+    let name = windowName(componentSpec)
+    let timing = typeof windowTrace !== "undefined" && windowTrace
+    if (!timing)
+        return _createNew(componentSpec, properties, name, false)
+    windowTrace.responseMark("window.first_frame", name)
+    windowTrace.responseBegin("window.open", name)
+    try {
+        return _createNew(componentSpec, properties, name, true)
+    } finally {
+        windowTrace.responseEnd("window.open")
+    }
+}
 
+function _createNew(componentSpec, properties, name, timing)
+{
+    if (timing)
+        windowTrace.responseBegin("window.compile", "")
     let component = Qt.createComponent(componentSpec);
+    if (timing)
+        windowTrace.responseEnd("window.compile")
     // 3 = Component.Error, 1 = Component.Ready (QML types aren't visible in a
     // script that imports another script).
     if(component.status == 3) {
         console.log(component.errorString())
+        if (timing)
+            windowTrace.responseDrop("window.first_frame", name)
         return null
     }
     else if(component.status == 1)
@@ -57,9 +87,16 @@ function createHere(componentSpec, properties)
         // Parent null + transientParent null: stays up if the main window is minimized.
         var init = {"x": 100, "y": 300}
         _applyProps(init, properties)
+        if (timing)
+            windowTrace.responseBegin("window.create", "")
         let window = component.createObject(null, init);
-        if (!window)
+        if (timing)
+            windowTrace.responseEnd("window.create")
+        if (!window) {
+            if (timing)
+                windowTrace.responseDrop("window.first_frame", name)
             return null
+        }
         window.transientParent = null
         // Runs after the window's own onClosing. A window that kept itself open to
         // ask about unsaved work (close.accepted = false) must not be destroyed.
@@ -69,6 +106,8 @@ function createHere(componentSpec, properties)
             if (_openWindows[componentSpec] === window) {
                 delete _openWindows[componentSpec]
             }
+            if (timing)
+                windowTrace.responseDrop("window.first_frame", name)
             Qt.callLater(function() {
                 window.destroy()
                 // Unused QML memory released a moment later (01 S199).
@@ -77,9 +116,22 @@ function createHere(componentSpec, properties)
             })
         })
         _openWindows[componentSpec] = window
+        if (timing) {
+            // The first frame the window paints ends window.first_frame.
+            let painted = function() {
+                window.frameSwapped.disconnect(painted)
+                windowTrace.responseSince("window.first_frame", name)
+            }
+            window.frameSwapped.connect(painted)
+            windowTrace.responseBegin("window.show", "")
+        }
         window.show();
+        if (timing)
+            windowTrace.responseEnd("window.show")
         return window
     }
+    if (timing)
+        windowTrace.responseDrop("window.first_frame", name)
     return null
 }
 

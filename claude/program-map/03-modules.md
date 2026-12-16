@@ -75,6 +75,9 @@ Every device has a module file that says which of its controls the program may u
 - DC (2026-12-13, D-NF2-BUILD, branch fu21-dc 218b9ebc9 + b77795531; Spec: 03 S149, S81, S86, S88, S90a, S96, Q10; written and merged, batch build NF2-BUILD green): Show disconnected. `native/crates/ui/src/module_window.rs` (`CFG_SHOW_DISCONNECTED`, `show_disconnected`, `Home::set_show_disconnected` inside `step()`, `Card.connected`, `card_status` "Not connected", `HOME_LAYOUT_KEYS` 6), `module_window/cards.rs` (`Cards::disconnected_devices`, `connected` role, reload adds greyed cards while ticked, never default focus, `first_card_map` skips them), `backends/modules.rs` (`disconnected_devices`: device folders with an id and a module file, minus plugged-in sticks and vJoy, Keyboard, OSC, Xbox, Logical, outputs and name-only folders), `module_model.rs` (`showDisconnected`, `setShowDisconnected`, roles 24 -> 25: `connected`), `qml/StatusPage.qml` (tick box after Compact view), `qml/StatusCard.qml` (greyed card + tag; menu **Sensitivity…** on input cards with axes, not during a Run; unplugged: Sensitivity…, Module Setup… (view only), image items, Delete Device and the layout items (Hide Card, Cards section, Reset Card Layout) usable, the rest greyed with the tooltip "This device isn't plugged in. Plug it in to use this."; Enter and double-click do not open bindings on an unplugged card), `qml/help/home_devices.js` (topic `home-devices-disconnected` + edits).
 - DC setting (2026-12-13): `display/status/show-disconnected` (Bool, default on, exposed, after compact-view; `status_options`); settings registry `SPECS` 153 -> 154 (page 14).
 
+
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): changed `core/src/modules.rs` (the hold counter's vJoy side, the vJoy open failure text, the mouse's control names for the trace; also the folder fit by real control numbers, S109), `core/src/module_folders.rs` (the stick's real numbers go into the folder's `device.json` as "controls"), `core/src/module_store.rs`, `core/src/module_pictures.rs` (no removal of unused pictures during an edit, S106), `core/src/store_host.rs` (`commit_edit_keeping_pictures`), `ui/src/device_map/delete.rs` (a failed Delete File leaves the Device Library as it was, S63), `app/src/module_sources.rs`, `app/src/modules_feed.rs`, `app/src/modules_world/store_calls.rs`.
+
 ## 3. What it owns
 
 **Files (data folder)**
@@ -108,6 +111,9 @@ Every device has a module file that says which of its controls the program may u
 
 **Who else may change them**: the Device Mapping Editor, Device Pack and History Restore write module files directly (see system-maps map 1, part B). Nothing else writes the Home settings or the binding store.
 - MOD-PICS: the module store's pictures, the edit temporary folders (`cache/edit[-owner]/<id key>/{state.json,start,added}`) and the device's background picture file are written only through `core::module_pictures` (`PictureWorld`, over `ModuleStore`'s atomic write and History port; `StoreHost` serialises the edit functions, `update_path` and the deletes with one re-enterable lock, J2-W9A: two read-modify-writes of one module file no longer lose a change).
+
+
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): S106's rule that a device's unused pictures are removed only after its edit ends lives in the module store (`module_store.rs`, `module_pictures.rs`).
 
 ## 4. Entry points
 
@@ -386,9 +392,9 @@ Line numbers in 7.1-7.12 are from the 6 Oct mapping and have moved since (audit 
 - S58. The previous file should be kept in the device's own folder (S128), not in a shared imported folder. (11a) [changed 2026-10-11, user: D-03-DEVICE-FOLDERS] (built 2026-10-11) (was: The previous file should be kept in the imported folder.) [help: Module files and Device Pack] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - S59. Undo on the import's message line (01 S142; was a notice) should put the previous file back (or remove a new one); the Undo lasts until the next message, the line's × or closing the Module File window [changed 2026-10-09 with the shared message line; was "OK drops the Undo"] [changed 2026-11-25, user: an import only changes this device's own file, so nothing is unbound; was "and bind again the devices the import unbound"]. [tracker: AU-21, AU-113] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - S60. A failed import or Undo should turn the notice red. [tracker: AU-104] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
-- S61. Importing with unsaved ticks should ask first. [code: DialogConfigureModule.qml:478-484] [test-plan: CFGM-04 (S-31)]
+- S61. Importing with unsaved ticks should ask first. [code: DialogConfigureModule.qml:478-484] [test-plan: CFGM-04 (S-31)] [note 2026-12-15, gripe batch 1, from agent E1: this also holds for Browse for File] (built 2026-12-15, gripe batch 1)
 - S62. Delete File should ask first, keep a "module file deleted" autosave in the Device Library (10 S16, S20), and refuse when the autosave can't be kept. [changed 2026-10-08 to follow D-10-NO-DELETED-FOLDER] [changed 2026-10-11, user: D-03-FOLDERS-WORDING] [tracker: A2] [test: none (Python test removed at the J3 gate; Rust tests cover it)] (was: refuse when the autosave can't be kept or another stick uses the file; with device folders a module file belongs to one device only)
-- S63. A Delete File that failed should leave no History entry. [test: none (Python test removed at the J3 gate; Rust tests cover it)]
+- S63. A Delete File that failed should leave no History entry and should leave the Device Library as it was: its list, and every file it touched (older autosaves too), are put back. [changed 2026-12-15, gripe 53 (GG1-S2): the Device Library part; part of the batch's decisions of 2026-12-15, D-GG1-FINER] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 
 ### G. Damaged files and Start Fresh
 - S64. A module file that can't be read (bad JSON, not UTF-8, not an object) should never be treated as empty: every save into it is refused with "Nothing was saved: the module file ... is damaged ...". [test-plan: MODULE-FILE-DAMAGE] [tracker: DEV3] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
@@ -454,7 +460,7 @@ Line numbers in 7.1-7.12 are from the 6 Oct mapping and have moved since (audit 
 - S106. Undo / Redo should step back through each axis's changes until another module is chosen; Undo during a capture stops it and its button goes up. [help: Calibration] [tracker: AU-25] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - S107. Leaving, switching module or quitting with unsaved axes should ask first. [help: Calibration] [tracker: N4]
 - S108. A saved axis should be used at once, also while running. [user confirmed 2026-10-06; was code only: device.py:1395-1403]
-- S109. A stick whose id changed should be found by its name, and saving records the new id; a stick found by id leaves its binding alone. [tracker: DEV9] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
+- S109. A stick whose id changed should be found by its name only when its buttons, axes and hats match the folder's in number and the stick the folder belongs to isn't plugged in; otherwise it gets its own folder. Saving records the new id; a stick found by id leaves its binding alone. [changed 2026-12-15, user: "Compare the controls" (gripe 10), D-03-FOLDER-BY-CONTROLS] (built 2026-12-15, gripe batch 1) (was: found by its name alone) [tracker: DEV9] [test: none (Python test removed at the J3 gate; Rust tests cover it)] [built, GG1-S2] The stick's real numbers of buttons, axes and hats are stored in its folder's `device.json` ("controls") when the folder is written or the stick is seen with different numbers: once, no History line, nothing unsaved. A folder with no numbers stored is refused only for a control it claims or names that the stick lacks. [finer point, GG1-S2 2026-12-15: part of the batch's decisions of 2026-12-15 (D-GG1-FINER), not a new user decision]
 - S110. Twins should each keep their own calibration. [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - S111. Calibration kept in the old program settings should be used until the module file has its own. [user confirmed 2026-10-06; was code only: calibration.py:111-135]
 - S112. A damaged module file should refuse the save and stay untouched. [test: none (Python test removed at the J3 gate; Rust tests cover it)]
@@ -667,12 +673,18 @@ Line numbers in 7.1-7.12 are from the 6 Oct mapping and have moved since (audit 
 - DC (2026-12-13, written and merged, build NF2-BUILD running): `module_window/tests.rs` `a_device_seen_before_gets_a_greyed_card_in_its_saved_place`, `the_tick_box_hides_and_returns_the_cards_and_keeps_their_places`, `an_unplugged_card_keeps_its_place_in_a_stack`, `an_unplugged_card_is_never_the_first_pick_and_a_hidden_one_stays_hidden`, `a_refresh_keeps_the_not_connected_status`, `the_home_band_has_show_disconnected_right_after_compact_view`, `the_card_menu_has_sensitivity_and_greys_what_an_unplugged_device_cannot_do`, `show_disconnected_is_one_home_undo_step_like_compact_view`; `backends/modules/tests.rs` `devices_seen_before_are_the_input_modules_no_stick_is_plugged_in_as`.
 
 - Full-check fix batch fu24-fc (2026-12-14, Spec: 03 S130): the second folder after a restart was test mode only (`app/src/test_mode.rs` `seed_test_stick_module` looked up `modules/Test Stick` by name; now finds the folder by id first via `modules::dir_of_id`, +58/-12 lines). `core/src/modules.rs` `find_device_dir` and `module_folders::ensure_device_dir` were right and are unchanged. Test: `rs: app test_mode::tests::a_renamed_test_stick_keeps_its_one_folder_at_the_next_start`. The Delete Device naming fix is on 02 and 13.
+
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): `core/src/module_pictures/tests.rs` (3), `ui/src/device_map/delete/tests.rs`, `test_mode/main_run/tests/gripes1.rs` (a stick with a new id).
+
+- Gripe batch 1 (2026-12-15, GG1-S2; code merged into gg1-int; tests written, not built or run): `core/src/module_folders/tests.rs` (3; the stick's real numbers go in once, a rewrite keeps them, new numbers replace them).
+
 ## 12. Review (user, 2026-10-06)
 
 All [code only] statements in section 8 confirmed; S36 now says "at once" (page 06 Q12) and S93 follows Q18. Every question answered as recommended:
 
 | Q | Decision |
 |---|---|
+| S109 changed | 2026-12-15 (D-03-FOLDER-BY-CONTROLS; user, gripe 10: "Compare the controls"): a stick is found by its name only when its buttons, axes and hats match and the folder's own stick isn't plugged in; built 2026-12-15 in gripe batch 1 |
 | Q1 | Running note changed to "Saved changes work at once."; live behaviour kept |
 | Q2 | Import Image works like the Device Mapping Editor: the old picture is put back on Cancel |
 | Q3 | Save Module copies the photo to the library only when it changed (one write, one History entry) |

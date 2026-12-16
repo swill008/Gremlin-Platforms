@@ -541,7 +541,8 @@ fn run_cond<T>(
         key,
         ckey: None,
     };
-    host::finish(handle, slot, outcome, &mut sink)
+    let changed = after != before || edits > 0;
+    host::finish_changed(handle, slot, outcome, &mut sink, changed)
 }
 
 /// One comparator's rule.
@@ -571,7 +572,11 @@ fn run_cmp<T>(
         key: 0,
         ckey: Some(ckey),
     };
-    host::finish(handle, slot, outcome, &mut sink)
+    let changed = match (&after, &before) {
+        (Some(a), b) => Some(a) != b.as_ref() || edits > 0,
+        _ => false,
+    };
+    host::finish_changed(handle, slot, outcome, &mut sink, changed)
 }
 
 /// A condition's comparator editor (made on first use; null: no comparator).

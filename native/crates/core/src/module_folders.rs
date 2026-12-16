@@ -14,8 +14,9 @@ use crate::library::{os_error_text, OsStyle};
 use crate::module_file_io::{self, WriteError};
 use crate::module_store::ModuleStore;
 use crate::modules::{
-    find_device_dir, folder_name_for, read_folders, read_json_quiet, stored_guid_key, unique_name,
-    DeviceContext, DeviceDir, ID_FILE, MODULE_FILE,
+    find_device_dir, folder_name_for, guid_key, norm_id, read_folders, read_json_quiet,
+    stored_guid_key, unique_name, why_name_not_used, DeviceContext, DeviceDir, ID_FILE,
+    MODULE_FILE,
 };
 use crate::py_repr::value_str;
 
@@ -113,6 +114,13 @@ pub fn ensure_device_dir(
     let filtered = ctx.lookup_guid(name, guid);
     let path = device_dir(folder, ctx, name, guid);
     let key = ctx.id_key(name, &filtered);
+    if !path.is_dir() {
+        if let Some((other, why)) = why_name_not_used(&read_folders(folder), ctx, name, guid) {
+            store.hooks().warn(&format!(
+                "{name} gets a new folder although the folder {other} exists: {why}."
+            ));
+        }
+    }
     let held = read_json_quiet(&path.join(ID_FILE));
     let held_id = held_text(&held, "id").trim().to_owned();
     let mut new_id = held_id.clone();
@@ -138,7 +146,29 @@ pub fn ensure_device_dir(
         })?;
         store.write_id(&path, &new_id, &shown)?;
     }
+    note_controls(store, &path, ctx, name, guid);
     Ok(path)
+}
+
+/// The stick's real numbers of buttons, axes and hats go into its folder when it is plugged
+/// in (03 S109): written only when they differ from the stored ones. A failure is logged and
+/// tried again at the next one.
+fn note_controls(store: &ModuleStore, folder: &Path, ctx: &DeviceContext, name: &str, guid: &str) {
+    let Some(&counts) = ctx.counts.get(&guid_key(guid)) else {
+        return;
+    };
+    // Only a folder whose own id is this stick's: a lookup that maps a stale id to a twin's
+    // folder must not take the twin's numbers.
+    let own = ctx.id_key(name, &ctx.lookup_guid(name, guid));
+    if own.is_empty() || norm_id(&dir_id(folder)) != norm_id(&own) {
+        return;
+    }
+    if store.note_controls(folder, counts).is_err() {
+        store.hooks().warn(&format!(
+            "device.json of {} could not be written",
+            module_file_io::py_path_text(folder)
+        ));
+    }
 }
 
 /// `store.rename_device_dir(name, guid, new_shown)`: renames the device's folder after its
@@ -229,6 +259,7 @@ pub fn sync_dir_name(
     if !base.is_dir() {
         return;
     }
+    note_controls(store, &base, ctx, name, guid);
     let shown = ctx.shown_name_of(name, &ctx.lookup_guid(name, guid));
     let key = {
         let held = dir_id(&base);

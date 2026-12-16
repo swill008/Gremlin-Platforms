@@ -114,7 +114,74 @@ pub enum MouseButton {
 
 /// vJoy through the output module (claims, keep-alive, trace). False when not written.
 pub trait VJoyWriter: Send {
+    /// Sets an output directly; a button let go here forgets who held it.
     fn write_vjoy(&mut self, vjoy_id: u32, write: VJoyWrite) -> bool;
+    /// Map to vJoy's button: `source` (one action on its input) holds it or lets go; the
+    /// button lets go with its last holder. False when a write was needed and failed.
+    fn hold_vjoy_button(&mut self, vjoy_id: u32, button: u32, _source: u64, pressed: bool) -> bool {
+        self.write_vjoy(vjoy_id, VJoyWrite::Button(button, pressed))
+    }
+    /// Forgets every hold; the buttons stay as they are.
+    fn forget_vjoy_holds(&mut self) {}
+}
+
+/// Who holds each vJoy button down through Map to vJoy. A button has a handful of holders
+/// at most, so a list is searched.
+#[derive(Debug, Default)]
+pub struct ButtonHolds(Vec<ButtonHold>);
+
+#[derive(Debug)]
+struct ButtonHold {
+    vjoy_id: u32,
+    button: u32,
+    source: u64,
+    /// A macro or script let the button go since the press: the release changes nothing.
+    overruled: bool,
+}
+
+impl ButtonHolds {
+    fn of(&mut self, vjoy_id: u32, button: u32) -> impl Iterator<Item = &mut ButtonHold> {
+        self.0
+            .iter_mut()
+            .filter(move |h| h.vjoy_id == vjoy_id && h.button == button)
+    }
+
+    fn remove(&mut self, vjoy_id: u32, button: u32, source: u64) -> Option<ButtonHold> {
+        let at = self
+            .0
+            .iter()
+            .position(|h| h.vjoy_id == vjoy_id && h.button == button && h.source == source)?;
+        Some(self.0.swap_remove(at))
+    }
+
+    /// `source` pressed the button; it holds it when the press was written.
+    pub fn press(&mut self, vjoy_id: u32, button: u32, source: u64, written: bool) {
+        self.remove(vjoy_id, button, source);
+        if written {
+            self.0.push(ButtonHold {
+                vjoy_id,
+                button,
+                source,
+                overruled: false,
+            });
+        }
+    }
+
+    /// `source` lets go; true when the button has to be let go now. A source without a hold
+    /// (a release-only action) lets go of a button nobody holds.
+    pub fn release(&mut self, vjoy_id: u32, button: u32, source: u64) -> bool {
+        let mine = self.remove(vjoy_id, button, source);
+        mine.is_none_or(|h| !h.overruled) && self.of(vjoy_id, button).all(|h| h.overruled)
+    }
+
+    /// A macro or script let the button go.
+    pub fn overrule(&mut self, vjoy_id: u32, button: u32) {
+        self.of(vjoy_id, button).for_each(|h| h.overruled = true);
+    }
+
+    pub fn clear(&mut self) {
+        self.0.clear();
+    }
 }
 
 /// What the output module reads back from a vJoy device (`output.vjoy_value`): neutral
@@ -469,6 +536,7 @@ pub struct Recorder {
     vjoy: Arc<Mutex<VJoyValues>>,
     /// vJoy devices reported lost (tests).
     lost: Arc<Mutex<Vec<u32>>>,
+    holds: Arc<Mutex<ButtonHolds>>,
 }
 
 impl Recorder {
@@ -504,6 +572,17 @@ impl Recorder {
     pub fn set_vjoy_value(&self, vjoy_id: u32, input_type: InputType, id: u32, v: InputValue) {
         lock(&self.vjoy).insert((vjoy_id, input_type, id), v);
     }
+
+    fn record_vjoy(&self, vjoy_id: u32, write: VJoyWrite) -> bool {
+        let (input_type, id, value) = match write {
+            VJoyWrite::Axis(i, v) => (InputType::JoystickAxis, i, InputValue::Axis(v)),
+            VJoyWrite::Button(i, b) => (InputType::JoystickButton, i, InputValue::Button(b)),
+            VJoyWrite::Hat(i, d) => (InputType::JoystickHat, i, InputValue::Hat(d)),
+        };
+        self.set_vjoy_value(vjoy_id, input_type, id, value);
+        self.push(Write::VJoy(vjoy_id, write));
+        true
+    }
 }
 
 impl VJoyReader for Recorder {
@@ -525,14 +604,24 @@ impl VJoyReader for Recorder {
 
 impl VJoyWriter for Recorder {
     fn write_vjoy(&mut self, vjoy_id: u32, write: VJoyWrite) -> bool {
-        let (input_type, id, value) = match write {
-            VJoyWrite::Axis(i, v) => (InputType::JoystickAxis, i, InputValue::Axis(v)),
-            VJoyWrite::Button(i, b) => (InputType::JoystickButton, i, InputValue::Button(b)),
-            VJoyWrite::Hat(i, d) => (InputType::JoystickHat, i, InputValue::Hat(d)),
-        };
-        self.set_vjoy_value(vjoy_id, input_type, id, value);
-        self.push(Write::VJoy(vjoy_id, write));
-        true
+        if let VJoyWrite::Button(button, false) = write {
+            lock(&self.holds).overrule(vjoy_id, button);
+        }
+        self.record_vjoy(vjoy_id, write)
+    }
+
+    fn hold_vjoy_button(&mut self, vjoy_id: u32, button: u32, source: u64, pressed: bool) -> bool {
+        let mut holds = lock(&self.holds);
+        if pressed {
+            holds.press(vjoy_id, button, source, true);
+        } else if !holds.release(vjoy_id, button, source) {
+            return true;
+        }
+        self.record_vjoy(vjoy_id, VJoyWrite::Button(button, pressed))
+    }
+
+    fn forget_vjoy_holds(&mut self) {
+        lock(&self.holds).clear();
     }
 }
 
@@ -625,6 +714,29 @@ impl Held {
             _ => false,
         }
     }
+}
+
+/// One OUTPUT line for a mouse write (Map to Mouse and a macro's mouse steps both come
+/// through [`Outputs`]): "Mouse Left button = pressed · written", for a ticked current input.
+///
+/// `line` builds the (what, value) pair only when Tracing is on: nothing is built or formatted
+/// with it off.
+fn trace_mouse(line: impl FnOnce() -> (String, String)) {
+    let tracer = crate::trace::global();
+    if !tracer.enabled() {
+        return;
+    }
+    let (what, value) = line();
+    tracer.output_text(
+        &format!("mouse {what}"),
+        &format!("Mouse {what} = {value} · written"),
+        || match crate::trace::current_input() {
+            Some((device, kind, index)) => {
+                crate::modules::global_control_label(device, kind, index)
+            }
+            None => String::new(),
+        },
+    );
 }
 
 /// Every output an action writes to, and the keys and mouse buttons a Run holds down.
@@ -749,6 +861,22 @@ impl Outputs {
         self.vjoy.write_vjoy(vjoy_id, write)
     }
 
+    /// [`VJoyWriter::hold_vjoy_button`].
+    pub fn hold_vjoy_button(
+        &mut self,
+        vjoy_id: u32,
+        button: u32,
+        source: u64,
+        pressed: bool,
+    ) -> bool {
+        self.vjoy.hold_vjoy_button(vjoy_id, button, source, pressed)
+    }
+
+    /// Pause: a release while paused reaches no binding, so no hold outlives it.
+    pub fn forget_vjoy_holds(&mut self) {
+        self.vjoy.forget_vjoy_holds();
+    }
+
     pub fn write_xbox(&mut self, pad_id: u32, target: XboxTarget, value: XboxValue) -> bool {
         self.xbox.write_xbox(pad_id, target, value)
     }
@@ -767,26 +895,32 @@ impl Outputs {
     /// `sendinput.mouse_press`: held until released or Stop releases it.
     pub fn mouse_press(&mut self, button: MouseButton) {
         self.mouse.button(button, true);
+        trace_mouse(|| (format!("{button:?} button"), "pressed".to_owned()));
         self.hold(Held::Mouse(button));
     }
 
     pub fn mouse_release(&mut self, button: MouseButton) {
         self.let_go(Held::Mouse(button));
         self.mouse.button(button, false);
+        trace_mouse(|| (format!("{button:?} button"), "released".to_owned()));
     }
 
     /// Positive is down (Python `mouse_wheel`).
     pub fn mouse_wheel(&mut self, motion: i32) {
         self.mouse.wheel(motion);
+        trace_mouse(|| ("wheel".to_owned(), motion.to_string()));
     }
 
     pub fn mouse_motion(&mut self, dx: i32, dy: i32) {
         self.mouse.motion(dx, dy);
+        trace_mouse(|| ("motion".to_owned(), format!("({dx}, {dy})")));
     }
 
-    /// Run start (true) and Stop (false): only output pressed during a Run is held (R4).
+    /// Run start (true) and Stop (false): only output pressed during a Run is held (R4),
+    /// and no vJoy button hold crosses either.
     pub fn set_running(&mut self, running: bool) {
         self.running = running;
+        self.vjoy.forget_vjoy_holds();
         if running {
             self.held.clear();
         }

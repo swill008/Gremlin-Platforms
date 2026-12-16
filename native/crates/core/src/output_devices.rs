@@ -264,7 +264,8 @@ impl OutputDevices {
 
     /// `setInitialState(vjoy_id, input_type, input_id)`: the saved binding. An input type
     /// name Python's `InputType.to_enum` refuses is an `Err` (Python raised; the flagged
-    /// binding was already dropped).
+    /// binding was already dropped). Device -1 is "no output chosen" (a damaged vJoy condition,
+    /// 05 S107): the boxes stay empty and nothing is picked for the user.
     pub fn set_initial_state(
         &mut self,
         vjoy_id: i64,
@@ -273,6 +274,13 @@ impl OutputDevices {
     ) -> Result<Vec<Event>, String> {
         self.unclaimed = None;
         let input_type = input_type_of(input_type)?;
+        if vjoy_id < 0 {
+            self.current = InputOption::nothing();
+            return Ok(vec![
+                Event::ChoicesChanged,
+                Event::CurrentValuesChanged(String::new(), String::new()),
+            ]);
+        }
         Ok(self.transfer(&InputOption::new(vjoy_id, input_type, input_id), false))
     }
 

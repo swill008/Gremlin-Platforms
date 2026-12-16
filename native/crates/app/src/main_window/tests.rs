@@ -202,9 +202,9 @@ fn a_plug_or_unplug_reaches_the_window_and_the_run_follows_device_change_behavio
     let main = Arc::new(Queue::default());
     let told = Arc::new(AtomicUsize::new(0));
     let on_thread: Arc<Mutex<Vec<std::thread::ThreadId>>> = Arc::default();
-    let change: Callback = {
+    let change: Arc<dyn Fn(&str) + Send + Sync> = {
         let (told, on_thread) = (Arc::clone(&told), Arc::clone(&on_thread));
-        Arc::new(move || {
+        Arc::new(move |_: &str| {
             lock(&on_thread).push(std::thread::current().id());
             told.fetch_add(1, Ordering::SeqCst);
         })
@@ -229,7 +229,7 @@ fn a_plug_or_unplug_reaches_the_window_and_the_run_follows_device_change_behavio
         assert!(now > before, "the device change reached the window");
         for _ in before..now {
             rules
-                .device_change(&mut *link.host(&Object))
+                .device_change(&mut *link.host(&Object), "")
                 .expect("the Backend's _device_change");
         }
         now

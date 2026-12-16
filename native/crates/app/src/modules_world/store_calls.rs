@@ -95,6 +95,10 @@ impl DeleteEnv for DeleteWorld<'_> {
         Ok(json!({"ok": answer.ok, "error": answer.error, "paths": answer.paths}))
     }
 
+    fn in_one_library_change(&self, body: &mut dyn FnMut() -> String) -> String {
+        self.parts.host.library().changing_together(body)
+    }
+
     fn trace(&self, action: &str, who: &str, function: &str, target: &str, result: &str) {
         self.world
             .activity

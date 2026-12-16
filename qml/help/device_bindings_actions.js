@@ -237,6 +237,8 @@ function topics() {
                     "Recovery copies are in the recovery folder inside the data folder (<b>File › Open Data Folder</b> <a href=\"show:menu/File/Open Data Folder\">Show me ›</a>).",
                     "Saving, Discard or closing the program normally deletes the copy.",
                     "A Play Sound or Load Profile action whose file is missing is kept with a warning. It does nothing until the file is back.",
+                    "A profile that names an action that is no longer in it still opens. A message says how many actions were left out and names them. The file changes only when you save.",
+                    "The red or yellow icon on an action goes as soon as you fix the field. You don't need to choose OK first.",
                     "A profile with an action this program doesn't know still opens. A message names the action; it is kept as it was but does nothing."
                 ]),
             related: ["device-bindings-actions-add-action", "device-bindings-actions-q-not-kept",
@@ -453,6 +455,8 @@ function topics() {
                     "A new Map to vJoy starts on the first ticked output this mode doesn't use yet. When all are used, it starts on the first one.",
                     "The output list offers only outputs that are ticked in Output Module Setup and that the vJoy device really has.",
                     "A Relative axis stops when the input rests for 1 second, or when something else moves that vJoy axis.",
+                    "If two inputs hold the same vJoy button, it stays pressed until both have let go. Only Map to vJoy actions count this way: a macro or script that sets the button lets it go at once.",
+                    "If the vJoy driver itself fails while a script or a Condition uses it, an error box says <b>Error encountered with vJoy.</b> with the reason, and the profile pauses. Map to vJoy and macro steps only write it to the log. An output that is missing or not ticked is not an error: it reads as neutral.",
                     "An output that can't be sent shows in red, for example <b>⚠ Button 57</b>. Point at it to see why.",
                     "To fix it, pick another output from the list. Or tick that output in <a href=\"topic:home-devices-vjoy-output\">Output Module Setup</a> <a href=\"show:menu/Tools/Device Setup/Output Module Setup\">Show me ›</a>."
                 ]),
@@ -534,7 +538,7 @@ function topics() {
                 + _good([
                     "Motion from several inputs adds up. Two buttons pushing right move faster; left and right cancel out.",
                     "Each button or hat speeds up on its own, from its minimum to its maximum speed.",
-                    "A mode change, <b>Pause</b> and <b>Stop</b> all stop the pointer.",
+                    "A mode change and <b>Stop</b> stop the pointer. <b>Pause</b> doesn't.",
                     "After a mode change, the pointer keeps moving only if the new mode also moves the mouse from the same input.",
                     "With tracing on, the Trace tab shows a line for each mouse change.",
                     "A running profile never reads the mouse, so a mouse button can't run actions. It can only be sent."
@@ -574,6 +578,7 @@ function topics() {
                     "A Joystick step acts like the stick itself. It only works for controls ticked in the stick's Module Setup.",
                     "New Joystick, Keyboard, Logical Device, Mouse Button and vJoy button steps start on <b>Press</b>. A step you change to a button input or to another kind of step also starts on <b>Press</b>.",
                     "A new vJoy step starts on the first ticked vJoy output. With none ticked, a notice asks you to tick one first.",
+                    "A Logical Device or OSC step is added only when there is something to choose. With nothing to choose, no step is added and a notice says to add a Logical Device control or an OSC input first.",
                     "A step the program can't read shows as <b>Unreadable step</b>. It does nothing and is saved unchanged; you can remove it.",
                     "Mouse buttons can be recorded as steps, but a mouse button is never an input. See " + _link("map-to-mouse", "Map to Mouse") + "."
                 ]),
@@ -734,7 +739,8 @@ function topics() {
                     "A new Merge Axis starts on its own setup, named \"Merge Axis 1\" or the next free number.",
                     "The <b>+</b> button makes a new setup and selects it. The pencil renames it.",
                     "The list offers the one you're editing, a new one, and any that other inputs already use. Deleted ones aren't listed.",
-                    "If you pick one that another input uses, both inputs share it, and it keeps its name."
+                    "If you pick one that another input uses, both inputs share it, and it keeps its name.",
+                    "When a stick that feeds it is unplugged during a Run, that axis reads as centered at once and the merged value is worked out again then."
                 ]),
             related: ["device-bindings-actions-split-axis", "device-bindings-actions-dual-axis-deadzone"]
         },
@@ -752,7 +758,8 @@ function topics() {
                     "A new Dual Axis Deadzone starts on its own setup, named \"Dual Axis Deadzone 1\" or the next free number.",
                     "The <b>+</b> button makes a new setup and selects it. The pencil renames it.",
                     "The list offers the one you're editing, a new one, and any that other inputs already use. Deleted ones aren't listed.",
-                    "If you pick one that another input uses, both inputs share it, and it keeps its name."
+                    "If you pick one that another input uses, both inputs share it, and it keeps its name.",
+                    "When a stick that feeds it is unplugged during a Run, that axis reads as centered at once and the result is worked out again then."
                 ]),
             related: ["device-bindings-actions-response-curve", "device-bindings-actions-merge-axis"]
         },
@@ -846,6 +853,7 @@ function topics() {
                     "A longer hold keeps them on only while you hold it."
                 ])
                 + _good([
+                    "A Smart Toggle that is on stays on when you change mode. It ends with a quick press in its own mode, or when you Stop.",
                     "A new Smart Toggle starts with the <b>Duration</b> set in Options under <b>Smart Toggle</b> <a href=\"show:option/Smart Toggle duration\">Show me ›</a>."
                 ]),
             related: ["device-bindings-actions-tempo"]
@@ -899,9 +907,9 @@ function topics() {
             title: "Load Profile",
             body: "<p>Loads another profile file when you press the input. Set <b>Profile filename</b>, or choose <b>Select File</b>.</p>"
                 + _good([
-                    "If a profile is running, the program stops it, loads the new one and runs that.",
-                    "It doesn't load over unsaved changes. A notice, <b>Load Profile Waited</b>, asks you to save or discard them first.",
-                    "If the file is missing, nothing is loaded and a notice says so.",
+                    "If a profile is running, the program reads the new file first. Only when it can be read does it stop the old one, load the new one and run that.",
+                    "It doesn't load over unsaved changes. Nothing else happens, and a notice, <b>Load Profile Waited</b>, asks you to save or discard them first.",
+                    "If the file is missing or can't be read, nothing is loaded, the error shows, and the profile that is running goes on running.",
                     "A profile whose Load Profile file is missing still opens. The action shows a warning."
                 ]),
             related: ["device-bindings-actions-change-mode", "getting-started-run"]
@@ -910,19 +918,23 @@ function topics() {
             id: "device-bindings-actions-pause-and-resume",
             section: actions,
             title: "Pause and Resume",
-            body: "<p>Stops or restarts all actions while the profile keeps running.</p>"
+            body: "<p>Pauses the whole profile, so it ignores your controls, or resumes it. The profile keeps running in the same mode.</p>"
                 + _see([
-                    "<b>Pause</b> stops all actions.",
-                    "<b>Resume</b> starts them again.",
+                    "<b>Pause</b> ignores every control in the profile, not only the input the action is on.",
+                    "<b>Resume</b> listens to the controls again.",
                     "<b>Toggle</b> pauses when running and resumes when paused."
                 ])
                 + _good([
                     "While paused, the status bar reads \"Running (Paused)\".",
-                    "Pause and Resume actions keep working while paused, so you can resume.",
+                    "An input with a Pause and Resume or a Load Profile action keeps working while paused. Its other actions run too.",
+                    "What you press while paused is ignored. <b>Resume</b> doesn't play it back.",
+                    "Letting go is ignored too. A button or hat you let go of while paused stays on until you use it again.",
+                    "What is already under way goes on, such as a macro or a moving pointer.",
+                    "It doesn't hold a button down. To hold one with a quick press and let it go with the next, use <a href=\"topic:device-bindings-actions-smart-toggle\">Smart Toggle</a>.",
                     "Each <b>Run</b> starts un-paused.",
                     "A saved Pause and Resume action whose choice the program can't read loads as Pause. The system log says so."
                 ]),
-            related: ["device-bindings-actions-change-mode"]
+            related: ["device-bindings-actions-smart-toggle", "device-bindings-actions-change-mode"]
         },
         {
             id: "device-bindings-actions-play-sound",
@@ -1015,8 +1027,10 @@ function topics() {
             title: "Reference",
             body: "<p>Reuses an action you already added, on an input of the same type.</p>"
                 + _how([
-                    "Pick the action. The list shows only actions you added yourself.",
-                    "Choose to share it (<b>Share this action</b>) or duplicate it (<b>Duplicate this action</b>); see below."
+                    "Add a <b>Reference</b> action to the input.",
+                    "Pick the action you want to reuse. The list shows only actions you added yourself.",
+                    "Press one of the two icons to the right of the list: <b>Share this action</b> or <b>Duplicate this action</b>. Rest the pointer on an icon to see its name. The action takes the place of the Reference.",
+                    "Choose <b>OK</b>."
                 ])
                 + _see([
                     "Share: both inputs use the same action, so a change to one changes both.",
@@ -1026,6 +1040,7 @@ function topics() {
                     "Actions you are editing and haven't saved yet are listed the same way."
                 ])
                 + _good([
+                    "The red warning icon stays until you press one of the two icons. Picking an action in the list isn't enough: a Reference on its own does nothing, and it isn't saved.",
                     "A shared action's editor says <b>Shared with …</b> and names the other inputs.",
                     "<b>OK</b> changes a shared action for every input that uses it. <b>Undo</b> puts it back for all of them."
                 ]),
@@ -1060,7 +1075,7 @@ function topics() {
             id: "device-bindings-actions-q-unfinished",
             section: questions,
             title: "Why does Save say some actions are not finished?",
-            body: "<p>Those actions have an error, so they can't be saved. Choose <b>Cancel</b> to go back and finish them, or <b>Save without them</b> to leave them out. See <a href=\"topic:device-bindings-actions-safety-net\">Unfinished actions and recovery copies</a>.</p>",
+            body: "<p>Those actions have an error, so they can't be saved. Choose <b>Cancel</b> to go back and finish them, or <b>Save without them</b> to leave them out. A Condition with an unfinished condition, such as <b>Current Input</b> with no test, counts as not finished: the whole Condition is left out, both lists. At Run it is left out too, and the rest of the profile runs. See <a href=\"topic:device-bindings-actions-safety-net\">Unfinished actions and recovery copies</a>.</p>",
             related: ["device-bindings-actions-safety-net"]
         },
         {

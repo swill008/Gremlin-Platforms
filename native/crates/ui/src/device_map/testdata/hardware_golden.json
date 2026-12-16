@@ -3637,10 +3637,6 @@
      "stage",
      "pictures/a_b.png",
      "ok"
-    ],
-    [
-     "remove_unused",
-     "Map One"
     ]
    ],
    "signals": [
@@ -3670,12 +3666,7 @@
     "_template_error": ""
    },
    "staged": [],
-   "log": [
-    [
-     "remove_unused",
-     "Map One"
-    ]
-   ],
+   "log": [],
    "signals": [
     "pathChanged",
     "documentChanged"
@@ -3699,12 +3690,7 @@
     "_template_error": ""
    },
    "staged": [],
-   "log": [
-    [
-     "remove_unused",
-     "vJoy Device 1"
-    ]
-   ],
+   "log": [],
    "signals": [
     "pathChanged",
     "documentChanged"
@@ -3743,10 +3729,6 @@
      "stage",
      "pictures/a_b.png",
      "ok"
-    ],
-    [
-     "remove_unused",
-     "New Dev"
     ]
    ],
    "signals": [
@@ -4097,6 +4079,10 @@
    "staged": [],
    "log": [
     [
+     "remove_unused",
+     "Map One"
+    ],
+    [
      "trace",
      "SAVE",
      "Device Mapping Editor",
@@ -4126,7 +4112,12 @@
     "_template_error": ""
    },
    "staged": [],
-   "log": [],
+   "log": [
+    [
+     "remove_unused",
+     "Map One"
+    ]
+   ],
    "signals": [],
    "files": {},
    "gone": []
@@ -4198,7 +4189,12 @@
     "_template_error": ""
    },
    "staged": [],
-   "log": [],
+   "log": [
+    [
+     "remove_unused",
+     "Map One"
+    ]
+   ],
    "signals": [],
    "files": {},
    "gone": []

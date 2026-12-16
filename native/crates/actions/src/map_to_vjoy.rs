@@ -3,6 +3,7 @@
 //! Map to vJoy: feeds a vJoy axis (Absolute, or Relative through a loop on Run timers),
 //! button or hat. Python `action_plugins/map_to_vjoy/__init__.py`.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -13,11 +14,11 @@ use gremlin_core::profile_xml::Element;
 use gremlin_core::run_scope::{ActionTimer, AtStop};
 use gremlin_core::sync::lock;
 use gremlin_core::wiring::{
-    Action, ActionContext, ActionFactory, ActionProperty, Activation, BuildContext,
+    Action, ActionContext, ActionFactory, ActionProperty, Activation, ActivationMode, BuildContext,
 };
 
 use crate::math::clamp;
-use crate::props::{read_bool, read_float, read_int, read_named, truthy};
+use crate::props::{hat_pressed, read_bool, read_float, read_int, read_named};
 
 /// `RelativeAxisLoop.SCALING_MULTIPLIER` (action_plugins/common.py:39).
 const SCALING_MULTIPLIER: f64 = 1.0 / 1000.0;
@@ -117,13 +118,46 @@ struct MapToVjoy {
     scaling: f64,
     inverted: bool,
     activation: Activation,
+    /// Who holds the button for the output module: this action on this input (each input
+    /// that shares a library action builds its own).
+    source: u64,
     state: Arc<Mutex<State>>,
 }
+
+/// The next [`MapToVjoy::source`].
+static SOURCES: AtomicU64 = AtomicU64::new(0);
 
 impl MapToVjoy {
     /// `_is_button`.
     fn is_button(&self) -> bool {
         matches!(self.kind, InputType::JoystickButton | InputType::Keyboard)
+    }
+
+    /// Writes the button, counting who holds it: it stays down until the last input that
+    /// holds it lets go. An axis, and an action that never sees its release, only set it.
+    fn write_button(
+        &self,
+        current: InputValue,
+        pressed: bool,
+        ctx: &mut ActionContext<'_>,
+    ) -> bool {
+        let (vjoy_id, button) = (self.target.vjoy_id, self.target.input_id);
+        let only_sets = match current {
+            // A hat's value (only from a hand-edited file) is no press that a release ends.
+            InputValue::Axis(_) | InputValue::Hat(_) => true,
+            _ => {
+                pressed
+                    && (self.activation.mode != ActivationMode::Both
+                        || ctx.has_property(ActionProperty::OneEnd))
+            }
+        };
+        if only_sets {
+            ctx.outputs
+                .write_vjoy(vjoy_id, VJoyWrite::Button(button, pressed))
+        } else {
+            ctx.outputs
+                .hold_vjoy_button(vjoy_id, button, self.source, pressed)
+        }
     }
 
     /// `_relative_input` (common.py:66-78).
@@ -244,14 +278,11 @@ impl Action for MapToVjoy {
                 }
             }
             InputType::JoystickButton | InputType::Keyboard => {
-                let mut pressed = truthy(value.current);
+                let mut pressed = hat_pressed(value.current);
                 if self.inverted {
                     pressed = !pressed;
                 }
-                if ctx
-                    .outputs
-                    .write_vjoy(vjoy_id, VJoyWrite::Button(input_id, pressed))
-                {
+                if self.write_button(value.current, pressed, ctx) {
                     // `_release_on_end`: not when a parent holds it (DisableAutoRelease).
                     lock(&self.state).button_held =
                         pressed && !ctx.has_property(ActionProperty::DisableAutoRelease);
@@ -336,6 +367,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         scaling,
         inverted,
         activation,
+        source: SOURCES.fetch_add(1, Ordering::Relaxed),
         state: Arc::new(Mutex::new(State::default())),
     })))
 }
@@ -711,7 +743,8 @@ mod tests {
             axis_mode: AxisMode::Absolute,
             scaling: 1.0,
             inverted: false,
-            activation: Activation::new(gremlin_core::wiring::ActivationMode::Both),
+            activation: Activation::new(ActivationMode::Both),
+            source: 0,
             state: Arc::new(Mutex::new(State {
                 button_held: held,
                 ..State::default()
@@ -810,5 +843,433 @@ mod tests {
         assert!(rec.take().is_empty());
         let action = action_on(InputType::JoystickButton, false, &rec);
         assert!(!action.waits_for_end());
+    }
+
+    // ---- D1: one vJoy button held from several inputs ------------------------------------
+
+    fn register_containers(f: &mut ActionFactory) {
+        register(f);
+        crate::smart_toggle::register(f);
+        crate::tempo::register(f);
+        crate::double_tap::register(f);
+        crate::chain::register(f);
+        crate::condition::register(f);
+    }
+
+    /// Map to vJoy 1 Button 5.
+    fn map(id: &str, inverted: &str, activation: &str) -> String {
+        use crate::testkit::prop;
+        crate::testkit::action(
+            id,
+            "map-to-vjoy",
+            &format!(
+                "{}{}{}{}{}",
+                prop("int", "vjoy-device-id", "1"),
+                prop("int", "vjoy-input-id", "5"),
+                prop("input_type", "vjoy-input-type", "button"),
+                prop("bool", "button-inverted", inverted),
+                prop("activation-mode", "activation-mode", activation),
+            ),
+        )
+    }
+
+    /// Stick button 1 runs `first`, button 2 a plain Map to vJoy, both to vJoy 1 Button 5.
+    /// `library` holds `first` and what it needs; "plain" is there.
+    fn two_inputs(first: &str, library: &[String]) -> gremlin_core::profile_xml::Profile {
+        use crate::props::testkit::{profile, root};
+        let mut all = vec![root("r1", first), root("r2", "plain")];
+        all.push(map("plain", "False", "both"));
+        all.extend_from_slice(library);
+        profile(&[("button", "1", "r1"), ("button", "2", "r2")], &all)
+    }
+
+    fn on(rec: &gremlin_core::output::Recorder) -> bool {
+        rec.vjoy_value(1, InputType::JoystickButton, 5) == InputValue::Button(true)
+    }
+
+    /// The button stays pressed until the last input lets go, whichever was first, also when
+    /// both inputs share one library action.
+    #[test]
+    fn a_button_held_by_two_inputs_lets_go_with_the_last() {
+        for (first, library) in [
+            ("own", vec![map("own", "False", "both")]),
+            ("plain", Vec::new()),
+        ] {
+            let (mut w, rec) = recorded(&two_inputs(first, &library), register);
+            for (one, two) in [(1, 2), (2, 1)] {
+                w.process_event(button(one, true));
+                w.process_event(button(two, true));
+                w.process_event(button(one, false));
+                assert!(on(&rec), "{first}: {two} still holds it");
+                w.process_event(button(two, false));
+                assert!(!on(&rec), "{first}: nobody holds it");
+            }
+        }
+    }
+
+    /// A release after a mode change still ends its own hold, and only that (06 S38).
+    #[test]
+    fn a_hold_ends_with_its_release_after_a_mode_change() {
+        let (mut w, rec) = recorded(&two_inputs("plain", &[]), register);
+        w.process_event(button(1, true));
+        w.process_event(button(2, true));
+        w.apply(Request::SwitchMode("Other".to_owned()));
+        w.process_event(button(1, false));
+        assert!(on(&rec));
+        w.process_event(button(2, false));
+        assert!(!on(&rec));
+    }
+
+    /// A macro step's release lets go at once; the holder's own release then changes nothing.
+    #[test]
+    fn a_direct_release_lets_go_and_forgets_the_holds() {
+        use gremlin_core::output::VJoyWriter;
+        let (mut w, rec) = recorded(&two_inputs("plain", &[]), register);
+        let mut step = rec.clone();
+        w.process_event(button(1, true));
+        step.write_vjoy(1, VJoyWrite::Button(5, false));
+        assert!(!on(&rec));
+        step.write_vjoy(1, VJoyWrite::Button(5, true));
+        w.process_event(button(1, false));
+        assert!(on(&rec), "the macro's press stays");
+        w.process_event(button(1, true));
+        w.process_event(button(1, false));
+        assert!(!on(&rec));
+    }
+
+    /// An inverted Map to vJoy holds while its output is on.
+    #[test]
+    fn an_inverted_action_holds_while_its_output_is_on() {
+        let library = [map("inverted", "True", "both")];
+        let (mut w, rec) = recorded(&two_inputs("inverted", &library), register);
+        w.process_event(button(1, true));
+        w.process_event(button(1, false));
+        assert!(on(&rec));
+        w.process_event(button(2, true));
+        w.process_event(button(2, false));
+        assert!(on(&rec), "the inverted input is up: it holds");
+        w.process_event(button(2, true));
+        w.process_event(button(1, true));
+        assert!(on(&rec), "button 2 holds");
+        w.process_event(button(2, false));
+        assert!(!on(&rec));
+    }
+
+    /// A latched Smart Toggle holds the button over another input's press and release.
+    #[test]
+    fn a_latched_smart_toggle_holds_the_button() {
+        use crate::testkit::{action, ids, prop};
+        let activation = prop("activation-mode", "activation-mode", "disallowed");
+        let toggle = action(
+            "t",
+            "smart-toggle",
+            &format!(
+                "{}{}{activation}",
+                ids("actions", &["own"]),
+                prop("float", "delay", "5.0")
+            ),
+        );
+        let library = [map("own", "False", "both"), toggle];
+        let live = Live::new(&two_inputs("t", &library), register_containers);
+        let tap = |id: u32| {
+            live.send(button(id, true));
+            live.send(button(id, false));
+        };
+        tap(1);
+        tap(2);
+        assert!(on(&live.rec), "latched");
+        tap(1);
+        assert!(!on(&live.rec));
+    }
+
+    /// Tempo (held past its threshold), Double Tap and Chain let go of every hold they made:
+    /// another input's tap afterwards leaves the button up.
+    #[test]
+    fn the_timed_containers_leave_no_hold_behind() {
+        use crate::testkit::{action, ids, prop};
+        let activation = prop("activation-mode", "activation-mode", "disallowed");
+        let tempo = format!(
+            "{}{}{}{}",
+            ids("short-actions", &["own"]),
+            ids("long-actions", &["own2"]),
+            prop("float", "threshold", "0.1"),
+            prop("string", "activate-on", "press"),
+        );
+        let double = format!(
+            "{}{}{}{}",
+            ids("single-actions", &["own"]),
+            ids("double-actions", &["own2"]),
+            prop("float", "threshold", "0.1"),
+            prop("string", "activate-on", "combined"),
+        );
+        let chain = format!(
+            "{}{}{}",
+            ids("chain-1", &["own"]),
+            ids("chain-2", &["own2"]),
+            prop("float", "timeout", "0.0"),
+        );
+        for (tag, body) in [("tempo", tempo), ("double-tap", double), ("chain", chain)] {
+            let library = [
+                map("own", "False", "both"),
+                map("own2", "False", "both"),
+                action("c", tag, &format!("{body}{activation}")),
+            ];
+            let live = Live::new(&two_inputs("c", &library), register_containers);
+            for hold_ms in [0, 200] {
+                for _ in 0..2 {
+                    live.send(button(1, true));
+                    live.advance(hold_ms);
+                    live.send(button(2, true));
+                    live.send(button(2, false));
+                    assert!(on(&live.rec), "{tag}: button 1 holds it");
+                    live.send(button(1, false));
+                    assert!(!on(&live.rec), "{tag}: nobody holds it");
+                }
+                live.advance(300);
+            }
+            live.send(button(2, true));
+            live.send(button(2, false));
+            assert!(!on(&live.rec), "{tag}: no hold was left behind");
+        }
+    }
+
+    /// What never sees its release (an action, or the Condition around it, that acts on the
+    /// press only) sets the button and holds nothing: another input's release lets go.
+    #[test]
+    fn a_press_only_action_sets_the_button_without_a_hold() {
+        use crate::testkit::{action, ids, prop};
+        let condition = action(
+            "c",
+            "condition",
+            &format!(
+                "{}{}{}{}",
+                prop("string", "logical-operator", "all"),
+                ids("true-actions", &["own"]),
+                ids("false-actions", &[]),
+                prop("activation-mode", "activation-mode", "press"),
+            ),
+        );
+        for (first, library) in [
+            ("own", vec![map("own", "False", "press")]),
+            ("c", vec![map("own", "False", "both"), condition]),
+        ] {
+            let (mut w, rec) = recorded(&two_inputs(first, &library), register_containers);
+            w.process_event(button(1, true));
+            w.process_event(button(1, false));
+            assert!(on(&rec), "{first}: set");
+            w.process_event(button(2, true));
+            w.process_event(button(2, false));
+            assert!(!on(&rec), "{first}: no hold left behind");
+        }
+    }
+
+    /// A release while paused reaches no binding, and Stop gives none: neither leaves a hold
+    /// that would keep the button down for the next input.
+    #[test]
+    fn no_hold_outlives_a_pause_or_the_run() {
+        let (mut w, rec) = recorded(&two_inputs("plain", &[]), register);
+        w.process_event(button(1, true));
+        w.apply(Request::Pause);
+        w.process_event(button(1, false));
+        w.apply(Request::Resume);
+        w.process_event(button(2, true));
+        w.process_event(button(2, false));
+        assert!(!on(&rec), "after a pause");
+        w.process_event(button(1, true));
+        w.stop();
+        w.start("Default");
+        w.process_event(button(2, true));
+        w.process_event(button(2, false));
+        assert!(!on(&rec), "in the next Run");
+    }
+
+    /// The tempo and double tap bodies of the tests below, each with its own slots.
+    fn with_timers(tag: &str) -> Vec<String> {
+        use crate::testkit::{action, ids, prop};
+        let body = if tag == "tempo" {
+            format!(
+                "{}{}{}{}",
+                ids("short-actions", &["own"]),
+                ids("long-actions", &["own2"]),
+                prop("float", "threshold", "0.1"),
+                prop("string", "activate-on", "press"),
+            )
+        } else {
+            format!(
+                "{}{}{}{}",
+                ids("single-actions", &["own"]),
+                ids("double-actions", &["own2"]),
+                prop("float", "threshold", "0.1"),
+                prop("string", "activate-on", "combined"),
+            )
+        };
+        let activation = prop("activation-mode", "activation-mode", "disallowed");
+        vec![
+            map("own", "False", "both"),
+            map("own2", "False", "both"),
+            action("c", tag, &format!("{body}{activation}")),
+        ]
+    }
+
+    /// A timer that presses during a Pause (Tempo's long action) leaves no hold after the
+    /// Resume: a pause forgets who holds a button, on the way in and on the way out.
+    #[test]
+    fn a_press_by_a_timer_during_a_pause_leaves_no_hold() {
+        let live = Live::new(&two_inputs("c", &with_timers("tempo")), register_containers);
+        live.send(button(1, true));
+        lock(&live.wiring).apply(Request::Pause);
+        live.advance(200);
+        live.send(button(1, false));
+        lock(&live.wiring).apply(Request::Resume);
+        live.send(button(2, true));
+        live.send(button(2, false));
+        assert!(!on(&live.rec));
+    }
+
+    /// A press that finds the sequence still under way (its release was dropped in a Pause)
+    /// resets it and only sets the buttons: nothing is left that no release would end.
+    #[test]
+    fn a_reset_after_a_dropped_release_holds_nothing() {
+        for tag in ["tempo", "double-tap"] {
+            let live = Live::new(&two_inputs("c", &with_timers(tag)), register_containers);
+            live.send(button(1, true));
+            lock(&live.wiring).apply(Request::Pause);
+            live.send(button(1, false));
+            lock(&live.wiring).apply(Request::Resume);
+            live.send(button(1, true));
+            live.advance(300);
+            live.send(button(2, true));
+            live.send(button(2, false));
+            assert!(!on(&live.rec), "{tag}");
+        }
+    }
+
+    /// A Tempo inside a press-only Condition: its timer's press is one-end too.
+    #[test]
+    fn a_timer_under_a_press_only_condition_holds_nothing() {
+        use crate::testkit::{action, ids, prop};
+        let mut library = with_timers("tempo");
+        library.push(action(
+            "k",
+            "condition",
+            &format!(
+                "{}{}{}{}",
+                prop("string", "logical-operator", "all"),
+                ids("true-actions", &["c"]),
+                ids("false-actions", &[]),
+                prop("activation-mode", "activation-mode", "press"),
+            ),
+        ));
+        let live = Live::new(&two_inputs("k", &library), register_containers);
+        live.send(button(1, true));
+        live.advance(300);
+        assert!(on(&live.rec), "the long press set it");
+        live.send(button(1, false));
+        live.send(button(2, true));
+        live.send(button(2, false));
+        assert!(!on(&live.rec));
+    }
+
+    /// A hat's value reaching a button map writes the button directly: a centred hat is no
+    /// press, and nothing is held.
+    #[test]
+    fn a_hat_value_in_a_button_map_holds_nothing() {
+        use crate::props::testkit::{profile, root};
+        let all = [
+            root("r1", "plain"),
+            root("r2", "plain"),
+            map("plain", "False", "both"),
+        ];
+        let p = profile(&[("hat", "1", "r1"), ("button", "2", "r2")], &all);
+        let (mut w, rec) = recorded(&p, register);
+        w.process_event(hat(1, HatDirection::North));
+        assert!(on(&rec));
+        w.process_event(hat(1, HatDirection::Center));
+        assert!(!on(&rec), "centred");
+        w.process_event(hat(1, HatDirection::North));
+        w.process_event(button(2, true));
+        w.process_event(button(2, false));
+        assert!(!on(&rec), "no hold left");
+    }
+
+    // ---- Unplug of a stick whose axis works as a button ----------------------------------
+
+    /// Axis 1 as a button (0.5 to 1.0) and buttons 2 and 3 all Map to vJoy 1 Button 5.
+    fn axis_button_inputs() -> gremlin_core::profile_xml::Profile {
+        use crate::props::testkit::{root, STICK};
+        let vb = "<virtual-button><lower-limit>0.5</lower-limit><upper-limit>1.0</upper-limit>\
+                  <axis-button-direction>anywhere</axis-button-direction></virtual-button>";
+        let mut xml = String::from("<profile version=\"16\"><inputs>");
+        for (kind, id, rt, vb, behavior) in [
+            ("axis", "1", "r1", vb, "button"),
+            ("button", "2", "r2", "", "button"),
+            ("button", "3", "r3", "", "button"),
+        ] {
+            xml.push_str(&format!(
+                "<input><device-id>{STICK}</device-id><input-type>{kind}</input-type>\
+                 <mode>Default</mode><input-id>{id}</input-id><action-configuration>\
+                 <root-action>{rt}</root-action><behavior>{behavior}</behavior>{vb}\
+                 </action-configuration></input>"
+            ));
+        }
+        xml.push_str("</inputs><library>");
+        for a in [
+            root("r1", "plain"),
+            root("r2", "plain"),
+            root("r3", "plain"),
+            map("plain", "False", "both"),
+        ] {
+            xml.push_str(&a);
+        }
+        xml.push_str("</library><modes><mode>Default</mode></modes></profile>");
+        gremlin_core::profile_xml::read(&xml).unwrap()
+    }
+
+    /// An axis used as a button is inside its range when its stick is unplugged: it sends no
+    /// release (02 S28), so its hold would keep the vJoy button down for good. The unplug
+    /// forgets the holds; the button stays down, and another input's release lets it go.
+    #[test]
+    fn an_unplug_inside_an_axis_button_range_forgets_the_holds() {
+        use crate::props::testkit::STICK;
+        let (mut w, rec) = recorded(&axis_button_inputs(), register);
+        w.process_event(axis(1, 0.0));
+        w.process_event(axis(1, 0.8));
+        w.process_event(button(2, true));
+        assert!(on(&rec));
+        w.centre_readers(STICK);
+        assert!(on(&rec), "the button stays as it is");
+        w.process_event(button(2, false));
+        assert!(
+            !on(&rec),
+            "the axis button's hold is gone: the release lets go"
+        );
+    }
+
+    /// No such button is pressed: no hold is touched.
+    #[test]
+    fn an_unplug_with_no_axis_button_pressed_touches_no_hold() {
+        use crate::props::testkit::STICK;
+        let (mut w, rec) = recorded(&axis_button_inputs(), register);
+        w.process_event(axis(1, 0.0));
+        w.process_event(axis(1, 0.1));
+        w.process_event(button(3, true));
+        w.process_event(button(2, true));
+        w.centre_readers(STICK);
+        w.process_event(button(2, false));
+        assert!(on(&rec), "button 3 still holds it");
+        w.process_event(button(3, false));
+        assert!(!on(&rec));
+    }
+
+    /// Another stick's unplug leaves the holds alone.
+    #[test]
+    fn another_sticks_unplug_touches_no_hold() {
+        let (mut w, rec) = recorded(&axis_button_inputs(), register);
+        w.process_event(axis(1, 0.0));
+        w.process_event(axis(1, 0.8));
+        w.process_event(button(2, true));
+        w.centre_readers("7e570001-0001-7e57-7e57-0000000000ff");
+        w.process_event(button(2, false));
+        assert!(on(&rec), "the axis button still holds it");
     }
 }

@@ -496,3 +496,37 @@ fn a_later_notice_from_an_editor_its_own_redraw_closed_goes_out_without_an_error
     // A call that reads the record still finds none.
     assert!(backend.call(handle, "base_state", vec![]).is_err());
 }
+
+/// GC-ACTIONS-3-2 (53, second part): pressing "+" in Merge Axis (and picking another
+/// instance) logged `ERROR newMergeAxis raised: KeyError: '<handle>'`. The switch's
+/// `binding.remove_action` redraws the binding, which closes the calling editor's record and
+/// sends `rootActionChanged` itself; the switch's last line, `binding.rootActionChanged`, then
+/// reached a backend that looked the closed record up first. Fails on the old code with
+/// `KeyError: '<handle>'`.
+#[test]
+fn the_switch_s_last_line_after_its_own_redraw_answers_without_an_error() {
+    let mut model = fake::load("actions_all.xml");
+    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
+    let root = model
+        .inputs()
+        .find_map(|i| i.bindings.first().map(|b| b.root_action.clone()))
+        .expect("a binding");
+    let port = Arc::new(FakePort::new(Some(model)));
+    let world = Arc::new(FakeWorld {
+        port: Arc::clone(&port),
+        facts: json!({}),
+        trace_on: Mutex::new(false),
+    });
+    let backend = RustEditorBackend::new(port.clone(), world);
+    let at = with_open(&*port, |m| binding_at(m, &root)).unwrap();
+    let handle = backend
+        .open_editor(&at, 0, ENUMERATION_INDEX)
+        .expect("the root's editor");
+    backend.close_editor(handle);
+    assert_eq!(
+        backend.call(handle, "binding.rootActionChanged", vec![]),
+        Ok(json!(true))
+    );
+    // Any other call that reads the record still finds none.
+    assert!(backend.call(handle, "ap_new_instance", vec![]).is_err());
+}

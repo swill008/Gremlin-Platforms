@@ -9,7 +9,12 @@
     "osc/inputs",
     "osc/output",
     "osc/feedback",
-    "osc/setup"
+    "osc/setup",
+    "response-times",
+    "response-times/device-maps",
+    "response-times/windows-pages",
+    "response-times/profiles-files",
+    "response-times/devices"
   ],
   "settings": [
     {
@@ -1187,7 +1192,7 @@
         "category": "nothing"
       },
       "answer": {
-        "error": "No trace category 'nothing' (one of: hidhide, screen-saver-mode, window, timing, osc, osc/receive, osc/inputs, osc/output, osc/feedback, osc/setup).",
+        "error": "No trace category 'nothing' (one of: hidhide, screen-saver-mode, window, timing, osc, osc/receive, osc/inputs, osc/output, osc/feedback, osc/setup, response-times, response-times/device-maps, response-times/windows-pages, response-times/profiles-files, response-times/devices).",
         "code": "bad_args"
       }
     },
@@ -1197,7 +1202,7 @@
         "category": "osc/nothing"
       },
       "answer": {
-        "error": "No trace category 'osc/nothing' (one of: hidhide, screen-saver-mode, window, timing, osc, osc/receive, osc/inputs, osc/output, osc/feedback, osc/setup).",
+        "error": "No trace category 'osc/nothing' (one of: hidhide, screen-saver-mode, window, timing, osc, osc/receive, osc/inputs, osc/output, osc/feedback, osc/setup, response-times, response-times/device-maps, response-times/windows-pages, response-times/profiles-files, response-times/devices).",
         "code": "bad_args"
       }
     }

@@ -339,7 +339,9 @@ impl MappedList {
         if self.guid.is_empty() || self.device_name.is_empty() {
             return Vec::new();
         }
-        let mut rows = be.mapped_rows(&self.guid, &self.device_name, self.kind);
+        let mut rows = gremlin_core::trace_response::timed("dev.mapped_rows", || {
+            be.mapped_rows(&self.guid, &self.device_name, self.kind)
+        });
         rows.sort_by_key(|r| (r.identifier, r.vjoy_id, r.vjoy_input));
         rows
     }
@@ -465,7 +467,8 @@ pub fn pair_set_guid(
     text: &str,
     emit: &mut dyn FnMut(Note),
 ) {
-    let hardware = be.hardware_key(text);
+    let hardware =
+        gremlin_core::trace_response::timed("dev.hardware_key", || be.hardware_key(text));
     {
         let mut s = lock(st);
         s.guid = text.to_string();
@@ -496,7 +499,7 @@ pub fn pair_refresh_vjoy_ids(
     let ids = if guid.is_empty() {
         Vec::new()
     } else {
-        be.watched_vjoy(&guid)
+        gremlin_core::trace_response::timed("dev.watched_vjoy", || be.watched_vjoy(&guid))
     };
     let note = {
         let mut s = lock(st);
@@ -523,7 +526,9 @@ pub fn pair_poll_vjoy(st: &Mutex<PairLive>, be: &dyn ViewerBackend, emit: &mut d
     let mut buttons: HashMap<(String, i64), f64> = HashMap::new();
     if be.gremlin_running() {
         for (key, vid) in ids {
-            for (kind, ident, value) in be.vjoy_state(vid) {
+            let state =
+                gremlin_core::trace_response::timed("dev.vjoy_state", || be.vjoy_state(vid));
+            for (kind, ident, value) in state {
                 let target = if kind == "axis" {
                     &mut axes
                 } else {

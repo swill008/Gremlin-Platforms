@@ -145,3 +145,22 @@ fn a_repeat_inside_the_debounce_is_judged_on_the_first_time_not_the_last() {
     assert_eq!(seen, vec![false, true, false, true]);
     assert_eq!(bulk.skipped(), 1);
 }
+
+/// 46: Bulk capture makes inputs of the window's mode: an Axis window makes Axis inputs,
+/// whatever the message's value.
+#[test]
+fn bulk_capture_in_axis_mode_makes_axis_inputs() {
+    let fx = model_fixture();
+    let clock = VirtualClock::starting_now();
+    let mut bulk = BulkCapture::start(Some(&map(&json!({"mode": "axis"}))), "");
+    for (address, value) in [("/by1/a", 0.5), ("/by1/b", 0.25)] {
+        let payload = payload_of(&[json!(value)]);
+        fx.device.bulk_learned(&mut bulk, &clock, address, &payload);
+        clock.step(Duration::from_secs(1));
+    }
+    let rows = fx.device.rows();
+    assert_eq!(rows.len(), 2);
+    assert!(rows
+        .iter()
+        .all(|r| r.input_type == crate::event::InputType::JoystickAxis));
+}

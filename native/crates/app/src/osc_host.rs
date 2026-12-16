@@ -551,6 +551,9 @@ impl Drop for IncomingGuard {
 pub struct AppOscHost {
     me: Weak<AppOscHost>,
     source: DocSource,
+    /// Where the inputs are read from when the program has OSC's page open on them: what is on
+    /// the page, saved or not (09 S141, S172a). None: `source` gives them too.
+    rows_source: Mutex<Option<DocSource>>,
     mode: Arc<dyn Fn() -> String + Send + Sync>,
     timers: Arc<dyn TimerHost>,
     clock: Arc<dyn Clock>,
@@ -585,6 +588,7 @@ impl AppOscHost {
         let host = Arc::new_cyclic(|me| Self {
             me: me.clone(),
             source,
+            rows_source: Mutex::new(None),
             mode,
             timers,
             clock,
@@ -610,7 +614,14 @@ impl AppOscHost {
     /// Reads OSC's module file again: the rows and the server settings.
     pub fn reload(&self) {
         let doc = (self.source)();
-        let rows = doc.as_ref().map(OscRows::load).unwrap_or_default();
+        let page = lock(&self.rows_source).clone();
+        // The page gone (it can't be read any more): the file's rows.
+        let rows = page
+            .and_then(|read| read())
+            .or_else(|| doc.clone())
+            .as_ref()
+            .map(OscRows::load)
+            .unwrap_or_default();
         let settings = doc
             .as_ref()
             .and_then(|d| d.as_object())
@@ -623,6 +634,14 @@ impl AppOscHost {
         let mut inner = lock(&self.inner);
         inner.rows = rows;
         inner.settings = settings;
+    }
+
+    /// Reads the inputs from what the OSC page holds from now on, not from the file on disk
+    /// (the server settings still come from the file).
+    #[cfg_attr(not(feature = "qt"), allow(dead_code, reason = "the Qt program (J3)"))]
+    pub fn set_rows_source(&self, source: DocSource) {
+        *lock(&self.rows_source) = Some(source);
+        self.reload();
     }
 
     /// The hub an error to show goes to (`ui_signal.showError`, osc.py:755, 1026).
@@ -1282,10 +1301,7 @@ impl AppOscHost {
             return;
         }
         if row.mode == "change" {
-            let current = match value {
-                Some(v) => osc::number(v).map_or_else(|| Last::Text(text_of(v)), Last::Num),
-                None => Last::Text("None".to_owned()),
-            };
+            let current = Self::change_value(value);
             let previous = inner.state.last.insert(key.clone(), current.clone());
             if previous.as_ref() != Some(&current) {
                 self.pulse(inner, out, row, &key, address, mode);
@@ -1320,6 +1336,24 @@ impl AppOscHost {
         self.button(inner, out, row, &key, address, pressed, mode);
     }
 
+    /// What a Change input compares: the number, else the text, else "None".
+    fn change_value(value: Option<&Value>) -> Last {
+        match value {
+            Some(v) => osc::number(v).map_or_else(|| Last::Text(text_of(v)), Last::Num),
+            None => Last::Text("None".to_owned()),
+        }
+    }
+
+    /// Whether a Change input presses for this message: its value differs from the last one
+    /// that reached the same state key (`apply_row` does the same).
+    fn change_will_press(inner: &Inner, row: &Row, value: Option<&Value>) -> bool {
+        let Some(address) = inner.state.last_address.get(&row.uid) else {
+            return true;
+        };
+        let current = Self::change_value(value);
+        inner.state.last.get(&row.state_key(address)) != Some(&current)
+    }
+
     /// `_note_live`.
     fn note_live_in(&self, inner: &mut Inner, row: &Row, args: &[Value], synthetic: bool) {
         let value = args.get(row.source).filter(|v| !matches!(v, Value::Nil));
@@ -1332,8 +1366,22 @@ impl AppOscHost {
                 }
             }
         } else {
-            let now_pressed = value.is_none_or(|v| osc::is_pressed(std::slice::from_ref(v)));
-            pressed = Some(now_pressed);
+            let seen = value.is_none_or(|v| osc::is_pressed(std::slice::from_ref(v)));
+            // An input that pulses (Change, data, trigger) shows the button's own state, not
+            // the message's: an unchanged value presses nothing. The press and its release
+            // then follow it (`note_button`). Send Test shows the value it sent.
+            let pulses =
+                row.mode == "change" || row.cmd_mode == "data" || row.trigger == Some(true);
+            let now_pressed = if row.mode == "change" && !synthetic {
+                Self::change_will_press(inner, row, value)
+            } else {
+                seen
+            };
+            pressed = Some(if pulses && !synthetic {
+                inner.state.held.keys().any(|k| k.0 == row.uid)
+            } else {
+                seen
+            });
             let was = inner
                 .state
                 .live

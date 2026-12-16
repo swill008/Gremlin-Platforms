@@ -115,6 +115,26 @@ pub mod ffi {
         #[qinvokable]
         #[cxx_name = "saveWindowState"]
         fn save_window_state(self: &WindowTrace);
+        /// Response Times (01 S205) for the windows and pages every QML file shares: a step
+        /// starts and ends (`responseBegin`, `responseEnd`), and one that ends in a later
+        /// frame is marked and given up or ended (`responseMark`, `responseSince`,
+        /// `responseDrop`); `detail` is the window's or page's name. An id not in the list
+        /// is ignored.
+        #[qinvokable]
+        #[cxx_name = "responseBegin"]
+        fn response_begin(self: &WindowTrace, step: &QString, detail: &QString);
+        #[qinvokable]
+        #[cxx_name = "responseEnd"]
+        fn response_end(self: &WindowTrace, step: &QString);
+        #[qinvokable]
+        #[cxx_name = "responseMark"]
+        fn response_mark(self: &WindowTrace, step: &QString, detail: &QString);
+        #[qinvokable]
+        #[cxx_name = "responseSince"]
+        fn response_since(self: &WindowTrace, step: &QString, detail: &QString);
+        #[qinvokable]
+        #[cxx_name = "responseDrop"]
+        fn response_drop(self: &WindowTrace, step: &QString, detail: &QString);
         #[qinvokable]
         #[cxx_name = "_attached"]
         fn attached(self: &WindowTrace, screen: &QString, has_screen: bool, state: i32);
@@ -486,6 +506,26 @@ fn state_text(host: &dyn WindowTraceHost) -> String {
 }
 
 impl ffi::WindowTrace {
+    fn response_begin(&self, step: &QString, detail: &QString) {
+        gremlin_core::trace_response::begin_named_detail(&step.to_string(), &detail.to_string());
+    }
+
+    fn response_end(&self, step: &QString) {
+        gremlin_core::trace_response::end_named(&step.to_string());
+    }
+
+    fn response_mark(&self, step: &QString, detail: &QString) {
+        gremlin_core::trace_response::mark_named_detail(&step.to_string(), &detail.to_string());
+    }
+
+    fn response_since(&self, step: &QString, detail: &QString) {
+        gremlin_core::trace_response::since_named_detail(&step.to_string(), &detail.to_string());
+    }
+
+    fn response_drop(&self, step: &QString, detail: &QString) {
+        gremlin_core::trace_response::drop_named_detail(&step.to_string(), &detail.to_string());
+    }
+
     fn page(&self, name: &QString, what: &QString) {
         let Some(host) = wt_host() else {
             return;

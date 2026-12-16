@@ -115,6 +115,16 @@ pub trait ModulePicturesOwner: ModuleStoreOwner {
         owner: &str,
         who: &str,
     ) -> crate::error::Result<String>;
+    /// `commit_edit` for the Device Mapping Editor's Save: the same, but the pictures nothing
+    /// names stay until the edit ends (07 S106), so Undo after a Save can bring one back.
+    fn commit_edit_keeping_pictures(
+        &self,
+        name: &str,
+        guid: &str,
+        change: &mut dyn FnMut(&mut Doc) -> bool,
+        owner: &str,
+        who: &str,
+    ) -> crate::error::Result<String>;
     /// `store.cancel_edit(name, guid, owner)`.
     fn cancel_edit(&self, name: &str, guid: &str, owner: &str);
     /// `store.recover_edit(name, guid, owner)`: "", "kept", "dropped", "restored" or "error".
@@ -530,6 +540,12 @@ impl<'a> PictureWorld<'a> {
         module_folders::device_dir(self.folder, &self.ctx, name, guid)
     }
 
+    /// The device's id key, which the edit mark is kept by: a rename during the edit leaves it
+    /// as it was (the folder path changes).
+    fn edit_key(&self, name: &str, guid: &str) -> String {
+        self.ctx.id_key(name, &self.ctx.lookup_guid(name, guid))
+    }
+
     /// `store.pictures_dir(name, guid)`.
     pub fn pictures_dir(&self, name: &str, guid: &str) -> PathBuf {
         self.device_dir(name, guid).join(PICTURES)
@@ -798,6 +814,11 @@ impl<'a> PictureWorld<'a> {
         used_refs: Option<&[String]>,
     ) -> Vec<PathBuf> {
         let base = self.device_dir(name, guid);
+        // A mapping editor edit of the device is open: Undo after its Save may need a picture
+        // the map no longer names, so they go when the edit ends (07 S106).
+        if self.store.map_edit_open(&self.edit_key(name, guid)) {
+            return Vec::new();
+        }
         let pictures = base.join(PICTURES);
         if !pictures.is_dir() {
             return Vec::new();
@@ -946,6 +967,9 @@ impl<'a> PictureWorld<'a> {
             }
         }
         self.set_state(&temp, "editing")?;
+        if owner.is_empty() {
+            self.store.set_map_edit(&self.edit_key(name, guid), true);
+        }
         Ok(temp)
     }
 
@@ -1017,6 +1041,31 @@ impl<'a> PictureWorld<'a> {
         owner: &str,
         who: &str,
     ) -> Result<String, WriteError> {
+        self.commit_edit_with(name, guid, change, owner, who, true)
+    }
+
+    /// `commit_edit` that leaves the pictures nothing names: the Device Mapping Editor's Save
+    /// does not end its edit, and they go when it does (07 S106).
+    pub fn commit_edit_keeping_pictures(
+        &self,
+        name: &str,
+        guid: &str,
+        change: &mut dyn FnMut(&mut Doc) -> bool,
+        owner: &str,
+        who: &str,
+    ) -> Result<String, WriteError> {
+        self.commit_edit_with(name, guid, change, owner, who, false)
+    }
+
+    fn commit_edit_with(
+        &self,
+        name: &str,
+        guid: &str,
+        change: &mut dyn FnMut(&mut Doc) -> bool,
+        owner: &str,
+        who: &str,
+        remove_unused: bool,
+    ) -> Result<String, WriteError> {
         let temp = self.edit_temp_dir(name, guid, owner);
         if !temp.join(STATE_FILE).is_file() {
             self.begin_edit(name, guid, owner)?;
@@ -1075,7 +1124,13 @@ impl<'a> PictureWorld<'a> {
                 py_path_text(&temp)
             )),
         }
-        self.remove_unused_pictures(name, guid, None);
+        if remove_unused {
+            // This Save ends the edit: the mark goes, then the clean-up.
+            if owner.is_empty() {
+                self.store.set_map_edit(&self.edit_key(name, guid), false);
+            }
+            self.remove_unused_pictures(name, guid, None);
+        }
         if remove_tree(&temp).is_err() {
             self.store.hooks().warn(&format!(
                 "Edit folder {} could not be removed",
@@ -1088,6 +1143,9 @@ impl<'a> PictureWorld<'a> {
     /// `store.cancel_edit(name, guid, owner)`: the temporary folder goes; the device's folder
     /// was never touched.
     pub fn cancel_edit(&self, name: &str, guid: &str, owner: &str) {
+        if owner.is_empty() {
+            self.store.set_map_edit(&self.edit_key(name, guid), false);
+        }
         let temp = self.edit_temp_dir(name, guid, owner);
         if remove_tree(&temp).is_err() {
             self.store.hooks().warn(&format!(
@@ -1117,6 +1175,10 @@ impl<'a> PictureWorld<'a> {
                     .hooks()
                     .error(&format!("Edit of {name} could not be put back"));
                 return "error".to_owned();
+            }
+            // The recovered edit is over: its mark goes, then the clean-up.
+            if owner.is_empty() {
+                self.store.set_map_edit(&self.edit_key(name, guid), false);
             }
             self.remove_unused_pictures(name, guid, None);
             self.cancel_edit(name, guid, owner);

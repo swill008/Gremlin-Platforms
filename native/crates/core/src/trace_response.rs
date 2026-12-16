@@ -1,0 +1,929 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Response Times (01 S179a, gripe 16): how long windows, maps and files take to open, a
+//! permanent row of the Trace tab (point RESPONSE).
+//!
+//! A step is one call the user waits for. Each declares itself in [`STEPS`], the ONE list
+//! (a guard test fails when a `timed("...")` call, a QML `responseBegin("...")` or the list
+//! disagree). [`timed`] measures a call with two clock reads; a step of [`SLOW_MS`] or more
+//! writes one line with its parts under it (the steps it contains, added up by name, and
+//! what no step covered). The lines of slow steps and freezes are always kept in the recent
+//! ring (the last 200, also in Save Diagnostics) and written to `trace.log` only while
+//! Tracing is on and the step's part is ticked.
+//!
+//! A freeze of the main thread is found by the program's heartbeat ([`Response::main_beat`],
+//! called from the window thread every 250 ms): a beat that comes [`FREEZE_MS`] or more
+//! after the one before it writes the length of the gap and the step that ran in it, or
+//! the last step before it when no step was running. That needs no step to cover the freeze
+//! and no option (Log When Not Responding keeps its own meaning).
+//!
+//! A beat counts only when the thread that posts the beats ([`Response::poster_tick`], a timer
+//! thread) was itself on time since the one before: a PC asleep, or a timer that was starved,
+//! stretches the posts too and writes nothing. (Whether `std::time::Instant` counts suspended
+//! time is not specified by the standard library, and it is QueryPerformanceCounter on
+//! Windows; this rule gives the same answer either way.)
+//!
+//! Where a freeze is stuck: while the window thread does not answer, the thread that posts the
+//! beats takes one stack sample of it per tick ([`Response::poster_sample`], through a
+//! [`Sampler`]: at most [`FAST_SAMPLES`] of them, then one every [`SLOW_GAP_MS`] up to
+//! [`SAMPLE_UNTIL_MS`]). Nothing is sampled while the window answers, or when the poster itself
+//! was late. When the window answers again, the freeze's entry carries the samples (equal ones
+//! once, with how many and from when to when). A program that never answers again hands them
+//! to the "Not responding" dump ([`pending_freeze_text`]) and a quit during a freeze writes
+//! them ([`exit_freeze`]).
+//!
+//! Off, a step costs two clock reads and one small thread-local list. Only a step of
+//! [`NOTE_MS`] or more on the main thread takes the lock to be noted for the freeze report;
+//! the short hot calls take none and still add up under their parent step.
+
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use crate::clock::Clock;
+use crate::sync::lock;
+use crate::trace::{self, Tracer};
+
+/// A step this long (ms) or longer is written.
+pub const SLOW_MS: u64 = 100;
+/// A gap between two heartbeats this long (ms) is a freeze (a beat is 250 ms).
+pub const FREEZE_MS: u64 = 500;
+/// A step this long (ms) or longer on the main thread is noted for the freeze report.
+pub const NOTE_MS: u64 = 1;
+/// A freeze that the program's end cuts off is written from this length on.
+const EXIT_FREEZE_MS: u64 = 5_000;
+/// Finished main-thread steps remembered for the freeze report.
+const DONE_MAX: usize = 64;
+/// Open steps beyond this are a leak (a QML step never ended): the list starts again.
+const DEPTH_MAX: usize = 32;
+/// Parts shown under one step.
+const PARTS_MAX: usize = 8;
+/// Samples taken one per tick at the start of a freeze.
+pub const FAST_SAMPLES: usize = 12;
+/// After those, one sample this often (ms).
+pub const SLOW_GAP_MS: u64 = 2000;
+/// No sample once the window has been silent this long (ms).
+pub const SAMPLE_UNTIL_MS: u64 = 60_000;
+/// Frames kept per sample, innermost first.
+pub const SAMPLE_FRAMES: usize = 25;
+
+/// Takes one stack sample of the window thread. Called only on the beat poster's thread, never
+/// while a lock of [`Response`] is held; it must return within a bound of its own (the
+/// program's sampler gives up on a sample that is blocked).
+pub trait Sampler: Send + Sync {
+    /// The innermost frames first, or why there is no sample.
+    fn sample(&self) -> Result<Vec<String>, String>;
+    /// What a frame's offsets belong to: the program's version and build id.
+    fn program(&self) -> String;
+}
+
+struct Sample {
+    /// Milliseconds after the window thread's last answer.
+    at_ms: u64,
+    frames: Vec<String>,
+}
+
+/// The samples of the freeze that is going on: it began after the beat at `beat`.
+struct Freeze {
+    beat: Duration,
+    program: Option<String>,
+    samples: Vec<Sample>,
+}
+
+/// The lines under a freeze's line: equal samples once.
+fn sample_lines(freeze: &Freeze) -> Vec<String> {
+    if freeze.samples.is_empty() {
+        return Vec::new();
+    }
+    let mut groups: Vec<(&Vec<String>, u64, u64, usize)> = Vec::new();
+    for sample in &freeze.samples {
+        match groups.iter_mut().find(|g| *g.0 == sample.frames) {
+            Some(group) => {
+                group.2 = sample.at_ms;
+                group.3 += 1;
+            }
+            None => groups.push((&sample.frames, sample.at_ms, sample.at_ms, 1)),
+        }
+    }
+    let program = freeze.program.as_deref().unwrap_or("unknown");
+    let mut lines = vec![format!(
+        "    Where the window thread was (ms after it last answered; program {program}):"
+    )];
+    for (frames, from, to, count) in groups {
+        lines.push(if count > 1 {
+            format!("    Sample ({count} times, from {from} ms to {to} ms):")
+        } else {
+            format!("    Sample (at {from} ms):")
+        });
+        lines.extend(frames.iter().map(|f| format!("        {f}")));
+    }
+    lines
+}
+
+/// The four ticks of the row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Part {
+    DeviceMaps,
+    WindowsPages,
+    ProfilesFiles,
+    Devices,
+}
+
+impl Part {
+    pub const ALL: [Part; 4] = [
+        Self::DeviceMaps,
+        Self::WindowsPages,
+        Self::ProfilesFiles,
+        Self::Devices,
+    ];
+
+    /// The saved name.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::DeviceMaps => "device-maps",
+            Self::WindowsPages => "windows-pages",
+            Self::ProfilesFiles => "profiles-files",
+            Self::Devices => "devices",
+        }
+    }
+
+    /// The Trace tab's name.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::DeviceMaps => "Device maps",
+            Self::WindowsPages => "Windows and pages",
+            Self::ProfilesFiles => "Profiles and files",
+            Self::Devices => "Devices",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|p| p.key() == key)
+    }
+}
+
+/// One timed step: its id (what the call site says), its part and how the line names it.
+#[derive(Debug)]
+pub struct Step {
+    pub id: &'static str,
+    pub part: Part,
+    pub what: &'static str,
+}
+
+const fn step(id: &'static str, part: Part, what: &'static str) -> Step {
+    Step { id, part, what }
+}
+
+use Part::{DeviceMaps as M, Devices as D, ProfilesFiles as F, WindowsPages as W};
+
+/// Every timed step, in one place. Opening and leaving a device's map first.
+pub const STEPS: &[Step] = &[
+    // The whole actions (QML brackets).
+    step(
+        "window.map_editor_open",
+        W,
+        "Open the Device Mapping Editor",
+    ),
+    step(
+        "window.map_editor_switch",
+        W,
+        "Leave a device's map and open another",
+    ),
+    step(
+        "window.map_editor_blank",
+        W,
+        "Leave a device's map for an empty editor",
+    ),
+    step("window.map_editor_offer_recovery", W, "Offer unsaved edits"),
+    // loadLive and what it does (QML brackets).
+    step("map.load_live", M, "Load the map"),
+    step("map.parse", M, "Read the map's text"),
+    step("map.hydrate", M, "Give the map's pictures their addresses"),
+    step("map.apply_ui", M, "Apply the saved view and grid"),
+    step(
+        "card.swap",
+        M,
+        "Destroy the old map card and create the new one",
+    ),
+    step("card.create", M, "Create the map card"),
+    step(
+        "window.first_paint",
+        W,
+        "Show the loaded map (main thread side, to the second frame)",
+    ),
+    // The backend calls the map makes (Rust).
+    step("map.set_device", M, "Tell the map which device it is"),
+    step("map.profile_modes", M, "List the profile's modes"),
+    step("map.chips", M, "Find the controls' chips"),
+    step("map.chips_key", M, "Check whether the chips changed"),
+    step("map.action_labels", M, "Name the actions of the controls"),
+    step("map.device_controls", M, "List the device's controls"),
+    step("map.saved_layouts", M, "List the saved layouts"),
+    step(
+        "map.mapped_reload",
+        M,
+        "Find what the device's controls are mapped to",
+    ),
+    step("map.photo_url", M, "Find the device's photo"),
+    step("map.photo_adjust", M, "Adjust a photo"),
+    step("map.picture_url", M, "Find a picture's address"),
+    step("map.picture_aspect", M, "Measure a picture"),
+    step("map.picture_size", M, "Read a picture's size"),
+    step("map.cancel_edit", M, "Drop the edit folder"),
+    // Files.
+    step("file.module_read", F, "Read the module file"),
+    step(
+        "file.recover_edit",
+        F,
+        "Look for an edit that never finished",
+    ),
+    step("file.load_recovery", F, "Read the kept unsaved edit"),
+    step("file.clear_recovery", F, "Remove the kept unsaved edit"),
+    // Devices.
+    step("dev.list", D, "List the devices"),
+    step("dev.list_rows", D, "Read the device list"),
+    step(
+        "dev.hardware_key",
+        D,
+        "Ask what the device reports about itself",
+    ),
+    step(
+        "dev.watched_vjoy",
+        D,
+        "Find the vJoy devices the device sends to",
+    ),
+    step(
+        "dev.vjoy_state",
+        D,
+        "Read the vJoy devices' state (takes the output module's lock)",
+    ),
+    step("dev.pair_guid", D, "Pair the card with the device"),
+    step("dev.vjoy_poll", D, "Poll the vJoy devices"),
+    step("dev.live_value", D, "Read a live input value"),
+    step("dev.plugged_in", D, "Ask whether the device is plugged in"),
+    step("dev.mapped_rows", D, "List the device's mapped inputs"),
+    // Every other window and page (01 S205): the one owner of each, so a new window or
+    // page is timed without anyone remembering it.
+    step("window.open", W, "Open a window"),
+    step("window.compile", W, "Load the window's QML file"),
+    step(
+        "window.create",
+        W,
+        "Create the window and run its start-up code",
+    ),
+    step("window.show", W, "Show the window"),
+    step("window.first_frame", W, "First paint of a window"),
+    step("page.switch", W, "Switch the main window's page"),
+    step("page.first_frame", W, "First paint of a page"),
+    step(
+        "start.first_frame",
+        W,
+        "Start the program, to the main window's first paint",
+    ),
+    step(
+        "start.second_copy",
+        W,
+        "Check for a second copy of the program",
+    ),
+    step(
+        "start.build_app",
+        W,
+        "Build the program, its engine and its main window",
+    ),
+    step(
+        "start.services",
+        W,
+        "Start OSC, Screen Saver Mode and the control API",
+    ),
+    step("list.library", W, "Build the Device Library's list"),
+    step("list.history", W, "Build the History list"),
+    step("list.health", W, "Build the Health list"),
+    step("list.search_index", W, "Build the Search index"),
+    step("list.search_open", W, "Index the open profile again"),
+    step("list.scripts", W, "List the profile's scripts"),
+    // Profiles and files.
+    step("profile.load", F, "Load a profile"),
+    step(
+        "profile.read",
+        F,
+        "Read the profile file into a new profile",
+    ),
+    step("profile.read_file", F, "Read the profile's file"),
+    step("profile.parse", F, "Read the profile's text"),
+    step("profile.adopt", F, "Make the loaded profile the open one"),
+    step(
+        "profile.recovery_check",
+        F,
+        "Look for an unsaved copy of the profile",
+    ),
+    step("profile.save", F, "Save the profile"),
+    step("profile.write", F, "Check the profile and write its file"),
+    step("profile.history", F, "Record the save in History"),
+    step(
+        "profile.save_other",
+        F,
+        "Save the other files with the profile",
+    ),
+    step("file.autosave", F, "Keep an unsaved copy of the profile"),
+    step("file.module_load", F, "Read a module file to change it"),
+    step("file.module_write", F, "Write a module file"),
+    step("pack.import", F, "Import a device pack"),
+    step("pack.export_build", F, "Build a device pack"),
+    step("pack.export_write", F, "Write and check a device pack"),
+    step("run.start", F, "Start the Run"),
+    step("run.stop", F, "Stop the Run"),
+    step("run.scripts_load", F, "Load the scripts for the Run"),
+    step("run.build", F, "Build the Run's wiring"),
+    step("run.open_outputs", F, "Open the output devices for the Run"),
+    step("run.initial_values", F, "Write the vJoy initial values"),
+    // Devices.
+    step("dev.scan", D, "Scan the devices"),
+    step("dev.scan_list", D, "Ask the driver for the joysticks"),
+    step("dev.vjoy_list", D, "List the vJoy devices"),
+    step("dev.driver_version", D, "Read a driver's version"),
+    step("dev.hidhide_query", D, "Ask HidHide"),
+    step("dev.ssm_switch", D, "Screen Saver Mode switches devices"),
+];
+
+/// The step an id names.
+pub fn step_of(id: &str) -> Option<&'static Step> {
+    STEPS.iter().find(|s| s.id == id)
+}
+
+/// A part of a step: the time of every run of one inner step, added up, with its own parts.
+struct Kid {
+    id: &'static str,
+    /// The window's or page's name a step carries (empty: none).
+    detail: String,
+    total: Duration,
+    count: u32,
+    kids: Vec<Kid>,
+}
+
+/// Adds `kid` to `kids`: the same step run again adds its time and its parts.
+fn add_kid(kids: &mut Vec<Kid>, kid: Kid) {
+    match kids
+        .iter_mut()
+        .find(|k| k.id == kid.id && k.detail == kid.detail)
+    {
+        Some(have) => {
+            have.total += kid.total;
+            have.count += kid.count;
+            for inner in kid.kids {
+                add_kid(&mut have.kids, inner);
+            }
+        }
+        None => kids.push(kid),
+    }
+}
+
+struct Frame {
+    id: &'static str,
+    detail: String,
+    start: Duration,
+    kids: Vec<Kid>,
+}
+
+thread_local! {
+    static OPEN: RefCell<Vec<Frame>> = const { RefCell::new(Vec::new()) };
+    /// Set by the heartbeat: this is the main (window) thread, whose steps the freeze report names.
+    static IS_MAIN: Cell<bool> = const { Cell::new(false) };
+}
+
+struct Done {
+    id: &'static str,
+    start: Duration,
+    end: Duration,
+}
+
+#[derive(Default)]
+struct Shared {
+    done: VecDeque<Done>,
+    beat: Option<Duration>,
+    /// The beat poster's latest tick, and the tick that ended its latest late gap.
+    poster: Option<Duration>,
+    poster_late: Option<Duration>,
+    /// Time the poster spent taking samples since its previous tick: its own doing, not a late
+    /// timer, so it does not count in the gap between its ticks.
+    poster_spent: Duration,
+    /// Steps started with `mark`, which do not nest: they end in another call (a frame).
+    marks: Vec<(&'static str, String, Duration)>,
+    /// The samples of the freeze that is going on.
+    freeze: Option<Freeze>,
+}
+
+/// The state of the row; one per [`Tracer`].
+pub(crate) struct Response {
+    clock: Arc<dyn Clock>,
+    shared: Mutex<Shared>,
+}
+
+fn ms(d: Duration) -> u64 {
+    u64::try_from(d.as_millis()).unwrap_or(u64::MAX)
+}
+
+impl Response {
+    pub(crate) fn new(clock: Arc<dyn Clock>) -> Self {
+        Self {
+            clock,
+            shared: Mutex::new(Shared::default()),
+        }
+    }
+
+    /// A step that names what it is about (the window or page) starts on this thread.
+    pub(crate) fn begin_detail(&self, id: &'static str, detail: &str) {
+        let start = self.clock.monotonic();
+        OPEN.with(|open| {
+            let mut open = open.borrow_mut();
+            if open.len() >= DEPTH_MAX {
+                open.clear();
+            }
+            open.push(Frame {
+                id,
+                detail: short(detail),
+                start,
+                kids: Vec::new(),
+            });
+        });
+    }
+
+    /// The step ends: noted for the freeze report, added to the step around it, and written
+    /// when it was slow. An end with no matching start (a list that started again) is
+    /// ignored; steps left open above it are dropped.
+    pub(crate) fn end(&self, tracer: &Tracer, id: &'static str) {
+        let now = self.clock.monotonic();
+        let Some((frame, nested)) = OPEN.with(|open| {
+            let mut open = open.borrow_mut();
+            let at = open.iter().rposition(|f| f.id == id)?;
+            open.truncate(at + 1);
+            let mut frame = open.pop()?;
+            let took = now.saturating_sub(frame.start);
+            let nested = !open.is_empty();
+            if let Some(parent) = open.last_mut() {
+                let kid = Kid {
+                    id,
+                    detail: frame.detail.clone(),
+                    total: took,
+                    count: 1,
+                    kids: std::mem::take(&mut frame.kids),
+                };
+                add_kid(&mut parent.kids, kid);
+            }
+            Some((frame, nested))
+        }) else {
+            return;
+        };
+        let took = now.saturating_sub(frame.start);
+        if ms(took) >= NOTE_MS && IS_MAIN.get() {
+            self.note(id, frame.start, now);
+        }
+        // A step inside another one is a part of its line, not a line of its own.
+        if ms(took) >= SLOW_MS && !nested {
+            write_step(tracer, &frame, took);
+        }
+    }
+
+    /// Remembers a finished main-thread step for the freeze report.
+    fn note(&self, id: &'static str, start: Duration, end: Duration) {
+        let mut shared = lock(&self.shared);
+        if shared.done.len() == DONE_MAX {
+            shared.done.pop_front();
+        }
+        shared.done.push_back(Done { id, start, end });
+    }
+
+    /// A step that does not nest starts (QML `responseMark`) and ends with [`Self::since_detail`],
+    /// from another call, for what no bracket spans (the first frame after a load): one mark per
+    /// id and window name.
+    pub(crate) fn mark_detail(&self, id: &'static str, detail: &str) {
+        let now = self.clock.monotonic();
+        let detail = short(detail);
+        let mut shared = lock(&self.shared);
+        shared.marks.retain(|(m, d, _)| !(*m == id && *d == detail));
+        shared.marks.push((id, detail, now));
+    }
+
+    pub(crate) fn drop_mark_detail(&self, id: &'static str, detail: &str) {
+        let detail = short(detail);
+        lock(&self.shared)
+            .marks
+            .retain(|(m, d, _)| !(*m == id && *d == detail));
+    }
+
+    pub(crate) fn since_detail(&self, tracer: &Tracer, id: &'static str, detail: &str) {
+        let now = self.clock.monotonic();
+        let detail = short(detail);
+        let start = {
+            let mut shared = lock(&self.shared);
+            let Some(at) = shared
+                .marks
+                .iter()
+                .position(|(m, d, _)| *m == id && *d == detail)
+            else {
+                return;
+            };
+            shared.marks.remove(at).2
+        };
+        let took = now.saturating_sub(start);
+        if ms(took) >= NOTE_MS && IS_MAIN.get() {
+            self.note(id, start, now);
+        }
+        if ms(took) >= SLOW_MS {
+            write_step(
+                tracer,
+                &Frame {
+                    id,
+                    detail,
+                    start,
+                    kids: Vec::new(),
+                },
+                took,
+            );
+        }
+    }
+
+    /// The thread that posts the beats ticks (a timer thread, every beat period). A tick that
+    /// comes [`FREEZE_MS`] or more after its own previous one was late: the beats around it
+    /// are no freeze.
+    pub(crate) fn poster_tick(&self) {
+        let now = self.clock.monotonic();
+        let mut shared = lock(&self.shared);
+        let spent = std::mem::take(&mut shared.poster_spent);
+        if let Some(prev) = shared.poster.replace(now) {
+            if ms(now.saturating_sub(prev).saturating_sub(spent)) >= FREEZE_MS {
+                shared.poster_late = Some(now);
+            }
+        }
+    }
+
+    /// The beat poster's sample of a frozen window thread (after [`Self::poster_tick`], every
+    /// tick). Nothing while the window answers (a gap under [`FREEZE_MS`]), when the poster
+    /// itself was late, or past [`SAMPLE_UNTIL_MS`]. The sampler runs with no lock held.
+    pub(crate) fn poster_sample(&self, sampler: &dyn Sampler) {
+        let now = self.clock.monotonic();
+        let (beat, first) = {
+            let mut shared = lock(&self.shared);
+            let Some(beat) = shared.beat else { return };
+            let silent = ms(now.saturating_sub(beat));
+            if silent < FREEZE_MS {
+                return;
+            }
+            if shared.poster_late.is_some_and(|late| late > beat) {
+                shared.freeze = None;
+                return;
+            }
+            if silent > SAMPLE_UNTIL_MS {
+                return;
+            }
+            let freeze = shared.freeze.get_or_insert_with(|| Freeze {
+                beat,
+                program: None,
+                samples: Vec::new(),
+            });
+            if freeze.beat != beat {
+                *freeze = Freeze {
+                    beat,
+                    program: None,
+                    samples: Vec::new(),
+                };
+            }
+            if freeze.samples.len() >= FAST_SAMPLES
+                && freeze
+                    .samples
+                    .last()
+                    .is_some_and(|last| silent.saturating_sub(last.at_ms) < SLOW_GAP_MS)
+            {
+                return;
+            }
+            (beat, freeze.program.is_none())
+        };
+        let taken = self.clock.monotonic();
+        let result = sampler.sample();
+        let took = self.clock.monotonic().saturating_sub(taken);
+        lock(&self.shared).poster_spent += took;
+        let frames = match result {
+            Ok(mut frames) => {
+                frames.truncate(SAMPLE_FRAMES);
+                frames
+            }
+            Err(why) => vec![format!("not available ({why})")],
+        };
+        let program = first.then(|| sampler.program());
+        let mut shared = lock(&self.shared);
+        // The window answered while the sample was taken: its entry is already written.
+        if shared.beat != Some(beat) {
+            return;
+        }
+        if let Some(freeze) = shared.freeze.as_mut().filter(|f| f.beat == beat) {
+            if program.is_some() {
+                freeze.program = program;
+            }
+            freeze.samples.push(Sample {
+                at_ms: ms(now.saturating_sub(beat)),
+                frames,
+            });
+        }
+    }
+
+    /// The samples of the freeze that is going on, as the lines [`sample_lines`] gives (the
+    /// "Not responding" dump writes them when the program has not answered yet).
+    pub(crate) fn pending_freeze_lines(&self) -> Vec<String> {
+        lock(&self.shared)
+            .freeze
+            .as_ref()
+            .map(sample_lines)
+            .unwrap_or_default()
+    }
+
+    /// The program ends while the window thread does not answer: the samples taken so far are
+    /// written as the freeze's entry (they would be lost otherwise).
+    pub(crate) fn exit_freeze(&self, tracer: &Tracer) {
+        let (freeze, since) = {
+            let mut shared = lock(&self.shared);
+            let Some(freeze) = shared.freeze.take() else {
+                return;
+            };
+            let since = ms(self.clock.monotonic().saturating_sub(freeze.beat));
+            if since < EXIT_FREEZE_MS {
+                // Quitting right after a short stall isn't a program that hung.
+                return;
+            }
+            (freeze, since)
+        };
+        let text =
+            format!("The program ended while the window thread had not answered for {since} ms.");
+        tracer.response_entry(None, &[text], &sample_lines(&freeze), true);
+    }
+
+    /// The window thread's heartbeat. A gap of [`FREEZE_MS`] or more since the last beat is
+    /// a freeze: written with its length and the step that ran in it, or the last one
+    /// before it.
+    pub(crate) fn main_beat(&self, tracer: &Tracer) {
+        IS_MAIN.set(true);
+        let now = self.clock.monotonic();
+        let (text, samples) = {
+            let mut shared = lock(&self.shared);
+            let Some(before) = shared.beat.replace(now) else {
+                return;
+            };
+            let freeze = shared.freeze.take().filter(|f| f.beat == before);
+            let gap = now.saturating_sub(before);
+            if ms(gap) < FREEZE_MS {
+                return;
+            }
+            // The poster was late somewhere since the last beat: a sleep or a starved timer.
+            if shared.poster_late.is_some_and(|late| late > before) {
+                return;
+            }
+            let mut mine = shared.done.iter();
+            let inside = mine
+                .clone()
+                .filter(|d| d.end > before)
+                .max_by_key(|d| d.end.saturating_sub(d.start.max(before)));
+            let cause = match inside {
+                Some(d) => format!(
+                    "The step in it: {} ({} ms).",
+                    label(d.id),
+                    ms(d.end.saturating_sub(d.start))
+                ),
+                None => match mine.rfind(|d| d.end <= before) {
+                    Some(d) => format!(
+                        "No timed step ran in it. The last step before it: {} ({} ms earlier).",
+                        label(d.id),
+                        ms(before.saturating_sub(d.end))
+                    ),
+                    None => "No timed step ran in it, and none came before.".to_owned(),
+                },
+            };
+            let samples = freeze.as_ref().map(sample_lines).unwrap_or_default();
+            (
+                format!("Not responding for {} ms. {cause}", ms(gap)),
+                samples,
+            )
+        };
+        // One entry: the freeze's line, then where the window thread was.
+        tracer.response_entry(None, &[text], &samples, true);
+    }
+}
+
+fn label(id: &str) -> &'static str {
+    step_of(id).map_or("a step that is not in the list", |s| s.what)
+}
+
+/// The step's name with the window or page it was about: "Open a window: Device Library".
+fn label_with(id: &str, detail: &str) -> String {
+    if detail.is_empty() {
+        label(id).to_owned()
+    } else {
+        format!("{}: {detail}", label(id))
+    }
+}
+
+/// A detail text is a short name; a longer one is cut.
+fn short(detail: &str) -> String {
+    detail.chars().take(60).collect()
+}
+
+fn write_step(tracer: &Tracer, frame: &Frame, took: Duration) {
+    let part = step_of(frame.id).map(|s| s.part);
+    let mut texts = vec![format!(
+        "{}: {} ms",
+        label_with(frame.id, &frame.detail),
+        ms(took)
+    )];
+    write_parts(&mut texts, &frame.kids, took, 1);
+    // One entry of the ring, however many parts it has.
+    tracer.response_group(part, &texts, false);
+}
+
+/// The parts of a step that took `took`, the longest first, and what no part covered. A part
+/// that was slow itself is followed by its own parts, one level deeper.
+fn write_parts(texts: &mut Vec<String>, parts: &[Kid], took: Duration, depth: usize) {
+    let indent = "    ".repeat(depth);
+    let mut kids: Vec<&Kid> = parts.iter().filter(|k| ms(k.total) >= 1).collect();
+    kids.sort_by_key(|k| std::cmp::Reverse(k.total));
+    let covered: Duration = parts.iter().map(|k| k.total).sum();
+    for kid in kids.iter().take(PARTS_MAX) {
+        let times = if kid.count > 1 {
+            format!(" ({} times)", kid.count)
+        } else {
+            String::new()
+        };
+        texts.push(format!(
+            "{indent}{}: {} ms{times}",
+            label_with(kid.id, &kid.detail),
+            ms(kid.total)
+        ));
+        if ms(kid.total) >= SLOW_MS {
+            write_parts(texts, &kid.kids, kid.total, depth + 1);
+        }
+    }
+    let rest = took.saturating_sub(covered);
+    if !parts.is_empty() && ms(rest) >= 10 {
+        texts.push(format!("{indent}Not covered by a step: {} ms", ms(rest)));
+    }
+}
+
+/// Measures `f` as the step `id` (which must be in [`STEPS`]).
+pub fn timed<R>(id: &'static str, f: impl FnOnce() -> R) -> R {
+    let _step = Open::new(trace::global(), id);
+    f()
+}
+
+/// [`timed`] for a step that names what it is about (a window or a page): the line says
+/// "<step>: <detail>".
+pub fn timed_detail<R>(id: &'static str, detail: &str, f: impl FnOnce() -> R) -> R {
+    let _step = Open::with_detail(trace::global(), id, detail);
+    f()
+}
+
+/// A QML step starts (`responseBegin`). An id not in the list is ignored.
+pub fn begin_named(id: &str) {
+    begin_named_detail(id, "");
+}
+
+/// [`begin_named`] with the name of the window or page it is about.
+pub fn begin_named_detail(id: &str, detail: &str) {
+    if let Some(step) = step_of(id) {
+        trace::global().response().begin_detail(step.id, detail);
+    }
+}
+
+/// A QML step ends (`responseEnd`).
+pub fn end_named(id: &str) {
+    if let Some(step) = step_of(id) {
+        let tracer = trace::global();
+        tracer.response().end(tracer, step.id);
+    }
+}
+
+/// A QML step that does not nest starts (`responseMark`).
+pub fn mark_named(id: &str) {
+    mark_named_detail(id, "");
+}
+
+/// [`mark_named`] with the name of the window it is about.
+pub fn mark_named_detail(id: &str, detail: &str) {
+    if let Some(step) = step_of(id) {
+        trace::global().response().mark_detail(step.id, detail);
+    }
+}
+
+/// A marked QML step ends (`responseSince`).
+pub fn since_named(id: &str) {
+    since_named_detail(id, "");
+}
+
+/// [`since_named`] with the name of the window it is about.
+pub fn since_named_detail(id: &str, detail: &str) {
+    if let Some(step) = step_of(id) {
+        let tracer = trace::global();
+        tracer.response().since_detail(tracer, step.id, detail);
+    }
+}
+
+/// A marked QML step is given up (`responseDrop`).
+pub fn drop_named(id: &str) {
+    drop_named_detail(id, "");
+}
+
+/// [`drop_named`] with the name of the window it is about.
+pub fn drop_named_detail(id: &str, detail: &str) {
+    if let Some(step) = step_of(id) {
+        trace::global().response().drop_mark_detail(step.id, detail);
+    }
+}
+
+/// The beat poster's tick (see [`Response::poster_tick`]).
+pub fn poster_tick() {
+    trace::global().response().poster_tick();
+}
+
+/// The window thread's heartbeat (see [`Response::main_beat`]).
+pub fn main_beat() {
+    let tracer = trace::global();
+    tracer.response().main_beat(tracer);
+}
+
+/// The beat poster takes a sample of the frozen window thread (see [`Response::poster_sample`]).
+pub fn poster_sample(sampler: &dyn Sampler) {
+    trace::global().response().poster_sample(sampler);
+}
+
+/// The samples of the freeze that is going on, as text for the "Not responding" dump (empty
+/// when the window answers or nothing was sampled).
+pub fn pending_freeze_text() -> String {
+    trace::global().response().pending_freeze_lines().join("\n")
+}
+
+/// The program ends: a freeze that is still going on is written with its samples.
+pub fn exit_freeze() {
+    let tracer = trace::global();
+    tracer.response().exit_freeze(tracer);
+}
+
+/// A running step that ends when it is dropped, whatever happens in between.
+struct Open<'a> {
+    tracer: &'a Tracer,
+    id: &'static str,
+}
+
+impl<'a> Open<'a> {
+    fn new(tracer: &'a Tracer, id: &'static str) -> Self {
+        Self::with_detail(tracer, id, "")
+    }
+
+    fn with_detail(tracer: &'a Tracer, id: &'static str, detail: &str) -> Self {
+        tracer.response().begin_detail(id, detail);
+        Self { tracer, id }
+    }
+}
+
+impl Drop for Open<'_> {
+    fn drop(&mut self) {
+        self.tracer.response().end(self.tracer, self.id);
+    }
+}
+
+impl Tracer {
+    /// [`timed`] on this tracer.
+    pub fn timed<R>(&self, id: &'static str, f: impl FnOnce() -> R) -> R {
+        let _step = Open::new(self, id);
+        f()
+    }
+
+    /// [`timed_detail`] on this tracer.
+    pub fn timed_detail<R>(&self, id: &'static str, detail: &str, f: impl FnOnce() -> R) -> R {
+        let _step = Open::with_detail(self, id, detail);
+        f()
+    }
+
+    /// [`Response::poster_tick`] on this tracer.
+    pub fn response_poster_tick(&self) {
+        self.response().poster_tick();
+    }
+
+    /// [`Response::poster_sample`] on this tracer.
+    pub fn response_poster_sample(&self, sampler: &dyn Sampler) {
+        self.response().poster_sample(sampler);
+    }
+
+    /// [`Response::exit_freeze`] on this tracer.
+    pub fn response_exit_freeze(&self) {
+        self.response().exit_freeze(self);
+    }
+
+    /// The samples of the freeze that is going on (see [`pending_freeze_text`]).
+    pub fn response_pending_freeze(&self) -> Vec<String> {
+        self.response().pending_freeze_lines()
+    }
+
+    /// [`Response::main_beat`] on this tracer.
+    pub fn response_beat(&self) {
+        self.response().main_beat(self);
+    }
+}
+
+#[cfg(test)]
+mod tests;

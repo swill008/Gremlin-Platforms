@@ -875,15 +875,15 @@ pub struct Installed {
 
 /// `EventListener.device_change_event`, to everything Python connected to it, in Python's
 /// connection order: the UIState (02 S33), the device list, the device models, the Logical
-/// Device selector, then the Backend at `backend`'s `_device_change` (02 S32). Main thread
-/// only (the app queues each device change here).
+/// Device selector, then the Backend at `backend`'s `_device_change` (02 S32), given what
+/// changed ("Name was unplugged."). Main thread only (the app queues each device change here).
 #[cfg(feature = "qt_base")]
-pub fn device_change(backend: usize) {
+pub fn device_change(backend: usize, what: &str) {
     crate::ui_state_model::deliver(0);
     crate::device_list_model::deliver(0);
     crate::device_model::deliver(0, 0);
     crate::logical_selector_model::deliver(2, 1);
-    crate::backend_model::call_address(backend, "device_change", &json!([]));
+    crate::backend_model::call_address(backend, "device_change", &json!([what]));
 }
 
 #[cfg(feature = "qt_base")]

@@ -371,6 +371,9 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
         for doc in [&mut mine, &mut theirs] {
             if let Some(map) = doc.as_object_mut() {
                 map.remove("profileOpen");
+                // Gripe 11 (08 S116): Python's answers have no "unchanged"; none of these
+                // imports is one that changes nothing (checked below).
+                map.remove("unchanged");
                 if matches!(method, "save_pack" | "write_pack") {
                     map.remove("sizeText");
                 }
@@ -378,6 +381,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
         }
         if matches!(method, "preview_import" | "preview_new") {
             assert_eq!(rust["profileOpen"], json!(true));
+            assert_eq!(rust["unchanged"], json!(false));
         }
         if mine != theirs {
             bad.push(format!(

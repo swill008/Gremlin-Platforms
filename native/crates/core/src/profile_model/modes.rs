@@ -105,6 +105,15 @@ impl ProfileModel {
         self.modes().iter().any(|m| m.name == name)
     }
 
+    /// The name a mode that was called `name` has now (04 S44: what names a mode follows its
+    /// rename); `name` itself when it was never renamed.
+    pub fn mode_now_called(&self, name: &str) -> String {
+        self.renamed
+            .iter()
+            .find(|(old, _)| old == name)
+            .map_or_else(|| name.to_owned(), |(_, new)| new.clone())
+    }
+
     /// The alphabetically first mode without a parent.
     pub fn first_mode(&self) -> String {
         self.modes()
@@ -187,6 +196,7 @@ impl ProfileModel {
             name: name.to_owned(),
             parent: None,
         });
+        self.renamed.retain(|(old, _)| old != name);
         Ok(())
     }
 
@@ -353,6 +363,17 @@ impl ProfileModel {
         if self.settings.startup_mode == old {
             self.settings.startup_mode = new.to_owned();
         }
+        // Every earlier name of this mode now leads to the newest; the name it had is its own
+        // again only if a mode of that name is made.
+        for (_, now) in &mut self.renamed {
+            if now == old {
+                new.clone_into(now);
+            }
+        }
+        self.renamed.retain(|(was, now)| was != now);
+        self.renamed.retain(|(was, _)| was != old);
+        self.renamed.push((old.to_owned(), new.to_owned()));
+        self.renamed.retain(|(was, now)| was != now);
         self.sync();
         Ok(())
     }

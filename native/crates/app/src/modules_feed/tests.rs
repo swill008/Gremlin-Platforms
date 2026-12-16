@@ -144,7 +144,11 @@ fn a_press_the_pump_hears_reaches_home_and_the_raw_streams_reach_the_list() {
     let (deliver, told) = recorder();
     let before = engine.module_listener_count();
     let guards = follow(&engine, &engine.program_bus(), &deliver);
-    assert_eq!(engine.module_listener_count(), before + 1);
+    assert_eq!(
+        engine.module_listener_count(),
+        before + 1,
+        "OSC has its own list"
+    );
     assert_eq!(guards.len(), 2);
     // The real path: the fake driver's queue, the pump, the gate, the listeners.
     let stick = gremlin_drivers::fakes::stick_guid();

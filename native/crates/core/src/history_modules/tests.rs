@@ -272,3 +272,64 @@ fn changed_keys_follow_python_equality() {
     assert_eq!(got, ["a", "b", "c", "e"]);
     assert!(changed_keys(None, None).is_empty());
 }
+
+/// An Env that names no pictures for any document.
+struct NoRefs(PathBuf);
+
+impl ModuleHistoryEnv for NoRefs {
+    fn modules_folder(&self) -> PathBuf {
+        self.0.clone()
+    }
+    fn named_refs(&self, _doc: &Value) -> BTreeSet<String> {
+        BTreeSet::new()
+    }
+}
+
+#[test]
+fn a_deleted_module_file_keeps_the_devices_import_backups_for_restore() {
+    let temp = Temp::new("imported");
+    let modules = temp.0.join("modules");
+    let folder = modules.join("Stick A");
+    fs::create_dir_all(folder.join("imported").join("pictures")).unwrap();
+    fs::write(folder.join("module.json"), "{\"device\": \"Stick A\"}").unwrap();
+    fs::write(
+        folder.join("imported").join("module 1.json"),
+        "old settings",
+    )
+    .unwrap();
+    fs::write(
+        folder.join("imported").join("pictures").join("p 1.png"),
+        "old picture",
+    )
+    .unwrap();
+    let history = History::new(
+        Box::new(FolderFiles::new(temp.0.join("history"))),
+        Arc::new(Host),
+        Arc::new(VirtualClock::new(
+            UNIX_EPOCH + Duration::from_secs(1_700_000_000),
+            Duration::ZERO,
+        )),
+    );
+    let mh = ModuleHistory::new(Arc::new(NoRefs(modules.clone())));
+    let path = folder.join("module.json");
+    mh.deleting(&history, &path, None, || fs::remove_file(&path).unwrap());
+    history.flush();
+    let entries = history.entries(None);
+    let entry = entries
+        .iter()
+        .find(|e| text(&e["title"]).starts_with("Deleted the module file"))
+        .expect("the delete is an entry");
+    let kept: Vec<(String, bool)> = entry["before"]["pictures"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (text(&p["ref"]).to_owned(), !text(&p["keptFile"]).is_empty()))
+        .collect();
+    assert_eq!(
+        kept,
+        [
+            ("imported/module 1.json".to_owned(), true),
+            ("imported/pictures/p 1.png".to_owned(), true)
+        ]
+    );
+}

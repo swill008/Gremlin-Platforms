@@ -15,7 +15,8 @@ use gremlin_core::profile_xml::{parse_py_float, Element};
 use gremlin_core::run_scope::{ActionTimer, AtStop};
 use gremlin_core::sync::lock;
 use gremlin_core::wiring::{
-    action_ids, property_text, Action, ActionContext, ActionFactory, Activation, BuildContext,
+    action_ids, property_text, Action, ActionContext, ActionFactory, ActionProperty, Activation,
+    BuildContext,
 };
 
 // ---- Shared by the timed containers ----------------------------------------------------
@@ -304,8 +305,13 @@ impl Inner {
             timer.cancel();
         }
         self.state = State::Wait;
-        run_all(&mut self.short, event, value, ctx);
-        run_all(&mut self.long, event, value, ctx);
+        // The release that would end a press here may have been dropped (a Pause), so the
+        // press only sets the buttons: no hold that nothing would end.
+        let (short, long) = (&mut self.short, &mut self.long);
+        ctx.with_property(ActionProperty::OneEnd, |ctx| {
+            run_all(short, event, value, ctx);
+            run_all(long, event, value, ctx);
+        });
     }
 }
 
@@ -361,6 +367,17 @@ impl Action for Tempo {
         for child in inner.short.iter_mut().chain(&mut inner.long) {
             child.reset();
         }
+    }
+
+    /// Found at the unplug; it takes a button value only (it refuses an axis), so none of
+    /// its children is worked out again.
+    fn reads_axes_of(&self, device_guid: &str) -> bool {
+        let inner = lock(&self.shared);
+        inner
+            .short
+            .iter()
+            .chain(&inner.long)
+            .any(|c| c.reads_axes_of(device_guid))
     }
 }
 

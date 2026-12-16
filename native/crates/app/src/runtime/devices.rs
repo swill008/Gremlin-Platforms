@@ -370,6 +370,10 @@ impl DeviceList {
     /// `joystick_devices_initialization`: one scan, waiting at most [`SCAN_WAIT`] for a scan
     /// still running; then the stored layouts follow and the folder names are synced.
     pub(crate) fn initialize(&self) -> Result<()> {
+        gremlin_core::trace_response::timed("dev.scan", || self.initialize_steps())
+    }
+
+    fn initialize_steps(&self) -> Result<()> {
         {
             let mut busy = lock(&self.scanning);
             if *busy {
@@ -871,6 +875,9 @@ pub(crate) trait HotPlugSink: Send + Sync {
     fn reconnected(&self, guid: &str);
     /// `_init_joysticks`: the calibrations follow the new list.
     fn devices_read(&self);
+    /// Told just before `device_change`: what changed, "Name was unplugged." or "Name was
+    /// plugged in." ("" when only a layout changed).
+    fn changed_by(&self, what: &str);
     /// `device_change_event.emit()`: the list changed.
     fn device_change(&self);
 }
@@ -950,6 +957,12 @@ impl HotPlug {
         let ids = |list: &[DeviceInfo]| -> BTreeSet<String> {
             list.iter().map(|d| d.guid.clone()).collect()
         };
+        let names = |list: &[DeviceInfo]| -> BTreeMap<String, String> {
+            list.iter()
+                .map(|d| (d.guid.clone(), d.name.clone()))
+                .collect()
+        };
+        let before_names = names(&self.list.joystick_devices());
         let before = ids(&self.list.joystick_devices());
         if let Err(error) = self.list.initialize() {
             let text = str_repr(&error.to_string());
@@ -990,6 +1003,16 @@ impl HotPlug {
         }
         self.list.env.trace_event(&text);
         if before != after || !relaid.is_empty() {
+            let after_names = names(&self.list.joystick_devices());
+            let what = match (
+                before.difference(&after).next(),
+                after.difference(&before).next(),
+            ) {
+                (Some(guid), _) => format!("{} was unplugged.", before_names[guid]),
+                (None, Some(guid)) => format!("{} was plugged in.", after_names[guid]),
+                (None, None) => String::new(),
+            };
+            self.sink.changed_by(&what);
             self.sink.device_change();
         }
     }

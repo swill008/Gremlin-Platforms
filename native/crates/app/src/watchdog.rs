@@ -38,6 +38,7 @@ use gremlin_core::notices::MainThread;
 use gremlin_core::sync::{lock, Event};
 use gremlin_core::threads::{self, ThreadHandle, TimerHandle};
 use gremlin_core::trace;
+use gremlin_os_win::freeze_sample::WindowThreadSampler;
 use gremlin_os_win::stall_report;
 use gremlin_ui::window_plumbing::state as window_state;
 use gremlin_ui::window_plumbing::trace::RememberValue;
@@ -93,6 +94,12 @@ pub trait Reporter: Send + Sync {
     /// The window thread's blocks in report order (wait chain, native stack, CPU time, windows,
     /// hooks); an empty block is left out.
     fn main_thread_blocks(&self) -> Vec<String>;
+    /// The stack samples of the window thread taken so far in this freeze (Response Times,
+    /// 01 S205), so a program that never answers again does not lose them; empty when there
+    /// are none.
+    fn freeze_samples_block(&self) -> String {
+        String::new()
+    }
     /// The recent events and the last known window state.
     fn recent_block(&self) -> String;
 }
@@ -182,6 +189,11 @@ impl Shared {
                     report.push('\n');
                     report.push_str(&block);
                 }
+            }
+            let samples = self.reporter.freeze_samples_block();
+            if !samples.is_empty() {
+                report.push('\n');
+                report.push_str(&samples);
             }
             report.push('\n');
             report.push_str(&self.reporter.recent_block());
@@ -392,9 +404,13 @@ impl Reporter for ProgramReporter {
         ]
     }
 
+    fn freeze_samples_block(&self) -> String {
+        gremlin_core::trace_response::pending_freeze_text()
+    }
+
     fn recent_block(&self) -> String {
         recent_text(
-            &trace::global().recent_lines(),
+            &trace::global().recent_all_lines(),
             &known_text(&window_state::global().last_known()),
         )
     }
@@ -416,31 +432,49 @@ pub fn install(clock: Arc<dyn Clock>, config: &Config) -> Watchdog {
 /// heartbeat, and the stop at quit.
 pub struct Wired {
     watchdog: Arc<Watchdog>,
+    sampler: Arc<WindowThreadSampler>,
     config: Arc<Config>,
     timer: TimerHandle,
 }
 
 /// Installs the watchdog and wires it to the program: `beat()` runs on the window thread (a
 /// timer thread only posts it, one post at a time, so a stalled window never queues beats),
-/// `apply` runs there after every settings change.
+/// `apply` runs there after every settings change. Run on the window thread: the timer thread
+/// also samples that thread while it does not answer (Response Times, 01 S205); `program` is
+/// what the samples say about the program ("version 2.0.2, commit abc").
 pub fn wire(
     clock: Arc<dyn Clock>,
     config: &Arc<Config>,
     main: Arc<dyn MainThread>,
     input: Arc<dyn Heartbeat>,
+    program: &str,
 ) -> Result<Wired, GremlinError> {
+    let sampler = Arc::new(WindowThreadSampler::new(
+        stall_report::current_thread_id(),
+        program,
+    ));
     let watchdog = Arc::new(install(clock, config));
     watchdog.watch_input(input);
     let pending = Arc::new(AtomicBool::new(false));
     let beat = {
         let (watchdog, main) = (Arc::clone(&watchdog), Arc::clone(&main));
+        let sampler = Arc::clone(&sampler);
         Arc::new(move || {
+            // Response Times (gripe 16): this thread's own tick says whether a gap between
+            // beats is a freeze or a sleep or a starved timer.
+            gremlin_core::trace_response::poster_tick();
+            // While the window thread does not answer: one stack sample of it per tick (before
+            // the pending check below, which holds while it is frozen).
+            gremlin_core::trace_response::poster_sample(&*sampler);
             if pending.swap(true, Ordering::SeqCst) {
                 return;
             }
             let (watchdog, pending) = (Arc::clone(&watchdog), Arc::clone(&pending));
             main.post(Box::new(move || {
                 watchdog.beat();
+                // A gap between beats is a freeze, written whatever the option says. Here
+                // and not in `beat`, so the tests that call `beat` write nothing global.
+                gremlin_core::trace_response::main_beat();
                 pending.store(false, Ordering::SeqCst);
             }));
         })
@@ -456,6 +490,7 @@ pub fn wire(
     config.use_on_change(Some(changed));
     Ok(Wired {
         watchdog,
+        sampler,
         config: Arc::clone(config),
         timer,
     })
@@ -466,6 +501,9 @@ impl Wired {
     pub fn stop(&self) {
         self.config.use_on_change(None);
         self.timer.cancel();
+        self.sampler.stop();
+        // A freeze that is still going on keeps its samples.
+        gremlin_core::trace_response::exit_freeze();
         self.watchdog.stop();
     }
 }

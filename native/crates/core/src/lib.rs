@@ -95,6 +95,7 @@ pub mod test_drivers; // 13 S47: test mode's fake driver states
 pub mod text_diff; // J2-W8: gremlin/text_diff.py
 pub mod threads;
 pub mod trace;
+pub mod trace_response; // Response Times row (gripe 16), no Python original
 pub mod trace_timing; // gremlin/trace_timing.py
 pub mod trace_watch; // gremlin/trace_watch.py
 pub mod updater;

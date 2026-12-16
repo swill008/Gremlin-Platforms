@@ -76,6 +76,8 @@ ApplicationWindow {
     // Drivers the pack needs that aren't found (vJoy, a vJoy device, Xbox).
     property var packDrivers: []
     property bool canUndo: false
+    // The file the last import came from: choosing it again doesn't end Restore Import.
+    property string _importedUrl: ""
     // What the warning before Import showed (preview from the program).
     property var preview: null
 
@@ -384,8 +386,10 @@ ApplicationWindow {
                 return
             say(info.ok ? (info.report || "Imported.") : (info.error || "Import failed."),
                 !info.ok, info.ok && canUndo)
-            if (info.ok)
+            if (info.ok) {
+                _importedUrl = String(url)
                 reloadDevices()
+            }
         })
     }
 
@@ -453,7 +457,7 @@ ApplicationWindow {
             lines.push("The previous module file is kept in the imported folder inside the device's folder.")
         if (modes.length)
             lines.push("The profile changes on disk only when you save it.")
-        lines.push("You can restore the device as it was with Restore Import until you import the file again or close this window.")
+        lines.push("You can restore the device as it was with Restore Import until an import changes something, you open another file or you close this window.")
         return lines.join("\n")
     }
 
@@ -474,14 +478,32 @@ ApplicationWindow {
             lines.push("The map uses a picture that is not ticked (" + missing.join(", ")
                        + "): those chips will have no picture.")
         lines.push("")
-        lines.push("You can remove the new device with Restore Import until you import the file again or close this window.")
+        lines.push("You can remove the new device with Restore Import until an import changes something, you open another file or you close this window.")
         return lines.join("\n")
+    }
+
+    // The file's own name, as the chooser gave it ("left stick.gmap").
+    function fileNameOf(url) {
+        var text = String(url || "")
+        var name = text.substring(text.lastIndexOf("/") + 1)
+        try {
+            return decodeURIComponent(name)
+        } catch (e) {
+            return name
+        }
     }
 
     function askImport() {
         var p = _parse(_hw.previewPackImport(fileUrl, _saveAs.text, selectionJson()))
         if (!p.ok) {
             say(p.error || "This file can't be read.", true)
+            return
+        }
+        if (p.unchanged === true) {
+            // Nothing ticked would change the device: no question, no backup,
+            // and the earlier Restore Import stays (08 S84c).
+            _ignoredText.text = "\"" + fileNameOf(fileUrl) + "\" is already on this device. Nothing was changed."
+            _ignored.open()
             return
         }
         preview = p
@@ -548,12 +570,18 @@ ApplicationWindow {
     // device suggested by openFor wins.
     function openFile(url) {
         fileUrl = String(url)
-        // Another file: the last import stays.
-        _hw.keepPackImport()
+        // Another file: the last import stays (08 S82).
+        if (fileUrl !== _importedUrl)
+            _hw.keepPackImport()
         canUndo = _hw.canUndoPackImport()
         var info = _parse(_hw.peekPackZip(fileUrl))
         if (!info.ok) {
-            say(info.error || "Could not read that file.", true)
+            // Nothing stays open: the list empties, Import is off and the
+            // message names the file (08 S115).
+            var failedName = fileNameOf(fileUrl)
+            fileUrl = ""
+            loadPack({})
+            say(failedName + " can't be read. Nothing is open.", true)
             return
         }
         mode = "import"
@@ -646,6 +674,23 @@ ApplicationWindow {
 
     // Restore Import over a file changed since the import asks first.
     DismissibleDialog { id: _undoGate }
+
+    // An import that would change nothing (08 S116).
+    Dialog {
+        id: _ignored
+        objectName: "packIgnored"
+        title: "Import Ignored"
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(Style.dp(460), _win.width - Style.dp(32))
+        standardButtons: Dialog.Ok
+        contentItem: Label {
+            id: _ignoredText
+            objectName: "packIgnoredText"
+            wrapMode: Text.WordWrap
+            color: Style.fg
+        }
+    }
 
     // Import is destructive: it replaces the ticked pieces on this machine
     // (checked controls are added, 08 Q3).

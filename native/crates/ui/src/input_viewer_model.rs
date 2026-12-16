@@ -795,26 +795,36 @@ impl qobject::PairLiveThrottle {
     }
 
     fn axis_value(&self, identifier: i32) -> f64 {
-        pair(&self.live, |s| s.axis_value(i64::from(identifier)))
+        gremlin_core::trace_response::timed("dev.live_value", || {
+            pair(&self.live, |s| s.axis_value(i64::from(identifier)))
+        })
     }
 
     fn button_value(&self, identifier: i32) -> f64 {
-        pair(&self.live, |s| s.button_value(i64::from(identifier)))
+        gremlin_core::trace_response::timed("dev.live_value", || {
+            pair(&self.live, |s| s.button_value(i64::from(identifier)))
+        })
     }
 
     fn hat_value(&self, identifier: i32) -> f64 {
-        pair(&self.live, |s| s.hat_value(i64::from(identifier)))
+        gremlin_core::trace_response::timed("dev.live_value", || {
+            pair(&self.live, |s| s.hat_value(i64::from(identifier)))
+        })
     }
 
     fn vjoy_axis_value(&self, vjoy_guid: &QString, identifier: i32) -> f64 {
-        pair(&self.live, |s| {
-            s.vjoy_axis_value(&vjoy_guid.to_string(), i64::from(identifier))
+        gremlin_core::trace_response::timed("dev.live_value", || {
+            pair(&self.live, |s| {
+                s.vjoy_axis_value(&vjoy_guid.to_string(), i64::from(identifier))
+            })
         })
     }
 
     fn vjoy_button_value(&self, vjoy_guid: &QString, identifier: i32) -> f64 {
-        pair(&self.live, |s| {
-            s.vjoy_button_value(&vjoy_guid.to_string(), i64::from(identifier))
+        gremlin_core::trace_response::timed("dev.live_value", || {
+            pair(&self.live, |s| {
+                s.vjoy_button_value(&vjoy_guid.to_string(), i64::from(identifier))
+            })
         })
     }
 
@@ -858,8 +868,10 @@ impl qobject::PairLiveThrottle {
         let Some(be) = backend() else { return };
         let live = self.live.clone();
         let mut me = self;
-        win::pair_set_guid(&live, be.as_ref(), &guid.to_string(), &mut |n| {
-            me.as_mut().note(n)
+        gremlin_core::trace_response::timed("dev.pair_guid", || {
+            win::pair_set_guid(&live, be.as_ref(), &guid.to_string(), &mut |n| {
+                me.as_mut().note(n)
+            });
         });
     }
 
@@ -897,7 +909,9 @@ impl qobject::PairLiveThrottle {
         let Some(be) = backend() else { return };
         let live = self.live.clone();
         let mut me = self;
-        win::pair_poll_vjoy(&live, be.as_ref(), &mut |n| me.as_mut().note(n));
+        gremlin_core::trace_response::timed("dev.vjoy_poll", || {
+            win::pair_poll_vjoy(&live, be.as_ref(), &mut |n| me.as_mut().note(n));
+        });
     }
 
     fn flush_for(self: Pin<&mut Self>, generation: u64) {
@@ -991,12 +1005,18 @@ impl qobject::ViewerDeviceModel {
     fn reload(mut self: Pin<&mut Self>) {
         self.as_mut().begin_reset_model();
         self.as_mut().rust_mut().list.set(Vec::new());
-        let rows = backend().map(|be| ViewerList::read(be.as_ref()));
+        let rows = gremlin_core::trace_response::timed("dev.list", || {
+            backend().map(|be| ViewerList::read(be.as_ref()))
+        });
         self.as_mut().rust_mut().list.set(rows.unwrap_or_default());
         self.end_reset_model();
     }
 
     fn list_rows(&self) -> QList<QVariant> {
+        gremlin_core::trace_response::timed("dev.list_rows", || self.list_rows_now())
+    }
+
+    fn list_rows_now(&self) -> QList<QVariant> {
         let mut out = QList::<QVariant>::default();
         for row in self.list.rows() {
             let mut map = VariantMap::default();
@@ -1019,7 +1039,9 @@ impl qobject::ViewerDeviceModel {
     }
 
     fn available(&self, guid: &QString, name: &QString) -> bool {
-        backend().is_some_and(|be| be.plugged_in(&guid.to_string(), &name.to_string()))
+        gremlin_core::trace_response::timed("dev.plugged_in", || {
+            backend().is_some_and(|be| be.plugged_in(&guid.to_string(), &name.to_string()))
+        })
     }
 }
 

@@ -385,10 +385,62 @@ ApplicationWindow {
     }
 
 
+    // The first frames after a load (Response Times): the second frame the
+    // window starts after the load ends the step. Not nested, so a mark. A
+    // window that is hidden or minimized makes no frames: the mark is dropped
+    // then, not left to end with a huge time when it is shown again.
+    property int _paintFrames: 0
+    function _dropPaintMark() {
+        if (_paintFrames > 0) {
+            _paintFrames = 0
+            _hw.responseDrop("window.first_paint")
+        }
+    }
+    // Not yet shown for the first time counts as able: the opening's load runs before the show.
+    property bool _shownOnce: false
+    onVisibleChanged: if (visible) _shownOnce = true
+    readonly property bool _canPaint: visibility !== Window.Minimized && (visible || !_shownOnce)
+    on_CanPaintChanged: if (!_canPaint) _dropPaintMark()
+    Connections {
+        target: _editorWin
+        function onAfterAnimating() {
+            if (_editorWin._paintFrames <= 0)
+                return
+            _editorWin._paintFrames--
+            if (_editorWin._paintFrames === 0)
+                _hw.responseSince("window.first_paint")
+            else
+                _editorWin.update()
+        }
+    }
+
     // followChange: the file changed elsewhere and the map follows it (not
     // an opening: a kept edit folder is left alone, it may be another
     // window's).
     function loadLive(followChange) {
+        _hw.responseBegin("map.load_live")
+        try {
+            return _loadLiveSteps(followChange)
+        } finally {
+            _hw.responseEnd("map.load_live")
+            if (_canPaint) {
+                _hw.responseMark("window.first_paint")
+                _paintFrames = 2
+                _editorWin.update()
+            } else {
+                _dropPaintMark()
+            }
+        }
+    }
+
+    // The card is made again when the device changes (Repeater model); the
+    // step ends in the Loader's onLoaded.
+    function cardSource() {
+        _hw.responseBegin("card.create")
+        return _cardComp
+    }
+
+    function _loadLiveSteps(followChange) {
         if (_hw.setDeviceGuid)
             _hw.setDeviceGuid(targetGuid)
         // An edit that never finished (the program closed mid-edit, 07 S36):
@@ -399,18 +451,24 @@ ApplicationWindow {
             _hw.recoverEdit(targetName)
         _fileParts = filePartsNow()
         var text = _hw.load(targetName)
+        _hw.responseBegin("map.parse")
         var doc = parseDoc(text)
+        _hw.responseEnd("map.parse")
         if (!doc || !doc.nodes) {
             return false
         }
         // Both planes are nodes (07 S111).
         liveNodes = JSON.parse(JSON.stringify(doc.nodes))
+        _hw.responseBegin("map.hydrate")
         hydrateOverlays(liveNodes)
         notePhoto(liveNodes)
+        _hw.responseEnd("map.hydrate")
+        _hw.responseBegin("map.apply_ui")
         if (doc.ui)
             applyUi(doc.ui)
         applyGridToEditor()
         applyViewToFace()
+        _hw.responseEnd("map.apply_ui")
         return true
     }
 
@@ -624,6 +682,15 @@ ApplicationWindow {
     // After a device opens, or on Edit: offer unsaved edits a crash left
     // behind. True when the offer is shown.
     function offerRecovery() {
+        _hw.responseBegin("window.map_editor_offer_recovery")
+        try {
+            return _offerRecoverySteps()
+        } finally {
+            _hw.responseEnd("window.map_editor_offer_recovery")
+        }
+    }
+
+    function _offerRecoverySteps() {
         if (editing || !targetName.length)
             return false
         var text = _hw.loadRecovery(targetName)
@@ -903,10 +970,21 @@ ApplicationWindow {
     }
 
     function clearToBlank() {
+        _hw.responseBegin("window.map_editor_blank")
+        try {
+            _clearToBlankSteps()
+        } finally {
+            _hw.responseEnd("window.map_editor_blank")
+        }
+    }
+
+    function _clearToBlankSteps() {
         dropRecoveryOffer()
         discardEdit()
         faceLive = false
+        _hw.responseBegin("card.swap")
         targetName = ""
+        _hw.responseEnd("card.swap")
         loadedDevice = ""
         pendingDevice = ""
         showBlank()
@@ -928,6 +1006,15 @@ ApplicationWindow {
     }
 
     function finishSwitch(next) {
+        _hw.responseBegin("window.map_editor_switch")
+        try {
+            _finishSwitchSteps(next)
+        } finally {
+            _hw.responseEnd("window.map_editor_switch")
+        }
+    }
+
+    function _finishSwitchSteps(next) {
         var name = String(next || "")
         if (!name.length) {
             pendingDevice = ""
@@ -935,8 +1022,10 @@ ApplicationWindow {
         }
         dropRecoveryOffer()
         discardEdit()
+        _hw.responseBegin("card.swap")
         targetName = name
         targetGuid = pendingGuid
+        _hw.responseEnd("card.swap")
         loadedDevice = name
         // This device's own map only; never the previous device's (07 S11).
         if (!loadLive())
@@ -971,6 +1060,15 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        _hw.responseBegin("window.map_editor_open")
+        try {
+            _openSteps()
+        } finally {
+            _hw.responseEnd("window.map_editor_open")
+        }
+    }
+
+    function _openSteps() {
         // Insert, Arrange and Format from the command list (07 S134).
         buildCommandMenus()
         // The kept side panels, divider and print area frame (07 S99).
@@ -4359,8 +4457,11 @@ ApplicationWindow {
                         property string dGuid: _editorWin.targetRow ? _editorWin.targetRow.guid : _editorWin.targetGuid
                         property string dName: _editorWin.targetRow ? _editorWin.targetRow.name : _editorWin.targetName
                         property string dPair: _editorWin.targetRow ? _editorWin.targetRow.pairLabel : ""
-                        sourceComponent: _cardComp
+                        sourceComponent: _editorWin.cardSource()
+                        // A card that fails to load ends its step too: none is left open.
+                        onStatusChanged: if (status === Loader.Error) _hw.responseEnd("card.create")
                         onLoaded: {
+                            _hw.responseEnd("card.create")
                             _cardLoader.item = item
                             _editorWin.faceLive = true
                             _editorWin.deferFace()

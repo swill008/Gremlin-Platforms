@@ -99,6 +99,12 @@ pub fn try_call(handle: Handle, name: &str, args: Vec<Value>) -> Result<Value, P
 pub trait Sink {
     fn signal(&mut self, name: &'static str);
     fn item_signal(&mut self, name: &'static str, index: usize);
+    /// The editor's data changed, so its feedback (the red icon) may have: the model's
+    /// `actionChanged` (05 S45; `action_model.py` connects every signal to
+    /// `feedbackChanged`). A sink with no such signal overrides it.
+    fn feedback_changed(&mut self) {
+        self.signal("actionChanged");
+    }
     /// A model-specific `Backend` effect; the default asks the backend to run it by name.
     fn backend_effect(&mut self, handle: Handle, name: &'static str, arg: &str) {
         call(handle, name, name, vec![json!(arg)]);
@@ -107,12 +113,18 @@ pub trait Sink {
 
 /// Plays `effects` in order for the editor `handle`.
 pub fn replay(handle: Handle, effects: Vec<Effect>, sink: &mut dyn Sink) {
-    for effect in effects {
+    let mut effects = effects.into_iter().peekable();
+    while let Some(effect) = effects.next() {
         match effect {
             Effect::Signal(name) => sink.signal(name),
             Effect::ItemSignal(name, i) => sink.item_signal(name, i),
             Effect::ActionsChanged => {
                 call(handle, "actionsChanged", "actions_changed", Vec::new());
+                // Every change of the open editor re-reads the feedback, not only the
+                // base's own (05 S45); the base's signal that follows says it already.
+                if effects.peek() != Some(&Effect::Signal("actionChanged")) {
+                    sink.feedback_changed();
+                }
             }
             Effect::NoteEdit => {
                 call(handle, "note_edit", "note_edit", Vec::new());
@@ -153,6 +165,28 @@ pub fn finish<T>(
             None
         }
     }
+}
+
+/// [`finish`] for a part of the editor (a condition's row, a macro's step) that has an object of
+/// its own: when `changed` (its data was written), the action's feedback (the red icon) is
+/// re-read once, through the model's `actionChanged`, unless the effects already did it (an
+/// `ActionsChanged` or the signal itself). Nothing changed: nothing is sent.
+pub fn finish_changed<T>(
+    handle: Handle,
+    slot: &str,
+    outcome: Outcome<T>,
+    sink: &mut dyn Sink,
+    changed: bool,
+) -> Option<T> {
+    let says = outcome
+        .effects
+        .iter()
+        .any(|e| matches!(e, Effect::ActionsChanged | Effect::Signal("actionChanged")));
+    let result = finish(handle, slot, outcome, sink);
+    if changed && !says {
+        sink.feedback_changed();
+    }
+    result
 }
 
 /// `<slot> raised: <class>: <text>` at ERROR (RUST-H8-SLOT-RAISE).

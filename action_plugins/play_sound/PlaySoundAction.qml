@@ -102,7 +102,7 @@ Item {
         title: "Select a File"
 
         onAccepted: () => {
-            _soundFilename.text = selectedFile.toString().substring("file:///".length)
+            _soundFilename.text = backend.toLocalPath(selectedFile.toString())
         }
     }
 }

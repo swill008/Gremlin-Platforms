@@ -653,7 +653,13 @@ fn the_release_after_a_mode_change_goes_to_the_press_list() {
 }
 
 #[test]
-fn a_condition_without_a_comparator_fails_the_build() {
+fn a_condition_with_an_unknown_comparator_fails_the_build() {
+    // 29: one with no comparator at all is left out instead (the test below); a finished one
+    // whose comparator type does not exist still fails the build.
+    let comp = format!(
+        "<comparator>{}</comparator>",
+        prop("string", "comparator-type", "bogus")
+    );
     let p = profile(
         &[(STICK, "button", "1", "r")],
         &[
@@ -661,7 +667,7 @@ fn a_condition_without_a_comparator_fails_the_build() {
                 "c",
                 "condition",
                 "all",
-                &[check("current_input", "")],
+                &[check("current_input", &comp)],
                 &[],
                 &[],
             ),
@@ -797,6 +803,95 @@ fn a_raised_test_ends_the_binding_and_runs_neither_list() {
     );
 }
 
+/// Everything neutral; vJoy 1 couldn't be opened, vJoy 2 is only missing.
+struct FailedVJoy;
+
+impl InputState for FailedVJoy {
+    fn axis_value(&self, _: &str, _: &ControlId) -> f64 {
+        0.0
+    }
+    fn button_pressed(&self, _: &str, _: &ControlId) -> bool {
+        false
+    }
+    fn button_switched_on(&self, _: &str, _: &ControlId) -> bool {
+        false
+    }
+    fn hat_direction(&self, _: &str, _: &ControlId) -> HatDirection {
+        HatDirection::Center
+    }
+    fn key_pressed(&self, _: u32, _: bool) -> bool {
+        false
+    }
+    fn key_switched_on(&self, _: u32, _: bool) -> bool {
+        false
+    }
+    fn device_connected(&self, _: &str) -> bool {
+        true
+    }
+    fn vjoy_value(&self, _: u32, input_type: InputType, _: u32) -> InputValue {
+        gremlin_core::wiring::neutral(input_type)
+    }
+    fn vjoy_failure(&self, vjoy_id: u32, _: InputType, _: u32) -> Option<String> {
+        (vjoy_id == 1).then(|| "vJoy 1 unavailable: broken".to_owned())
+    }
+}
+
+/// 114 (06 Q10): a Condition on a vJoy output whose driver fails runs neither list, pauses
+/// the profile and shows one error box; an output that is only missing reads neutral (S48).
+#[test]
+fn a_condition_on_a_failing_vjoy_pauses_the_profile_once() {
+    use std::sync::Mutex;
+    for (vjoy_id, pauses) in [("1", true), ("2", false)] {
+        let on_vjoy = check(
+            "vjoy",
+            &format!(
+                "{}{}{}{}",
+                pressed(false),
+                prop("int", "vjoy-id", vjoy_id),
+                prop("input_type", "input-type", "button"),
+                prop("int", "input-id", "3"),
+            ),
+        );
+        let p = profile(
+            &[(STICK, "button", "1", "r")],
+            &[
+                root("r", &["c"]),
+                condition("c", "condition", "all", &[on_vjoy], &["yes"], &["no"]),
+                rec("yes", "yes"),
+                rec("no", "no"),
+            ],
+        );
+        let (mut w, _) = setup(&p, &InputStateTable::new());
+        w.set_input_state(Box::new(FailedVJoy));
+        let shown: Arc<Mutex<Vec<(String, String)>>> = Arc::default();
+        let sink = Arc::clone(&shown);
+        w.set_error_sink(Arc::new(move |title: &str, text: &str| {
+            let mut shown = gremlin_core::sync::lock(&sink);
+            shown.push((title.to_owned(), text.to_owned()));
+        }));
+        seen();
+        for _ in 0..3 {
+            w.process_event(button(STICK, 1, true));
+            w.process_event(button(STICK, 1, false));
+        }
+        assert_eq!(w.is_active(), !pauses);
+        let shown = gremlin_core::sync::lock(&shown).clone();
+        if pauses {
+            assert!(seen().is_empty(), "neither list runs");
+            assert_eq!(
+                shown,
+                [(
+                    "Error encountered with vJoy.".to_owned(),
+                    "vJoy 1 unavailable: broken".to_owned()
+                )]
+            );
+        } else {
+            assert_eq!(seen().len(), 6, "the true list, as before");
+            assert!(shown.is_empty());
+        }
+    }
+}
+
 // ---- An OSC input by its uid (09 S159; condition.py JoystickCondition.State) -------------
 
 /// A Joystick test on an OSC input: saved as `kind` number `id`, with `uid` when given.
@@ -913,4 +1008,32 @@ fn an_osc_condition_goes_missing_when_the_input_is_removed_mid_run() {
     osc.remove("fire");
     send(&mut w, &table, button(STICK, 1, true));
     assert!(seen().is_empty());
+}
+
+/// 29: a Current Input condition with no test (a damaged file) leaves its Condition out of
+/// the Run; the other binding on the same input still runs (05 S45, S99). Old code: the build
+/// failed with "Missing comparator", so no Run.
+#[test]
+fn a_current_input_condition_with_no_test_is_left_out_and_the_rest_runs() {
+    let p = profile(
+        &[(STICK, "button", "2", "r"), (STICK, "button", "2", "r2")],
+        &[
+            rec("t", "true"),
+            condition(
+                "c",
+                "condition",
+                "all",
+                &[check("current_input", "")],
+                &["t"],
+                &[],
+            ),
+            root("r", &["c"]),
+            rec("o", "other"),
+            root("r2", &["o"]),
+        ],
+    );
+    let table = InputStateTable::new();
+    let (mut w, _) = setup(&p, &table);
+    send(&mut w, &table, button(STICK, 2, true));
+    assert_eq!(seen(), ["other true"]);
 }

@@ -170,6 +170,8 @@ pub mod qobject {
         #[qinvokable]
         fn profiles_folder_url(self: &Backend) -> QString;
         #[qinvokable]
+        fn to_local_path(self: &Backend, url: &QString) -> QString;
+        #[qinvokable]
         fn scripts_folder_url(self: &Backend) -> QString;
         #[qinvokable]
         fn profile_path(self: &Backend) -> QString;
@@ -612,6 +614,11 @@ impl qobject::Backend {
         self.link_slot(|l, o| l.note_save(o, &text));
     }
 
+    /// A chooser's file URL as the local path text (the shared converter).
+    fn to_local_path(&self, url: &QString) -> QString {
+        QString::from(crate::backends::scripts::to_local_path(&url.to_string()).as_str())
+    }
+
     fn profiles_folder_url(&self) -> QString {
         QString::from(
             self.with_link(|l, _| l.profiles_folder_url())
@@ -733,8 +740,7 @@ fn dispatch(
     match name {
         "activate_gremlin" => rules.activate_gremlin(host, flag(0)).map(|()| Value::Null),
         "on_run_started" => {
-            rules.on_run_started(host, flag(0), &text(1));
-            Ok(Value::Null)
+            Ok(Value::Bool(rules.on_run_started(host, flag(0), &text(1))))
         }
         "on_run_stopped" => {
             rules.on_run_stopped(host);
@@ -745,7 +751,10 @@ fn dispatch(
             host.emit("activityChanged", &[]);
             Ok(Value::Null)
         }
-        "device_change" => rules.device_change(host).map(|()| Value::Null),
+        "device_change" => {
+            let what = args.get(0).and_then(Value::as_str).unwrap_or("");
+            rules.device_change(host, what).map(|()| Value::Null)
+        }
         "on_mode_changed" => {
             let given = args.get(0).and_then(Value::as_str);
             rules.on_mode_changed(host, given);

@@ -442,7 +442,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
     wire_device_change(
         engine.as_ref(),
         Arc::new(gremlin_ui::main_thread_qt::QtMainThread),
-        Arc::new(move || main_backend::device_change(backend)),
+        Arc::new(move |what: &str| main_backend::device_change(backend, what)),
     );
     // A renamed or deleted mode moves the window's mode (`profile._follow_editor`).
     let backend = installed.backend;
@@ -495,16 +495,22 @@ fn wire_health(
 
 /// The engine's device changes for the window: each change the hot-plug reports (on its own
 /// thread) is queued to `main` and `change` runs there, once per change, after the jobs queued
-/// before it. No engine (the scan failed): nothing to follow.
+/// before it. `change` is told what changed ("Name was unplugged.", "Name was plugged in." or
+/// ""). No engine (the scan failed): nothing to follow.
 fn wire_device_change(
     engine: Option<&Arc<crate::test_mode::Engine>>,
     main: Arc<dyn gremlin_core::notices::MainThread>,
-    change: gremlin_core::search_index::Callback,
+    change: Arc<dyn Fn(&str) + Send + Sync>,
 ) {
     if let Some(engine) = engine {
+        let weak = Arc::downgrade(engine);
         engine.follow_device_changes(Arc::new(move || {
+            let what = weak
+                .upgrade()
+                .map(|engine| engine.last_device_change())
+                .unwrap_or_default();
             let change = Arc::clone(&change);
-            gremlin_core::notices::MainThread::post(&*main, Box::new(move || change()));
+            gremlin_core::notices::MainThread::post(&*main, Box::new(move || change(&what)));
         }));
     }
 }

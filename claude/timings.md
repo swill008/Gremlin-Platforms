@@ -2770,3 +2770,49 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-15 | Real-stick timing test with the user: trace on, 51 s Run, report, trace off, audit updated | lead + user test | no timing data yet | ~4 min | 04:36-04:40 |
 | 2026-12-15 | Processor-use test with the user: 75 s Run, trace off, outside sampler, audit updated | lead + user test | no timing data yet | ~5 min | 04:41-04:46 |
 | 2026-12-15 | Per-thread processor-use test with the user: 42 s Run, outside sampler, code lead, audit updated | lead + user test | no timing data yet | ~7 min | 04:45-04:52 |
+| 2026-12-15 | Lead: full GUI evaluation planning: method, test copy of 2.0.2, safety check, brief, split | lead planning | no timing data | 3 min | 08:10-08:13 |
+| 2026-12-15 | Lead: real-PC part of the GUI evaluation (22 windows, 5 runs, map timing, Input Tester, data copy) | lead live test | no timing data | 20 min | 08:13-08:33 |
+| 2026-12-15 | GUI evaluation round 1: 10 Sonnet testers, own off-screen copies, every reachable statement + screens | live check agents x10 | rough guess 30-60 min | 11-23 min each (DEVICES 11, DME 11, MODULES/OSC/TOOLS 17, HISTLIB 18, SHELL 20, RUN/PROFILES 21, ACTIONS 23) | 08:13-08:36 |
+| 2026-12-15 | GUI evaluation round 2: 10 Sonnet testers for what round 1 did not reach | live check agents x10 | 12-25 min | 11-30 min each (ACTIONS-3 11, DME-C/ACTIONS-2 12, RUN-2 14, DME-B 21, DME-A/PROFILES-2 24, HISTLIB-2 28, MODULES-2/TOOLS-2 30) | 08:25-09:01 |
+| 2026-12-15 | Lead: visible Esc check, re-checks, merged gripe list (~290 raw to 111 + 3 decisions) | lead review | no timing data | ~5 min writing, checks in between | 08:36-09:03 |
+| 2026-12-15 | Lead alone: every gripe re-checked in fresh copies, a visible copy and the real PC (112 items: 3 removed, about 20 corrected, 1 added) | lead verification | rough guess 60-90 min | ~40 min | 09:05-09:40 |
+| 2026-12-15 | Lead: build plan for the 110 approved changes of the 2.0.2 gripe list (four batches, files, spec texts, 3 questions) | plan | 20-30 min (guess) | 2 min | 16:49-16:51 |
+| 2026-12-15 | Lead: gripe batch 1 contract, rules, base branch, 9 worktrees, 9 briefs | planning | no timing data yet | 2 min | 16:57-16:59 |
+| 2026-12-15 | Gripe batch 1, E1: import and file choosers (2, 11, 13, 14), write-only | agent fix (Sonnet) | 15-25 min | 4 min | 16:59-17:03; follow-up for wires in 11 |
+| 2026-12-15 | Gripe batch 1, A1: run, loading, scripts (1, 6, 22, 23, 24), write-only | agent fix (Sonnet) | 15-25 min | 4 min | 16:59-17:03 |
+| 2026-12-15 | Gripe batch 1, S1: 17 spec texts, 16 decisions, glossary, Help (19 tests pass) | agent docs (Sonnet) | 10-20 min | 4 min | 16:59-17:03 |
+| 2026-12-15 | Gripe batch 1, C1: actions and editors (D3, 7, 27, 28, 29, 117, 118, part of 53), write-only | agent fix (Sonnet) | 15-25 min | 5 min | 16:59-17:04 |
+| 2026-12-15 | Gripe batch 1, E1 follow-up: duplicate import with wires and outputs, write-only | agent fix (Sonnet) | 8-12 min | 2 min | 17:03-17:05 |
+| 2026-12-15 | Gripe batch 1, T1: 15 end-to-end tests (gripes1.rs), write-only | agent tests (Sonnet) | 15-25 min | 6 min | 16:59-17:05 |
+| 2026-12-15 | Gripe batch 1, D1x: undo, pictures, library (8, 12, 112, part of 53), write-only | agent fix (Sonnet) | 15-25 min | 7 min | 16:59-17:06 |
+| 2026-12-15 | Gripe batch 1, F1: OSC (9, 45, 46, 82), write-only | agent fix (Sonnet) | 15-25 min | 7 min | 16:59-17:06 |
+| 2026-12-15 | Gripe batch 1, B1: vJoy holds and driver failure (D1, 114), write-only | agent new rule (Opus) | 15-25 min | 9 min | 16:59-17:08 |
+| 2026-12-15 | Gripe batch 1, G1: Response Times trace row, 29 timed steps, mouse output in the trace (16 first half, part of 53), write-only | agent feature (Sonnet) | 20-30 min | 10 min | 16:59-17:09 |
+| 2026-12-15 | Gripe batch 1, G1 follow-up: live pairing, card and first paint timed, own Points filter entry, write-only | agent follow-up (Sonnet) | 6-10 min | 2 min | 17:10-17:12 |
+| 2026-12-15 | Gripe batch 1, Q1: independent re-trace of A1, C1, E1 (17 numbers), 3 real gaps | audit agent (Sonnet) | 10-15 min | 7 min | 17:05-17:12 |
+| 2026-12-15 | Gripe batch 1, Q3: independent re-trace of Response Times (G1), 5 real gaps | audit agent (Sonnet) | 8-12 min | 1 min | 17:12-17:13 |
+| 2026-12-15 | Gripe batch 1, R1: independent re-trace of the vJoy rules (B1), 4 gaps to fix | audit agent (Opus) | 10-15 min | 5 min | 17:09-17:14 |
+| 2026-12-15 | Gripe batch 1, H1: unplug, folder by name, missing action (5, 10, 25), write-only; 5 and 10 sent on to X4 | agent fix (Sonnet) | 10-20 min | 5 min | 17:09-17:14 |
+| 2026-12-15 | Gripe batch 1, Q2: independent re-trace of D1x, F1, T1, 5 gaps to fix | audit agent (Sonnet) | 10-15 min | 8 min | 17:07-17:15 |
+| 2026-12-15 | Gripe batch 1, X3: 5 vJoy gaps from R1, write-only | agent fix (Sonnet) | 8-12 min | 2 min | 17:14-17:16 |
+| 2026-12-15 | Gripe batch 1, X2: 7 trace gaps from Q3, write-only | agent fix (Sonnet) | 8-12 min | 2 min | 17:14-17:16 |
+| 2026-12-15 | Gripe batch 1, X1: gaps from Q1 (29, 11, 24, 22, D3), write-only | agent fix (Sonnet) | 8-15 min | 3 min | 17:13-17:16 |
+| 2026-12-15 | Gripe batch 1, X5: OSC gaps from Q2 (Bulk capture Axis at its cause, page gone, OSC events only to Home), write-only | agent fix (Sonnet) | 8-15 min | 1-2 min | 17:16-17:17 |
+| 2026-12-15 | Gripe batch 1, X6: storage gaps from Q2 (pictures, failed Delete File, Restore Import, imported files), write-only | agent fix (Sonnet) | 10-15 min | 4 min | 17:16-17:20 |
+| 2026-12-15 | Gripe batch 1, X4: 5 in containers, 10 by stored real numbers, axis-button holds at unplug, write-only | agent fix (Sonnet) | 10-15 min | 7 min | 17:15-17:22 |
+| 2026-12-15 | Gripe batch 1, S2: spec finer points, map sections of 10 pages, Help (21 tests pass) | agent docs (Sonnet) | 10-15 min | 4 min | 17:22-17:26 |
+| 2026-12-15 | Gripe batch 1, Q4: independent re-trace of H1, X1, X3, X4, X6 | audit agent (Sonnet) | 10-15 min | ~5 min | 17:25-17:30 |
+| 2026-12-15 | Lead: live1.py, 15 Run checks, tried on a 2.0.2 copy (10 fail as expected) | lead test preparation | no timing data | ~4 min | 17:26-17:30 |
+| 2026-12-15 | Gripe batch 1, X7: gaps from Q4 (auto-load retry, edit mark, twin folder numbers), write-only | agent fix (Sonnet) | 6-10 min | 2 min | 17:30-17:32 |
+| 2026-12-15 | Gripe batch 1, X8: duplicate import with actions (cause not found by reading; found live by the lead) | agent fix (Sonnet) | 6-10 min | 4 min | 18:30-18:34 |
+| 2026-12-15 | Gripe batch 1, X9: red icon for conditions and macro steps, write-only | agent fix (Sonnet) | 5-8 min | 2 min | 18:38-18:40 |
+| 2026-12-15 | Lead: live checks of gripe batch 1 on two hidden copies (28 numbers; 5 faults found and fixed) | lead live test | ~20 min | 20 min | 18:23-18:43 |
+| 2026-12-15 | Gripe batch 1, S3: spec, glossary, Help for Response Times wider and deeper (15 tests pass) | agent docs (Sonnet) | 4-8 min | 1 min | 18:51 |
+| 2026-12-15 | Gripe batch 1, P1: freeze sampler (where the window thread is stuck), write-only; sent back once | agent feature (Sonnet) | 10-15 min | 5 min | 18:51-18:56 |
+| 2026-12-15 | GG1-BUILD: batch builder for gripe batch 1 (10 branches merged, 36 first-run failures sorted, 4 real faults fixed, 4,213 tests green, old-code proof 11 of 15, two deploys) | batch build (Sonnet) | 15-35 min | 96 min | 17:22-18:58 |
+| 2026-12-15 | Gripe batch 1, W1: windows, pages, profiles, Run, devices timed (45 steps), write-only | agent feature (Sonnet) | 10-20 min | 8 min | 18:51-18:59 |
+| 2026-12-15 | Gripe batch 1, P1 follow-up: offsets only, sampling time not a late poster | agent follow-up (Sonnet) | 5 min | 1 min | 18:57 |
+| 2026-12-15 | Gripe batch 1, Q5: second look at the freeze sampler and timed steps | audit agent (Sonnet) | 8-12 min | 5 min | 19:00-19:05 |
+| 2026-12-15 | GG1-BUILD2: last round of batch 1 (compile, all suites, resolve_freeze fix, deploy) | batch build (Sonnet) | 20-35 min | 24 min | 19:00-19:24 |
+| 2026-12-15 | Lead: final live checks, trace.log fault found and fixed, two builds and test runs | lead | no timing data | 17 min | 19:20-19:37 |
+| 2026-12-15 | Gripe batch 1 end to end: 30 changes + Response Times wider and deeper (two agent build rounds, two lead builds) | batch, end to end | 45 min to 2 h 10 min | 2 h 40 min | 16:57-19:37 |

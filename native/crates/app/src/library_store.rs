@@ -102,9 +102,6 @@ pub trait Outside: Send + Sync {
     fn world(&self) -> &dyn PackWorld;
     /// What the wires read outside the profile.
     fn wire(&self) -> &dyn WireEnv;
-    /// `_reload_internal(path)`: the Logical Device or OSC reads its file again when it is
-    /// the one replaced.
-    fn reload_internal(&self, path: &Path);
     /// `util.get_code_version()`.
     fn code_version(&self) -> String;
     /// `datetime.now().isoformat(timespec="seconds")`.
@@ -322,7 +319,9 @@ impl LibraryStore {
                     .store()
                     .hooks()
                     .trace("SAVE", who, "replace", path, "ok");
-                self.outside.reload_internal(path);
+                // Every module file replaced as a whole (Restore, Import, Undo, History
+                // Restore): OSC and the Logical Device read theirs again, so their pages follow.
+                self.host.store().hooks().reload_internal(path);
                 Ok(())
             }
             Err(error) => {

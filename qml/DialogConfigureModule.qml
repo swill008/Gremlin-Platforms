@@ -793,7 +793,15 @@ ApplicationWindow {
         onPicked: (selected) => {
             if (!moduleModel)
                 return
-            showImportResult(moduleModel.importModuleFile(deviceGuid, deviceName, String(selected), direction))
+            // Unsaved ticks: the same question as Import from (03 S61).
+            pendingFileSlug = String(selected)
+            if (claimDirty) {
+                saveIntent = "file"
+                _saveGate.detail = "Checks on this screen are not saved. Import without saving and they will be lost."
+                _saveGate.ask()
+                return
+            }
+            applyPendingFile()
         }
     }
 

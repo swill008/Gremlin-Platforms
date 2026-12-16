@@ -83,6 +83,11 @@ Rectangle {
             objectName: "messageClose"
             text: ""
             font.family: Style.iconFont
+            // No taller than the text: a taller button pushed the text out of the bar.
+            topPadding: 0
+            bottomPadding: 0
+            Layout.preferredHeight: Style.dp(24)
+            Layout.maximumHeight: _root.height
             onClicked: _root.clear()
         }
     }

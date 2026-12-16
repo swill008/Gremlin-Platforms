@@ -302,6 +302,9 @@ impl<'a> PackImport<'a> {
             result.insert("target".into(), "new".into());
             result.insert("folder".into(), "".into());
             result.insert("hasModuleFile".into(), false.into());
+            // The import makes a new folder, so a file the existing device already holds is
+            // still a change (gripe 11): never "Import Ignored" here.
+            result.insert("unchanged".into(), false.into());
         }
         Ok(result)
     }

@@ -178,406 +178,6 @@
       [
        "tree.data",
        0,
-       10
-      ],
-      "view.changed"
-     ],
-     "state": {
-      "tracing": false,
-      "keepOn": false,
-      "sinceText": "",
-      "notice": "",
-      "hidhide": false,
-      "deviceCount": 0,
-      "controlCount": 0,
-      "lineCount": 0,
-      "shownCount": 0,
-      "fileText": "",
-      "fileDetail": "",
-      "hasFile": false,
-      "clearError": "",
-      "maxMbChoices": [
-       "5",
-       "10",
-       "25",
-       "50",
-       "100",
-       "250"
-      ],
-      "maxMbText": "5",
-      "maxMb": 5,
-      "maxMbError": "",
-      "axisRateChoices": [
-       "10",
-       "8",
-       "6",
-       "4",
-       "3",
-       "2",
-       "1"
-      ],
-      "axisRateText": "10",
-      "axisRateError": "",
-      "pointNames": [
-       "Raw",
-       "Wiring",
-       "Output",
-       "Event",
-       "HidHide",
-       "Screen Saver Mode",
-       "Window",
-       "OSC",
-       "Timing",
-       "Out of step"
-      ],
-      "points": [
-       "Raw",
-       "Wiring",
-       "Output",
-       "Event",
-       "HidHide",
-       "Screen Saver Mode",
-       "Window",
-       "OSC",
-       "Timing",
-       "Out of step"
-      ],
-      "pointsText": "All",
-      "find": "",
-      "warningsOnly": false,
-      "tree": [
-       [
-        "sep",
-        "",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "hidhide",
-        "HidHide (calls, changes, sticks not hidden)",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "screen-saver",
-        "Screen Saver Mode (listening, countdown, holds, scans)",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "window",
-        "Window (shown, hidden, tray, pages, display and sleep)",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "osc",
-        "OSC",
-        "",
-        0,
-        "0 of 5",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "osc-area",
-        "Receive",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "receive",
-        0
-       ],
-       [
-        "osc-area",
-        "Inputs",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "inputs",
-        0
-       ],
-       [
-        "osc-area",
-        "Output",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "output",
-        0
-       ],
-       [
-        "osc-area",
-        "Feedback",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "feedback",
-        0
-       ],
-       [
-        "osc-area",
-        "Setup and files",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "setup",
-        0
-       ],
-       [
-        "timing",
-        "Timing (waits, actions, end to end, stalls)",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ]
-      ],
-      "lines": []
-     },
-     "result": null,
-     "calls": [],
-     "switch": false
-    },
-    {
-     "events": [],
-     "state": {
-      "tracing": false,
-      "keepOn": false,
-      "sinceText": "",
-      "notice": "",
-      "hidhide": false,
-      "deviceCount": 0,
-      "controlCount": 0,
-      "lineCount": 0,
-      "shownCount": 0,
-      "fileText": "",
-      "fileDetail": "",
-      "hasFile": false,
-      "clearError": "",
-      "maxMbChoices": [
-       "5",
-       "10",
-       "25",
-       "50",
-       "100",
-       "250"
-      ],
-      "maxMbText": "5",
-      "maxMb": 5,
-      "maxMbError": "",
-      "axisRateChoices": [
-       "10",
-       "8",
-       "6",
-       "4",
-       "3",
-       "2",
-       "1"
-      ],
-      "axisRateText": "10",
-      "axisRateError": "",
-      "pointNames": [
-       "Raw",
-       "Wiring",
-       "Output",
-       "Event",
-       "HidHide",
-       "Screen Saver Mode",
-       "Window",
-       "OSC",
-       "Timing",
-       "Out of step"
-      ],
-      "points": [
-       "Raw",
-       "Wiring",
-       "Output",
-       "Event",
-       "HidHide",
-       "Screen Saver Mode",
-       "Window",
-       "OSC",
-       "Timing",
-       "Out of step"
-      ],
-      "pointsText": "All",
-      "find": "",
-      "warningsOnly": false,
-      "tree": [
-       [
-        "sep",
-        "",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "hidhide",
-        "HidHide (calls, changes, sticks not hidden)",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "screen-saver",
-        "Screen Saver Mode (listening, countdown, holds, scans)",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "window",
-        "Window (shown, hidden, tray, pages, display and sleep)",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "osc",
-        "OSC",
-        "",
-        0,
-        "0 of 5",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "osc-area",
-        "Receive",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "receive",
-        0
-       ],
-       [
-        "osc-area",
-        "Inputs",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "inputs",
-        0
-       ],
-       [
-        "osc-area",
-        "Output",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "output",
-        0
-       ],
-       [
-        "osc-area",
-        "Feedback",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "feedback",
-        0
-       ],
-       [
-        "osc-area",
-        "Setup and files",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "setup",
-        0
-       ],
-       [
-        "timing",
-        "Timing (waits, actions, end to end, stalls)",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ]
-      ],
-      "lines": []
-     },
-     "result": null,
-     "calls": [],
-     "switch": false
-    },
-    {
-     "events": [
-      [
-       "tree.insert",
-       0,
-       4
-      ],
-      [
-       "tree.data",
-       0,
        15
       ],
       "view.changed"
@@ -628,6 +228,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -640,67 +241,13 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
       "find": "",
       "warningsOnly": false,
       "tree": [
-       [
-        "device",
-        "Alpha Stick",
-        "",
-        0,
-        "0 of 7",
-        false,
-        "dev-a",
-        "",
-        0
-       ],
-       [
-        "oos",
-        "Out-of-step check (stick vs vJoy, every 1 s)",
-        "",
-        0,
-        "",
-        false,
-        "dev-a",
-        "",
-        0
-       ],
-       [
-        "device",
-        "beta pad",
-        "",
-        0,
-        "",
-        false,
-        "dev-b",
-        "",
-        0
-       ],
-       [
-        "device",
-        "Gamma",
-        "",
-        0,
-        "0 of 5",
-        false,
-        "dev-c",
-        "",
-        0
-       ],
-       [
-        "oos",
-        "Out-of-step check (stick vs vJoy, every 1 s)",
-        "",
-        0,
-        "",
-        false,
-        "dev-c",
-        "",
-        0
-       ],
        [
         "sep",
         "",
@@ -820,6 +367,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -877,6 +479,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -889,6 +492,270 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
+       "Out of step"
+      ],
+      "pointsText": "All",
+      "find": "",
+      "warningsOnly": false,
+      "tree": [
+       [
+        "sep",
+        "",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "hidhide",
+        "HidHide (calls, changes, sticks not hidden)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "screen-saver",
+        "Screen Saver Mode (listening, countdown, holds, scans)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "window",
+        "Window (shown, hidden, tray, pages, display and sleep)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "osc",
+        "OSC",
+        "",
+        0,
+        "0 of 5",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "osc-area",
+        "Receive",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "receive",
+        0
+       ],
+       [
+        "osc-area",
+        "Inputs",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "inputs",
+        0
+       ],
+       [
+        "osc-area",
+        "Output",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "output",
+        0
+       ],
+       [
+        "osc-area",
+        "Feedback",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "feedback",
+        0
+       ],
+       [
+        "osc-area",
+        "Setup and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "setup",
+        0
+       ],
+       [
+        "timing",
+        "Timing (waits, actions, end to end, stalls)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
+       ]
+      ],
+      "lines": []
+     },
+     "result": null,
+     "calls": [],
+     "switch": false
+    },
+    {
+     "events": [
+      [
+       "tree.insert",
+       0,
+       4
+      ],
+      [
+       "tree.data",
+       0,
+       20
+      ],
+      "view.changed"
+     ],
+     "state": {
+      "tracing": false,
+      "keepOn": false,
+      "sinceText": "",
+      "notice": "",
+      "hidhide": false,
+      "deviceCount": 0,
+      "controlCount": 0,
+      "lineCount": 0,
+      "shownCount": 0,
+      "fileText": "",
+      "fileDetail": "",
+      "hasFile": false,
+      "clearError": "",
+      "maxMbChoices": [
+       "5",
+       "10",
+       "25",
+       "50",
+       "100",
+       "250"
+      ],
+      "maxMbText": "5",
+      "maxMb": 5,
+      "maxMbError": "",
+      "axisRateChoices": [
+       "10",
+       "8",
+       "6",
+       "4",
+       "3",
+       "2",
+       "1"
+      ],
+      "axisRateText": "10",
+      "axisRateError": "",
+      "pointNames": [
+       "Raw",
+       "Wiring",
+       "Output",
+       "Event",
+       "HidHide",
+       "Screen Saver Mode",
+       "Window",
+       "OSC",
+       "Timing",
+       "Response Times",
+       "Out of step"
+      ],
+      "points": [
+       "Raw",
+       "Wiring",
+       "Output",
+       "Event",
+       "HidHide",
+       "Screen Saver Mode",
+       "Window",
+       "OSC",
+       "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -1069,6 +936,367 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
+       ]
+      ],
+      "lines": []
+     },
+     "result": null,
+     "calls": [],
+     "switch": false
+    },
+    {
+     "events": [],
+     "state": {
+      "tracing": false,
+      "keepOn": false,
+      "sinceText": "",
+      "notice": "",
+      "hidhide": false,
+      "deviceCount": 0,
+      "controlCount": 0,
+      "lineCount": 0,
+      "shownCount": 0,
+      "fileText": "",
+      "fileDetail": "",
+      "hasFile": false,
+      "clearError": "",
+      "maxMbChoices": [
+       "5",
+       "10",
+       "25",
+       "50",
+       "100",
+       "250"
+      ],
+      "maxMbText": "5",
+      "maxMb": 5,
+      "maxMbError": "",
+      "axisRateChoices": [
+       "10",
+       "8",
+       "6",
+       "4",
+       "3",
+       "2",
+       "1"
+      ],
+      "axisRateText": "10",
+      "axisRateError": "",
+      "pointNames": [
+       "Raw",
+       "Wiring",
+       "Output",
+       "Event",
+       "HidHide",
+       "Screen Saver Mode",
+       "Window",
+       "OSC",
+       "Timing",
+       "Response Times",
+       "Out of step"
+      ],
+      "points": [
+       "Raw",
+       "Wiring",
+       "Output",
+       "Event",
+       "HidHide",
+       "Screen Saver Mode",
+       "Window",
+       "OSC",
+       "Timing",
+       "Response Times",
+       "Out of step"
+      ],
+      "pointsText": "All",
+      "find": "",
+      "warningsOnly": false,
+      "tree": [
+       [
+        "device",
+        "Alpha Stick",
+        "",
+        0,
+        "0 of 7",
+        false,
+        "dev-a",
+        "",
+        0
+       ],
+       [
+        "oos",
+        "Out-of-step check (stick vs vJoy, every 1 s)",
+        "",
+        0,
+        "",
+        false,
+        "dev-a",
+        "",
+        0
+       ],
+       [
+        "device",
+        "beta pad",
+        "",
+        0,
+        "",
+        false,
+        "dev-b",
+        "",
+        0
+       ],
+       [
+        "device",
+        "Gamma",
+        "",
+        0,
+        "0 of 5",
+        false,
+        "dev-c",
+        "",
+        0
+       ],
+       [
+        "oos",
+        "Out-of-step check (stick vs vJoy, every 1 s)",
+        "",
+        0,
+        "",
+        false,
+        "dev-c",
+        "",
+        0
+       ],
+       [
+        "sep",
+        "",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "hidhide",
+        "HidHide (calls, changes, sticks not hidden)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "screen-saver",
+        "Screen Saver Mode (listening, countdown, holds, scans)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "window",
+        "Window (shown, hidden, tray, pages, display and sleep)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "osc",
+        "OSC",
+        "",
+        0,
+        "0 of 5",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "osc-area",
+        "Receive",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "receive",
+        0
+       ],
+       [
+        "osc-area",
+        "Inputs",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "inputs",
+        0
+       ],
+       [
+        "osc-area",
+        "Output",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "output",
+        0
+       ],
+       [
+        "osc-area",
+        "Feedback",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "feedback",
+        0
+       ],
+       [
+        "osc-area",
+        "Setup and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "setup",
+        0
+       ],
+       [
+        "timing",
+        "Timing (waits, actions, end to end, stalls)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -1088,7 +1316,7 @@
       [
        "tree.data",
        0,
-       24
+       29
       ]
      ],
      "state": {
@@ -1137,6 +1365,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -1149,6 +1378,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -1429,6 +1659,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": []
@@ -1442,7 +1727,7 @@
       [
        "tree.data",
        0,
-       24
+       29
       ]
      ],
      "state": {
@@ -1491,6 +1776,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -1503,6 +1789,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -1783,6 +2070,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": []
@@ -1796,7 +2138,7 @@
       [
        "tree.data",
        0,
-       24
+       29
       ],
       "view.changed"
      ],
@@ -1846,6 +2188,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -1858,6 +2201,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -2138,6 +2482,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": []
@@ -2159,7 +2558,7 @@
       [
        "tree.data",
        0,
-       24
+       29
       ],
       "view.changed"
      ],
@@ -2209,6 +2608,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -2221,6 +2621,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -2500,6 +2901,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -2522,7 +2978,7 @@
       [
        "tree.data",
        0,
-       24
+       29
       ],
       "view.changed"
      ],
@@ -2572,6 +3028,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -2584,6 +3041,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -2864,6 +3322,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": []
@@ -2885,7 +3398,7 @@
       [
        "tree.data",
        0,
-       24
+       29
       ],
       "view.changed"
      ],
@@ -2935,6 +3448,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -2947,6 +3461,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -3226,6 +3741,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -3248,7 +3818,7 @@
       [
        "tree.data",
        0,
-       24
+       29
       ],
       "view.changed"
      ],
@@ -3298,6 +3868,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -3310,6 +3881,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -3590,6 +4162,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": []
@@ -3609,7 +4236,7 @@
       [
        "tree.data",
        0,
-       24
+       29
       ],
       "view.changed"
      ],
@@ -3659,6 +4286,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -3671,6 +4299,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -3950,6 +4579,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -3975,7 +4659,7 @@
       [
        "tree.data",
        0,
-       31
+       36
       ]
      ],
      "state": {
@@ -4024,6 +4708,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -4036,6 +4721,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -4393,6 +5079,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": []
@@ -4406,7 +5147,7 @@
       [
        "tree.data",
        0,
-       31
+       36
       ],
       "view.changed"
      ],
@@ -4456,6 +5197,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -4468,6 +5210,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -4824,6 +5567,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -4844,7 +5642,7 @@
       [
        "tree.data",
        0,
-       31
+       36
       ],
       "view.changed"
      ],
@@ -4894,6 +5692,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -4906,6 +5705,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -5262,6 +6062,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -5281,7 +6136,7 @@
       [
        "tree.data",
        0,
-       31
+       36
       ],
       "view.changed"
      ],
@@ -5331,6 +6186,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -5343,6 +6199,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -5699,6 +6556,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -5718,7 +6630,7 @@
       [
        "tree.data",
        0,
-       31
+       36
       ],
       "view.changed"
      ],
@@ -5768,6 +6680,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -5780,6 +6693,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -6136,6 +7050,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -6155,7 +7124,7 @@
       [
        "tree.data",
        0,
-       31
+       36
       ],
       "view.changed"
      ],
@@ -6205,6 +7174,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -6217,6 +7187,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -6574,6 +7545,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": []
@@ -6592,7 +7618,7 @@
       [
        "tree.data",
        0,
-       31
+       36
       ],
       "view.changed"
      ],
@@ -6642,6 +7668,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -6654,6 +7681,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -7011,6 +8039,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": []
@@ -7030,7 +8113,7 @@
       [
        "tree.data",
        0,
-       31
+       36
       ],
       "view.changed"
      ],
@@ -7080,6 +8163,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -7092,6 +8176,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -7449,6 +8534,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": []
@@ -7468,7 +8608,7 @@
       [
        "tree.data",
        0,
-       31
+       36
       ],
       "view.changed"
      ],
@@ -7518,6 +8658,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -7530,6 +8671,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -7887,6 +9029,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": []
@@ -7905,7 +9102,7 @@
       [
        "tree.data",
        0,
-       31
+       36
       ],
       "view.changed"
      ],
@@ -7955,6 +9152,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -7967,6 +9165,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -8324,6 +9523,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": []
@@ -8342,7 +9596,7 @@
       [
        "tree.data",
        0,
-       31
+       36
       ],
       "view.changed"
      ],
@@ -8392,6 +9646,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -8404,6 +9659,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -8760,6 +10016,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -8785,7 +10096,7 @@
       [
        "tree.data",
        0,
-       22
+       27
       ]
      ],
      "state": {
@@ -8834,6 +10145,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -8846,6 +10158,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -9103,6 +10416,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -9160,6 +10528,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -9172,6 +10541,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -9430,6 +10800,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": []
@@ -9448,7 +10873,7 @@
       [
        "tree.data",
        0,
-       19
+       24
       ],
       "view.changed"
      ],
@@ -9498,6 +10923,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -9510,6 +10936,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -9734,6 +11161,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -9791,6 +11273,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -9803,6 +11286,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -10028,6 +11512,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": []
@@ -10046,7 +11585,7 @@
       [
        "tree.data",
        0,
-       10
+       15
       ],
       "view.changed"
      ],
@@ -10096,6 +11635,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -10108,6 +11648,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -10233,6 +11774,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -10591,6 +12187,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -10603,6 +12200,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -10728,6 +12326,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -10785,6 +12438,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -10797,6 +12451,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -10922,6 +12577,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -10987,6 +12697,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -10999,6 +12710,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -11124,6 +12836,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -11203,6 +12970,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -11215,6 +12983,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -11340,6 +13109,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -11419,6 +13243,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -11431,6 +13256,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -11556,6 +13382,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -11643,6 +13524,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -11655,6 +13537,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -11780,6 +13663,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -11880,6 +13818,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -11892,6 +13831,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -12017,6 +13957,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -12122,6 +14117,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -12134,6 +14130,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -12259,6 +14256,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -12331,6 +14383,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -12343,6 +14396,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -12468,6 +14522,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -12540,6 +14649,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -12552,6 +14662,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -12677,6 +14788,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -12755,6 +14921,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -12767,6 +14934,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -12893,6 +15061,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": [
@@ -12997,6 +15220,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -13009,6 +15233,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -13135,6 +15360,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": [
@@ -13211,6 +15491,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -13223,6 +15504,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -13349,6 +15631,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": [
@@ -13418,6 +15755,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -13430,6 +15768,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -13556,6 +15895,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": [
@@ -13626,6 +16020,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -13638,6 +16033,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -13764,6 +16160,61 @@
         "",
         "",
         0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
        ]
       ],
       "lines": [
@@ -13868,6 +16319,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -13879,9 +16331,10 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
-      "pointsText": "Wiring · Output · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Out of step",
+      "pointsText": "Wiring · Output · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -14004,6 +16457,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -14102,6 +16610,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -14112,9 +16621,10 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
-      "pointsText": "Wiring · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Out of step",
+      "pointsText": "Wiring · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -14237,6 +16747,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -14316,6 +16881,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -14326,9 +16892,10 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
-      "pointsText": "Wiring · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Out of step",
+      "pointsText": "Wiring · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -14451,6 +17018,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -14536,6 +17158,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -14547,9 +17170,10 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
-      "pointsText": "Raw · Wiring · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Out of step",
+      "pointsText": "Raw · Wiring · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -14672,6 +17296,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -14763,6 +17442,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -14773,9 +17453,10 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
-      "pointsText": "Raw · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Out of step",
+      "pointsText": "Raw · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -14898,6 +17579,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -14979,6 +17715,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -14988,9 +17725,10 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
-      "pointsText": "Raw · HidHide · Screen Saver Mode · Window · OSC · Timing · Out of step",
+      "pointsText": "Raw · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -15113,6 +17851,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -15197,6 +17990,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -15205,9 +17999,10 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
-      "pointsText": "Raw · Screen Saver Mode · Window · OSC · Timing · Out of step",
+      "pointsText": "Raw · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -15330,6 +18125,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -15404,6 +18254,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -15411,9 +18262,10 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
-      "pointsText": "Raw · Window · OSC · Timing · Out of step",
+      "pointsText": "Raw · Window · OSC · Timing · Response Times · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -15536,6 +18388,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -15610,15 +18517,17 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
        "Raw",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
-      "pointsText": "Raw · OSC · Timing · Out of step",
+      "pointsText": "Raw · OSC · Timing · Response Times · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -15741,6 +18650,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -15815,14 +18779,16 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
        "Raw",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
-      "pointsText": "Raw · Timing · Out of step",
+      "pointsText": "Raw · Timing · Response Times · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -15945,6 +18911,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -16022,13 +19043,15 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
        "Raw",
+       "Response Times",
        "Out of step"
       ],
-      "pointsText": "Raw · Out of step",
+      "pointsText": "Raw · Response Times · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -16151,6 +19174,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -16218,12 +19296,14 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
-       "Raw"
+       "Raw",
+       "Response Times"
       ],
-      "pointsText": "Raw",
+      "pointsText": "Raw · Response Times",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -16346,6 +19426,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -16416,10 +19551,13 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
-      "points": [],
-      "pointsText": "None",
+      "points": [
+       "Response Times"
+      ],
+      "pointsText": "Response Times",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -16542,6 +19680,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -16607,12 +19800,14 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
-       "Raw"
+       "Raw",
+       "Response Times"
       ],
-      "pointsText": "Raw",
+      "pointsText": "Raw · Response Times",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -16735,6 +19930,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -16808,13 +20058,15 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
        "Raw",
-       "Wiring"
+       "Wiring",
+       "Response Times"
       ],
-      "pointsText": "Raw · Wiring",
+      "pointsText": "Raw · Wiring · Response Times",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -16937,6 +20189,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -17017,14 +20324,16 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
        "Raw",
        "Wiring",
-       "Output"
+       "Output",
+       "Response Times"
       ],
-      "pointsText": "Raw · Wiring · Output",
+      "pointsText": "Raw · Wiring · Output · Response Times",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -17147,6 +20456,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -17235,15 +20599,17 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
        "Raw",
        "Wiring",
        "Output",
-       "Event"
+       "Event",
+       "Response Times"
       ],
-      "pointsText": "Raw · Wiring · Output · Event",
+      "pointsText": "Raw · Wiring · Output · Event · Response Times",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -17366,6 +20732,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -17460,6 +20881,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -17467,9 +20889,10 @@
        "Wiring",
        "Output",
        "Event",
-       "HidHide"
+       "HidHide",
+       "Response Times"
       ],
-      "pointsText": "Raw · Wiring · Output · Event · HidHide",
+      "pointsText": "Raw · Wiring · Output · Event · HidHide · Response Times",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -17592,6 +21015,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -17687,6 +21165,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -17695,9 +21174,10 @@
        "Output",
        "Event",
        "HidHide",
-       "Screen Saver Mode"
+       "Screen Saver Mode",
+       "Response Times"
       ],
-      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode",
+      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Response Times",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -17820,6 +21300,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -17915,6 +21450,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -17924,9 +21460,10 @@
        "Event",
        "HidHide",
        "Screen Saver Mode",
-       "Window"
+       "Window",
+       "Response Times"
       ],
-      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Window",
+      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Window · Response Times",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -18049,6 +21586,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -18144,6 +21736,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -18154,9 +21747,10 @@
        "HidHide",
        "Screen Saver Mode",
        "Window",
-       "OSC"
+       "OSC",
+       "Response Times"
       ],
-      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Window · OSC",
+      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Window · OSC · Response Times",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -18279,6 +21873,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -18380,6 +22029,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -18391,9 +22041,10 @@
        "Screen Saver Mode",
        "Window",
        "OSC",
-       "Timing"
+       "Timing",
+       "Response Times"
       ],
-      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Window · OSC · Timing",
+      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -18516,6 +22167,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -18618,6 +22324,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -18630,6 +22337,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -18755,6 +22463,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -18855,6 +22618,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -18867,6 +22631,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -18992,6 +22757,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -19097,6 +22917,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -19109,6 +22930,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -19234,6 +23056,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -19295,6 +23172,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -19307,6 +23185,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -19432,6 +23311,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -19497,6 +23431,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -19509,6 +23444,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -19634,6 +23570,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -19699,6 +23690,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -19711,6 +23703,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -19836,6 +23829,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -19907,6 +23955,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -19919,6 +23968,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -20044,6 +24094,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -20116,6 +24221,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -20128,6 +24234,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -20253,6 +24360,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -20333,6 +24495,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -20345,6 +24508,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -20470,6 +24634,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -20693,6 +24912,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -20705,6 +24925,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -20830,6 +25051,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -20887,6 +25163,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -20899,6 +25176,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -21024,6 +25302,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -21085,6 +25418,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -21097,6 +25431,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -21222,6 +25557,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -21284,6 +25674,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -21296,6 +25687,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -21421,6 +25813,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -21480,6 +25927,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -21492,6 +25940,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -21617,6 +26066,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -21674,6 +26178,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -21686,6 +26191,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -21811,6 +26317,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -21870,6 +26431,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -21882,6 +26444,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -22007,6 +26570,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -22068,6 +26686,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -22080,6 +26699,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -22205,6 +26825,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -22271,6 +26946,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -22283,6 +26959,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -22408,6 +27085,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -22474,6 +27206,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -22486,6 +27219,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -22611,6 +27345,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -22675,6 +27464,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -22687,6 +27477,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -22812,6 +27603,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -22876,6 +27722,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -22888,6 +27735,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -23013,6 +27861,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -23075,6 +27978,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -23087,6 +27991,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -23212,6 +28117,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -23271,6 +28231,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -23283,6 +28244,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -23408,6 +28370,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -23467,6 +28484,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -23479,6 +28497,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -23604,6 +28623,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -23665,6 +28739,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -23677,6 +28752,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -23802,6 +28878,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -23859,6 +28990,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -23871,6 +29003,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -23996,6 +29129,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -24055,6 +29243,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -24067,6 +29256,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -24192,6 +29382,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -24249,6 +29494,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -24261,6 +29507,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -24386,6 +29633,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -24443,6 +29745,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -24455,6 +29758,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -24580,6 +29884,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -24639,6 +29998,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -24651,6 +30011,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -24776,6 +30137,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -24833,6 +30249,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -24845,6 +30262,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -24970,6 +30388,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -25029,6 +30502,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -25041,6 +30515,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -25166,6 +30641,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -25223,6 +30753,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -25235,6 +30766,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -25360,6 +30892,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -25417,6 +31004,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -25429,6 +31017,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -25554,6 +31143,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -25613,6 +31257,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -25625,6 +31270,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -25750,6 +31396,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -25807,6 +31508,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -25819,6 +31521,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -25944,6 +31647,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -26001,6 +31759,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -26013,6 +31772,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -26138,6 +31898,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -26195,6 +32010,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -26207,6 +32023,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -26332,6 +32149,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -26393,6 +32265,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -26405,6 +32278,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -26530,6 +32404,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -26719,6 +32648,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -26731,6 +32661,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -26856,6 +32787,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -26921,6 +32907,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -26933,6 +32920,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -27058,6 +33046,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -27122,6 +33165,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -27134,6 +33178,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -27259,6 +33304,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -27323,6 +33423,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -27335,6 +33436,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -27460,6 +33562,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -27525,6 +33682,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -27537,6 +33695,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -27662,6 +33821,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -27727,6 +33941,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -27739,6 +33954,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -27864,6 +34080,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -27929,6 +34200,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -27941,6 +34213,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -28066,6 +34339,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -28131,6 +34459,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -28143,6 +34472,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -28268,6 +34598,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -28332,6 +34717,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -28344,6 +34730,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -28469,6 +34856,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -28533,6 +34975,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -28545,6 +34988,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -28670,6 +35114,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -28735,6 +35234,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -28747,6 +35247,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -28872,6 +35373,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -28937,6 +35493,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -28949,6 +35506,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -29074,6 +35632,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -29136,6 +35749,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -29148,6 +35762,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -29273,6 +35888,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -29332,6 +36002,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -29344,6 +36015,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -29469,6 +36141,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -29526,6 +36253,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -29538,6 +36266,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -29663,6 +36392,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -29722,6 +36506,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -29734,6 +36519,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -29859,6 +36645,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -29916,6 +36757,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -29928,6 +36770,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -30053,6 +36896,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -30112,6 +37010,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -30124,6 +37023,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -30249,6 +37149,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -30306,6 +37261,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -30318,6 +37274,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -30443,6 +37400,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -30502,6 +37514,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -30514,6 +37527,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -30639,6 +37653,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -30696,6 +37765,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -30708,6 +37778,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -30833,6 +37904,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -30898,6 +38024,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -30910,6 +38037,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -31035,6 +38163,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -31100,6 +38283,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -31112,6 +38296,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -31237,6 +38422,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -31305,6 +38545,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -31317,6 +38558,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -31442,6 +38684,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -31513,6 +38810,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -31525,6 +38823,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -31650,6 +38949,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -31715,6 +39069,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -31727,6 +39082,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -31852,6 +39208,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -31917,6 +39328,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -31929,6 +39341,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -32054,6 +39467,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],
@@ -32125,6 +39593,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "points": [
@@ -32137,6 +39606,7 @@
        "Window",
        "OSC",
        "Timing",
+       "Response Times",
        "Out of step"
       ],
       "pointsText": "All",
@@ -32262,6 +39732,61 @@
         false,
         "",
         "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
         0
        ]
       ],

@@ -789,3 +789,96 @@ fn the_mode_is_read_outside_the_osc_lock() {
         "the mode was read under the OSC lock"
     );
 }
+
+/// 45: an incoming pattern that no input matches says so in Trace; the old line blamed
+/// "exact addresses", which is not how inputs match (OSC 1.0 matching, 09 S148).
+#[test]
+fn an_unmatched_incoming_pattern_says_no_input_matches() {
+    let clock = VirtualClock::starting_now();
+    let input: InputThread<Event> = InputThread::new(Arc::new(clock.clone()) as Arc<dyn Clock>);
+    input.start().unwrap();
+    let tracer = trace::Tracer::new(Arc::new(clock.clone()), None);
+    tracer.set_enabled(true);
+    tracer.set_osc_all(true);
+    let host = AppOscHost::new(
+        Arc::new(|| serde_json::from_str(FILE).ok()),
+        Arc::new(|| "Default".to_owned()),
+        Arc::new(input.clone()),
+        tracer.clone(),
+    );
+    host.set_sink(Arc::new(|_| {}));
+    let manager = OscManager::new(host.clone(), tracer.clone(), true);
+    host.run_started();
+    manager.start();
+    manager.dispatch(&Received {
+        address: "/nothing/*".to_owned(),
+        args: vec![float(1.0)],
+        peer: "127.0.0.1:9000".parse().unwrap(),
+        time: 0.0,
+    });
+    let lines = tracer
+        .lines()
+        .into_iter()
+        .map(|l| l.detail)
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(lines.contains("wildcard address /nothing/*"), "{lines}");
+    assert!(lines.contains("no input matches"), "{lines}");
+    assert!(!lines.contains("exact addresses"), "{lines}");
+}
+
+/// 46: a Change input's live row shows the button, not the message. A repeated, unchanged
+/// value presses nothing, so the row stays Released and takes no press mark. The old code
+/// read the row's state from the value, so the repeat turned it to Pressed and left it so.
+#[test]
+fn a_change_input_repeating_its_value_stays_released() {
+    let rig = Rig::new();
+    rig.run();
+    let pressed = || rig.host.live("chg").and_then(|l| l.pressed);
+    rig.send("/chg", vec![float(1.0)]);
+    assert_eq!(pressed(), Some(true), "a new value presses");
+    assert!(rig.host.take_press("chg"));
+    rig.step(50);
+    rig.taken();
+    assert_eq!(pressed(), Some(false), "its wait ran out");
+    rig.send("/chg", vec![float(1.0)]);
+    assert!(rig.taken().is_empty(), "no press");
+    assert_eq!(pressed(), Some(false), "an unchanged value presses nothing");
+    assert!(!rig.host.take_press("chg"), "and marks no press");
+    rig.send("/chg", vec![float(2.0)]);
+    assert_eq!(pressed(), Some(true), "a changed value presses again");
+}
+
+/// 9: the inputs a Run and the live rows use are what the page holds, saved or not: with a
+/// page source set, a reload reads it and not the file. The old host read only the file, so
+/// an input added on the page did not exist for the receiver until it was saved.
+#[test]
+fn the_host_reads_the_inputs_from_the_page_when_it_has_one() {
+    let rig = Rig::new();
+    assert!(rig.host.rows().by_uid("new").is_none());
+    let page: Arc<Mutex<Json>> = Arc::new(Mutex::new(json!({"inputs": []})));
+    let held = Arc::clone(&page);
+    rig.host
+        .set_rows_source(Arc::new(move || Some(lock(&held).clone())));
+    assert!(
+        rig.host.rows().by_uid("fire").is_none(),
+        "the page's list, not the file's"
+    );
+    *lock(&page) = json!({"inputs": [{"uid": "new", "type": "button", "label": "/new"}]});
+    rig.host.reload();
+    assert!(rig.host.rows().by_uid("new").is_some());
+    rig.run();
+    rig.send("/new", vec![float(1.0)]);
+    assert_eq!(rig.taken().len(), 1, "the unsaved input works in a Run");
+    assert!(rig.host.live("new").is_some());
+}
+
+/// The page gone (its source answers nothing) reads the rows from the file, not as none.
+/// Fails on old code: the rows read as empty then.
+#[test]
+fn rows_fall_back_to_the_file_when_the_page_is_gone() {
+    let rig = Rig::new();
+    assert!(rig.host.rows().by_uid("fire").is_some(), "the file's list");
+    rig.host.set_rows_source(Arc::new(|| None));
+    assert!(rig.host.rows().by_uid("fire").is_some());
+}

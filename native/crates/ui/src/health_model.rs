@@ -345,7 +345,7 @@ impl qobject::HealthModel {
             return;
         }
         if let Some(be) = win::backend() {
-            be.rebuild_open();
+            gremlin_core::trace_response::timed("list.health", || be.rebuild_open());
         }
     }
 

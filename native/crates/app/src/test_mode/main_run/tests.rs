@@ -488,3 +488,6 @@ fn without_a_window_load_profile_opens_and_runs_in_the_engine() {
 
 #[cfg(feature = "qt")]
 mod e2e;
+
+#[cfg(feature = "qt")]
+mod gripes1;

@@ -180,7 +180,28 @@ ApplicationWindow {
         _keepConfigInTray = false
     }
 
+    // The start's last step (Response Times, 01 S205): the main window's first
+    // painted frame ends "start.first_frame", which startup.rs marked at main.
+    // A window started hidden (the tray) paints nothing: the step is given up.
+    function _timeFirstFrame() {
+        if (typeof windowTrace === "undefined" || !windowTrace)
+            return
+        // After the program has shown the window (it does, before the event loop runs).
+        Qt.callLater(function() {
+            if (!_root.visible) {
+                windowTrace.responseDrop("start.first_frame", "")
+                return
+            }
+            var painted = function() {
+                _root.frameSwapped.disconnect(painted)
+                windowTrace.responseSince("start.first_frame", "")
+            }
+            _root.frameSwapped.connect(painted)
+        })
+    }
+
     Component.onCompleted: () => {
+        _timeFirstFrame()
         if (backend) {
             Style.isDarkMode = backend.useDarkMode
         }
@@ -948,20 +969,52 @@ ApplicationWindow {
             _setupRequest = null
             configureWin = null
         }
+        // The one window Main.qml makes itself (the others are made by
+        // helpers.js createHere): timed the same way (Response Times, 01 S205).
+        var timing = typeof windowTrace !== "undefined" && windowTrace
+        if (timing) {
+            windowTrace.responseMark("window.first_frame", "Module Setup")
+            windowTrace.responseBegin("window.open", "Module Setup")
+        }
+        try {
+            _makeConfigureModule(want, name, guid, timing)
+        } finally {
+            if (timing)
+                windowTrace.responseEnd("window.open")
+        }
+    }
+
+    function _makeConfigureModule(want, name, guid, timing) {
         var comp = Qt.createComponent("DialogConfigureModule.qml")
         if (comp.status !== Component.Ready) {
+            if (timing)
+                windowTrace.responseDrop("window.first_frame", "Module Setup")
             console.log(comp.errorString())
             return
         }
+        if (timing)
+            windowTrace.responseBegin("window.create", "")
         var win = comp.createObject(_root, {
             "direction": want,
             "deviceName": name,
             "deviceGuid": guid,
             "moduleModel": _moduleModel
         })
-        if (!win)
+        if (timing)
+            windowTrace.responseEnd("window.create")
+        if (!win) {
+            if (timing)
+                windowTrace.responseDrop("window.first_frame", "Module Setup")
             return
+        }
         configureWin = win
+        if (timing) {
+            var painted = function() {
+                win.frameSwapped.disconnect(painted)
+                windowTrace.responseSince("window.first_frame", "Module Setup")
+            }
+            win.frameSwapped.connect(painted)
+        }
         // Runs after the window's own onClosing: a close it held open (to
         // ask about unsaved changes) keeps it.
         win.closing.connect(function(close) {

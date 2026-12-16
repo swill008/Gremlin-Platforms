@@ -292,6 +292,10 @@ impl PackExport<'_> {
 
     /// `build_pack(plan)`: the `.gmap` of a plan; `Err` is `OSError(text)`.
     pub fn build_pack(&self, plan: &ExportPlan) -> Result<(Vec<u8>, ExportInfo), String> {
+        crate::trace_response::timed("pack.export_build", || self.build_pack_steps(plan))
+    }
+
+    fn build_pack_steps(&self, plan: &ExportPlan) -> Result<(Vec<u8>, ExportInfo), String> {
         let opts = GmapOptions {
             made_by: &plan.made_by,
             note: &plan.note,
@@ -320,6 +324,12 @@ impl PackExport<'_> {
     /// `save_pack(data, info, dest)`: written through the port, then read back; Python's
     /// dict.
     pub fn save_pack(&self, data: &[u8], info: &ExportInfo, dest: &Path) -> Value {
+        crate::trace_response::timed("pack.export_write", || {
+            self.save_pack_steps(data, info, dest)
+        })
+    }
+
+    fn save_pack_steps(&self, data: &[u8], info: &ExportInfo, dest: &Path) -> Value {
         if self.port.write_file(dest, data).is_err() {
             self.world.trace_save("exportPack", dest, "error");
             return json!({

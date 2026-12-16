@@ -801,6 +801,10 @@ impl Shared {
     }
 
     fn run_job(&self, job: &Job) {
+        crate::trace_response::timed("dev.ssm_switch", || self.run_job_steps(job));
+    }
+
+    fn run_job_steps(&self, job: &Job) {
         let status = |id: &str| self.read(id);
         let now_text = || {
             let offset = UtcOffset::current_local_offset().unwrap_or(UtcOffset::UTC);

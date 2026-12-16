@@ -971,6 +971,14 @@ impl EditorBackend for RustEditorBackend {
             if NOTICE_CALLS.contains(&name) {
                 return self.notice_call(name, &args);
             }
+            // The last line of a Merge Axis, Dual Axis Deadzone or Reference switch
+            // (`binding.rootActionChanged`): the switch's own `binding.remove_action` has
+            // redrawn the binding already, which closed this record and sent the signal
+            // itself (`action_tree_editors::redrawn`), so there is nothing left to send
+            // (GC-ACTIONS-3-2: "+" and a pick logged `KeyError: '<handle>'`).
+            if name == "binding.rootActionChanged" {
+                return Ok(json!(true));
+            }
             return Err(key_error(&handle.to_string()));
         };
         if self.outlived_binding(&record) {

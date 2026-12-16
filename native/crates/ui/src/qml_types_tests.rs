@@ -243,4 +243,45 @@ fn the_three_types_work_in_qml_off_screen() {
         ]
         .join(" | ")
     );
+
+    bulk_start_takes_the_windows_settings_as_qml_hands_them();
+}
+
+/// 46: `OscAddDialog.qml` calls `_bulk.start(deviceModel, settings())` with a JavaScript
+/// object, which a `QVariant` parameter receives as a `QJSValue`. Bulk capture must make
+/// inputs of that window's mode (Axis), not a default Button.
+/// Fails on old code: `json_of` knew only `QVariantMap`, read the `QJSValue` as null, and the
+/// capture settings stayed empty.
+fn bulk_start_takes_the_windows_settings_as_qml_hands_them() {
+    use std::pin::Pin;
+    let model_address = crate::osc_device_model_qt::new_model_address(0);
+    let bulk_address = crate::osc_device_model_qt::new_bulk_address(0);
+    assert_ne!(model_address, 0);
+    let result = qml_check(
+        r#"
+import QtQml
+QtObject {
+    property string result: run()
+    function run() {
+        bulk.start(devices, {"mode": "axis"})
+        return "done"
+    }
+}
+"#,
+        &[("devices", model_address), ("bulk", bulk_address)],
+    );
+    assert_eq!(result, "done");
+    // SAFETY: the address is the live object `new_model_address` just made, read on this (the
+    // Qt) thread only.
+    #[allow(unsafe_code)]
+    let model: Pin<&mut crate::osc_device_model_qt::qobject::OscDeviceManagementModel> = unsafe {
+        Pin::new_unchecked(
+            &mut *(model_address
+                as *mut crate::osc_device_model_qt::qobject::OscDeviceManagementModel),
+        )
+    };
+    assert_eq!(
+        crate::osc_device_model_qt::capture_mode(&model).as_deref(),
+        Some("axis")
+    );
 }

@@ -58,6 +58,38 @@ impl Action for DualAxisDeadzone {
         self.first.reset();
         self.second.reset();
     }
+
+    fn reads_axes_of(&self, device_guid: &str) -> bool {
+        [&self.axis1, &self.axis2]
+            .iter()
+            .any(|axis| axis.device_guid == device_guid)
+            || self.first.reads_axes_of(device_guid)
+            || self.second.reads_axes_of(device_guid)
+    }
+
+    /// Works both lists out again; when the stick isn't one of its own axes, only the
+    /// readers inside each list, each on its own half of the value.
+    fn work_out_centred(
+        &mut self,
+        device_guid: &str,
+        event: &Event,
+        value: &mut Value,
+        ctx: &mut ActionContext<'_>,
+    ) {
+        if [&self.axis1, &self.axis2]
+            .iter()
+            .any(|axis| axis.device_guid == device_guid)
+        {
+            self.process(event, value, ctx);
+        } else {
+            let mut own = *value;
+            self.first
+                .work_out_centred(device_guid, event, &mut own, ctx);
+            let mut own = *value;
+            self.second
+                .work_out_centred(device_guid, event, &mut own, ctx);
+        }
+    }
 }
 
 /// `DualAxisDeadzoneData._from_xml` (:117), with the base `from_xml` activation mode
@@ -129,6 +161,32 @@ mod tests {
                 out("o2", "axis", 2),
             ],
         )
+    }
+
+    /// List 5 (05 S105): an unplugged stick's axes read centred and both lists work out again
+    /// at that moment.
+    #[test]
+    fn an_unplugged_stick_works_the_deadzone_out_again_centred() {
+        use gremlin_core::output::{VJoyWrite, Write};
+        let (mut w, rec, sticks) = rig(INNER, OUTER);
+        sticks.set(&axis(1, 0.8));
+        sticks.set(&axis(2, 0.6));
+        assert!(move_axis(&mut w, &rec, 1, 0.8)
+            .iter()
+            .any(|(_, v)| *v != 0.0));
+        rec.take();
+        sticks.centre_axes(STICK);
+        w.centre_readers(STICK);
+        let got: Vec<(u32, f64)> = rec
+            .take()
+            .into_iter()
+            .filter_map(|write| match write {
+                Write::VJoy(1, VJoyWrite::Axis(n, v)) => Some((n, v)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(got.len(), 2, "both lists: {got:?}");
+        assert!(got.iter().all(|(_, v)| v.abs() < 0.001), "{got:?}");
     }
 
     /// test_dual_axis_deadzone.py `_expected`.

@@ -1175,11 +1175,11 @@ impl OscManager {
         );
     }
 
-    /// A good incoming pattern reaches exact inputs only (S148).
+    /// A good incoming pattern that no input matches (OSC 1.0 matching, S148).
     fn wildcard_refused(&self, address: &str, peer: &str) {
         self.osc(
             OscArea::Receive,
-            &format!("wildcard address {address} from {peer} (inputs need exact addresses)"),
+            &format!("wildcard address {address} from {peer} (no input matches)"),
             OscOpts {
                 blocked: true,
                 warning: true,

@@ -426,10 +426,6 @@ impl Outside for ProgramOutside {
         &self.wires
     }
 
-    /// `_reload_internal(path)`: the module store's own reload hook reads both files again
-    /// (`StoreHost::on_file_replaced`).
-    fn reload_internal(&self, _path: &Path) {}
-
     fn code_version(&self) -> String {
         self.version.clone()
     }

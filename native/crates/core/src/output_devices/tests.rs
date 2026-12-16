@@ -187,3 +187,39 @@ fn the_picker_answers_the_saved_output_in_the_panes_behaviour_as_python_does() {
         }
     }
 }
+
+/// Gripe 7 (05 S107): a vJoy condition with no output opens with empty boxes and nothing is
+/// picked for the user; picking a vJoy or a control then answers with it.
+#[test]
+fn no_output_chosen_stays_empty_until_the_user_picks() {
+    let module = json!({
+        "vjoy_id": 1, "name": "vJoy 1",
+        "claim": {"axes": [1], "buttons": [1, 2], "hats": []},
+        "driver": {"axes": [1], "buttons": [1, 2], "hats": []},
+    });
+    let port = Arc::new(World {
+        modules: Mutex::new(vec![module]),
+        osc: Map::new(),
+    });
+    let mut devices = OutputDevices::new(port);
+    devices
+        .set_valid_types(&["axis".to_owned(), "button".to_owned()])
+        .unwrap();
+    let events = devices.set_initial_state(-1, "button", 0).unwrap();
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::CurrentSelectionChanged(..))),
+        "{events:?}"
+    );
+    assert!(events.contains(&Event::CurrentValuesChanged(String::new(), String::new())));
+    assert!(devices.input_choices().is_empty());
+    let events = devices.set_state("vJoy 1", "");
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::CurrentSelectionChanged(1, ..))),
+        "{events:?}"
+    );
+    assert_eq!(devices.input_choices().len(), 3);
+}

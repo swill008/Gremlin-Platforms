@@ -816,6 +816,20 @@ impl Library {
         out
     }
 
+    /// `f`'s changes to the Library are ONE History entry. `f` answers "" when it went; any
+    /// other answer (an error text) puts the list and every file it touched back as they were
+    /// (an autosave taken for an action that then failed, older autosaves it pruned too) and
+    /// writes no History entry.
+    pub fn changing_together(&self, f: impl FnOnce() -> String) -> String {
+        let _action = self.fs.action("", false);
+        self.fs.undoable();
+        let answer = f();
+        if !answer.is_empty() {
+            self.fs.take_back();
+        }
+        answer
+    }
+
     /// Tests: the zone times are written in.
     pub fn with_offset(mut self, offset: UtcOffset) -> Library {
         self.offset = offset;
@@ -4139,6 +4153,43 @@ mod tests {
         let keys: Vec<String> = f.first().setups.iter().map(|s| s.key.clone()).collect();
         assert_eq!(keys, [third, first]);
         assert!(!keys.contains(&second));
+    }
+
+    #[test]
+    fn a_change_that_failed_leaves_the_list_the_files_and_the_history_as_they_were() {
+        // 03 S63: a failed Delete File. The autosave it took also changed the record (seen,
+        // ownName) and pruned the older autosave; all of it goes back, with no History line.
+        let f = fx();
+        f.module(NAME, GUID);
+        assert!(f.lib.set_settings(Some(1), None).ok);
+        let old = autosave(&f, "a0").keys[0].clone();
+        f.clock.step(Duration::from_secs(60));
+        let rec = Arc::new(Entries::default());
+        f.lib
+            .fs
+            .set_recorder(Some(Arc::clone(&rec) as Arc<dyn LibraryRecorder>));
+        let (list, packs) = (list_text(&f), f.gmaps());
+        let answer = f.lib.changing_together(|| {
+            let made = autosave(&f, "a1");
+            assert!(made.ok);
+            assert!(
+                !setup_keys(&f).contains(&old),
+                "the older autosave was pruned"
+            );
+            "The module file could not be deleted.".to_owned()
+        });
+        assert_eq!(answer, "The module file could not be deleted.");
+        assert_eq!(list_text(&f), list);
+        assert_eq!(f.gmaps(), packs);
+        assert_eq!(setup_keys(&f), std::slice::from_ref(&old));
+        assert!(lock(&rec.0).is_empty(), "no History line");
+        // A change that went keeps its one line.
+        f.lib.changing_together(|| {
+            autosave(&f, "a2");
+            String::new()
+        });
+        assert_eq!(lock(&rec.0).len(), 1);
+        assert!(!setup_keys(&f).contains(&old));
     }
 
     #[test]

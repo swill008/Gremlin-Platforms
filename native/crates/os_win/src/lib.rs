@@ -13,6 +13,7 @@ pub mod dll_search;
 pub mod event_hook;
 pub mod file_identity;
 pub mod foreground_watch; // FG-WATCH: the real foreground-window reader
+pub mod freeze_sample; // Response Times: where a frozen window thread is stuck (01 S205)
 pub mod hid_report_scan;
 pub mod http;
 pub mod input_tester_link; // INPUT-TESTER-LINK: gremlin/input_tester_link.py

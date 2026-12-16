@@ -56,7 +56,7 @@ Item {
 
         onPicked: (selected) => {
             associatedField.text =
-                String(selected).substring("file:///".length)
+                _profileFileDialog.localPath(selected)
         }
     }
 
@@ -72,7 +72,7 @@ Item {
 
         onPicked: (selected) => {
             associatedField.text =
-                String(selected).substring("file:///".length)
+                _executableFileDialog.localPath(selected)
         }
     }
 

@@ -27,7 +27,7 @@ use gremlin_core::event::{
     Event, HatDirection, InputId, InputType, InputValue, Value, UUID_KEYBOARD, UUID_LOGICAL_DEVICE,
 };
 use gremlin_core::keys::{KeyLayout, KeyTables};
-use gremlin_core::modules::{OutputModule, ScriptVJoy, UUID_OSC};
+use gremlin_core::modules::{OutputModule, ScriptVJoy, VJoyFailed, UUID_OSC};
 use gremlin_core::output::{Key, MouseButton};
 use gremlin_core::profile_xml::{Binding, Element, Input, Profile};
 use gremlin_core::run_scope::AtStop;
@@ -170,6 +170,9 @@ pub struct Loading {
     pub run: Arc<ScriptRun>,
     pub profile: Profile,
     pub periodics: Vec<PeriodicSpec>,
+    /// One line per script that couldn't load, "Script 'trim.py' couldn't load: <reason>": a
+    /// Run with any of them doesn't start (06 S10, S12).
+    pub failed: Vec<String>,
 }
 
 /// What the scripts need of the program.
@@ -193,7 +196,7 @@ pub struct LoadWith {
 }
 
 /// Loads every script of `profile` one after the other (`_setup_user_scripts`): one that
-/// can't load is logged and left out. The profile returned has the callbacks bound.
+/// can't load is logged and named in `failed`. The profile returned has the callbacks bound.
 pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
     let requests: Arc<Mutex<Vec<Request>>> = Arc::default();
     let tables = Arc::new(Mutex::new(KeyTables::new()));
@@ -205,8 +208,7 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
             devices: Arc::clone(&with.inputs.devices),
             osc: with.inputs.osc.clone(),
         }),
-        vjoy: ScriptVJoy::new(with.output.clone()),
-        output: with.output.clone(),
+        vjoy: ScriptVJoy::new(with.output.clone(), vjoy_failed(&requests)),
         layout: Arc::clone(&with.layout),
         tables: Arc::clone(&tables),
     });
@@ -229,6 +231,7 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
     let mut scripts: Vec<Loaded> = Vec::new();
     let mut out = profile.clone();
     let mut periodics = Vec::new();
+    let mut failed = Vec::new();
     for spec in &specs {
         let mut values = HashMap::new();
         for node in spec.node.elements().filter(|e| e.tag == "variable") {
@@ -257,6 +260,7 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
             if !error.is_empty() && !with.errors.retry(id) {
                 let error = with.errors.load_error(id);
                 log::warn!(target: "system", "Script '{}' not run: {error}", spec.name);
+                failed.push(failure_line(&spec.path, &spec.name, &error));
                 continue;
             }
         }
@@ -270,6 +274,7 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
                 if let Some(id) = id {
                     with.errors.failed(id, &failure.described);
                 }
+                failed.push(failure_line(&spec.path, &spec.name, &failure.described));
                 None
             }
         };
@@ -302,7 +307,28 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
         }),
         profile: out,
         periodics,
+        failed,
     }
+}
+
+/// A script that meets a failing vJoy driver asks for the pause, handed to the wiring after
+/// the callback returns; asked once while it waits (a script's own thread can write on).
+fn vjoy_failed(requests: &Arc<Mutex<Vec<Request>>>) -> VJoyFailed {
+    let requests = Arc::clone(requests);
+    Arc::new(move |reason| {
+        let mut waiting = lock(&requests);
+        if !waiting.iter().any(|r| matches!(r, Request::VJoyFailed(_))) {
+            waiting.push(Request::VJoyFailed(reason));
+        }
+    })
+}
+
+/// "Script 'trim.py' couldn't load: <reason>" (06 S12).
+fn failure_line(path: &Path, name: &str, reason: &str) -> String {
+    let file = path
+        .file_name()
+        .map_or_else(|| name.to_owned(), |n| n.to_string_lossy().into_owned());
+    format!("Script '{file}' couldn't load: {reason}")
 }
 
 struct Spec<'a> {
@@ -628,6 +654,9 @@ struct CallbackAction {
     script: usize,
     target: Target,
     id: usize,
+    /// The input is held (the last press had no release yet): the binding stays pending
+    /// across a mode change, so the release after it reaches the script, once (06 S38b).
+    held: bool,
 }
 
 fn build_action(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
@@ -639,6 +668,7 @@ fn build_action(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dy
             script,
             target,
             id,
+            held: false,
         })),
         _ => None,
     })
@@ -709,11 +739,29 @@ impl ScriptRun {
     }
 }
 
+/// Whether this event leaves its input held: a button or key down, a hat off centre; none
+/// for an axis.
+fn held_after(value: InputValue) -> Option<bool> {
+    match value {
+        InputValue::Axis(_) => None,
+        InputValue::Button(down) => Some(down),
+        InputValue::Hat(direction) => Some(direction != HatDirection::Center),
+    }
+}
+
 impl Action for CallbackAction {
+    /// A held input keeps the binding pending across a mode change; its release (once) ends it.
+    fn waits_for_end(&self) -> bool {
+        self.held
+    }
+
     fn process(&mut self, event: &Event, _: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let Some(loaded) = self.run.scripts.get(self.script) else {
             return false;
         };
+        if let Some(held) = held_after(event.value) {
+            self.held = held;
+        }
         let script_event = script_event(event);
         let outcome = match self.target {
             Target::Input => loaded.host.call(self.id, &script_event),
@@ -990,7 +1038,6 @@ fn macro_value(value: &StepValue, axis_mode: &str) -> ActionValue {
 /// vJoy writes through the output module, device reads from the input table.
 struct AppIo {
     inputs: Mutex<AppInputs>,
-    output: OutputModule,
     vjoy: ScriptVJoy,
     layout: Arc<dyn KeyLayout + Send + Sync>,
     tables: Arc<Mutex<KeyTables>>,
@@ -1050,7 +1097,7 @@ impl ScriptIo for AppIo {
     fn vjoy_linear_axis(&self, vjoy_id: i64, linear_index: i64) -> Option<i64> {
         let device = u32::try_from(vjoy_id).ok()?;
         let place = u32::try_from(linear_index).ok()?;
-        self.output.linear_axis_id(device, place).map(i64::from)
+        self.vjoy.linear_axis_id(device, place).map(i64::from)
     }
 
     fn joy_read(&self, guid: &str, control: Control, index: i64) -> ControlValue {
@@ -1080,6 +1127,24 @@ impl ScriptIo for AppIo {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_held_button_or_hat_waits_for_its_release() {
+        assert_eq!(held_after(InputValue::Button(true)), Some(true));
+        assert_eq!(held_after(InputValue::Button(false)), Some(false));
+        assert_eq!(held_after(InputValue::Hat(HatDirection::North)), Some(true));
+        assert_eq!(
+            held_after(InputValue::Hat(HatDirection::Center)),
+            Some(false)
+        );
+        assert_eq!(held_after(InputValue::Axis(0.5)), None);
+    }
+
+    #[test]
+    fn a_script_that_cant_load_is_named_by_its_file() {
+        let line = failure_line(Path::new("C:/s/trim.py"), "Trim", "File not found");
+        assert_eq!(line, "Script 'trim.py' couldn't load: File not found");
+    }
 
     #[test]
     fn action_ids_round_trip() {

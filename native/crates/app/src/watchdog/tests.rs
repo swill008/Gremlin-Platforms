@@ -14,6 +14,8 @@ use super::*;
 #[derive(Default)]
 struct Fake {
     lines: Mutex<Vec<String>>,
+    /// What the window thread's stack samples say so far (empty: none).
+    samples: Mutex<String>,
 }
 
 impl Fake {
@@ -44,6 +46,9 @@ impl Reporter for Fake {
             String::new(),
             "NATIVE STACK".to_owned(),
         ]
+    }
+    fn freeze_samples_block(&self) -> String {
+        lock(&self.samples).clone()
     }
     fn recent_block(&self) -> String {
         "RECENT".to_owned()
@@ -146,6 +151,22 @@ fn a_stalled_main_thread_is_logged_once_with_the_stacks_then_the_recovery() {
     assert_eq!(lines[3], "note Main window: stall ended after 13 s");
     assert_eq!(lines[4], "event: Responding again after 13 s");
     assert_eq!(lines[5], "warn: Responding again after 13 s");
+    r.dog.apply_wanted(false);
+}
+
+#[test]
+fn the_dump_at_five_seconds_carries_the_samples_taken_so_far() {
+    // A program that never answers again must not lose where it was stuck.
+    let r = rig();
+    *lock(&r.fake.samples) = "SAMPLES".to_owned();
+    r.dog.apply_wanted(true);
+    r.started();
+    r.run(12, false);
+    let lines = r.fake.lines();
+    assert_eq!(
+        lines[2],
+        "warn: Not responding for 5 s. Where every thread is:\nThreads: fake\nWAIT CHAIN\nNATIVE STACK\nSAMPLES\nRECENT"
+    );
     r.dog.apply_wanted(false);
 }
 
@@ -338,7 +359,7 @@ fn wired_the_timer_beats_the_window_a_setting_starts_the_thread_and_stop_ends_bo
         beats: Event::new(),
     });
     let input = FakeInput::new(&clock);
-    let wired = wire(clock.clone(), &config, main.clone(), input).unwrap();
+    let wired = wire(clock.clone(), &config, main.clone(), input, "test").unwrap();
     assert!(
         main.beats.wait_timeout(Duration::from_secs(5)),
         "a beat came"

@@ -192,6 +192,7 @@ function topics() {
                 + "<ul>"
                 + "<li>The program resizes when you let go of the slider. No restart is needed.</li>"
                 + "<li>While Windows scaling is on, the UI scale slider is grayed out at 100%.</li>"
+                + "<li>At a very large size, some windows can be larger than a small screen, for example at 200% on a 1920 × 1080 screen. Choose a smaller size, or move the window to a larger screen.</li>"
                 + "<li>Turning Ignore Windows display scaling off again opens the same box.</li>"
                 + "</ul>",
             related: ["options-profile-interface", "options-profile-options"]
@@ -449,18 +450,18 @@ function topics() {
             id: "options-profile-scripts-cant-load",
             section: "Profile",
             title: "When a script can't load",
-            body: "<p>A profile still opens when one of its scripts can't load. For example, the file is missing, has an error, or no longer fits its saved settings.</p>"
+            body: "<p>A profile still opens when one of its scripts can't load. For example, the file is missing, a module it needs is missing, or the script has an error. But the profile does not run until the script loads.</p>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
                 + "<li>The script and its saved settings are kept.</li>"
                 + "<li>The <b>Scripts</b> page of Options shows the reason under the script, starting \"Can't load:\".</li>"
-                + "<li>At <b>Run</b>, the script is tried again. If it still can't load, it is skipped and the rest of the profile runs.</li>"
-                + "<li>If a script needs a module that is missing, Run says the profile could not run because a module the script needs is missing.</li>"
+                + "<li>At <b>Run</b>, the script is tried once more. If it still can't load, the profile does not run, and an error box names the script and the reason, for example <i>Could not run the profile. Script 'trim.py' couldn't load: ...</i></li>"
+                + "<li>A script whose required settings aren't filled in is not broken. It is left out, and the rest of the profile runs.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>The reason also goes to the log.</li>"
-                + "<li>Fix the script, then choose Run again.</li>"
+                + "<li>Fix the script, or remove it from the profile, then choose Run again.</li>"
                 + "</ul>",
             related: ["options-profile-scripts", "options-profile-folders"]
         },

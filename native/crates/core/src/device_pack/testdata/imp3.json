@@ -202,7 +202,8 @@
      "to": "vJoy 2"
     }
    ],
-   "deviceKnown": true
+   "deviceKnown": true,
+   "unchanged": false
   },
   "preview_new": {
    "drivers": [],
@@ -228,6 +229,7 @@
     }
    ],
    "deviceKnown": false,
+   "unchanged": false,
    "target": "new",
    "folder": ""
   },

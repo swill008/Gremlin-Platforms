@@ -275,6 +275,7 @@ fn matches_the_python_model_step_by_step() {
     let mut steps_run = 0;
     let mut recorded = 0;
     let mut key_errors = 0;
+    let mut refused = 0;
     for sc in &golden {
         let label = sc["name"].as_str().unwrap();
         let w = &sc["world"];
@@ -374,6 +375,34 @@ fn matches_the_python_model_step_by_step() {
                 *error = error_text(&o);
                 effects.extend(o.effects);
             };
+            // 118 (D-06-Q15): a Logical Device or OSC step with nothing to choose is no longer
+            // added; only the notice shows. The golden is the Python model, which added it,
+            // so its later states differ: this op is checked here and the scenario ends.
+            let nothing = |name: &str| match Kind::lookup(name) {
+                Some(Kind::Logical) => world
+                    .logical_first()
+                    .is_none()
+                    .then_some("Add a Logical Device control first."),
+                Some(Kind::Osc) => world
+                    .osc_rows()
+                    .is_empty()
+                    .then_some("Add an OSC input first."),
+                _ => None,
+            };
+            if text(0) == "add" {
+                if let Some(message) = nothing(text(1)) {
+                    let o = e.add_action(text(1), &world);
+                    assert!(o.result.is_ok(), "{ctx}");
+                    let texts: Vec<String> = o.effects.iter().map(Effect::text).collect();
+                    assert_eq!(
+                        texts,
+                        [format!("backend:showNotification:Macro|{message}")],
+                        "{ctx}"
+                    );
+                    refused += 1;
+                    break;
+                }
+            }
             match text(0) {
                 "add" => absorb(e.add_action(text(1), &world), &mut error),
                 "remove" => absorb(e.remove_step(idx(1)), &mut error),
@@ -460,6 +489,7 @@ fn matches_the_python_model_step_by_step() {
         }
     }
     assert!(steps_run > 700, "{steps_run} steps");
-    assert!(recorded > 100, "{recorded} steps added");
+    assert!(recorded > 90, "{recorded} steps added");
     assert!(key_errors > 3, "{key_errors} key errors");
+    assert!(refused >= 1, "{refused} empty steps refused");
 }

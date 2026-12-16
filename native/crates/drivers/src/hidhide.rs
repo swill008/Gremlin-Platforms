@@ -544,29 +544,31 @@ impl<C: Control> HidHide for ControlHidHide<C> {
     }
 
     fn read_state(&self) -> Option<HidHideState> {
-        let _quiet = quiet();
-        let mut state = HidHideState::default();
-        for (slot, code) in [
-            (&mut state.cloak, IOCTL_GET_ACTIVE),
-            (&mut state.inverse, IOCTL_GET_INVERSE),
-        ] {
-            let (ok, opened, value) = self.get_flag(code);
-            if !opened {
-                return None;
+        gremlin_core::trace_response::timed("dev.hidhide_query", || {
+            let _quiet = quiet();
+            let mut state = HidHideState::default();
+            for (slot, code) in [
+                (&mut state.cloak, IOCTL_GET_ACTIVE),
+                (&mut state.inverse, IOCTL_GET_INVERSE),
+            ] {
+                let (ok, opened, value) = self.get_flag(code);
+                if !opened {
+                    return None;
+                }
+                *slot = ok.then_some(value);
             }
-            *slot = ok.then_some(value);
-        }
-        for (slot, code) in [
-            (&mut state.apps, IOCTL_GET_WHITELIST),
-            (&mut state.devices, IOCTL_GET_BLACKLIST),
-        ] {
-            let (ok, opened, items) = self.get_multi(code);
-            if !opened {
-                return None;
+            for (slot, code) in [
+                (&mut state.apps, IOCTL_GET_WHITELIST),
+                (&mut state.devices, IOCTL_GET_BLACKLIST),
+            ] {
+                let (ok, opened, items) = self.get_multi(code);
+                if !opened {
+                    return None;
+                }
+                *slot = ok.then_some(items);
             }
-            *slot = ok.then_some(items);
-        }
-        Some(state)
+            Some(state)
+        })
     }
 
     fn last_error(&self) -> String {
@@ -590,10 +592,12 @@ impl<C: Control> HidHide for ControlHidHide<C> {
     }
 
     fn driver_version(&self) -> String {
-        self.control
-            .version_source()
-            .map(driver_version)
-            .unwrap_or_default()
+        gremlin_core::trace_response::timed("dev.driver_version", || {
+            self.control
+                .version_source()
+                .map(driver_version)
+                .unwrap_or_default()
+        })
     }
 
     fn add_session_blacklist(&self, ids: &[String]) -> bool {
@@ -609,10 +613,12 @@ impl<C: Control> HidHide for ControlHidHide<C> {
     }
 
     fn list_hid_devices(&self, gaming_only: bool) -> Vec<HidDevice> {
-        match self.control.hid_system() {
-            Some(sys) => list_hid_devices(sys, gaming_only, &mut lock(&self.names)),
-            None => Vec::new(),
-        }
+        gremlin_core::trace_response::timed("dev.hidhide_query", || {
+            match self.control.hid_system() {
+                Some(sys) => list_hid_devices(sys, gaming_only, &mut lock(&self.names)),
+                None => Vec::new(),
+            }
+        })
     }
 }
 

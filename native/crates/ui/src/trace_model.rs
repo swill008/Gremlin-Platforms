@@ -201,6 +201,10 @@ pub mod qobject {
         #[qinvokable]
         fn set_osc_all(self: Pin<&mut TraceView>, on: bool);
         #[qinvokable]
+        fn set_response(self: Pin<&mut TraceView>, part: &QString, on: bool);
+        #[qinvokable]
+        fn set_response_all(self: Pin<&mut TraceView>, on: bool);
+        #[qinvokable]
         fn set_point(self: Pin<&mut TraceView>, name: &QString, on: bool);
         /// The shown row of the latest warning (-1 when none is shown).
         #[qinvokable]
@@ -755,6 +759,13 @@ impl qobject::TraceView {
     }
     fn set_osc_all(self: Pin<&mut Self>, on: bool) {
         self.step(|st| st.set_osc_all(on));
+    }
+    fn set_response(self: Pin<&mut Self>, part: &QString, on: bool) {
+        let part = part.to_string();
+        self.step(|st| st.set_response(&part, on));
+    }
+    fn set_response_all(self: Pin<&mut Self>, on: bool) {
+        self.step(|st| st.set_response_all(on));
     }
     fn set_point(self: Pin<&mut Self>, name: &QString, on: bool) {
         let name = name.to_string();

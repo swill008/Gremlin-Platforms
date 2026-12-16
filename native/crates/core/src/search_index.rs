@@ -1047,14 +1047,18 @@ impl SearchIndex {
     /// Rebuilds everything with the open profile from the [`IndexConfig::open`] holder:
     /// the open profile here, the files and sources on a program thread.
     pub fn build(&self) {
-        let open = self.open_rows_from_holder();
-        self.start_build(open);
+        crate::trace_response::timed("list.search_index", || {
+            let open = self.open_rows_from_holder();
+            self.start_build(open);
+        });
     }
 
     /// [`build`](Self::build) with this profile shown as open (None: no open profile).
     pub fn build_with(&self, open_profile: Option<&ProfileModel>) {
-        let open = self.open_rows(open_profile);
-        self.start_build(open);
+        crate::trace_response::timed("list.search_index", || {
+            let open = self.open_rows(open_profile);
+            self.start_build(open);
+        });
     }
 
     fn start_build(&self, open: OpenRows) {
@@ -1103,14 +1107,18 @@ impl SearchIndex {
     /// The open profile's rows again (call where the profile is held; debounced by the
     /// caller or [`profile_notice`](Self::profile_notice)); None: no open profile.
     pub fn rebuild_open(&self, profile: Option<&ProfileModel>) {
-        let open = self.open_rows(profile);
-        self.set_open(open);
+        crate::trace_response::timed("list.search_open", || {
+            let open = self.open_rows(profile);
+            self.set_open(open);
+        });
     }
 
     /// [`rebuild_open`](Self::rebuild_open) with the holder's open profile.
     pub fn rebuild_open_from_holder(&self) {
-        let open = self.open_rows_from_holder();
-        self.set_open(open);
+        crate::trace_response::timed("list.search_open", || {
+            let open = self.open_rows_from_holder();
+            self.set_open(open);
+        });
     }
 
     fn set_open(&self, open: OpenRows) {

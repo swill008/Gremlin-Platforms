@@ -11,7 +11,7 @@ use gremlin_core::event::{Event, InputValue, ModeType, Value};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::run_scope::{ActionTimer, AtStop};
 use gremlin_core::sync::lock;
-use gremlin_core::wiring::{Action, ActionContext, ActionFactory, BuildContext};
+use gremlin_core::wiring::{Action, ActionContext, ActionFactory, ActionProperty, BuildContext};
 
 use crate::tempo::{
     pulse, read_activation, required_float, required_text, run_all, seconds, sequence_value, slot,
@@ -190,8 +190,13 @@ impl Inner {
             timer.cancel();
         }
         self.state = State::Neutral;
-        run_all(&mut self.single, event, value, ctx);
-        run_all(&mut self.double, event, value, ctx);
+        // The release that would end a press here may have been dropped (a Pause), so the
+        // press only sets the buttons: no hold that nothing would end.
+        let (single, double) = (&mut self.single, &mut self.double);
+        ctx.with_property(ActionProperty::OneEnd, |ctx| {
+            run_all(single, event, value, ctx);
+            run_all(double, event, value, ctx);
+        });
     }
 }
 
@@ -251,6 +256,17 @@ impl Action for DoubleTap {
         for child in inner.single.iter_mut().chain(&mut inner.double) {
             child.reset();
         }
+    }
+
+    /// Found at the unplug; a tap sequence runs from a button's presses, so none of its
+    /// children is worked out again.
+    fn reads_axes_of(&self, device_guid: &str) -> bool {
+        let inner = lock(&self.shared);
+        inner
+            .single
+            .iter()
+            .chain(&inner.double)
+            .any(|c| c.reads_axes_of(device_guid))
     }
 }
 

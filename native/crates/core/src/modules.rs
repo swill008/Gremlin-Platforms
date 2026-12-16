@@ -29,7 +29,7 @@ use crate::clock::Clock;
 use crate::event::{
     HatDirection, InputId, InputType, InputValue, UUID_KEYBOARD, UUID_LOGICAL_DEVICE,
 };
-use crate::output::{VJoyWrite, VJoyWriter, XboxTarget, XboxValue, XboxWriter};
+use crate::output::{ButtonHolds, VJoyWrite, VJoyWriter, XboxTarget, XboxValue, XboxWriter};
 use crate::run_scope::{ActionTimer, AtStop, RunScope};
 use crate::sync::lock;
 use crate::trace::{self, Tracer};
@@ -791,6 +791,8 @@ pub struct DeviceContext {
     pub twins: HashMap<String, String>,
     /// Device id -> the user's alias (`device_aliases`).
     pub aliases: HashMap<String, String>,
+    /// A connected stick's (guid key) buttons, axes and hats in number (03 S109, 10).
+    pub counts: HashMap<String, (usize, usize, usize)>,
 }
 
 impl DeviceContext {
@@ -1222,6 +1224,87 @@ fn may_use(folder: &FolderEntry, key: &str) -> bool {
         || held.starts_with("name:") != want.starts_with("name:")
 }
 
+/// A folder of the device's name that another stick's id holds may still be taken by a stick
+/// with a new id (03 S109), when its real numbers are known: [`fits_stick`] then decides, by
+/// the folder's stick being unplugged and the numbers of buttons, axes and hats being the same.
+/// Without numbers a folder of another id stays refused, as in Python.
+fn may_take(folder: &FolderEntry, key: &str, ctx: &DeviceContext, guid: &str) -> bool {
+    let held = norm_id(&folder.id);
+    let want = norm_id(key);
+    may_use(folder, key)
+        || (!held.starts_with("name:")
+            && !want.starts_with("name:")
+            && ctx.counts.contains_key(&guid_key(guid)))
+}
+
+/// The real numbers of buttons, axes and hats of the stick a folder belongs to, as the
+/// program stored them in the folder's `device.json` ("controls") when the stick was seen
+/// with it or the folder was written (03 S109); none for a folder that never stored them.
+pub fn stored_controls(folder: &Path) -> Option<(usize, usize, usize)> {
+    let doc = read_json_quiet(&folder.join(ID_FILE));
+    let controls = doc.get("controls")?.as_object()?;
+    let count = |key: &str| controls.get(key)?.as_u64().map(|n| n as usize);
+    Some((count("buttons")?, count("axes")?, count("hats")?))
+}
+
+/// The highest button, axis and hat number a folder's module file claims or names (a claimed
+/// id, or a friendly name "button:3"); 0 for none.
+fn named_controls(folder: &FolderEntry) -> (usize, usize, usize) {
+    let claim = Claim::read(&read_json_quiet(&folder.path.join(MODULE_FILE)));
+    let top = |ids: &BTreeSet<u32>| ids.iter().next_back().copied().unwrap_or(0) as usize;
+    let (mut buttons, mut axes, mut hats) =
+        (top(&claim.buttons), top(&claim.axes), top(&claim.hats));
+    for key in claim.friendly.keys() {
+        let Some((kind, number)) = key.split_once(':') else {
+            continue;
+        };
+        let Ok(number) = number.parse::<usize>() else {
+            continue;
+        };
+        match kind {
+            "button" => buttons = buttons.max(number),
+            "axis" => axes = axes.max(number),
+            "hat" => hats = hats.max(number),
+            _ => {}
+        }
+    }
+    (buttons, axes, hats)
+}
+
+/// A folder of the device's name may be taken by a stick with a new id (03 S109): a folder
+/// that belongs to a stick (it holds an id of its own) is taken only when that stick isn't
+/// plugged in and the real numbers of buttons, axes and hats are the same as the stored ones
+/// of the stick the folder belongs to. A folder that stored none is refused only when it
+/// claims or names a control this stick doesn't have; a stick whose numbers aren't known
+/// can't contradict.
+fn fits_stick(folder: &FolderEntry, ctx: &DeviceContext, guid: &str) -> bool {
+    let held = norm_id(&folder.id);
+    if held.is_empty() || held.starts_with("name:") {
+        return true;
+    }
+    let plugged = ctx
+        .sticks
+        .iter()
+        .any(|stick| norm_id(&ctx.id_key(&stick.name, &stick.guid)) == held)
+        || ctx
+            .vjoys
+            .iter()
+            .any(|vjoy| norm_id(&stored_guid_key(&vjoy.guid)) == held);
+    if plugged {
+        return false;
+    }
+    let Some(&stick) = ctx.counts.get(&guid_key(guid)) else {
+        return true;
+    };
+    match stored_controls(&folder.path) {
+        Some(own) => stick == own,
+        None => {
+            let named = named_controls(folder);
+            named.0 <= stick.0 && named.1 <= stick.1 && named.2 <= stick.2
+        }
+    }
+}
+
 /// `store.unique_name`: `base` when no other device's folder has it, else "base (2)", (3)
 /// ...: the first free (03 S132). `keep`: a folder that may keep its name.
 pub fn unique_name(folders: &[FolderEntry], base: &str, key: &str, keep: Option<&Path>) -> String {
@@ -1300,13 +1383,58 @@ pub fn find_device_dir<'a>(
             .iter()
             .find(|f| f.name.to_lowercase() == candidate.to_lowercase())
         {
-            if may_use(found, &key) {
+            // A device known by its name only (no usable id) has no stick to compare: the
+            // folder of that name is its own, as before the numbers were compared (03 S109).
+            if may_take(found, &key, ctx, guid)
+                && (norm_id(&key).starts_with("name:") || fits_stick(found, ctx, guid))
+            {
                 return DeviceDir::Existing(found);
             }
         }
         tried.push(candidate);
     }
     DeviceDir::New(unique_name(folders, &shown, &key, None))
+}
+
+/// For a stick that gets a new folder: the name of a folder it is named after, which it
+/// could not take, and why (the folder's stick is plugged in, or the numbers of buttons, axes
+/// and hats differ). None when no folder of its name exists, or it could be used.
+pub fn why_name_not_used(
+    folders: &[FolderEntry],
+    ctx: &DeviceContext,
+    name: &str,
+    guid: &str,
+) -> Option<(String, &'static str)> {
+    let filtered = ctx.lookup_guid(name, guid);
+    let key = ctx.id_key(name, &filtered);
+    let shown = folder_name_for(&ctx.shown_name_of(name, &filtered));
+    for candidate in [shown, folder_name_for(name)] {
+        let Some(found) = folders
+            .iter()
+            .find(|f| f.name.to_lowercase() == candidate.to_lowercase())
+        else {
+            continue;
+        };
+        if !may_take(found, &key, ctx, guid) {
+            return Some((found.name.clone(), "the folder belongs to another stick"));
+        }
+        if !norm_id(&key).starts_with("name:") && !fits_stick(found, ctx, guid) {
+            let held = norm_id(&found.id);
+            let plugged = ctx
+                .sticks
+                .iter()
+                .any(|stick| norm_id(&ctx.id_key(&stick.name, &stick.guid)) == held);
+            return Some((
+                found.name.clone(),
+                if plugged {
+                    "the stick of that folder is plugged in"
+                } else {
+                    "its numbers of buttons, axes and hats differ"
+                },
+            ));
+        }
+    }
+    None
 }
 
 /// The module a connected device uses (`registry.for_device`): the module file in the
@@ -1359,6 +1487,8 @@ pub struct GateSources {
     pub twins: HashMap<String, String>,
     /// Device id -> the user's alias: the folder lookup's aliases.
     pub aliases: HashMap<String, String>,
+    /// A connected stick's (guid key) buttons, axes and hats in number.
+    pub counts: HashMap<String, (usize, usize, usize)>,
 }
 
 impl GateSources {
@@ -1381,6 +1511,7 @@ impl GateSources {
                 .collect(),
             twins: self.twins.clone(),
             aliases: self.aliases.clone(),
+            counts: self.counts.clone(),
         }
     }
 }
@@ -1537,6 +1668,20 @@ pub fn default_control_label(device: trace::DeviceKey, kind: trace::Kind, index:
     format!("{name} {word} {index}")
 }
 
+/// The program's control names, for output that has no module of its own to ask (the mouse):
+/// the latest [`TraceTap::set_labeler`].
+static GLOBAL_LABELER: Mutex<Option<ControlLabeler>> = Mutex::new(None);
+
+/// The control column for the current input when the caller has no tap: the program's names,
+/// else [`default_control_label`].
+pub fn global_control_label(device: trace::DeviceKey, kind: trace::Kind, index: u32) -> String {
+    let labeler = lock(&GLOBAL_LABELER).clone();
+    labeler.map_or_else(
+        || default_control_label(device, kind, index),
+        |l| l(device, kind, index),
+    )
+}
+
 /// The tracer and control names the module layer's trace lines use; clones share it.
 /// Without [`TraceTap::set_tracer`] the program's own tracer ([`trace::global`]).
 #[derive(Clone, Default)]
@@ -1556,6 +1701,7 @@ impl TraceTap {
     }
 
     pub fn set_labeler(&self, labeler: ControlLabeler) {
+        *lock(&GLOBAL_LABELER) = Some(Arc::clone(&labeler));
         lock(&self.inner).labeler = Some(labeler);
     }
 
@@ -1896,6 +2042,11 @@ struct OutputState {
     next_token: u64,
     keep_alive: BTreeMap<u32, (u64, ActionTimer)>,
     last_write_at: Option<Duration>,
+    /// Who holds each vJoy button through Map to vJoy.
+    holds: ButtonHolds,
+    /// Why a vJoy device couldn't be opened; not for one another program uses or one the
+    /// driver doesn't list. Empty while the driver works.
+    open_failed: BTreeMap<u32, String>,
 }
 
 /// The output module (`gremlin/modules/output.py`): actions write through it (it is the
@@ -2175,6 +2326,7 @@ impl OutputModule {
                 .map(|(_, t)| t)
                 .collect();
             let held: Vec<u32> = std::mem::take(&mut state.held).into_iter().collect();
+            state.holds.clear();
             (timers, held)
         };
         for timer in timers {
@@ -2226,6 +2378,7 @@ impl OutputModule {
             state.last_active.clear();
             state.blocked.clear();
             state.failed_at.clear();
+            state.open_failed.clear();
             state.told_busy.clear();
             let was_off = !state.vjoy_off.is_empty();
             state.vjoy_off.clear();
@@ -2250,7 +2403,11 @@ impl OutputModule {
         if self.vjoy.driver_found() && !self.vjoy.listed(vjoy_id) {
             // Turned off in the vJoy configuration tool: never asked to open (the driver
             // logs each try); said once per Run (06 S47).
-            let newly_off = lock(&self.state).vjoy_off.insert(vjoy_id);
+            let newly_off = {
+                let mut state = lock(&self.state);
+                state.open_failed.remove(&vjoy_id);
+                state.vjoy_off.insert(vjoy_id)
+            };
             if newly_off {
                 self.notify_cant_send();
             }
@@ -2282,6 +2439,7 @@ impl OutputModule {
                 if state.failed_at.remove(&vjoy_id).is_some() {
                     log::info!(target: "system", "vJoy {vjoy_id} opened");
                 }
+                state.open_failed.remove(&vjoy_id);
                 state.held.insert(vjoy_id);
                 state.last_active.insert(vjoy_id, now);
                 // Acquiring a device counts as a write (12 S42).
@@ -2301,6 +2459,11 @@ impl OutputModule {
                         OpenError::Failed(text) => format!("vJoy {vjoy_id} unavailable: {text}"),
                     };
                     Self::log_once(&mut state, format!("vjoy-open {vjoy_id}"), &message);
+                    if matches!(error, OpenError::Failed(_)) {
+                        state.open_failed.insert(vjoy_id, message);
+                    } else {
+                        state.open_failed.remove(&vjoy_id);
+                    }
                     matches!(error, OpenError::Busy(_)) && state.told_busy.insert(vjoy_id)
                 };
                 if tell {
@@ -2319,9 +2482,70 @@ impl OutputModule {
         lock(&self.state).told_busy.contains(&vjoy_id)
     }
 
-    /// Sends a value to a claimed vJoy output (`output.write_vjoy`): the write, then its
-    /// OUTPUT (or BLOCKED) trace line for a ticked current input.
+    /// Sends a value to a claimed vJoy output (`output.write_vjoy`), whoever holds it: a
+    /// button let go here is let go for its holders too.
     pub fn write_vjoy_outcome(&self, vjoy_id: u32, write: VJoyWrite) -> WriteOutcome {
+        if let VJoyWrite::Button(button, false) = write {
+            lock(&self.state).holds.overrule(vjoy_id, button);
+        }
+        self.send_vjoy(vjoy_id, write)
+    }
+
+    /// Map to vJoy's button ([`VJoyWriter::hold_vjoy_button`]). The state lock is never held
+    /// over the write.
+    fn hold_button(&self, vjoy_id: u32, button: u32, source: u64, pressed: bool) -> bool {
+        if !pressed {
+            let let_go = lock(&self.state).holds.release(vjoy_id, button, source);
+            if !let_go {
+                return true;
+            }
+        }
+        let written =
+            self.send_vjoy(vjoy_id, VJoyWrite::Button(button, pressed)) == WriteOutcome::Written;
+        if pressed {
+            lock(&self.state)
+                .holds
+                .press(vjoy_id, button, source, written);
+        }
+        written
+    }
+
+    /// Why this vJoy device couldn't be opened, if the driver failed.
+    fn open_failure(&self, vjoy_id: u32) -> Option<String> {
+        let reason = lock(&self.state).open_failed.get(&vjoy_id).cloned()?;
+        // Turned off since: missing, not failing. Held by another program since: in use.
+        (!self.vjoy_turned_off(vjoy_id) && !self.vjoy.held_elsewhere(vjoy_id)).then_some(reason)
+    }
+
+    /// The driver runs and no longer lists this device (turned off in the vJoy configuration).
+    fn vjoy_turned_off(&self, vjoy_id: u32) -> bool {
+        self.vjoy.driver_found() && !self.vjoy.listed(vjoy_id)
+    }
+
+    /// The driver failure a read of this claimed output meets: its device couldn't be opened
+    /// (a read never tries to). None for an output that is missing, not claimed or in use by
+    /// another program: it reads neutral (06 S48).
+    pub fn vjoy_failure(&self, vjoy_id: u32, input_type: InputType, id: u32) -> Option<String> {
+        let reason = self.open_failure(vjoy_id)?;
+        let kind = kind_of(input_type).filter(|k| *k != Kind::Key)?;
+        self.vjoy_allows(vjoy_id, kind, id).then_some(reason)
+    }
+
+    /// The driver failure behind a write's outcome, if it is one.
+    fn write_failure(&self, vjoy_id: u32, outcome: &WriteOutcome) -> Option<String> {
+        let WriteOutcome::Failed(text) = outcome else {
+            return None;
+        };
+        if !self.vjoy_held(vjoy_id) {
+            return self.open_failure(vjoy_id);
+        }
+        // Turned off in the vJoy configuration, or taken by another program, while the Run
+        // goes: missing or in use, not failing.
+        (!self.vjoy_turned_off(vjoy_id) && !self.vjoy.held_elsewhere(vjoy_id)).then(|| text.clone())
+    }
+
+    /// The write, then its OUTPUT (or BLOCKED) trace line for a ticked current input.
+    fn send_vjoy(&self, vjoy_id: u32, write: VJoyWrite) -> WriteOutcome {
         let outcome = self.write_vjoy_inner(vjoy_id, write);
         self.trace_output(vjoy_id, write, &outcome);
         outcome
@@ -2638,22 +2862,27 @@ impl OutputModule {
 /// module, so unclaimed outputs are blocked. The scripting crate wraps these calls:
 /// `device(n)` for `vjoy[n]`, then `axis(..)` / `button(i)` / `hat(i)` and their getters
 /// and setters. A read never opens a device; a write opens it only when claimed.
+/// A read or write that meets a failing vJoy driver tells `failed` why.
 #[derive(Clone)]
 pub struct ScriptVJoy {
     output: OutputModule,
+    failed: VJoyFailed,
 }
+
+/// Told the reason when a script meets a failing vJoy driver.
+pub type VJoyFailed = Arc<dyn Fn(String) + Send + Sync>;
 
 /// One vJoy device as a script sees it: claimed outputs only (`output._ScriptDevice`).
 #[derive(Clone)]
 pub struct ScriptDevice {
-    output: OutputModule,
+    vjoy: ScriptVJoy,
     vjoy_id: u32,
 }
 
 /// A script's axis (`output._ScriptAxis`); `value` reads -1..1, `set_value` writes.
 #[derive(Clone)]
 pub struct ScriptAxis {
-    output: OutputModule,
+    vjoy: ScriptVJoy,
     vjoy_id: u32,
     axis_id: u32,
 }
@@ -2661,7 +2890,7 @@ pub struct ScriptAxis {
 /// A script's button (`output._ScriptButton`).
 #[derive(Clone)]
 pub struct ScriptButton {
-    output: OutputModule,
+    vjoy: ScriptVJoy,
     vjoy_id: u32,
     button_id: u32,
 }
@@ -2669,21 +2898,46 @@ pub struct ScriptButton {
 /// A script's hat (`output._ScriptHat`).
 #[derive(Clone)]
 pub struct ScriptHat {
-    output: OutputModule,
+    vjoy: ScriptVJoy,
     vjoy_id: u32,
     hat_id: u32,
 }
 
 impl ScriptVJoy {
-    pub fn new(output: OutputModule) -> Self {
-        Self { output }
+    pub fn new(output: OutputModule, failed: VJoyFailed) -> Self {
+        Self { output, failed }
     }
 
     /// `vjoy[vjoy_id]`.
     pub fn device(&self, vjoy_id: u32) -> ScriptDevice {
         ScriptDevice {
-            output: self.output.clone(),
+            vjoy: self.clone(),
             vjoy_id,
+        }
+    }
+
+    /// The axis at this place in the device's axis list ([`OutputModule::linear_axis_id`]).
+    pub fn linear_axis_id(&self, vjoy_id: u32, linear_index: u32) -> Option<u32> {
+        let axis = self.output.linear_axis_id(vjoy_id, linear_index);
+        if axis.is_none() && !self.output.vjoy_claim(vjoy_id).axes.is_empty() {
+            if let Some(reason) = self.output.open_failure(vjoy_id) {
+                (self.failed)(reason);
+            }
+        }
+        axis
+    }
+
+    fn read(&self, vjoy_id: u32, input_type: InputType, id: u32) -> InputValue {
+        if let Some(reason) = self.output.vjoy_failure(vjoy_id, input_type, id) {
+            (self.failed)(reason);
+        }
+        self.output.vjoy_value(vjoy_id, input_type, id)
+    }
+
+    fn write(&self, vjoy_id: u32, write: VJoyWrite) {
+        let outcome = self.output.write_vjoy_outcome(vjoy_id, write);
+        if let Some(reason) = self.output.write_failure(vjoy_id, &outcome) {
+            (self.failed)(reason);
         }
     }
 }
@@ -2698,11 +2952,11 @@ impl ScriptDevice {
     /// is axis 0, which no claim has.
     pub fn axis(&self, axis_id: Option<u32>, linear_index: Option<u32>) -> ScriptAxis {
         let id = match (axis_id, linear_index) {
-            (None, Some(index)) => self.output.linear_axis_id(self.vjoy_id, index).unwrap_or(0),
+            (None, Some(index)) => self.vjoy.linear_axis_id(self.vjoy_id, index).unwrap_or(0),
             (id, _) => id.unwrap_or(0),
         };
         ScriptAxis {
-            output: self.output.clone(),
+            vjoy: self.vjoy.clone(),
             vjoy_id: self.vjoy_id,
             axis_id: id,
         }
@@ -2710,7 +2964,7 @@ impl ScriptDevice {
 
     pub fn button(&self, index: u32) -> ScriptButton {
         ScriptButton {
-            output: self.output.clone(),
+            vjoy: self.vjoy.clone(),
             vjoy_id: self.vjoy_id,
             button_id: index,
         }
@@ -2718,7 +2972,7 @@ impl ScriptDevice {
 
     pub fn hat(&self, index: u32) -> ScriptHat {
         ScriptHat {
-            output: self.output.clone(),
+            vjoy: self.vjoy.clone(),
             vjoy_id: self.vjoy_id,
             hat_id: index,
         }
@@ -2728,8 +2982,8 @@ impl ScriptDevice {
 impl ScriptAxis {
     pub fn value(&self) -> f64 {
         match self
-            .output
-            .vjoy_value(self.vjoy_id, InputType::JoystickAxis, self.axis_id)
+            .vjoy
+            .read(self.vjoy_id, InputType::JoystickAxis, self.axis_id)
         {
             InputValue::Axis(v) => v,
             _ => 0.0,
@@ -2737,31 +2991,31 @@ impl ScriptAxis {
     }
 
     pub fn set_value(&self, value: f64) {
-        self.output
-            .write_vjoy_outcome(self.vjoy_id, VJoyWrite::Axis(self.axis_id, value));
+        self.vjoy
+            .write(self.vjoy_id, VJoyWrite::Axis(self.axis_id, value));
     }
 }
 
 impl ScriptButton {
     pub fn is_pressed(&self) -> bool {
         matches!(
-            self.output
-                .vjoy_value(self.vjoy_id, InputType::JoystickButton, self.button_id),
+            self.vjoy
+                .read(self.vjoy_id, InputType::JoystickButton, self.button_id),
             InputValue::Button(true)
         )
     }
 
     pub fn set_pressed(&self, pressed: bool) {
-        self.output
-            .write_vjoy_outcome(self.vjoy_id, VJoyWrite::Button(self.button_id, pressed));
+        self.vjoy
+            .write(self.vjoy_id, VJoyWrite::Button(self.button_id, pressed));
     }
 }
 
 impl ScriptHat {
     pub fn direction(&self) -> HatDirection {
         match self
-            .output
-            .vjoy_value(self.vjoy_id, InputType::JoystickHat, self.hat_id)
+            .vjoy
+            .read(self.vjoy_id, InputType::JoystickHat, self.hat_id)
         {
             InputValue::Hat(d) => d,
             _ => HatDirection::Center,
@@ -2769,8 +3023,8 @@ impl ScriptHat {
     }
 
     pub fn set_direction(&self, direction: HatDirection) {
-        self.output
-            .write_vjoy_outcome(self.vjoy_id, VJoyWrite::Hat(self.hat_id, direction));
+        self.vjoy
+            .write(self.vjoy_id, VJoyWrite::Hat(self.hat_id, direction));
     }
 }
 
@@ -2798,6 +3052,14 @@ fn output_trace_name(kind: trace::Kind, index: u32) -> String {
 impl VJoyWriter for OutputModule {
     fn write_vjoy(&mut self, vjoy_id: u32, write: VJoyWrite) -> bool {
         self.write_vjoy_outcome(vjoy_id, write) == WriteOutcome::Written
+    }
+
+    fn hold_vjoy_button(&mut self, vjoy_id: u32, button: u32, source: u64, pressed: bool) -> bool {
+        self.hold_button(vjoy_id, button, source, pressed)
+    }
+
+    fn forget_vjoy_holds(&mut self) {
+        lock(&self.state).holds.clear();
     }
 }
 
@@ -3123,6 +3385,8 @@ mod tests {
         /// Turned off in the vJoy configuration tool: the device list still has them.
         driver_off: Mutex<BTreeSet<u32>>,
         taken: Mutex<BTreeSet<u32>>,
+        /// The driver fails: opening and writing give this error.
+        failing: Mutex<Option<String>>,
     }
 
     impl VJoyDevices for FakeDevices {
@@ -3148,6 +3412,10 @@ mod tests {
             if lock(&self.busy).contains(&vjoy_id) {
                 return Err(OpenError::Busy("busy".into()));
             }
+            let failing = lock(&self.failing).clone();
+            if let Some(text) = failing {
+                return Err(OpenError::Failed(text));
+            }
             *lock(&self.acquired) += 1;
             lock(&self.held).insert(vjoy_id);
             Ok(())
@@ -3159,6 +3427,10 @@ mod tests {
             kind != Kind::Hat || id <= 2
         }
         fn write(&self, vjoy_id: u32, write: VJoyWrite) -> Result<(), String> {
+            let failing = lock(&self.failing).clone();
+            if let Some(text) = failing {
+                return Err(text);
+            }
             lock(&self.writes).push((vjoy_id, write));
             Ok(())
         }
@@ -3615,6 +3887,134 @@ mod tests {
             guid: guid.to_owned(),
             name: name.to_owned(),
         }
+    }
+
+    /// Stores a stick's real numbers in a folder's id file, as the program does.
+    fn store_controls(base: &Path, folder: &str, id: &str, shown: &str, counts: (u64, u64, u64)) {
+        fs::write(
+            base.join(folder).join(ID_FILE),
+            json!({"format": 1, "id": id, "name": shown,
+                   "controls": {"buttons": counts.0, "axes": counts.1, "hats": counts.2}})
+            .to_string(),
+        )
+        .unwrap();
+    }
+
+    fn dir_for(base: &Path, ctx: &DeviceContext, name: &str, guid: &str) -> String {
+        dir_name(find_device_dir(&read_folders(base), ctx, name, guid))
+    }
+
+    /// GC-MODULES-2-1 (list 10, 03 S109), through `find_device_dir`: a stick with a new id takes
+    /// a folder by its name only when the folder's own stick is unplugged and its real numbers
+    /// of buttons, axes and hats are the same; a folder that stored none is refused only for a
+    /// control it claims or names that the stick doesn't have.
+    #[test]
+    fn a_folder_of_another_stick_is_taken_by_name_only_when_it_fits() {
+        let base = temp_folder("dir-fits");
+        let a = stored_guid_key(STICK);
+        let new = stored_guid_key(OTHER);
+        // The leftover folder of a 64-button stick, with its numbers stored.
+        let big =
+            json!({"device": "Test Stick", "claim": {"buttons": [1, 64], "axes": [1], "hats": []}});
+        put_folder(&base, "Test Stick", &a, "Test Stick", Some(big));
+        store_controls(&base, "Test Stick", &a, "Test Stick", (64, 6, 2));
+        let mut ctx = DeviceContext {
+            sticks: vec![connected("Test Stick", &new)],
+            ..DeviceContext::default()
+        };
+        // A new 4-button stick of the same name: not its folder.
+        ctx.counts.insert(guid_key(&new), (4, 1, 0));
+        assert_eq!(
+            dir_for(&base, &ctx, "Test Stick", &new),
+            "(new) Test Stick (2)"
+        );
+        // A new 64-button stick: the same numbers take the folder.
+        ctx.counts.insert(guid_key(&new), (64, 6, 2));
+        assert_eq!(dir_for(&base, &ctx, "Test Stick", &new), "Test Stick");
+        // The folder's own stick plugged in: never taken, whatever the numbers.
+        ctx.sticks.push(connected("Test Stick", &a));
+        assert_eq!(
+            dir_for(&base, &ctx, "Test Stick", &new),
+            "(new) Test Stick (2)"
+        );
+    }
+
+    /// The same stick comes back with a new id and the user had unticked controls in its
+    /// module file: its numbers are the stored ones, so it keeps its folder.
+    #[test]
+    fn a_stick_with_a_new_id_and_unticked_controls_keeps_its_folder() {
+        let base = temp_folder("dir-unticked");
+        let a = stored_guid_key(STICK);
+        let new = stored_guid_key(OTHER);
+        let few =
+            json!({"device": "Test Stick", "claim": {"buttons": [1, 2], "axes": [1], "hats": []}});
+        put_folder(&base, "Test Stick", &a, "Test Stick", Some(few));
+        store_controls(&base, "Test Stick", &a, "Test Stick", (12, 4, 1));
+        let mut ctx = DeviceContext {
+            sticks: vec![connected("Test Stick", &new)],
+            ..DeviceContext::default()
+        };
+        ctx.counts.insert(guid_key(&new), (12, 4, 1));
+        assert_eq!(dir_for(&base, &ctx, "Test Stick", &new), "Test Stick");
+    }
+
+    /// Two identical sticks plugged in: the second one doesn't take the first one's folder.
+    #[test]
+    fn two_identical_sticks_each_get_their_own_folder() {
+        let base = temp_folder("dir-twins");
+        let a = stored_guid_key(STICK);
+        let b = stored_guid_key(OTHER);
+        put_folder(&base, "Test Stick", &a, "Test Stick", None);
+        store_controls(&base, "Test Stick", &a, "Test Stick", (12, 4, 1));
+        let mut ctx = DeviceContext {
+            sticks: vec![connected("Test Stick", &a), connected("Test Stick", &b)],
+            ..DeviceContext::default()
+        };
+        ctx.counts.insert(guid_key(&a), (12, 4, 1));
+        ctx.counts.insert(guid_key(&b), (12, 4, 1));
+        assert_eq!(dir_for(&base, &ctx, "Test Stick", &a), "Test Stick");
+        assert_eq!(
+            dir_for(&base, &ctx, "Test Stick", &b),
+            "(new) Test Stick (2)"
+        );
+    }
+
+    /// A folder that stored no numbers: it fits unless it claims or names a control the stick
+    /// doesn't have; one with no id of its own always fits; a stick whose numbers aren't known
+    /// can't contradict.
+    #[test]
+    fn a_folder_without_stored_numbers_is_refused_only_for_a_missing_control() {
+        let base = temp_folder("dir-claims");
+        let a = stored_guid_key(STICK);
+        let new = stored_guid_key(OTHER);
+        let claim = json!({"device": "Test Stick", "claim": {"buttons": [1, 64]}});
+        put_folder(&base, "Test Stick", &a, "Test Stick", Some(claim));
+        put_folder(
+            &base,
+            "Named",
+            &stored_guid_key(UUID_OSC),
+            "Named",
+            Some(json!({"claim": {"friendly": {"hat:2": "Top"}}})),
+        );
+        put_folder(&base, "Idless", "", "Idless", None);
+        let folders = read_folders(&base);
+        let by = |name: &str| folders.iter().find(|f| f.name == name).unwrap();
+        let mut ctx = DeviceContext::default();
+        ctx.counts.insert(guid_key(&new), (4, 1, 1));
+        assert!(
+            !fits_stick(by("Test Stick"), &ctx, &new),
+            "claims Button 64"
+        );
+        assert!(!fits_stick(by("Named"), &ctx, &new), "names Hat 2");
+        assert!(fits_stick(by("Idless"), &ctx, &new));
+        ctx.counts.insert(guid_key(&new), (64, 1, 2));
+        assert!(fits_stick(by("Test Stick"), &ctx, &new));
+        assert!(fits_stick(by("Named"), &ctx, &new));
+        assert!(fits_stick(
+            by("Test Stick"),
+            &DeviceContext::default(),
+            &new
+        ));
     }
 
     // test_module_lookup_device_first.py: renamed_device_finds_its_folder_by_id,
@@ -4318,7 +4718,7 @@ mod tests {
     #[test]
     fn the_script_vjoy_goes_through_the_output_module() {
         let r = rig("script-vjoy");
-        let vjoy = ScriptVJoy::new(r.module.clone());
+        let (vjoy, failures) = script_vjoy(&r);
         // Not running: a write is blocked and a read is neutral.
         let button = vjoy.device(1).button(1);
         button.set_pressed(true);
@@ -4347,6 +4747,128 @@ mod tests {
         assert_eq!(lock(&r.devices.writes).len(), 2);
         vjoy.device(1).hat(1).set_direction(HatDirection::North);
         assert_eq!(vjoy.device(1).hat(1).direction(), HatDirection::Center);
+        assert!(
+            lock(&failures).is_empty(),
+            "blocked or missing is no driver failure"
+        );
+    }
+
+    type Failures = Arc<Mutex<Vec<String>>>;
+
+    /// A script's vJoy object and the driver failures it told.
+    fn script_vjoy(r: &Rig) -> (ScriptVJoy, Failures) {
+        let failures = Failures::default();
+        let sink = Arc::clone(&failures);
+        let vjoy = ScriptVJoy::new(
+            r.module.clone(),
+            Arc::new(move |reason| lock(&sink).push(reason)),
+        );
+        (vjoy, failures)
+    }
+
+    // 114 (06 Q10): a script's read or write tells a driver that can't open the device or
+    // refuses a write; a device in use by another program, one the driver doesn't list and an
+    // unclaimed output don't.
+    #[test]
+    fn a_script_is_told_only_of_a_failing_vjoy_driver() {
+        let button = InputType::JoystickButton;
+        let mut r = rig("script-failure");
+        let (vjoy, failures) = script_vjoy(&r);
+        let told = || std::mem::take(&mut *lock(&failures));
+        *lock(&r.devices.failing) = Some("broken".into());
+        r.module.run_started(r.scope.clone());
+        let reason = "vJoy 1 unavailable: broken".to_owned();
+        assert!(!vjoy.device(1).button(1).is_pressed());
+        assert_eq!(told(), std::slice::from_ref(&reason), "a read");
+        vjoy.device(1).button(1).set_pressed(true);
+        assert_eq!(told(), std::slice::from_ref(&reason), "a write");
+        vjoy.device(1).axis(None, Some(1));
+        assert_eq!(
+            told(),
+            std::slice::from_ref(&reason),
+            "an axis by its place"
+        );
+        assert_eq!(r.module.vjoy_failure(1, button, 1), Some(reason));
+        assert_eq!(r.module.vjoy_failure(1, button, 7), None, "not claimed");
+        vjoy.device(1).button(7).set_pressed(true);
+        // Turned off in the vJoy configuration: missing.
+        lock(&r.devices.driver_off).insert(1);
+        assert_eq!(r.module.vjoy_failure(1, button, 1), None);
+        vjoy.device(1).button(1).set_pressed(true);
+        lock(&r.devices.driver_off).clear();
+        assert!(told().is_empty());
+        // It opens again: nothing to tell; then the driver refuses a write.
+        *lock(&r.devices.failing) = None;
+        r.clock.step(Duration::from_secs(60));
+        assert!(r.module.write_vjoy(1, VJoyWrite::Button(1, true)));
+        assert!(vjoy.device(1).button(1).is_pressed());
+        assert!(told().is_empty());
+        *lock(&r.devices.failing) = Some("refused".into());
+        vjoy.device(1).button(1).set_pressed(false);
+        assert_eq!(told(), ["refused".to_owned()]);
+        // Turned off in the vJoy configuration while the program holds it: the refused write
+        // is a missing device, not a failing driver.
+        lock(&r.devices.driver_off).insert(1);
+        vjoy.device(1).button(1).set_pressed(true);
+        assert!(told().is_empty(), "turned off while held");
+        lock(&r.devices.driver_off).clear();
+        r.module.run_stopped();
+        // A failed open, then another program takes the device: in use, not failing.
+        *lock(&r.devices.failing) = Some("broken".into());
+        r.module.run_started(r.scope.clone());
+        r.clock.step(Duration::from_secs(60));
+        vjoy.device(1).button(1).set_pressed(true);
+        assert_eq!(told().len(), 1, "a failed open is told");
+        lock(&r.devices.busy).insert(1);
+        assert_eq!(r.module.vjoy_failure(1, button, 1), None, "held elsewhere");
+        lock(&r.devices.busy).clear();
+        r.module.run_stopped();
+        // In use by another program: it keeps its own message.
+        *lock(&r.devices.failing) = None;
+        lock(&r.devices.busy).insert(1);
+        r.module.run_started(r.scope.clone());
+        vjoy.device(1).button(1).set_pressed(true);
+        assert!(!vjoy.device(1).button(1).is_pressed());
+        assert!(told().is_empty());
+        assert!(r.module.vjoy_busy_told(1));
+    }
+
+    // D1: the output module counts who holds a button; a script's release lets go at once and
+    // a holder's later release then changes nothing; no hold outlives the devices' release.
+    #[test]
+    fn a_held_button_lets_go_with_its_last_holder_or_a_script() {
+        let mut r = rig("button-holds");
+        let (vjoy, _) = script_vjoy(&r);
+        r.module.run_started(r.scope.clone());
+        let script = vjoy.device(1).button(1);
+        assert!(r.module.hold_vjoy_button(1, 1, 10, true));
+        assert!(r.module.hold_vjoy_button(1, 1, 11, true));
+        assert!(r.module.hold_vjoy_button(1, 2, 10, true), "its own count");
+        assert!(r.module.hold_vjoy_button(1, 1, 10, false));
+        assert!(script.is_pressed(), "11 still holds it");
+        assert!(r.module.hold_vjoy_button(1, 1, 11, false));
+        assert!(!script.is_pressed());
+        assert!(vjoy.device(1).button(2).is_pressed());
+        // The script lets go, then presses: the holder's release is past.
+        r.module.hold_vjoy_button(1, 1, 10, true);
+        script.set_pressed(false);
+        assert!(!script.is_pressed());
+        script.set_pressed(true);
+        r.module.hold_vjoy_button(1, 1, 10, false);
+        assert!(script.is_pressed());
+        // A press that wasn't written holds nothing.
+        *lock(&r.devices.failing) = Some("refused".into());
+        assert!(!r.module.hold_vjoy_button(1, 1, 12, true));
+        *lock(&r.devices.failing) = None;
+        r.module.hold_vjoy_button(1, 1, 10, true);
+        r.module.hold_vjoy_button(1, 1, 10, false);
+        assert!(!script.is_pressed());
+        // The vJoy devices changed: released, with every hold.
+        r.module.hold_vjoy_button(1, 1, 10, true);
+        r.module.reset_vjoy();
+        r.module.hold_vjoy_button(1, 1, 11, true);
+        r.module.hold_vjoy_button(1, 1, 11, false);
+        assert!(!script.is_pressed());
     }
 
     // trace.output: the last value written is kept for buttons too (a bool is a number in

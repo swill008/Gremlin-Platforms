@@ -224,6 +224,32 @@ fn squeezed(text: &str) -> String {
         .join(" ")
 }
 
+/// The files of the device's `imported` folder (and its `pictures`), as refs, sorted.
+fn imported_refs(module_path: &Path) -> Vec<String> {
+    let Some(folder) = module_path.parent() else {
+        return Vec::new();
+    };
+    let mut refs = Vec::new();
+    for (dir, prefix) in [
+        (folder.join("imported"), "imported/".to_owned()),
+        (
+            folder.join("imported").join("pictures"),
+            "imported/pictures/".to_owned(),
+        ),
+    ] {
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            if entry.file_type().is_ok_and(|t| t.is_file()) {
+                refs.push(format!("{prefix}{}", entry.file_name().to_string_lossy()));
+            }
+        }
+    }
+    refs.sort();
+    refs
+}
+
 fn file_name_of(path: &Path) -> String {
     path.file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -237,12 +263,19 @@ fn folder_name_of(path: &Path) -> String {
         .unwrap_or_default()
 }
 
+/// A ref History keeps for a file of the device's `imported` folder (the backups an import
+/// leaves, 08 S73): `imported/<file>` or `imported/pictures/<file>`, from the device folder.
+pub const IMPORTED_REF: &str = "imported/";
+
 /// `store.picture_path(device folder, ref)` for the refs History keeps (never `file:`).
 fn picture_path(module_path: &Path, reference: &str) -> PathBuf {
     let folder = module_path
         .parent()
         .map(Path::to_path_buf)
         .unwrap_or_default();
+    if reference.starts_with(IMPORTED_REF) {
+        return folder.join(reference);
+    }
     let text = normal_ref(reference);
     if text.is_empty() {
         return folder.join("pictures");
@@ -371,7 +404,10 @@ impl ModuleHistory {
             return None;
         }
         let old = read(path);
-        let pictures = self.keep_pictures(history, path, doc_of(old.as_deref()).as_ref());
+        let mut pictures = self.keep_pictures(history, path, doc_of(old.as_deref()).as_ref());
+        // The folder may go whole after this (Delete Device, Remove from Library): its import
+        // backups are kept too, so Undo and Restore put every piece back (10 S52).
+        pictures.extend(self.keep_refs(history, path, &imported_refs(path)));
         Some(DeleteBefore {
             text: old,
             pictures,

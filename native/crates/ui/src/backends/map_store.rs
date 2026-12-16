@@ -177,6 +177,25 @@ impl MapStore for RustMapStore {
             Err(error) => text_of(&error),
         }
     }
+    fn commit_map_edit(
+        &self,
+        name: &str,
+        guid: &str,
+        mut change: Change,
+        owner: &str,
+        who: &str,
+    ) -> String {
+        match self.owner.commit_edit_keeping_pictures(
+            name,
+            guid,
+            &mut |doc| change(doc),
+            owner,
+            who,
+        ) {
+            Ok(text) => text,
+            Err(error) => text_of(&error),
+        }
+    }
     fn edit_temp_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf {
         self.owner.edit_temp_dir(name, guid, owner)
     }

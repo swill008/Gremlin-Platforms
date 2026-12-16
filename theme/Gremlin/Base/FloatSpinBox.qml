@@ -91,6 +91,17 @@ Item {
         }
     }
 
+    // Shows `number` in the box without telling the caller. For a caller that
+    // refused or changed what was typed: the real value is not a change of
+    // `value`, so the binding alone would leave the typed number showing.
+    function showValue(number) {
+        if (_loader.item) {
+            _internalUpdate = true
+            _loader.item.value = toInt(number)
+            Qt.callLater(() => { _internalUpdate = false })
+        }
+    }
+
     // Limits can follow other values (a lower bound that must stay below an
     // upper one), so re-apply them whenever they change, not only at load.
     function _applyLimits() {

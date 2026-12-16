@@ -167,6 +167,17 @@ pub mod qobject {
         fn profile_modes(self: &HardwareProfile) -> QList_QVariant;
         #[qinvokable]
         fn note_colour(self: &HardwareProfile, hex_colour: &QString);
+        /// Response Times (gripe 16): a step of a QML action starts or ends.
+        #[qinvokable]
+        fn response_begin(self: &HardwareProfile, step: &QString);
+        #[qinvokable]
+        fn response_end(self: &HardwareProfile, step: &QString);
+        #[qinvokable]
+        fn response_mark(self: &HardwareProfile, step: &QString);
+        #[qinvokable]
+        fn response_since(self: &HardwareProfile, step: &QString);
+        #[qinvokable]
+        fn response_drop(self: &HardwareProfile, step: &QString);
         #[qinvokable]
         fn image_aspect(self: &HardwareProfile, stored: &QString) -> f64;
         #[qinvokable]
@@ -580,36 +591,60 @@ impl qobject::HardwareProfile {
         prefer_description: bool,
         join_all: bool,
     ) -> VariantMap {
-        let Some(h) = host() else {
-            return VariantMap::default();
-        };
-        let guid = guid.to_string();
-        let profile = labels::profile_from_json(&h.label_profile(&guid));
-        let mut map = VariantMap::default();
-        for (key, text) in labels::action_labels(
-            profile.as_ref(),
-            &guid,
-            &mode.to_string(),
-            prefer_description,
-            join_all,
-        ) {
-            map.insert(qs(&key), QVariant::from(&qs(&text)));
-        }
-        map
+        gremlin_core::trace_response::timed("map.action_labels", || {
+            let Some(h) = host() else {
+                return VariantMap::default();
+            };
+            let guid = guid.to_string();
+            let profile = labels::profile_from_json(&h.label_profile(&guid));
+            let mut map = VariantMap::default();
+            for (key, text) in labels::action_labels(
+                profile.as_ref(),
+                &guid,
+                &mode.to_string(),
+                prefer_description,
+                join_all,
+            ) {
+                map.insert(qs(&key), QVariant::from(&qs(&text)));
+            }
+            map
+        })
+    }
+
+    fn response_begin(&self, step: &QString) {
+        gremlin_core::trace_response::begin_named(&step.to_string());
+    }
+
+    fn response_end(&self, step: &QString) {
+        gremlin_core::trace_response::end_named(&step.to_string());
+    }
+
+    fn response_mark(&self, step: &QString) {
+        gremlin_core::trace_response::mark_named(&step.to_string());
+    }
+
+    fn response_since(&self, step: &QString) {
+        gremlin_core::trace_response::since_named(&step.to_string());
+    }
+
+    fn response_drop(&self, step: &QString) {
+        gremlin_core::trace_response::drop_named(&step.to_string());
     }
 
     fn profile_modes(&self) -> QList<QVariant> {
-        let Some(h) = host() else {
-            return QList::default();
-        };
-        let modes: Vec<Value> = match labels::profile_from_json(&h.label_profile("")) {
-            Some(profile) => labels::mode_order(&profile)
-                .into_iter()
-                .map(Value::String)
-                .collect(),
-            None => Vec::new(),
-        };
-        variant_list(&modes)
+        gremlin_core::trace_response::timed("map.profile_modes", || {
+            let Some(h) = host() else {
+                return QList::default();
+            };
+            let modes: Vec<Value> = match labels::profile_from_json(&h.label_profile("")) {
+                Some(profile) => labels::mode_order(&profile)
+                    .into_iter()
+                    .map(Value::String)
+                    .collect(),
+                None => Vec::new(),
+            };
+            variant_list(&modes)
+        })
     }
 
     fn note_colour(&self, hex_colour: &QString) {
@@ -623,37 +658,47 @@ impl qobject::HardwareProfile {
 
     fn image_aspect(&self, stored: &QString) -> f64 {
         let stored = stored.to_string();
-        self.rules(1.0, |r, _| r.image_aspect(&stored))
+        gremlin_core::trace_response::timed("map.picture_aspect", || {
+            self.rules(1.0, |r, _| r.image_aspect(&stored))
+        })
     }
 
     fn chips(&self, guid: &QString) -> QVariant {
-        let Some(p) = crate::mapped_model::pairing() else {
-            return QVariant::from(&QList::<QVariant>::default());
-        };
-        match chips::chips_for_guid(p.as_ref(), &guid.to_string()) {
-            Ok(rows) => QVariant::from(&variant_list(&rows)),
-            Err(e) => {
-                log::error!("chips raised: {}: {}", e.class, e.text);
-                QVariant::default()
+        gremlin_core::trace_response::timed("map.chips", || {
+            let Some(p) = crate::mapped_model::pairing() else {
+                return QVariant::from(&QList::<QVariant>::default());
+            };
+            match chips::chips_for_guid(p.as_ref(), &guid.to_string()) {
+                Ok(rows) => QVariant::from(&variant_list(&rows)),
+                Err(e) => {
+                    log::error!("chips raised: {}: {}", e.class, e.text);
+                    QVariant::default()
+                }
             }
-        }
+        })
     }
 
     fn chips_key(&self, guid: &QString) -> QString {
-        let Some(p) = crate::mapped_model::pairing() else {
-            return QString::default();
-        };
-        qs(&chips::chips_key(p.as_ref(), &guid.to_string()))
+        gremlin_core::trace_response::timed("map.chips_key", || {
+            let Some(p) = crate::mapped_model::pairing() else {
+                return QString::default();
+            };
+            qs(&chips::chips_key(p.as_ref(), &guid.to_string()))
+        })
     }
 
     fn set_device_guid(&self, guid: &QString) {
         let guid = guid.to_string();
-        self.rules((), |r, _| r.set_device_guid(&guid));
+        gremlin_core::trace_response::timed("map.set_device", || {
+            self.rules((), |r, _| r.set_device_guid(&guid));
+        });
     }
 
     fn saved_layouts(&self, device_name: &QString) -> QList<QVariant> {
         let name = device_name.to_string();
-        let rows = self.rules(Vec::new(), |r, _| r.saved_layouts(&name));
+        let rows = gremlin_core::trace_response::timed("map.saved_layouts", || {
+            self.rules(Vec::new(), |r, _| r.saved_layouts(&name))
+        });
         variant_list(&rows)
     }
 
@@ -687,17 +732,19 @@ impl qobject::HardwareProfile {
     }
 
     fn device_controls(&self, guid: &QString) -> VariantMap {
-        let Some(p) = crate::mapped_model::pairing() else {
-            return VariantMap::default();
-        };
-        match chips::device_controls(p.as_ref(), &guid.to_string()) {
-            Ok(Value::Object(map)) => qjson::map_of(&map),
-            Ok(_) => VariantMap::default(),
-            Err(e) => {
-                log::error!("deviceControls raised: {}: {}", e.class, e.text);
-                VariantMap::default()
+        gremlin_core::trace_response::timed("map.device_controls", || {
+            let Some(p) = crate::mapped_model::pairing() else {
+                return VariantMap::default();
+            };
+            match chips::device_controls(p.as_ref(), &guid.to_string()) {
+                Ok(Value::Object(map)) => qjson::map_of(&map),
+                Ok(_) => VariantMap::default(),
+                Err(e) => {
+                    log::error!("deviceControls raised: {}: {}", e.class, e.text);
+                    VariantMap::default()
+                }
             }
-        }
+        })
     }
 
     fn delete_template(&self, name: &QString) -> bool {
@@ -721,26 +768,33 @@ impl qobject::HardwareProfile {
 
     fn load_recovery(&self, device_name: &QString) -> QString {
         let name = device_name.to_string();
-        qs(&self.rules(String::new(), |r, _| r.load_recovery(&name)))
+        qs(&gremlin_core::trace_response::timed(
+            "file.load_recovery",
+            || self.rules(String::new(), |r, _| r.load_recovery(&name)),
+        ))
     }
 
     fn clear_recovery(&self, device_name: &QString) {
         let name = device_name.to_string();
-        self.rules((), |r, _| r.clear_recovery(&name));
+        gremlin_core::trace_response::timed("file.clear_recovery", || {
+            self.rules((), |r, _| r.clear_recovery(&name));
+        });
     }
 
     fn load(&self, device_name: &QString) -> QString {
         let name = device_name.to_string();
-        let text = self.rules(String::new(), |r, h| {
-            let (text, _) = r.load(&name);
-            h.persist_log(&format!(
-                "Persist map load name={} guid={} path={} bytes={}",
-                str_repr(&r.device_name()),
-                str_repr(&r.device_guid()),
-                r.path(),
-                r.text().chars().count()
-            ));
-            text
+        let text = gremlin_core::trace_response::timed("file.module_read", || {
+            self.rules(String::new(), |r, h| {
+                let (text, _) = r.load(&name);
+                h.persist_log(&format!(
+                    "Persist map load name={} guid={} path={} bytes={}",
+                    str_repr(&r.device_name()),
+                    str_repr(&r.device_guid()),
+                    r.path(),
+                    r.text().chars().count()
+                ));
+                text
+            })
         });
         qs(&text)
     }
@@ -827,7 +881,9 @@ impl qobject::HardwareProfile {
 
     fn cancel_edit_for(&self, device_name: &QString, owner: &QString) -> bool {
         let (name, owner) = (device_name.to_string(), owner.to_string());
-        self.rules(false, |r, _| r.cancel_edit_for(&name, &owner))
+        gremlin_core::trace_response::timed("map.cancel_edit", || {
+            self.rules(false, |r, _| r.cancel_edit_for(&name, &owner))
+        })
     }
 
     fn recover_edit(&self, device_name: &QString) -> QString {
@@ -836,7 +892,10 @@ impl qobject::HardwareProfile {
 
     fn recover_edit_for(&self, device_name: &QString, owner: &QString) -> QString {
         let (name, owner) = (device_name.to_string(), owner.to_string());
-        qs(&self.rules(String::new(), |r, _| r.recover_edit_for(&name, &owner)))
+        qs(&gremlin_core::trace_response::timed(
+            "file.recover_edit",
+            || self.rules(String::new(), |r, _| r.recover_edit_for(&name, &owner)),
+        ))
     }
 
     fn commit_edit_for(&self, device_name: &QString, owner: &QString) -> QString {
@@ -864,17 +923,25 @@ impl qobject::HardwareProfile {
 
     fn image_url(&self, stored: &QString) -> QString {
         let stored = stored.to_string();
-        qs(&self.rules(String::new(), |r, _| r.image_url(&stored)))
+        qs(&gremlin_core::trace_response::timed(
+            "map.picture_url",
+            || self.rules(String::new(), |r, _| r.image_url(&stored)),
+        ))
     }
 
     fn has_device_image(&self, device_name: &QString) -> bool {
         let name = device_name.to_string();
-        self.rules(false, |r, _| r.has_device_image(&name))
+        gremlin_core::trace_response::timed("map.photo_url", || {
+            self.rules(false, |r, _| r.has_device_image(&name))
+        })
     }
 
     fn profile_photo_url(&self, device_name: &QString) -> QString {
         let name = device_name.to_string();
-        qs(&self.rules(String::new(), |r, h| r.photo_url(h.plane(), &name, true)))
+        qs(&gremlin_core::trace_response::timed(
+            "map.photo_url",
+            || self.rules(String::new(), |r, h| r.photo_url(h.plane(), &name, true)),
+        ))
     }
 
     fn profile_photo_url_for(&self, device_name: &QString, guid: &QString) -> QString {
@@ -884,7 +951,10 @@ impl qobject::HardwareProfile {
 
     fn generated_photo_url(&self, device_name: &QString) -> QString {
         let name = device_name.to_string();
-        qs(&self.rules(String::new(), |r, h| r.photo_url(h.plane(), &name, false)))
+        qs(&gremlin_core::trace_response::timed(
+            "map.photo_url",
+            || self.rules(String::new(), |r, h| r.photo_url(h.plane(), &name, false)),
+        ))
     }
 
     fn picture_size(&self, url: &QString) -> QVariant {
@@ -894,13 +964,18 @@ impl qobject::HardwareProfile {
             )));
         };
         let url = url.to_string();
-        let size = PICTURE_SIZES.with(|cache| {
-            cache
-                .borrow_mut()
-                .size_of(&url, &|u| h.to_local_path(u), &|s| h.qrc_size(s), &|p| {
-                    let folder = p.parent().map(Path::to_path_buf).unwrap_or_default();
-                    h.store().picture_size(&folder, &p.display().to_string())
-                })
+        let size = gremlin_core::trace_response::timed("map.picture_size", || {
+            PICTURE_SIZES.with(|cache| {
+                cache.borrow_mut().size_of(
+                    &url,
+                    &|u| h.to_local_path(u),
+                    &|s| h.qrc_size(s),
+                    &|p| {
+                        let folder = p.parent().map(Path::to_path_buf).unwrap_or_default();
+                        h.store().picture_size(&folder, &p.display().to_string())
+                    },
+                )
+            })
         });
         QVariant::from(&qjson::map_of(json_map(&size)))
     }
@@ -909,7 +984,7 @@ impl qobject::HardwareProfile {
         let Some(h) = host() else {
             return false;
         };
-        let urls = qjson::json_of(&qobject::plain_variant(urls));
+        let urls = qjson::json_of(urls);
         !h.picture_files(&urls).is_empty()
     }
 
@@ -1128,9 +1203,11 @@ impl qobject::HardwareProfile {
     }
 
     fn adjusted_photo_url(&self, url: &QString, look: &QVariant) -> QString {
-        let look = qjson::json_of(&qobject::plain_variant(look));
-        host().map_or_else(QString::default, |h| {
-            qs(&h.adjusted_photo_url(&url.to_string(), &look))
+        let look = qjson::json_of(look);
+        gremlin_core::trace_response::timed("map.photo_adjust", || {
+            host().map_or_else(QString::default, |h| {
+                qs(&h.adjusted_photo_url(&url.to_string(), &look))
+            })
         })
     }
 }

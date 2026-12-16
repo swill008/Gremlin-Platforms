@@ -407,6 +407,12 @@ ColumnLayout {
                         required property string controlKind
                         required property int controlIndex
 
+                        // What the Timing and Response Times rows are for.
+                        readonly property string tip: rowKind === "timing"
+                            ? "How fast your sticks' inputs are handled"
+                            : rowKind === "response"
+                                ? "How long windows, maps and files take to open" : ""
+
                         width: ListView.view.width
                         implicitHeight: rowKind === "sep" ? Style.dp(9)
                             : rowKind === "header" ? Style.dp(24)
@@ -436,7 +442,8 @@ ColumnLayout {
                             visible: _row.rowKind !== "sep" && _row.rowKind !== "header"
                             anchors.fill: parent
                             anchors.leftMargin: _row.rowKind === "control" ? Style.dp(46)
-                                : (_row.rowKind === "oos" || _row.rowKind === "osc-area")
+                                : (_row.rowKind === "oos" || _row.rowKind === "osc-area"
+                                   || _row.rowKind === "response-part")
                                     ? Style.dp(30) : Style.dp(8)
                             anchors.rightMargin: Style.dp(10)
                             spacing: Style.dp(7)
@@ -475,6 +482,10 @@ ColumnLayout {
                                         _root.view.setOscAll(on)
                                     else if (_row.rowKind === "osc-area")
                                         _root.view.setOsc(_row.controlKind, on)
+                                    else if (_row.rowKind === "response")
+                                        _root.view.setResponseAll(on)
+                                    else if (_row.rowKind === "response-part")
+                                        _root.view.setResponse(_row.controlKind, on)
                                     else
                                         _root.view.setTick(_row.device, _row.controlKind,
                                                            _row.controlIndex, on)
@@ -485,9 +496,14 @@ ColumnLayout {
                                 text: _row.rowText
                                 elide: Text.ElideRight
                                 font.bold: _row.rowKind === "device" || _row.rowKind === "osc"
+                                    || _row.rowKind === "response"
                                 font.pixelSize: _row.rowKind === "oos" ? Style.dp(12) : Style.fontSize
-                                color: (_row.rowKind === "device" || _row.rowKind === "osc")
+                                color: (_row.rowKind === "device" || _row.rowKind === "osc"
+                                        || _row.rowKind === "response")
                                     ? Style.fgStrong : Style.fg
+                                HoverHandler { id: _rowHover }
+                                ToolTip.visible: _rowHover.hovered && _row.tip.length > 0
+                                ToolTip.text: _row.tip
                                 MouseArea {
                                     anchors.fill: parent
                                     enabled: _row.rowKind === "device" && _row.countText !== ""

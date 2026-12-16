@@ -33,15 +33,15 @@ use crate::listener_host::HighlightHolds;
 use crate::main_run::{BackendCalls, MainRun, MainRunParts, Mark, RunWaits};
 use crate::test_mode::Engine;
 
-const PROFILE: &str =
+pub(super) const PROFILE: &str =
     include_str!("../../../../../../../test/behaviour/profiles/avjoy_map_to_vjoy.xml");
-const STICK: &str = "7e570001-0001-7e57-7e57-000000000001";
-const WAIT: Duration = Duration::from_secs(10);
+pub(super) const STICK: &str = "7e570001-0001-7e57-7e57-000000000001";
+pub(super) const WAIT: Duration = Duration::from_secs(10);
 
 /// The Backend: what the Run told it, in order, and any answer the control API's waiters got
 /// before the Backend was told (Python tells `activityChanged` first, then `runStartHandled`).
 #[derive(Default)]
-struct FakeBackend {
+pub(super) struct FakeBackend {
     calls: Mutex<Vec<String>>,
     early: Mutex<Vec<String>>,
     armed: Mutex<Option<(Arc<RunWaits>, Mark)>>,
@@ -66,19 +66,19 @@ impl BackendCalls for FakeBackend {
     fn joystick(&self, _event: &Event) {}
 }
 
-struct Rig {
-    engine: Arc<Engine>,
-    dir: PathBuf,
-    host: crate::profile_host::tests::World,
-    backend: Arc<FakeBackend>,
-    waits: Arc<RunWaits>,
-    run: Arc<MainRun>,
-    modes: Arc<crate::mode_manager::ModeManager>,
-    config: Arc<gremlin_core::config::Config>,
+pub(super) struct Rig {
+    pub(super) engine: Arc<Engine>,
+    pub(super) dir: PathBuf,
+    pub(super) host: crate::profile_host::tests::World,
+    pub(super) backend: Arc<FakeBackend>,
+    pub(super) waits: Arc<RunWaits>,
+    pub(super) run: Arc<MainRun>,
+    pub(super) modes: Arc<crate::mode_manager::ModeManager>,
+    pub(super) config: Arc<gremlin_core::config::Config>,
 }
 
 impl Rig {
-    fn new(tag: &str, engine_profile: &str) -> Self {
+    pub(super) fn new(tag: &str, engine_profile: &str) -> Self {
         let tag = format!("rune2e-{tag}");
         let (engine, dir) = behaviour_engine(&tag, engine_profile);
         let host = crate::profile_host::tests::world(&tag, 0);
@@ -124,7 +124,7 @@ impl Rig {
     /// File > Open as the Backend does it: Stop first, then the load, then the profile change
     /// that hands the engine the window's copy (`AppProgram::profile_changed`). The file is
     /// read once, here.
-    fn window_load(&self, name: &str, text: &str) -> PathBuf {
+    pub(super) fn window_load(&self, name: &str, text: &str) -> PathBuf {
         let path = self.host.dir.0.join(name);
         fs::write(&path, text).unwrap();
         self.run.run_direct(&InputCommand::Stop).unwrap();
@@ -139,7 +139,7 @@ impl Rig {
 
     /// `Backend.activate_gremlin(on)`: arms the waiters first (as `_run_set` does), then sends
     /// the Run (the window's copy, the toolbar's mode) or the Stop. Returns the mark.
-    fn activate(&self, on: bool) -> Mark {
+    pub(super) fn activate(&self, on: bool) -> Mark {
         let mark = self.waits.mark();
         *lock(&self.backend.armed) = Some((Arc::clone(&self.waits), mark));
         let command = if on {
@@ -155,13 +155,13 @@ impl Rig {
     }
 
     /// Everything queued has run, then the main thread's jobs: what the window was told since.
-    fn heard(&self) -> Vec<String> {
+    pub(super) fn heard(&self) -> Vec<String> {
         assert!(self.engine.wait_input(WAIT), "the input thread is stuck");
         self.engine.main_thread().run_pending();
         std::mem::take(&mut *lock(&self.backend.calls))
     }
 
-    fn press(&self, pressed: bool) {
+    pub(super) fn press(&self, pressed: bool) {
         let args: Map<String, Value> = serde_json::from_value(json!({
             "device": "Test Stick", "kind": "button", "id": 1, "value": pressed
         }))
@@ -170,13 +170,13 @@ impl Rig {
     }
 
     /// vJoy 1's pressed buttons, once everything queued has run.
-    fn buttons(&self) -> Value {
+    pub(super) fn buttons(&self) -> Value {
         assert!(self.engine.wait_input(WAIT));
         self.engine.vjoy_out.read()["1"]["buttons"].clone()
     }
 
     /// Presses Test Stick button 1 and reads what vJoy 1 got, then lets go.
-    fn tap(&self) -> Value {
+    pub(super) fn tap(&self) -> Value {
         self.press(true);
         let got = self.buttons();
         self.press(false);

@@ -272,6 +272,12 @@ pub struct BackendRules {
     wanted_active: Cell<bool>,
     autoload_held: RefCell<Option<String>>,
     autoload_missing: RefCell<BTreeSet<String>>,
+    /// The (profile, program) an auto-load start is waiting on, and the one whose start
+    /// failed with which error text: auto-load tries again at every switch, but the error box
+    /// shows once while the same profile fails for the same program with the same text
+    /// (gripe 22). A start by the user always shows it.
+    autoload_start: RefCell<Option<(String, String)>>,
+    autoload_failed: RefCell<Option<((String, String), String)>>,
     load_problem: RefCell<String>,
     save_failure: RefCell<String>,
     save_problem: RefCell<String>,
@@ -300,6 +306,8 @@ impl BackendRules {
             wanted_active: Cell::new(false),
             autoload_held: RefCell::new(None),
             autoload_missing: RefCell::new(BTreeSet::new()),
+            autoload_start: RefCell::new(None),
+            autoload_failed: RefCell::new(None),
             load_problem: RefCell::new(String::new()),
             save_failure: RefCell::new(String::new()),
             save_problem: RefCell::new(String::new()),
@@ -477,15 +485,31 @@ impl BackendRules {
 
     /// `_on_run_started(ok, error)`: the input thread has started the Run, or it failed and
     /// stopped.
-    pub fn on_run_started(&self, host: &mut dyn BackendHost, ok: bool, error: &str) {
+    /// Returns whether the start-failed error box is to be shown: not for an auto-load start
+    /// that fails again with the same profile, program and error text (gripe 22).
+    pub fn on_run_started(&self, host: &mut dyn BackendHost, ok: bool, error: &str) -> bool {
         host.assert_main("Backend._on_run_started");
         if !ok && self.starting.get() {
             self.wanted_active.set(false);
         }
+        let by_auto_load = self.autoload_start.borrow_mut().take();
+        let repeat = !ok
+            && by_auto_load.as_ref().is_some_and(|key| {
+                self.autoload_failed
+                    .borrow()
+                    .as_ref()
+                    .is_some_and(|(k, e)| k == key && e == error)
+            });
+        *self.autoload_failed.borrow_mut() = if ok {
+            None
+        } else {
+            by_auto_load.map(|key| (key, error.to_owned()))
+        };
         self.starting.set(false);
         Self::sync_run_highlight_hold(host);
         host.emit("activityChanged", &[]);
         host.emit("runStartHandled", &[py_bool(ok), error.to_owned()]);
+        !repeat
     }
 
     /// `_on_run_stopped()`.
@@ -506,7 +530,7 @@ impl BackendRules {
 
     /// `_device_change`: what a device change does to a running profile
     /// (D-12-SWITCH-OFF-NO-RELOAD).
-    pub fn device_change(&self, host: &mut dyn BackendHost) -> Result<(), PyError> {
+    pub fn device_change(&self, host: &mut dyn BackendHost, what: &str) -> Result<(), PyError> {
         if host.devices_switching() {
             host.trace_screen_saver(
                 "device change: profile kept running (devices being \
@@ -516,7 +540,20 @@ impl BackendRules {
         }
         let behavior = host.config_value("global.general.device-change-behavior");
         match behavior.as_str() {
-            Some("Disable") => self.activate_gremlin(host, false)?,
+            Some("Disable") => {
+                // Only a Run that is stopped by it says so, naming the device (06 S42).
+                let stops = self.wanted_active.get();
+                self.activate_gremlin(host, false)?;
+                if stops && !what.is_empty() {
+                    host.emit(
+                        "notify",
+                        &[
+                            "Profile Stopped".to_owned(),
+                            format!("Profile stopped: {what}"),
+                        ],
+                    );
+                }
+            }
             Some("Ignore") => {}
             Some("Reload") if self.wanted_active.get() => {
                 self.activate_gremlin(host, false)?;
@@ -680,7 +717,13 @@ impl BackendRules {
             host.load_profile_slot(&profile_path);
         }
         if !self.wanted_active.get() {
-            self.activate_gremlin(host, true)?;
+            *self.autoload_start.borrow_mut() = Some((profile_path.clone(), path.to_owned()));
+            let started = self.activate_gremlin(host, true);
+            if started.is_err() {
+                // No `on_run_started` follows: nothing is waiting on this start.
+                *self.autoload_start.borrow_mut() = None;
+            }
+            started?;
         }
         Ok(())
     }
@@ -924,6 +967,12 @@ impl BackendRules {
     /// the path and the message naming that file is shown and kept in `saveProblem`. Never
     /// raises.
     pub fn save_profile(&self, host: &mut dyn BackendHost, qml_url: Option<&str>) -> bool {
+        gremlin_core::trace_response::timed("profile.save", || {
+            self.save_profile_steps(host, qml_url)
+        })
+    }
+
+    fn save_profile_steps(&self, host: &mut dyn BackendHost, qml_url: Option<&str>) -> bool {
         *self.save_problem.borrow_mut() = String::new();
         // Why the profile itself wasn't written, for last_save_problem only.
         *self.save_failure.borrow_mut() = String::new();
@@ -1061,8 +1110,27 @@ impl BackendRules {
     /// `_read_profile(fpath)`: makes the profile at fpath the open one; raises when it can't
     /// be read (the open profile stays then).
     pub fn read_profile(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), PyError> {
+        self.read_pending(host, fpath)?;
+        self.adopt_pending(host, fpath);
+        Ok(())
+    }
+
+    /// The first half of `_read_profile`: reads the file into the pending profile and
+    /// changes nothing else, so the open profile (and a Run of it) stays whole.
+    fn read_pending(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), PyError> {
         host.profile_create_pending();
-        host.profile_from_xml(fpath)?;
+        gremlin_core::trace_response::timed("profile.read", || host.profile_from_xml(fpath))?;
+        Ok(())
+    }
+
+    /// The second half: the pending profile becomes the open one.
+    fn adopt_pending(&self, host: &mut dyn BackendHost, fpath: &str) {
+        gremlin_core::trace_response::timed("profile.adopt", || {
+            self.adopt_pending_steps(host, fpath);
+        });
+    }
+
+    fn adopt_pending_steps(&self, host: &mut dyn BackendHost, fpath: &str) {
         let folder = ntpath_dirname(fpath);
         // Added once, in front; the rest keeps its order.
         if !host.sys_path_contains(&folder) {
@@ -1080,12 +1148,22 @@ impl BackendRules {
         if !notice.is_empty() {
             host.emit("notify", &["Open Profile".to_owned(), notice]);
         }
-        Ok(())
     }
 
     /// `_load_profile(fpath, report)`: opens a profile; false if it couldn't. With
     /// `report` false the reason is kept in `load_problem` for the caller to show.
     pub fn load_profile_file(
+        &self,
+        host: &mut dyn BackendHost,
+        fpath: &str,
+        report: bool,
+    ) -> Result<bool, PyError> {
+        gremlin_core::trace_response::timed("profile.load", || {
+            self.load_profile_file_steps(host, fpath, report)
+        })
+    }
+
+    fn load_profile_file_steps(
         &self,
         host: &mut dyn BackendHost,
         fpath: &str,
@@ -1161,7 +1239,9 @@ impl BackendRules {
     /// session kept of the one before go, and this one's copy (a crash's) is offered.
     fn opened_by_user(&self, host: &mut dyn BackendHost, path: &str) {
         host.recovery_forget_session();
-        let offer = host.recovery_offer_for(Some(path));
+        let offer = gremlin_core::trace_response::timed("profile.recovery_check", || {
+            host.recovery_offer_for(Some(path))
+        });
         self.set_recovery_offer(host, offer);
     }
 
@@ -1226,21 +1306,60 @@ impl BackendRules {
         Ok(())
     }
 
-    /// `run_profile(fpath)`: Stop, open the profile at fpath and Run it; false when it
-    /// didn't open.
+    /// `run_profile(fpath)`: open the profile at fpath, then Stop and Run it; false when it
+    /// didn't open. Nothing stops before the new file is read (04 S38): over unsaved
+    /// changes nothing is loaded and a notice says so; a file that is missing or can't be
+    /// read shows its error and the current Run goes on.
     pub fn run_profile(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<bool, PyError> {
         host.assert_main("Backend.run_profile");
+        // A Run of a profile leaves no earlier load problem behind.
+        *self.load_problem.borrow_mut() = String::new();
         let local = host.to_local_path(Some(fpath));
-        let loaded = self.load_profile_file(host, &local, true)?;
-        if loaded {
-            self.record_profile_use(host, &local);
+        if host.has_unsaved_changes() {
+            host.emit(
+                "notify",
+                &[
+                    "Load Profile Waited".to_owned(),
+                    format!(
+                        "{} was not loaded because the open profile has unsaved changes. \
+                         Save or discard them first.",
+                        path_name(&local)
+                    ),
+                ],
+            );
+            return Ok(false);
         }
+        if !host.isfile(&local) {
+            *self.load_problem.borrow_mut() = "The file isn't there any more.".to_owned();
+            host.display_error(
+                &format!("Could not load the profile {local}: the file does not exist."),
+                "",
+            );
+            return Ok(false);
+        }
+        // Read first: a failure leaves the open profile and its Run alone.
+        if let Err(error) = self.read_pending(host, &local) {
+            host.log_system("exception", &format!("Failed to load profile {local}"));
+            let reason = if error.message.is_empty() {
+                error.class
+            } else {
+                error.message
+            };
+            host.display_error(
+                &format!("Could not load the profile {local}."),
+                &format!("{reason}\n\nThe profile you had open is still open."),
+            );
+            return Ok(false);
+        }
+        // Stop the open profile whole (its Screen Saver Mode, scripts, vJoy at rest and last
+        // mode see it), and only then take the new one in.
+        self.activate_gremlin(host, false)?;
+        self.adopt_pending(host, &local);
+        self.record_profile_use(host, &local);
         host.emit("profileChanged", &[]);
         host.emit("reloadCurrentInputItem", &[]);
-        if loaded {
-            self.activate_gremlin(host, true)?;
-        }
-        Ok(loaded)
+        self.activate_gremlin(host, true)?;
+        Ok(true)
     }
 
     /// `forgetProfile(fpath)`: takes a profile off the start-up and Recent lists.

@@ -388,6 +388,9 @@ impl InputState for AppInputs {
     fn vjoy_value(&self, vjoy_id: u32, input_type: InputType, id: u32) -> InputValue {
         self.output.vjoy_value(vjoy_id, input_type, id)
     }
+    fn vjoy_failure(&self, vjoy_id: u32, input_type: InputType, id: u32) -> Option<String> {
+        self.output.vjoy_failure(vjoy_id, input_type, id)
+    }
 }
 
 /// Xbox pads through the fake ViGEm, below the output module (Python `XboxPad.apply` on

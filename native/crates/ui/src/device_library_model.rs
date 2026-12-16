@@ -689,7 +689,7 @@ impl qobject::DeviceLibraryModel {
 
     fn refresh(self: Pin<&mut Self>) {
         if let Some(mut host) = QtHost::new(self) {
-            ops::refresh(&mut host);
+            gremlin_core::trace_response::timed("list.library", || ops::refresh(&mut host));
         }
     }
 

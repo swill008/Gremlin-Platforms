@@ -208,6 +208,12 @@ impl HardwareRules<'_> {
         let name = self.name(device_name);
         let had = self.editing(&name, Some(owner));
         self.store.cancel_edit(&name, &self.device_guid(), owner);
+        // The mapping editor's edit ends here (07 S106): the pictures its map no longer
+        // names go now, not at Save, so Undo after a Save could bring one back.
+        if owner.is_empty() {
+            self.store
+                .remove_unused_pictures(&name, &self.device_guid());
+        }
         if had {
             let who = if owner.is_empty() {
                 "Device Mapping Editor"
@@ -222,7 +228,15 @@ impl HardwareRules<'_> {
     /// `recoverEditFor`: after a crash: the store's word, "" when there was none.
     pub fn recover_edit_for(&mut self, device_name: &str, owner: &str) -> String {
         let name = self.name(device_name);
-        self.store.recover_edit(&name, &self.device_guid(), owner)
+        let result = self.store.recover_edit(&name, &self.device_guid(), owner);
+        // The mapping editor's Save leaves unused pictures until its edit ends; after a
+        // crash the next look at the device removes what that edit left (07 S106). A recovery
+        // copy waiting ("kept") still names its own.
+        if owner.is_empty() {
+            self.store
+                .remove_unused_pictures(&name, &self.device_guid());
+        }
+        result
     }
 
     /// `commitEditFor`: Module Setup's Save or Delete File: whatever of its edit is left is
@@ -460,7 +474,7 @@ impl HardwareRules<'_> {
             true
         });
         if self.editing(&name, None) {
-            let error = self.store.commit_edit(
+            let error = self.store.commit_map_edit(
                 &name,
                 &self.device_guid(),
                 change,
@@ -486,8 +500,6 @@ impl HardwareRules<'_> {
             if !self.write_map(&path, change) {
                 return false;
             }
-            self.store
-                .remove_unused_pictures(&name, &self.device_guid());
         }
         let path = self.file_path(&name);
         self.after_save(&path);

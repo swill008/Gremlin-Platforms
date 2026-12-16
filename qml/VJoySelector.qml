@@ -170,7 +170,9 @@ Item {
         }
 
         Label {
+            // Not while no output is chosen yet (an unfinished condition): both boxes are empty.
             visible: _vjoy && _vjoy.hasValidVJoyDevices && _vjoy.inputChoices.length === 0
+                     && _deviceLoader.item && _deviceLoader.item.currentIndex >= 0
 
             text: "Output module has no claimed controls."
             color: Style.fgMuted

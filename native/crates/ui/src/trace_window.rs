@@ -19,7 +19,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 /// The Points filter: each choice and what it shows (Output takes Blocked too).
-pub const POINTS: [(&str, &[&str]); 10] = [
+pub const POINTS: [(&str, &[&str]); 11] = [
     ("Raw", &["RAW"]),
     ("Wiring", &["WIRING"]),
     ("Output", &["OUTPUT", "BLOCKED"]),
@@ -29,7 +29,17 @@ pub const POINTS: [(&str, &[&str]); 10] = [
     ("Window", &["WINDOW"]),
     ("OSC", &["OSC"]),
     ("Timing", &["TIMING"]),
+    ("Response Times", &["RESPONSE"]),
     ("Out of step", &["OUT OF STEP"]),
+];
+
+/// The Response Times parts, in the order of the tree: key and name
+/// (`gremlin_core::trace_response::Part`).
+pub const RESPONSE_PARTS: [(&str, &str); 4] = [
+    ("device-maps", "Device maps"),
+    ("windows-pages", "Windows and pages"),
+    ("profiles-files", "Profiles and files"),
+    ("devices", "Devices"),
 ];
 
 /// The Max size choices for trace.log, in MB.
@@ -115,6 +125,8 @@ pub trait TraceEnv: Send + Sync {
     fn timing_ticked(&self) -> bool;
     /// The ticked OSC areas, in `OSC_AREAS` order.
     fn osc_ticked(&self) -> Vec<String>;
+    /// The ticked Response Times parts, in `RESPONSE_PARTS` order.
+    fn response_ticked(&self) -> Vec<String>;
     fn set_device(&self, device: &str, on: bool);
     fn set_tick(&self, device: &str, kind: &str, index: i32, on: bool);
     fn set_oos(&self, device: &str, on: bool);
@@ -124,6 +136,8 @@ pub trait TraceEnv: Send + Sync {
     fn set_timing(&self, on: bool);
     fn set_osc(&self, area: &str, on: bool);
     fn set_osc_all(&self, on: bool);
+    fn set_response(&self, part: &str, on: bool);
+    fn set_response_all(&self, on: bool);
     fn clear_view(&self);
     /// Empties trace.log: "" when done, else why not.
     fn clear_file(&self) -> String;
@@ -281,7 +295,7 @@ impl TreeRow {
 
 /// The left list: device rows, their Out-of-step check, and when opened their axes, buttons
 /// and hats; the HidHide, Screen Saver Mode and Window rows, then the OSC row and its five
-/// areas, then the Timing row.
+/// areas, then the Timing row and the Response Times row with its four parts.
 #[derive(Default)]
 pub struct TraceTree {
     rows: Vec<TreeRow>,
@@ -442,6 +456,24 @@ impl TraceTree {
             "Timing (waits, actions, end to end, stalls)",
             env.timing_ticked(),
         ));
+        let parts = env.response_ticked();
+        let total = RESPONSE_PARTS.len() as i64;
+        let mut response = TreeRow::new("response");
+        response.text = "Response Times".into();
+        response.check = check(parts.len() as i64, total);
+        response.count = format!("{} of {total}", parts.len());
+        rows.push(response);
+        for (part, name) in RESPONSE_PARTS {
+            let mut row = TreeRow::new("response-part");
+            row.control = part.into();
+            row.text = name.into();
+            row.check = if parts.iter().any(|p| p == part) {
+                2
+            } else {
+                0
+            };
+            rows.push(row);
+        }
         self.devices = devices;
         self.controls = controls;
         rows
@@ -868,6 +900,14 @@ impl TraceView {
     }
     pub fn set_osc_all(&mut self, on: bool) {
         self.env.set_osc_all(on);
+        self.reload_tree();
+    }
+    pub fn set_response(&mut self, part: &str, on: bool) {
+        self.env.set_response(part, on);
+        self.reload_tree();
+    }
+    pub fn set_response_all(&mut self, on: bool) {
+        self.env.set_response_all(on);
         self.reload_tree();
     }
 
