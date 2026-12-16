@@ -40,7 +40,7 @@ function topics() {
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>The line under the search box says how many settings match, or \"Nothing matches\".</li>"
-                + "<li>× clears the search box. <b>Esc</b> clears it and leaves the box.</li>"
+                + "<li>The <b>×</b> and a double-click in the box clear it. <b>Esc</b> clears it and leaves the box.</li>"
                 + "<li>Not in Options: the Device Library's folder is in <b>Device Library Settings</b>.</li>"
                 + "<li>Not in Options: the Device Mapping Editor's settings are in its <b>Edit › Device Map Options…</b>.</li>"
                 + "</ul>",

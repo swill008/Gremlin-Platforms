@@ -47,6 +47,7 @@ function topics() {
             + "<li>Or right-click a stick's card on Home. In its Device section, choose <b>Copy Setup to Another Stick…</b>, <b>Swap with Another Stick…</b> or <b>Change vJoy Output…</b>.<ul>"
             + "<li>The window then opens on that stick, with that dialog open.</li>"
             + "</ul></li>"
+            + "<li>Opened any other way, it opens on the device you used last in it. When that device is gone, the list starts with nothing selected.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
@@ -93,6 +94,8 @@ function topics() {
             + "</ul></li>"
             + "<li>Right-click a row, or the empty space in the list, for a menu of what you can do there. See <a href=\"topic:device-library-menus\">Right-click menus</a>.</li>"
             + "<li>If a device's record can't be read, it is left out of the list and kept unchanged. A warning goes to the log.</li>"
+            + "<li>The Device Library follows a delete made from Home at once, while it is open.</li>"
+            + "<li>When the details pane has more buttons than fit, it scrolls. This happens at a large size such as 150%.</li>"
             + "</ul>",
             ["device-library-menus", "device-library-filters"]),
         t("device-library-menus", "Getting started", "Right-click menus",
@@ -320,6 +323,9 @@ function topics() {
             + "<li>Every profile with bindings for either stick is listed. Only the open profile starts ticked.</li>"
             + "<li>A warning box lists what won't copy because the target stick lacks it, such as buttons, hats or axes. The rest copies.</li>"
             + "<li>An autosave of the target stick is kept first, and <b>Edit › Undo</b> puts it back.</li>"
+            + "<li>The preview shows what a plugged-in stick has.</li>"
+            + "<li>A profile that can't be read is named in the list and left unchanged.</li>"
+            + "<li>A long list of missing controls or results scrolls by itself, and the buttons stay in view.</li>"
             + "<li>The saved setup and the stick it came from never change.</li>"
             + "<li>A stick that was never plugged in here can be copied from, never to.</li>"
             + "</ul>",
@@ -453,7 +459,7 @@ function topics() {
             + "<ol>"
             + "<li>Click the search box, press <b>Ctrl+F</b>, or choose <b>View › Search…</b>.</li>"
             + "<li>Type part of what you are looking for. The line under the box says \"N found\" or \"Nothing matches\".</li>"
-            + "<li>To clear the search, click × in the box, or press <b>Esc</b>, which also leaves the box.</li>"
+            + "<li>To clear the search, click × in the box, double-click in the box, or press <b>Esc</b>, which also leaves the box. The box has the <b>Tag</b> tick described in <a href=\"topic:getting-started-menus\">Menus, keys and the Command Palette</a>.</li>"
             + "</ol>"
             + "<h4>What you see</h4>"
             + "<p>It finds:</p>"
@@ -532,6 +538,7 @@ function topics() {
             + "<li>Otherwise it goes under a new <b>Not connected</b> device, named after the file.</li>"
             + "<li>The saved setup says where it came from, for example \"From Sam's device file\". The file's note becomes its description.</li>"
             + "<li>A file that can't be read is refused, and the message says why. That includes a file with damaged parts inside.</li>"
+            + "<li>When the file needs vJoy and the vJoy driver is missing, the message names the missing driver when the file is opened.</li>"
             + "<li>A file that unpacks to more than 64 MB is refused too.</li>"
             + "<li>A very long device name is cut to 80 characters in the library's folder and file names. The list shows the full name.</li>"
             + "</ul>",
@@ -562,6 +569,7 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>The library moves to the new folder when you press <b>OK</b>.</li>"
+            + "<li>The settings window is high enough to show all its settings.</li>"
             + "<li>Setups you saved, renamed or described are never removed by the autosave limit.</li>"
             + "</ul>",
             ["device-library-autosave-limit", "device-library-tidy"]),
