@@ -87,6 +87,7 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>Drag the divider between the list and the details to change their widths. The program remembers where you put it.</li>"
+            + "<li><b>Esc</b> closes the window, unless you are typing in a box: the first Esc leaves the box.</li>"
             + "<li>The menus show only what you can use now: an item that doesn't apply is left out.<ul>"
             + "<li>For example, <b>Swap with Another Stick…</b> shows only when a plugged-in stick is selected.</li>"
             + "</ul></li>"

@@ -926,7 +926,7 @@ function topics() {
                     "<b>Toggle</b> pauses when running and resumes when paused."
                 ])
                 + _good([
-                    "While paused, the status bar reads \"Running (Paused)\".",
+                    "While paused, the status bar shows a yellow <b>Paused</b> tag beside <b>Running</b>.",
                     "An input with a Pause and Resume or a Load Profile action keeps working while paused. Its other actions run too.",
                     "What you press while paused is ignored. <b>Resume</b> doesn't play it back.",
                     "Letting go is ignored too. A button or hat you let go of while paused stays on until you use it again.",
