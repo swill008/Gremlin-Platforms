@@ -567,8 +567,8 @@ fn the_processes_come_from_their_owner() {
 /// source: three near-identical buttons above two unlabelled boxes.
 #[test]
 fn the_auto_load_entry_has_a_program_line_and_a_profile_line() {
-    let src = include_str!("../../../../../../qml/OptionProfileAutoLoading.qml")
-        .replace("\r\n", "\n");
+    let src =
+        include_str!("../../../../../../qml/OptionProfileAutoLoading.qml").replace("\r\n", "\n");
     for text in [
         "text: \"Program\"",
         "text: \"Profile\"",

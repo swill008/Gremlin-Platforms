@@ -55,7 +55,9 @@ fn viewer_card_name_columns_fit_their_names() {
     assert!(qml.contains("_columnWidth(Style.dp(88), \"outputNameImplicit\")"));
     assert!(qml.contains("Layout.preferredWidth: _root.inputNameWidth"));
     assert!(qml.contains("Layout.preferredWidth: _root.outputNameWidth"));
-    assert!(!qml.contains("Layout.preferredWidth: Style.dp(88)\n                        font.pixelSize: Style.dp(12)"));
+    assert!(!qml.contains(
+        "Layout.preferredWidth: Style.dp(88)\n                        font.pixelSize: Style.dp(12)"
+    ));
 }
 
 /// 21: with no connected device that sends to vJoy, the viewer says so.

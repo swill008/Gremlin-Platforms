@@ -644,9 +644,13 @@ fn the_picture_folder_and_recent_colours_memories_are_not_exposed_settings() {
     options::register(&cfg).unwrap();
     register_recent_colours(&cfg);
     register_picture_folder(&cfg);
-    assert_eq!(cfg.expose(RECENT_KEY.0, RECENT_KEY.1, RECENT_KEY.2).ok(), Some(false));
     assert_eq!(
-        cfg.expose(PICTURE_FOLDER.0, PICTURE_FOLDER.1, PICTURE_FOLDER.2).ok(),
+        cfg.expose(RECENT_KEY.0, RECENT_KEY.1, RECENT_KEY.2).ok(),
+        Some(false)
+    );
+    assert_eq!(
+        cfg.expose(PICTURE_FOLDER.0, PICTURE_FOLDER.1, PICTURE_FOLDER.2)
+            .ok(),
         Some(false)
     );
 }

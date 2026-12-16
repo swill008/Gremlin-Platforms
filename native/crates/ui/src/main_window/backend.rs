@@ -1146,7 +1146,10 @@ impl BackendRules {
             host.log_system("warning", warning);
         }
         if !warnings.is_empty() {
-            host.emit("notify", &["Open Profile".to_owned(), warnings.join("\n\n")]);
+            host.emit(
+                "notify",
+                &["Open Profile".to_owned(), warnings.join("\n\n")],
+            );
         }
         let notice = Self::cant_send_notice(host);
         if !notice.is_empty() {

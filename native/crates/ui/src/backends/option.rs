@@ -304,8 +304,8 @@ impl OptionBackend for RustOptionBackend {
             .saved(LEVEL_KEY)
             .map(|v| normalize_level((!falsy(&v)).then(|| text_of(&v)).as_deref()))
             .unwrap_or_default();
-        let saved = level == current
-            || self.write("set_log_level", LEVEL_KEY, Value::Text(level.clone()));
+        let saved =
+            level == current || self.write("set_log_level", LEVEL_KEY, Value::Text(level.clone()));
         // After the save, not before: applying tells the red debug frame, which reads the
         // saved level (gripe 44).
         self.log.apply(&level);

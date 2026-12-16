@@ -204,7 +204,10 @@ fn load_warnings_say_a_missing_parent_and_a_loop_of_parents() {
                 </modes></profile>";
     let model = ProfileModel::load(text, None, &LoadContext::default()).unwrap();
     let warnings = model.load_warnings().join("\n");
-    assert!(warnings.contains("Mode 'A' names a parent mode 'Nope'"), "{warnings}");
+    assert!(
+        warnings.contains("Mode 'A' names a parent mode 'Nope'"),
+        "{warnings}"
+    );
     assert!(warnings.contains("makes a loop of parents"), "{warnings}");
 }
 
