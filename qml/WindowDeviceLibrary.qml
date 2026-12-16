@@ -53,6 +53,8 @@ ApplicationWindow {
         defaultHeight: Style.fitHeight(Style.dp(720), Screen)
     }
 
+    EscapeCloses { host: _lib }
+
     Component.onCompleted: if (lib) lib.refresh()
     onActiveChanged: if (active && lib && !busy) lib.refresh()
 

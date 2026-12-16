@@ -1704,7 +1704,7 @@ impl Engine {
             // Every start has its stop in the system log, a restart too (06 S190); written
             // before the wiring lock is taken (no log or Tracer call under a lock).
             let name = run_log::profile_name(&lock(&self.state).path);
-            log::info!(target: "system", "Profile stopped ({name})");
+            log::log!(target: "system", run_log::START_STOP_LEVEL, "Profile stopped ({name})");
             if !restarting {
                 self.tracer().event("Profile stopped");
             }
@@ -1768,7 +1768,7 @@ impl Engine {
                     let state = lock(&self.state);
                     (run_log::profile_name(&state.path), state.mode.clone())
                 };
-                log::info!(target: "system", "Profile started ({name})");
+                log::log!(target: "system", run_log::START_STOP_LEVEL, "Profile started ({name})");
                 tracer.event(&run_log::started_event(restarting, &mode));
             }
             Err(error) => tracer.event(&format!("Profile start failed: {error}")),

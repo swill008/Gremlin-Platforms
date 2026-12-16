@@ -282,13 +282,17 @@ ApplicationWindow {
             moduleModel.notifyClaims()
         claimDirty = false
         refreshModuleFileLabel()
-        _saveGate.announce(true, direction === "dest" && profilePath !== ""
-            ? "Saved to the module file and the profile." : "Saved to the module file.")
         if (backend) {
             var note = "Saved the module file to " + _driver.lastSavedPath()
             if (direction === "dest" && profilePath !== "")
                 note += ". Saved the profile to " + profilePath
             backend.noteSave(note)
+        }
+        // No "Saved" box: the status bar says it (70). What the box's OK did, closing the
+        // window after Save Module or Save from the close question, is done here.
+        if (saveIntent === "close" || saveIntent === "stay") {
+            allowClose = true
+            _win.close()
         }
         return true
     }

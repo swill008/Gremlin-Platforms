@@ -139,6 +139,30 @@ ApplicationWindow {
     readonly property WindowPlacement _windowPlacement:
         WindowPlacement {}
 
+    // Size and place are saved half a second after the window stops moving or
+    // changing size, not only when it closes (01 S79: Exit, the tray's Exit and
+    // a restart never reached the close handler). Tracking starts once the
+    // saved place is restored.
+    property bool _placementTracked: false
+    Timer {
+        id: _placementTimer
+        interval: 500
+        onTriggered: {
+            if (_root._placementTracked && _root.visibility !== Window.Minimized
+                    && _root.visibility !== Window.Hidden)
+                _root._windowPlacement.save(_root)
+        }
+    }
+    function _placementChanged() {
+        if (_placementTracked)
+            _placementTimer.restart()
+    }
+    onXChanged: _placementChanged()
+    onYChanged: _placementChanged()
+    onWidthChanged: _placementChanged()
+    onHeightChanged: _placementChanged()
+    onVisibilityChanged: _placementChanged()
+
     // The mode selector's list (the toolbar): kept with the window, which
     // lives for the app.
     readonly property ModeListModel _modeList:
@@ -212,6 +236,7 @@ ApplicationWindow {
         if (backend)
             backend.setCommandBridge(_apiCommandList, _apiRunCommand)
         _windowPlacement.restore(_root)
+        Qt.callLater(function() { _placementTracked = true })
         refreshSourceModuleCount()
         // Tool windows reach closeActionPanes() through Helpers.
         Helpers.setMainWindow(_root)
@@ -1333,6 +1358,14 @@ ApplicationWindow {
         Helpers.createComponent(spec, properties)
     }
 
+    // Options on one of its "This profile" pages (the palette's Options rows, 88).
+    function openOptionsPage(id) {
+        Commands.trigger("tools.options")
+        var options = Helpers.windowOf("DialogOptions.qml")
+        if (options && typeof options.showPage === "function")
+            options.showPage(String(id))
+    }
+
     // A Recent file that won't open (moved, deleted, damaged) offers
     // Forget It, as at start (04 Q15): backend.loadRecentProfile reports
     // it with recentProfileFailed instead of an error box.
@@ -1479,7 +1512,7 @@ ApplicationWindow {
     function showSaveResult(ok, path) {
         var where = path ? String(path) : ""
         if (ok) {
-            _saveResultDialog.announce(true, "Saved to the profile.")
+            // A save that works shows only in the status bar (04 S16, 70).
             if (backend)
                 backend.noteSave(where.length ? ("Saved the profile to " + where) : "Saved the profile.")
         } else {
@@ -1731,11 +1764,9 @@ ApplicationWindow {
         title: "Error"
     }
 
-    MessageDialog {
+    // The load and other notices: the same box as the error box (108).
+    ErrorDialog {
         id: _notificationDialog
-
-        modality: Qt.ApplicationModal
-        buttons: MessageDialog.Ok
     }
 
     DismissibleDialog {
@@ -2368,25 +2399,52 @@ ApplicationWindow {
         RowLayout {
             anchors.fill: parent
 
-            Label {
+            RowLayout {
                 Layout.preferredWidth: Math.max(Style.dp(200), implicitWidth)
-                padding: Style.dp(5)
+                spacing: 0
 
-                color: backend && backend.gremlinActive ? Style.foreground : Style.fgMuted
-                text: "<B>Status: </B>" +
-                    // Starting: Run was asked of the input thread and it
-                    // hasn't confirmed yet (06 S102).
-                    (backend && backend.gremlinStarting ? "Starting"
-                        : Helpers.selectText(
-                            backend && backend.gremlinActive, "Running", "Stopped"
-                        )) +
-                    Helpers.selectText(
-                        backend && backend.gremlinActive && backend.gremlinPaused, " (Paused)", ""
-                    ) +
+                Label {
+                    padding: Style.dp(5)
+
+                    color: backend && backend.gremlinActive ? Style.foreground : Style.fgMuted
+                    text: "<B>Status: </B>" +
+                        // Starting: Run was asked of the input thread and it
+                        // hasn't confirmed yet (06 S102).
+                        (backend && backend.gremlinStarting ? "Starting"
+                            : Helpers.selectText(
+                                backend && backend.gremlinActive, "Running", "Stopped"
+                            ))
+                }
+
+                // A yellow tag beside Running, only while paused (06 S2, 109).
+                Rectangle {
+                    id: _pausedTag
+                    objectName: "pausedTag"
+                    visible: !!(backend && backend.gremlinActive && backend.gremlinPaused)
+                    Layout.preferredWidth: _pausedText.implicitWidth + Style.dp(16)
+                    Layout.preferredHeight: _pausedText.implicitHeight + Style.dp(4)
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Style.dp(4)
+                    color: "#f5c518"
+
+                    Label {
+                        id: _pausedText
+                        anchors.centerIn: parent
+                        text: "Paused"
+                        font.bold: true
+                        color: "#000000"
+                    }
+                }
+
+                Label {
+                    padding: Style.dp(5)
+                    color: backend && backend.gremlinActive ? Style.foreground : Style.fgMuted
                     // Started with edits that are not saved yet: they run too.
-                    Helpers.selectText(
+                    text: Helpers.selectText(
                         backend && backend.gremlinActive && _root.profileDirty, " (unsaved changes)", ""
                     )
+                    visible: text.length > 0
+                }
             }
 
             Label {

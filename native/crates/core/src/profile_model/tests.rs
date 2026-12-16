@@ -187,6 +187,25 @@ fn settings_follow_python() {
         "<startup-mode>Nowhere</startup-mode>",
     );
     assert_eq!(load(&unknown).settings().startup_mode, LAST_ACTIVE);
+    // 87: the repair is said on screen too (it was only logged). Old code said nothing.
+    assert!(load(&unknown)
+        .load_warnings()
+        .iter()
+        .any(|w| w.contains("Startup Mode 'Nowhere' isn't a mode of this profile")));
+}
+
+/// 87: a parent mode that isn't there, and a loop of parents, are in the load warnings (the
+/// message at opening), as the unnamed and listed-twice modes are. Old code only logged them.
+#[test]
+fn load_warnings_say_a_missing_parent_and_a_loop_of_parents() {
+    let text = "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode>\
+                <macro-default-delay>0.05</macro-default-delay></settings><modes>\
+                <mode parent=\"Nope\">A</mode><mode parent=\"C\">B</mode><mode parent=\"B\">C</mode>\
+                </modes></profile>";
+    let model = ProfileModel::load(text, None, &LoadContext::default()).unwrap();
+    let warnings = model.load_warnings().join("\n");
+    assert!(warnings.contains("Mode 'A' names a parent mode 'Nope'"), "{warnings}");
+    assert!(warnings.contains("makes a loop of parents"), "{warnings}");
 }
 
 #[test]

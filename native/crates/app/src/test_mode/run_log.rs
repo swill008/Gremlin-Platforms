@@ -12,6 +12,9 @@ use gremlin_core::trace::Tracer;
 
 /// A Run start or stop this slow is written to system.log (`SLOW_RUN_MS`).
 pub(super) const SLOW_RUN: Duration = Duration::from_millis(300);
+/// The level of the "Profile started / stopped" system log lines (gripe 51): Warning, the
+/// default Diagnostic logs level, so they are in system.log with nothing changed.
+pub(super) const START_STOP_LEVEL: log::Level = log::Level::Warn;
 /// Only steps at least this long are named (`_STEP_MS`).
 const STEP: Duration = Duration::from_millis(5);
 
@@ -120,6 +123,13 @@ mod tests {
             m.text("start").as_deref(),
             Some("Run start took 353 ms: big 250 ms, a 100 ms")
         );
+    }
+
+    /// 51: the default Diagnostic logs level is Warning; a start or stop line written below it
+    /// never reaches system.log. Old code wrote them at Info.
+    #[test]
+    fn start_and_stop_lines_pass_the_default_log_level() {
+        assert!(START_STOP_LEVEL <= log::Level::Warn);
     }
 
     #[test]

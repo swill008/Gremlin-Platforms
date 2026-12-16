@@ -310,10 +310,14 @@ pub fn read(text: &str) -> Result<Profile> {
 /// [`read`], and what Python's `Profile._read_root` puts in `load_warnings`
 /// from the mode list (`ModeHierarchy.from_xml`, 04 Q9): a mode with no name
 /// left out, a name listed twice kept once, "Default" added when there are no
-/// modes. The parent warnings are only logged (in [`read`] too).
+/// modes, a parent that isn't in the profile or makes a loop (gripe 87: said on screen, and
+/// also written to the system log).
 pub fn read_with_warnings(text: &str) -> Result<(Profile, Vec<String>)> {
     let root = parse_element(text)?;
     let warnings = mode_warnings(&root);
+    for warning in &warnings {
+        log::warn!(target: "system", "{warning}");
+    }
     Ok((read_root(&root)?, warnings))
 }
 
@@ -338,6 +342,12 @@ pub fn mode_warnings(root: &Element) -> Vec<String> {
     if names.is_empty() {
         out.push("This profile has no modes; the mode Default was added.".to_owned());
     }
+    let (_, parents) = read_modes(
+        root.elements()
+            .filter(|e| e.tag == "modes")
+            .flat_map(|s| s.elements()),
+    );
+    out.extend(parents);
     out
 }
 
@@ -364,7 +374,7 @@ fn read_root(root: &Element) -> Result<Profile> {
     for node in sections("inputs").flat_map(|s| s.elements().filter(|e| e.tag == "input")) {
         inputs.push(read_input(node, &library)?);
     }
-    let modes = read_modes(sections("modes").flat_map(|s| s.elements()));
+    let (modes, _) = read_modes(sections("modes").flat_map(|s| s.elements()));
     let devices = sections("devices")
         .flat_map(|s| s.elements().filter(|e| e.tag == "device"))
         .map(|d| {
@@ -507,7 +517,9 @@ fn read_input(node: &Element, library: &[Element]) -> Result<Input> {
 /// out, a name listed twice kept once, Default added when there is none, a
 /// missing parent or a loop of parents makes a top-level mode; listed
 /// depth-first, roots and children in file order.
-fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> Vec<Mode> {
+/// Also the sentences for a parent that isn't in the profile and for a loop of parents.
+fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> (Vec<Mode>, Vec<String>) {
+    let mut said: Vec<String> = Vec::new();
     let mut listed: Vec<Mode> = Vec::new();
     for node in nodes.filter(|n| n.tag == "mode") {
         let name = node.text().unwrap_or_default();
@@ -520,7 +532,7 @@ fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> Vec<Mode> {
         });
     }
     if listed.is_empty() {
-        return Profile::default().modes;
+        return (Profile::default().modes, said);
     }
     let mut accepted: Vec<Option<String>> = vec![None; listed.len()];
     for i in 0..listed.len() {
@@ -528,12 +540,11 @@ fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> Vec<Mode> {
             continue;
         };
         if !listed.iter().any(|m| m.name == parent) {
-            log::warn!(
-                target: "system",
+            said.push(format!(
                 "Mode '{}' names a parent mode '{parent}' that isn't in the profile; \
                  it is kept as a top-level mode.",
                 listed[i].name
-            );
+            ));
             continue;
         }
         // Walk up the parents accepted so far: reaching this mode is a loop.
@@ -550,12 +561,11 @@ fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> Vec<Mode> {
                 .and_then(|p| accepted[p].clone());
         }
         if looped {
-            log::warn!(
-                target: "system",
+            said.push(format!(
                 "Mode '{}' names a parent mode '{parent}' that makes a loop of parents; \
                  it is kept as a top-level mode.",
                 listed[i].name
-            );
+            ));
         } else {
             accepted[i] = Some(parent);
         }
@@ -574,7 +584,7 @@ fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> Vec<Mode> {
             (0..listed.len()).filter(|c| accepted[*c].as_deref() == Some(&listed[i].name));
         stack.extend(children.collect::<Vec<_>>().into_iter().rev());
     }
-    ordered
+    (ordered, said)
 }
 
 // ---------------------------------------------------------------- writing
@@ -1334,6 +1344,13 @@ mod tests {
                 "This profile has no modes; the mode Default was added."
             ]
         );
-        assert!(warnings("<mode>A</mode><mode parent=\"Nope\">B</mode>").is_empty());
+        // 87: a parent that isn't there, and a loop of parents, are said too.
+        assert_eq!(
+            warnings("<mode>A</mode><mode parent=\"Nope\">B</mode>"),
+            ["Mode 'B' names a parent mode 'Nope' that isn't in the profile; it is kept as a top-level mode."]
+        );
+        let looped = warnings("<mode parent=\"B\">A</mode><mode parent=\"A\">B</mode>");
+        assert_eq!(looped.len(), 1, "{looped:?}");
+        assert!(looped[0].contains("makes a loop of parents"), "{looped:?}");
     }
 }

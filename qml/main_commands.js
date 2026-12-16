@@ -122,8 +122,19 @@ function commandList() {
         { id: "tools.history", text: "History", group: "Tools", window: true,
           keywords: "undo restore versions changes saved",
           run: function() { openToolWith("DialogHistory.qml", { filter: "" }) } },
-        { id: "tools.options", text: "Options", group: "Tools", window: true, keywords: "settings preferences profile macro startup mode vjoy scripts",
+        { id: "tools.options", text: "Options", group: "Tools", window: true, keywords: "settings preferences",
           run: function() { openTool("DialogOptions.qml") } },
+        // One row per page of "This profile", so the words of a page open that
+        // page, not General (88).
+        { id: "tools.options.startup-macros", text: "Options › Startup and macros", group: "Tools",
+          keywords: "settings profile macro startup mode delay",
+          run: function() { openOptionsPage("startup-macros") } },
+        { id: "tools.options.vjoy", text: "Options › vJoy", group: "Tools",
+          keywords: "settings profile vjoy initial axis value",
+          run: function() { openOptionsPage("vjoy") } },
+        { id: "tools.options.scripts", text: "Options › Scripts", group: "Tools",
+          keywords: "settings profile scripts python",
+          run: function() { openOptionsPage("scripts") } },
 
         // Debug
         { id: "debug.liveLog", text: "Live Log Reader", group: "Debug", window: true,

@@ -1320,10 +1320,12 @@ impl ProfileModel {
         if name == LAST_ACTIVE || self.mode_exists(&name) {
             return;
         }
-        log::warn!(
-            target: "system",
+        let said = format!(
             "Startup Mode '{name}' isn't a mode of this profile; Last Active is used instead."
         );
+        log::warn!(target: "system", "{said}");
+        // Said on screen too (gripe 87).
+        self.load_warnings.push(said);
         self.settings.startup_mode = LAST_ACTIVE.to_owned();
     }
 

@@ -12,11 +12,21 @@ use crate::backends::test_support::{hub, FakeConfig};
 #[derive(Default)]
 struct Levels {
     applied: Mutex<Vec<String>>,
+    /// The saved level as it stood at each `apply` (gripe 44).
+    saved_at_apply: Mutex<Vec<Option<Value>>>,
+    config: Mutex<Option<Arc<FakeConfig>>>,
 }
 
 impl LogLevelApplier for Levels {
     fn apply(&self, level: &str) {
         self.applied.lock().unwrap().push(level.to_owned());
+        let seen = self
+            .config
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|c| c.get("global", "general", "log-level"));
+        self.saved_at_apply.lock().unwrap().push(seen);
     }
 }
 
@@ -33,6 +43,7 @@ fn rig(entries: &[((&str, &str, &str), PropertyType, Value)]) -> Rig {
     let config = FakeConfig::with(entries);
     let (notices, main) = hub();
     let levels = Arc::new(Levels::default());
+    *levels.config.lock().unwrap() = Some(config.clone());
     let refreshes = Arc::new(AtomicUsize::new(0));
     let counter = Arc::clone(&refreshes);
     let backend = RustOptionBackend::new(
@@ -250,7 +261,7 @@ fn log_level_reads_the_names_python_normalised() {
 }
 
 #[test]
-fn set_log_level_applies_then_saves_then_tells_the_models() {
+fn set_log_level_saves_then_applies_then_tells_the_models() {
     let r = rig(&registered());
     r.backend.set_log_level("debug");
     assert_eq!(*r.levels.applied.lock().unwrap(), ["ALL"]);
@@ -267,6 +278,18 @@ fn set_log_level_applies_then_saves_then_tells_the_models() {
     );
     assert_eq!(r.config.set_count(), 1, "saved only a change");
     assert_eq!(r.refreshes.load(Ordering::SeqCst), 2);
+}
+
+/// 44: the red debug frame reads the saved level when it is told; the level must be saved
+/// by then. Old code applied (and told the frame) first, so the frame lagged one change.
+#[test]
+fn set_log_level_is_saved_before_the_loggers_and_the_frame_are_told() {
+    let r = rig(&registered());
+    r.backend.set_log_level("ALL");
+    assert_eq!(
+        *r.levels.saved_at_apply.lock().unwrap(),
+        [Some(Value::Text("ALL".into()))]
+    );
 }
 
 #[test]

@@ -17,8 +17,10 @@ Popup {
 
     signal accepted()
 
-    width: Style.dp(800)
-    height: Style.dp(500)
+    // As tall as its text, never taller than the window; long details scroll (108).
+    width: Math.min(Style.dp(800), parent ? parent.width - Style.dp(20) : Style.dp(800))
+    height: Math.min(_column.implicitHeight + 2 * Style.dp(10),
+                     parent ? parent.height - Style.dp(20) : Style.dp(500))
     anchors.centerIn: parent
 
     popupType: Popup.Item
@@ -29,6 +31,7 @@ Popup {
     dim: false
 
     ColumnLayout {
+        id: _column
         anchors.fill: parent
         anchors.margins: Style.dp(10)
 
@@ -50,8 +53,13 @@ Popup {
         }
 
         ScrollView {
+            id: _detailsView
             Layout.fillWidth: true
             Layout.fillHeight: true
+            // Only when there is something to show; as tall as the details, up to
+            // 300 dp, then it scrolls.
+            visible: root.detailedText.length > 0
+            Layout.preferredHeight: Math.min(_details.implicitHeight, Style.dp(300))
 
             // Fix scrollbar behavior.
             ScrollBar.vertical.interactive: true

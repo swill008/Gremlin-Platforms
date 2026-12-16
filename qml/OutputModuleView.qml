@@ -447,7 +447,6 @@ Item {
             ok = moduleModel.saveViewConfig(deviceName, guid, JSON.stringify(viewPayload()))
         if (ok) {
             rememberView()
-            _saveGate.announce(true, "Saved to the module file.")
             if (backend)
                 backend.noteSave("Saved the Appearance to " + moduleModel.lastSavedPath())
         } else {

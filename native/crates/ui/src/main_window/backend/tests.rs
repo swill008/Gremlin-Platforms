@@ -871,6 +871,21 @@ fn load_host(unsaved: bool, from_xml: Option<&str>) -> Host {
     host
 }
 
+/// 87: opening a profile that was repaired in several ways says it in ONE message. Old code
+/// opened one box per warning.
+#[test]
+fn several_load_warnings_make_one_message_at_opening() {
+    let rules = BackendRules::new();
+    let mut host = load_host(false, None);
+    host.env["load_warnings"] = json!(["Mode 'B' was moved.", "Startup Mode 'X' was reset."]);
+    rules.read_profile(&mut host, "C:\\p\\a.xml").unwrap();
+    let notices: Vec<&String> = host.log.iter().filter(|l| l.starts_with("notify:")).collect();
+    assert_eq!(
+        notices,
+        ["notify:Open Profile:Mode 'B' was moved.\n\nStartup Mode 'X' was reset."]
+    );
+}
+
 /// Over unsaved changes nothing is loaded and nothing stops: the notice shows. Fails on the old
 /// code, which stopped the Run and replaced the profile without asking.
 #[test]
