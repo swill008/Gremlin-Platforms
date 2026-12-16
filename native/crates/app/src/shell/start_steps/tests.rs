@@ -520,7 +520,7 @@ fn a_failed_settings_write_after_the_start_is_told_at_once_and_once() {
         hub.all(),
         vec![Notice::ShowNotification {
             title: "Settings Not Saved".to_owned(),
-            text: "Settings could not be saved: disk full".to_owned(),
+            text: "configuration.json wasn't saved: it couldn't be written.".to_owned(),
         }]
     );
     let _ = std::fs::remove_dir_all(&dir);

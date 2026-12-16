@@ -3284,7 +3284,7 @@ ApplicationWindow {
         if (!clean.length)
             return
         var ok = _opts.saveStyle(clean, _styleKind, _styleFields)
-        say(ok ? "Saved style " + clean + "." : "The style was not saved.", !ok)
+        say(ok ? "Saved style " + clean + "." : (backend ? backend.lastWriteFailure() : "The style wasn't saved: it couldn't be written. Your changes are still open."), !ok)
     }
 
     Dialog {
@@ -3359,7 +3359,7 @@ ApplicationWindow {
         }
         var ok = _hw.saveTemplate(clean, JSON.stringify(layoutNow() || []), targetName)
         refreshTemplates()
-        say(ok ? "Saved as template " + clean + "." : "The template was not saved.", !ok)
+        say(ok ? "Saved as template " + clean + "." : (backend ? backend.lastWriteFailure() : "The template wasn't saved: it couldn't be written. Your changes are still open."), !ok)
     }
 
     DismissibleDialog {
