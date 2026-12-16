@@ -856,6 +856,51 @@ pub fn show_disconnected(st: &dyn Status) -> bool {
     }
 }
 
+/// The three Home view settings as Home last showed them (gripe 18: Options changes them too,
+/// and Home follows at once, 01 S44).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ViewSnap {
+    compact: bool,
+    show_disconnected: bool,
+    show_stubs: bool,
+}
+
+/// What Home does when the settings change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ViewFollow {
+    /// Compact view or Show disconnected changed: the page re-reads them (its tick boxes, card
+    /// sizes and spacing).
+    pub panes: bool,
+    /// Show disconnected or Show devices without a module changed: the card list is built again.
+    pub reload: bool,
+}
+
+impl ViewSnap {
+    /// The settings now.
+    pub fn read(st: &dyn Status) -> Self {
+        Self {
+            compact: truthy(&st.value(CFG_COMPACT)),
+            show_disconnected: show_disconnected(st),
+            show_stubs: show_stubs(st),
+        }
+    }
+
+    /// What changed since `self` (an unknown start follows nothing: the first reload reads it).
+    pub fn follow(prev: Option<Self>, now: Self) -> ViewFollow {
+        let Some(prev) = prev else {
+            return ViewFollow {
+                panes: false,
+                reload: false,
+            };
+        };
+        ViewFollow {
+            panes: prev.compact != now.compact || prev.show_disconnected != now.show_disconnected,
+            reload: prev.show_disconnected != now.show_disconnected
+                || prev.show_stubs != now.show_stubs,
+        }
+    }
+}
+
 fn set_hidden(st: &dyn Status, slugs: &BTreeSet<String>) {
     st.write(CFG_HIDDEN, Value::String(pack_slug_set(slugs)));
 }

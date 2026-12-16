@@ -1141,3 +1141,107 @@ fn show_disconnected_is_one_home_undo_step_like_compact_view() {
     assert_eq!(st.value(CFG_SHOW_DISCONNECTED), json!(false));
     assert!(home.undo_labels().len() == 1 && home.can_undo());
 }
+
+/// Gripe 18: Compact view, Show disconnected and Show devices without a module changed in
+/// Options reach the open Home page at once. The rule the Home model applies on a `configChanged`
+/// notice; on the old code the model had no such step (it refreshed the cards in place only).
+#[test]
+fn home_follows_the_three_view_settings_changed_in_options() {
+    let st = Fake::new(&json!({}));
+    let shown = ViewSnap::read(&st);
+    // Nothing changed: nothing to do.
+    assert_eq!(
+        ViewSnap::follow(Some(shown), ViewSnap::read(&st)),
+        ViewFollow {
+            panes: false,
+            reload: false
+        }
+    );
+    // Compact view: the page re-reads, the cards stay.
+    st.write(CFG_COMPACT, json!(true));
+    assert_eq!(
+        ViewSnap::follow(Some(shown), ViewSnap::read(&st)),
+        ViewFollow {
+            panes: true,
+            reload: false
+        }
+    );
+    // Show disconnected: the tick box and the card list.
+    st.write(CFG_COMPACT, json!(false));
+    st.write(CFG_SHOW_DISCONNECTED, json!(false));
+    assert_eq!(
+        ViewSnap::follow(Some(shown), ViewSnap::read(&st)),
+        ViewFollow {
+            panes: true,
+            reload: true
+        }
+    );
+    // Show devices without a module: the card list.
+    st.write(CFG_SHOW_DISCONNECTED, json!(true));
+    st.write(CFG_SHOW_STUBS, json!(false));
+    assert_eq!(
+        ViewSnap::follow(Some(shown), ViewSnap::read(&st)),
+        ViewFollow {
+            panes: false,
+            reload: true
+        }
+    );
+    // Before the first reload there is nothing to compare with.
+    assert_eq!(
+        ViewSnap::follow(None, ViewSnap::read(&st)),
+        ViewFollow {
+            panes: false,
+            reload: false
+        }
+    );
+}
+
+/// Gripe 49: a device whose driver name is blank has a card and a Device Bindings title that
+/// read "Unnamed device" (one rule, `modules::or_unnamed`). Fails on the old code: the card's
+/// name and `shown_name` were empty.
+#[test]
+fn a_device_with_no_name_is_shown_as_unnamed_device() {
+    let st = Fake::new(&json!({}));
+    let be = FakeCards {
+        tables: json!({
+            "physical": [{"name": "   ", "guid": "G9", "vendor_id": 1, "product_id": 2,
+                           "button_count": 5, "axis_count": 3, "hat_count": 1}],
+            "vjoy": [], "disconnected": [], "saved": [],
+            "shown": {}, "photos": {}, "damaged": {}, "counts": {},
+            "images": [], "busy": [], "store_info": {}, "wires": [], "bindings": [],
+            "claims": {}, "osc": {}
+        }),
+    };
+    let mut home = Home::new();
+    home.reload(&st, &be);
+    let card = home
+        .rows
+        .iter()
+        .find(|r| r.guid == "G9")
+        .expect("the nameless device's card");
+    assert_eq!(card.name, "Unnamed device");
+    assert_eq!(home.shown_name("G9", "   "), "Unnamed device");
+    // Nothing asked for: nothing to name (Device Bindings with no device selected).
+    assert_eq!(home.shown_name("", ""), "");
+}
+
+/// Gripe 48: the Keyboard's and OSC's Device Image item is on even with no module file (Add
+/// Image makes it). Fails on the old source, where it was on only for `isModule`.
+#[test]
+fn the_keyboard_card_offers_add_image_without_a_module() {
+    let card = qml(include_str!("../../../../../qml/StatusCard.qml"));
+    assert!(card.contains("(_card.isModule || notStick) && _card.damaged === \"\""));
+    assert!(!card.contains("_card.isModule && _card.damaged === \"\""));
+}
+
+/// Gripe 68: the room for the Not connected tag beside the card's name is kept only in Compact
+/// view; elsewhere the full width shows the name. Fails on the old source, which kept it for
+/// every unplugged card.
+#[test]
+fn the_card_title_keeps_room_for_the_tag_only_in_compact_view() {
+    let card = qml(include_str!("../../../../../qml/StatusCard.qml"));
+    assert!(card.contains(
+        "Layout.rightMargin: (_card.compactView && !_card.connected)\n                        ? _notConnectedTag.width + Style.dp(4) : 0"
+    ));
+    assert!(!card.contains("Layout.rightMargin: _card.connected ? 0"));
+}

@@ -70,7 +70,6 @@ const QT_FILES: &[&str] = &[
     "src/osc_layout_model.rs",
     "src/keyboard_layout_model.rs",
     "src/logical_layout_model.rs",
-    "src/osc_setup_link_model.rs",
     // MAIN-HOSTS (J3): the `signal` context property
     "src/signal_object.rs",
     "src/output_devices_model.rs", // MH-OUTDEV

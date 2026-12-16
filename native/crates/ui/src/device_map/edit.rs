@@ -629,7 +629,8 @@ pub fn note_colour(cfg: &dyn super::options::Settings, hex_colour: &str) -> bool
     true
 }
 
-/// The setting the program registers at start for the recent colours.
+/// The setting the program registers at start for the recent colours. Not exposed: it is the
+/// program's memory, not a setting (gripe 52), as the settings table has it.
 pub fn register_recent_colours(cfg: &dyn super::options::Settings) {
     let _ = cfg.register(
         RECENT_KEY.0,
@@ -639,11 +640,11 @@ pub fn register_recent_colours(cfg: &dyn super::options::Settings) {
         CfgValue::Json(json!([])),
         "Colors last applied in the Device Mapping Editor, newest first.",
         Map::new(),
-        true,
+        false,
     );
 }
 
-/// `register_options` (hardware_profile): the last picture folder's setting.
+/// `register_options` (hardware_profile): the last picture folder's setting; not exposed (gripe 52).
 pub fn register_picture_folder(cfg: &dyn super::options::Settings) {
     let _ = cfg.register(
         PICTURE_FOLDER.0,
@@ -653,7 +654,7 @@ pub fn register_picture_folder(cfg: &dyn super::options::Settings) {
         CfgValue::Text(String::new()),
         "Folder Choose Photo and Import Picture last took a picture from.",
         Map::new(),
-        true,
+        false,
     );
 }
 

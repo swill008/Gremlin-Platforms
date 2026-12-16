@@ -137,6 +137,11 @@ fn user_roles(numbers: &[i32]) -> Vec<i32> {
     numbers.iter().map(|n| USER_ROLE + n).collect()
 }
 
+/// A card's name: the user's name for the device, else its own; never empty (gripe 49).
+fn card_name(be: &dyn Cards, key: &str, raw: &str) -> String {
+    modules::or_unnamed(&be.shown(key, raw))
+}
+
 impl Home {
     fn data_changed(&mut self, first: usize, last: usize, roles: &[i32]) {
         self.fx(Effect::DataChanged {
@@ -241,29 +246,33 @@ impl Home {
             .unwrap_or_default()
     }
 
-    /// `shownName`: the name a card shows for its device, else `raw_name`.
+    /// `shownName`: the name a card shows for its device, else `raw_name`; "Unnamed device" when
+    /// that is blank too (gripe 49: the Device Bindings title reads this).
     pub fn shown_name(&self, guid: &str, raw_name: &str) -> String {
         let want = modules::guid_key(guid);
+        let named = |row: &Card| {
+            if row.name.is_empty() {
+                raw_name.to_string()
+            } else {
+                row.name.clone()
+            }
+        };
         for row in &self.rows {
             if !want.is_empty() && modules::guid_key(&row.guid) == want && row.raw_name == raw_name
             {
-                return if row.name.is_empty() {
-                    raw_name.to_string()
-                } else {
-                    row.name.clone()
-                };
+                return modules::or_unnamed(&named(row));
             }
         }
         for row in &self.rows {
             if !raw_name.is_empty() && row.raw_name == raw_name {
-                return if row.name.is_empty() {
-                    raw_name.to_string()
-                } else {
-                    row.name.clone()
-                };
+                return modules::or_unnamed(&named(row));
             }
         }
-        raw_name.to_string()
+        // No device asked for (no id, no name): nothing to name.
+        if want.is_empty() && raw_name.trim().is_empty() {
+            return raw_name.to_string();
+        }
+        modules::or_unnamed(raw_name)
     }
 
     /// `otherDestViews`: the other output cards as the JSON text QML reads.
@@ -331,7 +340,7 @@ impl Home {
     pub fn follow_names(&mut self, be: &dyn Cards) {
         let mut changed = false;
         for idx in 0..self.rows.len() {
-            let shown = be.shown(&self.rows[idx].name_key, &self.rows[idx].raw_name);
+            let shown = card_name(be, &self.rows[idx].name_key, &self.rows[idx].raw_name);
             if shown != self.rows[idx].name {
                 self.rows[idx].name = shown;
                 changed = true;
@@ -497,7 +506,7 @@ impl Home {
                 slug,
                 raw_name: dev.name.clone(),
                 name_key: dev.guid.clone(),
-                name: be.shown(&dev.guid, &dev.name),
+                name: card_name(be, &dev.guid, &dev.name),
                 guid: dev.guid.clone(),
                 direction: "source".into(),
                 tab: "physical".into(),
@@ -542,7 +551,7 @@ impl Home {
                     slug,
                     raw_name: gone.name.clone(),
                     name_key: gone.guid.clone(),
-                    name: be.shown(&gone.guid, &gone.name),
+                    name: card_name(be, &gone.guid, &gone.name),
                     guid: gone.guid.clone(),
                     direction: "source".into(),
                     tab: "physical".into(),
@@ -584,7 +593,7 @@ impl Home {
                 slug: slug.to_string(),
                 raw_name: name.to_string(),
                 name_key: slug.to_string(),
-                name: be.shown(slug, name),
+                name: card_name(be, slug, name),
                 guid: guid.clone(),
                 direction: direction.to_string(),
                 tab: tab.to_string(),
@@ -634,7 +643,7 @@ impl Home {
                 slug,
                 raw_name: name.clone(),
                 name_key: vdev.guid.clone(),
-                name: be.shown(&vdev.guid, &name),
+                name: card_name(be, &vdev.guid, &name),
                 guid: vdev.guid.clone(),
                 direction: "dest".into(),
                 tab: "physical".into(),

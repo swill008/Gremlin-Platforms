@@ -290,7 +290,6 @@ pub mod folder_memory_model;
 #[cfg(feature = "qt_base")]
 pub mod input_tester_link_model;
 #[cfg(feature = "qt_base")]
-pub mod osc_setup_link_model;
 #[cfg(feature = "qt_base")]
 pub mod output_devices_model; // MH-OUTDEV
                               // QML-TYPES: DeviceNames, OscDeviceManagementModel, OscBulkCapture

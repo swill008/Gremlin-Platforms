@@ -23,7 +23,7 @@ use gremlin_core::config::Config;
 
 use super::super::edit::{
     note_colour, note_picture_folder, recent_colours, register_picture_folder,
-    register_recent_colours, PictureSizes, PICTURE_FOLDER,
+    register_recent_colours, PictureSizes, PICTURE_FOLDER, RECENT_KEY,
 };
 use super::super::options;
 use super::super::pictures::{layer_refs, picture_ref, safe_picture_name, PICTURES};
@@ -633,4 +633,20 @@ fn every_step_matches_python() {
         prev = now_tree;
     }
     let _ = PICTURES;
+}
+
+/// Gripe 52: the two device-map memories are internal; registering them must not expose them, or
+/// Options lists them under "Other" once the mapping editor has been opened. Fails on the old
+/// code, which registered both with `expose` true.
+#[test]
+fn the_picture_folder_and_recent_colours_memories_are_not_exposed_settings() {
+    let (_dir, cfg) = temp_config();
+    options::register(&cfg).unwrap();
+    register_recent_colours(&cfg);
+    register_picture_folder(&cfg);
+    assert_eq!(cfg.expose(RECENT_KEY.0, RECENT_KEY.1, RECENT_KEY.2).ok(), Some(false));
+    assert_eq!(
+        cfg.expose(PICTURE_FOLDER.0, PICTURE_FOLDER.1, PICTURE_FOLDER.2).ok(),
+        Some(false)
+    );
 }

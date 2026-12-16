@@ -924,7 +924,7 @@
    ],
    "type": "path",
    "value": "<PROFILE>\\Gremlin Platforms\\history",
-   "description": "The history of every saved change. Changes saved before the folder is moved stay in the old folder.",
+   "description": "The history of every saved change. Changes saved before the folder is moved stay in the old folder. Takes effect on the next start.",
    "properties": {
     "is_folder": true,
     "allow_reset": true,
@@ -1978,15 +1978,6 @@
   },
   {
    "key": [
-    "osc",
-    "connection",
-    "module-setup"
-   ],
-   "description": "OSC settings are in OSC › Module Setup.",
-   "qml": "file:///qml:OptionOscModuleSetup.qml"
-  },
-  {
-   "key": [
     "profile",
     "automation",
     "auto-loading"
@@ -2288,21 +2279,6 @@
        "display",
        "status",
        "reset-card-sizes"
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "OSC",
-   [
-    [
-     "",
-     [
-      [
-       "osc",
-       "connection",
-       "module-setup"
       ]
      ]
     ]
@@ -2892,34 +2868,6 @@
       ]
      ],
      "Cards"
-    ]
-   ]
-  },
-  {
-   "section": "",
-   "groups": [
-    [
-     "",
-     [
-      [
-       "osc",
-       "connection",
-       "module-setup"
-      ]
-     ]
-    ]
-   ],
-   "out": [
-    [
-     "",
-     [
-      [
-       "osc",
-       "connection",
-       "module-setup"
-      ]
-     ],
-     ""
     ]
    ]
   },
@@ -3705,24 +3653,6 @@
    "group": "",
    "keys": [
     [
-     "osc",
-     "connection",
-     "module-setup"
-    ]
-   ],
-   "out": [
-    [
-     "osc",
-     "connection",
-     "module-setup"
-    ]
-   ]
-  },
-  {
-   "section": "",
-   "group": "",
-   "keys": [
-    [
      "global",
      "files",
      "data-folder"
@@ -4213,18 +4143,6 @@
      "global",
      "vjoy",
      "keep-alive"
-    ]
-   ]
-  },
-  {
-   "section": "osc",
-   "group": "connection",
-   "keys": null,
-   "out": [
-    [
-     "osc",
-     "connection",
-     "module-setup"
     ]
    ]
   },
@@ -4965,7 +4883,7 @@
    "roles": {
     "name": "History folder",
     "enabled": true,
-    "description": "The history of every saved change. Changes saved before the folder is moved stay in the old folder.",
+    "description": "The history of every saved change. Changes saved before the folder is moved stay in the old folder. Takes effect on the next start.",
     "value": "<PROFILE>\\Gremlin Platforms\\history",
     "data_type": "path",
     "properties": {
@@ -4974,7 +4892,7 @@
      "default_path": "<PROFILE>\\Gremlin Platforms\\history"
     }
    },
-   "description": "The history of every saved change. Changes saved before the folder is moved stay in the old folder.",
+   "description": "The history of every saved change. Changes saved before the folder is moved stay in the old folder. Takes effect on the next start.",
    "full_title": "History folder",
    "title": "History folder"
   },
@@ -5578,24 +5496,6 @@
    "description": "",
    "full_title": "Missing",
    "title": "Missing"
-  },
-  {
-   "key": [
-    "osc",
-    "connection",
-    "module-setup"
-   ],
-   "roles": {
-    "name": "Module setup",
-    "enabled": true,
-    "description": "OSC settings are in OSC › Module Setup.",
-    "value": "file:///qml:OptionOscModuleSetup.qml",
-    "data_type": "meta_option",
-    "properties": null
-   },
-   "description": "OSC settings are in OSC › Module Setup.",
-   "full_title": "Module setup",
-   "title": "Module setup"
   },
   {
    "key": [
