@@ -163,7 +163,7 @@ fn scenario_rows_match_the_python_rows() {
         (
             "exp:vjoy:1",
             "vjoy",
-            "The stick that drives it isn't plugged in",
+            "no profile output",
             "Missing: programs can't see it.",
             "Should be: seen by programs",
         ),
@@ -191,6 +191,20 @@ fn scenario_rows_match_the_python_rows() {
     // The vJoy device that is not in use shows the "not in use" tag only when seen.
     assert!(!verdict.rows[4].used);
     assert_eq!(verdict.rows[4].tag(), TAG_MISSING);
+}
+
+/// A vJoy device the profile sends to from a stick that is not plugged in says so; one the
+/// profile does not use keeps "no profile output" (above).
+#[test]
+fn a_vjoy_device_whose_stick_is_unplugged_says_so() {
+    let mut expected = expected_json();
+    expected["vjoy"][1]["unplugged"] = json!(true);
+    expected["vjoy"][1]["used"] = json!(true);
+    let verdict = compare(Some(&expected), &scenario_seen(), true, &utc);
+    let row = &verdict.rows[4];
+    assert_eq!(row.key, "exp:vjoy:1");
+    assert_eq!(row.in_gremlin, "The stick that drives it isn't plugged in");
+    assert!(row.used);
 }
 
 #[test]

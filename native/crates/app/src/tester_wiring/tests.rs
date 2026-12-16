@@ -226,3 +226,35 @@ fn xbox_slot_is_asked_of_the_xbox_bus() {
     assert_eq!(engine.xbox_bus().report(2), None, "asking plugged nothing");
     w.finish();
 }
+
+/// Gripe 91: the profile's sticks that are not plugged in, each once; the Keyboard, OSC, the
+/// Logical Device and what is plugged in are none of them.
+#[test]
+fn the_unplugged_sticks_of_a_profile_are_found() {
+    use gremlin_core::profile_xml::{Input, Profile};
+    const AWAY: &str = "11111111-0000-0000-0000-000000000001";
+    const HERE: &str = "22222222-0000-0000-0000-000000000002";
+    let input = |device: &str| Input {
+        device_id: device.to_owned(),
+        input_type: "button".to_owned(),
+        mode: "Default".to_owned(),
+        input_id: "1".to_owned(),
+        osc_uid: None,
+        bindings: Vec::new(),
+        action_name: String::new(),
+    };
+    let profile = Profile {
+        inputs: [
+            AWAY,
+            AWAY,
+            HERE,
+            gremlin_core::event::UUID_KEYBOARD,
+            gremlin_core::event::UUID_LOGICAL_DEVICE,
+            gremlin_core::modules::UUID_OSC,
+        ]
+        .map(input)
+        .to_vec(),
+        ..Profile::default()
+    };
+    assert_eq!(unplugged_sticks(&profile, &[parse_uuid(HERE)]), [AWAY]);
+}

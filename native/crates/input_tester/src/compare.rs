@@ -658,8 +658,10 @@ pub fn compare(
             windows_name: device
                 .as_ref()
                 .map_or_else(|| "vJoy Device".to_owned(), |d| d.name.clone()),
-            in_gremlin: if fed_by.is_empty() {
+            in_gremlin: if vj.get("unplugged").is_some_and(truthy) {
                 "The stick that drives it isn't plugged in".to_owned()
+            } else if fed_by.is_empty() {
+                "no profile output".to_owned()
             } else {
                 format!(
                     "vJoy {} output module · driven from {fed_by}",

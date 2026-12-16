@@ -168,6 +168,10 @@ pub trait Sources: Send + Sync {
     fn device_name(&self, uuid: &str) -> Result<String, String>;
     /// The texts of `trace_targets.targets(uuid).values()`.
     fn target_texts(&self, uuid: &str) -> Result<Vec<String>, String>;
+    /// The sticks the open profile has inputs for that are not plugged in, by id.
+    fn unplugged_profile_sticks(&self) -> Vec<String> {
+        Vec::new()
+    }
     /// `output.plugged_xbox_pads()`.
     fn plugged_xbox_pads(&self) -> Result<Vec<i64>, String>;
     /// The pads of `output._xbox_modules`.
@@ -516,6 +520,11 @@ impl TesterLink {
             stick_feeds.push((name, feeds));
         }
 
+        let away: Vec<String> = src
+            .unplugged_profile_sticks()
+            .iter()
+            .flat_map(|uuid| self.feeds(uuid))
+            .collect();
         let mut vjoy: Vec<Value> = Vec::new();
         for dev in src.vjoy_devices().unwrap_or_default() {
             let Some(dev) = dev else { continue };
@@ -525,14 +534,19 @@ impl TesterLink {
                 .filter(|(_, feeds)| feeds.contains(&label))
                 .map(|(name, _)| name.clone())
                 .collect();
-            let used = !fed_by.is_empty();
-            vjoy.push(json!({
+            // The profile sends to it, from a stick that isn't plugged in (gripe 91).
+            let unplugged = fed_by.is_empty() && away.contains(&label);
+            let mut row = json!({
                 "id": dev.id,
                 "guid": guid_text(&dev.guid),
                 "fed_by": fed_by,
-                "used": used,
+                "used": !fed_by.is_empty() || unplugged,
                 "expect": "visible",
-            }));
+            });
+            if unplugged {
+                row["unplugged"] = json!(true);
+            }
+            vjoy.push(row);
         }
 
         let plugged: Vec<i64> = src.plugged_xbox_pads().unwrap_or_default();

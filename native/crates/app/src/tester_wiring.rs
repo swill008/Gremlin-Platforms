@@ -228,6 +228,28 @@ fn read_of(state: gremlin_drivers::hidhide::HidHideState) -> HidhideRead {
     }
 }
 
+/// The devices `profile` has inputs for that are not `here`; the Keyboard, OSC and the Logical
+/// Device are always there.
+fn unplugged_sticks(
+    profile: &gremlin_core::profile_xml::Profile,
+    here: &[Option<u128>],
+) -> Vec<String> {
+    use gremlin_core::event::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+    use gremlin_core::modules::UUID_OSC;
+    let always = [UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_OSC].map(parse_uuid);
+    let mut found: Vec<String> = Vec::new();
+    for input in &profile.inputs {
+        let uuid = parse_uuid(&input.device_id);
+        if uuid.is_none() || always.contains(&uuid) || here.contains(&uuid) {
+            continue;
+        }
+        if !found.iter().any(|f| parse_uuid(f) == uuid) {
+            found.push(input.device_id.clone());
+        }
+    }
+    found
+}
+
 fn stick_of(info: &crate::runtime::devices::DeviceInfo) -> Stick {
     Stick {
         name: info.name.clone(),
@@ -339,6 +361,20 @@ impl Sources for ProgramSources {
 
     fn target_texts(&self, uuid: &str) -> Result<Vec<String>, String> {
         Ok(self.targets.targets(uuid).into_values().collect())
+    }
+
+    fn unplugged_profile_sticks(&self) -> Vec<String> {
+        let Some(profile) = self.engine.upgrade().and_then(|e| e.open_profile()) else {
+            return Vec::new();
+        };
+        let here: Vec<_> = self
+            .devices
+            .physical_devices()
+            .iter()
+            .chain(&self.devices.vjoy_devices())
+            .map(|d| parse_uuid(&d.guid))
+            .collect();
+        unplugged_sticks(&profile, &here)
     }
 
     fn plugged_xbox_pads(&self) -> Result<Vec<i64>, String> {
