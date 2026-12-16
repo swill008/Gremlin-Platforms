@@ -183,8 +183,15 @@ ColumnLayout {
         }
     }
 
+    // The narrowest this tab can be: the bar's other controls at their own
+    // widths, and the Find box at the room it needs to type in (GC-TOOLS-3).
+    // The window's smallest width follows it (DialogLiveLog.qml).
+    readonly property real findRoom: Style.dp(160)
+    readonly property real neededWidth: _bar.implicitWidth - _find.implicitWidth + findRoom
+
     // The switch, the filters and the buttons.
     RowLayout {
+        id: _bar
         Layout.fillWidth: true
         spacing: Style.dp(8)
 
@@ -218,7 +225,10 @@ ColumnLayout {
         }
 
         SearchBox {
+            id: _find
+            objectName: "traceFind"
             Layout.fillWidth: true
+            Layout.minimumWidth: _root.findRoom
             Layout.leftMargin: Style.dp(8)
             Layout.alignment: Qt.AlignTop
             placeholder: "Find"

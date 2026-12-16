@@ -43,7 +43,16 @@ ApplicationWindow {
     // box too (the leave-text filter, window_plumbing.cpp).
     property bool leaveTextOnEscape: false
 
-    minimumWidth: Style.fitWidth(Style.dp(640), Screen)
+    // The narrowest window where the sidebar, the results and (when open) the
+    // picked result's pane all fit (GC-TOOLS-7): window margins 10+10, spacing
+    // 6 between panes, list border 1+1; a result line is the heading's left
+    // margin 38, Input 160 + 8, Mode 80 + 8, an action room of 120 (as Health,
+    // 01 S197) + 8, "Fold all" + 8. A screen narrower than that caps it.
+    readonly property real resultsRoom: Style.dp(38 + 160 + 8 + 80 + 8 + 120 + 8 + 8 + 2)
+        + _foldAll.implicitWidth
+    readonly property real contentWidth: Style.dp(20 + 6) + _sidebar.implicitWidth + resultsRoom
+        + (detailOpen ? Style.dp(6) + _detail.implicitWidth : 0)
+    minimumWidth: Style.fitWidth(contentWidth, Screen)
     minimumHeight: Style.fitHeight(Style.dp(420), Screen)
     color: Style.background
     U.Universal.theme: Style.theme
@@ -495,6 +504,7 @@ ApplicationWindow {
             spacing: Style.dp(6)
 
             SearchSidebar {
+                id: _sidebar
                 objectName: "searchSidebar"
                 Layout.fillHeight: true
                 Layout.preferredWidth: implicitWidth
@@ -558,6 +568,7 @@ ApplicationWindow {
                                 }
                             }
                             Label {
+                                id: _foldAll
                                 objectName: "searchFoldAll"
                                 text: _root.allFolded ? "Unfold all" : "Fold all"
                                 color: Style.fgMuted
@@ -722,6 +733,7 @@ ApplicationWindow {
 
             // The picked result; closable, remembered.
             SearchDetail {
+                id: _detail
                 objectName: "searchDetail"
                 visible: _root.detailOpen
                 Layout.fillHeight: true

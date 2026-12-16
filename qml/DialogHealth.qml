@@ -441,7 +441,9 @@ ApplicationWindow {
         id: _rowMenu
         objectName: "healthRowMenu"
         property var fixes: ({})
-        onAboutToShow: fixes = _model.fixes()
+        // Read before ThemedMenu hides what cannot be used: a handler of the
+        // opening signal here can run after it, too late for the first right-click.
+        beforeShow: function() { fixes = _model.fixes() }
         ThemedMenuItem {
             text: "Open"
             enabled: _model.selectedCount === 1

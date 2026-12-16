@@ -845,3 +845,38 @@ fn paths_read_as_python_writes_them() {
     assert!(!is_inside("C:/a.xml", ""));
     assert_eq!(plain("\u{26a0} vJoy 1; \u{26a0}x"), "vJoy 1; x");
 }
+
+/// 43: a profile copied into the folder while the program runs is found when a window
+/// opens (`refresh_sources`), a file taken out goes, and a file left alone is not read again.
+/// On the old code `refresh_sources` read only the sources, so the copied file stayed unseen.
+#[test]
+fn a_window_opening_finds_profiles_copied_into_the_folder() {
+    let facts = Hooked::new("partly");
+    let temp = TempFolder::new("copied-in");
+    let first = temp.0.join("first.xml");
+    copy_fixture("test/unit/xml/profile_simple.xml", &first);
+    let index = index_over(&temp.0, Arc::clone(&facts), Arc::new(SystemClock));
+    index.build_with(None);
+    assert!(index.wait(LONG));
+    assert_eq!(index.rows().len(), 3);
+
+    // Copied in while the program runs: found by the next refresh.
+    let copied = temp.0.join("sub").join("copied.xml");
+    copy_fixture("test/unit/xml/profile_simple.xml", &copied);
+    assert!(index.refresh_sources().unwrap().wait(LONG));
+    assert_eq!(index.rows().len(), 6, "the copied profile was not found");
+
+    // Nothing changed: the files are not read again (no device name is asked for).
+    let asked = Arc::new(AtomicBool::new(false));
+    let seen = Arc::clone(&asked);
+    facts.set_hook(Some(Arc::new(move || seen.store(true, Ordering::SeqCst))));
+    assert!(index.refresh_sources().unwrap().wait(LONG));
+    facts.set_hook(None);
+    assert!(!asked.load(Ordering::SeqCst), "an unchanged folder was read again");
+    assert_eq!(index.rows().len(), 6);
+
+    // Taken out again: its rows go.
+    fs::remove_file(&copied).unwrap();
+    assert!(index.refresh_sources().unwrap().wait(LONG));
+    assert_eq!(index.rows().len(), 3);
+}
