@@ -375,6 +375,8 @@ pub mod qobject {
         #[qinvokable]
         fn set_claimed(self: Pin<&mut DriverInputModel>, index: i32, claimed: bool);
         #[qinvokable]
+        fn set_all_claimed(self: Pin<&mut DriverInputModel>, claimed: bool);
+        #[qinvokable]
         fn set_friendly(self: Pin<&mut DriverInputModel>, index: i32, name: &QString);
         #[qinvokable]
         fn mark_pressed(self: Pin<&mut DriverInputModel>, kind: &QString, hw_id: i32);
@@ -2068,6 +2070,10 @@ impl qobject::DriverInputModel {
 
     fn set_claimed(self: Pin<&mut Self>, index: i32, claimed: bool) {
         self.rules(|m, _| m.set_claimed(i64::from(index), claimed));
+    }
+
+    fn set_all_claimed(self: Pin<&mut Self>, claimed: bool) {
+        self.rules(|m, _| m.set_all_claimed(claimed));
     }
 
     fn set_friendly(self: Pin<&mut Self>, index: i32, name: &QString) {

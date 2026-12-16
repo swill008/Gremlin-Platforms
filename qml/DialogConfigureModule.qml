@@ -20,6 +20,7 @@ ApplicationWindow {
 
     // Opens at the size it was left at (capped to the screen).
     ToolWindowMemory {
+        id: _sizeMemory
         host: _win
         name: "moduleSetup"
         defaultWidth: Style.fitWidth(Style.dp(980), Screen)
@@ -93,6 +94,7 @@ ApplicationWindow {
         if (_hw.setDeviceGuid)
             _hw.setDeviceGuid(deviceGuid)
         _driver.loadDevice(deviceGuid, deviceName)
+        showDamage()
         claimDirty = false
         stagedImage = ""
         imageRemoved = false
@@ -111,7 +113,8 @@ ApplicationWindow {
     // a binding on Screen would re-run on another screen and undo it.
     minimumWidth: Style.fitWidth(Style.dp(800), Screen)
     minimumHeight: Style.fitHeight(Style.dp(480), Screen)
-    title: direction === "dest" ? "Output Module Setup" : "Input Module Setup"
+    title: direction === "dest" ? "Output Module Setup"
+         : _driver.isOsc ? "OSC Module Setup" : "Input Module Setup"
     color: Style.background
     U.Universal.theme: Style.theme
     flags: Qt.Dialog | Qt.WindowTitleHint | Qt.WindowCloseButtonHint | Qt.WindowSystemMenuHint
@@ -137,8 +140,14 @@ ApplicationWindow {
         function onUserEdited() { claimDirty = true }
         // One row's tick or name changed: one step (a press ticks too).
         function onDataChanged(topLeft, bottomRight, roles) {
-            if (_win._stepping || !topLeft || !bottomRight || topLeft.row !== bottomRight.row)
+            if (_win._stepping || !topLeft || !bottomRight)
                 return
+            // Tick All / Clear All: every row at once, one step (80).
+            if (topLeft.row !== bottomRight.row) {
+                if (roles.indexOf(Qt.UserRole + 4) >= 0)
+                    _win.noteStep(_driver.data(topLeft, Qt.UserRole + 4) ? "All ticked" : "All cleared")
+                return
+            }
             var row = topLeft.row
             var label = _win.rowLabel(row)
             if (roles.indexOf(Qt.UserRole + 4) >= 0) {
@@ -172,6 +181,22 @@ ApplicationWindow {
         claimDirty = false
         _win.savedHasImage = isInput && _hw.hasDeviceImage(deviceName)
         _win.photoUrl = _hw.profilePhotoUrl(deviceName)
+        showDamage()
+        // OSC's window has its own size, tall enough for the whole Server tab (64).
+        if (_driver.isOsc) {
+            _sizeMemory.name = "moduleSetupOsc"
+            _sizeMemory.defaultWidth = Style.fitWidth(Style.dp(1200), Screen)
+            _sizeMemory.defaultHeight = Style.fitHeight(Style.dp(900), Screen)
+            _sizeMemory.restore()
+        }
+    }
+
+    // A damaged module file is said here, in this window (35).
+    function showDamage() {
+        var why = String(_hw.moduleDamage(deviceName) || "")
+        _damagedNotice.show(why.length
+            ? (deviceName.length ? deviceName + "'s" : "This device's") + " module file is damaged (" + why + ")."
+            : "", true)
     }
 
     // Import Image keeps the picture in this window's edit (its temporary
@@ -181,7 +206,17 @@ ApplicationWindow {
         _hw.beginEditFor(deviceName, "setup")
     }
 
+    // A chosen file that is not a picture is refused with the store's own words,
+    // in a notice that is not a save failure (32).
+    function pictureRefused(src) {
+        var why = String(_hw.pictureRefusal(src) || "")
+        _pictureNotice.show(why, true)
+        return why.length > 0
+    }
+
     function importPhoto(src) {
+        if (pictureRefused(src))
+            return
         stashPhoto()
         var ref = _hw.keepPhoto(deviceName, src)
         if (!ref.length)
@@ -194,6 +229,8 @@ ApplicationWindow {
     // Add Image… / Change Image… (input modules, 03 S52): the picture waits
     // in this window's edit until Save.
     function addImage(src) {
+        if (pictureRefused(src))
+            return
         stashPhoto()
         var ref = _hw.keepImage(deviceName, src)
         if (!ref.length)
@@ -447,6 +484,18 @@ ApplicationWindow {
 
         RunningNote { appliesAtOnce: true }
 
+        MessageLine {
+            id: _damagedNotice
+            objectName: "moduleDamagedNotice"
+            Layout.fillWidth: true
+        }
+
+        MessageLine {
+            id: _pictureNotice
+            objectName: "modulePictureNotice"
+            Layout.fillWidth: true
+        }
+
         Label {
             text: deviceName.length ? deviceName : "Unnamed device"
             font.pixelSize: Style.dp(16)
@@ -457,12 +506,12 @@ ApplicationWindow {
             // An output can't be pressed: its controls are ticked. A pressed
             // key is found (or added) and ticked (_on_key).
             text: direction === "dest"
-                ? "Tick the outputs this module may use; clear a check box to let it go. "
-                  + "Names and marks are set in the Device Mapping Editor."
+                ? "Tick the outputs this module may use; clear a check box to let it go."
+                : _driver.isOsc
+                ? "Your OSC inputs and the settings for receiving and sending. Inputs are added on the OSC page."
                 : deviceName.toLowerCase() === "keyboard"
                 ? "Press a key to find it and claim it for this module; clear its check box to let it go."
-                : "Press a control on the device to claim it for this module; clear its check box to let it go. "
-                  + "Names, marks and 5-way hats are set in the Device Mapping Editor."
+                : "Press a control on the device to claim it for this module; clear its check box to let it go."
             color: Style.fgMuted
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
@@ -666,6 +715,21 @@ ApplicationWindow {
                     saveIntent = "stay"
                     commitModule()
                 }
+            }
+            // Only the ticks on screen change; Save Module writes them (80).
+            Button {
+                objectName: "moduleTickAll"
+                text: "Tick All"
+                focusPolicy: Qt.NoFocus
+                enabled: _list.count > 0
+                onClicked: _driver.setAllClaimed(true)
+            }
+            Button {
+                objectName: "moduleClearAll"
+                text: "Clear All"
+                focusPolicy: Qt.NoFocus
+                enabled: _list.count > 0
+                onClicked: _driver.setAllClaimed(false)
             }
         }
     }

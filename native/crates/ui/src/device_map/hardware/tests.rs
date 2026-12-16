@@ -650,3 +650,19 @@ fn the_picture_folder_and_recent_colours_memories_are_not_exposed_settings() {
         Some(false)
     );
 }
+
+// Gripe 35: the windows that open on a device ask why its module file can't be read, and say
+// it in their own window. (Fails on the old code: HardwareRules has no module_damage.)
+#[test]
+fn module_damage_is_the_stores_reason_for_that_devices_file() {
+    let fake = Fake {
+        root: PathBuf::from("no_such_root"),
+        log: RefCell::new(vec![]),
+        staged_log: RefCell::new(vec![]),
+    };
+    let now = || NOW.to_owned();
+    let mut rules = HardwareRules::new(&fake, &now, PathBuf::from("no_install_root"));
+    // The fake store calls a file damaged when its path says "Damaged".
+    assert_eq!(rules.module_damage("Damaged Stick"), "bad file");
+    assert_eq!(rules.module_damage("Good Stick"), "");
+}

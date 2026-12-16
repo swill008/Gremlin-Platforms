@@ -343,3 +343,65 @@ fn roles_are_numbered_after_user_role() {
     assert_eq!(role_id("lit"), Some(ROLE_LIT));
     assert_eq!(role_id("nope"), None);
 }
+
+fn three_rows(ticks: [bool; 3]) -> Input {
+    let mut m = Input::new();
+    m.set_rows(
+        ticks
+            .iter()
+            .enumerate()
+            .map(|(i, on)| {
+                InputRow::new(
+                    "button",
+                    i as i64 + 1,
+                    format!("Button {}", i + 1),
+                    *on,
+                    Value::String(String::new()),
+                )
+            })
+            .collect(),
+    );
+    m.take_effects();
+    m
+}
+
+fn ticks(m: &Input) -> Vec<bool> {
+    m.rows.iter().map(|r| r.claimed).collect()
+}
+
+// Gripe 80: Tick All and Clear All are one Undo step each and change only the screen.
+// (Fails on the old code: there is no set_all_claimed, so the file does not even compile.)
+#[test]
+fn tick_all_and_clear_all_are_one_undo_step_each() {
+    let mut m = three_rows([true, false, false]);
+    m.set_all_claimed(true);
+    assert_eq!(ticks(&m), [true, true, true]);
+    assert_eq!(m.undo.len(), 1);
+    // One change signal for the whole list, and the window is marked edited.
+    let fx = m.take_effects();
+    assert_eq!(
+        fx.iter().filter(|e| matches!(e, Effect::DataChanged { first: 0, last: 2, .. })).count(),
+        1
+    );
+    assert!(fx.iter().any(|e| matches!(e, Effect::UserEdited)));
+    m.set_all_claimed(false);
+    assert_eq!(ticks(&m), [false, false, false]);
+    assert_eq!(m.undo.len(), 2);
+    m.undo();
+    assert_eq!(ticks(&m), [true, true, true]);
+    m.undo();
+    assert_eq!(ticks(&m), [true, false, false]);
+    assert!(!m.can_undo());
+}
+
+#[test]
+fn tick_all_with_every_row_already_ticked_is_no_step() {
+    let mut m = three_rows([true, true, true]);
+    m.set_all_claimed(true);
+    assert!(!m.can_undo());
+    assert!(m.take_effects().is_empty());
+    let mut none = Input::new();
+    none.set_rows(Vec::new());
+    none.set_all_claimed(true);
+    assert!(!none.can_undo());
+}

@@ -452,6 +452,10 @@ ApplicationWindow {
             _hw.recoverEdit(targetName)
         _fileParts = filePartsNow()
         var text = _hw.load(targetName)
+        // A damaged module file is said in this window, not only in a box behind it (35).
+        var damaged = String(_hw.moduleDamage(targetName) || "")
+        if (damaged.length)
+            say(targetName + "'s module file is damaged (" + damaged + ").", true)
         _hw.responseBegin("map.parse")
         var doc = parseDoc(text)
         _hw.responseEnd("map.parse")
