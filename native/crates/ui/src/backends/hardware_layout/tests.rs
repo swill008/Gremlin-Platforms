@@ -759,7 +759,7 @@ mod over_the_real_profile {
     use gremlin_core::library_profiles::OpenProfile;
 
     use super::*;
-    use crate::backends::layout_profile::test_world::{repo_file, TestWorld};
+    use crate::backends::layout_profile::test_world::{repo_file, tell_page, Modes, TestWorld};
     use crate::backends::logical_layout::ProfileModels;
 
     const STICK: &str = "11111111-1111-4111-8111-111111111111";
@@ -773,9 +773,15 @@ mod over_the_real_profile {
         }
     }
 
-    fn page() -> ControlLayout<
+    type Page = ControlLayout<
         HardwarePage<RustHardwareBackend<crate::backends::layout_profile::RustLayoutProfile>>,
-    > {
+    >;
+
+    fn page() -> Page {
+        world_and_page().1
+    }
+
+    fn world_and_page() -> (Arc<TestWorld>, Page) {
         let devices = json!([{
             "guid": STICK, "axes": [1, 2, 3, 4], "axis_count": 4, "button_count": 8,
             "hat_count": 1, "nested_uuid": false, "mapping": null,
@@ -798,7 +804,81 @@ mod over_the_real_profile {
         );
         let mut m = ControlLayout::new(HardwarePage::new(b));
         m.set_device(STICK, "Stick");
-        m
+        (tw, m)
+    }
+
+    /// Gripe 86 with 112: the page's own Undo steps agree with Undo and Redo in Manage Modes. A
+    /// step puts its binding back in the mode as it is called then, its Change Mode actions
+    /// name modes that exist, and a deleted mode takes the steps with it.
+    #[test]
+    fn the_binding_steps_follow_undo_and_redo_of_a_mode_s_rename() {
+        use crate::profile_qml::modes::ModeHierarchy as Manage;
+        use gremlin_core::event::InputType;
+        use gremlin_core::profile_model::InputKey as CoreKey;
+
+        let (tw, mut m) = world_and_page();
+        let port = Modes(Arc::clone(&tw));
+        // Button 3 is bound in Combat, button 1 in Default switches to Combat.
+        let bound = |button: i64, mode: &str| {
+            let key = CoreKey::new(STICK, InputType::JoystickButton, button, mode);
+            tw.run_model(|p| p.input_snapshot(&key))
+                .unwrap()
+                .map(|s| s.actions.concat())
+        };
+        let start = (bound(1, "Default").unwrap(), bound(3, "Combat").unwrap());
+        assert!(start.0.contains("<value>Combat</value>"));
+        assert!(m.delete_action("parent:button:1", 0).unwrap());
+        m.set_mode("Combat");
+        assert!(m.delete_action("parent:button:3", 0).unwrap());
+        assert_eq!((bound(1, "Default"), bound(3, "Combat")), (None, None));
+
+        tell_page(
+            &mut m,
+            Manage.rename_mode(&port, "Combat", "Fight").unwrap(),
+        );
+        m.undo().unwrap();
+        m.undo().unwrap();
+        assert!(bound(3, "Fight").unwrap().contains("<value>Fight</value>"));
+        let target = bound(1, "Default").unwrap();
+        assert!(target.contains("<value>Fight</value>"), "{target}");
+        assert!(!target.contains("<value>Combat</value>"), "{target}");
+
+        // Undo of the rename, then the page's Redo and Undo.
+        tell_page(&mut m, Manage.undo(&port));
+        assert_eq!(bound(3, "Fight"), None);
+        m.redo().unwrap();
+        m.redo().unwrap();
+        assert_eq!((bound(1, "Default"), bound(3, "Combat")), (None, None));
+        m.undo().unwrap();
+        m.undo().unwrap();
+        assert_eq!(
+            (bound(1, "Default").unwrap(), bound(3, "Combat").unwrap()),
+            start
+        );
+
+        // Redo of the rename.
+        tell_page(&mut m, Manage.redo(&port));
+        m.redo().unwrap();
+        m.redo().unwrap();
+        m.undo().unwrap();
+        assert!(bound(3, "Fight").is_some());
+        let modes = tw.run_model(|p| p.mode_names()).unwrap();
+        let lost = tw
+            .run_model(|p| p.inputs().filter(|i| !modes.contains(&i.mode)).count())
+            .unwrap();
+        assert_eq!(lost, 0, "no input in a mode that isn't there");
+
+        // A delete takes the page's steps along, also when it is redone.
+        tell_page(&mut m, Manage.delete_mode(&port, "Fight").unwrap());
+        assert!(!m.can_undo() && !m.can_redo());
+        tell_page(&mut m, Manage.undo(&port));
+        assert!(bound(3, "Fight").is_some());
+        m.set_mode("Fight");
+        assert!(m.delete_action("parent:button:3", 0).unwrap());
+        m.undo().unwrap();
+        assert!(m.can_redo());
+        tell_page(&mut m, Manage.redo(&port));
+        assert!(!m.can_undo() && !m.can_redo());
     }
 
     #[test]

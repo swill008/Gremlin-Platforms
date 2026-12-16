@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The mode lists (`ModeListModel`) and Manage Modes (`ModeHierarchyModel`), and the one
-//! path every mode rename, delete and undo of a delete takes (`rename_mode`,
-//! `delete_mode` (Python `gremlin/mode_delete.py`), `undo_delete_mode`), from
-//! `gremlin/ui/profile.py`. Undo Delete Mode's list (`_deleted_modes`, 04 S46a) is kept
-//! per open profile: entries of another profile are dropped when it is read (GL-027).
-
-use std::sync::Mutex;
+//! The mode lists (`ModeListModel`) and Manage Modes (`ModeHierarchyModel`), and the one path
+//! every edit of the modes there takes, from `gremlin/ui/profile.py`: one step of the open
+//! profile's Undo and Redo (`ProfileModel::edit_modes`, 04 S46a), then the rest of the
+//! program is told ([`announce`]).
 
 use gremlin_core::notices::{Notice, Topic};
-use gremlin_core::profile_model::{modes::clean_mode_name, DeletedMode, ProfileModel};
-use gremlin_core::pytext::casefold;
+use gremlin_core::profile_model::modes::{clean_mode_name, list_order};
+use gremlin_core::profile_model::{ModeChange, ModeEdit, ProfileModel};
 
 use super::{with_open, Out, ProfilePort, SlotError};
 
@@ -24,8 +21,7 @@ pub struct ModeRow {
     pub depth: i32,
 }
 
-/// The rows of the open profile's modes, sorted as a person reads them: capitals don't sort
-/// first (`sorted(names, key=lambda n: (n.casefold(), n))`).
+/// The rows of the open profile's modes, in the order of every mode list.
 fn mode_rows(model: &ProfileModel) -> Vec<ModeRow> {
     let modes = model.mode_list();
     let parent_of = |name: &str| -> Option<String> {
@@ -54,7 +50,7 @@ fn mode_rows(model: &ProfileModel) -> Vec<ModeRow> {
             }
         })
         .collect();
-    rows.sort_by(|a, b| (casefold(&a.name), &a.name).cmp(&(casefold(&b.name), &b.name)));
+    rows.sort_by(|a, b| list_order(&a.name, &b.name));
     rows.dedup_by(|a, b| a.name == b.name);
     rows
 }
@@ -84,97 +80,38 @@ impl ModeList {
     }
 }
 
-/// The Undo Delete Mode list: (profile id, memo), newest last.
-static DELETED: Mutex<Vec<(u64, DeletedMode)>> = Mutex::new(Vec::new());
-
-fn open_id(port: &dyn ProfilePort) -> Option<u64> {
-    with_open(port, |m| m.id())
-}
-
-/// `_undoable_deletes()`: the open profile's undoable deletes; the others are dropped.
-pub fn undoable_deletes(port: &dyn ProfilePort) -> Vec<DeletedMode> {
-    let id = open_id(port);
-    let mut list = DELETED.lock().unwrap_or_else(|e| e.into_inner());
-    list.retain(|(p, _)| Some(*p) == id);
-    list.iter().map(|(_, memo)| memo.clone()).collect()
-}
-
-/// `_rename_in_deletes`: a deleted mode's parent or moved child renamed since is found by
-/// its new name (04 S46a).
-fn rename_in_deletes(port: &dyn ProfilePort, old: &str, new: &str) {
-    undoable_deletes(port);
-    let mut list = DELETED.lock().unwrap_or_else(|e| e.into_inner());
-    for (_, memo) in list.iter_mut() {
-        if memo.parent == old {
-            memo.parent = new.to_owned();
+/// What a change of the modes means for the rest of the program: a rename and a delete reach
+/// the stored last mode, the main window and the pages, whose Undo steps follow a renamed
+/// mode and go with a deleted one (04 S44, S46), whether it was made, undone or redone.
+fn announce(port: &dyn ProfilePort, change: ModeChange) -> Vec<Out> {
+    let modes_changed = Out::Notice(Notice::Plain(Topic::ModesChanged));
+    match change {
+        ModeChange::Added | ModeChange::Moved => vec![modes_changed],
+        ModeChange::Renamed { old, new } => {
+            port.rename_running_mode(&old, &new);
+            port.follow_editor(&old, &new);
+            vec![Out::Notice(Notice::ModeRenamed { old, new }), modes_changed]
         }
-        for child in &mut memo.children {
-            if child == old {
-                *child = new.to_owned();
-            }
+        ModeChange::Deleted { name } => {
+            port.drop_running_mode(&name);
+            let first = with_open(port, |m| m.first_mode()).unwrap_or_default();
+            port.follow_editor(&name, &first);
+            vec![Out::Notice(Notice::ModeDeleted(name)), modes_changed]
         }
+        ModeChange::Restored => vec![
+            modes_changed,
+            Out::Notice(Notice::Plain(Topic::ReloadCurrentInputItem)),
+        ],
     }
 }
 
-/// Forgets every undoable delete (tests; a new program).
-pub fn clear_deletes() {
-    DELETED.lock().unwrap_or_else(|e| e.into_inner()).clear();
-}
-
-/// `rename_mode(old, new)`: renames a mode of the open profile everywhere it is named: the
-/// profile, the running mode stack, the main window and the pages (`modeRenamed`).
-pub fn rename_mode(port: &dyn ProfilePort, old: &str, new: &str) -> Result<Vec<Out>, SlotError> {
-    let Some(result) = with_open(port, |m| m.rename_mode(old, new)) else {
-        return Ok(Vec::new());
-    };
-    result.map_err(|e| SlotError::gremlin(&e))?;
-    rename_in_deletes(port, old, new);
-    port.rename_running_mode(old, new);
-    port.follow_editor(old, new);
-    Ok(vec![
-        Out::Notice(Notice::ModeRenamed {
-            old: old.to_owned(),
-            new: new.to_owned(),
-        }),
-        Out::Notice(Notice::Plain(Topic::ModesChanged)),
-    ])
-}
-
-/// `mode_delete.delete_mode(name)`: deletes a mode of the open profile everywhere: the
-/// profile, the running mode stack, the main window (moves to the first mode) and the pages
-/// (`modeDeleted`). Returns what [`undo_delete_mode`] needs (None without a profile).
-pub fn delete_mode(
-    port: &dyn ProfilePort,
-    name: &str,
-) -> Result<(Option<DeletedMode>, Vec<Out>), SlotError> {
-    let Some(result) = with_open(port, |m| {
-        m.delete_mode(name).map(|memo| (memo, m.first_mode()))
-    }) else {
-        return Ok((None, Vec::new()));
-    };
-    let (memo, first) = result.map_err(|e| SlotError::gremlin(&e))?;
-    port.drop_running_mode(name);
-    port.follow_editor(name, &first);
-    Ok((
-        Some(memo),
-        vec![
-            Out::Notice(Notice::ModeDeleted(name.to_owned())),
-            Out::Notice(Notice::Plain(Topic::ModesChanged)),
-        ],
-    ))
-}
-
-/// `undo_delete_mode(memo)`: puts a deleted mode of the open profile back, with its
-/// bindings (GL-027, 04 Q6); fails when it can't (a mode with that name was added since).
-pub fn undo_delete_mode(port: &dyn ProfilePort, memo: &DeletedMode) -> Result<Vec<Out>, SlotError> {
-    let Some(result) = with_open(port, |m| m.restore_mode(memo)) else {
-        return Ok(Vec::new());
-    };
-    result.map_err(|e| SlotError::gremlin(&e))?;
-    Ok(vec![
-        Out::Notice(Notice::Plain(Topic::ModesChanged)),
-        Out::Notice(Notice::Plain(Topic::ReloadCurrentInputItem)),
-    ])
+/// One edit made in Manage Modes, as one Undo step.
+fn edit(port: &dyn ProfilePort, edit: &ModeEdit) -> Result<Vec<Out>, SlotError> {
+    match with_open(port, |m| m.edit_modes(edit)) {
+        Some(Ok(change)) => Ok(announce(port, change)),
+        Some(Err(e)) => Err(SlotError::gremlin(&e)),
+        None => Ok(Vec::new()),
+    }
 }
 
 const CHANGED: Out = Out::Signal("modesChanged");
@@ -210,21 +147,12 @@ impl ModeHierarchy {
             return Ok(Vec::new());
         }
         let name = clean_mode_name(name);
-        let added = with_open(port, |m| {
-            if m.name_taken(&name, "") {
-                Ok(false)
-            } else {
-                m.add_mode(&name).map(|()| true)
-            }
-        });
-        match added {
-            Some(Ok(true)) => Ok(vec![
-                CHANGED,
-                Out::Notice(Notice::Plain(Topic::ModesChanged)),
-            ]),
-            Some(Err(e)) => Err(SlotError::gremlin(&e)),
-            _ => Ok(Vec::new()),
+        if with_open(port, |m| m.name_taken(&name, "")).unwrap_or(true) {
+            return Ok(Vec::new());
         }
+        let mut outs = vec![CHANGED];
+        outs.extend(edit(port, &ModeEdit::Add { name })?);
+        Ok(outs)
     }
 
     /// `renameMode(old, new)`.
@@ -241,7 +169,8 @@ impl ModeHierarchy {
         if old == new || with_open(port, |m| m.name_taken(&new, old)).unwrap_or(true) {
             return Ok(Vec::new());
         }
-        let mut outs = rename_mode(port, old, &new)?;
+        let old = old.to_owned();
+        let mut outs = edit(port, &ModeEdit::Rename { old, new })?;
         outs.push(CHANGED);
         Ok(outs)
     }
@@ -265,63 +194,75 @@ impl ModeHierarchy {
         if count <= 1 {
             return Ok(Vec::new());
         }
-        let (memo, mut outs) = delete_mode(port, name)?;
-        if let (Some(memo), Some(id)) = (memo, open_id(port)) {
-            DELETED
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .push((id, memo));
-        }
+        let name = name.to_owned();
+        let mut outs = edit(port, &ModeEdit::Delete { name, led_to: None })?;
         outs.push(CHANGED);
         Ok(outs)
     }
 
-    /// `canUndoDelete`.
-    pub fn can_undo_delete(&self, port: &dyn ProfilePort) -> bool {
-        !undoable_deletes(port).is_empty()
-    }
-
-    /// `undoDeleteName`: the mode Undo Delete brings back ("" when none).
-    pub fn undo_delete_name(&self, port: &dyn ProfilePort) -> String {
-        undoable_deletes(port)
-            .last()
-            .map(|m| m.name.clone())
+    /// `undoTip`: "" when there is nothing to undo.
+    pub fn undo_tip(&self, port: &dyn ProfilePort) -> String {
+        with_open(port, |m| m.mode_undo_label().map(|l| format!("Undo {l}")))
+            .flatten()
             .unwrap_or_default()
     }
 
-    /// `undoDelete()`: brings back the mode deleted last, with its bindings; answers why it
-    /// couldn't ("" when it did). A failure is logged and shown as a notification.
-    pub fn undo_delete(&self, port: &dyn ProfilePort) -> (String, Vec<Out>) {
-        if refused(port) {
-            return (String::new(), Vec::new());
-        }
-        let deletes = undoable_deletes(port);
-        let Some(memo) = deletes.last().cloned() else {
-            return (String::new(), Vec::new());
+    /// `redoTip`: "" when there is nothing to redo.
+    pub fn redo_tip(&self, port: &dyn ProfilePort) -> String {
+        with_open(port, |m| m.mode_redo_label().map(|l| format!("Redo {l}")))
+            .flatten()
+            .unwrap_or_default()
+    }
+
+    /// `lastChange`.
+    pub fn last_change(&self, port: &dyn ProfilePort) -> String {
+        with_open(port, |m| {
+            m.mode_undo_label().map(|l| format!("Last change: {l}"))
+        })
+        .flatten()
+        .unwrap_or_default()
+    }
+
+    /// `undone`: the step an Undo just took back, until the next change.
+    pub fn undone(&self, port: &dyn ProfilePort) -> String {
+        with_open(port, |m| {
+            m.mode_redo_label()
+                .filter(|_| m.mode_just_undid())
+                .map(|l| format!("Undone: {l}"))
+        })
+        .flatten()
+        .unwrap_or_default()
+    }
+
+    /// `undo()`: takes back the newest step of Manage Modes.
+    pub fn undo(&self, port: &dyn ProfilePort) -> Vec<Out> {
+        self.replay(port, true)
+    }
+
+    /// `redo()`: plays the step undone last again.
+    pub fn redo(&self, port: &dyn ProfilePort) -> Vec<Out> {
+        self.replay(port, false)
+    }
+
+    /// A step that can't be played is dropped, logged and shown as a notification.
+    fn replay(&self, port: &dyn ProfilePort, back: bool) -> Vec<Out> {
+        let played = with_open(port, |m| if back { m.undo_modes() } else { m.redo_modes() });
+        let Some((label, result)) = played.flatten() else {
+            return Vec::new();
         };
-        let (answer, mut outs) = match undo_delete_mode(port, &memo) {
-            Ok(outs) => (String::new(), outs),
+        let mut outs = match result {
+            Ok(change) => announce(port, change),
             Err(e) => {
-                log::warn!(target: "system", "Undo Delete Mode: {}", e.text);
-                (
-                    e.text.clone(),
-                    vec![Out::Notice(Notice::ShowNotification {
-                        title: "Undo Delete Mode".to_owned(),
-                        text: e.text,
-                    })],
-                )
+                let title = if back { "Undo" } else { "Redo" };
+                log::warn!(target: "system", "{title} {label}: {e}");
+                vec![Out::Notice(Notice::ShowNotification {
+                    title: title.to_owned(),
+                    text: e.to_string(),
+                })]
             }
         };
-        // `finally`: the memo goes either way (`e[1] is not memo`; after the prune every
-        // entry is the open profile's, and the memo was the newest).
-        {
-            let mut list = DELETED.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(at) = list.iter().rposition(|(_, m)| *m == memo) {
-                list.remove(at);
-            }
-        }
         outs.push(CHANGED);
-        (answer, outs)
+        outs
     }
 
     /// `setParent(mode, parent)`: "" puts the mode at the top.
@@ -334,21 +275,23 @@ impl ModeHierarchy {
         if refused(port) {
             return Ok(Vec::new());
         }
-        let changed = with_open(port, |m| {
-            let current = m.find_mode(mode)?;
-            if parent == current {
-                return Ok(false);
-            }
-            m.set_parent(mode, Some(parent)).map(|()| true)
-        });
-        match changed {
-            Some(Ok(true)) => Ok(vec![
-                CHANGED,
-                Out::Notice(Notice::Plain(Topic::ModesChanged)),
-            ]),
-            Some(Err(e)) => Err(SlotError::gremlin(&e)),
-            _ => Ok(Vec::new()),
+        match with_open(port, |m| m.find_mode(mode)) {
+            None => return Ok(Vec::new()),
+            Some(Err(e)) => return Err(SlotError::gremlin(&e)),
+            Some(Ok(current)) if current == parent => return Ok(Vec::new()),
+            Some(Ok(_)) => {}
         }
+        let (mode, parent) = (mode.to_owned(), parent.to_owned());
+        let mut outs = vec![CHANGED];
+        outs.extend(edit(
+            port,
+            &ModeEdit::Parent {
+                mode,
+                parent,
+                order: None,
+            },
+        )?);
+        Ok(outs)
     }
 
     /// `validParents(name)`: "" (the top) first, then the modes it may move under.

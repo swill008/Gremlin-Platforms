@@ -8,20 +8,19 @@
 //! The hub is the test's [`Bus`]: a notice is logged by the fake port and handed to the
 //! models that follow it, in the order they were made (Python's connection order).
 
-use std::sync::{Mutex, MutexGuard};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use gremlin_core::event::{HatDirection, InputType};
 use gremlin_core::notices::{Notice, Topic};
 use gremlin_core::profile_model::library_ops::{CommitAt, ItemRef};
 use gremlin_core::profile_model::InputKey;
-use gremlin_core::py_repr::str_repr;
 use serde_json::{json, Value};
 
 use super::bindings::{BindingAt, InputItem, ItemBinding};
 use super::buttons::{HatDirections, VirtualButton};
 use super::fake::{load, FakePort};
-use super::modes::{clear_deletes, ModeHierarchy, ModeList};
+use super::modes::{ModeHierarchy, ModeList};
 use super::selection::{reuse_or_replace, Reuse, Selection};
 use super::settings::{InitialValues, OutputVjoys, ProfileSettings, StartupModes, VjoyModes};
 use super::{with_open, Out, ProfilePort};
@@ -31,13 +30,6 @@ const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
 fn golden() -> Value {
     serde_json::from_str(GOLDEN).expect("golden JSON")
-}
-
-/// The Undo Delete Mode list is one per program: the tests that use it run one at a time.
-static SERIAL: Mutex<()> = Mutex::new(());
-
-fn serial() -> MutexGuard<'static, ()> {
-    SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// A model that follows notices.
@@ -127,8 +119,6 @@ fn check_step(section: &str, i: usize, expected: &Value, field: &str, actual: &V
 
 #[test]
 fn modes_match_the_python_models_step_by_step() {
-    let _guard = serial();
-    clear_deletes();
     let gold = golden();
     let port = FakePort::with_file("actions_all.xml");
     let list = Mutex::new(ModeList::new(&port));
@@ -176,29 +166,6 @@ fn modes_match_the_python_models_step_by_step() {
                 bus.replay(outs);
                 Value::Null
             }
-            "undoDelete" => {
-                let (answer, outs) = hier.undo_delete(&port);
-                // Python's str(GremlinError) is the repr of its text; the Rust program shows
-                // the text itself (Python bug log: PY-UNDO-MODE-QUOTES).
-                bus.replay(
-                    outs.into_iter()
-                        .map(|o| match o {
-                            Out::Notice(Notice::ShowNotification { title, text }) => {
-                                Out::Notice(Notice::ShowNotification {
-                                    title,
-                                    text: str_repr(&text),
-                                })
-                            }
-                            o => o,
-                        })
-                        .collect(),
-                );
-                json!(if answer.is_empty() {
-                    answer
-                } else {
-                    str_repr(&answer)
-                })
-            }
             "profileChanged" => {
                 bus.notice(Notice::Plain(Topic::ProfileChanged));
                 Value::Null
@@ -207,29 +174,144 @@ fn modes_match_the_python_models_step_by_step() {
         };
         check_step("modes", i, step, "answer", &answer);
         let log: Vec<String> = port.take();
-        // The notification text was logged as Python's repr above.
         check_step("modes", i, step, "log", &json!(log));
         check_step("modes", i, step, "rows", &mode_rows(&list));
-        check_step(
-            "modes",
-            i,
-            step,
-            "can_undo",
-            &json!(hier.can_undo_delete(&port)),
-        );
-        check_step(
-            "modes",
-            i,
-            step,
-            "undo_name",
-            &json!(hier.undo_delete_name(&port)),
-        );
+    }
+}
+
+/// Gripe 86: what Manage Modes shows beside Undo and Redo, and what each tells the program: a
+/// rename and a delete are told as such when they are undone and redone, so the pages' own
+/// Undo steps and the window's mode follow.
+#[test]
+fn manage_modes_undoes_and_redoes_each_edit() {
+    const SIGNAL: &str = "Signal(\"modesChanged\")";
+    let port = FakePort::with_file("actions_all.xml");
+    let hier = ModeHierarchy;
+    let shown = || {
+        [
+            hier.undo_tip(&port),
+            hier.redo_tip(&port),
+            hier.last_change(&port),
+            hier.undone(&port),
+        ]
+    };
+    let notices = |outs: Vec<Out>| -> Vec<String> {
+        let mut lines = port.take();
+        lines.extend(outs.iter().map(|o| match o {
+            Out::Notice(n) => super::fake::notice_line(n),
+            o => format!("{o:?}"),
+        }));
+        lines
+    };
+    assert_eq!(shown(), ["", "", "", ""]);
+    assert!(hier.undo(&port).is_empty() && hier.redo(&port).is_empty());
+
+    hier.rename_mode(&port, "Combat", "Fight").unwrap();
+    port.take();
+    let name = "Rename mode Combat to Fight";
+    assert_eq!(
+        shown(),
+        [
+            format!("Undo {name}"),
+            String::new(),
+            format!("Last change: {name}"),
+            String::new()
+        ]
+    );
+    assert_eq!(
+        notices(hier.undo(&port)),
+        [
+            "running_rename:Fight>Combat",
+            "follow:Fight>Combat",
+            r#"notice:modeRenamed["Fight","Combat"]"#,
+            "notice:modesChanged",
+            SIGNAL
+        ]
+    );
+    assert_eq!(
+        shown(),
+        [
+            String::new(),
+            format!("Redo {name}"),
+            String::new(),
+            format!("Undone: {name}")
+        ]
+    );
+    assert_eq!(
+        notices(hier.redo(&port))[2],
+        r#"notice:modeRenamed["Combat","Fight"]"#
+    );
+
+    hier.delete_mode(&port, "Fight").unwrap();
+    port.take();
+    assert_eq!(
+        notices(hier.undo(&port)),
+        [
+            "notice:modesChanged",
+            "notice:reloadCurrentInputItem",
+            SIGNAL
+        ]
+    );
+    assert_eq!(
+        notices(hier.redo(&port)),
+        [
+            "running_drop:Fight",
+            "follow:Fight>Default",
+            r#"notice:modeDeleted["Fight"]"#,
+            "notice:modesChanged",
+            SIGNAL
+        ]
+    );
+
+    // An added mode goes as a deleted one does.
+    hier.new_mode(&port, "Extra").unwrap();
+    assert!(notices(hier.undo(&port)).contains(&r#"notice:modeDeleted["Extra"]"#.to_owned()));
+    hier.redo(&port);
+    hier.set_parent(&port, "Extra", "Landing").unwrap();
+    assert_eq!(
+        hier.undo_tip(&port),
+        "Undo Set Extra to inherit from Landing"
+    );
+    assert_eq!(notices(hier.undo(&port)), ["notice:modesChanged", SIGNAL]);
+
+    // Refused during a Run: the steps stay.
+    *port.locked.lock().unwrap() = true;
+    let before = (shown(), port.xml());
+    assert!(hier.undo(&port).is_empty() && hier.redo(&port).is_empty());
+    assert_eq!((shown(), port.xml()), before);
+    *port.locked.lock().unwrap() = false;
+
+    // A step that can't be played says why.
+    hier.delete_mode(&port, "Extra").unwrap();
+    with_open(&port, |m| m.add_mode("Extra")).unwrap().unwrap();
+    port.take();
+    assert_eq!(
+        notices(hier.undo(&port)),
+        [
+            r#"notice:showNotification["Undo","The mode 'Extra' can't be put back: a mode with that name is in the profile now."]"#,
+            SIGNAL
+        ]
+    );
+}
+
+/// Gripe 50: Inherits from, Startup Mode and the mode list show one order.
+#[test]
+fn the_mode_lists_do_not_put_capitals_first() {
+    let port = FakePort::new(Some(gremlin_core::profile_model::ProfileModel::new()));
+    for name in ["Zulu", "alpha", "Bravo"] {
+        ModeHierarchy.new_mode(&port, name).unwrap();
     }
     assert_eq!(
-        port.xml(),
-        gold["modes"]["xml"].as_str().unwrap_or_default()
+        ModeHierarchy.valid_parents(&port, "Default").unwrap(),
+        ["", "alpha", "Bravo", "Zulu"]
     );
-    clear_deletes();
+    assert_eq!(
+        StartupModes::new(&port).names(),
+        ["Last Active", "alpha", "Bravo", "Default", "Zulu"]
+    );
+    let list = ModeList::new(&port);
+    let rows: Vec<&str> = list.rows().iter().map(|r| r.name.as_str()).collect();
+    assert_eq!(rows, ["alpha", "Bravo", "Default", "Zulu"]);
 }
 
 struct StartupFollower<'a>(&'a Mutex<StartupModes>);

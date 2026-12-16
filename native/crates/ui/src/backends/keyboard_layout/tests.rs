@@ -464,7 +464,9 @@ mod walks {
 
     use super::*;
     use crate::backends::hardware_layout::ProfileNotes;
-    use crate::backends::layout_profile::test_world::{repo_file, ScenarioFacts, TestWorld};
+    use crate::backends::layout_profile::test_world::{
+        repo_file, tell_page, Modes, ScenarioFacts, TestWorld,
+    };
     use crate::backends::logical_layout::ProfileModels;
     use crate::backends::test_support::NoFacts;
 
@@ -552,6 +554,36 @@ mod walks {
 
     fn golden_layout() -> Value {
         golden()["layout"].clone()
+    }
+
+    /// 04 S44: an added key's Undo step follows a renamed mode: Undo takes the key out of the
+    /// renamed mode, and Redo doesn't put it under the name no mode has any more.
+    #[test]
+    fn an_added_key_s_step_follows_a_mode_s_rename_and_its_undo() {
+        use crate::profile_qml::modes::ModeHierarchy as Manage;
+        let tw = TestWorld::empty();
+        tw.set_facts(Arc::new(NoFacts));
+        let w = world(&golden_layout());
+        let mut m = page_over(&w, &tw);
+        let port = Modes(Arc::clone(&tw));
+        let held = || {
+            tw.run_model(|p| p.inputs().map(|i| i.mode.clone()).collect::<Vec<_>>())
+                .unwrap()
+        };
+        m.add_key(&[30, 0], "Default").unwrap();
+        assert_eq!(held(), ["Default"]);
+        tell_page(
+            &mut m,
+            Manage.rename_mode(&port, "Default", "Main").unwrap(),
+        );
+        m.undo().unwrap();
+        assert!(held().is_empty(), "{:?}", held());
+        m.redo().unwrap();
+        assert_eq!(held(), ["Main"]);
+        tell_page(&mut m, Manage.undo(&port));
+        assert_eq!(held(), ["Default"]);
+        m.undo().unwrap();
+        assert!(held().is_empty(), "{:?}", held());
     }
 
     #[test]

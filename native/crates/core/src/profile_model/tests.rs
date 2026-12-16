@@ -352,7 +352,7 @@ fn mode_edits_are_refused_while_a_run_goes() {
     let said = |r: crate::error::Result<()>| r.unwrap_err().to_string();
     let text = EDIT_REFUSED_TEXT;
     assert_eq!(said(model.add_mode("Extra")), text);
-    assert_eq!(said(model.rename_mode("Combat", "Fight")), text);
+    assert_eq!(said(model.rename_mode("Combat", "Fight").map(drop)), text);
     assert_eq!(said(model.set_parent("Combat", Some("Default"))), text);
     assert_eq!(model.delete_mode("Combat").unwrap_err().to_string(), text);
     assert_eq!(said(model.restore_mode(&memo)), text);
@@ -508,14 +508,181 @@ fn a_deleted_mode_comes_back() {
     let before = read(ACTIONS_ALL).unwrap();
     let after = read(&model.xml_text()).unwrap();
     assert_eq!(before.library.len(), after.library.len());
-    // Python puts the mode back as its parent's last child.
-    let names = |p: &Profile| p.modes.iter().map(|m| m.name.clone()).collect::<Vec<_>>();
-    assert_eq!(
-        names(&after),
-        ["Default", "Cargo & <bay>", "Combat", "Landing"]
-    );
-    assert_eq!(before.modes.len(), after.modes.len());
+    assert_eq!(before.modes, after.modes, "in its old place");
     assert!(model.restore_mode(&memo).is_err(), "the name is taken now");
+}
+
+/// Gripe 50: every list of modes reads its order here.
+#[test]
+fn mode_lists_do_not_put_capitals_first() {
+    let mut model = ProfileModel::new();
+    for name in ["Zulu", "alpha", "Bravo", "echo"] {
+        model.add_mode(name).unwrap();
+    }
+    assert_eq!(
+        model.mode_names(),
+        ["alpha", "Bravo", "Default", "echo", "Zulu"]
+    );
+    assert_eq!(
+        model.valid_parents("Default").unwrap(),
+        ["alpha", "Bravo", "echo", "Zulu"]
+    );
+    assert_eq!(model.top_listed_mode(), "alpha");
+}
+
+// ---- Undo and Redo of Manage Modes (gripe 86, 04 S46a) ---------------------------------
+
+/// What Save writes, without the order a restored input and its actions come back in.
+fn written(model: &ProfileModel) -> (Vec<Mode>, String, Vec<String>, Vec<String>) {
+    let doc = read(&model.xml_text()).unwrap();
+    let mut library: Vec<String> = doc.library.iter().map(|a| format!("{a:?}")).collect();
+    library.sort();
+    let mut inputs: Vec<String> = doc.inputs.iter().map(|i| format!("{i:?}")).collect();
+    inputs.sort();
+    let rest = format!("{:?} {:?}", doc.settings, doc.scripts);
+    (doc.modes, rest, library, inputs)
+}
+
+fn added(name: &str) -> ModeEdit {
+    ModeEdit::Add { name: name.into() }
+}
+
+fn renamed(old: &str, new: &str) -> ModeEdit {
+    ModeEdit::Rename {
+        old: old.into(),
+        new: new.into(),
+    }
+}
+
+fn deleted(name: &str) -> ModeEdit {
+    ModeEdit::Delete {
+        name: name.into(),
+        led_to: None,
+    }
+}
+
+fn parent(mode: &str, parent: &str) -> ModeEdit {
+    ModeEdit::Parent {
+        mode: mode.into(),
+        parent: parent.into(),
+        order: None,
+    }
+}
+
+/// Each edit is one step, and each Undo and Redo gives the profile as it was: the tree and its
+/// order, the bindings, the Startup Mode (Combat here) and the Change Mode targets. A mode
+/// takes the name of a deleted one on the way: the Change Mode actions that named the deleted
+/// one name it still once both are undone.
+#[test]
+fn every_mode_edit_is_undone_and_redone_exactly() {
+    let mut model = load(ACTIONS_ALL);
+    let edits = [
+        (added("Extra"), "Add mode Extra"),
+        (
+            parent("Extra", "Landing"),
+            "Set Extra to inherit from Landing",
+        ),
+        (renamed("Combat", "Fight"), "Rename mode Combat to Fight"),
+        (parent("Landing", ""), "Set Landing to inherit from (none)"),
+        (deleted("Fight"), "Delete mode Fight"),
+        (renamed("Landing", "Fight"), "Rename mode Landing to Fight"),
+        (renamed("Default", "Base"), "Rename mode Default to Base"),
+        (deleted("Fight"), "Delete mode Fight"),
+    ];
+    let mut states = vec![written(&model)];
+    for (edit, label) in &edits {
+        model.edit_modes(edit).unwrap();
+        assert_eq!(model.mode_undo_label(), Some(*label));
+        assert_eq!(model.mode_redo_label(), None);
+        assert_ne!(states.last(), Some(&written(&model)), "{label}");
+        states.push(written(&model));
+    }
+    for _ in 0..2 {
+        for (at, (_, label)) in edits.iter().enumerate().rev() {
+            let (played, result) = model.undo_modes().unwrap();
+            result.unwrap();
+            assert_eq!(played, *label);
+            assert!(model.mode_just_undid());
+            assert_eq!(written(&model), states[at], "Undo {label}");
+        }
+        assert!(model.undo_modes().is_none());
+        for (at, (_, label)) in edits.iter().enumerate() {
+            let (played, result) = model.redo_modes().unwrap();
+            result.unwrap();
+            assert_eq!(played, *label);
+            assert_eq!(written(&model), states[at + 1], "Redo {label}");
+        }
+        assert!(model.redo_modes().is_none());
+    }
+    model.undo_modes().unwrap().1.unwrap();
+    model.edit_modes(&added("New")).unwrap();
+    assert_eq!(model.mode_redo_label(), None, "a new edit ends Redo");
+}
+
+/// Undoing an added mode takes the bindings made in it since; Redo brings them back.
+#[test]
+fn redo_of_an_added_mode_brings_its_bindings_back() {
+    let mut model = ProfileModel::new();
+    model.edit_modes(&added("Extra")).unwrap();
+    let input = key(STICK, InputType::JoystickButton, 1, "Extra");
+    model.get_or_create_input(&input);
+    model.add_binding(&input);
+    model.undo_modes().unwrap().1.unwrap();
+    assert_eq!(model.mode_names(), ["Default"]);
+    assert_eq!(model.inputs().count(), 0);
+    model.redo_modes().unwrap().1.unwrap();
+    assert_eq!(model.bindings_in_mode("Extra"), 1);
+}
+
+/// What Restore Import asks ([`ProfileModel::mode_now_called`]) follows Undo too: a name a
+/// new mode took leads to the renamed mode again once the new mode is undone.
+#[test]
+fn a_mode_s_earlier_name_follows_undo() {
+    let mut model = ProfileModel::new();
+    model.edit_modes(&added("Combat")).unwrap();
+    model.edit_modes(&renamed("Combat", "Fight")).unwrap();
+    model.edit_modes(&added("Combat")).unwrap();
+    assert_eq!(model.mode_now_called("Combat"), "Combat");
+    model.undo_modes().unwrap().1.unwrap();
+    assert_eq!(model.mode_now_called("Combat"), "Fight");
+    model.undo_modes().unwrap().1.unwrap();
+    assert_eq!(model.mode_now_called("Fight"), "Combat");
+    assert_eq!(model.mode_now_called("Combat"), "Combat");
+
+    // Another mode takes the name of the deleted one, and gives it back.
+    model.edit_modes(&renamed("Combat", "Fight")).unwrap();
+    model.edit_modes(&deleted("Fight")).unwrap();
+    model.edit_modes(&renamed("Default", "Fight")).unwrap();
+    model.undo_modes().unwrap().1.unwrap();
+    model.undo_modes().unwrap().1.unwrap();
+    assert_eq!(model.mode_now_called("Combat"), "Fight");
+}
+
+/// A mode that came in another way (an import) can stand in a step's way: the step says why,
+/// changes nothing and goes; behind a rename the older steps go too, as they use its old name.
+#[test]
+fn a_mode_step_that_can_t_be_played_goes() {
+    let mut model = ProfileModel::new();
+    model.edit_modes(&added("One")).unwrap();
+    model.edit_modes(&added("Two")).unwrap();
+    model.edit_modes(&deleted("Two")).unwrap();
+    model.add_mode("Two").unwrap();
+    let before = written(&model);
+    let (label, result) = model.undo_modes().unwrap();
+    assert_eq!(label, "Delete mode Two");
+    assert!(result
+        .unwrap_err()
+        .to_string()
+        .contains("can't be put back"));
+    assert_eq!(written(&model), before);
+    assert_eq!(model.mode_undo_label(), Some("Add mode Two"));
+
+    model.edit_modes(&renamed("One", "Uno")).unwrap();
+    model.add_mode("One").unwrap();
+    let before = written(&model);
+    assert!(model.undo_modes().unwrap().1.is_err());
+    assert_eq!(written(&model), before);
+    assert_eq!(model.mode_undo_label(), None);
 }
 
 #[test]
@@ -527,6 +694,16 @@ fn rename_reaches_change_mode_and_script_settings() {
     model.rename_mode("Alt", "Other").unwrap();
     let text = model.xml_text();
     assert!(!text.contains("<value>Alt</value>"));
+
+    // Undo and Redo take the script's setting along.
+    let mut model = load(DEVICES_MIXED);
+    let before = written(&model);
+    model.edit_modes(&renamed("Alt", "Other")).unwrap();
+    let after = written(&model);
+    model.undo_modes().unwrap().1.unwrap();
+    assert_eq!(written(&model), before);
+    model.redo_modes().unwrap().1.unwrap();
+    assert_eq!(written(&model), after);
 }
 
 // ---- bindings and behaviour (test_input_item_binding_model.py) -------------------------

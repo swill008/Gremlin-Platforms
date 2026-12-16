@@ -351,3 +351,41 @@ impl LayoutWorld for TestWorld {
         lock(&self.notes).push("actionsChanged".to_owned());
     }
 }
+
+/// Manage Modes over the open profile of a [`TestWorld`].
+pub(crate) struct Modes(pub(crate) Arc<TestWorld>);
+
+impl crate::profile_qml::ProfilePort for Modes {
+    fn with_profile(&self, f: &mut dyn FnMut(&mut ProfileModel)) -> bool {
+        self.0.run_model(f).is_some()
+    }
+    fn send(&self, _: gremlin_core::notices::Notice) {}
+    fn editing_locked(&self) -> bool {
+        false
+    }
+    fn options_macro_delay(&self) -> f64 {
+        0.05
+    }
+    fn vjoy_axes(&self) -> Vec<(i64, Vec<i64>)> {
+        Vec::new()
+    }
+    fn rename_running_mode(&self, _: &str, _: &str) {}
+    fn drop_running_mode(&self, _: &str) {}
+    fn follow_editor(&self, _: &str, _: &str) {}
+}
+
+/// Plays Manage Modes' notices to a page, as the program's hub does.
+pub(crate) fn tell_page<P: crate::binding_pages::control_layout::Page>(
+    page: &mut crate::binding_pages::control_layout::ControlLayout<P>,
+    outs: Vec<crate::profile_qml::Out>,
+) {
+    use crate::profile_qml::Out;
+    use gremlin_core::notices::Notice;
+    for out in outs {
+        match out {
+            Out::Notice(Notice::ModeRenamed { old, new }) => page.on_mode_renamed(&old, &new),
+            Out::Notice(Notice::ModeDeleted(name)) => page.on_mode_deleted(&name),
+            _ => {}
+        }
+    }
+}

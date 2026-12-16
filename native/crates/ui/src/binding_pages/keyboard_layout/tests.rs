@@ -292,10 +292,6 @@ fn run_op(m: &mut Model, op: &Value) -> Res<Value> {
             m.add_key(&code, &a(1)).map(|s| json!(s))
         }
         "canDelete" => Ok(json!(m.can_delete(&a(0)))),
-        "mode_renamed" => {
-            m.on_mode_renamed(&a(0), &a(1));
-            Ok(Value::Null)
-        }
         "profile_changed" => {
             m.on_profile();
             Ok(Value::Null)

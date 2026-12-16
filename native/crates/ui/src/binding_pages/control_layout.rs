@@ -26,6 +26,7 @@
 use std::collections::BTreeMap;
 
 use gremlin_core::event::InputType;
+use gremlin_core::profile_model::modes::rename_mode_in_copy;
 use gremlin_core::pytext;
 use serde_json::{json, Value};
 
@@ -677,6 +678,21 @@ pub struct Step {
     pub feedback_only: bool,
 }
 
+/// The Change Mode actions in a step's kept input follow a renamed mode (04 S44).
+fn rename_in_kept_input(side: Option<&mut Value>, old: &str, new: &str) {
+    let actions = side
+        .and_then(|s| s.get_mut("actions"))
+        .and_then(Value::as_array_mut);
+    for action in actions.into_iter().flatten() {
+        if let Some(text) = action
+            .as_str()
+            .and_then(|a| rename_mode_in_copy(a, old, new))
+        {
+            *action = Value::String(text);
+        }
+    }
+}
+
 /// What the pane's draft holds (`gremlin.profile.Draft`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct DraftInfo {
@@ -1195,12 +1211,14 @@ impl<P: Page> ControlLayout<P> {
     pub fn on_mode_renamed(&mut self, old: &str, new: &str) {
         for step in self.undo.iter_mut().chain(self.redo.iter_mut()) {
             for link in &mut step.links {
-                if link.op == "input" && link.key.as_ref().is_some_and(|k| k.mode == old) {
-                    if let Some(k) = link.key.as_mut() {
-                        k.mode = new.to_owned();
-                    }
-                } else if link.mode.as_deref() == Some(old) {
+                if let Some(key) = link.key.as_mut().filter(|k| k.mode == old) {
+                    new.clone_into(&mut key.mode);
+                }
+                if link.mode.as_deref() == Some(old) {
                     link.mode = Some(new.to_owned());
+                }
+                for side in [&mut link.before, &mut link.after] {
+                    rename_in_kept_input(side.as_mut(), old, new);
                 }
             }
         }
