@@ -79,7 +79,6 @@ ApplicationWindow {
     property string loadedDevice: ""
     property string pendingDevice: ""
     property string pendingGuid: ""
-    property bool startBlank: false
     property bool faceLive: false
 
     // Device list changes (plugged in, unplugged): bindings that ask the list

@@ -1405,7 +1405,6 @@ ApplicationWindow {
             return
         }
         Helpers.createComponent("DialogDeviceMappingEditor.qml", {
-            "startBlank": true,
             "targetName": "",
             "targetGuid": ""
         })
