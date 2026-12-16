@@ -1447,8 +1447,27 @@ pub(crate) fn run(mode: Mode) -> i32 {
         ::log::error!(target: "system", "Could not start: qml/Main.qml was not found");
         return 1;
     };
+    let folder = start_folder(mode, &exe);
+    // Keeps the folder the program was launched from for `--profile` (01 S7), so first.
     let mut program = AppProgram::new(mode, argv, exe, root);
+    if let Some(folder) = folder {
+        if let Err(error) = std::env::set_current_dir(&folder) {
+            ::log::warn!(target: "system", "Could not change to {}: {error}", folder.display());
+        }
+    }
     startup::run(&mut program)
+}
+
+/// The folder the program works in: its own, wherever it was started from (upstream's
+/// `os.chdir(install_path)`). dill.dll writes its log to the current folder and does not
+/// load where it may not write, such as the Windows folder Start with Windows starts in.
+/// Test mode loads no driver and stays where it is.
+fn start_folder(mode: Mode, exe: &Path) -> Option<PathBuf> {
+    (mode == Mode::Normal)
+        .then(|| exe.parent())
+        .flatten()
+        .filter(|folder| !folder.as_os_str().is_empty())
+        .map(Path::to_owned)
 }
 
 /// The shown name of a device (`DeviceNames.display`): the user's alias over `DeviceAliases`.
@@ -1478,6 +1497,19 @@ impl gremlin_ui::backends::Clipboard for OscClipboard {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Started by Windows at sign-in the current folder is Windows' own, where dill.dll may not
+    /// write its log and did not load: the program works in its own folder instead.
+    #[test]
+    fn the_program_works_in_its_own_folder_wherever_it_was_started() {
+        let exe = Path::new(r"C:\Programs\Gremlin\gremlin_platforms.exe");
+        assert_eq!(
+            start_folder(Mode::Normal, exe),
+            Some(PathBuf::from(r"C:\Programs\Gremlin"))
+        );
+        assert_eq!(start_folder(Mode::Test, exe), None);
+        assert_eq!(start_folder(Mode::Normal, Path::new("")), None);
+    }
 
     #[test]
     fn dp_follows_the_saved_scale_only_with_windows_scaling_off() {

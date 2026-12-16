@@ -66,7 +66,7 @@ profile owner, and module files only through `modules/store.py`.
 - Batch 9 audit fixes on the Rust Library (2026-12-13; page 14 has each block): F-LIBTHREAD (`native/crates/core/src/library_profiles.rs` `responsive_enter` / `responsive_exit` / `set_pump` / `background`; `native/crates/ui_shim/src/app.cpp`, `include/gremlin_app_shim.h`, `src/app_ffi.rs` `app_events_turn`; installed by `program_screens::install_library_model`), F-EXPORT (`native/crates/app/src/library_wiring.rs` `ProgramWires` gives the export wires the key layout and OSC target names, so keyboard Conditions and macro key steps are written, S11, S12), F-EXPORTHANG (`app/src/profile_host.rs` `lend` / `profile_devices`: Export Device and Import preview no longer freeze, 08 S107, S57), F-SEARCH (`app/src/library_host.rs` `library_shared()`, read by Search's "Device Library" source, 01 S158), W-LAYOUT (`qml/WindowDeviceLibrary.qml` footer row, `native/crates/ui/src/layout_qml_tests.rs`, S4).
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): changed `core/src/library.rs`, `core/src/library/record.rs`, `app/src/library_store.rs`, `app/src/library_wiring.rs` (Remove from Library: the imported backups come back with Undo, S52).
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): changed `core/src/library.rs`, `core/src/library/record.rs`, `app/src/library_store.rs`, `app/src/library_wiring.rs` (Remove from Library: the imported backups come back with Undo, S52).
 
 ## 3. What it owns
 
@@ -401,7 +401,7 @@ W-MAP31 (2026-12-11; GAP-LIBHIST, the Rust side): `native/crates/core/src/librar
 - Full-check fix batch fu24-fc (2026-12-14, Spec: 10 S7, S67): `core/src/library.rs` `rename` reads the old name before `set_alias`, records carry the id in the one stored form; `app/src/library_store.rs` `set_up()` uses the folder's `device.json` id; `core/src/history.rs` `restore_module_in_library_step` (a Library step says its change once, "Restored"/"Reapplied" wording; `app/src/history_host.rs` `restore_module_inner` takes the verb); `qml/WindowDeviceLibrary.qml` ("Undone." + one space, status text capped at 55%). Note: `core` `library.rs` Steps is not the production Undo path (`ui` `device_library_ops.rs` Steps is). Tests: `rs: library::tests::renaming_a_set_up_device_titles_history_with_the_old_name`, `rs: library::tests::a_record_made_by_a_rename_holds_the_id_in_the_one_stored_form`, `rs: history::tests::a_library_step_says_its_change_once_and_words_its_file_as_restored`, `rs: app library_store::tests::a_folder_only_device_keeps_its_device_json_id_and_renames_in_full`, `layout_qml_tests::narrow_rows_stay_inside_the_window` (footer check).
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): `app/src/library_store/tests.rs`, `core/src/library.rs` tests.
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): `app/src/library_store/tests.rs`, `core/src/library.rs` tests.
 
 ## 12. Review
 

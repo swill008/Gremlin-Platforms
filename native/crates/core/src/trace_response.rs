@@ -7,15 +7,17 @@
 //! (a guard test fails when a `timed("...")` call, a QML `responseBegin("...")` or the list
 //! disagree). [`timed`] measures a call with two clock reads; a step of [`SLOW_MS`] or more
 //! writes one line with its parts under it (the steps it contains, added up by name, and
-//! what no step covered). The lines of slow steps and freezes are always kept in the recent
-//! ring (the last 200, also in Save Diagnostics) and written to `trace.log` only while
-//! Tracing is on and the step's part is ticked.
+//! what no step covered), in the Trace tab and `trace.log`.
+//!
+//! The row is a trace row like the others: nothing is measured, sampled or kept unless
+//! Tracing is on and a part is ticked ([`Response::watch`]). A step of a ticked part is
+//! measured with every step inside it.
 //!
 //! A freeze of the main thread is found by the program's heartbeat ([`Response::main_beat`],
 //! called from the window thread every 250 ms): a beat that comes [`FREEZE_MS`] or more
 //! after the one before it writes the length of the gap and the step that ran in it, or
-//! the last step before it when no step was running. That needs no step to cover the freeze
-//! and no option (Log When Not Responding keeps its own meaning).
+//! the last step before it when no step was running. That needs no step to cover the freeze,
+//! only one ticked part (Log When Not Responding is its own option).
 //!
 //! A beat counts only when the thread that posts the beats ([`Response::poster_tick`], a timer
 //! thread) was itself on time since the one before: a PC asleep, or a timer that was starved,
@@ -32,12 +34,13 @@
 //! to the "Not responding" dump ([`pending_freeze_text`]) and a quit during a freeze writes
 //! them ([`exit_freeze`]).
 //!
-//! Off, a step costs two clock reads and one small thread-local list. Only a step of
+//! Off, a step costs one atomic load. On, two clock reads and one small thread-local list: only a step of
 //! [`NOTE_MS`] or more on the main thread takes the lock to be noted for the freeze report;
 //! the short hot calls take none and still add up under their parent step.
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -416,6 +419,8 @@ struct Shared {
 /// The state of the row; one per [`Tracer`].
 pub(crate) struct Response {
     clock: Arc<dyn Clock>,
+    /// The parts to measure, one bit each; 0: the row is off.
+    watched: AtomicU8,
     shared: Mutex<Shared>,
 }
 
@@ -427,12 +432,38 @@ impl Response {
     pub(crate) fn new(clock: Arc<dyn Clock>) -> Self {
         Self {
             clock,
+            watched: AtomicU8::new(0),
             shared: Mutex::new(Shared::default()),
         }
     }
 
+    /// Measures steps of `parts`, and freezes when there is any. Going on or off forgets the
+    /// beats, steps and samples there were, so a freeze never reaches back before it.
+    pub(crate) fn watch(&self, parts: impl Iterator<Item = Part>) {
+        let bits = parts.fold(0, |bits, part| bits | 1 << part as u8);
+        let mut shared = lock(&self.shared);
+        let before = self.watched.swap(bits, Ordering::AcqRel);
+        if (before == 0) != (bits == 0) {
+            *shared = Shared::default();
+        }
+    }
+
+    fn off(&self) -> bool {
+        self.watched.load(Ordering::Acquire) == 0
+    }
+
+    /// Whether the step `id` is of a ticked part.
+    fn watches(&self, id: &str) -> bool {
+        let bits = self.watched.load(Ordering::Acquire);
+        bits != 0 && step_of(id).is_some_and(|step| bits & (1 << step.part as u8) != 0)
+    }
+
     /// A step that names what it is about (the window or page) starts on this thread.
+    /// Not measured when its part is not ticked, unless it runs inside a measured step.
     pub(crate) fn begin_detail(&self, id: &'static str, detail: &str) {
+        if self.off() || (OPEN.with(|open| open.borrow().is_empty()) && !self.watches(id)) {
+            return;
+        }
         let start = self.clock.monotonic();
         OPEN.with(|open| {
             let mut open = open.borrow_mut();
@@ -452,6 +483,10 @@ impl Response {
     /// when it was slow. An end with no matching start (a list that started again) is
     /// ignored; steps left open above it are dropped.
     pub(crate) fn end(&self, tracer: &Tracer, id: &'static str) {
+        // Not off(): a step begun before the row went off still leaves the list.
+        if OPEN.with(|open| open.borrow().is_empty()) {
+            return;
+        }
         let now = self.clock.monotonic();
         let Some((frame, nested)) = OPEN.with(|open| {
             let mut open = open.borrow_mut();
@@ -497,6 +532,9 @@ impl Response {
     /// from another call, for what no bracket spans (the first frame after a load): one mark per
     /// id and window name.
     pub(crate) fn mark_detail(&self, id: &'static str, detail: &str) {
+        if !self.watches(id) {
+            return;
+        }
         let now = self.clock.monotonic();
         let detail = short(detail);
         let mut shared = lock(&self.shared);
@@ -512,6 +550,9 @@ impl Response {
     }
 
     pub(crate) fn since_detail(&self, tracer: &Tracer, id: &'static str, detail: &str) {
+        if self.off() {
+            return;
+        }
         let now = self.clock.monotonic();
         let detail = short(detail);
         let start = {
@@ -547,6 +588,9 @@ impl Response {
     /// comes [`FREEZE_MS`] or more after its own previous one was late: the beats around it
     /// are no freeze.
     pub(crate) fn poster_tick(&self) {
+        if self.off() {
+            return;
+        }
         let now = self.clock.monotonic();
         let mut shared = lock(&self.shared);
         let spent = std::mem::take(&mut shared.poster_spent);
@@ -561,6 +605,9 @@ impl Response {
     /// tick). Nothing while the window answers (a gap under [`FREEZE_MS`]), when the poster
     /// itself was late, or past [`SAMPLE_UNTIL_MS`]. The sampler runs with no lock held.
     pub(crate) fn poster_sample(&self, sampler: &dyn Sampler) {
+        if self.off() {
+            return;
+        }
         let now = self.clock.monotonic();
         let (beat, first) = {
             let mut shared = lock(&self.shared);
@@ -661,6 +708,9 @@ impl Response {
     /// before it.
     pub(crate) fn main_beat(&self, tracer: &Tracer) {
         IS_MAIN.set(true);
+        if self.off() {
+            return;
+        }
         let now = self.clock.monotonic();
         let (text, samples) = {
             let mut shared = lock(&self.shared);

@@ -1023,8 +1023,11 @@ ApplicationWindow {
         dropRecoveryOffer()
         discardEdit()
         _hw.responseBegin("card.swap")
-        targetName = name
+        // One card for the new device (cardKey follows both): with the name changed
+        // first, a card for the new name and the old device was made and thrown away.
+        targetName = ""
         targetGuid = pendingGuid
+        targetName = name
         _hw.responseEnd("card.swap")
         loadedDevice = name
         // This device's own map only; never the previous device's (07 S11).
@@ -4454,7 +4457,14 @@ ApplicationWindow {
                     Loader {
                         id: _slot
                         anchors.fill: parent
-                        property string dGuid: _editorWin.targetRow ? _editorWin.targetRow.guid : _editorWin.targetGuid
+                        // This card's own device only: a card about to go must not work
+                        // the next device's chips out.
+                        property string dGuid: {
+                            var row = _editorWin.targetRow
+                            if (_editorWin.targetGuid + "|" + _editorWin.targetName !== modelData)
+                                return ""
+                            return row && _editorWin.isTarget(row.guid, row.name) ? row.guid : _editorWin.targetGuid
+                        }
                         property string dName: _editorWin.targetRow ? _editorWin.targetRow.name : _editorWin.targetName
                         property string dPair: _editorWin.targetRow ? _editorWin.targetRow.pairLabel : ""
                         sourceComponent: _editorWin.cardSource()

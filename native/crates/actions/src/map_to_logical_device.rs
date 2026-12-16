@@ -4,6 +4,7 @@
 //! then run (06 S92-S94). Absolute axes, buttons (inverted too) and hats send at once;
 //! a Relative axis moves the control a little every 10 ms in a Run timer loop.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -15,8 +16,8 @@ use gremlin_core::profile_xml::Element;
 use gremlin_core::run_scope::AtStop;
 use gremlin_core::sync::lock;
 use gremlin_core::wiring::{
-    property_text, Action, ActionContext, ActionFactory, ActionProperty, Activation, BuildContext,
-    LogicalDevice,
+    property_text, Action, ActionContext, ActionFactory, ActionProperty, Activation,
+    ActivationMode, BuildContext, LogicalDevice,
 };
 
 use crate::math::clamp;
@@ -62,7 +63,13 @@ struct MapToLogicalDevice {
     /// The last button update turned the control on (`_release_on_end`).
     release_on_end: bool,
     relative: Arc<Mutex<Relative>>,
+    /// Who holds the button: this action on this input (each input that shares a library
+    /// action builds its own).
+    source: u64,
 }
+
+/// The next [`MapToLogicalDevice::source`].
+static SOURCES: AtomicU64 = AtomicU64::new(0);
 
 /// A value as an axis position: Python stores a bool as 1 / 0 there.
 fn as_axis(value: InputValue) -> Option<f64> {
@@ -83,6 +90,19 @@ impl MapToLogicalDevice {
     fn live_control(&self) -> Option<(InputType, u32)> {
         self.control
             .filter(|(t, id)| self.logical.value(*t, *id).is_some())
+    }
+
+    /// Whether this button write holds nothing: an axis or hat value that reached a button, or
+    /// a press that no release of this action ends (as Map to vJoy's).
+    fn only_sets(&self, current: InputValue, pressed: bool, ctx: &ActionContext<'_>) -> bool {
+        match current {
+            InputValue::Axis(_) | InputValue::Hat(_) => true,
+            InputValue::Button(_) => {
+                pressed
+                    && (self.activation.mode != ActivationMode::Both
+                        || ctx.has_property(ActionProperty::OneEnd))
+            }
+        }
     }
 
     /// `_relative_input` (common.py:66): a new deflection sets the step, starting the loop
@@ -240,7 +260,16 @@ impl Action for MapToLogicalDevice {
             },
             _ => return false,
         };
-        self.logical.update(input_type, id, sent);
+        match sent {
+            // Counts who holds the button: it stays pressed until the last input that holds
+            // it lets go. An action that never sees its release only sets it.
+            InputValue::Button(pressed) if !self.only_sets(value.current, pressed, ctx) => {
+                if !self.logical.hold_button(id, self.source, pressed) {
+                    return true;
+                }
+            }
+            _ => self.logical.update(input_type, id, sent),
+        }
         // The send continues the chain the event is in (06 S94a); the core drops one past
         // `MAX_HOPS` sends.
         ctx.send_logical(logical_event(input_type, id, sent));
@@ -326,6 +355,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         button_inverted,
         release_on_end: false,
         relative: Arc::default(),
+        source: SOURCES.fetch_add(1, Ordering::Relaxed),
     })))
 }
 
@@ -446,6 +476,116 @@ mod tests {
         );
         w.process_event(button(STICK, 1, false));
         assert_eq!(writes(&rec), [VJoyWrite::Button(1, false)]);
+    }
+
+    /// Stick buttons 1 and 2 press Logical button 1 (`first` and "a2"), which maps to vJoy 1
+    /// Button 1.
+    fn two_inputs(first: &str, library: &[String]) -> (Wiring, Recorder) {
+        let mut all = vec![
+            to_ld("a2", "button", 1, &inverted(false)),
+            probe("v1", 1, "both"),
+            root("s1", &[first]),
+            root("s2", &["a2"]),
+            root("l1", &["v1"]),
+        ];
+        all.extend_from_slice(library);
+        let p = profile(
+            &[
+                (STICK, "button", "1", "s1"),
+                (STICK, "button", "2", "s2"),
+                (LD, "button", "1", "l1"),
+            ],
+            &all,
+        );
+        wiring(&p, &factory(&[register]), logical())
+    }
+
+    fn ld_on(w: &Wiring) -> bool {
+        w.logical_device().value(InputType::JoystickButton, 1) == Some(InputValue::Button(true))
+    }
+
+    /// The Logical Device button stays pressed until the last input lets go, whichever was
+    /// first, also when both inputs share one library action: what it drives sees one release.
+    #[test]
+    fn a_button_held_by_two_inputs_lets_go_with_the_last() {
+        for (first, library) in [
+            ("a1", vec![to_ld("a1", "button", 1, &inverted(false))]),
+            ("a2", Vec::new()),
+        ] {
+            let (mut w, rec) = two_inputs(first, &library);
+            for (one, two) in [(1, 2), (2, 1)] {
+                w.process_event(button(STICK, one, true));
+                w.process_event(button(STICK, two, true));
+                writes(&rec);
+                w.process_event(button(STICK, one, false));
+                assert!(ld_on(&w), "{first}: {two} still holds it");
+                assert!(writes(&rec).is_empty(), "nothing is sent on");
+                w.process_event(button(STICK, two, false));
+                assert!(!ld_on(&w), "{first}: nobody holds it");
+                assert_eq!(writes(&rec), [VJoyWrite::Button(1, false)]);
+            }
+        }
+    }
+
+    /// The releases after a mode change still end their own hold (06 S38): none gets stuck.
+    #[test]
+    fn a_hold_ends_with_its_release_after_a_mode_change() {
+        let (mut w, rec) = two_inputs("a2", &[]);
+        w.process_event(button(STICK, 1, true));
+        w.process_event(button(STICK, 2, true));
+        w.apply(Request::SwitchMode("Other".to_owned()));
+        writes(&rec);
+        w.process_event(button(STICK, 1, false));
+        assert!(ld_on(&w));
+        w.process_event(button(STICK, 2, false));
+        assert!(!ld_on(&w));
+        assert_eq!(writes(&rec), [VJoyWrite::Button(1, false)]);
+    }
+
+    /// A macro's release lets go at once; a Pause forgets the holds, so a release that was
+    /// lost in it leaves no button that can't be let go; Stop puts everything at rest.
+    #[test]
+    fn a_direct_release_a_pause_and_stop_end_the_holds() {
+        let (mut w, rec) = two_inputs("a2", &[]);
+        w.process_event(button(STICK, 1, true));
+        w.logical_device()
+            .update(InputType::JoystickButton, 1, InputValue::Button(false));
+        assert!(!ld_on(&w));
+        w.process_event(button(STICK, 2, true));
+        w.process_event(button(STICK, 2, false));
+        assert!(!ld_on(&w), "the overruled hold of button 1 keeps nothing");
+
+        w.process_event(button(STICK, 1, true));
+        w.set_active(false);
+        w.process_event(button(STICK, 1, false)); // lost
+        w.set_active(true);
+        w.process_event(button(STICK, 2, true));
+        w.process_event(button(STICK, 2, false));
+        assert!(!ld_on(&w), "the lost release leaves no hold behind");
+
+        w.process_event(button(STICK, 1, true));
+        w.stop();
+        w.start("Default");
+        w.process_event(button(STICK, 2, true));
+        writes(&rec);
+        w.process_event(button(STICK, 2, false));
+        assert!(!ld_on(&w));
+        assert_eq!(writes(&rec), [VJoyWrite::Button(1, false)]);
+    }
+
+    /// An action that acts on the press only sets the button and holds nothing.
+    #[test]
+    fn a_press_only_action_holds_nothing() {
+        let press = to_ld("a1", "button", 1, &inverted(false)).replace(
+            &prop("activation-mode", "activation-mode", "both"),
+            &prop("activation-mode", "activation-mode", "press"),
+        );
+        let (mut w, _rec) = two_inputs("a1", &[press]);
+        w.process_event(button(STICK, 1, true));
+        assert!(ld_on(&w));
+        w.process_event(button(STICK, 2, true));
+        w.process_event(button(STICK, 2, false));
+        assert!(!ld_on(&w));
     }
 
     #[test]

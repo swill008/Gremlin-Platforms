@@ -125,8 +125,8 @@ pub trait VJoyWriter: Send {
     fn forget_vjoy_holds(&mut self) {}
 }
 
-/// Who holds each vJoy button down through Map to vJoy. A button has a handful of holders
-/// at most, so a list is searched.
+/// Who holds each vJoy button down through Map to vJoy (and each Logical Device button through
+/// Map to Logical Device). A button has a handful of holders at most, so a list is searched.
 #[derive(Debug, Default)]
 pub struct ButtonHolds(Vec<ButtonHold>);
 

@@ -25,14 +25,33 @@ fn lines(t: &Tracer) -> Vec<String> {
         .collect()
 }
 
-/// The entries as the ring (Save Diagnostics) has them, places in the code included.
-fn ring(t: &Tracer) -> Vec<String> {
-    t.response_lines()
-        .into_iter()
-        .map(|l| {
-            let at = l.find("Response Times  ").unwrap() + "Response Times  ".len();
-            l[at..].to_owned()
-        })
+/// The row ticked and Tracing on, with a trace.log: what it holds is in [`file`].
+fn traced() -> (Tracer, VirtualClock) {
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let clock = VirtualClock::new(
+        UNIX_EPOCH + Duration::from_millis(1_700_000_000_123),
+        Duration::from_secs(1000),
+    );
+    let dir = std::env::temp_dir().join(format!(
+        "gremlin_response_{}_{}",
+        std::process::id(),
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let tracer = Tracer::new(Arc::new(clock.clone()), Some(dir)).with_offset(UtcOffset::UTC);
+    tracer.set_enabled(true);
+    tracer.set_response_all(true);
+    (tracer, clock)
+}
+
+/// The RESPONSE lines of trace.log (Save Diagnostics has the file), places in the code included.
+fn file(t: &Tracer) -> Vec<String> {
+    let mark = format!("Response Times  {RESPONSE}  ");
+    std::fs::read_to_string(t.file_path().unwrap())
+        .unwrap()
+        .lines()
+        .filter_map(|l| Some(l[l.find(&mark)? + mark.len()..].to_owned()))
         .collect()
 }
 
@@ -102,56 +121,105 @@ fn a_fast_step_writes_nothing() {
     t.set_response_all(true);
     t.timed("file.module_read", || wait(&clock, 99));
     assert!(lines(&t).is_empty());
-    assert!(t.response_lines().is_empty());
 }
 
+/// The row is off until the user ticks it and turns Tracing on (user, 2026-12-15: "we need to
+/// put this behind the tracing tool"): no step is measured, no beat or sample is taken, and
+/// nothing is kept to be shown later.
 #[test]
-fn the_ring_keeps_slow_steps_with_tracing_off_and_the_file_waits_for_the_tick() {
+fn nothing_is_measured_unless_tracing_is_on_and_a_part_is_ticked() {
+    let sampler = FakeSampler::same(&["a.exe+0x1"]);
+    for (on, ticked) in [(false, false), (false, true), (true, false)] {
+        let (t, clock) = traced();
+        t.set_enabled(on);
+        t.set_response_all(ticked);
+        t.timed("file.module_read", || {
+            assert!(OPEN.with(|open| open.borrow().is_empty()), "not timed");
+            wait(&clock, 150);
+        });
+        t.response().mark_detail("window.first_paint", "");
+        freeze_for(&t, &clock, &sampler, 30);
+        t.response_beat();
+        t.response_exit_freeze();
+        assert_eq!(sampler.calls(), 0);
+        {
+            let shared = lock(&t.response().shared);
+            assert!(shared.done.is_empty() && shared.marks.is_empty());
+            assert!(shared.beat.is_none() && shared.poster.is_none());
+            assert!(shared.freeze.is_none());
+        }
+        // Turned on afterwards, nothing of before comes out.
+        t.set_enabled(true);
+        t.set_response_all(true);
+        t.response_beat();
+        t.response().since_detail(&t, "window.first_paint", "");
+        assert!(lines(&t).is_empty(), "{:?}", lines(&t));
+        assert!(file(&t).is_empty(), "{:?}", file(&t));
+    }
+}
+
+/// Only a ticked part is measured; what runs inside its step is part of it, and a ticked step
+/// inside one that is not ticked has its own line.
+#[test]
+fn only_the_ticked_parts_are_measured() {
     let (t, clock) = tracer();
-    // Tracing off: nothing in the trace, the ring has it.
-    t.timed("file.module_read", || wait(&clock, 150));
-    assert!(lines(&t).is_empty());
-    assert_eq!(t.response_lines().len(), 1);
-    assert!(t.response_lines()[0].contains("Response Times  Read the module file: 150 ms"));
-    // Tracing on, the part not ticked: the ring only.
     t.set_enabled(true);
-    t.timed("file.module_read", || wait(&clock, 150));
-    assert!(lines(&t).is_empty());
-    assert_eq!(t.response_lines().len(), 2);
-    // Ticked: written, and only that part.
     t.set_response(Part::ProfilesFiles, true);
-    t.timed("file.module_read", || wait(&clock, 150));
-    t.timed("dev.list", || wait(&clock, 150));
-    assert_eq!(lines(&t), ["Read the module file: 150 ms"]);
+    t.timed("dev.list", || {
+        t.timed("file.module_read", || {
+            wait(&clock, 50);
+            t.timed("dev.list", || wait(&clock, 100));
+        });
+    });
+    assert_eq!(
+        lines(&t),
+        [
+            "Read the module file: 150 ms",
+            "    List the devices: 100 ms",
+            "    Not covered by a step: 50 ms",
+        ]
+    );
+}
+
+/// Tracing turned off in a step and during a freeze: both are forgotten.
+#[test]
+fn turning_the_row_off_forgets_what_was_under_way() {
+    let (t, clock) = traced();
+    let sampler = FakeSampler::same(&["a.exe+0x1"]);
+    t.timed("file.module_read", || {
+        wait(&clock, 150);
+        freeze_for(&t, &clock, &sampler, 4);
+        t.set_enabled(false);
+    });
+    assert!(OPEN.with(|open| open.borrow().is_empty()));
+    assert!(t.response_pending_freeze().is_empty());
+    t.set_enabled(true);
+    t.response_beat();
+    assert!(file(&t).is_empty(), "{:?}", file(&t));
 }
 
 #[test]
-fn a_freeze_is_written_with_its_length_and_the_step_in_it_whatever_is_ticked() {
-    let (t, clock) = tracer();
-    t.set_enabled(true);
+fn a_freeze_is_written_with_its_length_and_the_step_in_it() {
+    let (t, clock) = traced();
     t.response_beat();
     wait(&clock, 250);
     t.response_beat();
     assert!(lines(&t).is_empty(), "a normal beat is no freeze");
     t.timed("map.load_live", || wait(&clock, 3050));
     t.response_beat();
-    let got = lines(&t);
     assert_eq!(
-        got.len(),
-        1,
-        "no part ticked: the step itself is not written"
-    );
-    assert_eq!(
-        got[0],
-        "Not responding for 3050 ms. The step in it: Load the map (3050 ms)."
+        lines(&t),
+        [
+            "Load the map: 3050 ms",
+            "Not responding for 3050 ms. The step in it: Load the map (3050 ms)."
+        ]
     );
     assert!(t.lines().last().unwrap().warning);
 }
 
 #[test]
 fn a_freeze_no_step_covers_names_the_last_step_before_it() {
-    let (t, clock) = tracer();
-    t.set_enabled(true);
+    let (t, clock) = traced();
     t.response_beat();
     t.timed("dev.list", || wait(&clock, 10));
     wait(&clock, 40);
@@ -169,8 +237,7 @@ fn a_freeze_no_step_covers_names_the_last_step_before_it() {
 
 #[test]
 fn hot_short_calls_do_not_push_the_slow_step_out_of_the_freeze_report() {
-    let (t, clock) = tracer();
-    t.set_enabled(true);
+    let (t, clock) = traced();
     t.response_beat();
     t.timed("dev.list", || wait(&clock, 40));
     // A live value is read for every value: far more than the list holds, and none of
@@ -193,8 +260,7 @@ fn hot_short_calls_do_not_push_the_slow_step_out_of_the_freeze_report() {
 
 #[test]
 fn a_step_on_another_thread_is_not_the_main_threads_last_step() {
-    let (t, clock) = tracer();
-    t.set_enabled(true);
+    let (t, clock) = traced();
     t.response_beat();
     std::thread::scope(|scope| {
         scope.spawn(|| t.timed("dev.list", || wait(&clock, 10)));
@@ -208,32 +274,8 @@ fn a_step_on_another_thread_is_not_the_main_threads_last_step() {
 }
 
 #[test]
-fn response_times_keep_their_own_ring_and_count_a_step_with_its_parts_once() {
-    let (t, clock) = tracer();
-    t.recent("Main window", "Window opened", None);
-    for _ in 0..250 {
-        t.timed("window.map_editor_open", || {
-            t.timed("file.module_read", || wait(&clock, 100));
-            wait(&clock, 50);
-        });
-    }
-    // The window event is still there: 250 steps did not push it out of its ring.
-    assert!(t.recent_lines().iter().any(|l| l.contains("Window opened")));
-    assert_eq!(t.recent_lines().len(), 1);
-    // The last 200 steps are kept whole: each is three lines (the step, its part, the rest).
-    let kept = t.response_lines();
-    assert_eq!(kept.len(), 200 * 3);
-    assert!(kept[0].contains("Open the Device Mapping Editor: 150 ms"));
-    // Save Diagnostics, Save Window State and the "Not responding" dump get both.
-    let all = t.recent_all_lines();
-    assert_eq!(all.len(), 1 + 200 * 3);
-    assert!(all.iter().any(|l| l.contains("Window opened")));
-}
-
-#[test]
 fn a_gap_counts_only_when_the_beat_poster_was_on_time() {
-    let (t, clock) = tracer();
-    t.set_enabled(true);
+    let (t, clock) = traced();
     // A frozen window: the poster keeps its beat every 250 ms, the window beat is missing.
     t.response_beat();
     t.response_poster_tick();
@@ -267,8 +309,7 @@ fn a_gap_counts_only_when_the_beat_poster_was_on_time() {
 
 #[test]
 fn a_freeze_with_no_step_ever_says_so() {
-    let (t, clock) = tracer();
-    t.set_enabled(true);
+    let (t, clock) = traced();
     t.response_beat();
     wait(&clock, 900);
     t.response_beat();
@@ -479,7 +520,7 @@ fn freeze_for(t: &Tracer, clock: &VirtualClock, sampler: &FakeSampler, ticks: u3
 
 #[test]
 fn no_sample_is_taken_while_the_window_answers_or_under_500_ms() {
-    let (t, clock) = tracer();
+    let (t, clock) = traced();
     let sampler = FakeSampler::same(&["a.exe+0x1"]);
     freeze_for(&t, &clock, &sampler, 1); // 250 ms
     wait(&clock, 100);
@@ -498,8 +539,7 @@ fn no_sample_is_taken_while_the_window_answers_or_under_500_ms() {
 
 #[test]
 fn a_freeze_takes_samples_and_writes_equal_ones_once_after_it() {
-    let (t, clock) = tracer();
-    t.set_enabled(true);
+    let (t, clock) = traced();
     let sampler = FakeSampler::new(vec![
         Ok(vec!["a.exe+0x1".into(), "b.dll+0x2".into()]),
         Ok(vec!["a.exe+0x1".into(), "b.dll+0x2".into()]),
@@ -524,7 +564,7 @@ fn a_freeze_takes_samples_and_writes_equal_ones_once_after_it() {
             "    Where it was stuck is in trace.log and in Save Diagnostics.",
         ]
     );
-    let got = ring(&t);
+    let got = file(&t);
     assert_eq!(
         got,
         [
@@ -537,31 +577,12 @@ fn a_freeze_takes_samples_and_writes_equal_ones_once_after_it() {
             "        a.exe+0x9",
         ]
     );
-    // One entry of the ring (Tracing off would keep it too).
-    let ring = t.response_lines();
-    assert_eq!(ring.len(), 7);
     assert!(t.response_pending_freeze().is_empty(), "the freeze is over");
 }
 
 #[test]
-fn the_samples_are_in_the_ring_with_tracing_off() {
-    let (t, clock) = tracer();
-    let sampler = FakeSampler::same(&["a.exe+0x1"]);
-    freeze_for(&t, &clock, &sampler, 4);
-    t.response_beat();
-    let ring = t.response_lines();
-    assert!(ring[0].contains("Not responding for 1000 ms"), "{ring:?}");
-    assert!(
-        ring.iter().any(|l| l.ends_with("        a.exe+0x1")),
-        "{ring:?}"
-    );
-    assert!(t.recent_all_lines().len() >= 4);
-}
-
-#[test]
 fn a_late_poster_takes_no_sample_and_the_entry_is_not_written() {
-    let (t, clock) = tracer();
-    t.set_enabled(true);
+    let (t, clock) = traced();
     let sampler = FakeSampler::same(&["a.exe+0x1"]);
     freeze_for(&t, &clock, &sampler, 3);
     let before = sampler.calls();
@@ -577,7 +598,7 @@ fn a_late_poster_takes_no_sample_and_the_entry_is_not_written() {
 
 #[test]
 fn at_most_twelve_fast_samples_then_one_every_two_seconds_up_to_a_minute() {
-    let (t, clock) = tracer();
+    let (t, clock) = traced();
     let sampler = FakeSampler::same(&["a.exe+0x1"]);
     freeze_for(&t, &clock, &sampler, 20); // 5 s of silence
                                           // Samples at 500 ms .. 3250 ms are the 12 fast ones; then 2 s apart: 5250 not yet reached.
@@ -599,13 +620,12 @@ fn at_most_twelve_fast_samples_then_one_every_two_seconds_up_to_a_minute() {
 
 #[test]
 fn a_sample_that_fails_is_a_line_not_a_gap_and_frames_are_cut_at_25() {
-    let (t, clock) = tracer();
-    t.set_enabled(true);
+    let (t, clock) = traced();
     let long: Vec<String> = (0..40).map(|i| format!("a.exe+0x{i:x}")).collect();
     let sampler = FakeSampler::new(vec![Err("SuspendThread failed".into()), Ok(long)]);
     freeze_for(&t, &clock, &sampler, 3);
     t.response_beat();
-    let got = ring(&t);
+    let got = file(&t);
     assert!(
         got.iter()
             .any(|l| l == "        not available (SuspendThread failed)"),
@@ -617,8 +637,7 @@ fn a_sample_that_fails_is_a_line_not_a_gap_and_frames_are_cut_at_25() {
 
 #[test]
 fn a_freeze_that_never_ends_is_written_when_the_program_ends() {
-    let (t, clock) = tracer();
-    t.set_enabled(true);
+    let (t, clock) = traced();
     let sampler = FakeSampler::same(&["a.exe+0x1"]);
     // Quitting right after a short stall is no entry.
     freeze_for(&t, &clock, &sampler, 4);
@@ -626,9 +645,9 @@ fn a_freeze_that_never_ends_is_written_when_the_program_ends() {
     assert!(lines(&t).is_empty(), "{:?}", lines(&t));
     freeze_for(&t, &clock, &sampler, 20);
     // The short stall's own line (its samples went with the exit above).
-    let before = ring(&t).len();
+    let before = file(&t).len();
     t.response_exit_freeze();
-    let got = ring(&t).split_off(before);
+    let got = file(&t).split_off(before);
     assert_eq!(
         got[0],
         "The program ended while the window thread had not answered for 5000 ms."
@@ -636,13 +655,12 @@ fn a_freeze_that_never_ends_is_written_when_the_program_ends() {
     assert!(got.iter().any(|l| l == "        a.exe+0x1"), "{got:?}");
     // Written once.
     t.response_exit_freeze();
-    assert_eq!(ring(&t).len(), before + got.len());
+    assert_eq!(file(&t).len(), before + got.len());
 }
 
 #[test]
 fn a_second_freeze_does_not_inherit_the_samples_of_the_first() {
-    let (t, clock) = tracer();
-    t.set_enabled(true);
+    let (t, clock) = traced();
     let first = FakeSampler::same(&["first.exe+0x1"]);
     freeze_for(&t, &clock, &first, 3);
     t.response_beat();
@@ -653,7 +671,7 @@ fn a_second_freeze_does_not_inherit_the_samples_of_the_first() {
         t.response_poster_sample(&second);
     }
     t.response_beat();
-    let got = ring(&t);
+    let got = file(&t);
     let later: Vec<_> = got.iter().skip_while(|l| !l.contains("second")).collect();
     assert!(!later.is_empty());
     assert_eq!(got.iter().filter(|l| l.contains("first.exe")).count(), 1);
@@ -679,8 +697,7 @@ impl Sampler for SlowSampler {
 
 #[test]
 fn time_spent_sampling_is_not_a_late_poster_but_a_real_sleep_is() {
-    let (t, clock) = tracer();
-    t.set_enabled(true);
+    let (t, clock) = traced();
     let slow = SlowSampler {
         clock: clock.clone(),
         ms: 300,
@@ -693,7 +710,7 @@ fn time_spent_sampling_is_not_a_late_poster_but_a_real_sleep_is() {
         t.response_poster_sample(&slow);
     }
     t.response_beat();
-    let got = ring(&t);
+    let got = file(&t);
     assert!(got[0].starts_with("Not responding for "), "{got:?}");
     assert!(
         got.iter().any(|l| l == "        a.exe+0x1"),

@@ -129,7 +129,7 @@ impl DiagSource for ProgramDiagSource {
     }
 
     fn recent_lines(&self) -> Result<Vec<String>, PyError> {
-        Ok(trace::global().recent_all_lines())
+        Ok(trace::global().recent_lines())
     }
 
     fn snapshot_text(&self) -> Result<String, PyError> {

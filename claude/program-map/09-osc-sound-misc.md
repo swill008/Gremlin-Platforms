@@ -83,7 +83,7 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 - Batch 9 audit fixes (2026-12-13; page 14 has each block): F-OSC (`native/crates/app/src/screen_ports.rs` `OscListenPart`, `app/src/osc_host.rs` `set_notices` / `show_error`, `app/src/search_health.rs` `follow_osc`, `app/src/runtime/hosts.rs` `LiveOsc::with_tracer` / `read_routes`; the unused `OscManager::trace_settings` in `os_win/src/osc_manager.rs` is deleted), OSC-TM (`os_win/src/osc_manager.rs` `open_loopback` / `close_loopback`, `app/src/test_mode.rs` the `test.osc_loopback` call; OSC-SWITCH then made the loopback an owner for the normal program too, see the OSC test mode line above), OSC-BT (`test/behaviour/test_osc.py`, `test/behaviour/osc_support.py`: the OSC network behaviour tests; its pipe client is `tools/gremlin_mcp/mcp_ctl_client.py` since MAP-2), F-EXPORT (`app/src/library_wiring.rs` `ProgramWires::osc_target_name` reads OSC's file owner, so Send OSC target names are written to exports and saved setups; D-09-SENDOSC-TARGET-NAME).
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): changed `core/src/osc_device_model.rs`, `app/src/osc_host.rs` (`set_rows_source`, the OSC listeners), `app/src/program_owners.rs`, `app/src/modules_feed.rs`, `os_win/src/osc_manager.rs` ("no input matches"), `ui/src/osc_device_model_qt.rs`, `qml/OscAddDialog.qml`.
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): changed `core/src/osc_device_model.rs`, `app/src/osc_host.rs` (`set_rows_source`, the OSC listeners), `app/src/program_owners.rs`, `app/src/modules_feed.rs`, `os_win/src/osc_manager.rs` ("no input matches"), `ui/src/osc_device_model_qt.rs`, `qml/OscAddDialog.qml`.
 
 ## 3. What it owns
 
@@ -139,7 +139,7 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 | QML-made Python types (2026-11-23, PYSIDE-WRAPPERS stage 1) | `type_aliases.QML_TYPES` / `QML_AMBIGUOUS` (filled at import by `ta.QmlElement`), `model_factory.FACTORY_ONLY` (fixed list in code) | nothing else; each factory object belongs to its QML parent and is freed with it |
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): owns the OSC page as the source of the running inputs (S141, S172a): the receiver reads `to_dict()` of the page, saved or not.
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): owns the OSC page as the source of the running inputs (S141, S172a): the receiver reads `to_dict()` of the page, saved or not.
 
 ## 4. Entry points
 
@@ -297,7 +297,7 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 | Windows | Win32 tray (`Shell_NotifyIcon`), `SetProcessWorkingSetSize`; WinRT speech; miniaudio output device | — |
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): OSC's inputs reach Home's OSC card through `follow_osc_events` (`app/src/test_mode.rs`), never the module feed's other screens.
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): OSC's inputs reach Home's OSC card through `follow_osc_events` (`app/src/test_mode.rs`), never the module feed's other screens.
 
 ## 6. Threads and timers
 
@@ -823,7 +823,7 @@ Checked for this page: the eight test files above (`test_ui_scale`, `test_tray_m
 - Full-check fix batch fu24-fc (2026-12-14, Spec: 09 S10, S40a, S141): `qml/OscPage.qml` 1150 (right end is one grey `oscLiveValue` label showing `OscLayoutModel.liveLine(uid)`); `native/crates/ui/src/binding_pages/osc_layout.rs` 2437 (`live_line`, slot `live_line(uid)`); `native/crates/ui/src/osc_layout_model.rs` 508 (`liveLine(uid)` replaces `lastSeenText(at)`); `native/crates/app/src/osc_host.rs` 1805 (`AppOscHost::note_button`: a button's live pressed state follows the button, so auto-release and Stop read Released; owns that release). Tests: `rs: osc_host::tests::an_auto_release_and_stop_leave_the_live_value_released`, `rs: binding_pages::osc_layout::tests::every_input_row_has_its_live_line_released_and_never_before_a_message`.
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): `app/src/osc_host/tests.rs` (4), `core/src/osc_bulk/tests.rs`, `core/src/osc_device_model/tests.rs`.
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): `app/src/osc_host/tests.rs` (4), `core/src/osc_bulk/tests.rs`, `core/src/osc_device_model/tests.rs`.
 
 ## 12. Review (user, 2026-10-06)
 

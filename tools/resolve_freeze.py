@@ -195,6 +195,9 @@ def main(argv: list[str]) -> int:
     else:
         with open(source, encoding="utf-8", errors="replace") as handle:
             text = handle.read()
+    # Traces hold arrows and device names the console code page may lack.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     symbols = Symbols(os.path.abspath(folder))
     try:
         sys.stdout.write(resolve(text, symbols))

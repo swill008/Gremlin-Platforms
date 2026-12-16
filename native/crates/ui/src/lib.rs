@@ -302,6 +302,8 @@ pub mod device_names_model;
 mod find_pool_qml_tests; // FIND-POOL: Press to find for a control with no chip, as QML runs it
 #[cfg(all(test, feature = "qt_base"))]
 mod layout_qml_tests; // W-LAYOUT: narrow rows stay inside the window
+#[cfg(all(test, feature = "qt_base"))]
+mod one_card_qml_tests; // ONE-CARD: one map card per device change, as QML runs it
 #[cfg(feature = "qt_base")]
 pub mod osc_device_model_qt;
 pub mod osc_model_host;

@@ -43,7 +43,7 @@ Tests (main ones)
 - Batch 9 fixes (2026-12-13; details on page 14): F-EXPORTHANG (Spec: 08 S107, S57): `native/crates/app/src/profile_host.rs` (`lend`, `profile_devices`, thread-local `LENT`; `with_open`, `OpenProfile::with` and `ScriptProfile::with_profile` lend through `lend`) and `native/crates/app/src/library_wiring.rs` (`ProgramOutside::profile_devices`). F-LOG (Spec: S55): `native/crates/app/src/mode_manager.rs` (`ModeManager::new` returns `Arc<Self>`, `with_clock`, the hour's safety flush) and `native/crates/app/src/test_mode/run_log.rs` (`Marks`, the Run's start and stop lines).
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): changed `core/src/profile_model/mod.rs` (a rename is remembered for Undo and Restore Import; also the missing-action message, S23), `profile_model/modes.rs` (the name a renamed mode has now), `ui/src/main_window/backend.rs` (Load Profile order, the stop notice, auto-load error once per profile and program), `ui/src/profile_qml/selection.rs`, `qml/OptionProfileAutoLoading.qml`, `action_plugins/load_profile/LoadProfileAction.qml` (`toLocalPath`).
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): changed `core/src/profile_model/mod.rs` (a rename is remembered for Undo and Restore Import; also the missing-action message, S23), `profile_model/modes.rs` (the name a renamed mode has now), `ui/src/main_window/backend.rs` (Load Profile order, the stop notice, auto-load error once per profile and program), `ui/src/profile_qml/selection.rs`, `qml/OptionProfileAutoLoading.qml`, `action_plugins/load_profile/LoadProfileAction.qml` (`toLocalPath`).
 
 ## 3. What it owns
 
@@ -126,7 +126,7 @@ Who else changes profile data (not single-owner)
 | Hourly safety flush (Rust, F-LOG 2026-12-13, S55) | `ModeManager::note_mode` arms a one-shot timer on the program clock (`Clock::call_after`, 3600 s, each change moves it) | | `ModeManager::flush` (also cancels the timer); tests `rs:app::mode_manager::tests::a_changed_last_mode_is_saved_an_hour_after_the_last_change`, `a_flush_cancels_the_hours_safety_flush` |
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): Load Profile: unsaved changes make it wait; the new file is read first; only then the old profile stops and the new one is taken in (S38).
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): Load Profile: unsaved changes make it wait; the new file is read first; only then the old profile stops and the new one is taken in (S38).
 
 ## 5. Talks to
 
@@ -447,7 +447,7 @@ Thin or untested
 - Full-check fix batch fu24-fc (2026-12-14, Spec: 04 S86): `core/src/profile_model/mod.rs` `LoadContext.scripts_dir` and `ProfileModel::new_in(&LoadContext)`; `profile_model/scripts.rs` `set_scripts_dir` removed; `app/src/profile_host.rs` `ProfileEnv::scripts_dir()`; `app/src/search_health.rs` `with_scripts_dir`; `app/src/own_scripts.rs` carries the folder in its LoadContext. Test: `rs: profile_model::tests_ops::a_script_in_the_scripts_folder_is_saved_relative_through_the_load_context`.
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): `ui/src/main_window/backend/tests.rs` (7), `core/src/profile_model/tests.rs`, `test_mode/main_run/tests/gripes1.rs` (Load Profile, auto-load).
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): `ui/src/main_window/backend/tests.rs` (7), `core/src/profile_model/tests.rs`, `test_mode/main_run/tests/gripes1.rs` (Load Profile, auto-load).
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code merged into gg1-int; tests written, not built or run): `core/src/profile_model/tests.rs` (the missing-action message, singular and plural).
 

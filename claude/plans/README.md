@@ -94,3 +94,4 @@
 | `rust-port-main-window.md` | Study 2026-12-12 (MAINWIN-STUDY): TMP-83 and TMP-661, the main window's stand-ins and the real engine; the 3 questions answered 2026-12-13 (Q8 mode edits refused while running, Q9 mapper later, Q10 Load Profile via the window) |
 | `gui-gripes-build-plan.md` | Plan 2026-12-15: the 110 approved changes of the 2.0.2 gripe list in four batches, agents, effort, the spec texts to approve; 3 questions answered. NOT approved to build |
 | `gui-gripes-batch1-contract.md` | Rules and contract for the agents of gripe batch 1 (2026-12-15) |
+| `gui-gripes-batches2-4-contract.md` | Rules and contract for the agents of gripe batches 2 to 4 (2026-12-15) |

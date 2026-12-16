@@ -255,19 +255,21 @@ pub fn output_labels(item: &ItemView, p: &dyn Pairing) -> String {
     labels.join(" + ")
 }
 
-/// `_label_for(guid, kind, hw_id)`: kind "axis", "hat" or anything else for a button.
-pub fn label_for(p: &dyn Pairing, guid: &str, kind: &str, hw_id: i64) -> String {
+/// `_label_for(guid, kind, hw_id)` over the device's `items`, read once by the caller: a
+/// read works out every use of every input of the device. Kind "axis", "hat" or anything
+/// else for a button.
+pub fn label_for(p: &dyn Pairing, items: &[ItemView], kind: &str, hw_id: i64) -> String {
     let wanted = match kind {
         "axis" => ItemKind::Axis,
         "hat" => ItemKind::Hat,
         _ => ItemKind::Button,
     };
     let mut labels = Vec::new();
-    for item in p.items_for_guid(guid) {
+    for item in items {
         if item.input_id != Some(hw_id) || item.kind != wanted {
             continue;
         }
-        let text = output_labels(&item, p);
+        let text = output_labels(item, p);
         if !text.is_empty() {
             labels.push(text);
         }
@@ -275,10 +277,11 @@ pub fn label_for(p: &dyn Pairing, guid: &str, kind: &str, hw_id: i64) -> String 
     labels.join(" + ")
 }
 
-/// `_profile_input_ids`: (buttons, axes, hats) the open profile has bindings for, sorted.
-pub fn profile_input_ids(p: &dyn Pairing, guid: &str) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
+/// `_profile_input_ids`: (buttons, axes, hats) the open profile has bindings for, sorted;
+/// `items`: the device's inputs in the profile.
+pub fn profile_input_ids(items: &[ItemView]) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
     let (mut b, mut a, mut h) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
-    for item in p.items_for_guid(guid) {
+    for item in items {
         let Some(n) = item.input_id.filter(|n| *n > 0) else {
             continue;
         };
@@ -321,7 +324,8 @@ pub fn chips_for_guid(p: &dyn Pairing, guid: &str) -> Result<Vec<Value>, PyRaise
         _ => json!({}),
     };
     let reported = p.reported_ids(text);
-    let stored = profile_input_ids(p, text);
+    let items = p.items_for_guid(text);
+    let stored = profile_input_ids(&items);
     let wide = |ids: Vec<i64>| -> Vec<i128> { ids.into_iter().map(i128::from).collect() };
     let groups = [
         (
@@ -359,7 +363,7 @@ pub fn chips_for_guid(p: &dyn Pairing, guid: &str) -> Result<Vec<Value>, PyRaise
             row.insert("hwId".into(), dest_text::int_json(hw_id));
             // No input of the profile has an id beyond 64 bits: no label.
             let dest = i64::try_from(hw_id)
-                .map(|id| label_for(p, text, kind, id))
+                .map(|id| label_for(p, &items, kind, id))
                 .unwrap_or_default();
             row.insert("dest".into(), json!(dest));
             if let Some(address) = names

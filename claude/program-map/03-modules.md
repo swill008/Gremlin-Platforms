@@ -76,7 +76,7 @@ Every device has a module file that says which of its controls the program may u
 - DC setting (2026-12-13): `display/status/show-disconnected` (Bool, default on, exposed, after compact-view; `status_options`); settings registry `SPECS` 153 -> 154 (page 14).
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): changed `core/src/modules.rs` (the hold counter's vJoy side, the vJoy open failure text, the mouse's control names for the trace; also the folder fit by real control numbers, S109), `core/src/module_folders.rs` (the stick's real numbers go into the folder's `device.json` as "controls"), `core/src/module_store.rs`, `core/src/module_pictures.rs` (no removal of unused pictures during an edit, S106), `core/src/store_host.rs` (`commit_edit_keeping_pictures`), `ui/src/device_map/delete.rs` (a failed Delete File leaves the Device Library as it was, S63), `app/src/module_sources.rs`, `app/src/modules_feed.rs`, `app/src/modules_world/store_calls.rs`.
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): changed `core/src/modules.rs` (the hold counter's vJoy side, the vJoy open failure text, the mouse's control names for the trace; also the folder fit by real control numbers, S109), `core/src/module_folders.rs` (the stick's real numbers go into the folder's `device.json` as "controls"), `core/src/module_store.rs`, `core/src/module_pictures.rs` (no removal of unused pictures during an edit, S106), `core/src/store_host.rs` (`commit_edit_keeping_pictures`), `ui/src/device_map/delete.rs` (a failed Delete File leaves the Device Library as it was, S63), `app/src/module_sources.rs`, `app/src/modules_feed.rs`, `app/src/modules_world/store_calls.rs`.
 
 ## 3. What it owns
 
@@ -113,7 +113,7 @@ Every device has a module file that says which of its controls the program may u
 - MOD-PICS: the module store's pictures, the edit temporary folders (`cache/edit[-owner]/<id key>/{state.json,start,added}`) and the device's background picture file are written only through `core::module_pictures` (`PictureWorld`, over `ModuleStore`'s atomic write and History port; `StoreHost` serialises the edit functions, `update_path` and the deletes with one re-enterable lock, J2-W9A: two read-modify-writes of one module file no longer lose a change).
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): S106's rule that a device's unused pictures are removed only after its edit ends lives in the module store (`module_store.rs`, `module_pictures.rs`).
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): S106's rule that a device's unused pictures are removed only after its edit ends lives in the module store (`module_store.rs`, `module_pictures.rs`).
 
 ## 4. Entry points
 
@@ -674,7 +674,7 @@ Line numbers in 7.1-7.12 are from the 6 Oct mapping and have moved since (audit 
 
 - Full-check fix batch fu24-fc (2026-12-14, Spec: 03 S130): the second folder after a restart was test mode only (`app/src/test_mode.rs` `seed_test_stick_module` looked up `modules/Test Stick` by name; now finds the folder by id first via `modules::dir_of_id`, +58/-12 lines). `core/src/modules.rs` `find_device_dir` and `module_folders::ensure_device_dir` were right and are unchanged. Test: `rs: app test_mode::tests::a_renamed_test_stick_keeps_its_one_folder_at_the_next_start`. The Delete Device naming fix is on 02 and 13.
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): `core/src/module_pictures/tests.rs` (3), `ui/src/device_map/delete/tests.rs`, `test_mode/main_run/tests/gripes1.rs` (a stick with a new id).
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): `core/src/module_pictures/tests.rs` (3), `ui/src/device_map/delete/tests.rs`, `test_mode/main_run/tests/gripes1.rs` (a stick with a new id).
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code merged into gg1-int; tests written, not built or run): `core/src/module_folders/tests.rs` (3; the stick's real numbers go in once, a rewrite keeps them, new numbers replace them).
 

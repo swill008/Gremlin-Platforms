@@ -86,7 +86,7 @@ This part finds the controllers Windows reports (sticks, throttles, pedals, vJoy
 - Batch 9 fixes (2026-12-13; Spec: 02 S32, S33, S38, S41a, S43, S48; details on page 14): F-DEVCHANGE: `native/crates/app/src/main_window.rs` (`wire_device_change`) and `native/crates/ui/src/backends/main_backend.rs` (`device_change(backend)`). F-RUN: `native/crates/core/src/wiring.rs` (`InputStateTable::set` flips Switched on while a Run is on, `run_started`, `run_stopped`), `native/crates/app/src/test_mode.rs` and `test_mode/main_run.rs` (`start_run` reads the input modules again, `follow_config_changes`). F-CALINFO / F-UI17: `native/crates/core/src/modules.rs` (`Calibrations::curve` Info line), `native/crates/ui/src/backends/calibration.rs` (`older_data_curve` asks `exists` first).
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): changed `app/src/runtime/devices.rs` (`changed_by`: what the last device list change was, for 06 S42's notice) and `ui/src/input_viewer_model.rs`, `ui/src/input_viewer_window.rs` (`list_rows_now`).
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): changed `app/src/runtime/devices.rs` (`changed_by`: what the last device list change was, for 06 S42's notice) and `ui/src/input_viewer_model.rs`, `ui/src/input_viewer_window.rs` (`list_rows_now`).
 
 ## 3. What it owns
 
@@ -193,7 +193,7 @@ This part finds the controllers Windows reports (sticks, throttles, pedals, vJoy
 | Exit | `shutdown_cleanup` | cancel hot-plug timer, `listener.terminate` (hooks off, DLL callbacks to no-ops), mouse hook stop, `process_monitor.stop` | main |
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): a device change tells the main window what changed ("Name was unplugged." or "Name was plugged in.") just before `device_change`.
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): a device change tells the main window what changed ("Name was unplugged." or "Name was plugged in.") just before `device_change`.
 
 ## 5. Talks to
 
@@ -513,6 +513,7 @@ An Xbox pad can change layout under the same Device ID: when its Xbox connection
 
 ## 10. Known gaps
 
+- ~~DILL-LOG-START-FOLDER~~ (fixed 2026-12-15: `start_folder` in `app/src/shell/program.rs`, `load_reason` in `drivers/src/dll.rs`; found 2026-12-15 at the install of 2.0.3, not on the gripe list; user, 2026-12-15: "Fix with the freeze", so it goes in the same version as number 16 and D1 for a Logical Device button): `dill.dll` writes `dill_debug.log` into the folder the program is started from; when that folder is write-protected the DLL refuses to load and the program doesn't start. The error box says only "LoadLibraryExW failed", without Windows' own reason. The Start menu and desktop shortcuts start in the program's folder and work. Start with Windows does not: Windows starts the sign-in entry in its own folder, and the log of 2026-12-13 13:40:58 (one minute after that start of the PC) has the same failure. **Upstream** (develop c479d342, `joystick_gremlin.py:37`) changes to the install folder as its first step, so it never meets this; the Rust program lacks that step. Fix: the same step in `native/crates/app`, after `launch_dir` is kept (`shell/program.rs:211`, so 01 S7 still holds for a relative `--profile`), and Windows' own reason in `DllError::Load` (`native/crates/drivers/src/dll.rs`); check the Input Tester for the same.
 - ~~S38-INFO~~ (fixed 2026-12-13, F-CALINFO; opened by F-UI17 walk A F3): `Calibrations::curve` (`native/crates/core/src/modules.rs`) logs "No calibration data for <device> - Axis <n>" at Info, target system, once per (device, axis), when neither the module file nor the older data has a usable curve and the default centred curve is used (Python `event_handler._apply_calibration` with `log_once`). The set is per `Calibrations`, so a reload (Run start) makes a new one, as `log_once.reset()`. Test: `native/crates/core/tests/calibration_no_data_info.rs` (fails on the old code: no line written). The "No parameter with key" fix stays (`older_data_curve` asks `exists` first).
 
 - INPUT-FIELDS-CORE (fixed 2026-12-12, MAIN-HEALTH): `AxisRef.of` (core, `action_plugins/axis_pair.py`) imported `gremlin.ui.input_identifier` since H25 part b, which the core/UI guard forbids. The reader of an identifier's three parts is now `gremlin/input_fields.py` (core); `gremlin.ui.input_identifier` re-exports it. [test: none (Python test removed at the J3 gate; Rust tests cover it)]
@@ -658,7 +659,7 @@ An Xbox pad can change layout under the same Device ID: when its Xbox connection
 - Full-check fix batch fu24-fc (2026-12-14, built, live re-tested 2026-12-14 on the installed build; Spec: 02 S151): the control API `devices` reply names plugged devices by the one naming rule (`app/src/shell/ctl_calls.rs` `DeviceSource::shown_name`, LibraryStore through `StickPort::device_name`; the Delete Device dialog, notice and History group use it too: `ui/src/device_map/delete.rs` `DeleteEnv::shown_name`, `app/src/modules_world/store_calls.rs` `DeleteWorld::shown_name`). Tests: `rs: shell::ctl_calls::tests::the_devices_call_names_each_device_by_the_one_naming_rule`, `rs: delete::tests::the_dialog_and_the_notice_say_the_users_name_for_the_stick`, `rs: modules_world::tests::delete_device_says_the_users_name_for_a_renamed_stick`. Decision D-VJOY-OUTPUT-NAME (section 12): S151 covers devices only.
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): `main_window/backend/tests.rs` (the notice names the device), `test_mode/main_run/tests/gripes1.rs` (real Run with fake devices).
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): `main_window/backend/tests.rs` (the notice names the device), `test_mode/main_run/tests/gripes1.rs` (real Run with fake devices).
 
 ## 12. Review (user, 2026-10-06)
 

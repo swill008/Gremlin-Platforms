@@ -114,8 +114,14 @@ fn ids(v: &Value) -> Vec<i64> {
         .collect()
 }
 
+thread_local! {
+    /// How often this test asked for a device's inputs.
+    static ITEM_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 impl Pairing for World {
     fn items_for_guid(&self, guid: &str) -> Vec<ItemView> {
+        ITEM_READS.set(ITEM_READS.get() + 1);
         let Some(key) = uuid_key(guid) else {
             return Vec::new();
         };
@@ -247,7 +253,7 @@ fn chips_match_python() {
         } else {
             let got = label_for(
                 &world,
-                guid,
+                &world.items_for_guid(guid),
                 c["kind"].as_str().unwrap(),
                 c["hw"].as_i64().unwrap(),
             );
@@ -280,6 +286,27 @@ fn chips_match_python() {
         );
         logged(&world, c);
     }
+}
+
+/// A device's inputs are read once for all its chips, not once per control: each read works
+/// out every use of every input and asks the vJoy driver for them (gripe 16: 35,000 driver
+/// reads, 1.4 s, for a throttle with 131 controls).
+#[test]
+fn the_chips_read_the_devices_inputs_once() {
+    let golden: Value = gremlin_core::pyjson::parse(GOLDEN).unwrap();
+    let world = World {
+        w: golden["world"].clone(),
+    };
+    let mut most = 0;
+    for c in golden["cases"]["chips"].as_array().unwrap() {
+        let before = ITEM_READS.get();
+        let Ok(rows) = chips_for_guid(&world, c["guid"].as_str().unwrap()) else {
+            continue;
+        };
+        most = most.max(rows.len());
+        assert!(ITEM_READS.get() - before <= 1, "{c}");
+    }
+    assert!(most > 1, "a device with several controls");
 }
 
 #[test]

@@ -1,6 +1,6 @@
 # Build plan: the 110 approved changes of the 2.0.2 gripe list
 
-Written 2026-12-15 (user: "Write the build plan"). **Batch 1 approved to build 2026-12-15 ("Build batch 1"), its spec texts with it; batches 2 to 4 not yet.** **Batch 1 built and committed 2026-12-15** (2 h 40 min, with Response Times made wider and deeper). Models approved 2026-12-15 ("Approve the models"). The list, with the user's words for every
+Written 2026-12-15 (user: "Write the build plan"). **Batch 1 approved to build 2026-12-15 ("Build batch 1"), its spec texts with it; batches 2 to 4 approved the same evening ("do all of the batches first"), their spec texts with them, except 26 (a picture first). No install between them; they stay on their own branch until the user has seen the pictures.** **Batch 1 built and committed 2026-12-15** (2 h 40 min, with Response Times made wider and deeper). **Added for after the freeze of 16 is found (user, 2026-12-15: "we will do option b then"):** D1 also for two inputs on one Logical Device button that leads to Map to vJoy: the Logical Device button waits for both (06 S193). **In the same version (user, 2026-12-15: "Fix with the freeze"):** DILL-LOG-START-FOLDER (map page 02, section 10): the program always starts in a folder it may write to, and the error box gives Windows' own reason. Models approved 2026-12-15 ("Approve the models"). The list, with the user's words for every
 number, is `claude/audits/2026-12-15-gui-evaluation/README.md`; where this plan is shorter, the list wins. Approved pictures:
 `approved-pictures/` beside it.
 

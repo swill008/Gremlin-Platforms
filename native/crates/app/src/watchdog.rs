@@ -410,7 +410,7 @@ impl Reporter for ProgramReporter {
 
     fn recent_block(&self) -> String {
         recent_text(
-            &trace::global().recent_all_lines(),
+            &trace::global().recent_lines(),
             &known_text(&window_state::global().last_known()),
         )
     }

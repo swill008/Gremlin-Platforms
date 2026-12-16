@@ -88,7 +88,7 @@ impl WindowTraceHost for RustWindowTraceHost {
     }
 
     fn recent_lines(&self) -> Vec<String> {
-        self.tracer.recent_all_lines()
+        self.tracer.recent_lines()
     }
 
     fn recent_max(&self) -> i64 {

@@ -14,7 +14,7 @@ use libloading::Library;
 #[derive(Debug, thiserror::Error)]
 pub enum DllError {
     /// The file could not be loaded.
-    #[error("Could not load {dll} from {path}: {source}")]
+    #[error("Could not load {dll} from {path}: {}", load_reason(.source))]
     Load {
         dll: &'static str,
         path: String,
@@ -34,6 +34,14 @@ pub enum DllError {
     /// The real vJoy DLL without `GREMLIN_REAL_VJOY=1`.
     #[error("Refused to load {path}: the real vJoy DLL needs GREMLIN_REAL_VJOY=1")]
     RealVJoyRefused { path: String },
+}
+
+/// Why the load failed, with Windows' own reason: libloading's text names only the call.
+fn load_reason(error: &libloading::Error) -> String {
+    match std::error::Error::source(error) {
+        Some(reason) => format!("{error}: {reason}"),
+        None => error.to_string(),
+    }
 }
 
 impl From<DllError> for GremlinError {
@@ -146,4 +154,29 @@ macro_rules! dll_functions {
             }
         }
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The start error box showed only "LoadLibraryExW failed", without the reason.
+    #[test]
+    fn a_failed_load_names_windows_own_reason() {
+        let missing = std::env::temp_dir().join("gremlin_no_such_folder/none.dll");
+        // SAFETY: the file does not exist, so nothing is loaded or run.
+        let source = unsafe { Library::new(&missing) }.unwrap_err();
+        let reason = std::error::Error::source(&source).unwrap().to_string();
+        let text = DllError::Load {
+            dll: "dill.dll",
+            path: "X".to_owned(),
+            source,
+        }
+        .to_string();
+        assert!(reason.contains("126"), "{reason}");
+        assert_eq!(
+            text,
+            format!("Could not load dill.dll from X: LoadLibraryExW failed: {reason}")
+        );
+    }
 }

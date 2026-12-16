@@ -500,6 +500,7 @@ function topics() {
                     "For a button, tick <b>Invert activation</b> if you want pressed and released swapped."
                 ])
                 + _good([
+                    "If two inputs hold the same Logical Device button, it stays pressed until both have let go, and so does everything it drives. Only Map to Logical Device actions count this way: a macro that releases the button lets it go at once.",
                     "<b>Assign Hardware</b> on the Logical Device page creates these actions for you (<b>Tools › Mapping › Logical Device</b> <a href=\"show:menu/Tools/Mapping/Logical Device\">Show me ›</a>).",
                     "On a Logical Device control, you can't send the control to itself, so the list leaves it out.",
                     "If it is the only control of its type, a new control is made for the action.",

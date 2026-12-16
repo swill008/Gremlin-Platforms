@@ -333,7 +333,6 @@ struct State {
     recent: VecDeque<String>,
     /// Response Times lines, one entry per step with its parts (gripe 16); its own ring so it
     /// can't push window and Screen Saver Mode events out of `recent`.
-    response_recent: VecDeque<Vec<String>>,
     last_date: Option<String>,
 
     axis_rate: f64,
@@ -843,7 +842,6 @@ impl Tracer {
                 version: 0,
                 notice: String::new(),
                 recent: VecDeque::new(),
-                response_recent: VecDeque::new(),
                 last_date: None,
                 axis_rate: AXIS_RATE_DEFAULT,
                 axis_interval: AXIS_INTERVAL,
@@ -955,6 +953,7 @@ impl Tracer {
             self.write_snapshot("tracing on");
         }
         self.timing_sync();
+        self.response_sync();
         self.run_hooks();
     }
 
@@ -1228,6 +1227,7 @@ impl Tracer {
                 s.response_parts.remove(&part);
             }
         }
+        self.response_sync();
         self.persist();
     }
 
@@ -1238,7 +1238,18 @@ impl Tracer {
         } else {
             BTreeSet::new()
         };
+        self.response_sync();
         self.persist();
+    }
+
+    /// Tells the Response Times row what to measure: the ticked parts while Tracing is on,
+    /// else nothing.
+    fn response_sync(&self) {
+        let s = self.state();
+        let parts = s.response_parts.iter().copied();
+        self.inner
+            .response
+            .watch(parts.take(if self.enabled() { usize::MAX } else { 0 }));
     }
 
     /// The Response Times state (steps and freezes), see `trace_response`.
@@ -1251,15 +1262,14 @@ impl Tracer {
         self.response_group(part, &[text.to_owned()], warning);
     }
 
-    /// A step's lines (the step, then its parts). The Response Times ring keeps them as ONE
-    /// entry of the last [`RECENT_MAX`] whatever Tracing says; `trace.log` gets them while
-    /// Tracing is on and the step's part is ticked (a freeze, `None`, whatever is ticked).
+    /// A step's lines (the step, then its parts), written while Tracing is on and the step's
+    /// part is ticked (a freeze, `None`: any part).
     pub fn response_group(&self, part: Option<ResponsePart>, texts: &[String], warning: bool) {
         self.response_entry(part, texts, &[], warning);
     }
 
-    /// An entry with places in the code after it (a freeze's samples): they go to the ring and
-    /// to trace.log only; the Trace tab says that they are there, one line instead of dozens.
+    /// An entry with places in the code after it (a freeze's samples): they go to
+    /// trace.log only; the Trace tab says that they are there, one line instead of dozens.
     pub(crate) fn response_entry(
         &self,
         part: Option<ResponsePart>,
@@ -1267,24 +1277,13 @@ impl Tracer {
         places: &[String],
         warning: bool,
     ) {
-        {
-            let mut s = self.state();
-            let stamp = s.stamp(s.clock.now());
-            let group = texts
-                .iter()
-                .chain(places)
-                .map(|t| format!("{stamp}  Response Times  {t}"))
-                .collect();
-            if s.response_recent.len() == RECENT_MAX {
-                s.response_recent.pop_front();
-            }
-            s.response_recent.push_back(group);
-        }
         if !self.enabled() {
             return;
         }
         let mut s = self.state();
-        if part.is_none_or(|p| s.response_parts.contains(&p)) {
+        if part.map_or(!s.response_parts.is_empty(), |p| {
+            s.response_parts.contains(&p)
+        }) {
             for text in texts {
                 s.add(RESPONSE, "Response Times", text, warning, None);
             }
@@ -1303,27 +1302,6 @@ impl Tracer {
                 });
             }
         }
-    }
-
-    /// The Response Times ring, oldest first, in the recent ring's format.
-    pub fn response_lines(&self) -> Vec<String> {
-        self.state()
-            .response_recent
-            .iter()
-            .flatten()
-            .cloned()
-            .collect()
-    }
-
-    /// The window ring and the Response Times ring together in time order (the stamp leads
-    /// each line): what Save Diagnostics, Save Window State and the "Not responding" dump
-    /// write.
-    pub fn recent_all_lines(&self) -> Vec<String> {
-        let s = self.state();
-        let mut all: Vec<String> = s.recent.iter().cloned().collect();
-        all.extend(s.response_recent.iter().flatten().cloned());
-        all.sort_by(|a, b| a.get(..12).cmp(&b.get(..12)));
-        all
     }
 
     /// The ticked OSC areas, in order.
@@ -1982,6 +1960,7 @@ impl Tracer {
                     .collect(),
                 _ => BTreeSet::new(),
             };
+            self.response_sync();
             let osc = or(text(CFG_OSC), "[]");
             match serde_json::from_str::<Json>(&osc) {
                 Ok(Json::Array(rows)) => {

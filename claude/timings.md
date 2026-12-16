@@ -2816,3 +2816,9 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-15 | GG1-BUILD2: last round of batch 1 (compile, all suites, resolve_freeze fix, deploy) | batch build (Sonnet) | 20-35 min | 24 min | 19:00-19:24 |
 | 2026-12-15 | Lead: final live checks, trace.log fault found and fixed, two builds and test runs | lead | no timing data | 17 min | 19:20-19:37 |
 | 2026-12-15 | Gripe batch 1 end to end: 30 changes + Response Times wider and deeper (two agent build rounds, two lead builds) | batch, end to end | 45 min to 2 h 10 min | 2 h 40 min | 16:57-19:37 |
+| 2026-12-15 | Lead: 2.0.3 number + notes + release build (1 min 50 s) | lead release build | 1-2 min build | 2 min | 19:42-19:44 |
+| 2026-12-15 | Lead: package + installer 2.0.3 (70.7 MB, ISCC 23 s) | lead package + installer | 1-2 min | 1 min | 19:44-19:45 |
+| 2026-12-15 | Lead: exit, backup, silent install of 2.0.3, failed start found (start folder write-protected, dill log), started from the Start menu entry | lead install | ~3 min | 4 min | 19:45-19:49 |
+| 2026-12-15 | Lead: cause of the slow throttle map found (user's diagnostics, then read on the running program) | lead diagnosis | no timing data | 3 min | 19:53-19:56 |
+| 2026-12-15 | Lead: slow map (2 fixes), start fault, Response Times behind its ticks, Logical Device button holds: code, tests, texts | lead fix (4 fixes, talk with the user between) | 3-8 min each | 20 min | 19:56-20:16 |
+| 2026-12-15 | Lead: strict check, all suites (3,700 tests), old-code proof, release compile, test copy and live checks | lead checks | ~15 min | 20 min | 20:08-20:28 |

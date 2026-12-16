@@ -28,7 +28,7 @@ use crate::input_monitor::{callback_text, ActionLabel, Callback as MonitorCallba
 use crate::keys::{KeyLayout, KeyTables};
 use crate::log::panic_text;
 use crate::modules::TraceTap;
-use crate::output::{Key, OscRuntime, Outputs, VJoyReader};
+use crate::output::{ButtonHolds, Key, OscRuntime, Outputs, VJoyReader};
 use crate::profile_xml::{parse_py_float, Element, Profile};
 use crate::pyfloat::python_float;
 use crate::run_scope::{ActionTimer, ActionTimerFn, AtStop, RunScope};
@@ -780,6 +780,8 @@ pub struct LogicalDevice {
     /// Per control, the user's name (empty: none) and the hide-system flag, as the module file
     /// gives them (`second_name`, `hide_system`); only [`LogicalDevice::from_rows`] sets them.
     names: Arc<HashMap<(InputType, u32), (String, bool)>>,
+    /// Who holds each button down through Map to Logical Device.
+    holds: Arc<Mutex<ButtonHolds>>,
 }
 
 /// The Logical Device's live values, one map shared by the rows' owner
@@ -803,6 +805,7 @@ impl LogicalDevice {
             values: Arc::default(),
             labels: Arc::default(),
             names: Arc::default(),
+            holds: Arc::default(),
         }
     }
 
@@ -820,6 +823,7 @@ impl LogicalDevice {
             values,
             labels: Arc::new(labels),
             names: Arc::new(names),
+            holds: Arc::default(),
         }
     }
 
@@ -906,6 +910,7 @@ impl LogicalDevice {
             values: Arc::default(),
             labels: Arc::new(labels),
             names: Arc::new(names),
+            holds: Arc::default(),
         };
         (ld, warnings)
     }
@@ -951,13 +956,41 @@ impl LogicalDevice {
         )
     }
 
-    /// `Input.update`.
+    /// `Input.update`: sets the control directly; a button let go here forgets who held it.
     pub fn update(&self, input_type: InputType, id: u32, value: InputValue) {
+        if value == InputValue::Button(false) {
+            lock(&self.holds).overrule(Self::HOLDS, id);
+        }
         lock(&self.values).insert((input_type, id), value);
+    }
+
+    /// The device number [`ButtonHolds`] keeps this device's buttons under (it has only one).
+    const HOLDS: u32 = 0;
+
+    /// Map to Logical Device's button: `source` (one action on its input) holds it or lets
+    /// go; the button lets go with its last holder. False when another input still holds it:
+    /// nothing changes and nothing is sent.
+    pub fn hold_button(&self, id: u32, source: u64, pressed: bool) -> bool {
+        {
+            let mut holds = lock(&self.holds);
+            if pressed {
+                holds.press(Self::HOLDS, id, source, true);
+            } else if !holds.release(Self::HOLDS, id, source) {
+                return false;
+            }
+        }
+        lock(&self.values).insert((InputType::JoystickButton, id), InputValue::Button(pressed));
+        true
+    }
+
+    /// Forgets every hold; the buttons stay as they are.
+    pub fn forget_holds(&self) {
+        lock(&self.holds).clear();
     }
 
     /// Every control back to rest, at Stop (`reset_values`, decision R1, 06 S85).
     pub fn reset_values(&self) {
+        self.forget_holds();
         lock(&self.values).clear();
     }
 }
@@ -2697,12 +2730,13 @@ impl Dispatch {
     }
 
     /// Pause (false) or resume (true). A release while paused reaches no binding, so a vJoy
-    /// button hold from before would stay behind: they are forgotten, and the next release
-    /// lets the button go.
+    /// or Logical Device button hold from before would stay behind: they are forgotten, and
+    /// the next release lets the button go.
     fn set_active(&mut self, outputs: &mut Outputs, active: bool) {
         // A timer may press during a Pause (Tempo's long action), so a Resume forgets too.
         if self.active != active {
             outputs.forget_vjoy_holds();
+            self.logical.forget_holds();
         }
         self.active = active;
     }
@@ -2844,6 +2878,7 @@ impl Dispatch {
             });
         if down {
             outputs.forget_vjoy_holds();
+            self.logical.forget_holds();
         }
     }
 

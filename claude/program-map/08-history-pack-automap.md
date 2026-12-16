@@ -50,7 +50,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 - Batch 9 fixes (2026-12-13; details on page 14): F-EXPORTHANG (S107, S57): `native/crates/app/src/profile_host.rs` (`lend`, `profile_devices`) and `native/crates/app/src/library_wiring.rs` (`ProgramOutside::profile_devices`); the test is in `native/crates/app/src/pack_owners.rs`. F-EXPORT (S49, S72b; 10 S11, S12): `native/crates/app/src/library_wiring.rs` (`ProgramWires` overrides `WireEnv::key_layout` and `osc_target_name`; `ProgramOutside::new` takes the runtime's `osc_files`), `native/crates/app/src/program_screens.rs` (`install_history_library` gives it).
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): changed `core/src/device_pack.rs`, `device_pack/describe.rs`, `device_pack/new_device.rs`, `device_pack/undo.rs` (Restore Import: renamed mode, left-out inputs), `app/src/history_host.rs`, `core/src/history_modules.rs`, `qml/DialogDevicePack.qml`, `qml/DialogConfigureModule.qml`, `qml/ConfigGroup.qml`, `qml/FilePicker.qml`.
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): changed `core/src/device_pack.rs`, `device_pack/describe.rs`, `device_pack/new_device.rs`, `device_pack/undo.rs` (Restore Import: renamed mode, left-out inputs), `app/src/history_host.rs`, `core/src/history_modules.rs`, `qml/DialogDevicePack.qml`, `qml/DialogConfigureModule.qml`, `qml/ConfigGroup.qml`, `qml/FilePicker.qml`.
 
 ## 3. What it owns
 
@@ -469,7 +469,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 - **AUTOMAP-INPUTS-WORDING** (fixed 2026-12-14, fu24-fc-batch (built, live re-tested 2026-12-14 on the installed build; tests rs: auto_mapping::tests::the_made_report_is_singular_for_one_and_plural_for_many); audit `claude/audits/2026-12-14-full-check/README.md`): the Auto Mapping result reads "1 inputs". D5: "1 input kept its actions" / "2 inputs kept their actions".
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): The code comments in `DialogDevicePack.qml`, `device_pack.rs` and `describe.rs` cite "08 S84b" and "08 S84c"; those statements are S115 (failed open) and S77 / S116 (nothing to import). The comments should be fixed by the code owner.
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): The code comments in `DialogDevicePack.qml`, `device_pack.rs` and `describe.rs` cite "08 S84b" and "08 S84c"; those statements are S115 (failed open) and S77 / S116 (nothing to import). The comments should be fixed by the code owner.
 
 ## 11. Size and test coverage
 
@@ -504,7 +504,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 - Full-check fix batch fu24-fc (2026-12-14, Spec: 08 S16): `core/src/auto_mapping.rs` `created_report` singular/plural; `core/src/config.rs` `Config::set_initial` (moves the History baseline); `core/src/library_build.rs` `keep()` autosave title once; `app/src/library_store.rs` `archive_stamp` year-month-day_hh_mm_ss (03 S73 says only "a dated name"). Tests: `rs: auto_mapping::tests::the_made_report_is_singular_for_one_and_plural_for_many`, `rs: config::tests::a_program_filled_first_time_default_is_not_a_history_entry`, `rs: library_build::tests::an_autosave_is_kept_through_the_port`, golden `library_store.json`.
 
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, none built or run yet; the batch builder runs them): `core/src/device_pack/tests.rs` (5), `core/src/history_modules/tests.rs`, `app/src/history_host/tests.rs`, `test/unit/test_device_pack_restore_import_words.py` and `test/parity_ui/test_device_pack_window.py` (updated wording).
+- Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): `core/src/device_pack/tests.rs` (5), `core/src/history_modules/tests.rs`, `app/src/history_host/tests.rs`, `test/unit/test_device_pack_restore_import_words.py` and `test/parity_ui/test_device_pack_window.py` (updated wording).
 
 ## 12. Review (user, 2026-10-06)
 
