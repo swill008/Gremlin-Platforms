@@ -1954,7 +1954,7 @@ impl Copier<'_> {
             }
             let failed = self.put_pictures_back(setup, own, guid);
             if !failed.is_empty() {
-                out.warnings.push(format!("{own}'s pictures: {failed}"));
+                out.warnings.push(format!("{own}'s images: {failed}"));
             }
         }
         out.notes.push(format!("Restored {own}'s module file."));

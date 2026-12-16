@@ -195,7 +195,7 @@ pub fn options() -> Vec<OptionDef> {
     use PropertyType as T;
     vec![
         def("labels", "01-chip-text", T::Selection, text("Name"),
-            "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View > Labels mode. Name and action: both.",
+            "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View › Labels mode. Name and action: both.",
             json!({"valid_options": ["Name", "Action", "Name and action"]})),
         def("labels", "02-description-first", T::Bool, Value::Bool(true),
             "When a control has a Description action, show its text instead of the text made from its other actions.",
@@ -220,10 +220,10 @@ pub fn options() -> Vec<OptionDef> {
             "Press to find also reacts to an axis pushed past halfway.",
             json!({}))),
         def("editing", "05-mirror-pictures", T::Bool, Value::Bool(false),
-            "Mirror Layout and Copy Device Map from Device also mirror pictures. Off, pictures only move, so text in them still reads.",
+            "Mirror Layout and Copy Device Map from Device also mirror images. Off, images only move, so text in them still reads.",
             json!({})),
         def("editing", "06-chip-only", T::Bool, Value::Bool(false),
-            "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader \u{2192} Add Leader, Hotspot \u{2192} Hide Hotspot).",
+            "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader \u{203A} Add Leader, Hotspot \u{203A} Hide Hotspot).",
             json!({})),
         sub("03-press-to-find", def("editing", "07-find-filters-pool", T::Bool, Value::Bool(false),
             "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
@@ -238,7 +238,7 @@ pub fn options() -> Vec<OptionDef> {
             "Seconds between recovery copies.",
             json!({"min": 10, "max": 600})),
         def("view", "02-rulers", T::Bool, Value::Bool(false),
-            "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View > Rulers.",
+            "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View › Rulers.",
             json!({})),
         def("view", "01-zoom-speed", T::Int, Value::Int(100),
             "How fast the mouse wheel zooms the map, in percent of the usual speed.",
@@ -247,7 +247,7 @@ pub fn options() -> Vec<OptionDef> {
             "How many recent colors the color picker keeps.",
             json!({"min": 4, "max": 30})),
         def("colours", "02-print-area-color", T::String, text("#EF4444"),
-            "The print area's frame, label and rubber band (View > Print Area Color...), as #RRGGBB.",
+            "The print area's frame, label and rubber band (View › Print Area Color...), as #RRGGBB.",
             json!({})),
     ]
 }
@@ -368,14 +368,14 @@ fn register_panels(cfg: &dyn Settings) -> Res<()> {
         PRINT_AREA_SHOWN_KEY,
         T::Bool,
         Value::Bool(PRINT_AREA_SHOWN_DEFAULT),
-        "Device Mapping Editor: the print area's frame is shown (View > Show Print Area).",
+        "Device Mapping Editor: the print area's frame is shown (View › Show Print Area).",
         json!({}),
     )?;
     reg(
         PROPS_SHOWN_KEY,
         T::Bool,
         Value::Bool(PROPS_SHOWN_DEFAULT),
-        "Device Mapping Editor: Properties shows under Layers (View > Properties).",
+        "Device Mapping Editor: Properties shows under Layers (View › Properties).",
         json!({}),
     )?;
     reg(

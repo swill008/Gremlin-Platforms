@@ -705,7 +705,7 @@ fn a_picture_that_cannot_be_written_says_so_and_a_failed_save_keeps_the_edit() {
         .commit_edit("Stick A", guid, &mut |_| true, "", "Tester")
         .unwrap();
     assert!(
-        text.starts_with("The pictures could not be saved. "),
+        text.starts_with("The images could not be saved. "),
         "{text}"
     );
     let state =

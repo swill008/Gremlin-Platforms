@@ -1251,7 +1251,7 @@ ApplicationWindow {
     function askResetLayout() {
         return Confirm.ask(_editorWin.contentItem, {
             title: "Reset the layout?",
-            text: "Clears everything from the map: chips, leaders, hotspots, drawings, text boxes, pictures and tables. Actions are not changed. File → Cancel leaves editing without keeping the reset; Save makes the empty map the live one.",
+            text: "Clears everything from the map: chips, leaders, hotspots, drawings, text boxes, images and tables. Actions are not changed. File › Cancel leaves editing without keeping the reset; Save makes the empty map the live one.",
             note: "Ctrl+Z brings the layout back.",
             action: "Reset Layout",
             onAccept: function() { _editorWin.resetLayout() }
@@ -2003,7 +2003,7 @@ ApplicationWindow {
         }
         var rel = _hw.copyOverlay(fileUrl, targetName)
         if (!rel.length) {
-            say("The picture could not be added to the background.", true)
+            say("The background image could not be added.", true)
             return ""
         }
         var id = e.addOverlay(rel, _hw.imageUrl(rel),
@@ -2059,7 +2059,7 @@ ApplicationWindow {
     function addPictures(rels, at) {
         var e = _ed()
         if (!e || !rels || !rels.length) {
-            say("Nothing to add: no picture found.", true)
+            say("Nothing to add: no image found.", true)
             return
         }
         var ids = []
@@ -2081,7 +2081,7 @@ ApplicationWindow {
         if (!e)
             return false
         if (!editing) {
-            e.showFindMessage("Click Edit Mapping first, then drop the picture again.")
+            e.showFindMessage("Click Edit Mapping first, then drop the image again.")
             return false
         }
         var p = e.mapFromItem(from, x, y)
@@ -2413,7 +2413,7 @@ ApplicationWindow {
         if (editing && e && e.bump) {
             e.bump()
             fitHistAt = e.histAt
-            say("Fitted to the photo frame. Undo puts it back.")
+            say("Fitted to the image frame. Undo puts it back.")
         } else if (e && e.repaint) {
             e.repaint()
         }
@@ -2865,7 +2865,7 @@ ApplicationWindow {
     FilePicker {
         id: _bgPictureDialog
         kind: "picture"
-        title: "Choose Background Picture"
+        title: "Choose Background Image"
         nameFilters: ["Images (*.jpg *.jpeg *.png *.webp *.bmp)"]
         folder: _hw.imagesFolderUrl()
         onPicked: (selectedFile) => _editorWin.addBackgroundPicture(selectedFile)
@@ -2874,7 +2874,7 @@ ApplicationWindow {
     FilePicker {
         id: _overlayDialog
         kind: "picture"
-        title: "Import Picture"
+        title: "Import Image"
         nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.bmp)"]
         folder: _hw.imagesFolderUrl()
         onPicked: (selectedFile) => {
@@ -2903,7 +2903,7 @@ ApplicationWindow {
             open()
         }
         kind: "picture"
-        title: "Choose Picture"
+        title: "Choose Image"
         nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.bmp)"]
         folder: _hw.imagesFolderUrl()
         onPicked: (selectedFile) => {
@@ -3238,7 +3238,7 @@ ApplicationWindow {
                 text: "Mirror left to right (for the other hand's stick)"
             }
             CheckBox {
-                text: "Mirror pictures too"
+                text: "Mirror images too"
                 enabled: _copyMirror.checked
                 checked: _opts.values["mirror-pictures"] === true
                 onToggled: _opts.set("mirror-pictures", checked)
@@ -3301,7 +3301,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Style.fgMuted
-                text: "Keeps this look under a name, to put on other items of the same kind from their right-click menu (Saved styles). A style of the same name is replaced. Edit → Device Map Options… → Library renames and deletes them."
+                text: "Keeps this look under a name, to put on other items of the same kind from their right-click menu (Saved styles). A style of the same name is replaced. Edit › Device Map Options… › Library renames and deletes them."
             }
             TextField {
                 id: _styleName
@@ -3383,7 +3383,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Style.fgMuted
-                text: "Keeps this layout's chips, leaders and drawings under a name, to apply to any device later (File → Templates → Apply Template)."
+                text: "Keeps this layout's chips, leaders and drawings under a name, to apply to any device later (File › Templates › Apply Template)."
             }
             TextField {
                 id: _templateName
@@ -3436,8 +3436,8 @@ ApplicationWindow {
                 wrapMode: Text.WordWrap
                 color: Style.fgMuted
                 text: _editorWin.templateList.length
-                      ? "Each template is kept in its own folder with its own copies of its pictures. Export writes one, pictures and all, to a .gtemplate file to share; Import adds one."
-                      : "No templates yet. File → Templates → Save Layout as Template… keeps the current layout."
+                      ? "Each template is kept in its own folder with its own copies of its images. Export writes one, images and all, to a .gtemplate file to share; Import adds one."
+                      : "No templates yet. File › Templates › Save Layout as Template… keeps the current layout."
             }
             ListView {
                 Layout.fillWidth: true
@@ -3725,7 +3725,7 @@ ApplicationWindow {
                     Component.onCompleted: _editorWin.addStar(this, "edit.paste")
                 }
                 ThemedMenuItem {
-                    text: "Paste Picture"
+                    text: "Paste Image"
                     hint: "Ctrl+Shift+V"
                     enabled: editing && _hw.clipboardHasImage
                     onTriggered: pastePicture()
@@ -3770,7 +3770,7 @@ ApplicationWindow {
                     ThemedMenuSeparator {}
                     ThemedMenuItem {
                         objectName: "dmeAddBgPicture"
-                        text: "Add Picture to Background…"
+                        text: "Add Background Image…"
                         hint: "Ctrl+I"
                         enabled: editing
                         onTriggered: _bgPictureDialog.open()
@@ -3841,7 +3841,7 @@ ApplicationWindow {
                     onTriggered: _editorWin.zoomToSelection()
                 }
                 ThemedMenuItem {
-                    text: "Fit to Photo Frame"
+                    text: "Fit to Image Frame"
                     hint: "Ctrl+3"
                     enabled: editing && !fittedThisEdit
                     onTriggered: fitToPhotoFrame()

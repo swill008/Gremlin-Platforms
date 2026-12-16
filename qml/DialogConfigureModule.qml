@@ -457,7 +457,7 @@ ApplicationWindow {
             return
         close.accepted = false
         saveIntent = "close"
-        _saveGate.detail = "Checks, names, and the picture on this screen are not saved. Close without saving and they will be lost."
+        _saveGate.detail = "Checks, names, and the device image on this screen are not saved. Close without saving and they will be lost."
         _saveGate.ask()
     }
 
@@ -466,7 +466,7 @@ ApplicationWindow {
         id: _imageDialog
         kind: "picture"
         mode: "open"
-        title: isInput ? "Choose Image" : "Import Image"
+        title: isInput ? "Choose Device Image" : "Choose Background Image"
         nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.bmp)"]
         folder: _hw.imagesFolderUrl()
         onPicked: (selected) => {
@@ -554,22 +554,22 @@ ApplicationWindow {
                         verticalAlignment: Text.AlignVCenter
                         wrapMode: Text.WordWrap
                         color: Style.fgMuted
-                        text: isInput ? "No picture for this device.\nAdd Image…"
-                                      : "No photo for this module.\nImport image…"
+                        text: isInput ? "No device image.\nAdd Device Image…"
+                                      : "No device image.\nAdd Background Image…"
                     }
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: Style.dp(8)
                         Button {
                             objectName: "moduleSetupImage"
-                            text: !isInput ? "Import Image…"
-                                : hasImage ? "Change Image…" : "Add Image…"
+                            text: !isInput ? "Add Background Image…"
+                                : hasImage ? "Change Device Image…" : "Add Device Image…"
                             onClicked: _imageDialog.open()
                         }
                         Button {
                             objectName: "moduleSetupRemoveImage"
                             visible: isInput && hasImage
-                            text: "Remove Image"
+                            text: "Remove Device Image"
                             onClicked: _win.removeImage()
                         }
                     }
@@ -815,7 +815,7 @@ ApplicationWindow {
                         title: "Delete " + deviceName + "'s module file?",
                         text: "It holds this device's claimed inputs, calibration and device map. "
                             + "An autosave of it (\"Autosave: module file deleted\") is kept in the Device Library first; if it can't be kept, nothing is deleted. "
-                            + "The device's pictures are kept.",
+                            + "The device's images are kept.",
                         undoable: true,
                         action: "Delete File",
                         onAccept: function() {

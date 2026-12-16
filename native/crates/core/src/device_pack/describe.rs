@@ -219,7 +219,7 @@ fn chip_lines(doc: &Doc) -> Vec<String> {
             let picture = node.get("shape").and_then(Value::as_str) == Some("image");
             lines.push(
                 if picture {
-                    "Background picture"
+                    "Background image"
                 } else {
                     "Background layer"
                 }
@@ -228,7 +228,7 @@ fn chip_lines(doc: &Doc) -> Vec<String> {
             continue;
         }
         if kind == "image" {
-            lines.push("Picture on the map".into());
+            lines.push("Map image".into());
             continue;
         }
         if kind == "stack" {
@@ -479,7 +479,7 @@ fn zip_pictures(doc: &Doc, urls: &HashMap<String, String>) -> Vec<PictureRow> {
         pictures.push(PictureRow {
             item: picture_item(
                 &arc,
-                &format!("Map picture {map_count}"),
+                &format!("Map image {map_count}"),
                 urls.get(&arc).map_or("", String::as_str),
                 true,
             ),
@@ -503,8 +503,8 @@ fn image_item(prefix: &str, doc: &Doc, urls: Option<&HashMap<String, String>>) -
     }
     let mut row = item(
         &format!("{prefix}image"),
-        "Device image",
-        "Device image",
+        "Device Image",
+        "Device Image",
         true,
         "image",
     );
@@ -555,7 +555,7 @@ pub fn history_module_text(
     if has("photo") || has("image") {
         let photo = bottom_photo_ref(doc);
         sections.push((
-            "Photo",
+            "Background image",
             if photo.is_empty() {
                 Vec::new()
             } else {
@@ -566,7 +566,7 @@ pub fn history_module_text(
     if has(DEVICE_IMAGE_KEY) {
         let image = device_image_ref(doc);
         sections.push((
-            "Device image",
+            "Device Image",
             if image.is_empty() {
                 Vec::new()
             } else {

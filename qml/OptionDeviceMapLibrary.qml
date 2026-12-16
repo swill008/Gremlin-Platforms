@@ -49,7 +49,7 @@ Item {
             objectName: "stylesEmpty"
             visible: _opts.styles.length === 0
             Layout.fillWidth: true
-            text: "None yet. Right-click a chip, shape, line or text box in the Device Mapping Editor → Saved styles → Save this style."
+            text: "None yet. Right-click a chip, shape, line or text box in the Device Mapping Editor › Saved styles › Save this style."
         }
         Repeater {
             model: _opts.styles
@@ -121,7 +121,7 @@ Item {
             objectName: "templatesEmpty"
             visible: _library.templateList.length === 0
             Layout.fillWidth: true
-            text: "None yet. In the Device Mapping Editor: File → Templates → Save Layout as Template…. Export and import are there too."
+            text: "None yet. In the Device Mapping Editor: File › Templates › Save Layout as Template…. Export and import are there too."
         }
         Repeater {
             model: _library.templateList

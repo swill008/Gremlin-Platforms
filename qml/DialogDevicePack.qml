@@ -345,7 +345,7 @@ ApplicationWindow {
                 if (!pic || checks[pic.id] === true || seen[pic.id])
                     continue
                 seen[pic.id] = true
-                titles.push(pic.title || "Picture")
+                titles.push(pic.title || "Image")
             }
         }
         return titles
@@ -450,8 +450,8 @@ ApplicationWindow {
             lines.push(drivers[d])
         var missing = missingPictures()
         if (missing.length)
-            lines.push("The map uses a picture that is not ticked (" + missing.join(", ")
-                       + "): those chips will have no picture.")
+            lines.push("The map uses an image that is not ticked (" + missing.join(", ")
+                       + "): those chips will have no image.")
         lines.push("")
         if (p.hasModuleFile)
             lines.push("The previous module file is kept in the imported folder inside the device's folder.")
@@ -475,8 +475,8 @@ ApplicationWindow {
             lines.push(drivers[d])
         var missing = missingPictures()
         if (missing.length)
-            lines.push("The map uses a picture that is not ticked (" + missing.join(", ")
-                       + "): those chips will have no picture.")
+            lines.push("The map uses an image that is not ticked (" + missing.join(", ")
+                       + "): those chips will have no image.")
         lines.push("")
         lines.push("You can remove the new device with Restore Import until an import changes something, you open another file or you close this window.")
         return lines.join("\n")
@@ -843,7 +843,7 @@ ApplicationWindow {
                         Label {
                             anchors.centerIn: parent
                             visible: exportPhoto.length === 0
-                            text: "No picture"
+                            text: "No image"
                             color: Style.fgMuted
                             font.pixelSize: Style.dp(22)
                         }

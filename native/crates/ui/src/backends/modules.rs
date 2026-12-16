@@ -181,7 +181,7 @@ pub fn status_options() -> Vec<StatusOption> {
             name: "compact-view",
             data_type: PropertyType::Bool,
             initial: CfgValue::Bool(false),
-            description: "Status compact cards: text only, no photo.",
+            description: "Status compact cards: text only, no device image.",
             expose: true,
             properties: &[],
         },

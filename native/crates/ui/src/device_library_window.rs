@@ -39,7 +39,7 @@ pub const PART_LABELS: [(&str, &str); 5] = [
 /// The longer labels in a saved setup's details (S11): `_HOLDS_LABELS`.
 const HOLDS_LABELS: [(&str, &str); 5] = [
     ("setup", "Setup (claims, friendly names)"),
-    ("device_map", "Device Map and photo"),
+    ("device_map", "Device Map and background image"),
     ("appearance", "Appearance"),
     ("calibration", "Calibration"),
     ("setup_damaged", "Setup (damaged file, kept as is)"),

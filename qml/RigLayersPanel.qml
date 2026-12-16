@@ -51,13 +51,13 @@ Rectangle {
     // The background holds only shapes, lines, pictures and text (07 S102).
     readonly property var kindToggles: bgMode ? [
         { key: "all", label: "All" }, { key: "shape", label: "Shapes" },
-        { key: "line", label: "Lines" }, { key: "picture", label: "Pictures" },
+        { key: "line", label: "Lines" }, { key: "picture", label: "Images" },
         { key: "text", label: "Text" }
     ] : [
         { key: "all", label: "All" }, { key: "chip", label: "Chips" },
         { key: "group", label: "Groups" }, { key: "hotspot", label: "Hotspots" },
         { key: "leader", label: "Leaders" }, { key: "shape", label: "Shapes" },
-        { key: "line", label: "Lines" }, { key: "picture", label: "Pictures" },
+        { key: "line", label: "Lines" }, { key: "picture", label: "Images" },
         { key: "text", label: "Text" }, { key: "table", label: "Tables" }
     ]
     // Chip ids whose hotspot and leader rows are open; null = none. No {}

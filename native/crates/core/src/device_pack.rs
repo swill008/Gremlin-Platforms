@@ -2663,7 +2663,7 @@ impl<'a> PackImport<'a> {
             }
             if missing_picture {
                 notes.push(
-                    "The map uses a picture that was not ticked. That picture was left out.".into(),
+                    "The map uses an image that was not ticked. That image was left out.".into(),
                 );
             }
             let mut covered: BTreeSet<(String, i64)> = BTreeSet::new();

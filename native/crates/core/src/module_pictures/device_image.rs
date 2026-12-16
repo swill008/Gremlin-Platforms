@@ -327,7 +327,7 @@ impl PictureWorld<'_> {
         if !wrote.unwrap_or(false) {
             if !same && fs::remove_file(&dest).is_err() && dest.exists() {
                 self.store.hooks().warn(&format!(
-                    "Picture {} could not be removed",
+                    "Image {} could not be removed",
                     py_path_text(&dest)
                 ));
             }

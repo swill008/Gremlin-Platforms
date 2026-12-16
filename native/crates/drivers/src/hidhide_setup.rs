@@ -206,7 +206,7 @@ pub fn options() -> Vec<OptionSpec> {
         opt(
             CFG_PHOTOS,
             text("{}"),
-            "Hardware Hide device photos keyed by instance id.",
+            "Hardware Hide device images keyed by instance id.",
         ),
         opt(
             CFG_LINKS,

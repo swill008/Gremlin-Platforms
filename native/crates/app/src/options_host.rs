@@ -468,7 +468,7 @@ const ROWS: &[((&str, &str, &str), &str, &str)] = &[
     ),
     (
         ("device-mapping-editor", "library", "saved-styles-and-templates"),
-        "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File > Templates). Rename or delete them here.",
+        "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File › Templates). Rename or delete them here.",
         "file:///qml:OptionDeviceMapLibrary.qml",
     ),
     (
@@ -478,12 +478,12 @@ const ROWS: &[((&str, &str, &str), &str, &str)] = &[
     ),
     (
         ("global", "general", "debug"),
-        "Write diagnostic logs to the logs folder (Options → Folders).",
+        "Write diagnostic logs to the logs folder (Options › Folders).",
         "file:///qml:OptionLogLevel.qml",
     ),
     (
         ("global", "general", "hidhide-start"),
-        "To turn HidHide on each time the program starts, use Automatically Start in Tools → Device Setup → HidHide.",
+        "To turn HidHide on each time the program starts, use Automatically Start in Tools › Device Setup › HidHide.",
         "",
     ),
     (

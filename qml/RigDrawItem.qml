@@ -499,7 +499,7 @@ Item {
         Text {
             anchors.fill: parent
             anchors.margins: 4
-            text: "Picture missing: " + _pictureMissing.fileName
+            text: "Image missing: " + _pictureMissing.fileName
             color: Style.fg
             wrapMode: Text.Wrap
             elide: Text.ElideRight
