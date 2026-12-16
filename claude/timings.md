@@ -2821,4 +2821,28 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-15 | Lead: exit, backup, silent install of 2.0.3, failed start found (start folder write-protected, dill log), started from the Start menu entry | lead install | ~3 min | 4 min | 19:45-19:49 |
 | 2026-12-15 | Lead: cause of the slow throttle map found (user's diagnostics, then read on the running program) | lead diagnosis | no timing data | 3 min | 19:53-19:56 |
 | 2026-12-15 | Lead: slow map (2 fixes), start fault, Response Times behind its ticks, Logical Device button holds: code, tests, texts | lead fix (4 fixes, talk with the user between) | 3-8 min each | 20 min | 19:56-20:16 |
-| 2026-12-15 | Lead: strict check, all suites (3,700 tests), old-code proof, release compile, test copy and live checks | lead checks | ~15 min | 20 min | 20:08-20:28 |
+| 2026-12-15 | Lead: strict check, all suites (3,700 tests), old-code proof, release compile, test copy and live checks | lead checks | ~15 min | 15 min | 20:08-20:23 |
+| 2026-12-15 | Gripe batch 2, 2A: window place, Esc, Paused tag, error box, saved messages (15, 17, 44, 51, 70, 87, 88, 108, 109), write-only | agent feature | 8-20 min | about 5 min | 20:25-20:30 |
+| 2026-12-15 | Gripe batch 2, 2B: Home and Options items (18, 48, 49, 52, 68, 78, 89, 113), write-only | agent feature | 8-20 min | 7 min | 20:25-20:32 |
+| 2026-12-15 | Gripe batch 2, 2C: Undo in Manage Modes, History (50, 86), write-only | agent feature | 8-20 min | 10 min | 20:25-20:35 |
+| 2026-12-15 | Gripe batch 2, 2D: tool windows, vJoy Viewer (15, 19-21, 47, 58, 59, 66), write-only | agent feature | 8-20 min | about 5 min | 20:25-20:30 |
+| 2026-12-15 | Gripe batches 2 and 3, 2S: spec, decisions, glossary | agent docs | 5-10 min | 6 min | 20:25-20:31 |
+| 2026-12-15 | Gripe batch 3, 3A: mapping editor (30, 31, 65, 71, 73, 74; 33 stopped for a question) | agent feature | 8-20 min | 8 min | 20:25-20:33 |
+| 2026-12-15 | Gripe batch 3, 3B: pictures and Print & Export (32, 34, 72) | agent feature | 8-20 min | 2 min | 20:25-20:27 |
+| 2026-12-15 | Gripe batch 3, 3C: Device Library (36-38, 40, 54-56, 67, 74, 111) | agent feature | 8-20 min | 9 min | 20:25-20:34 |
+| 2026-12-15 | Gripe batch 3, 3D: one search box everywhere (42, 105, 115) | agent feature | 8-20 min | 16 min | 20:32-20:48 |
+| 2026-12-15 | Gripe batch 3, 3E: Search and Health (41, 43, 60) | agent feature | 8-20 min | 4 min | 20:25-20:29 |
+| 2026-12-15 | Gripe batch 4, 4A: Module Setup (32, 35, 64, 80, 81) | agent feature | 8-20 min | 3 min | 20:32-20:35 |
+| 2026-12-15 | Gripe batch 4, 4B: action panes (62, 83-85) | agent feature | 8-20 min | 3 min | 20:29-20:32 |
+| 2026-12-15 | Gripe batch 4, 4C: macro, scripts, calibration (63, 77, 79, 107) | agent feature | 8-20 min | 4 min | 20:28-20:32 |
+| 2026-12-15 | Gripe batch 4, 4D: Input Tester (91, 98, 110) | agent feature | 8-20 min | 3 min | 20:28-20:31 |
+| 2026-12-15 | Gripe batch 4, 4E: plain texts (92-94, 99-101) | agent feature | 8-20 min | 9 min | 20:32-20:41 |
+| 2026-12-15 | Gripe batch 4, 4E2: rest of 93 and 100 | agent follow-up | 5 min | 2 min | 20:42-20:44 |
+| 2026-12-15 | Gripe batch 4, 4F: image names by table (95) | agent mechanical (Haiku) | 5-10 min | 5 min | 20:42-20:47 |
+| 2026-12-15 | Gripe batch 4, 4G: greyed reasons, tabs, undo look (76, 102-104) | agent feature | 8-20 min | 5 min | 20:35-20:40 |
+| 2026-12-15 | Gripe batch 4, 4S: texts and What's New | agent docs | 5-10 min | 5 min | 20:32-20:37 |
+| 2026-12-15 | Gripe batches 2 to 4, 4S2: program map pass | agent docs | 5-10 min | 7 min | 20:49-20:56 |
+| 2026-12-15 | GG2-BUILD2: batch 2 compiled, all suites | batch build | 20-35 min | 22 min | 20:33-20:55 |
+| 2026-12-15 | Gripe batches 2 to 4, X1 to X4: gaps of the second looks (4 agents side by side) | agent fix | 3-8 min | 2-3 min each | 21:04-21:07 |
+| 2026-12-15 | GG4-BUILD34: batches 2 to 4 together, goldens, all suites, deploy | batch build | 20-35 min | 45 min | 20:56-21:41 |
+| 2026-12-15 | Lead: live checks of batches 2 to 4, fixes, window audit | lead checks + fixes | no timing data | 24 min | 21:43-22:07 |
