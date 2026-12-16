@@ -129,6 +129,11 @@ pub fn installed_version(key: &str, reg: &dyn Registry, vigembus_sys: &str) -> S
             .map_or("", |d| d.bundled_version);
         return gremlin_core::test_drivers::version(state, bundled);
     }
+    registry_version(key, reg, vigembus_sys)
+}
+
+/// The installed version from the registry (and ViGEmBus's file), never test mode's fake state.
+pub fn registry_version(key: &str, reg: &dyn Registry, vigembus_sys: &str) -> String {
     match key {
         "vjoy" => reg
             .value(VJOY_UNINSTALL, "DisplayVersion")

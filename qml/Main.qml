@@ -2460,14 +2460,14 @@ ApplicationWindow {
                     Layout.preferredHeight: _pausedText.implicitHeight + Style.dp(4)
                     Layout.alignment: Qt.AlignVCenter
                     radius: Style.dp(4)
-                    color: "#f5c518"
+                    color: Style.gold
 
                     Label {
                         id: _pausedText
                         anchors.centerIn: parent
                         text: "Paused"
                         font.bold: true
-                        color: "#000000"
+                        color: Style.onGold
                     }
                 }
 

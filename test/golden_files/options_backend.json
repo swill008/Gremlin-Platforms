@@ -3147,13 +3147,7 @@
   {
    "section": "osc",
    "groups": null,
-   "out": [
-    [
-     "connection",
-     null,
-     "connection"
-    ]
-   ]
+   "out": []
   },
   {
    "section": "profile",
