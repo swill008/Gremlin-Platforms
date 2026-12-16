@@ -2086,6 +2086,16 @@ ApplicationWindow {
         }
         var p = e.mapFromItem(from, x, y)
         var rels = _hw.importPictureFiles(urls, targetName)
+        if (!rels || rels.length === 0) {
+            // Nothing was an image: the store's own words for the first refused file (32).
+            for (var i = 0; i < urls.length; i++) {
+                var why = String(_hw.pictureRefusal(urls[i]) || "")
+                if (why.length) {
+                    say(why, true)
+                    return false
+                }
+            }
+        }
         addPictures(rels, { fx: e.xToFx(p.x), fy: e.yToFy(p.y) })
         return rels.length > 0
     }
@@ -4870,6 +4880,9 @@ ApplicationWindow {
                     font.pixelSize: Style.dp(11)
                     elide: Text.ElideRight
                     Layout.maximumWidth: _statusLine.width * 0.6
+                    HoverHandler { id: _statusHover }
+                    ToolTip.visible: _statusHover.hovered && _statusMessage.truncated
+                    ToolTip.text: _editorWin.statusText
                 }
                 Label {
                     objectName: "dmeStatusUndo"

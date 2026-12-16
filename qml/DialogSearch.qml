@@ -509,7 +509,7 @@ ApplicationWindow {
                 color: Style.fgMuted
             }
             Label {
-                objectName: "searchCount"
+                objectName: "searchUseCount"
                 // The status line already gives the counts when it has text.
                 visible: _root.typed && String(_model.statusText || "").length === 0
                 text: {
