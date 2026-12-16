@@ -664,14 +664,19 @@ ApplicationWindow {
                                         }
                                         Flow {
                                             Layout.fillWidth: true
+                                            // 63: a long line wraps inside the column.
                                             Label {
                                                 objectName: "ssmStatusValue_" + _stRow.index
+                                                width: Math.min(implicitWidth, parent.width)
+                                                wrapMode: Text.Wrap
                                                 text: _stRow.modelData.value || ""
                                                 color: _stRow.modelData.tone === "ok" ? Style.okText
                                                      : _stRow.modelData.tone === "warn" ? Style.warn : Style.fg
                                             }
                                             Label {
                                                 objectName: "ssmStatusDetail_" + _stRow.index
+                                                width: Math.min(implicitWidth, parent.width)
+                                                wrapMode: Text.Wrap
                                                 visible: text.length > 0
                                                 text: (_stRow.modelData.detail || "").length > 0
                                                       ? " · " + _stRow.modelData.detail : ""
