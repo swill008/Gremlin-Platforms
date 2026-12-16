@@ -943,6 +943,13 @@ impl<'a> HardwareRules<'a> {
         gremlin_core::module_pictures::picture_refusal(src)
     }
 
+    /// Why the device's module file can't be read ("" when it reads, or has none yet): the
+    /// windows that open on it say so in their own window (gripe 35).
+    pub fn module_damage(&mut self, device_name: &str) -> String {
+        let path = self.file_for(device_name);
+        self.store.damage_of(&path)
+    }
+
     /// `copyOverlay`: Import Picture / a dropped file: the picture waits in the edit until
     /// Save. Its reference.
     pub fn copy_overlay(&mut self, src: &Path, device_name: &str) -> String {

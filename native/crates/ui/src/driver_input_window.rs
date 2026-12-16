@@ -635,6 +635,25 @@ impl Input {
         self.fx(Effect::UserEdited);
     }
 
+    /// Tick All / Clear All (gripe 80): every row's tick on screen, one Undo step. Nothing
+    /// is written until Save. No step (and no signal) when every row already has that tick.
+    pub fn set_all_claimed(&mut self, claimed: bool) {
+        if self.rows.iter().all(|r| r.claimed == claimed) {
+            return;
+        }
+        self.step();
+        for row in &mut self.rows {
+            row.claimed = claimed;
+        }
+        let last = self.rows.len() - 1;
+        self.fx(Effect::DataChanged {
+            first: 0,
+            last,
+            roles: vec![ROLE_CLAIMED],
+        });
+        self.fx(Effect::UserEdited);
+    }
+
     /// `setFriendly`.
     pub fn set_friendly(&mut self, index: i64, name: &str) {
         if !self.in_range(index) || text_or_empty(&self.rows[index as usize].friendly) == name {

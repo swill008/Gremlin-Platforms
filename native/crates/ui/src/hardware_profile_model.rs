@@ -227,6 +227,8 @@ pub mod qobject {
         #[qinvokable]
         fn picture_refusal(self: &HardwareProfile, source_url: &QString) -> QString;
         #[qinvokable]
+        fn module_damage(self: &HardwareProfile, device_name: &QString) -> QString;
+        #[qinvokable]
         fn copy_overlay(
             self: &HardwareProfile,
             source_url: &QString,
@@ -816,6 +818,11 @@ impl qobject::HardwareProfile {
         qs(&self.rules(String::new(), |r, h| {
             r.picture_refusal(&h.to_local_path(&url))
         }))
+    }
+
+    fn module_damage(&self, device_name: &QString) -> QString {
+        let name = device_name.to_string();
+        qs(&self.rules(String::new(), |r, _| r.module_damage(&name)))
     }
 
     fn copy_overlay(&self, source_url: &QString, device_name: &QString) -> QString {
