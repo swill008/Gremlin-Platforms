@@ -469,6 +469,8 @@ ApplicationWindow {
                     value: rawValue
                     from: -32768
                     to: 32767
+
+                    BarCaption { text: "Raw" }
                 }
                 BetterProgressBar {
                     id: _progressCalibrated
@@ -479,6 +481,8 @@ ApplicationWindow {
                     value: calibratedValue
                     from: -32768
                     to: 32767
+
+                    BarCaption { text: "Calibrated" }
                 }
 
                 Rectangle {
@@ -487,58 +491,80 @@ ApplicationWindow {
 
                 // Show calibration values
                 RowLayout {
-                    CalibrationSpinBox {
-                        id: _sbLow
+                    ColumnLayout {
+                        spacing: Style.dp(2)
 
-                        value: low
-                        from: -32768
-                        to: _sbCLow.value
+                        FieldCaption { text: "Lowest" }
+                        CalibrationSpinBox {
+                            id: _sbLow
 
-                        onValueModified: {
-                            model.low = Qt.binding(() => value)
-                            _calibrationDialog.noteChange(index, "lowest value")
+                            value: low
+                            from: -32768
+                            to: _sbCLow.value
+
+                            onValueModified: {
+                                model.low = Qt.binding(() => value)
+                                _calibrationDialog.noteChange(index, "lowest value")
+                            }
                         }
                     }
                     LayoutHorizontalSpacer {
                     }
-                    CalibrationSpinBox {
-                        id: _sbCLow
-
+                    ColumnLayout {
                         visible: model.withCenter
-                        value: centerLow
-                        from: _sbLow.value
-                        to: _sbCHigh.value
+                        spacing: Style.dp(2)
 
-                        onValueModified: {
-                            model.centerLow = Qt.binding(() => value)
-                            _calibrationDialog.noteChange(index, "center")
+                        FieldCaption { text: "Center from" }
+                        CalibrationSpinBox {
+                            id: _sbCLow
+
+                            visible: model.withCenter
+                            value: centerLow
+                            from: _sbLow.value
+                            to: _sbCHigh.value
+
+                            onValueModified: {
+                                model.centerLow = Qt.binding(() => value)
+                                _calibrationDialog.noteChange(index, "center")
+                            }
                         }
                     }
-                    CalibrationSpinBox {
-                        id: _sbCHigh
-
+                    ColumnLayout {
                         visible: model.withCenter
-                        value: centerHigh
-                        from: _sbCLow.value
-                        to: _sbHigh.value
+                        spacing: Style.dp(2)
 
-                        onValueModified: {
-                            model.centerHigh = Qt.binding(() => value)
-                            _calibrationDialog.noteChange(index, "center")
+                        FieldCaption { text: "Center to" }
+                        CalibrationSpinBox {
+                            id: _sbCHigh
+
+                            visible: model.withCenter
+                            value: centerHigh
+                            from: _sbCLow.value
+                            to: _sbHigh.value
+
+                            onValueModified: {
+                                model.centerHigh = Qt.binding(() => value)
+                                _calibrationDialog.noteChange(index, "center")
+                            }
                         }
                     }
                     LayoutHorizontalSpacer {
                     }
-                    CalibrationSpinBox {
-                        id: _sbHigh
+                    ColumnLayout {
+                        spacing: Style.dp(2)
 
-                        value: high
-                        from: _sbCHigh.value
-                        to: 32767
+                        FieldCaption { text: "Highest" }
+                        CalibrationSpinBox {
+                            id: _sbHigh
 
-                        onValueModified: {
-                            model.high = Qt.binding(() => value)
-                            _calibrationDialog.noteChange(index, "highest value")
+                            value: high
+                            from: _sbCHigh.value
+                            to: 32767
+
+                            onValueModified: {
+                                model.high = Qt.binding(() => value)
+                                _calibrationDialog.noteChange(index, "highest value")
+                            }
                         }
                     }
                 }
@@ -558,6 +584,10 @@ ApplicationWindow {
                         font.pixelSize: Style.dp(20)
                         font.bold: true
 
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 500
+                        ToolTip.text: "Reset this axis"
+
                         onClicked: () => {
                             _axisView.model.reset(index)
                             _calibrationDialog.noteChange(index, "reset")
@@ -570,6 +600,10 @@ ApplicationWindow {
                         font.pixelSize: Style.dp(20)
                         font.family: Style.iconFont
                         font.bold: true
+
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 500
+                        ToolTip.text: "Save this axis"
 
                         onClicked: {
                             var why = _axisView.model.saveRefusedReason(index)
@@ -660,6 +694,21 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: Style.dp(10)
         }
+    }
+
+    // A small name above a value box.
+    component FieldCaption : Label {
+        color: Style.fgMuted
+        font.pixelSize: Style.dp(12)
+    }
+
+    // The name of a live bar, inside it at the right.
+    component BarCaption : Label {
+        anchors.right: parent.right
+        anchors.rightMargin: Style.dp(8)
+        anchors.verticalCenter: parent.verticalCenter
+        color: Style.fgMuted
+        font.pixelSize: Style.dp(12)
     }
 
     component CalibrationSpinBox : JGSpinBox {

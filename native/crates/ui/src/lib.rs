@@ -309,6 +309,8 @@ mod gui_gripes_gg4b_tests; // GG4-B: gripes 62, 83, 84, 85 as their QML sources 
 mod layout_qml_tests; // W-LAYOUT: narrow rows stay inside the window
 #[cfg(all(test, feature = "qt_base"))]
 mod one_card_qml_tests; // ONE-CARD: one map card per device change, as QML runs it
+#[cfg(all(test, feature = "qt_base"))]
+mod gg4c_qml_tests; // GG4-C: Screen Saver status wrap, Calibration captions, Scripts rows
 #[cfg(feature = "qt_base")]
 pub mod osc_device_model_qt;
 pub mod osc_model_host;

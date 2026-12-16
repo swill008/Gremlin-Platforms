@@ -272,6 +272,9 @@ Item {
         // Its code is still starting (load and add don't wait for it).
         required property bool starting
 
+        // The path's last part: the script file's name.
+        readonly property string fileName: path.split(/[\\/]/).pop()
+
         readonly property bool found: _root.matches(
             _root._groupText + " " + name + " " + path)
 
@@ -313,50 +316,40 @@ Item {
                 Layout.fillWidth: true
                 spacing: Style.dp(2)
 
+                // 79: the file's name first (the full path in its tip), the
+                // instance's name small under it.
+                Label {
+                    id: _file
+
+                    objectName: "scriptFile"
+                    Layout.fillWidth: true
+                    text: _item.fileName
+                    color: Style.fgStrong
+                    font.pixelSize: Style.dp(14)
+                    elide: Text.ElideMiddle
+
+                    ToolTip {
+                        text: _item.path
+                        visible: _hoverFile.hovered
+                        x: _hoverFile.point.position.x - width / 2
+                        y: _hoverFile.point.position.y - height - Style.dp(8)
+                    }
+
+                    HoverHandler {
+                        id: _hoverFile
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    }
+                }
+
                 Label {
                     id: _name
 
                     objectName: "scriptName"
                     Layout.fillWidth: true
                     text: _item.name
-                    color: Style.fgStrong
-                    font.pixelSize: Style.dp(14)
-                    elide: Text.ElideMiddle
-
-                    ToolTip {
-                        x: _hoverName.point.position.x - width / 2
-                        y: _hoverName.point.position.y - height - Style.dp(8)
-                        text: _name.text
-                        visible: _hoverName.hovered && _name.truncated
-                    }
-
-                    HoverHandler {
-                        id: _hoverName
-                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                    }
-                }
-
-                Label {
-                    id: _path
-
-                    objectName: "scriptPath"
-                    Layout.fillWidth: true
-                    text: _item.path
                     color: Style.fgMuted
                     font.pixelSize: Style.dp(12)
                     elide: Text.ElideMiddle
-
-                    ToolTip {
-                        text: _path.text
-                        visible: _hoverPath.hovered
-                        x: _hoverPath.point.position.x - width / 2
-                        y: _hoverPath.point.position.y - height - Style.dp(8)
-                    }
-
-                    HoverHandler {
-                        id: _hoverPath
-                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                    }
                 }
 
                 // 04 S29: why it can't load.
@@ -365,7 +358,7 @@ Item {
                     Layout.fillWidth: true
                     visible: _item.loadError !== ""
                     text: "Can't load: " + _item.loadError + ". Fix the script; it is tried again at Run."
-                    color: Style.error
+                    color: Style.dangerText
                     font.pixelSize: Style.dp(12)
                     wrapMode: Text.Wrap
                 }
@@ -389,6 +382,8 @@ Item {
                 IconButton {
                     objectName: "scriptRename"
                     text: bsi.icons.edit
+                    ToolTip.visible: hovered
+                    ToolTip.text: "Rename this script instance"
 
                     onClicked: {
                         _renameScriptDialog.text = _item.name
@@ -404,6 +399,8 @@ Item {
                 IconButton {
                     objectName: "scriptConfigure"
                     text: bsi.icons.configure
+                    ToolTip.visible: hovered
+                    ToolTip.text: "Show this script's variables"
                     enabled: _item.loadError === "" && !_item.starting
 
                     onClicked: {
@@ -416,6 +413,8 @@ Item {
                 IconButton {
                     objectName: "scriptRemove"
                     text: bsi.icons.trash
+                    ToolTip.visible: hovered
+                    ToolTip.text: "Remove this script"
 
                     onClicked: () => {
                         var p = _item.path
