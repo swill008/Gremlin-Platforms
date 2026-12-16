@@ -221,3 +221,14 @@ fn voice_settings_replace_the_old_voice_key() {
         "the one-time confirm is never shown as a row"
     );
 }
+
+/// Gripe 89: a new History folder is used only after a restart, and the row says so. Fails on
+/// the old text, which ended after the sentence about the old folder.
+#[test]
+fn the_history_folder_row_says_it_takes_effect_on_the_next_start() {
+    let spec = SPECS
+        .iter()
+        .find(|s| (s.section, s.group, s.name) == ("global", "files", "history-folder"))
+        .expect("the History folder setting");
+    assert!(spec.description.ends_with("Takes effect on the next start."));
+}

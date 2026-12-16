@@ -680,6 +680,7 @@ pub struct ModuleListModelRust {
     joy: Pending<(String, String, Option<i64>)>,
     gate: Gate<(usize, Notice)>,
     sizes_snap: Option<mw::Sizes>,
+    view_snap: Option<mw::ViewSnap>,
     dest_timer: Option<TimerHandle>,
 }
 
@@ -694,6 +695,7 @@ impl Default for ModuleListModelRust {
             joy: Pending::default(),
             gate: Gate::default(),
             sizes_snap: None,
+            view_snap: None,
             dest_timer: None,
         }
     }
@@ -818,7 +820,11 @@ impl qobject::ModuleListModel {
     }
 
     /// `_reload`.
-    fn reload_now(self: Pin<&mut Self>) {
+    fn reload_now(mut self: Pin<&mut Self>) {
+        // A reload reads the view settings, so it is the point later changes are measured from.
+        if let Some(be) = backend() {
+            self.as_mut().rust_mut().view_snap = Some(mw::ViewSnap::read(be.status()));
+        }
         self.rules(|h, be| h.reload(be.status(), be.cards()));
     }
 
@@ -882,6 +888,7 @@ impl qobject::ModuleListModel {
             // configChanged: _schedule_refresh, then _follow_card_sizes
             "config" => {
                 self.as_mut().schedule_refresh();
+                self.as_mut().follow_view_options();
                 self.follow_card_sizes();
             }
             "bindings" => {
@@ -914,6 +921,25 @@ impl qobject::ModuleListModel {
                 self.apply_joy(&note.a, &note.b, hid);
             }
             _ => {}
+        }
+    }
+
+    /// Compact view, Show disconnected and Show devices without a module follow a change made
+    /// in Options at once (gripe 18, 01 S44).
+    fn follow_view_options(mut self: Pin<&mut Self>) {
+        let Some(be) = backend() else { return };
+        let now = mw::ViewSnap::read(be.status());
+        let step = mw::ViewSnap::follow(self.view_snap, now);
+        if self.view_snap.is_none() {
+            self.as_mut().rust_mut().view_snap = Some(now);
+            return;
+        }
+        self.as_mut().rust_mut().view_snap = Some(now);
+        if step.panes {
+            self.as_mut().panes_changed();
+        }
+        if step.reload {
+            self.as_mut().reload_now();
         }
     }
 

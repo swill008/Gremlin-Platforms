@@ -206,6 +206,22 @@ fn the_sections_are_what_python_listed() {
     assert_eq!(Json::Array(got), golden()["sections"]);
 }
 
+/// Gripe 113: Options has no OSC page; OSC's settings are in OSC's Module Setup. Fails on the old
+/// layout, which held a page "OSC" with the one `module-setup` row.
+#[test]
+fn options_has_no_osc_page_and_no_module_setup_row() {
+    let r = rig("no_osc_page");
+    let titles: Vec<String> = r.backend.sections().into_iter().map(|s| s.title).collect();
+    assert!(!titles.contains(&"OSC".to_owned()), "{titles:?}");
+    assert!(r
+        .backend
+        .sections()
+        .iter()
+        .flat_map(|s| s.groups.iter().flatten())
+        .flat_map(|g| g.keys.iter())
+        .all(|k| k.2 != "module-setup"));
+}
+
 #[test]
 fn show_whats_new_after_an_update_is_the_row_below_check_for_updates() {
     // 01 S204 (D-WN-CHANGELOG): Options > General > Startup and Tray, directly below Check for
@@ -544,4 +560,29 @@ fn a_damaged_list_reads_as_nothing() {
 fn the_processes_come_from_their_owner() {
     let r = rig("processes");
     assert_eq!(r.backend.processes(), ["b.exe", "a.exe"]);
+}
+
+/// Gripe 78: the Auto-load entry is a line "Program" (box, pencil, Choose File..., Running
+/// Programs...) and a line "Profile" (box, Choose File...), with backslashes. Fails on the old
+/// source: three near-identical buttons above two unlabelled boxes.
+#[test]
+fn the_auto_load_entry_has_a_program_line_and_a_profile_line() {
+    let src = include_str!("../../../../../../qml/OptionProfileAutoLoading.qml")
+        .replace("\r\n", "\n");
+    for text in [
+        "text: \"Program\"",
+        "text: \"Profile\"",
+        "text: \"Running Programs\\u2026\"",
+    ] {
+        assert!(src.contains(text), "{text}");
+    }
+    assert_eq!(src.matches("text: \"Choose File\\u2026\"").count(), 2);
+    for old in ["Select Profile", "Browse Executable", "Select Executable"] {
+        assert!(!src.contains(old), "{old}");
+    }
+    let program = src.find("text: \"Program\"").unwrap();
+    let profile = src.find("text: \"Profile\"").unwrap();
+    assert!(program < profile, "Program line first");
+    // Paths from the running list are shown and kept with backslashes.
+    assert!(src.contains("_root.backslashed(model.display)"));
 }

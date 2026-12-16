@@ -1038,6 +1038,19 @@ impl DeviceContext {
     }
 }
 
+/// What a screen shows for a device that has no name at all (gripe 49).
+pub const UNNAMED_DEVICE: &str = "Unnamed device";
+
+/// `name`, or [`UNNAMED_DEVICE`] when it is blank: the one place a nameless device gets its
+/// words, so no card or title is empty.
+pub fn or_unnamed(name: &str) -> String {
+    if name.trim().is_empty() {
+        UNNAMED_DEVICE.to_owned()
+    } else {
+        name.to_owned()
+    }
+}
+
 /// `store._TWIN_NUMBER.sub("", twin)`: " (n)" at the end removed.
 fn strip_twin_number(twin: &str) -> &str {
     if let Some(head) = twin.strip_suffix(')') {

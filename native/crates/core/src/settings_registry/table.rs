@@ -414,7 +414,7 @@ pub(super) const TABLE: &[Spec] = &[
         name: "history-folder",
         kind: PropertyType::Path,
         default: Def::Path("<DATA>/history"),
-        description: "The history of every saved change. Changes saved before the folder is moved stay in the old folder.",
+        description: "The history of every saved change. Changes saved before the folder is moved stay in the old folder. Takes effect on the next start.",
         properties: "{\"is_folder\": true, \"allow_reset\": true, \"default_path\": \"<DATA>/history\"}",
         expose: true,
     },

@@ -277,8 +277,11 @@ Rectangle {
                     font.bold: true
                     elide: Text.ElideRight
                     Layout.fillWidth: true
-                    // Room for the "Not connected" tag in the corner.
-                    Layout.rightMargin: _card.connected ? 0 : _notConnectedTag.width + Style.dp(4)
+                    // Room for the "Not connected" tag only in Compact view, where
+                    // the tag is beside the name (gripe 68); a name still too long
+                    // is cut with "…".
+                    Layout.rightMargin: (_card.compactView && !_card.connected)
+                        ? _notConnectedTag.width + Style.dp(4) : 0
                     PointerTip {
                         objectName: "cardTitleTip"
                         show: _card._isOsc
@@ -734,11 +737,12 @@ Rectangle {
                 // An input module's Device Image (D-03-DEVICE-IMAGE): only
                 // the uploaded image is removable here, not the generated
                 // picture. Output cards keep theirs as they are. A card needs
-                // a readable module file to hold one.
+                // a readable module file to hold one; the Keyboard's and OSC's
+                // is made by Add Image when there is none (03 S88, gripe 48).
                 (dest || xbox || logical) ? null
                     : MenuModel.action(_card.hasImage ? "Change Image…" : "Add Image…",
                                        function() { _card.addImage() },
-                                       _card.isModule && _card.damaged === ""),
+                                       (_card.isModule || notStick) && _card.damaged === ""),
                 (dest || xbox || logical || !_card.hasImage) ? null
                     : MenuModel.action("Remove Image", function() { _card.removeImage() },
                                        _card.damaged === ""),

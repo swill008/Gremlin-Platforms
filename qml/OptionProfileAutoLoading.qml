@@ -14,6 +14,11 @@ import "confirm.js" as Confirm
 Item {
     id: _root
 
+    // A program path as the chooser writes it: backslashes (gripe 78).
+    function backslashed(path) {
+        return String(path).replace(/\//g, "\\")
+    }
+
     // Removes row index; an entry with a profile or program asks first
     // (01 S140). Settings changes are in History.
     function askRemove(index, profile, program) {
@@ -113,7 +118,7 @@ Item {
                     width: ListView.view.width
 
                     contentItem: Label {
-                        text: model.display
+                        text: _root.backslashed(model.display)
                         horizontalAlignment: Text.AlignLeft
                     }
 
@@ -121,7 +126,7 @@ Item {
 
                     onClicked: () => {
                         _executableSelectorDialog.selectedIndex = index
-                        _executableSelectorDialog.selectedValue = model.display
+                        _executableSelectorDialog.selectedValue = _root.backslashed(model.display)
                     }
                 }
             }
@@ -179,40 +184,11 @@ Item {
 
             anchors.fill: parent
 
-            // Buttons to select the profile and executable file for the entry
-            // as well as enable/disable the entry and delete it.
-            // Tight padding so the row fits beside the 400 wide text column and
-            // stays clear of the scrollbar, which would take clicks on the ×.
+            // The switch and the red remove button (01 S140; asks first when the
+            // row holds anything), then one line per file: "Program" and "Profile"
+            // (gripe 78).
             RowLayout {
                 spacing: Style.dp(4)
-
-                Button {
-                    horizontalPadding: Style.dp(4)
-                    text: "Select Profile"
-                    onClicked: () => {
-                        _profileFileDialog.associatedField = _profile
-                        _profileFileDialog.open()
-                    }
-                }
-
-                Button {
-                    horizontalPadding: Style.dp(4)
-                    text: "Browse Executable"
-                    onClicked: () => {
-                        _executableFileDialog.associatedField = _executable
-                        _executableFileDialog.open()
-                    }
-                }
-
-                Button {
-                    horizontalPadding: Style.dp(4)
-                    text: "Select Executable"
-
-                    onClicked: () => {
-                        _executableSelectorDialog.associatedField = _executable
-                        _executableSelectorDialog.open()
-                    }
-                }
 
                 LayoutHorizontalSpacer {}
 
@@ -224,7 +200,6 @@ Item {
                     onToggled: () => { model.isEnabled = checked }
                 }
 
-                // Red (01 S140); asks first when the row holds anything.
                 DangerButton {
                     objectName: "autoLoadRemove"
                     horizontalPadding: Style.dp(4)
@@ -236,36 +211,86 @@ Item {
 
                     onClicked: () => { _root.askRemove(index, _profile.text, _executable.text) }
                 }
-
             }
 
-            JGTextField {
-                id: _profile
-
-                Layout.fillWidth: true
-
-                readOnly: true
-                onTextChanged: () => { model.profile = text }
-            }
-
-            // Executable path field with button to enable editing to support
+            // Program path field with a button to enable editing, to support
             // usage of regular expressions.
             RowLayout {
+                spacing: Style.dp(4)
+
+                Label {
+                    Layout.preferredWidth: Style.dp(64)
+                    text: "Program"
+                }
+
                 JGTextField {
                     id: _executable
 
+                    objectName: "autoLoadProgramField"
                     Layout.fillWidth: true
 
                     readOnly: true
                     onTextChanged: () => { model.executable = text }
                 }
+
                 Button {
+                    objectName: "autoLoadProgramEdit"
                     text: bsi.icons.edit
                     font.family: Style.iconFont
 
                     checkable: true
 
                     onToggled: () => { _executable.readOnly = !checked }
+                }
+
+                Button {
+                    objectName: "autoLoadProgramChoose"
+                    horizontalPadding: Style.dp(4)
+                    text: "Choose File\u2026"
+                    onClicked: () => {
+                        _executableFileDialog.associatedField = _executable
+                        _executableFileDialog.open()
+                    }
+                }
+
+                Button {
+                    objectName: "autoLoadProgramRunning"
+                    horizontalPadding: Style.dp(4)
+                    text: "Running Programs\u2026"
+
+                    onClicked: () => {
+                        _executableSelectorDialog.associatedField = _executable
+                        _executableSelectorDialog.open()
+                    }
+                }
+            }
+
+            RowLayout {
+                spacing: Style.dp(4)
+
+                Label {
+                    Layout.preferredWidth: Style.dp(64)
+                    text: "Profile"
+                }
+
+                JGTextField {
+                    id: _profile
+
+                    objectName: "autoLoadProfileField"
+                    Layout.fillWidth: true
+
+                    readOnly: true
+                    onTextChanged: () => { model.profile = text }
+                }
+
+                Button {
+                    objectName: "autoLoadProfileChoose"
+                    horizontalPadding: Style.dp(4)
+                    text: "Choose File\u2026"
+                    onClicked: () => {
+                        _profileFileDialog.associatedField = _profile
+                        _profileFileDialog.open()
+                    }
                 }
             }
 

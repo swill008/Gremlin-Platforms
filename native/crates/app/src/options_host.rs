@@ -487,11 +487,6 @@ const ROWS: &[((&str, &str, &str), &str, &str)] = &[
         "",
     ),
     (
-        ("osc", "connection", "module-setup"),
-        "OSC settings are in OSC › Module Setup.",
-        "file:///qml:OptionOscModuleSetup.qml",
-    ),
-    (
         ("profile", "automation", "auto-loading"),
         "Each program and the profile it loads. A program's path can be typed by hand, or written as a regular expression to match several.",
         "file:///qml:OptionProfileAutoLoading.qml",

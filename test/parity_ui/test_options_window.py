@@ -151,21 +151,11 @@ def test_the_option_rows_are_on_their_pages(program: Program, ui: Ui) -> None:
 # --- OSC (test_osc_options.py) -----------------------------------------------
 
 
-def test_options_no_longer_edits_osc(program: Program, ui: Ui) -> None:
-    # One line on an untitled card (not under "Other"): see Module Setup; no
-    # setting of OSC's is edited here.
-    items = open_page(ui, "OSC")
-    body = [i for i in items if i["x"] >= 200 and i["y"] >= 40]
-    # (the line is shown twice: the row's description and its text)
-    shown = list(dict.fromkeys(i["text"] for i in body if i["kind"] == "text"))
-    assert shown == [
-        "Module setup",
-        "OSC settings are in OSC › Module Setup.",
-    ]
-    assert [i["text"] for i in body if i["kind"] == "button"] == [
-        "Open OSC Module Setup"
-    ]
-    assert not [i for i in body if i["kind"] in ("check", "field")]
+def test_options_has_no_osc_page(program: Program, ui: Ui) -> None:
+    # Gripe 113: OSC's settings are in OSC's Module Setup; Options has no OSC page.
+    ui.open("tools.options", TITLE)
+    wt.rows(ui, TITLE, record=False)
+    assert "OSC" not in texts(wt.rows(ui, TITLE, record=False))
 
 
 # --- Options search (test_options_search_model.py) ---------------------------
@@ -237,7 +227,7 @@ def test_search_finds_the_page_of_every_shown_setting(program: Program, ui: Ui) 
     # Words from each group title, setting name and description of every page
     # give a result, and the word is among the texts shown (the page's own
     # matching; the old test compared the model's with the page's).
-    pages = ("General", "Interface", "Actions", "Profiles", "Home", "OSC", "Folders")
+    pages = ("General", "Interface", "Actions", "Profiles", "Home", "Folders")
     asked = 0
     for page in pages:
         words = page_words(ui, page)

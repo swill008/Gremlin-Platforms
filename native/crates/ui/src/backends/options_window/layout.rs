@@ -214,7 +214,6 @@ const LAYOUT: &[(&str, &[(&str, &[Row])])] = &[
             ],
         )],
     ),
-    ("OSC", &[("", &[("osc", "connection", "module-setup")])]),
     (
         "Folders",
         &[
