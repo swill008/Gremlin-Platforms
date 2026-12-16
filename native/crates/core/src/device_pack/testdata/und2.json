@@ -54,8 +54,8 @@
       },
       {
        "id": "in.image",
-       "title": "Device image",
-       "body": "Device image",
+       "title": "Device Image",
+       "body": "Device Image",
        "checked": true,
        "kind": "image",
        "needs": [],
@@ -70,7 +70,7 @@
       {
        "id": "in.layout",
        "title": "Map",
-       "body": "Background picture\nButton 1\nButton 5\nAxis 1\nStack: 2, 3\nPicture on the map",
+       "body": "Background image\nButton 1\nButton 5\nAxis 1\nStack: 2, 3\nMap image",
        "checked": true,
        "kind": "text",
        "needs": [
@@ -80,8 +80,8 @@
       },
       {
        "id": "pic:bg.png",
-       "title": "Map picture 1",
-       "body": "Map picture 1",
+       "title": "Map image 1",
+       "body": "Map image 1",
        "checked": true,
        "kind": "image",
        "needs": [],
@@ -90,8 +90,8 @@
       },
       {
        "id": "pic:map.png",
-       "title": "Map picture 2",
-       "body": "Map picture 2",
+       "title": "Map image 2",
+       "body": "Map image 2",
        "checked": true,
        "kind": "image",
        "needs": [],

@@ -1197,7 +1197,7 @@
        {
         "id": "in.layout",
         "title": "Map",
-        "body": "Background picture\nPicture on the map",
+        "body": "Background image\nMap image",
         "checked": true,
         "kind": "text",
         "needs": [
@@ -1206,8 +1206,8 @@
        },
        {
         "id": "pic:photo.jpg",
-        "title": "Map picture 1",
-        "body": "Map picture 1",
+        "title": "Map image 1",
+        "body": "Map image 1",
         "checked": true,
         "kind": "image",
         "needs": [],
@@ -1270,7 +1270,7 @@
     "ok": true,
     "device": "Right stick",
     "pieces": [
-     "Device map: Map, Map picture 1"
+     "Device map: Map, Map image 1"
     ],
     "addsChecks": true,
     "modes": [],
@@ -1298,7 +1298,7 @@
     "ok": true,
     "device": "Nobody",
     "pieces": [
-     "Device map: Map, Map picture 1"
+     "Device map: Map, Map image 1"
     ],
     "addsChecks": true,
     "modes": [],
@@ -1323,7 +1323,7 @@
     "ok": true,
     "device": "Left stick",
     "pieces": [
-     "Device map: Map, Map picture 1"
+     "Device map: Map, Map image 1"
     ],
     "addsChecks": true,
     "modes": [],
@@ -1599,7 +1599,7 @@
        {
         "id": "in.layout",
         "title": "Map",
-        "body": "Background picture\nPicture on the map",
+        "body": "Background image\nMap image",
         "checked": true,
         "kind": "text",
         "needs": [
@@ -1608,8 +1608,8 @@
        },
        {
         "id": "pic:photo.jpg",
-        "title": "Map picture 1",
-        "body": "Map picture 1",
+        "title": "Map image 1",
+        "body": "Map image 1",
         "checked": true,
         "kind": "image",
         "needs": [],
@@ -1645,7 +1645,7 @@
     "ok": true,
     "device": "Fresh stick",
     "pieces": [
-     "Device map: Map, Map picture 1"
+     "Device map: Map, Map image 1"
     ],
     "addsChecks": true,
     "modes": [],

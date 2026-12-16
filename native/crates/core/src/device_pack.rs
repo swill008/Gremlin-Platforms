@@ -3369,7 +3369,7 @@ impl<'a> PackImport<'a> {
                     // The pictures written for it go back too.
                     self.put_back(&files);
                     return ApplyOutcome::fail(
-                        "The module file or its pictures could not be written, so nothing was \
+                        "The module file or its images could not be written, so nothing was \
                          replaced.",
                     );
                 }

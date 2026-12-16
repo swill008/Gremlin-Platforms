@@ -1015,12 +1015,12 @@ impl BackendRules {
                 };
                 // Gripe 93: the box names the file and says why in plain words; the exact
                 // cause goes to the log.
-                host.log_system("exception", &format!("Failed to save profile {path}: {exact}"));
-                *self.save_notice.borrow_mut() = gremlin_core::stores::plain_save_failure(
-                    &path,
-                    &error.class,
-                    &error.message,
+                host.log_system(
+                    "exception",
+                    &format!("Failed to save profile {path}: {exact}"),
                 );
+                *self.save_notice.borrow_mut() =
+                    gremlin_core::stores::plain_save_failure(&path, &error.class, &error.message);
                 *self.save_failure.borrow_mut() = format!("The profile wasn't saved: {exact}.");
                 return false;
             }
@@ -1200,7 +1200,10 @@ impl BackendRules {
         } else {
             error.message
         };
-        host.log_system("exception", &format!("Failed to load profile {fpath}: {exact}"));
+        host.log_system(
+            "exception",
+            &format!("Failed to load profile {fpath}: {exact}"),
+        );
         gremlin_core::device_pack::xml_error::plain_read_reason(
             gremlin_core::device_pack::xml_error::FileKind::Profile,
             &exact,

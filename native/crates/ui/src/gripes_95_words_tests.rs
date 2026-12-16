@@ -6,18 +6,54 @@
 //! in `qml/rig_menu.js` and "Fit to Photo Frame" in `qml/DialogDeviceMappingEditor.qml` fail here.
 
 const FILES: &[(&str, &str)] = &[
-    ("StatusCard.qml", include_str!("../../../../qml/StatusCard.qml")),
-    ("StatusPage.qml", include_str!("../../../../qml/StatusPage.qml")),
-    ("DialogConfigureModule.qml", include_str!("../../../../qml/DialogConfigureModule.qml")),
-    ("DialogDeviceMappingEditor.qml", include_str!("../../../../qml/DialogDeviceMappingEditor.qml")),
-    ("OptionDeviceMapLibrary.qml", include_str!("../../../../qml/OptionDeviceMapLibrary.qml")),
-    ("WindowDeviceLibrary.qml", include_str!("../../../../qml/WindowDeviceLibrary.qml")),
-    ("PrintExportWindow.qml", include_str!("../../../../qml/PrintExportWindow.qml")),
-    ("DialogDevicePack.qml", include_str!("../../../../qml/DialogDevicePack.qml")),
-    ("RigDrawItem.qml", include_str!("../../../../qml/RigDrawItem.qml")),
-    ("RigLayersPanel.qml", include_str!("../../../../qml/RigLayersPanel.qml")),
-    ("rig_layers.js", include_str!("../../../../qml/rig_layers.js")),
-    ("rig_commands.js", include_str!("../../../../qml/rig_commands.js")),
+    (
+        "StatusCard.qml",
+        include_str!("../../../../qml/StatusCard.qml"),
+    ),
+    (
+        "StatusPage.qml",
+        include_str!("../../../../qml/StatusPage.qml"),
+    ),
+    (
+        "DialogConfigureModule.qml",
+        include_str!("../../../../qml/DialogConfigureModule.qml"),
+    ),
+    (
+        "DialogDeviceMappingEditor.qml",
+        include_str!("../../../../qml/DialogDeviceMappingEditor.qml"),
+    ),
+    (
+        "OptionDeviceMapLibrary.qml",
+        include_str!("../../../../qml/OptionDeviceMapLibrary.qml"),
+    ),
+    (
+        "WindowDeviceLibrary.qml",
+        include_str!("../../../../qml/WindowDeviceLibrary.qml"),
+    ),
+    (
+        "PrintExportWindow.qml",
+        include_str!("../../../../qml/PrintExportWindow.qml"),
+    ),
+    (
+        "DialogDevicePack.qml",
+        include_str!("../../../../qml/DialogDevicePack.qml"),
+    ),
+    (
+        "RigDrawItem.qml",
+        include_str!("../../../../qml/RigDrawItem.qml"),
+    ),
+    (
+        "RigLayersPanel.qml",
+        include_str!("../../../../qml/RigLayersPanel.qml"),
+    ),
+    (
+        "rig_layers.js",
+        include_str!("../../../../qml/rig_layers.js"),
+    ),
+    (
+        "rig_commands.js",
+        include_str!("../../../../qml/rig_commands.js"),
+    ),
     ("rig_menu.js", include_str!("../../../../qml/rig_menu.js")),
     ("rig_props.js", include_str!("../../../../qml/rig_props.js")),
 ];
@@ -41,7 +77,14 @@ fn is_identifier(s: &str) -> bool {
 /// property, or a menu or section helper call.
 fn shown_literals(line: &str) -> Vec<&str> {
     const HOOKS: &[&str] = &[
-        "text:", "title:", "label:", "_act(", "_cmdAct(", "_sect(", "_c(", "MenuModel.action(",
+        "text:",
+        "title:",
+        "label:",
+        "_act(",
+        "_cmdAct(",
+        "_sect(",
+        "_c(",
+        "MenuModel.action(",
         "MenuModel.section(",
     ];
     if !HOOKS.iter().any(|h| line.contains(h)) {
@@ -78,19 +121,33 @@ fn shown_texts() -> Vec<(&'static str, usize, String)> {
 fn shown_texts_say_image_never_photo_or_picture() {
     let bad: Vec<String> = shown_texts()
         .into_iter()
-        .filter(|(_, _, lit)| ["Photo", "photo", "Picture", "picture"].iter().any(|w| lit.contains(*w)))
+        .filter(|(_, _, lit)| {
+            ["Photo", "photo", "Picture", "picture"]
+                .iter()
+                .any(|w| lit.contains(*w))
+        })
         .map(|(name, line, lit)| format!("{name}:{line}: {lit}"))
         .collect();
-    assert!(bad.is_empty(), "shown texts still say photo or picture:\n{}", bad.join("\n"));
+    assert!(
+        bad.is_empty(),
+        "shown texts still say photo or picture:\n{}",
+        bad.join("\n")
+    );
 }
 
 #[test]
 fn menu_paths_use_the_single_arrow_not_a_flow_arrow_or_gt() {
     let bad: Vec<String> = shown_texts()
         .into_iter()
-        .filter(|(_, _, lit)| (lit.contains('→') || lit.contains(" > "))
-            && !FLOW_ARROW_EXCEPTIONS.iter().any(|e| lit.contains(*e)))
+        .filter(|(_, _, lit)| {
+            (lit.contains('→') || lit.contains(" > "))
+                && !FLOW_ARROW_EXCEPTIONS.iter().any(|e| lit.contains(*e))
+        })
         .map(|(name, line, lit)| format!("{name}:{line}: {lit}"))
         .collect();
-    assert!(bad.is_empty(), "menu paths still use → or > :\n{}", bad.join("\n"));
+    assert!(
+        bad.is_empty(),
+        "menu paths still use → or > :\n{}",
+        bad.join("\n")
+    );
 }

@@ -176,7 +176,10 @@ fn real_qml_of_gg4_c() {
         .collect();
     assert_eq!(edges.len(), 2, "value and detail: {got}");
     for edge in &edges {
-        assert!(*edge <= 200.5, "a status line ends at {edge} of 200 ({got})");
+        assert!(
+            *edge <= 200.5,
+            "a status line ends at {edge} of 200 ({got})"
+        );
     }
 
     // 79: the file's name, for either kind of slash.
@@ -200,7 +203,10 @@ fn calibration_names_its_bars_boxes_and_icon_buttons() {
         "ToolTip.text: \"Reset this axis\"",
         "ToolTip.text: \"Save this axis\"",
     ] {
-        assert!(qml.contains(caption), "{caption} is in DialogCalibration.qml");
+        assert!(
+            qml.contains(caption),
+            "{caption} is in DialogCalibration.qml"
+        );
     }
 }
 
@@ -208,18 +214,28 @@ fn calibration_names_its_bars_boxes_and_icon_buttons() {
 fn script_rows_lead_with_the_file_and_tip_their_buttons() {
     // 79: the file's name first, the instance small under it; tips on path and buttons.
     let qml = src(include_str!("../../../../qml/ScriptManager.qml"));
-    let file = qml.find("objectName: \"scriptFile\"").expect("the file label");
-    let name = qml.find("objectName: \"scriptName\"").expect("the instance label");
+    let file = qml
+        .find("objectName: \"scriptFile\"")
+        .expect("the file label");
+    let name = qml
+        .find("objectName: \"scriptName\"")
+        .expect("the instance label");
     assert!(file < name, "the file's name comes before the instance's");
     assert!(qml.contains("text: _item.path\n                        visible: _hoverFile.hovered"));
-    assert_eq!(qml.matches("ToolTip.text: \"").count(), 3, "three button tips");
+    assert_eq!(
+        qml.matches("ToolTip.text: \"").count(),
+        3,
+        "three button tips"
+    );
 }
 
 #[test]
 fn script_errors_use_a_red_that_reads_on_black() {
     // 107: Style.error is #A20025 (dark red); the shared light red is Style.dangerText.
     let qml = src(include_str!("../../../../qml/ScriptManager.qml"));
-    let at = qml.find("objectName: \"scriptLoadError\"").expect("the error label");
+    let at = qml
+        .find("objectName: \"scriptLoadError\"")
+        .expect("the error label");
     let label = &qml[at..at + 400];
     assert!(label.contains("color: Style.dangerText"), "{label}");
     assert!(!label.contains("Style.error"), "{label}");

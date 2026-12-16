@@ -414,7 +414,7 @@
   "name": "modules-folder",
   "type": "path",
   "default": "<DATA>/modules",
-  "description": "Device files, pictures, and imported copies.",
+  "description": "Device files, images, and imported copies.",
   "properties": {
    "is_folder": true,
    "allow_reset": true,
@@ -571,7 +571,7 @@
   "name": "minimize-to-tray",
   "type": "bool",
   "default": false,
-  "description": "Minimizing or closing the window hides it to the system tray, and the profile keeps running. Exit from File > Exit or the tray icon's menu.",
+  "description": "Minimizing or closing the window hides it to the system tray, and the profile keeps running. Exit from File › Exit or the tray icon's menu.",
   "properties": {},
   "expose": true
  },
@@ -631,7 +631,7 @@
   "name": "keep-days",
   "type": "int",
   "default": 90,
-  "description": "Days the history keeps each saved change (Tools > History). Checked at start.",
+  "description": "Days the history keeps each saved change (Tools › History). Checked at start.",
   "properties": {
    "min": 1,
    "max": 3650
@@ -755,7 +755,7 @@
   "name": "compact-view",
   "type": "bool",
   "default": false,
-  "description": "Status compact cards: text only, no photo.",
+  "description": "Status compact cards: text only, no device image.",
   "properties": {},
   "expose": true
  },
@@ -838,7 +838,7 @@
   "name": "photos",
   "type": "string",
   "default": "{}",
-  "description": "Hardware Hide device photos keyed by instance id.",
+  "description": "Hardware Hide device images keyed by instance id.",
   "properties": {},
   "expose": false
  },
@@ -1323,7 +1323,7 @@
   "name": "01-chip-text",
   "type": "selection",
   "default": "Name",
-  "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View > Labels mode. Name and action: both.",
+  "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View › Labels mode. Name and action: both.",
   "properties": {
    "valid_options": [
     "Name",
@@ -1426,7 +1426,7 @@
   "name": "05-mirror-pictures",
   "type": "bool",
   "default": false,
-  "description": "Mirror Layout and Copy Device Map from Device also mirror pictures. Off, pictures only move, so text in them still reads.",
+  "description": "Mirror Layout and Copy Device Map from Device also mirror images. Off, images only move, so text in them still reads.",
   "properties": {},
   "expose": true
  },
@@ -1436,7 +1436,7 @@
   "name": "06-chip-only",
   "type": "bool",
   "default": false,
-  "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
+  "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader › Add Leader, Hotspot › Hide Hotspot).",
   "properties": {},
   "expose": true
  },
@@ -1492,7 +1492,7 @@
   "name": "02-rulers",
   "type": "bool",
   "default": false,
-  "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View > Rulers.",
+  "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View › Rulers.",
   "properties": {},
   "expose": true
  },
@@ -1528,7 +1528,7 @@
   "name": "02-print-area-color",
   "type": "string",
   "default": "#EF4444",
-  "description": "The print area's frame, label and rubber band (View > Print Area Color...), as #RRGGBB.",
+  "description": "The print area's frame, label and rubber band (View › Print Area Color...), as #RRGGBB.",
   "properties": {},
   "expose": true
  },
@@ -1624,7 +1624,7 @@
   "name": "print-area-shown",
   "type": "bool",
   "default": false,
-  "description": "Device Mapping Editor: the print area's frame is shown (View > Show Print Area).",
+  "description": "Device Mapping Editor: the print area's frame is shown (View › Show Print Area).",
   "properties": {},
   "expose": false
  },
@@ -1634,7 +1634,7 @@
   "name": "props-shown",
   "type": "bool",
   "default": true,
-  "description": "Device Mapping Editor: Properties shows under Layers (View > Properties).",
+  "description": "Device Mapping Editor: Properties shows under Layers (View › Properties).",
   "properties": {},
   "expose": false
  },
@@ -1667,7 +1667,7 @@
   "name": "device-map-picture-folder",
   "type": "string",
   "default": "",
-  "description": "Folder Choose Photo and Import Picture last took a picture from.",
+  "description": "Folder Choose Device Image and Import Image last took an image from.",
   "properties": {},
   "expose": false
  },

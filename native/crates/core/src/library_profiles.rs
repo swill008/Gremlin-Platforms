@@ -1027,15 +1027,26 @@ mod tests {
         files.put("profiles/saved.xml", XML);
         files.put(
             "profiles/cut.xml",
-            &format!("<profile><device-id>{{{}}}</device-id><input", LEFT_ID.to_uppercase()),
+            &format!(
+                "<profile><device-id>{{{}}}</device-id><input",
+                LEFT_ID.to_uppercase()
+            ),
         );
         files.put("profiles/other.xml", "<profile");
         let r = rig(files, Some(model(Some("profiles/saved.xml"))));
-        let found = r.profiles.saved_profiles_using(&guids(&[LEFT_ID]), "profiles/saved.xml");
+        let found = r
+            .profiles
+            .saved_profiles_using(&guids(&[LEFT_ID]), "profiles/saved.xml");
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(found[0].name, "cut");
-        assert!(found[0].problem.starts_with("cut.xml couldn't be read: "), "{found:?}");
-        assert_eq!(crate::library_json::profile_json(&found[0])["problem"], found[0].problem);
+        assert!(
+            found[0].problem.starts_with("cut.xml couldn't be read: "),
+            "{found:?}"
+        );
+        assert_eq!(
+            crate::library_json::profile_json(&found[0])["problem"],
+            found[0].problem
+        );
     }
 
     // Mirrors ...::test_profiles_using_sees_the_open_profile_as_it_is_in_memory
@@ -1165,7 +1176,10 @@ mod tests {
             "{damaged}"
         );
         // Gripe 92: not the parser's words.
-        assert_eq!(damaged, "damaged.xml couldn't be read: This isn't a profile file.");
+        assert_eq!(
+            damaged,
+            "damaged.xml couldn't be read: This isn't a profile file."
+        );
         let good = r.profiles.read_profile("profiles/good.xml").unwrap();
         assert_eq!(left_keys(&good).len(), 9);
         assert!(r.profiles.read_profile("profiles/bom.xml").is_ok());

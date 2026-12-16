@@ -524,11 +524,11 @@ fn a_failed_write_is_kept_for_the_save_notice_and_a_good_one_clears_it() {
     let failure = last_write_failure().unwrap();
     assert!(failure.path.ends_with("module.json"));
     let notice = crate::stores::last_write_failure_notice();
+    assert!(notice.starts_with("module.json wasn't saved: "), "{notice}");
     assert!(
-        notice.starts_with("module.json wasn't saved: "),
+        notice.ends_with(". Your changes are still open."),
         "{notice}"
     );
-    assert!(notice.ends_with(". Your changes are still open."), "{notice}");
     assert!(!notice.contains("Errno") && !notice.contains("WinError"));
     let good = temp.0.join("other.json");
     write_bytes(&good, b"x", clock.as_ref()).unwrap();

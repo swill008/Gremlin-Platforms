@@ -1102,7 +1102,7 @@
    [
     true,
     false,
-    "Export failed. e.png could not be written to <root>/out: the picture could not be written there."
+    "Export failed. e.png could not be written to <root>/out: the image could not be written there."
    ]
   ],
   "tree": {

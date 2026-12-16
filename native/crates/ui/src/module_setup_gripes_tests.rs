@@ -21,7 +21,9 @@ fn function_of(src: &str, name: &str) -> String {
         .find(&start)
         .unwrap_or_else(|| panic!("{start} is in the QML source"));
     let tail = &src[from..];
-    let end = tail.find("\n    }\n").unwrap_or_else(|| panic!("{name} ends"));
+    let end = tail
+        .find("\n    }\n")
+        .unwrap_or_else(|| panic!("{name} ends"));
     tail[..end].to_owned()
 }
 
@@ -30,7 +32,10 @@ fn module_setup_says_in_its_own_window_that_the_file_is_damaged() {
     let src = setup();
     assert!(src.contains("objectName: \"moduleDamagedNotice\""));
     let show = function_of(&src, "showDamage");
-    assert!(show.contains("_hw.moduleDamage(deviceName)") && show.contains("is damaged ("), "{show}");
+    assert!(
+        show.contains("_hw.moduleDamage(deviceName)") && show.contains("is damaged ("),
+        "{show}"
+    );
     // At opening, and after a reload of the controls (Delete File, an import).
     assert!(function_of(&src, "reloadModuleControls").contains("showDamage()"));
     let done = &src[src.find("Component.onCompleted: {").expect("completed")..];
@@ -41,7 +46,10 @@ fn module_setup_says_in_its_own_window_that_the_file_is_damaged() {
 fn the_mapping_editor_says_it_in_its_own_window_too() {
     let load = function_of(EDITOR, "_loadLiveSteps");
     assert!(load.contains("_hw.moduleDamage(targetName)"), "{load}");
-    assert!(load.contains("is damaged (") && load.contains(", true)"), "{load}");
+    assert!(
+        load.contains("is damaged (") && load.contains(", true)"),
+        "{load}"
+    );
 }
 
 #[test]
@@ -63,7 +71,10 @@ fn tick_all_and_clear_all_change_only_the_screen_in_one_step() {
     // They write nothing: no save, no module file call on the click.
     let tick = &src[src.find("objectName: \"moduleTickAll\"").expect("tick")..];
     let tick = &tick[..tick.find("objectName: \"moduleClearAll\"").expect("clear")];
-    assert!(!tick.contains("commitModule") && !tick.contains("saveClaim"), "{tick}");
+    assert!(
+        !tick.contains("commitModule") && !tick.contains("saveClaim"),
+        "{tick}"
+    );
     // The step names list gets one entry for the one model step.
     assert!(src.contains("\"All ticked\" : \"All cleared\""));
 }
@@ -82,10 +93,16 @@ fn a_file_that_is_not_a_picture_is_refused_with_the_stores_words_in_a_plain_noti
     for name in ["importPhoto", "addImage"] {
         let body = function_of(&src, name);
         let refused = body.find("pictureRefused(src)").expect("asks first");
-        assert!(refused < body.find("stashPhoto()").expect("keeps"), "{body}");
+        assert!(
+            refused < body.find("stashPhoto()").expect("keeps"),
+            "{body}"
+        );
     }
     let refused = function_of(&src, "pictureRefused");
-    assert!(refused.contains("_hw.pictureRefusal(src)") && refused.contains("_pictureNotice.show(why, true)"));
+    assert!(
+        refused.contains("_hw.pictureRefusal(src)")
+            && refused.contains("_pictureNotice.show(why, true)")
+    );
     // Not the Save Failed box.
     assert!(!refused.contains("_saveGate"));
 }

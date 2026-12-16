@@ -152,7 +152,13 @@ fn scenario_rows_match_the_python_rows() {
             "Missing: programs can't see it.",
             "Should be: seen by programs",
         ),
-        ("di:{CC-3}", "other", "not part of Gremlin-Platforms' setup", "", ""),
+        (
+            "di:{CC-3}",
+            "other",
+            "not part of Gremlin-Platforms' setup",
+            "",
+            "",
+        ),
         (
             "di:{BB-2}",
             "vjoy",
@@ -181,7 +187,13 @@ fn scenario_rows_match_the_python_rows() {
             "This window can't see it.",
             "",
         ),
-        ("xi:1", "other", "not part of Gremlin-Platforms' setup", "", ""),
+        (
+            "xi:1",
+            "other",
+            "not part of Gremlin-Platforms' setup",
+            "",
+            "",
+        ),
     ];
     let want: Vec<(String, &str, String, String, String)> = want
         .into_iter()
@@ -219,7 +231,9 @@ fn plain_mode_lists_every_device_without_a_verdict() {
         [SECTION_STICKS, SECTION_STICKS, SECTION_VJOY, SECTION_XBOX]
     );
     assert!(verdict.rows.iter().all(|r| r.verdict.is_empty() && r.seen));
-    assert!(result_text(&verdict, None).starts_with("Gremlin-Platforms Input Tester: No comparison\n"));
+    assert!(
+        result_text(&verdict, None).starts_with("Gremlin-Platforms Input Tester: No comparison\n")
+    );
 }
 
 #[test]

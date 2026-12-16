@@ -435,10 +435,10 @@
     "after": "The whole profile (3 KB).",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
     "closesPanes": false,
-    "effect": "Writes Foo as it was before this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed.",
-    "effectAfter": "Writes Foo as it was after this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed."
+    "effect": "Writes Foo as it was before this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed.",
+    "effectAfter": "Writes Foo as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed."
    },
    "originalTitle": "Saved Foo.xml",
    "restoreTitleBefore": "Restored: Saved Foo.xml",
@@ -475,10 +475,10 @@
     "after": "The whole profile (0 KB).",
     "canRestoreBefore": false,
     "canRestoreAfter": true,
-    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
     "closesPanes": false,
     "effect": "There is no version from before this change to put back.",
-    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed."
+    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -510,10 +510,10 @@
     "after": "The whole profile (2 KB).",
     "canRestoreBefore": false,
     "canRestoreAfter": true,
-    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
     "closesPanes": false,
     "effect": "There is no version from before this change to put back.",
-    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed."
+    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -547,7 +547,7 @@
     "after": "Not kept.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
     "closesPanes": false,
     "effect": "There is no version from before this change to put back.",
     "effectAfter": "There is no version from after this change to put back."
@@ -583,7 +583,7 @@
     "after": "Not kept.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
     "closesPanes": false,
     "effect": "There is no version from before this change to put back.",
     "effectAfter": "There is no version from after this change to put back."
@@ -620,7 +620,7 @@
     "after": "Not kept.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
     "closesPanes": false,
     "effect": "There is no version from before this change to put back.",
     "effectAfter": "There is no version from after this change to put back."
@@ -1219,10 +1219,10 @@
     "after": "Checked controls:\nAxis 1\n\nOther settings:\nnames\npictures",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its pictures.",
+    "note": "Saved at once, with its images.",
     "closesPanes": false,
-    "effect": "Puts EVO OT L's module file back as it was before this change, with its pictures. Saved at once.",
-    "effectAfter": "Puts EVO OT L's module file back as it was after this change, with its pictures. Saved at once."
+    "effect": "Puts EVO OT L's module file back as it was before this change, with its images. Saved at once.",
+    "effectAfter": "Puts EVO OT L's module file back as it was after this change, with its images. Saved at once."
    },
    "originalTitle": "Saved Evo.json",
    "restoreTitleBefore": "Restored: Saved Evo.json",
@@ -1273,10 +1273,10 @@
     "after": "Other settings:\nnames",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its pictures.",
+    "note": "Saved at once, with its images.",
     "closesPanes": false,
-    "effect": "Puts Evo's module file back as it was before this change, with its pictures. Saved at once.",
-    "effectAfter": "Puts Evo's module file back as it was after this change, with its pictures. Saved at once."
+    "effect": "Puts Evo's module file back as it was before this change, with its images. Saved at once.",
+    "effectAfter": "Puts Evo's module file back as it was after this change, with its images. Saved at once."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1318,9 +1318,9 @@
     "after": "No file.",
     "canRestoreBefore": true,
     "canRestoreAfter": false,
-    "note": "Saved at once, with its pictures.",
+    "note": "Saved at once, with its images.",
     "closesPanes": false,
-    "effect": "Puts the module file back as it was before this change, with its pictures. Saved at once.",
+    "effect": "Puts the module file back as it was before this change, with its images. Saved at once.",
     "effectAfter": "There is no version from after this change to put back."
    },
    "originalTitle": "A title",
@@ -1361,10 +1361,10 @@
     "after": "Checked controls:\nButton 1\nButton 2\n\nOther settings:\nnames\npictures",
     "canRestoreBefore": false,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its pictures.",
+    "note": "Saved at once, with its images.",
     "closesPanes": false,
     "effect": "There is no version from before this change to put back.",
-    "effectAfter": "Puts the module file back as it was after this change, with its pictures. Saved at once."
+    "effectAfter": "Puts the module file back as it was after this change, with its images. Saved at once."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1398,10 +1398,10 @@
     "after": "Can't be read.",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its pictures.",
+    "note": "Saved at once, with its images.",
     "closesPanes": false,
-    "effect": "Puts the module file back as it was before this change, with its pictures. Saved at once.",
-    "effectAfter": "Puts the module file back as it was after this change, with its pictures. Saved at once."
+    "effect": "Puts the module file back as it was before this change, with its images. Saved at once.",
+    "effectAfter": "Puts the module file back as it was after this change, with its images. Saved at once."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1435,10 +1435,10 @@
     "after": "Not set.",
     "canRestoreBefore": false,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its pictures.",
+    "note": "Saved at once, with its images.",
     "closesPanes": false,
     "effect": "There is no version from before this change to put back.",
-    "effectAfter": "Puts the module file back as it was after this change, with its pictures. Saved at once."
+    "effectAfter": "Puts the module file back as it was after this change, with its images. Saved at once."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1468,7 +1468,7 @@
     "after": "No file.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Saved at once, with its pictures.",
+    "note": "Saved at once, with its images.",
     "closesPanes": false,
     "effect": "There is no version from before this change to put back.",
     "effectAfter": "There is no version from after this change to put back."
@@ -1504,10 +1504,10 @@
     "after": "Not set.",
     "canRestoreBefore": false,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its pictures.",
+    "note": "Saved at once, with its images.",
     "closesPanes": false,
     "effect": "There is no version from before this change to put back.",
-    "effectAfter": "Puts the module file back as it was after this change, with its pictures. Saved at once."
+    "effectAfter": "Puts the module file back as it was after this change, with its images. Saved at once."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1926,10 +1926,10 @@
     "after": "Checked controls:\nButton 1\nButton 2\n\nOther settings:\nnames\npictures",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its pictures.",
+    "note": "Saved at once, with its images.",
     "closesPanes": false,
-    "effect": "Puts Evo's module file back as it was before this change, with its pictures. Saved at once.",
-    "effectAfter": "Puts Evo's module file back as it was after this change, with its pictures. Saved at once."
+    "effect": "Puts Evo's module file back as it was before this change, with its images. Saved at once.",
+    "effectAfter": "Puts Evo's module file back as it was after this change, with its images. Saved at once."
    },
    "originalTitle": "Saved Evo.json",
    "restoreTitleBefore": "Restored: Saved Evo.json",
@@ -1964,10 +1964,10 @@
     "after": "The whole profile (2 KB).",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
     "closesPanes": false,
-    "effect": "Writes the profile as it was before this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed.",
-    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed."
+    "effect": "Writes the profile as it was before this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed.",
+    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed."
    },
    "originalTitle": "Saved Foo.xml",
    "restoreTitleBefore": "Restored: Saved Foo.xml",
@@ -2154,7 +2154,7 @@
     "after": "No file.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Saved at once, with its pictures.",
+    "note": "Saved at once, with its images.",
     "closesPanes": false,
     "effect": "There is no version from before this change to put back.",
     "effectAfter": "There is no version from after this change to put back."
@@ -2183,7 +2183,7 @@
     "after": "No file.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Saved at once, with its pictures.",
+    "note": "Saved at once, with its images.",
     "closesPanes": false,
     "effect": "There is no version from before this change to put back.",
     "effectAfter": "There is no version from after this change to put back."
@@ -2220,10 +2220,10 @@
     "after": "The whole profile (2 KB).",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
     "closesPanes": false,
-    "effect": "Writes the profile as it was before this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed.",
-    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed."
+    "effect": "Writes the profile as it was before this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed.",
+    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",

@@ -19,8 +19,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use gremlin_core::references::{axis_long_name, IdKey};
 use gremlin_core::modules::{self, Claim};
+use gremlin_core::references::{axis_long_name, IdKey};
 use serde_json::{json, Map, Value};
 
 use crate::module_window::{osc_friendly_key, unplugged_reason};

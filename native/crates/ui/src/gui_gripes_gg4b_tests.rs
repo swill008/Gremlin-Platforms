@@ -23,16 +23,29 @@ fn cut<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
 
 #[test]
 fn macro_record_row_wraps_when_it_does_not_fit() {
-    let src = qml(include_str!("../../../../action_plugins/macro/MacroAction.qml"));
-    let row = cut(&src, "// Action recording configuration settings.", "ActionDrop {");
+    let src = qml(include_str!(
+        "../../../../action_plugins/macro/MacroAction.qml"
+    ));
+    let row = cut(
+        &src,
+        "// Action recording configuration settings.",
+        "ActionDrop {",
+    );
     // A grid that is one line when the whole row fits and five columns wide when it does not,
     // so Hat, Timings and the button land on a second line (RowLayout cut the button off).
     assert!(row.contains("GridLayout {"), "{row}");
     assert!(!row.contains("RowLayout {"), "{row}");
     assert!(row.contains("columns: oneLine ? 9 : 5"), "{row}");
-    assert!(row.contains("readonly property bool oneLine: width >= _oneLine"), "{row}");
+    assert!(
+        row.contains("readonly property bool oneLine: width >= _oneLine"),
+        "{row}"
+    );
     // Both record buttons sit in the grid and keep the right edge on two lines.
-    assert_eq!(row.matches("Layout.alignment: Qt.AlignRight").count(), 2, "{row}");
+    assert_eq!(
+        row.matches("Layout.alignment: Qt.AlignRight").count(),
+        2,
+        "{row}"
+    );
     // Hat and Timings come after the first four boxes (they are the ones that wrap).
     let at = |s: &str| row.find(s).unwrap_or_else(|| panic!("{s}"));
     assert!(at("text: \"Button\"") < at("text: \"Hat\""));
@@ -56,9 +69,18 @@ fn action_pane_names_the_mode_it_was_opened_in() {
     // Kept when either open path runs, not read live (OK writes to the opening mode).
     assert_eq!(pane.matches("paneMode = mode").count(), 2);
     for (name, page) in [
-        ("DeviceBindingsPage", include_str!("../../../../qml/DeviceBindingsPage.qml")),
-        ("KeyboardPage", include_str!("../../../../qml/KeyboardPage.qml")),
-        ("LogicalPage", include_str!("../../../../qml/LogicalPage.qml")),
+        (
+            "DeviceBindingsPage",
+            include_str!("../../../../qml/DeviceBindingsPage.qml"),
+        ),
+        (
+            "KeyboardPage",
+            include_str!("../../../../qml/KeyboardPage.qml"),
+        ),
+        (
+            "LogicalPage",
+            include_str!("../../../../qml/LogicalPage.qml"),
+        ),
     ] {
         let page = qml(page);
         let block = cut(&page, "ActionPane {", "}");
@@ -73,7 +95,11 @@ fn device_name_opens_the_list_the_arrows_step_through() {
     let step = cut(&main, "function deviceStepList(direction) {", "\n    }\n");
     assert!(step.contains("pileLeaders(direction)"));
     assert!(step.contains("shownName("));
-    let cycle = cut(&main, "function cycleModules(direction, step) {", "\n    }\n");
+    let cycle = cut(
+        &main,
+        "function cycleModules(direction, step) {",
+        "\n    }\n",
+    );
     assert!(cycle.contains("deviceStepList(direction)"));
     assert!(!cycle.contains("pileLeaders"));
     let open = cut(&main, "function openDeviceList() {", "\n    }\n");

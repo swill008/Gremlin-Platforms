@@ -1793,7 +1793,7 @@
      "key": "chip-text",
      "title": "Chip text",
      "kind": "choice",
-     "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View > Labels mode. Name and action: both.",
+     "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View › Labels mode. Name and action: both.",
      "choices": [
       "Name",
       "Action",
@@ -1894,9 +1894,9 @@
     {
      "group": "editing",
      "key": "mirror-pictures",
-     "title": "Mirror pictures",
+     "title": "Mirror images",
      "kind": "bool",
-     "description": "Mirror Layout and Copy Device Map from Device also mirror pictures. Off, pictures only move, so text in them still reads.",
+     "description": "Mirror Layout and Copy Device Map from Device also mirror images. Off, images only move, so text in them still reads.",
      "choices": [],
      "min": 0,
      "max": 100000
@@ -1906,7 +1906,7 @@
      "key": "chip-only",
      "title": "Chip only",
      "kind": "bool",
-     "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
+     "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader › Add Leader, Hotspot › Hide Hotspot).",
      "choices": [],
      "min": 0,
      "max": 100000
@@ -1956,7 +1956,7 @@
      "key": "rulers",
      "title": "Rulers",
      "kind": "bool",
-     "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View > Rulers.",
+     "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View › Rulers.",
      "choices": [],
      "min": 0,
      "max": 100000
@@ -1976,7 +1976,7 @@
      "key": "print-area-color",
      "title": "Print area color",
      "kind": "color",
-     "description": "The print area's frame, label and rubber band (View > Print Area Color...), as #RRGGBB.",
+     "description": "The print area's frame, label and rubber band (View › Print Area Color...), as #RRGGBB.",
      "choices": [],
      "min": 0,
      "max": 100000
@@ -2044,7 +2044,7 @@
    "02-rotate-snap": "Rotate snap",
    "03-press-to-find": "Press to find",
    "04-find-axes": "Find axes",
-   "05-mirror-pictures": "Mirror pictures",
+   "05-mirror-pictures": "Mirror images",
    "06-chip-only": "Chip only",
    "07-find-filters-pool": "Filter the pool to a control that isn't on the map",
    "01-favourites-shown": "Favourites shown",

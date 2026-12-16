@@ -675,7 +675,10 @@ const LABEL: &str = r#"{"format":"gremlin-device","version":1,"device":"Left sti
 
 #[test]
 fn a_file_that_is_not_a_pack_is_refused() {
-    assert_eq!(read_zip(b"not a zip").unwrap_err(), "This file can't be read.");
+    assert_eq!(
+        read_zip(b"not a zip").unwrap_err(),
+        "This file can't be read."
+    );
     assert_eq!(
         read_zip(&pack_bytes(&[("x.txt", "1")])).unwrap_err(),
         "This isn't a device file."
@@ -1228,7 +1231,7 @@ fn a_picture_that_cannot_be_written_puts_everything_back() {
     assert!(!out.ok);
     assert_eq!(
         out.error,
-        "The module file or its pictures could not be written, so nothing was replaced."
+        "The module file or its images could not be written, so nothing was replaced."
     );
     assert_eq!(tree_files(&dir.0), before);
 }
@@ -1250,7 +1253,7 @@ fn a_module_file_that_cannot_be_written_puts_the_pictures_back() {
     assert!(!out.ok);
     assert!(out
         .error
-        .starts_with("The module file or its pictures could not be written"));
+        .starts_with("The module file or its images could not be written"));
     // The picture it had written is gone again (History records the removal).
     assert!(!tree_files(&dir.0).contains_key("Right stick/pictures/pic.png"));
     assert!(lock(&store.history).contains(&"delete Right stick/pictures/pic.png".to_owned()));
@@ -2271,7 +2274,10 @@ fn a_pack_that_cannot_be_described_says_why() {
         .unwrap();
     assert_eq!(preview["ok"], Value::Bool(false));
     let (_d2, junk) = write_pack_file(b"not a zip");
-    assert_eq!(importer.describe(&junk).unwrap_err(), "This file can't be read.");
+    assert_eq!(
+        importer.describe(&junk).unwrap_err(),
+        "This file can't be read."
+    );
     let missing = importer.describe("no/such/file.gmap").unwrap_err();
     assert!(
         missing.starts_with("This file can't be read ("),
@@ -2890,11 +2896,17 @@ fn a_device_photo_the_import_would_not_write_does_not_make_it_a_change() {
 
 #[test]
 fn file_problems_are_said_in_plain_words_gripe_92() {
-    use xml_error::{plain_read_reason, FileKind::{DeviceFile, Profile}};
+    use xml_error::{
+        plain_read_reason,
+        FileKind::{DeviceFile, Profile},
+    };
     let empty = xml_error::parse_error_text("").unwrap();
     assert_eq!(plain_read_reason(Profile, &empty), "The file is empty.");
     let junk = xml_error::parse_error_text("garbage").unwrap();
-    assert_eq!(plain_read_reason(Profile, &junk), "This isn't a profile file.");
+    assert_eq!(
+        plain_read_reason(Profile, &junk),
+        "This isn't a profile file."
+    );
     let newer = "'This profile is of version 17; only versions 14 and 15 and 16 can be read.'";
     assert_eq!(
         plain_read_reason(Profile, newer),
@@ -2902,14 +2914,27 @@ fn file_problems_are_said_in_plain_words_gripe_92() {
     );
     // An older version, or any other loader sentence, is "can't be read".
     let older = "'This profile is of version 3; only versions 14 and 15 and 16 can be read.'";
-    assert_eq!(plain_read_reason(Profile, older), "This file can't be read.");
+    assert_eq!(
+        plain_read_reason(Profile, older),
+        "This file can't be read."
+    );
     assert_eq!(
         plain_read_reason(Profile, "invalid literal for int() with base 10: 'abc'"),
         "This file can't be read."
     );
-    assert_eq!(plain_read_reason(DeviceFile, "it has no gmap.json"), "This isn't a device file.");
-    assert_eq!(plain_read_reason(DeviceFile, "Not a valid zip."), "This file can't be read.");
-    for text in ["The file is empty.", "This isn't a profile file.", "This file can't be read."] {
+    assert_eq!(
+        plain_read_reason(DeviceFile, "it has no gmap.json"),
+        "This isn't a device file."
+    );
+    assert_eq!(
+        plain_read_reason(DeviceFile, "Not a valid zip."),
+        "This file can't be read."
+    );
+    for text in [
+        "The file is empty.",
+        "This isn't a profile file.",
+        "This file can't be read.",
+    ] {
         assert!(!text.contains("line ") && !text.contains("zip"));
     }
 }

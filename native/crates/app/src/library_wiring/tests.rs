@@ -372,7 +372,10 @@ fn a_missing_vjoy_driver_is_named_in_the_driver_notes() {
     assert_eq!(problem, "vJoy is not installed or not running");
     assert_eq!(hint, "Install vJoy, then restart the program.");
     assert_eq!(notes.len(), 1, "{notes:?}");
-    assert!(notes[0].starts_with("vJoy is not installed or not running"), "{notes:?}");
+    assert!(
+        notes[0].starts_with("vJoy is not installed or not running"),
+        "{notes:?}"
+    );
     assert_eq!(world.vjoy_driver_problem().0, "");
     w.finish();
 }

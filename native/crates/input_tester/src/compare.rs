@@ -39,7 +39,8 @@ pub const SHOULD_HIDDEN: &str = "Should be: hidden from programs";
 pub const SHOULD_VISIBLE: &str = "Should be: seen by programs";
 
 pub const HINT_BAD: &str = "Tick it on Gremlin-Platforms' HidHide page, then press Restart tester.";
-pub const HINT_MISSING: &str = "Check it's plugged in and that Gremlin-Platforms' output for it is on.";
+pub const HINT_MISSING: &str =
+    "Check it's plugged in and that Gremlin-Platforms' output for it is on.";
 
 /// One row of the device list.
 #[derive(Clone, Debug, PartialEq)]

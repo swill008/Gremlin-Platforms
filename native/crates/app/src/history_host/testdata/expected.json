@@ -400,7 +400,7 @@
      "layout",
      "nodes"
     ],
-    "out": "Device Bindings layout:\nThe Device Bindings page's groups and the order of its inputs.\nLeft: Button 1\nInputs in order: 2\n\nMap:\nBackground picture\nControl"
+    "out": "Device Bindings layout:\nThe Device Bindings page's groups and the order of its inputs.\nLeft: Button 1\nInputs in order: 2\n\nMap:\nBackground image\nControl"
    },
    {
     "doc": {
@@ -691,7 +691,7 @@
    },
    "result": [
     true,
-    "Put back Test Stick/module.json, without these pictures (no copy was kept): pictures/gone.png."
+    "Put back Test Stick/module.json, without these images (no copy was kept): pictures/gone.png."
    ],
    "before": {
     "Test Stick/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA000000000000000000000001\",\n  \"name\": \"Test Stick\"\n}\n",

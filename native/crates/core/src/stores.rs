@@ -2082,10 +2082,7 @@ mod tests {
             DevicePack::read(b"nope").unwrap_err().to_string(),
             "This file can't be read."
         );
-        assert_eq!(
-            msg(vec![("x", "")]),
-            "This isn't a device file."
-        );
+        assert_eq!(msg(vec![("x", "")]), "This isn't a device file.");
         assert_eq!(
             msg(vec![("gmap.json", r#"{"format":"x"}"#)]),
             "This isn't a device file."

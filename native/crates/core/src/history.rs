@@ -1759,7 +1759,11 @@ impl History {
                 "vjoy-device-id" => vjoy_device = Some(value),
                 "vjoy-input-type" => vjoy_type = Some(value),
                 "vjoy-input-id" => vjoy_input = Some(value),
-                _ => props.push(format!("{} {}", name.replace('-', " "), shown_property(&value))),
+                _ => props.push(format!(
+                    "{} {}",
+                    name.replace('-', " "),
+                    shown_property(&value)
+                )),
             }
         }
         if vjoy_device.is_some() || vjoy_type.is_some() || vjoy_input.is_some() {
@@ -1768,7 +1772,10 @@ impl History {
                 target = format!("vJoy {device}");
             }
             if vjoy_type.is_some() || vjoy_input.is_some() {
-                let kind = vjoy_type.as_deref().map(capitalize_word).unwrap_or_default();
+                let kind = vjoy_type
+                    .as_deref()
+                    .map(capitalize_word)
+                    .unwrap_or_default();
                 let input = vjoy_input.as_deref().unwrap_or_default();
                 let control = format!("{kind} {input}").trim().to_owned();
                 target = if target.is_empty() {
@@ -3251,7 +3258,10 @@ mod tests {
         let d = h.describe(&e);
         assert_eq!(d.before, "No actions.");
         // Gripe 100: "vJoy 1 \u{b7} Button 3" and Off / On, not "vjoy device id 1, ... False".
-        assert_eq!(d.after, "Map to vJoy (vJoy 1 \u{b7} Button 3, button inverted Off)");
+        assert_eq!(
+            d.after,
+            "Map to vJoy (vJoy 1 \u{b7} Button 3, button inverted Off)"
+        );
         assert!(d.closes_panes);
         assert_eq!(d.effect_after, "Puts this input's actions in P back as it was after this change, into the open profile. Save the profile to keep it.");
         let bad = entry(

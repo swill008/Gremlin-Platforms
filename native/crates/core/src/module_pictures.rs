@@ -54,7 +54,7 @@ pub const DEVICE_PHOTO_KEY: &str = "GremlinBackgroundKey";
 pub const RENDER_VERSION: u32 = 1;
 
 /// What a file that is not a picture is refused with (32), wherever a picture is added.
-pub const NOT_A_PICTURE: &str = "That file is not a picture.";
+pub const NOT_A_PICTURE: &str = "That file is not an image.";
 
 /// Where a picture's bytes come from (`Path | bytes`).
 #[derive(Debug, Clone)]

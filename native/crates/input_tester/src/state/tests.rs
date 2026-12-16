@@ -250,7 +250,8 @@ fn a_compared_start_writes_result_json_once_per_change() {
     let lines = log_texts(&core);
     assert!(lines.contains(&"Gremlin-Platforms' expected devices (written 08:59:00)".to_owned()));
     assert!(lines.contains(
-        &"HidHide (from Gremlin-Platforms): cloak on · Block list · this tester is on the list".to_owned()
+        &"HidHide (from Gremlin-Platforms): cloak on · Block list · this tester is on the list"
+            .to_owned()
     ));
     assert!(lines.iter().any(|l| l.starts_with("⚠ Result: ✗ Problem:")));
     // The tester log file got the same lines.

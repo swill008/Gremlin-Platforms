@@ -193,7 +193,9 @@ fn a_chip_over_its_own_hotspot_takes_the_press() {
 
 fn row_qml() -> String {
     let ed = editor();
-    let comp = &ed[ed.find("id: _cmdItemComp").expect("the row component")..];
+    let comp = &ed[ed
+        .find("id: _cmdItemComp")
+        .unwrap_or_else(|| panic!("the row component"))..];
     let enabled = cut(comp, "enabled:", "\n");
     let tpl = r##"
 import QtQuick
@@ -238,10 +240,16 @@ fn a_command_row_reads_the_editor_again_as_its_menu_opens() {
 
 fn props_qml() -> String {
     let src = include_str!("../../../../qml/RigPropsPanel.qml").replace("\r\n", "\n");
-    let body = &src[src.find("\nRectangle {").expect("the panel") + 1..];
+    let body = &src[src
+        .find("\nRectangle {")
+        .unwrap_or_else(|| panic!("the panel"))
+        + 1..];
     let body = body
         .replace("Style.", "stub.")
-        .replace("id: _panel\n", "id: _panel\n    width: 260\n    height: 120\n")
+        .replace(
+            "id: _panel\n",
+            "id: _panel\n    width: 260\n    height: 120\n",
+        )
         .replace("property var ed: null", "property var ed: top.edStub");
     let tpl = r##"
 import QtQuick
@@ -432,10 +440,15 @@ fn the_message_sits_in_the_status_bar() {
 // ---- 73: a ticked row keeps its key; Edit greys, not hides ------------------------------------
 
 fn tick_qml() -> String {
-    let src = include_str!("../../../../theme/Gremlin/Menus/ThemedMenuItem.qml").replace("\r\n", "\n");
-    let content = block(&src, "// A ticked row keeps its shortcut", "contentItem: Item {")
-        .replacen("contentItem: Item {", "Item {", 1)
-        .replace("Style.", "stub.");
+    let src =
+        include_str!("../../../../theme/Gremlin/Menus/ThemedMenuItem.qml").replace("\r\n", "\n");
+    let content = block(
+        &src,
+        "// A ticked row keeps its shortcut",
+        "contentItem: Item {",
+    )
+    .replacen("contentItem: Item {", "Item {", 1)
+    .replace("Style.", "stub.");
     let tpl = r##"
 import QtQuick
 
@@ -514,8 +527,13 @@ fn the_edit_menu_greys_instead_of_hiding() {
     let menu = block(&ed, "objectName: \"dmeMenuEdit\"", "ThemedMenu {");
     let head = &menu[..menu.find("beforeShow").expect("its beforeShow")];
     assert!(head.contains("compact: false"), "Edit is not compact");
-    let theme = include_str!("../../../../theme/Gremlin/Menus/ThemedMenu.qml").replace("\r\n", "\n");
-    let sub = cut(&theme, "if (item.subMenu) {", "} else {\n                on = item.shown");
+    let theme =
+        include_str!("../../../../theme/Gremlin/Menus/ThemedMenu.qml").replace("\r\n", "\n");
+    let sub = cut(
+        &theme,
+        "if (item.subMenu) {",
+        "} else {\n                on = item.shown",
+    );
     assert!(
         sub.contains("if (compact)") && sub.contains("item.enabled = item.subMenu.enabled"),
         "a submenu of a menu that is not compact is greyed, not left out"

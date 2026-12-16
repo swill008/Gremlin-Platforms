@@ -427,7 +427,7 @@ impl LibraryOwners for AppLibraryOwners {
                 return LibResult {
                     error: "This file can't be read.".to_owned(),
                     ..LibResult::default()
-                }
+                };
             }
         };
         let stem = path

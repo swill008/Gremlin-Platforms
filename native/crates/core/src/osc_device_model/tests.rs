@@ -294,7 +294,11 @@ fn the_touchosc_import_gives_pythons_answers_notices_and_rows() {
                 "slot" => {
                     let (text, picked) = device.import_touchosc_inputs(&shown, &chosen);
                     select = picked;
-                    assert_eq!(json!({"text": scrub(&text, &dir)}), with_left_out_counted(want), "{case}");
+                    assert_eq!(
+                        json!({"text": scrub(&text, &dir)}),
+                        with_left_out_counted(want),
+                        "{case}"
+                    );
                 }
                 other => panic!("unknown op {other}"),
             }
@@ -355,7 +359,11 @@ fn with_left_out_counted(want: &Value) -> Value {
         return want;
     };
     let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
-    let left_out = lines.iter().skip(1).filter(|l| l.ends_with(", skipped")).count();
+    let left_out = lines
+        .iter()
+        .skip(1)
+        .filter(|l| l.ends_with(", skipped"))
+        .count();
     if let Some(first) = lines.first_mut() {
         if let Some((head, count)) = first.rsplit_once(", skipped ") {
             if let Ok(n) = count.parse::<usize>() {

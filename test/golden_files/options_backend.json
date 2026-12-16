@@ -223,7 +223,7 @@
    ],
    "type": "string",
    "value": "#EF4444",
-   "description": "The print area's frame, label and rubber band (View > Print Area Color...), as #RRGGBB.",
+   "description": "The print area's frame, label and rubber band (View › Print Area Color...), as #RRGGBB.",
    "properties": {},
    "expose": true
   },
@@ -289,7 +289,7 @@
    ],
    "type": "bool",
    "value": false,
-   "description": "Mirror Layout and Copy Device Map from Device also mirror pictures. Off, pictures only move, so text in them still reads.",
+   "description": "Mirror Layout and Copy Device Map from Device also mirror images. Off, images only move, so text in them still reads.",
    "properties": {},
    "expose": true
   },
@@ -301,7 +301,7 @@
    ],
    "type": "bool",
    "value": false,
-   "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
+   "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader › Add Leader, Hotspot › Hide Hotspot).",
    "properties": {},
    "expose": true
   },
@@ -349,7 +349,7 @@
    ],
    "type": "selection",
    "value": "Name",
-   "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View > Labels mode. Name and action: both.",
+   "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View › Labels mode. Name and action: both.",
    "properties": {
     "valid_options": [
      "Name",
@@ -429,7 +429,7 @@
    ],
    "type": "bool",
    "value": false,
-   "description": "Device Mapping Editor: the print area's frame is shown (View > Show Print Area).",
+   "description": "Device Mapping Editor: the print area's frame is shown (View › Show Print Area).",
    "properties": {},
    "expose": false
   },
@@ -441,7 +441,7 @@
    ],
    "type": "bool",
    "value": true,
-   "description": "Device Mapping Editor: Properties shows under Layers (View > Properties).",
+   "description": "Device Mapping Editor: Properties shows under Layers (View › Properties).",
    "properties": {},
    "expose": false
   },
@@ -588,7 +588,7 @@
    ],
    "type": "bool",
    "value": false,
-   "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View > Rulers.",
+   "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View › Rulers.",
    "properties": {},
    "expose": true
   },
@@ -696,7 +696,7 @@
    ],
    "type": "string",
    "value": "{}",
-   "description": "Hardware Hide device photos keyed by instance id.",
+   "description": "Hardware Hide device images keyed by instance id.",
    "properties": {},
    "expose": false
   },
@@ -789,7 +789,7 @@
    ],
    "type": "bool",
    "value": false,
-   "description": "Status compact cards: text only, no photo.",
+   "description": "Status compact cards: text only, no device image.",
    "properties": {},
    "expose": true
   },
@@ -956,7 +956,7 @@
    ],
    "type": "path",
    "value": "<PROFILE>\\Gremlin Platforms\\modules",
-   "description": "Device files, pictures, and imported copies.",
+   "description": "Device files, images, and imported copies.",
    "properties": {
     "is_folder": true,
     "allow_reset": true,
@@ -1082,7 +1082,7 @@
    ],
    "type": "bool",
    "value": false,
-   "description": "Minimizing or closing the window hides it to the system tray, and the profile keeps running. Exit from File > Exit or the tray icon's menu.",
+   "description": "Minimizing or closing the window hides it to the system tray, and the profile keeps running. Exit from File › Exit or the tray icon's menu.",
    "properties": {},
    "expose": true
   },
@@ -1130,7 +1130,7 @@
    ],
    "type": "int",
    "value": 90,
-   "description": "Days the history keeps each saved change (Tools > History). Checked at start.",
+   "description": "Days the history keeps each saved change (Tools › History). Checked at start.",
    "properties": {
     "min": 1,
     "max": 3650
@@ -1199,7 +1199,7 @@
    ],
    "type": "string",
    "value": "",
-   "description": "Folder Choose Photo and Import Picture last took a picture from.",
+   "description": "Folder Choose Device Image and Import Image last took an image from.",
    "properties": {},
    "expose": false
   },
@@ -1946,7 +1946,7 @@
     "library",
     "saved-styles-and-templates"
    ],
-   "description": "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File > Templates). Rename or delete them here.",
+   "description": "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File › Templates). Rename or delete them here.",
    "qml": "file:///qml:OptionDeviceMapLibrary.qml"
   },
   {
@@ -1964,7 +1964,7 @@
     "general",
     "debug"
    ],
-   "description": "Write diagnostic logs to the logs folder (Options → Folders).",
+   "description": "Write diagnostic logs to the logs folder (Options › Folders).",
    "qml": "file:///qml:OptionLogLevel.qml"
   },
   {
@@ -1973,7 +1973,7 @@
     "general",
     "hidhide-start"
    ],
-   "description": "To turn HidHide on each time the program starts, use Automatically Start in Tools → Device Setup → HidHide.",
+   "description": "To turn HidHide on each time the program starts, use Automatically Start in Tools › Device Setup › HidHide.",
    "qml": ""
   },
   {
@@ -4383,12 +4383,12 @@
    "roles": {
     "name": "Print area color",
     "enabled": true,
-    "description": "The print area's frame, label and rubber band (View > Print Area Color...), as #RRGGBB.",
+    "description": "The print area's frame, label and rubber band (View › Print Area Color...), as #RRGGBB.",
     "value": "#EF4444",
     "data_type": "string",
     "properties": {}
    },
-   "description": "The print area's frame, label and rubber band (View > Print Area Color...), as #RRGGBB.",
+   "description": "The print area's frame, label and rubber band (View › Print Area Color...), as #RRGGBB.",
    "full_title": "Print area color",
    "title": "Print area color"
   },
@@ -4477,16 +4477,16 @@
     "05-mirror-pictures"
    ],
    "roles": {
-    "name": "Mirror pictures",
+    "name": "Mirror images",
     "enabled": true,
-    "description": "Mirror Layout and Copy Device Map from Device also mirror pictures. Off, pictures only move, so text in them still reads.",
+    "description": "Mirror Layout and Copy Device Map from Device also mirror images. Off, images only move, so text in them still reads.",
     "value": false,
     "data_type": "bool",
     "properties": {}
    },
-   "description": "Mirror Layout and Copy Device Map from Device also mirror pictures. Off, pictures only move, so text in them still reads.",
-   "full_title": "Mirror pictures",
-   "title": "Mirror pictures"
+   "description": "Mirror Layout and Copy Device Map from Device also mirror images. Off, images only move, so text in them still reads.",
+   "full_title": "Mirror images",
+   "title": "Mirror images"
   },
   {
    "key": [
@@ -4497,12 +4497,12 @@
    "roles": {
     "name": "Chip only",
     "enabled": true,
-    "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
+    "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader › Add Leader, Hotspot › Hide Hotspot).",
     "value": false,
     "data_type": "bool",
     "properties": {}
    },
-   "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
+   "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader › Add Leader, Hotspot › Hide Hotspot).",
    "full_title": "Chip only",
    "title": "Chip only"
   },
@@ -4533,7 +4533,7 @@
    "roles": {
     "name": "Chip text",
     "enabled": true,
-    "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View > Labels mode. Name and action: both.",
+    "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View › Labels mode. Name and action: both.",
     "value": "Name",
     "data_type": "selection",
     "properties": {
@@ -4544,7 +4544,7 @@
      ]
     }
    },
-   "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View > Labels mode. Name and action: both.",
+   "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View › Labels mode. Name and action: both.",
    "full_title": "Chip text",
    "title": "Chip text"
   },
@@ -4622,12 +4622,12 @@
    "roles": {
     "name": "Saved styles and templates",
     "enabled": true,
-    "description": "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File > Templates). Rename or delete them here.",
+    "description": "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File › Templates). Rename or delete them here.",
     "value": "file:///qml:OptionDeviceMapLibrary.qml",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File > Templates). Rename or delete them here.",
+   "description": "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File › Templates). Rename or delete them here.",
    "full_title": "Saved styles and templates",
    "title": "Saved styles and templates"
   },
@@ -4721,12 +4721,12 @@
    "roles": {
     "name": "Rulers",
     "enabled": true,
-    "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View > Rulers.",
+    "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View › Rulers.",
     "value": false,
     "data_type": "bool",
     "properties": {}
    },
-   "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View > Rulers.",
+   "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View › Rulers.",
    "full_title": "Rulers",
    "title": "Rulers"
   },
@@ -4739,12 +4739,12 @@
    "roles": {
     "name": "Compact view",
     "enabled": true,
-    "description": "Status compact cards: text only, no photo.",
+    "description": "Status compact cards: text only, no device image.",
     "value": false,
     "data_type": "bool",
     "properties": {}
    },
-   "description": "Status compact cards: text only, no photo.",
+   "description": "Status compact cards: text only, no device image.",
    "full_title": "Compact view",
    "title": "Compact view"
   },
@@ -4921,7 +4921,7 @@
    "roles": {
     "name": "Modules folder",
     "enabled": true,
-    "description": "Device files, pictures, and imported copies.",
+    "description": "Device files, images, and imported copies.",
     "value": "<PROFILE>\\Gremlin Platforms\\modules",
     "data_type": "path",
     "properties": {
@@ -4930,7 +4930,7 @@
      "default_path": "<PROFILE>\\Gremlin Platforms\\modules"
     }
    },
-   "description": "Device files, pictures, and imported copies.",
+   "description": "Device files, images, and imported copies.",
    "full_title": "Modules folder",
    "title": "Modules folder"
   },
@@ -5023,12 +5023,12 @@
    "roles": {
     "name": "Diagnostic logs",
     "enabled": true,
-    "description": "Write diagnostic logs to the logs folder (Options → Folders).",
+    "description": "Write diagnostic logs to the logs folder (Options › Folders).",
     "value": "file:///qml:OptionLogLevel.qml",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "Write diagnostic logs to the logs folder (Options → Folders).",
+   "description": "Write diagnostic logs to the logs folder (Options › Folders).",
    "full_title": "Diagnostic logs",
    "title": "Diagnostic logs"
   },
@@ -5083,12 +5083,12 @@
    "roles": {
     "name": "HidHide",
     "enabled": true,
-    "description": "To turn HidHide on each time the program starts, use Automatically Start in Tools → Device Setup → HidHide.",
+    "description": "To turn HidHide on each time the program starts, use Automatically Start in Tools › Device Setup › HidHide.",
     "value": "",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "To turn HidHide on each time the program starts, use Automatically Start in Tools → Device Setup → HidHide.",
+   "description": "To turn HidHide on each time the program starts, use Automatically Start in Tools › Device Setup › HidHide.",
    "full_title": "HidHide",
    "title": "HidHide"
   },
@@ -5119,12 +5119,12 @@
    "roles": {
     "name": "Minimize to tray",
     "enabled": true,
-    "description": "Minimizing or closing the window hides it to the system tray, and the profile keeps running. Exit from File > Exit or the tray icon's menu.",
+    "description": "Minimizing or closing the window hides it to the system tray, and the profile keeps running. Exit from File › Exit or the tray icon's menu.",
     "value": false,
     "data_type": "bool",
     "properties": {}
    },
-   "description": "Minimizing or closing the window hides it to the system tray, and the profile keeps running. Exit from File > Exit or the tray icon's menu.",
+   "description": "Minimizing or closing the window hides it to the system tray, and the profile keeps running. Exit from File › Exit or the tray icon's menu.",
    "full_title": "Minimize to tray",
    "title": "Minimize to tray"
   },
@@ -5191,7 +5191,7 @@
    "roles": {
     "name": "Days to keep changes",
     "enabled": true,
-    "description": "Days the history keeps each saved change (Tools > History). Checked at start.",
+    "description": "Days the history keeps each saved change (Tools › History). Checked at start.",
     "value": 90,
     "data_type": "int",
     "properties": {
@@ -5199,7 +5199,7 @@
      "max": 3650
     }
    },
-   "description": "Days the history keeps each saved change (Tools > History). Checked at start.",
+   "description": "Days the history keeps each saved change (Tools › History). Checked at start.",
    "full_title": "Days to keep changes",
    "title": "Days to keep changes"
   },

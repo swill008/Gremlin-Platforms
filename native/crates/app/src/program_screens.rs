@@ -404,7 +404,10 @@ pub(crate) fn install_library_model(
         gremlin_ui_shim::app_ffi::app_shim::app_events_turn,
     )));
     let model = device_library::new_model(owners);
-    follow_library_changes(notices, Arc::new(gremlin_ui::device_library_model::refresh_all));
+    follow_library_changes(
+        notices,
+        Arc::new(gremlin_ui::device_library_model::refresh_all),
+    );
     if let Some(engine) = runtime.engine() {
         engine.follow_device_changes(Arc::new(gremlin_ui::device_library_model::refresh_all));
     }

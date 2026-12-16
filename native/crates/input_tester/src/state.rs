@@ -365,7 +365,10 @@ impl TesterCore {
         }
         let Some(expected) = self.expected.clone() else {
             if self.expected_problem.is_empty() {
-                self.log_line("Gremlin-Platforms' expected devices (expected.json) not found", true);
+                self.log_line(
+                    "Gremlin-Platforms' expected devices (expected.json) not found",
+                    true,
+                );
             } else {
                 let line = format!(
                     "Gremlin-Platforms' expected devices (expected.json) can't be read ({}); shown without a verdict",

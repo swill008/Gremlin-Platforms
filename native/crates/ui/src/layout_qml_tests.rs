@@ -271,8 +271,14 @@ const FIND_JS: &str = r#"
 fn message_line_qml(text: &str) -> String {
     let src = include_str!("../../../../qml/MessageLine.qml");
     let line = block(src, "objectName: \"messageLine\"", "Rectangle {")
-        .replace("property string text: \"\"", &format!("property string text: \"{text}\""))
-        .replace("objectName: \"messageLine\"", "objectName: \"messageLine\"\n    width: 400");
+        .replace(
+            "property string text: \"\"",
+            &format!("property string text: \"{text}\""),
+        )
+        .replace(
+            "objectName: \"messageLine\"",
+            "objectName: \"messageLine\"\n    width: 400",
+        );
     let tpl = r#"
 import QtQuick
 import QtQuick.Controls
@@ -500,9 +506,18 @@ fn library_gripes() {
     let words: Vec<String> = (9..=64).map(|n| format!("Button {n}")).collect();
     let long = qml_check(&message_line_qml(&words.join(", ")), &[]);
     let v = numbers(&long);
-    assert!(v[0] <= 120.0 + 16.0 + 0.5, "a long report stops at its cap ({long})");
-    assert!(v[4] > v[3] + 1.0, "the long report scrolls inside the bar ({long})");
-    assert!(v[1] <= v[0] + 0.5 && v[2] <= v[0] + 0.5, "everything inside the bar ({long})");
+    assert!(
+        v[0] <= 120.0 + 16.0 + 0.5,
+        "a long report stops at its cap ({long})"
+    );
+    assert!(
+        v[4] > v[3] + 1.0,
+        "the long report scrolls inside the bar ({long})"
+    );
+    assert!(
+        v[1] <= v[0] + 0.5 && v[2] <= v[0] + 0.5,
+        "everything inside the bar ({long})"
+    );
 
     // 111 (Undo / Redo): the two words sit side by side.
     let gap = numbers(&qml_check(&undo_bar_qml(), &[]))[0];

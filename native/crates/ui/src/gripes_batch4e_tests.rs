@@ -45,9 +45,13 @@ fn small_wording_slips_are_made_alike() {
     let script = src(include_str!("../../../../qml/ScriptConfiguration.qml"));
     assert!(script.contains("\" (required)\""));
     assert!(!script.contains("\" (req)\""));
-    let sound = src(include_str!("../../../../action_plugins/play_sound/PlaySoundAction.qml"));
+    let sound = src(include_str!(
+        "../../../../action_plugins/play_sound/PlaySoundAction.qml"
+    ));
     assert!(sound.contains("text: \"Volume (%)\""));
-    let hat = src(include_str!("../../../../action_plugins/hat_buttons/HatButtonsAction.qml"));
+    let hat = src(include_str!(
+        "../../../../action_plugins/hat_buttons/HatButtonsAction.qml"
+    ));
     assert!(hat.contains("confirmThen(\"Switch to 4 way\""));
     assert!(!hat.contains("Switch to 4 Way"));
 }

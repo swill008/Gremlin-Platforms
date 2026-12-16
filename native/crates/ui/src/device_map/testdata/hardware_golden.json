@@ -1436,7 +1436,7 @@
     "<R>/nofolder/x.png",
     "Export failed.",
     "",
-    "the picture could not be written there"
+    "the image could not be written there"
    ],
    "result": "Export failed. x.png could not be written to <R>/nofolder: the folder does not exist.",
    "state": {

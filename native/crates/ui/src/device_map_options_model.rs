@@ -521,11 +521,17 @@ impl qobject::DeviceMapOptions {
     }
 
     fn last_device(&self) -> VariantMap {
-        let (name, guid) = with(self.id, "lastDevice", |h| opts::last_device(h.settings()))
-            .unwrap_or_default();
+        let (name, guid) =
+            with(self.id, "lastDevice", |h| opts::last_device(h.settings())).unwrap_or_default();
         let mut map = VariantMap::default();
-        map.insert(QString::from("name"), qjson::variant_of(&Json::String(name)));
-        map.insert(QString::from("guid"), qjson::variant_of(&Json::String(guid)));
+        map.insert(
+            QString::from("name"),
+            qjson::variant_of(&Json::String(name)),
+        );
+        map.insert(
+            QString::from("guid"),
+            qjson::variant_of(&Json::String(guid)),
+        );
         map
     }
 

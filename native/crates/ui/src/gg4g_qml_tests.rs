@@ -30,10 +30,8 @@ fn src(text: &str) -> String {
 fn reason_qml() -> String {
     let text = src(include_str!("../../../../qml/DisabledReason.qml"));
     let from = text.find("HoverHandler {").expect("the handler");
-    let handler = text[from..].replace(
-        "required property Item target",
-        "property Item target: _go",
-    );
+    let handler =
+        text[from..].replace("required property Item target", "property Item target: _go");
     let tpl = r#"
 import QtQuick
 import QtQuick.Controls
@@ -163,13 +161,17 @@ fn real_qml_of_gg4_g() {
 #[test]
 fn greyed_controls_name_their_reason_through_the_shared_handler() {
     let style = src(include_str!("../../../../qml/Style.qml"));
-    assert!(style.contains("readonly property string stopToEdit: \"Stop the profile to change this.\""));
+    assert!(
+        style.contains("readonly property string stopToEdit: \"Stop the profile to change this.\"")
+    );
 
     // Options during a Run (Startup Mode, macro delay, its tick box, the vJoy switch and
     // initial values), and the macro delay that follows the Options default.
     let general = src(include_str!("../../../../qml/ProfileSettingsGeneral.qml"));
     assert!(general.contains("DisabledReason { target: _startupBox; reason: Style.stopToEdit }"));
-    assert!(general.contains("DisabledReason { target: _fromOptionsBox; reason: Style.stopToEdit }"));
+    assert!(
+        general.contains("DisabledReason { target: _fromOptionsBox; reason: Style.stopToEdit }")
+    );
     assert!(general.contains("reason: _root._locked ? Style.stopToEdit"));
     assert!(general.contains("uses the Options default."));
     let vjoy = src(include_str!("../../../../qml/ProfileSettingsVJoy.qml"));
@@ -180,7 +182,9 @@ fn greyed_controls_name_their_reason_through_the_shared_handler() {
     let modes = src(include_str!("../../../../qml/DialogManageModes.qml"));
     for target in ["_addMode", "_renameButton", "_parentMode"] {
         assert!(
-            modes.contains(&format!("DisabledReason {{ target: {target}; reason: Style.stopToEdit }}")),
+            modes.contains(&format!(
+                "DisabledReason {{ target: {target}; reason: Style.stopToEdit }}"
+            )),
             "{target}"
         );
     }
@@ -191,12 +195,18 @@ fn greyed_controls_name_their_reason_through_the_shared_handler() {
     // Reset Devices (both buttons), Test now, Library Export.
     let hide = src(include_str!("../../../../qml/DialogHardwareHide.qml"));
     assert_eq!(
-        hide.matches("reason: \"No USB game controller is plugged in to reset.\"").count(),
+        hide.matches("reason: \"No USB game controller is plugged in to reset.\"")
+            .count(),
         2
     );
     let ssm = src(include_str!("../../../../qml/WindowScreenSaverMode.qml"));
-    assert!(ssm.contains("DisabledReason { target: _testNow; reason: \"Turn Screen Saver Mode on first\" }"));
-    assert!(!ssm.contains("ToolTip.visible: hovered && !enabled"), "a greyed button has no hover");
+    assert!(ssm.contains(
+        "DisabledReason { target: _testNow; reason: \"Turn Screen Saver Mode on first\" }"
+    ));
+    assert!(
+        !ssm.contains("ToolTip.visible: hovered && !enabled"),
+        "a greyed button has no hover"
+    );
     let lib = src(include_str!("../../../../qml/WindowDeviceLibrary.qml"));
     assert!(lib.contains("target: _exportButton"));
     assert!(lib.contains("\"Pick one saved setup to export.\""));
@@ -225,8 +235,16 @@ fn tabs_that_are_not_picked_are_light_grey() {
 fn very_small_text_is_one_step_larger() {
     let bar = src(include_str!("../../../../qml/UndoBar.qml"));
     assert_eq!(bar.matches("font.pixelSize: Style.fontSize").count(), 2);
-    assert_eq!(bar.matches("color: _undo.enabled ? Style.fg : Style.fgDisabled").count(), 1);
-    assert_eq!(bar.matches("color: _redo.enabled ? Style.fg : Style.fgDisabled").count(), 1);
+    assert_eq!(
+        bar.matches("color: _undo.enabled ? Style.fg : Style.fgDisabled")
+            .count(),
+        1
+    );
+    assert_eq!(
+        bar.matches("color: _redo.enabled ? Style.fg : Style.fgDisabled")
+            .count(),
+        1
+    );
     assert!(!bar.contains("implicitHeight: Style.dp(24)"));
     let card = src(include_str!("../../../../qml/StatusCard.qml"));
     assert!(card.contains("text: \"Not connected\"\n            color: Style.fg\n            font.pixelSize: Style.dp(12)"));

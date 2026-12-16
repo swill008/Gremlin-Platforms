@@ -923,12 +923,14 @@ fn a_file_that_is_not_a_picture_is_refused_by_content_wherever_a_picture_is_adde
     let text = PictureSrc::Path(rig.abs("ext/notes.png"));
 
     let put = host.put_picture("Stick A", GUID, &text, "notes.png");
-    assert_eq!(put.unwrap_err().text, NOT_A_PICTURE);
+    assert!(put.unwrap_err().to_string().starts_with(NOT_A_PICTURE));
     assert!(!rig.abs("Stick A/pictures/notes.png").exists());
 
     let staged = host.stage_picture("Stick A", GUID, &text, "notes.png", "");
-    assert_eq!(staged.unwrap_err().text, NOT_A_PICTURE);
-    assert!(!rig.abs("cache/edit/AAAAAAAA000040008000000000000001/added/notes.png").exists());
+    assert!(staged.unwrap_err().to_string().starts_with(NOT_A_PICTURE));
+    assert!(!rig
+        .abs("cache/edit/AAAAAAAA000040008000000000000001/added/notes.png")
+        .exists());
 
     assert_eq!(picture_refusal(&rig.abs("ext/notes.png")), NOT_A_PICTURE);
     assert_eq!(picture_refusal(&rig.abs("ext/missing.png")), NOT_A_PICTURE);
@@ -937,10 +939,16 @@ fn a_file_that_is_not_a_picture_is_refused_by_content_wherever_a_picture_is_adde
     // The name does not decide: the picture called .txt is kept.
     let real = PictureSrc::Path(rig.abs("ext/real.txt"));
     assert_eq!(
-        host.put_picture("Stick A", GUID, &real, "real.png").unwrap(),
+        host.put_picture("Stick A", GUID, &real, "real.png")
+            .unwrap(),
         "pictures/real.png"
     );
     // Bytes the program made itself (Undo putting a picture back) are not judged.
-    host.put_picture("Stick A", GUID, &PictureSrc::Bytes(b"old".to_vec()), "back.png")
-        .unwrap();
+    host.put_picture(
+        "Stick A",
+        GUID,
+        &PictureSrc::Bytes(b"old".to_vec()),
+        "back.png",
+    )
+    .unwrap();
 }

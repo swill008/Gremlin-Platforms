@@ -426,9 +426,15 @@ fn an_open_library_reads_again_when_a_module_file_changes() {
             counted.fetch_add(1, Ordering::SeqCst);
         }),
     );
-    w.notices.send(Notice::Plain(Topic::DeviceNamesChanged), Origin::Rust);
+    w.notices
+        .send(Notice::Plain(Topic::DeviceNamesChanged), Origin::Rust);
     assert_eq!(reads.load(Ordering::SeqCst), 1);
-    w.notices.send(Notice::Plain(Topic::ModuleFilesChanged), Origin::Rust);
-    assert_eq!(reads.load(Ordering::SeqCst), 2, "a module file change reads the Library again");
+    w.notices
+        .send(Notice::Plain(Topic::ModuleFilesChanged), Origin::Rust);
+    assert_eq!(
+        reads.load(Ordering::SeqCst),
+        2,
+        "a module file change reads the Library again"
+    );
     w.finish();
 }

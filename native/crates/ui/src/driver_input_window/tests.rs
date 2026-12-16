@@ -393,7 +393,16 @@ fn tick_all_and_clear_all_are_one_undo_step_each() {
     // One change signal for the whole list, and the window is marked edited.
     let fx = m.take_effects();
     assert_eq!(
-        fx.iter().filter(|e| matches!(e, Effect::DataChanged { first: 0, last: 2, .. })).count(),
+        fx.iter()
+            .filter(|e| matches!(
+                e,
+                Effect::DataChanged {
+                    first: 0,
+                    last: 2,
+                    ..
+                }
+            ))
+            .count(),
         1
     );
     assert!(fx.iter().any(|e| matches!(e, Effect::UserEdited)));
