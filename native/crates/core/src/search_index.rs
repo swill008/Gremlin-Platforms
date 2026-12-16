@@ -845,6 +845,23 @@ struct State {
     open_ticket: u64,
     /// The ticket of each file part's rows shown.
     file_tickets: HashMap<String, u64>,
+    /// Each file part's path and the stamp (length, modified time) it was read at, so a
+    /// window opening can tell which files are new, changed or gone without reading them.
+    file_stamps: HashMap<String, (PathBuf, Option<FileStamp>)>,
+}
+
+/// A file's length and modified time (ns): what tells that it changed since it was read.
+type FileStamp = (u64, u128);
+
+fn stamp_of(path: &Path) -> Option<FileStamp> {
+    let meta = fs::metadata(path).ok()?;
+    let ns = meta
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_nanos();
+    Some((meta.len(), ns))
 }
 
 impl State {
@@ -951,6 +968,7 @@ impl SearchIndex {
                 stop: Arc::new(Event::new()),
                 open_ticket: 0,
                 file_tickets: HashMap::new(),
+                file_stamps: HashMap::new(),
             }),
             callbacks: Mutex::new(Callbacks::default()),
             building: Mutex::new(()),
@@ -1199,6 +1217,7 @@ impl SearchIndex {
 
     fn reread(&self, path: &Path) {
         let ticket = self.tickets.fetch_add(1, Ordering::SeqCst);
+        let stamp = stamp_of(path);
         let (rows, problem) = if path.is_file() {
             self.read_file(path)
         } else {
@@ -1207,7 +1226,7 @@ impl SearchIndex {
         let shown = py_path(path);
         {
             let mut state = lock(&self.state);
-            if !Self::take_file(&mut state, path, ticket, rows) {
+            if !Self::take_file(&mut state, path, ticket, stamp, rows) {
                 return;
             }
             state.note_problem(&shown, problem);
@@ -1217,19 +1236,35 @@ impl SearchIndex {
     }
 
     /// Sets a file's part unless a newer read of it is already shown.
-    fn take_file(state: &mut State, path: &Path, ticket: u64, rows: Vec<Arc<SearchRow>>) -> bool {
+    fn take_file(
+        state: &mut State,
+        path: &Path,
+        ticket: u64,
+        stamp: Option<FileStamp>,
+        rows: Vec<Arc<SearchRow>>,
+    ) -> bool {
         let key = refs::path_key(&py_path(path));
         if state.file_tickets.get(&key).is_some_and(|t| *t > ticket) {
             return false;
         }
         state.file_tickets.insert(key.clone(), ticket);
+        if path.is_file() {
+            state
+                .file_stamps
+                .insert(key.clone(), (path.to_path_buf(), stamp));
+        } else {
+            state.file_stamps.remove(&key);
+        }
         state.set_part(format!("file:{key}"), rows);
         true
     }
 
-    /// The registered sources read again on a program thread (returned, so a caller may
-    /// wait for it): a Search or Health window opening sees setups saved since the index
-    /// was built. None while a build runs (it reads them itself).
+    /// The registered sources read again, and the profiles folder checked for files that are
+    /// new, changed or gone since they were read (only those are read again; the check looks
+    /// at each file's length and time, not its contents), on a program thread (returned, so a
+    /// caller may wait for it): a Search or Health window opening sees setups saved and
+    /// profiles copied in since the index was built. None while a build runs (it reads them
+    /// itself).
     pub fn refresh_sources(&self) -> Option<ThreadHandle> {
         let (generation, sources) = {
             let state = lock(&self.state);
@@ -1241,7 +1276,10 @@ impl SearchIndex {
         let me = self.arc()?;
         match self.registry.start(
             "Search index sources",
-            move || me.read_sources(generation, &sources),
+            move || {
+                me.read_new_files(generation);
+                me.read_sources(generation, &sources);
+            },
             None,
         ) {
             Ok(handle) => Some(handle),
@@ -1249,6 +1287,50 @@ impl SearchIndex {
                 log::error!(target: "system", "{error}");
                 None
             }
+        }
+    }
+
+    /// The profiles folder against what was read: files with no stamp or another one are
+    /// read again, files that were read and are gone are dropped.
+    fn read_new_files(&self, generation: u64) {
+        let folder = (self.folder)();
+        let found: Vec<(PathBuf, Option<FileStamp>)> = if folder.is_dir() {
+            xml_files(&folder)
+                .into_iter()
+                .map(|p| {
+                    let stamp = stamp_of(&p);
+                    (p, stamp)
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let stale: Vec<PathBuf> = {
+            let state = lock(&self.state);
+            if generation != state.generation {
+                return;
+            }
+            let mut stale: Vec<PathBuf> = found
+                .iter()
+                .filter(|(p, stamp)| {
+                    state
+                        .file_stamps
+                        .get(&refs::path_key(&py_path(p)))
+                        .is_none_or(|(_, seen)| seen != stamp)
+                })
+                .map(|(p, _)| p.clone())
+                .collect();
+            stale.extend(
+                state
+                    .file_stamps
+                    .values()
+                    .filter(|(p, _)| !found.iter().any(|(f, _)| f == p))
+                    .map(|(p, _)| p.clone()),
+            );
+            stale
+        };
+        for path in stale {
+            self.reread(&path);
         }
     }
 
@@ -1319,13 +1401,14 @@ impl SearchIndex {
                 return;
             }
             let ticket = self.tickets.fetch_add(1, Ordering::SeqCst);
+            let stamp = stamp_of(path);
             let (rows, problem) = self.read_file(path);
             {
                 let mut state = lock(&self.state);
                 if generation != state.generation {
                     continue;
                 }
-                if Self::take_file(&mut state, path, ticket, rows) {
+                if Self::take_file(&mut state, path, ticket, stamp, rows) {
                     state.note_problem(&py_path(path), problem);
                 }
                 state.done += 1;
