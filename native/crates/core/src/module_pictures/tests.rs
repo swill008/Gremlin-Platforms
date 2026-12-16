@@ -910,3 +910,37 @@ fn removing_unused_pictures_while_one_is_staged_keeps_the_staged_picture() {
     let added = rig.abs("cache/edit-setup/AAAAAAAA000040008000000000000001/added");
     assert_eq!(std::fs::read_dir(added).unwrap().count(), 25);
 }
+
+// ---- 32: a file that is not a picture is refused, judged by its content --------------------
+
+#[test]
+fn a_file_that_is_not_a_picture_is_refused_by_content_wherever_a_picture_is_added() {
+    let rig = device_rig("not-a-picture");
+    // A text file named like a picture, and a real picture named like text.
+    rig.write("ext/notes.png", b"these are my notes, not pixels");
+    rig.write("ext/real.txt", &png_1x1());
+    let host = rig.host();
+    let text = PictureSrc::Path(rig.abs("ext/notes.png"));
+
+    let put = host.put_picture("Stick A", GUID, &text, "notes.png");
+    assert_eq!(put.unwrap_err().text, NOT_A_PICTURE);
+    assert!(!rig.abs("Stick A/pictures/notes.png").exists());
+
+    let staged = host.stage_picture("Stick A", GUID, &text, "notes.png", "");
+    assert_eq!(staged.unwrap_err().text, NOT_A_PICTURE);
+    assert!(!rig.abs("cache/edit/AAAAAAAA000040008000000000000001/added/notes.png").exists());
+
+    assert_eq!(picture_refusal(&rig.abs("ext/notes.png")), NOT_A_PICTURE);
+    assert_eq!(picture_refusal(&rig.abs("ext/missing.png")), NOT_A_PICTURE);
+    assert_eq!(picture_refusal(&rig.abs("ext/real.txt")), "");
+
+    // The name does not decide: the picture called .txt is kept.
+    let real = PictureSrc::Path(rig.abs("ext/real.txt"));
+    assert_eq!(
+        host.put_picture("Stick A", GUID, &real, "real.png").unwrap(),
+        "pictures/real.png"
+    );
+    // Bytes the program made itself (Undo putting a picture back) are not judged.
+    host.put_picture("Stick A", GUID, &PictureSrc::Bytes(b"old".to_vec()), "back.png")
+        .unwrap();
+}
