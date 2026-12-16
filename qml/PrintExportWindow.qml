@@ -376,6 +376,11 @@ Window {
             contentWidth: width
             contentHeight: _sideCol.height
             boundsBehavior: Flickable.StopAtBounds
+            // A failure is below the export buttons: it is scrolled into view.
+            onContentHeightChanged: {
+                if (_win.failure.length > 0)
+                    contentY = Math.max(0, contentHeight - height)
+            }
             ScrollBar.vertical: ScrollBar {
                 policy: _side.contentHeight > _side.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
             }

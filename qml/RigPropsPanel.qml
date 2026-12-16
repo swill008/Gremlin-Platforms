@@ -47,13 +47,18 @@ Rectangle {
         contentHeight: _column.implicitHeight + Style.dp(12)
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.VerticalFlick
-        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.vertical: ScrollBar {
+            id: _bar
+            // Shown whenever fields are hidden, not only while scrolling (65).
+            policy: _flick.contentHeight > _flick.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+        }
 
     ColumnLayout {
         id: _column
         x: Style.dp(6)
         y: Style.dp(6)
-        width: _flick.width - Style.dp(12)
+        // Beside the bar, so it does not cover the ×.
+        width: _flick.width - Style.dp(12) - (_flick.contentHeight > _flick.height ? _bar.width : 0)
         spacing: Style.dp(2)
 
         RowLayout {

@@ -2846,3 +2846,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-15 | Gripe batches 2 to 4, X1 to X4: gaps of the second looks (4 agents side by side) | agent fix | 3-8 min | 2-3 min each | 21:04-21:07 |
 | 2026-12-15 | GG4-BUILD34: batches 2 to 4 together, goldens, all suites, deploy | batch build | 20-35 min | 45 min | 20:56-21:41 |
 | 2026-12-15 | Lead: live checks of batches 2 to 4, fixes, window audit | lead checks + fixes | no timing data | 24 min | 21:43-22:07 |
+| 2026-12-15 | Lead: final run of batches 2 to 4 (clippy, all suites, compile, window audit, 1,834 Python tests) | lead checks | ~15 min | 10 min | 22:07-22:17 |
+| 2026-12-15 | Lead: last live checks (30, 31, 34, 44, 47, 63, 65, 66, 72, 98, 99, 110), two small fixes, rerun of the touched tests | lead checks + fixes | no timing data | 13 min | 22:17-22:30 |

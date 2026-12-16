@@ -100,3 +100,15 @@ fn an_export_failure_shows_in_the_print_and_export_window() {
         "an export that starts clears the old failure"
     );
 }
+
+#[test]
+fn the_failure_is_scrolled_into_view_in_a_window_too_low_for_the_pane() {
+    let print = PRINT.replace("\r\n", "\n");
+    let side = &print[print.find("id: _side\n").expect("the side pane")..];
+    let side = &side[..side.find("id: _sideCol").expect("its column")];
+    assert!(side.contains("onContentHeightChanged"), "{side}");
+    assert!(
+        side.contains("contentY = Math.max(0, contentHeight - height)"),
+        "{side}"
+    );
+}
