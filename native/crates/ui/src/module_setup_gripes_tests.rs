@@ -60,8 +60,8 @@ fn osc_setup_has_its_own_title_intro_and_tall_size() {
     assert!(src.contains(
         "Your OSC inputs and the settings for receiving and sending. Inputs are added on the OSC page."
     ));
-    assert!(src.contains("_sizeMemory.defaultHeight = Style.fitHeight(Style.dp(900), Screen)"));
-    assert!(src.contains("_sizeMemory.name = \"moduleSetupOsc\""));
+    assert!(src.contains("defaultHeight: Style.fitHeight(Style.dp(_driver.isOsc ? 900 : 640), Screen)"));
+    assert!(src.contains("name: _driver.isOsc ? \"moduleSetupOsc\" : \"moduleSetup\""));
 }
 
 #[test]

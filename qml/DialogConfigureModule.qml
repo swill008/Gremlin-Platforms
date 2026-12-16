@@ -22,9 +22,10 @@ ApplicationWindow {
     ToolWindowMemory {
         id: _sizeMemory
         host: _win
-        name: "moduleSetup"
-        defaultWidth: Style.fitWidth(Style.dp(980), Screen)
-        defaultHeight: Style.fitHeight(Style.dp(640), Screen)
+        // OSC's window has its own size, tall enough for the whole Server tab (64).
+        name: _driver.isOsc ? "moduleSetupOsc" : "moduleSetup"
+        defaultWidth: Style.fitWidth(Style.dp(_driver.isOsc ? 1200 : 980), Screen)
+        defaultHeight: Style.fitHeight(Style.dp(_driver.isOsc ? 900 : 640), Screen)
     }
 
     property string direction: "source"
@@ -182,13 +183,9 @@ ApplicationWindow {
         _win.savedHasImage = isInput && _hw.hasDeviceImage(deviceName)
         _win.photoUrl = _hw.profilePhotoUrl(deviceName)
         showDamage()
-        // OSC's window has its own size, tall enough for the whole Server tab (64).
-        if (_driver.isOsc) {
-            _sizeMemory.name = "moduleSetupOsc"
-            _sizeMemory.defaultWidth = Style.fitWidth(Style.dp(1200), Screen)
-            _sizeMemory.defaultHeight = Style.fitHeight(Style.dp(900), Screen)
+        // Only now is it known that the window is OSC's.
+        if (_driver.isOsc)
             _sizeMemory.restore()
-        }
     }
 
     // A damaged module file is said here, in this window (35).

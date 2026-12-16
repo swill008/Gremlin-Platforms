@@ -109,6 +109,18 @@ const NOT_RUN: &[(&str, &str)] = &[
         "tools.inputTester",
         "starts the separate Input Tester program, which is not a window of this one",
     ),
+    (
+        "tools.options.startup-macros",
+        "opens the Options window on one page; tools.options opens the window",
+    ),
+    (
+        "tools.options.vjoy",
+        "opens the Options window on one page; tools.options opens the window",
+    ),
+    (
+        "tools.options.scripts",
+        "opens the Options window on one page; tools.options opens the window",
+    ),
 ];
 
 /// Menu commands that change the main window's page (or switch something) and open no window of

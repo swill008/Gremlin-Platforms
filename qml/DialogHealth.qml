@@ -469,8 +469,7 @@ ApplicationWindow {
             objectName: "healthUndo"
             text: "Undo"
             hint: "Ctrl+Z"
-            visible: !!_model.canUndo
-            height: visible ? implicitHeight : 0
+            shown: !!_model.canUndo
             onTriggered: _root.undo()
         }
     }
