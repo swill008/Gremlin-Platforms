@@ -91,8 +91,10 @@ ApplicationWindow {
             showMessage(deviceName + " isn't in the Device Library.", true)
             return
         } else
-            // Opened from the menu: the device used last, empty when it is gone.
-            lib.select(_lastDevice())
+            // Opened from the menu: the device used last, empty when it is gone;
+            // an open window keeps what is selected (gripe 74).
+            if (!hasSel && lib.selectedKeys.length === 0)
+                lib.select(_lastDevice())
         if (action === "copy")
             openCopy()
         else if (action === "swap")
@@ -1550,12 +1552,14 @@ ApplicationWindow {
             deviceName = d.kind === "setup" ? d.deviceName : d.name
             hasModule = (d.module || "").length > 0
             profiles = []
+            skippedNotes = []
             // The open profile always, ticked (S12, as Copy: D-10-PROFILES).
             ticket = _lib.lib.profilesUsing([d.guid || ""], true)
             open()
         }
         // Ticks change the list in place: counted on each toggle.
         property bool anyTicked: false
+        property var skippedNotes: []
         function recount() { anyTicked = profiles.some(p => p.checked) }
         function ticked() {
             var out = []
@@ -1571,13 +1575,17 @@ ApplicationWindow {
                 if (res.op !== "profiles" || res.ticket !== _saveDlg.ticket)
                     return
                 var list = []
+                var skipped = []
                 for (var i = 0; i < (res.profiles || []).length; i++) {
                     var p = res.profiles[i]
-                    // A profile that can't be read can't be saved from: not offered here.
-                    if ((p.problem || "").length > 0)
+                    // A profile that can't be read can't be saved from: not offered, but named (10 S34).
+                    if ((p.problem || "").length > 0) {
+                        skipped.push(p.name + " can't be read, so it stays as it is.")
                         continue
+                    }
                     list.push({ name: p.name, path: p.path, open: p.open, checked: p.open === true })
                 }
+                _saveDlg.skippedNotes = skipped
                 _saveDlg.profiles = list
                 _saveDlg.recount()
             }
@@ -1600,6 +1608,18 @@ ApplicationWindow {
                     text: modelData.name + (modelData.open ? "  (open)" : "")
                     checked: modelData.checked
                     onToggled: { _saveDlg.profiles[index].checked = checked; _saveDlg.recount() }
+                }
+            }
+            Repeater {
+                model: _saveDlg.skippedNotes
+                delegate: Label {
+                    required property string modelData
+                    objectName: "librarySaveSkipped"
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: modelData
+                    color: Style.warn
+                    font.pixelSize: Style.dp(12)
                 }
             }
             Label {
