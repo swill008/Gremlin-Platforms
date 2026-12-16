@@ -352,3 +352,27 @@ fn the_pack_windows_automatic_copy_is_the_librarys_autosave() {
     }
     w.finish();
 }
+
+/// 08 S61 / gripe 40: a missing vJoy driver is named when a file is opened. The world's vJoy
+/// driver check always answered "no problem", so the note read "isn't set up" or nothing.
+#[test]
+fn a_missing_vjoy_driver_is_named_in_the_driver_notes() {
+    use gremlin_core::device_pack::{driver_notes, PackWorld};
+    use gremlin_core::test_drivers::{set, State};
+    use std::collections::BTreeSet;
+
+    let w = world("lib-vjoy-missing");
+    let library = w.install();
+    let engine = w.runtime.engine().unwrap();
+    let world = ProgramWorld::new(engine, engine.xbox_bus(), Arc::clone(&library.owners));
+    set("vjoy", State::Missing);
+    let (problem, hint) = world.vjoy_driver_problem();
+    let notes = driver_notes(&world, &BTreeSet::from([1]), false);
+    set("vjoy", State::Installed);
+    assert_eq!(problem, "vJoy is not installed or not running");
+    assert_eq!(hint, "Install vJoy, then restart the program.");
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(notes[0].starts_with("vJoy is not installed or not running"), "{notes:?}");
+    assert_eq!(world.vjoy_driver_problem().0, "");
+    w.finish();
+}

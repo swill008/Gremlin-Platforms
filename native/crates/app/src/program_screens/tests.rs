@@ -409,3 +409,26 @@ fn every_device_map_host_is_installed_by_the_programs_start_wiring() {
     assert!(edit_lock::backend().is_some());
     w.finish();
 }
+
+/// Gripe 36 (10 S2): a Device Library left open follows a Delete Device from Home. It read the
+/// Library again only for a changed device name, so the deleted device stayed on screen; a
+/// module file's change (what the delete writes) now reads it again too.
+#[test]
+fn an_open_library_reads_again_when_a_module_file_changes() {
+    use gremlin_core::notices::{Notice, Origin, Topic};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let w = world("lib-follows");
+    let reads = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&reads);
+    follow_library_changes(
+        &w.notices,
+        Arc::new(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+        }),
+    );
+    w.notices.send(Notice::Plain(Topic::DeviceNamesChanged), Origin::Rust);
+    assert_eq!(reads.load(Ordering::SeqCst), 1);
+    w.notices.send(Notice::Plain(Topic::ModuleFilesChanged), Origin::Rust);
+    assert_eq!(reads.load(Ordering::SeqCst), 2, "a module file change reads the Library again");
+    w.finish();
+}

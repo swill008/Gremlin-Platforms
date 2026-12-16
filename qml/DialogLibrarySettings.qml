@@ -54,8 +54,9 @@ Dialog {
         }
     }
 
-    ColumnLayout {
-        width: parent.width
+    // The column is the dialog's content item, so the dialog is as high as its settings
+    // (a plain child gave it no implicit height: 143 px, gripe 56).
+    contentItem: ColumnLayout {
         spacing: Style.dp(8)
 
         RowLayout {

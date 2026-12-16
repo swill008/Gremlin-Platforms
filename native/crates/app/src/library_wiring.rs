@@ -49,8 +49,7 @@ use crate::xbox_wiring::{xbox_driver_problem, Desktop};
 use gremlin_drivers::xbox_output::XboxOutput;
 
 /// The packs' world (`PackWorld`): the program's one Logical Device and OSC rows, the vJoy and
-/// Xbox driver checks and the key names. The vJoy driver's own problem is not read (always
-/// none).
+/// Xbox driver checks and the key names.
 pub(crate) struct ProgramWorld {
     engine: Weak<Engine>,
     bus: Arc<dyn XboxOutput>,
@@ -70,6 +69,18 @@ impl ProgramWorld {
             driver_file: crate::xbox_wiring::AppXboxWorld::default_driver_file(),
             owners,
         }
+    }
+}
+
+/// The vJoy driver's problem words (06 S55) for the installed version ("" = not installed).
+fn vjoy_problem_of(installed_version: &str) -> (String, String) {
+    if installed_version.is_empty() {
+        (
+            "vJoy is not installed or not running".to_owned(),
+            "Install vJoy, then restart the program.".to_owned(),
+        )
+    } else {
+        (String::new(), String::new())
     }
 }
 
@@ -209,8 +220,15 @@ impl PackWorld for ProgramWorld {
     fn osc_delete(&self, uid: &str) {
         let _ = self.owners.osc.delete(uid);
     }
+    /// `output.vjoy_driver_problem` (06 S55): nothing when vJoy is installed; else what is
+    /// wrong and what to do. Read from the same driver version the Drivers window reads.
     fn vjoy_driver_problem(&self) -> (String, String) {
-        (String::new(), String::new())
+        let installed = gremlin_helper::drivers::installed_version(
+            "vjoy",
+            &gremlin_helper::drivers::WindowsRegistry,
+            "",
+        );
+        vjoy_problem_of(&installed)
     }
     /// `output.vjoy_exists(n)`: the vJoy device is set up in the driver.
     fn vjoy_exists(&self, number: i64) -> bool {

@@ -322,6 +322,9 @@ pub struct ProfileRow {
     pub name: String,
     pub open: bool,
     pub actions: i64,
+    /// Why the file can't be read ("" for a readable one). Such a row is named and left
+    /// unchanged (10 S34); it is only listed when its text names one of the devices.
+    pub problem: String,
 }
 
 /// `_ids`: the device ids that are ids (normalised text), the others left out.
@@ -491,14 +494,25 @@ impl Profiles {
                 path,
                 open: true,
                 actions: count,
+                problem: String::new(),
             });
         });
         row
     }
 
+    /// The file's raw text names one of the devices (a damaged file can't be asked).
+    fn mentions(&self, path: &str, wanted: &HashSet<String>) -> bool {
+        let flat = |text: &str| text.to_lowercase().replace(['{', '}', '-'], "");
+        let Ok(bytes) = self.files.read(path) else {
+            return false;
+        };
+        let text = flat(&String::from_utf8_lossy(&bytes));
+        wanted.iter().any(|id| text.contains(&flat(id)))
+    }
+
     /// `saved_profiles_using`: the saved profiles (profiles folder, Recent list) with
     /// bindings for any of these devices, as on disk, leaving out `open_path`. A profile
-    /// that can't be read is left out.
+    /// that can't be read is listed (with its `problem`) when its text names a device.
     pub fn saved_profiles_using(&self, guids: &[String], open_path: &str) -> Vec<ProfileRow> {
         let wanted = ids(guids);
         let mut rows = Vec::new();
@@ -509,8 +523,22 @@ impl Profiles {
             if same_path(&*self.files, open_path, &path) {
                 continue;
             }
-            let Ok(profile) = self.load(&path) else {
-                continue;
+            let profile = match self.load(&path) {
+                Ok(profile) => profile,
+                Err(why) => {
+                    // Gripe 38: a damaged profile that names one of the devices is listed,
+                    // so it can be named and left unchanged; one that doesn't is no concern.
+                    if self.mentions(&path, &wanted) {
+                        rows.push(ProfileRow {
+                            name: profile_name(&path),
+                            path,
+                            open: false,
+                            actions: 0,
+                            problem: why,
+                        });
+                    }
+                    continue;
+                }
             };
             let count = action_count(&profile, &wanted);
             if count != 0 {
@@ -519,6 +547,7 @@ impl Profiles {
                     path,
                     open: false,
                     actions: count,
+                    problem: String::new(),
                 });
             }
         }
@@ -983,6 +1012,26 @@ mod tests {
             .is_empty());
     }
 
+    /// Gripe 38 (10 S34): a saved profile that can't be read but names the stick is listed with
+    /// its problem, so the window can name it and leave it unchanged; before it was left out
+    /// of the list without a word. A damaged file that doesn't name the stick stays out.
+    #[test]
+    fn a_damaged_profile_that_names_the_stick_is_listed_with_its_problem() {
+        let files = FakeFiles::default();
+        files.put("profiles/saved.xml", XML);
+        files.put(
+            "profiles/cut.xml",
+            &format!("<profile><device-id>{{{}}}</device-id><input", LEFT_ID.to_uppercase()),
+        );
+        files.put("profiles/other.xml", "<profile");
+        let r = rig(files, Some(model(Some("profiles/saved.xml"))));
+        let found = r.profiles.saved_profiles_using(&guids(&[LEFT_ID]), "profiles/saved.xml");
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].name, "cut");
+        assert!(found[0].problem.starts_with("cut.xml couldn't be read: "), "{found:?}");
+        assert_eq!(crate::library_json::profile_json(&found[0])["problem"], found[0].problem);
+    }
+
     // Mirrors ...::test_profiles_using_sees_the_open_profile_as_it_is_in_memory
     #[test]
     fn the_open_profile_is_seen_as_it_is_in_memory() {
@@ -1030,7 +1079,8 @@ mod tests {
                 path: "profiles/open.xml".into(),
                 name: "open".into(),
                 open: true,
-                actions: 0
+                actions: 0,
+                problem: String::new()
             }]
         );
         // Both devices asked for: the open one, then the saved one apart.
@@ -1058,7 +1108,8 @@ mod tests {
                 path: String::new(),
                 name: "Untitled".into(),
                 open: true,
-                actions: 0
+                actions: 0,
+                problem: String::new()
             }]
         );
         assert!(r

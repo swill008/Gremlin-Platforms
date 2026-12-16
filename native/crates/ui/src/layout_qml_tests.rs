@@ -207,6 +207,326 @@ fn edges(got: &str) -> Vec<(String, f64)> {
         .collect()
 }
 
+// ---- Device Library gripes 54-56, 67, 74 and 111 (batch 3, agent GG3-C) ------------------------
+
+/// The function `name`, from `function name(` to its closing brace.
+fn func_block(src: &str, name: &str) -> String {
+    let src = src.replace("\r\n", "\n");
+    let from = src
+        .find(&format!("function {name}("))
+        .unwrap_or_else(|| panic!("function {name} is in the QML source"));
+    let mut depth = 0usize;
+    let mut started = false;
+    for (i, c) in src[from..].char_indices() {
+        match c {
+            '{' => {
+                depth += 1;
+                started = true;
+            }
+            '}' => {
+                depth -= 1;
+                if started && depth == 0 {
+                    return src[from..from + i + 1].to_owned();
+                }
+            }
+            _ => {}
+        }
+    }
+    panic!("function {name} is not closed");
+}
+
+/// A stand-in for the `Style` singleton with the members the cut-out pieces read.
+const STYLE_STUB: &str = r#"
+    QtObject {
+        id: stub
+        property color fg: "white"
+        property color fgMuted: "gray"
+        property color fgSoft: "gray"
+        property color accent: "blue"
+        property color danger: "red"
+        property color dangerText: "red"
+        property color bgRaised: "black"
+        property string iconFont: "Arial"
+        function dp(x) { return x }
+        function alpha(c, a) { return c }
+    }"#;
+
+const FIND_JS: &str = r#"
+    function find(item, name) {
+        for (var i = 0; i < item.children.length; ++i) {
+            var c = item.children[i]
+            if (c.objectName === name)
+                return c
+            var r = find(c, name)
+            if (r !== null)
+                return r
+        }
+        return null
+    }"#;
+
+/// The real `qml/MessageLine.qml` showing `text`, in a 400 wide item: the bar's height, the close
+/// button's and the text area's bottom edges, the text area's height and its content's height.
+fn message_line_qml(text: &str) -> String {
+    let src = include_str!("../../../../qml/MessageLine.qml");
+    let line = block(src, "objectName: \"messageLine\"", "Rectangle {")
+        .replace("property string text: \"\"", &format!("property string text: \"{text}\""))
+        .replace("objectName: \"messageLine\"", "objectName: \"messageLine\"\n    width: 400");
+    let tpl = r#"
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+Item {
+    id: host
+    width: 400
+    height: 700
+    property string result: ""
+    Component.onCompleted: result = run()
+STYLE
+    LINE
+FIND
+    function run() {
+        try {
+            var close = find(_root, "messageClose")
+            var flick = find(_root, "messageScroll")
+            if (close === null || flick === null)
+                return "exception: no close button or text area (" + (close === null) + "," + (flick === null) + ")"
+            return [_root.height, close.y + close.height, flick.y + flick.height, flick.height, flick.contentHeight]
+                .map((v) => Math.round(v * 10) / 10).join(",")
+        } catch (e) {
+            return "exception: " + e
+        }
+    }
+}
+"#;
+    tpl.replace("STYLE", STYLE_STUB)
+        .replace("LINE", &line)
+        .replace("FIND", FIND_JS)
+}
+
+/// The real Undo / Redo pair: the gap between the words "Undo" and "Redo".
+fn undo_bar_qml() -> String {
+    let src = include_str!("../../../../qml/UndoBar.qml");
+    let bar = block(src, "id: _root", "RowLayout {");
+    let tpl = r#"
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+Item {
+    id: host
+    width: 600
+    height: 60
+    property string result: ""
+    Component.onCompleted: result = run()
+STYLE
+    BAR
+    function run() {
+        try {
+            var undo = _root.children[0]
+            var redo = _root.children[1]
+            return [(redo.x + redo.leftPadding) - (undo.x + undo.width - undo.rightPadding)]
+                .map((v) => Math.round(v * 10) / 10).join(",")
+        } catch (e) {
+            return "exception: " + e
+        }
+    }
+}
+"#;
+    tpl.replace("STYLE", STYLE_STUB).replace("BAR", &bar)
+}
+
+/// The real Device Library Settings dialog (stand-ins for the file picker and the heading):
+/// its own height.
+fn library_settings_qml() -> String {
+    let src = include_str!("../../../../qml/DialogLibrarySettings.qml");
+    let dialog = block(src, "objectName: \"librarySettingsDialog\"", "Dialog {").replace(
+        "property var lib: null",
+        "property var lib: QtObject { property bool busy: false; property var partList: []; function settings() { return {} } }",
+    );
+    let tpl = r#"
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+Item {
+    id: host
+    width: 700
+    height: 700
+    property string result: ""
+    Component.onCompleted: result = run()
+STYLE
+    component FilePicker: QtObject {
+        property string kind
+        property string mode
+        property string title
+        property string folder
+        signal picked(var selected)
+        function open() {}
+    }
+    component SectionHeading: Label { font.bold: true }
+    DIALOG
+    function run() {
+        try {
+            return String(Math.round(_dlg.implicitHeight))
+        } catch (e) {
+            return "exception: " + e
+        }
+    }
+}
+"#;
+    tpl.replace("STYLE", STYLE_STUB).replace("DIALOG", &dialog)
+}
+
+/// The real History right pane in a split view `width` wide: its content width and the width it
+/// has to show it in.
+fn history_pane_qml(width: u32) -> String {
+    let src = include_str!("../../../../qml/DialogHistory.qml");
+    let pane = block(src, "id: _detailScroll", "ScrollView {");
+    let tpl = r#"
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+Item {
+    id: host
+    width: WIDTH
+    height: 400
+    property string result: ""
+    Component.onCompleted: result = run()
+STYLE
+    QtObject {
+        id: _root
+        property string selected: "a"
+        property var shown: ({ title: "Changed the modes", when: "today", area: "profile", tag: "",
+                               effect: "Puts the modes back.", canRestoreBefore: true,
+                               canRestoreAfter: true, effectAfter: "" })
+        property bool isCleared: false
+        property bool showFull: false
+        property string message: ""
+        property int diffAt: 0
+        property var diffBlocks: []
+        function restore(w) {}
+        function goToChange(i) {}
+    }
+    component DiffSide: Item { property string side }
+    component DiffList: Item { property string side; property var twin }
+    SplitView {
+        anchors.fill: parent
+        Item { SplitView.preferredWidth: 10; SplitView.minimumWidth: 10 }
+        PANE
+    }
+    function run() {
+        try {
+            return [_detailScroll.contentWidth, _detailScroll.availableWidth]
+                .map((v) => Math.round(v * 10) / 10).join(",")
+        } catch (e) {
+            return "exception: " + e
+        }
+    }
+}
+"#;
+    tpl.replace("WIDTH", &width.to_string())
+        .replace("STYLE", STYLE_STUB)
+        .replace("PANE", &pane)
+}
+
+/// Gripe 74: the Library's `openOn` from the menu (no name, no id) with the stored last device.
+fn library_open_qml() -> String {
+    let src = include_str!("../../../../qml/WindowDeviceLibrary.qml");
+    let funcs: String = ["openOn", "_lastDevice", "_rowOf"]
+        .iter()
+        .map(|name| func_block(src, name))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let tpl = r#"
+import QtQuick
+
+Item {
+    id: _lib
+    property string result: ""
+    Component.onCompleted: result = run()
+    property var lib: QtObject {
+        property var rows: [{ key: "dev-A" }]
+        property string selected: "untouched"
+        function refresh() {}
+        function findDevice(n, g) { return "" }
+        function select(k) { selected = k }
+    }
+    property var _place: QtObject {
+        property string stored: "{\"device\":\"dev-A\"}"
+        property string asked: ""
+        function toolRowState(n) { asked = n; return stored }
+    }
+    function showMessage(t, b) {}
+    function openCopy() {}
+    function openSwap() {}
+    function openOutput() {}
+FUNCS
+    function run() {
+        try {
+            openOn("", "", "")
+            var present = lib.selected
+            _place.stored = "{\"device\":\"dev-GONE\"}"
+            openOn("", "", "")
+            var gone = lib.selected
+            return present + "|" + gone + "|" + _place.asked
+        } catch (e) {
+            return "exception: " + e
+        }
+    }
+}
+"#;
+    tpl.replace("FUNCS", &funcs)
+}
+
+/// The checks of gripes 54-56, 67, 74 and 111 over the real QML pieces (the caller has made the
+/// off-screen application).
+fn library_gripes() {
+    // 67 and 111 (bar): the shared message line. A short text: the close button and the text
+    // sit inside the bar. A long report (every missing control): the bar stops growing and the
+    // text scrolls inside it. Old source: the bar was 12 px more than the text and its
+    // close button overshot it; a long text made the bar as high as the text.
+    let short = qml_check(&message_line_qml("This file can't be read."), &[]);
+    let v = numbers(&short);
+    assert!(v[1] <= v[0] + 0.5, "close button inside the bar ({short})");
+    assert!(v[2] <= v[0] + 0.5, "text area inside the bar ({short})");
+    let words: Vec<String> = (9..=64).map(|n| format!("Button {n}")).collect();
+    let long = qml_check(&message_line_qml(&words.join(", ")), &[]);
+    let v = numbers(&long);
+    assert!(v[0] <= 120.0 + 16.0 + 0.5, "a long report stops at its cap ({long})");
+    assert!(v[4] > v[3] + 1.0, "the long report scrolls inside the bar ({long})");
+    assert!(v[1] <= v[0] + 0.5 && v[2] <= v[0] + 0.5, "everything inside the bar ({long})");
+
+    // 111 (Undo / Redo): the two words sit side by side.
+    let gap = numbers(&qml_check(&undo_bar_qml(), &[]))[0];
+    assert!(gap <= 16.0, "Undo and Redo are {gap} apart");
+
+    // 56: the settings dialog is as high as its settings (old source: 143 px, the content
+    // spilled out).
+    let high = numbers(&qml_check(&library_settings_qml(), &[]))[0];
+    assert!(high >= 200.0, "the settings dialog is {high} high");
+
+    // 55: History's right pane scrolls sideways in a narrow window and fits in a wide one.
+    let narrow = numbers(&qml_check(&history_pane_qml(330), &[]));
+    assert!(
+        narrow[0] > narrow[1] + 50.0,
+        "narrow: the pane's content ({}) is wider than the pane ({})",
+        narrow[0],
+        narrow[1]
+    );
+    let wide = numbers(&qml_check(&history_pane_qml(1600), &[]));
+    assert!(
+        (wide[0] - wide[1]).abs() < 1.0,
+        "wide: the content fills the pane, no scrolling ({wide:?})"
+    );
+
+    // 74: the Library opens on the device used last, empty when it is gone, and reads that
+    // from its own remembered name.
+    let got = qml_check(&library_open_qml(), &[]);
+    assert_eq!(got, "dev-A||deviceLibrary", "the remembered device");
+}
+
 const NAME: &str = "layout_qml_tests::narrow_rows_stay_inside_the_window";
 const CHILD: &str = "GREMLIN_LAYOUT_CHILD";
 
@@ -320,4 +640,6 @@ fn narrow_rows_stay_inside_the_window() {
         shown.zip(full).is_some_and(|(s, f)| s >= f - 0.5),
         "1111 footer: the status ends at {shown:?}, its full text at {full:?} ({got})"
     );
+
+    library_gripes();
 }

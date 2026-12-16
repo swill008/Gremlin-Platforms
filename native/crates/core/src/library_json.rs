@@ -70,13 +70,14 @@ pub fn removal_json(plan: &RemovalPlan) -> [(&'static str, Value); 5] {
     ]
 }
 
-/// `{"path", "name", "open", "actions"}`.
+/// `{"path", "name", "open", "actions", "problem"}` (`problem`: why the file can't be read, "" when it can).
 pub fn profile_json(row: &ProfileRow) -> Value {
     json!({
         "path": row.path,
         "name": row.name,
         "open": row.open,
         "actions": row.actions,
+        "problem": row.problem,
     })
 }
 

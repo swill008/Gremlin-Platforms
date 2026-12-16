@@ -377,6 +377,16 @@ pub(crate) fn install_history_library(parts: HistoryLibraryParts<'_>) -> Option<
     Some(library)
 }
 
+/// An open Device Library reads the Library again when a device's shown name changes and when
+/// a module file changes (a Delete Device from Home, a new device folder; gripe 36: a Library
+/// left open kept showing a deleted device). `refresh` runs on any thread.
+fn follow_library_changes(notices: &Arc<dyn NoticeHub>, refresh: Arc<dyn Fn() + Send + Sync>) {
+    for topic in [Topic::DeviceNamesChanged, Topic::ModuleFilesChanged] {
+        let refresh = Arc::clone(&refresh);
+        notices.subscribe(topic, Delivery::Direct, Arc::new(move |_| refresh()));
+    }
+}
+
 /// The Device Library window's model, the `deviceLibrary` context property (Python
 /// `new_device_library_model`): one model over the Library's owners. It reads the Library
 /// again when a device's shown name changes and when a device comes or goes, and says its Undo
@@ -394,11 +404,7 @@ pub(crate) fn install_library_model(
         gremlin_ui_shim::app_ffi::app_shim::app_events_turn,
     )));
     let model = device_library::new_model(owners);
-    notices.subscribe(
-        Topic::DeviceNamesChanged,
-        Delivery::Auto,
-        Arc::new(|_| gremlin_ui::device_library_model::refresh_all()),
-    );
+    follow_library_changes(notices, Arc::new(gremlin_ui::device_library_model::refresh_all));
     if let Some(engine) = runtime.engine() {
         engine.follow_device_changes(Arc::new(gremlin_ui::device_library_model::refresh_all));
     }

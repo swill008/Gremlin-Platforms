@@ -893,6 +893,29 @@ fn device_limits_use_the_axis_map_or_the_count() {
     assert!(device_limits(std::slice::from_ref(&dev), "{other}").is_none());
 }
 
+/// Gripe 37: the copy preview said "What X has isn't known" for a plugged-in stick, because the
+/// live list's id has dashes and braces and the Library's has neither (only case and spaces
+/// were ignored).
+#[test]
+fn device_limits_find_the_stick_whatever_the_id_is_spelled_like() {
+    let dev = LiveDevice {
+        guid: "{ABCD1234-0000-1111-2222-333344445555}".into(),
+        button_count: 2,
+        axis_count: 1,
+        axis_indices: vec![1],
+        ..LiveDevice::default()
+    };
+    for spelled in [
+        "ABCD1234000011112222333344445555",
+        "abcd1234-0000-1111-2222-333344445555",
+    ] {
+        assert!(
+            device_limits(std::slice::from_ref(&dev), spelled).is_some(),
+            "{spelled}"
+        );
+    }
+}
+
 // ---- apply_zip's refusals and failures (test_device_pack_import.py) ---------------
 
 const WIRE_ACTION: &str = "<action id=\"11111111-1111-4111-8111-111111111111\" type=\"root\"><property type=\"string\"><name>action-label</name><value>root</value></property><action-id>22222222-2222-4222-8222-222222222222</action-id></action>";

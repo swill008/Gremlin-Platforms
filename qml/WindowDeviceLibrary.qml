@@ -9,6 +9,7 @@ import QtQuick.Window
 
 import Gremlin.Style
 import Gremlin.Menus
+import Gremlin.UI
 import "helpers.js" as Helpers
 import "device_library_open.js" as DeviceLibraryOpen
 import "confirm.js" as Confirm
@@ -55,6 +56,26 @@ ApplicationWindow {
 
     EscapeCloses { host: _lib }
 
+    // 07 S2, 10 S2 (gripe 74): the window opens on the device used last in it, kept in the
+    // program's settings under its own name (placement "tool-rows": "deviceLibrary").
+    WindowPlacement { id: _place }
+    readonly property string _selectedDevice: hasSel && !several ? (details.deviceKey || "") : ""
+    on_SelectedDeviceChanged: {
+        if (_selectedDevice.length)
+            _place.saveToolRowState("deviceLibrary", JSON.stringify({ device: _selectedDevice }))
+    }
+    // The device used last; "" when none was or it is not in the Library any more.
+    function _lastDevice() {
+        var state = {}
+        try {
+            state = JSON.parse(_place.toolRowState("deviceLibrary"))
+        } catch (e) {
+            state = {}
+        }
+        var key = state && state.device ? String(state.device) : ""
+        return key.length && _rowOf(key) ? key : ""
+    }
+
     Component.onCompleted: if (lib) lib.refresh()
     onActiveChanged: if (active && lib && !busy) lib.refresh()
 
@@ -69,7 +90,9 @@ ApplicationWindow {
         else if (deviceName.length) {
             showMessage(deviceName + " isn't in the Device Library.", true)
             return
-        }
+        } else
+            // Opened from the menu: the device used last, empty when it is gone.
+            lib.select(_lastDevice())
         if (action === "copy")
             openCopy()
         else if (action === "swap")
@@ -1105,9 +1128,14 @@ ApplicationWindow {
                     anchors.fill: parent
                     visible: _lib.hasSel
                     contentWidth: availableWidth
+                    // The pane scrolls when its buttons don't fit (gripe 54): the height is the
+                    // column's own, so it is never read as 0 and never left to the window.
+                    contentHeight: _detailsColumn.implicitHeight
+                    ScrollBar.vertical.policy: ScrollBar.AsNeeded
                     clip: true
 
                     ColumnLayout {
+                        id: _detailsColumn
                         width: _detailsScroll.availableWidth
                         spacing: Style.dp(8)
 
@@ -1538,6 +1566,9 @@ ApplicationWindow {
                 var list = []
                 for (var i = 0; i < (res.profiles || []).length; i++) {
                     var p = res.profiles[i]
+                    // A profile that can't be read can't be saved from: not offered here.
+                    if ((p.problem || "").length > 0)
+                        continue
                     list.push({ name: p.name, path: p.path, open: p.open, checked: p.open === true })
                 }
                 _saveDlg.profiles = list

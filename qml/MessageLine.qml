@@ -45,24 +45,46 @@ Rectangle {
         property var onUndo: null
     }
 
+    // The text shows up to this height; a longer one (a report listing every missing
+    // control) scrolls inside the bar, so the buttons below it stay in view (10 S2, gripe 67).
+    readonly property real maxTextHeight: Style.dp(120)
+
     visible: _state.text.length > 0
-    implicitHeight: visible ? _label.implicitHeight + Style.dp(12) : 0
+    // The text and the close button both fit inside the bar (gripe 111: a 32 px bar cut the
+    // 48 px close button off at the bottom).
+    implicitHeight: visible ? Math.max(Math.min(_label.implicitHeight, maxTextHeight), _close.implicitHeight) + Style.dp(16) : 0
     color: _state.failed ? Style.alpha(Style.danger, 0.18) : Style.bgRaised
 
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: Style.dp(12)
         anchors.rightMargin: Style.dp(6)
-        Label {
-            id: _label
-            objectName: "messageText"
+        Flickable {
+            id: _flick
+            objectName: "messageScroll"
             Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            text: _state.text
-            color: _state.failed ? Style.dangerText : Style.fg
+            Layout.alignment: Qt.AlignVCenter
+            Layout.preferredHeight: Math.min(_label.implicitHeight, _root.maxTextHeight)
+            contentWidth: width
+            contentHeight: _label.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+            ScrollBar.vertical: ScrollBar {
+                policy: _flick.contentHeight > _flick.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+            }
+            Label {
+                id: _label
+                objectName: "messageText"
+                width: _flick.width
+                wrapMode: Text.Wrap
+                text: _state.text
+                color: _state.failed ? Style.dangerText : Style.fg
+            }
         }
         Label {
             objectName: "messageUndo"
+            Layout.alignment: Qt.AlignVCenter
             visible: _state.undoText.length > 0 && _state.onUndo !== null && !_root.busy
             text: _state.undoText
             font.underline: true
@@ -80,14 +102,15 @@ Rectangle {
             }
         }
         ToolButton {
+            id: _close
             objectName: "messageClose"
-            text: ""
+            Layout.alignment: Qt.AlignVCenter
+            text: ""
             font.family: Style.iconFont
-            // No taller than the text: a taller button pushed the text out of the bar.
+            // No taller than the text line: a taller button pushed the text out of the bar.
             topPadding: 0
             bottomPadding: 0
-            Layout.preferredHeight: Style.dp(24)
-            Layout.maximumHeight: _root.height
+            implicitHeight: Style.dp(24)
             onClicked: _root.clear()
         }
     }
