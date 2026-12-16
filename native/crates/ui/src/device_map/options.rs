@@ -48,6 +48,9 @@ const RESET_KEEPS: [&str; 2] = ["shortcuts", "options"];
 pub const STYLE_KINDS: [&str; 4] = ["chip", "shape", "line", "text"];
 /// The Options pane's last group (`_PANE_GROUP`).
 pub const PANE_GROUP: (&str, &str, &str) = ("global", "internal", "device-map-options-group");
+/// The device the window was last on, `{name, guid}` (07 S2, gripe 74). Kept beside
+/// [`PANE_GROUP`], outside the window's own section.
+pub const LAST_DEVICE: (&str, &str, &str) = ("global", "internal", "device-map-last-device");
 
 /// What a failed setting call raises in Python.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -392,6 +395,19 @@ fn register_pane_group(cfg: &dyn Settings) -> Res<()> {
         PropertyType::String,
         text(GROUPS[0]),
         "Device Mapping Editor: the Options pane's group last shown.",
+        Map::new(),
+        false,
+    ))
+}
+
+fn register_last_device(cfg: &dyn Settings) -> Res<()> {
+    gremlin(cfg.register(
+        LAST_DEVICE.0,
+        LAST_DEVICE.1,
+        LAST_DEVICE.2,
+        PropertyType::Dict,
+        Value::Json(json!({})),
+        "Device Mapping Editor: the device it was last on, {name, guid}.",
         Map::new(),
         false,
     ))
@@ -968,6 +984,37 @@ pub fn set_pane_group(cfg: &dyn Settings, group: &str) -> Res<bool> {
         PANE_GROUP.1,
         PANE_GROUP.2,
         Value::Text(group.to_owned()),
+    ))?;
+    Ok(true)
+}
+
+/// The device the window was last on: `(name, guid)`, both empty when none was kept.
+pub fn last_device(cfg: &dyn Settings) -> Res<(String, String)> {
+    register_last_device(cfg)?;
+    let v = json_of(&gremlin(cfg.value(
+        LAST_DEVICE.0,
+        LAST_DEVICE.1,
+        LAST_DEVICE.2,
+    ))?);
+    let text = |k: &str| {
+        v.get(k)
+            .and_then(Json::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    Ok((text("name"), text("guid")))
+}
+
+/// Keeps the device the window is on; false when it is the one kept or has no name.
+pub fn set_last_device(cfg: &dyn Settings, name: &str, guid: &str) -> Res<bool> {
+    if name.is_empty() || last_device(cfg)? == (name.to_owned(), guid.to_owned()) {
+        return Ok(false);
+    }
+    gremlin(cfg.set(
+        LAST_DEVICE.0,
+        LAST_DEVICE.1,
+        LAST_DEVICE.2,
+        Value::Json(json!({"name": name, "guid": guid})),
     ))?;
     Ok(true)
 }

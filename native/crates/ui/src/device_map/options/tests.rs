@@ -307,3 +307,28 @@ fn sub_options_follow_their_parent_in_the_rows() {
         }
     }
 }
+
+/// LAST-DEVICE (07 S2, gripe 74): the window opens on the device it was last on. Nothing kept
+/// reads as empty; a device is kept with its id; the same device again changes nothing; a
+/// nameless one is refused.
+/// The old code had no such setting, so the window always opened empty.
+#[test]
+fn the_last_device_is_kept_and_read_back() {
+    let (dir, cfg) = temp_config();
+    assert_eq!(last_device(&cfg).unwrap(), (String::new(), String::new()));
+    assert!(set_last_device(&cfg, "Throttle", "{T-1}").unwrap());
+    assert_eq!(
+        last_device(&cfg).unwrap(),
+        ("Throttle".to_owned(), "{T-1}".to_owned())
+    );
+    assert!(!set_last_device(&cfg, "Throttle", "{T-1}").unwrap());
+    assert!(!set_last_device(&cfg, "", "{X}").unwrap());
+    assert!(set_last_device(&cfg, "Stick", "").unwrap());
+    assert_eq!(
+        last_device(&cfg).unwrap(),
+        ("Stick".to_owned(), String::new())
+    );
+    // The window's own settings are not touched (the golden's snapshot covers its section only).
+    assert!(!snapshot(&cfg).keys().any(|k| k.contains("last-device")));
+    drop(dir);
+}

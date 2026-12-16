@@ -98,6 +98,8 @@ ApplicationWindow {
     // One card per device: devices coming and going leave it (and its undo
     // history) alone.
     readonly property string cardKey: targetName.length ? (targetGuid + "|" + targetName) : ""
+    // Another device: the last message was about the old one (gripe 71).
+    onCardKeyChanged: clearStatus()
     // The device's row in the list, for its id and what it is wired to.
     readonly property var targetRow: {
         devTick
@@ -991,6 +993,12 @@ ApplicationWindow {
     }
 
     function openBlank() {
+        // On the device it was last on (a device that is gone: empty, as before).
+        var last = rememberedDevice()
+        if (last) {
+            openForDevice(last.name, last.guid)
+            return
+        }
         if (editing && isDirty()) {
             pendingDevice = ""
             show()
@@ -1030,11 +1038,35 @@ ApplicationWindow {
         targetName = name
         _hw.responseEnd("card.swap")
         loadedDevice = name
+        rememberDevice(name, pendingGuid)
         // This device's own map only; never the previous device's (07 S11).
         if (!loadLive())
             showBlank()
         pendingDevice = ""
         Qt.callLater(offerRecovery)
+    }
+
+    // The device this window is on is kept, for the next time it opens (07 S2,
+    // gripe 74).
+    function rememberDevice(name, guid) {
+        _opts.setLastDevice(String(name || ""), String(guid || ""))
+    }
+
+    // The device kept as the last one, as the device list has it now: {name,
+    // guid}; null when none was kept or it is not there any more.
+    function rememberedDevice() {
+        var last = _opts.lastDevice() || {}
+        var name = String(last.name || "")
+        var guid = String(last.guid || "")
+        if (!name.length)
+            return null
+        var rows = _devices.listRows() || []
+        for (var i = 0; i < rows.length; i++) {
+            var same = guid.length ? sameGuid(rows[i].guid, guid) : String(rows[i].name || "") === name
+            if (same)
+                return { name: String(rows[i].name || ""), guid: String(rows[i].guid || "") }
+        }
+        return null
     }
 
     function openForDevice(name, guid) {
@@ -1083,13 +1115,21 @@ ApplicationWindow {
         resItems = []
         if (_devices)
             _devices.reload()
-        if (startBlank || !targetName.length) {
-            targetName = ""
+        // Opened with no device: on the one it was last on, when that is still there.
+        if (!targetName.length) {
+            var last = rememberedDevice()
+            if (last) {
+                targetGuid = last.guid
+                targetName = last.name
+            }
+        }
+        if (!targetName.length) {
             loadedDevice = ""
             showBlank()
             return
         }
         loadedDevice = targetName
+        rememberDevice(targetName, targetGuid)
         if (!loadLive())
             showBlank()
         Qt.callLater(offerRecovery)
@@ -1106,10 +1146,41 @@ ApplicationWindow {
         onCancelled: _editorWin.putOffRecovery()
     }
 
-    // What just happened, on the shared message line (01 S142): plain for
-    // done, red for failed; it stays until the next message.
+    // What just happened, at the right of the status bar (gripe 71):
+    // plain for done, red for failed. It stays until the next action (a map
+    // press, a command, a step in the history) or another device, or the
+    // next message. Nothing moves when it comes or goes.
+    property string statusText: ""
+    property bool statusFailed: false
+    property string statusUndoText: ""
+    property var _statusUndo: null
+    property int _statusHistAt: -1
+
+    function showStatus(text, failed, undoText, onUndo) {
+        statusText = text === undefined || text === null ? "" : String(text)
+        statusFailed = failed === true
+        statusUndoText = undoText ? String(undoText) : ""
+        _statusUndo = typeof onUndo === "function" ? onUndo : null
+        var e = _ed()
+        _statusHistAt = e ? e.histAt : -1
+    }
+
+    function clearStatus() {
+        showStatus("")
+    }
+
+    // The user did something: the message is old. A history step counts only
+    // when it is not the one the message was made for.
+    function statusActed(anyStep) {
+        if (!statusText.length)
+            return
+        var e = _ed()
+        if (anyStep || !e || e.histAt !== _statusHistAt)
+            clearStatus()
+    }
+
     function say(text, failed) {
-        _messageLine.show(text, failed === true)
+        showStatus(text, failed === true)
     }
 
     // Something the user asked for did not happen: say so, in red. Asked
@@ -1518,8 +1589,10 @@ ApplicationWindow {
             deleteOrBreak()
             return
         }
-        if (RigCommands.enabled(e, id))
+        if (RigCommands.enabled(e, id)) {
+            statusActed(true)
             RigCommands.run(e, id)
+        }
     }
 
     // --- favourites (07 S136) -------------------------------------------------
@@ -1902,8 +1975,8 @@ ApplicationWindow {
     function notePlaneMoved(plane, count) {
         if (!(count > 0))
             return
-        _messageLine.show("Moved to " + (plane === "background" ? "Background" : "Foreground"),
-                          false, "Undo", function() { var e = _ed(); if (e) e.undo() })
+        showStatus("Moved to " + (plane === "background" ? "Background" : "Foreground"),
+                   false, "Undo", function() { var e = _ed(); if (e) e.undo() })
     }
 
     Connections {
@@ -2499,8 +2572,10 @@ ApplicationWindow {
     }
     function runCmd(id) {
         var e = _ed()
-        if (editing && e && RigCommands.enabled(e, id))
+        if (editing && e && RigCommands.enabled(e, id)) {
+            statusActed(true)
             RigCommands.run(e, id)
+        }
     }
 
     // The keys as Shortcut sequences: Return is both Enter keys; a key that
@@ -2614,7 +2689,10 @@ ApplicationWindow {
         id: _cmdItemComp
         ThemedMenuItem {
             property string cmdId: ""
-            enabled: _editorWin.cmdOk(cmdId)
+            // Worked out again each time its menu opens (cmdRev goes up in
+            // refreshCommandTexts): what the editor's state changes without
+            // telling (a picture's shape, the stacking) is read fresh (07 S161).
+            enabled: { _editorWin.cmdRev; return _editorWin.cmdOk(cmdId) }
             // Greyed out: why, as its tooltip (07 S121); "" when there is no
             // reason to give.
             readonly property string whyText: {
@@ -3574,6 +3652,8 @@ ApplicationWindow {
                 id: _editMenu
                 objectName: "dmeMenuEdit"
                 title: "Edit"
+                // What cannot be used now is greyed, not left out (07 S135).
+                compact: false
                 // The devices with a device map, for Copy Device Map from Device.
                 beforeShow: function() {
                     _editorWin.savedLayouts = _hw.savedLayouts(_editorWin.targetName)
@@ -3603,14 +3683,14 @@ ApplicationWindow {
                 ThemedMenuItem {
                     text: "Copy"
                     hint: "Ctrl+C"
-                    enabled: { var e = _ed(); return e && e.selectedId !== "" }
+                    enabled: { var e = _ed(); return !!e && e.selectedId !== "" }
                     onTriggered: _editorWin.runEdit("edit.copy")
                     Component.onCompleted: _editorWin.addStar(this, "edit.copy")
                 }
                 ThemedMenuItem {
                     text: "Paste"
                     hint: "Ctrl+V"
-                    enabled: { var e = _ed(); return e && e.copiedNodes && e.copiedNodes.length }
+                    enabled: { var e = _ed(); return !!e && !!e.copiedNodes && e.copiedNodes.length > 0 }
                     onTriggered: _editorWin.runEdit("edit.paste")
                     Component.onCompleted: _editorWin.addStar(this, "edit.paste")
                 }
@@ -3623,14 +3703,14 @@ ApplicationWindow {
                 ThemedMenuItem {
                     text: "Duplicate"
                     hint: "Ctrl+D"
-                    enabled: { var e = _ed(); return e && e.selectedId !== "" }
+                    enabled: { var e = _ed(); return !!e && e.selectedId !== "" }
                     onTriggered: _editorWin.runEdit("edit.duplicate")
                     Component.onCompleted: _editorWin.addStar(this, "edit.duplicate")
                 }
                 ThemedMenuItem {
                     text: "Delete"
                     hint: "Delete"
-                    enabled: { var e = _ed(); return editing && e && e.selectedId !== "" }
+                    enabled: { var e = _ed(); return editing && !!e && e.selectedId !== "" }
                     onTriggered: _editorWin.deleteOrBreak()
                     Component.onCompleted: _editorWin.addStar(this, "edit.delete")
                 }
@@ -4056,12 +4136,6 @@ ApplicationWindow {
             }
         }
 
-        // What just happened: saved, exported, copied, failed (01 S142).
-        MessageLine {
-            id: _messageLine
-            Layout.fillWidth: true
-        }
-
         RowLayout {
             id: _mapRow
             Layout.fillWidth: true
@@ -4410,11 +4484,13 @@ ApplicationWindow {
                             function onColorPickRequested(field, hex) { _editorWin.openColorField(field, hex, null) }
                             function onDrawToolChanged() { _editorWin.resTick++ }
                             function onHistoryChanged() {
+                                _editorWin.statusActed(false)
                                 _editorWin.noteHistoryForFit()
                                 _editorWin.deferHistory()
                             }
                             function onNodesChanged() { _editorWin.deferHistory() }
                             function onMapPressed() {
+                                _editorWin.statusActed(true)
                                 _chipsSide.foldIfUnpinned()
                                 _layersSide.foldIfUnpinned()
                             }
@@ -4765,6 +4841,38 @@ ApplicationWindow {
                     HoverHandler { id: _fileHover }
                     ToolTip.visible: _fileHover.hovered && _fileLabel.truncated
                     ToolTip.text: _hw.path
+                }
+                // What just happened (gripe 71): saved, exported, copied,
+                // failed (red); an Undo link where the change can be taken back.
+                Label {
+                    id: _statusMessage
+                    objectName: "dmeStatusMessage"
+                    visible: _editorWin.statusText.length > 0
+                    text: _editorWin.statusText
+                    color: _editorWin.statusFailed ? Style.dangerText : Style.fg
+                    font.pixelSize: Style.dp(11)
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: _statusLine.width * 0.6
+                }
+                Label {
+                    objectName: "dmeStatusUndo"
+                    visible: _editorWin.statusText.length > 0 && _editorWin.statusUndoText.length > 0
+                             && _editorWin._statusUndo !== null
+                    text: _editorWin.statusUndoText
+                    font.underline: true
+                    font.pixelSize: Style.dp(11)
+                    color: Style.accent
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            // Once: the link goes so a second click can't undo twice.
+                            var run = _editorWin._statusUndo
+                            _editorWin._statusUndo = null
+                            if (run)
+                                run()
+                        }
+                    }
                 }
                 Shortcut {
                     enabled: _editorWin.keysHere && (editing)

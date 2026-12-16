@@ -298,6 +298,8 @@ mod config_group_heading_qml_tests;
 #[cfg(feature = "qt_base")]
 pub mod device_names_model;
 #[cfg(all(test, feature = "qt_base"))]
+mod device_map_gg3a_qml_tests; // GG3-A: gripes 30, 31, 65, 71, 73, 74 of the mapping editor, as QML runs them
+#[cfg(all(test, feature = "qt_base"))]
 mod find_pool_qml_tests; // FIND-POOL: Press to find for a control with no chip, as QML runs it
 #[cfg(test)]
 mod gripes_batch2a_tests; // GG2-A: gripes 15, 17, 70, 88, 108, 109 pinned in the QML sources

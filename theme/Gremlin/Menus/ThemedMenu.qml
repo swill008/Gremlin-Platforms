@@ -100,7 +100,13 @@ T.Menu {
             if (item.subMenu) {
                 if (typeof item.subMenu.compactNow === "function")
                     item.subMenu.compactNow()
-                on = item.subMenu.enabled && (typeof item.subMenu.hasShown !== "function" || item.subMenu.hasShown())
+                if (compact) {
+                    on = item.subMenu.enabled && (typeof item.subMenu.hasShown !== "function" || item.subMenu.hasShown())
+                } else {
+                    // Greyed, not left out.
+                    on = true
+                    item.enabled = item.subMenu.enabled
+                }
             } else {
                 on = item.shown !== false && (item.enabled || !compact)
             }
