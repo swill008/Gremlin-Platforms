@@ -102,7 +102,7 @@ function topics() {
                 + "</ul>"
                 + _good([
                     "Undo works while the same profile is open.",
-                    "Pointing at Undo also names the mode it brings back.",
+                    "Pointing at Undo or Redo names the change it takes back or puts back.",
                     "<b>Redo</b> puts back a change you took back with Undo. A new change clears what Redo could put back.",
                     "Adding, renaming, changing <b>Inherits from</b> and deleting are refused while a profile runs, so there is nothing to undo then. Stop the profile first.",
                     "If a mode can't come back, a notice says why."

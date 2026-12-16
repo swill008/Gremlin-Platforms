@@ -57,6 +57,7 @@ Device Mapping Editor is a picture of one device with a chip on each control, a 
 
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): changed `ui/src/device_map/edit.rs`, `ui/src/device_map/hardware.rs` (`commit_map_edit`), `ui/src/hardware_profile_model.rs`, `ui/src/backends/map_store.rs`, `qml/DialogDeviceMappingEditor.qml` (timed steps, edit end).
+- Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; the new tests are written, not built or run by this agent): changed `qml/DialogDeviceMappingEditor.qml` (chip drag over its own hotspot, 30; messages in the status bar, 71; opens on the device used last, 74; the unused `startBlank` gone; menu keys, 73), `qml/RigPropsPanel.qml`, `qml/RigLayersPanel.qml`, `qml/RigDrawItem.qml`, `qml/VkbRigFace.qml`, `qml/rig_commands.js`, `rig_menu.js`, `rig_props.js`, `rig_hit.js`, `rig_layers.js` (65, 71, 73), `qml/ShortcutList.qml` (search box with the Tag tick, 115), `qml/PrintExportWindow.qml` (Show Print Area restored when Print & Export closes; export failures shown there, 34, 72), `qml/OptionDeviceMapLibrary.qml`, `ui/src/device_map/edit.rs`, `hardware.rs`, `options.rs`, `core/src/module_pictures.rs` (`picture_refusal`: a file is judged an image by its content, 32), `ui/src/device_map_options_model.rs`, `app/src/program_screens.rs`. Gripe 95 words (Background Image, Map Image) in the menus: S40, S133, S135.
 
 ## 3. What it owns
 
@@ -289,7 +290,7 @@ Time: `datetime.now()` stamps recovery copies and templates (`savedAt`); `Date.n
 
 **Edit, Save, Cancel, Close**
 - **S19** It should start editing with File → Edit Mapping, and entering Edit is not a change: nothing to undo, and Cancel does not ask. [help: Overview] [tracker: BM11] [tracker: R2] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
-- **S20** It should write the layout to the device's module file on Save (Ctrl+S), read it back, and say "Saved to the module file."; when it can't, say "Not written. It is still only on this screen." [help: Overview] [test-plan: BM-F02..04]
+- **S20** It should write the layout to the device's module file on Save (Ctrl+S), read it back, and say "Saved to the module file."; when it can't, say, in the words of 04 S13, "<file> wasn't saved: <reason>. Your changes are still open." [changed 2026-12-15, user: approved, gripe 93, D-GG4-SAVE-FAILURE-NAMES] (to be built in gripe batch 4) [help: Overview] [test-plan: BM-F02..04]
 - **S21** It should save a name or text still being typed when Save is pressed. [tracker: BM15]
 - **S22** It should keep every module-file key it doesn't write (claims, names, calibration, Appearance) on Save. [tracker: G-BMCALIB] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - **S23** It should write the module file whole through a temporary file, so a crash never leaves half a file. [tracker: BM12]
@@ -594,6 +595,7 @@ Time: `datetime.now()` stamps recovery copies and templates (`savedAt`); `Date.n
 - ~~**SIDE-PANELS / WIRE-HOSTS** (open, 2026-12-13, batch 7 finding): the side panels were ticked in View but drawn ajar (S128-S131).~~ Closed 2026-12-13. Two causes: `restoreSides` made the panel width NaN when `sidePanelState` gave no width, and the Rust program never installed the editor's options host, the mapped lists' watch or the bindings notice (only the hybrid's `python.rs` did). Fixed at the owners (the slot, `restoreSides`, `SidePanel.shownWidth`; `program_screens.rs` installs the three hosts). Tests in section 11 (SIDE-PANELS, PROOF-SIDE, WIRE-HOSTS); details on page 14.
 - ~~**W-LOOPS** (open, 2026-12-13, window audit K2): a binding loop on the editor's `keysHere` (it read the Keyboard Shortcuts and Options windows' focus while the Shortcut items it enabled moved that focus), and the pool filter row ran past the Chips panel.~~ Closed 2026-12-13 (W-LOOPS): `keysHere` is a plain property refreshed by `refreshKeysHere()` and four `Connections`; the filter row has `Layout.maximumWidth`. Source-pin tests in section 11; K2 left the guard's `KNOWN` list (TMP-995).
 - ~~**FIND-POOL-FILTER**~~ (2026-12-13, D-07-FIND-POOL-FILTER, S163): written on branch `fu21-ffindpool`; the placement under Press to find, indented and greyed while Press to find is off, is F-SUBOPT (D-07-FIND-POOL-PLACE, 01 S201), written on branch `fu21-fsubopt`. Closed 2026-12-13: built and tested in batch NF-BUILD / WN-BUILD; live check pending.
+- Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; the new tests are written, not built or run by this agent): Gripe 33 is NOT built (entering Background mode folds the Chips panel, S130, and the map then widens about 1.28 times; the user approved "the map stays still and at its zoom"). It contradicts S130, so it is a question for the user: a) Chips does not fold in Background mode (a few lines plus S130; recommended) or b) the fold stays, the map keeps its width and a blank strip is left. No spec text or Help says it is built (the Help line that did was removed). Not verified on the real program: gripe 71 (messages after Save, "Added to background" not cleared at once), 73 (look), 74.
 
 ## 11. Size and test coverage
 - ~~OT-2b~~ (removed 2026-12-11, D-RUST-OT-REMOVED): `test_planes_convert_files.py` deleted with the code.
@@ -644,6 +646,7 @@ Time: `datetime.now()` stamps recovery copies and templates (`savedAt`); `Date.n
 
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): `core/src/module_pictures/tests.rs`, `ui/src/device_map/hardware/tests.rs`, golden `hardware_golden.json` updated.
+- Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; the new tests are written, not built or run by this agent): new `ui/src/device_map_gg3a_qml_tests.rs` (595; 30, 31, 65, 71, 73, 74), `ui/src/print_export_gripes_tests.rs` (80; 32, 34, 72), `ui/src/gripes_95_words_tests.rs` (96), changed `ui/src/device_map/hardware/tests.rs`, `device_map/options/tests.rs`, `ui/src/backends/hardware_layout/tests.rs`, `test/unit/test_device_mapping_editor_menubar_keys.py`.
 
 ## 12. Review (user, 2026-10-06)
 

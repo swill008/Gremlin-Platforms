@@ -138,6 +138,7 @@ Actions are what an input does: send to vJoy or Xbox, press keys, run a macro, c
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): changed `actions/src/condition.rs`, `condition/tests.rs`, `actions/src/validity.rs`, `actions/src/gmap_write/condition.rs` (an unfinished condition makes the whole Condition a draft, in the file too), `actions/src/smart_toggle.rs`, `ui/src/action_editor_backend.rs`, `ui/src/action_editor_host.rs`, `ui/src/action_editors/condition.rs`, `ui/src/action_editors/macro.rs`, `ui/src/action_editor_models/macro_editor.rs`, `ui/src/mapped_model.rs`, `ui/src/device_map_options_model.rs`, `qml/LabelValueComboBox.qml`, `action_plugins/response_curve/ResponseCurveAction.qml`, `action_plugins/play_sound/PlaySoundAction.qml`, `action_plugins/run_command/RunCommandAction.qml`.
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code merged into gg1-int; tests written, not built or run): `actions/src/axis_delta.rs`, `chain.rs`, `condition.rs`, `double_tap.rs`, `dual_axis_deadzone.rs`, `hat_buttons.rs`, `merge_axis.rs`, `smart_toggle.rs`, `split_axis.rs`, `tempo.rs` (each forwards `reads_axes_of`, S105), `actions/src/lib.rs` and the new `actions/src/unplug_tests.rs` (206; unplug in every container, the guard test).
+- Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; the new tests are written, not built or run by this agent): changed `qml/ActionPane.qml` (the title is followed by "in <mode> mode" in small grey letters, S164, gripe 84), `qml/DeviceBindingsPage.qml` (the device's name opens a list of the devices, S165, 85), `qml/KeyboardPage.qml`, `qml/LogicalPage.qml` (the delete text "Its actions and the bindings that use it go with it.", 99; the Assign Hardware search box), `ui/src/binding_pages/control_layout.rs`, `logical_layout.rs`, `keyboard_layout.rs` (wording and the find bar), `action_plugins/macro/MacroAction.qml`, `play_sound/PlaySoundAction.qml`, `hat_buttons/HatButtonsAction.qml` ("Volume (%)", "4 way", gripe 101), `ui/src/device_map_options_model.rs`.
 
 ## 3. What it owns
 
@@ -799,6 +800,7 @@ Checked 2026-12-11 (gap audit): the tracker these refs point to was dropped and 
 
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): S105's text is as S1 wrote it; agent X4 may still change what an unplugged stick does to holds (06 S191), not the axes.
+- Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; the new tests are written, not built or run by this agent): Gripe 26 (Rec in Merge Axis) is NOT built: it waits for a picture; no spec or Help text here says it is. The slips of gripe 101 not changed (Script variable "Rec"; "Treat as Button?" box "its action"; Text to Speech Rate and Pitch with no range) are listed for the user in the batch report.
 
 ## 11. Size and test coverage
 
@@ -888,6 +890,7 @@ Checked 2026-12-11 (gap audit): the tracker these refs point to was dropped and 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): `actions/src/condition/tests.rs` (2), `ui/src/action_editors/condition/tests.rs` (2), `ui/src/action_editor_host/tests.rs`, `ui/src/action_editor_backend/tests.rs`, `ui/src/action_editors/macro/tests.rs`, `ui/src/profile_qml/selection.rs` tests (combo box Enter, curve boxes), `core/src/profile_model/tests.rs` (the missing-action message).
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code merged into gg1-int; tests written, not built or run): `actions/src/unplug_tests.rs` (the unplug works out only the readers, in every container; the guard test).
+- Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; the new tests are written, not built or run by this agent): new `ui/src/gui_gripes_gg4b_tests.rs` (86; gripes 62, 83, 84, 85 as their QML ships), `ui/src/gripes_batch4e_tests.rs` (53; wording of 94, 99, 101), changed `ui/src/binding_pages/control_layout/tests.rs`, `keyboard_layout/tests.rs`.
 
 ## 12. Review (user, 2026-10-06)
 

@@ -247,7 +247,6 @@ function topics() {
             + "<li>While you edit the background, the foreground shows faintly and can't be clicked. Clear <b>Show foreground faintly</b> on the banner to hide it.</li>"
             + "<li>While you edit the foreground, the background shows but can't be clicked.</li>"
             + "<li>The status line says <b>Foreground</b> or <b>Background</b> while editing.</li>"
-            + "<li>When Background mode opens, the map stays still and keeps its zoom.</li>"
             + "<li>A file that isn't an image is refused when you add it to the background, and a message says so.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
