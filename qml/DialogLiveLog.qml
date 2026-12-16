@@ -30,7 +30,9 @@ ApplicationWindow {
     // ToolWindowMemory sets the saved or default size when the window opens.
     width: 1000
     height: 640
-    minimumWidth: Style.fitWidth(Style.dp(720), Screen)
+    // The Trace tab's bar keeps room for its Find box; the window's own
+    // margins are 12 a side (GC-TOOLS-3).
+    minimumWidth: Style.fitWidth(Math.max(Style.dp(720), _traceTab.neededWidth + Style.dp(24)), Screen)
     minimumHeight: Style.fitHeight(Style.dp(480), Screen)
     title: qsTr("Live Log Reader")
     color: Style.background
@@ -719,6 +721,7 @@ ApplicationWindow {
 
             // Trace: the ticked controls, from the device to vJoy.
             LiveLogTrace {
+                id: _traceTab
                 view: _trace
             }
         }
