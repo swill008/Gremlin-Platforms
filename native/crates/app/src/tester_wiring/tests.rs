@@ -231,7 +231,7 @@ fn xbox_slot_is_asked_of_the_xbox_bus() {
 /// Logical Device and what is plugged in are none of them.
 #[test]
 fn the_unplugged_sticks_of_a_profile_are_found() {
-    use gremlin_core::profile_xml::{Input, Profile};
+    use gremlin_core::profile_xml::{Element, Input, Profile};
     const AWAY: &str = "11111111-0000-0000-0000-000000000001";
     const HERE: &str = "22222222-0000-0000-0000-000000000002";
     let input = |device: &str| Input {
@@ -244,6 +244,7 @@ fn the_unplugged_sticks_of_a_profile_are_found() {
         action_name: String::new(),
     };
     let profile = Profile {
+        version: 0,
         inputs: [
             AWAY,
             AWAY,
@@ -254,7 +255,11 @@ fn the_unplugged_sticks_of_a_profile_are_found() {
         ]
         .map(input)
         .to_vec(),
-        ..Profile::default()
+        settings: Element::new("settings"),
+        library: Vec::new(),
+        modes: Vec::new(),
+        scripts: Element::new("scripts"),
+        devices: Vec::new(),
     };
     assert_eq!(unplugged_sticks(&profile, &[parse_uuid(HERE)]), [AWAY]);
 }
