@@ -872,11 +872,46 @@ fn a_window_opening_finds_profiles_copied_into_the_folder() {
     facts.set_hook(Some(Arc::new(move || seen.store(true, Ordering::SeqCst))));
     assert!(index.refresh_sources().unwrap().wait(LONG));
     facts.set_hook(None);
-    assert!(!asked.load(Ordering::SeqCst), "an unchanged folder was read again");
+    assert!(
+        !asked.load(Ordering::SeqCst),
+        "an unchanged folder was read again"
+    );
     assert_eq!(index.rows().len(), 6);
 
     // Taken out again: its rows go.
     fs::remove_file(&copied).unwrap();
     assert!(index.refresh_sources().unwrap().wait(LONG));
     assert_eq!(index.rows().len(), 3);
+}
+
+/// An open Search window becoming active again (`refresh_files`): a profile copied in
+/// meanwhile is found; with nothing new the listeners are not told, so the window keeps its
+/// list and the picked result. The old window did not look at all.
+#[test]
+fn a_window_becoming_active_finds_copied_profiles_and_else_stays_quiet() {
+    let facts = Hooked::new("partly");
+    let temp = TempFolder::new("active-again");
+    copy_fixture(
+        "test/unit/xml/profile_simple.xml",
+        &temp.0.join("first.xml"),
+    );
+    let index = index_over(&temp.0, facts, Arc::new(SystemClock));
+    index.build_with(None);
+    assert!(index.wait(LONG));
+    let told = Arc::new(AtomicUsize::new(0));
+    let count = Arc::clone(&told);
+    index.add_listener(Arc::new(move || {
+        count.fetch_add(1, Ordering::SeqCst);
+    }));
+
+    assert!(index.refresh_files().unwrap().wait(LONG));
+    assert_eq!(told.load(Ordering::SeqCst), 0, "told with nothing new");
+
+    copy_fixture(
+        "test/unit/xml/profile_simple.xml",
+        &temp.0.join("copied.xml"),
+    );
+    assert!(index.refresh_files().unwrap().wait(LONG));
+    assert_eq!(index.rows().len(), 6);
+    assert_eq!(told.load(Ordering::SeqCst), 1);
 }

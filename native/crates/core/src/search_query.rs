@@ -37,6 +37,7 @@ pub use suggest::{did_you_mean, distance, suggestions};
 
 use crate::py_repr::{str_repr, value_repr};
 use crate::pytext;
+use crate::search_tags;
 
 /// The row fields free terms look at, with their weight in the score (Python `FIELDS`).
 pub const FIELDS: [(&str, f64); 9] = [
@@ -451,6 +452,8 @@ pub struct Term {
     pub prefix: String,
     pub pattern: Option<Pattern>,
     pub folded: String,
+    /// From a tag: matches exactly what it says ([`crate::search_tags`]).
+    pub exact: bool,
 }
 
 /// A compiled regular expression (a term of a regular expression or whole-word search).
@@ -675,9 +678,39 @@ fn compile(text: &str, case: bool, word: bool, regex: bool) -> Result<Pattern, S
     Ok(pattern)
 }
 
-/// The typed text as a Query; a bad regular expression gives `Query::error`, no failure
-/// (Python `parse`).
-pub fn parse(text: &str, case: bool, word: bool, regex: bool) -> Query {
+/// A tag's terms, all exact. A prefix and quotes read as in typed text (`key:F5`,
+/// `device:"T.16000M" "Button 5"`); words with no quotes stay together.
+fn tag_terms(tag: &str) -> Vec<Term> {
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    for (prefix, value) in tokens(tag) {
+        match pairs.last_mut() {
+            Some((before, words))
+                if before.is_empty() && prefix.is_empty() && !tag.contains('"') =>
+            {
+                words.push(' ');
+                words.push_str(&value);
+            }
+            _ => pairs.push((prefix, value)),
+        }
+    }
+    pairs
+        .into_iter()
+        .map(|(prefix, text)| Term {
+            folded: pytext::casefold(&text),
+            text,
+            prefix,
+            pattern: None,
+            exact: true,
+        })
+        .collect()
+}
+
+/// The search box's query as a Query; a bad regular expression gives `Query::error`, no
+/// failure (Python `parse`). Match case counts for tags too; Whole word and Regular
+/// expression are for the typed text only.
+pub fn parse(query: &str, case: bool, word: bool, regex: bool) -> Query {
+    let search = search_tags::split(query);
+    let text = search.text.as_str();
     let mut pairs = tokens(text);
     if regex {
         // The free text is one pattern, spaces included.
@@ -693,7 +726,7 @@ pub fn parse(text: &str, case: bool, word: bool, regex: bool) -> Query {
             pairs.push((String::new(), free));
         }
     }
-    let mut terms = Vec::new();
+    let mut terms: Vec<Term> = search.tags.iter().flat_map(|t| tag_terms(t)).collect();
     for (prefix, value) in pairs {
         let mut pattern = None;
         if regex || word {
@@ -718,6 +751,7 @@ pub fn parse(text: &str, case: bool, word: bool, regex: bool) -> Query {
                 prefix,
                 pattern,
                 folded,
+                exact: false,
             });
         }
     }
@@ -857,6 +891,16 @@ pub fn score_text(
         return None;
     }
     let tchars: Vec<char> = text.chars().collect();
+    if term.exact {
+        let found = search_tags::tag_spans(&term.text, text, case);
+        let first = *found.first()?;
+        let score = if first == (0, tchars.len()) {
+            EXACT
+        } else {
+            WORD_START - first.0 as f64 * 0.01
+        };
+        return Some((score, found));
+    }
     if let Some(re) = &term.pattern {
         let found = re.spans(text);
         let first = *found.first()?;
@@ -1034,7 +1078,7 @@ pub fn match_row(
         let mut containing = "";
         let own_texts;
         let texts: &[Folded] = if term.prefix.is_empty() {
-            if term.pattern.is_none() {
+            if term.pattern.is_none() && !term.exact {
                 let (needle, hay) = if query.case {
                     (term.text.as_str(), prepared.joined.as_str())
                 } else {

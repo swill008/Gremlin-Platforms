@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Style
 
 // The Shortcuts panel (07 S100, S133): a read-only list of every key and
@@ -96,14 +97,16 @@ Item {
         search()
     }
 
-    // Keeps the rows whose name or key holds the search text.
+    readonly property SearchRule _rule: SearchRule {}
+
+    // Keeps the rows whose name or keys the search finds.
     function search() {
-        var q = _search.text.trim().toLowerCase()
+        var q = _search.query
         var out = []
         var lastGroup = null
         for (var i = 0; i < rows.length; i++) {
             var r = rows[i]
-            if (q.length && r.text.toLowerCase().indexOf(q) < 0 && r.keys.toLowerCase().indexOf(q) < 0)
+            if (!_rule.finds(q, r.text + "\n" + r.keys))
                 continue
             if (r.group !== lastGroup) {
                 out.push({ heading: true, group: r.group })
@@ -157,11 +160,12 @@ Item {
             id: _search
             objectName: "shortcutsSearch"
             Layout.fillWidth: true
+            tagWindow: "mappingEditor"
             placeholder: "Search commands or keys"
             // The window's Ctrl+F belongs to Layers (07 S102).
             findShortcut: false
             count: _list.matchCount
-            onTextChanged: _list.search()
+            onQueryChanged: _list.search()
         }
 
         ListView {

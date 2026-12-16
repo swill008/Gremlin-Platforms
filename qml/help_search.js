@@ -20,6 +20,18 @@ function words(text) {
     return trimmed.toLowerCase().split(/\s+/).filter(function (w) { return w !== "" })
 }
 
+// What a search box's query asks for: its typed words and its tags. rule is
+// the program's SearchRule (it takes the query apart and places the tags);
+// without one the query is typed text.
+function asked(query, rule) {
+    return rule ? { words: words(rule.typed(query)), tags: Array.from(rule.tags(query)), rule: rule }
+                : { words: words(query), tags: [], rule: null }
+}
+
+function _blank(what) {
+    return what.words.length === 0 && what.tags.length === 0
+}
+
 function _entity(html, i) {
     // An entity at html[i] === "&": {text, end} or null.
     var m = /^&(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);/i.exec(html.substr(i, 12))
@@ -88,20 +100,24 @@ function _lower(text) {
     return out
 }
 
-// Matches [{start, end}] of any word in text, in order, never overlapping;
-// [] unless every word occurs at least once in text.
-function _matches(text, ws, requireAll) {
+// Matches [{start, end}] of any word or tag in text, in order, never
+// overlapping.
+function matchesIn(text, what) {
     var lower = _lower(text)
+    var ws = what.words
     var found = []
     for (var w = 0; w < ws.length; ++w) {
         var word = ws[w]
         var from = lower.indexOf(word)
-        if (from < 0 && requireAll)
-            return []
         while (from >= 0) {
             found.push({ start: from, end: from + word.length })
             from = lower.indexOf(word, from + word.length)
         }
+    }
+    for (var t = 0; t < what.tags.length; ++t) {
+        var at = what.rule.spans(what.tags[t], text)
+        for (var p = 0; p + 1 < at.length; p += 2)
+            found.push({ start: at[p], end: at[p + 1] })
     }
     found.sort(function (a, b) { return a.start - b.start || b.end - a.end })
     var kept = []
@@ -115,30 +131,35 @@ function _matches(text, ws, requireAll) {
     return kept
 }
 
-// Number of matches of any word in title + body when every word occurs at
-// least once (title or body), else 0.
-function countIn(topic, ws) {
-    if (!topic || !ws || ws.length === 0)
+// Number of matches of any word or tag in title + body when every one occurs
+// at least once (title or body), else 0.
+function countIn(topic, what) {
+    if (!topic || !what || _blank(what))
         return 0
     var title = String(topic.title || "")
     var body = plain(topic.body)
     var both = _lower(title + " " + body)
-    for (var w = 0; w < ws.length; ++w) {
-        if (both.indexOf(ws[w]) < 0)
+    for (var w = 0; w < what.words.length; ++w) {
+        if (both.indexOf(what.words[w]) < 0)
             return 0
     }
-    return _matches(title, ws, false).length + _matches(body, ws, false).length
+    for (var t = 0; t < what.tags.length; ++t) {
+        if (!what.rule.spans(what.tags[t], title).length
+                && !what.rule.spans(what.tags[t], body).length)
+            return 0
+    }
+    return matchesIn(title, what).length + matchesIn(body, what).length
 }
 
-// [{index, count}] in topic order, topics with count > 0 only; [] for blank
-// text, meaning no filter (show every topic).
-function filter(topics, text) {
-    var ws = words(text)
+// [{index, count}] in topic order, topics with count > 0 only; [] for a blank
+// query, meaning no filter (show every topic).
+function filter(topics, query, rule) {
+    var what = asked(query, rule)
     var out = []
-    if (ws.length === 0 || !topics)
+    if (_blank(what) || !topics)
         return out
     for (var i = 0; i < topics.length; ++i) {
-        var n = countIn(topics[i], ws)
+        var n = countIn(topics[i], what)
         if (n > 0)
             out.push({ index: i, count: n })
     }
@@ -149,17 +170,17 @@ function _escapeAttr(value) {
     return String(value).replace(/[^#0-9a-zA-Z(),.% ]/g, "")
 }
 
-// The body html with every match of the text's words wrapped in a coloured
+// The body html with every match of the query's words and tags wrapped in a coloured
 // span, the current (0-based) one in currentColor. Spans never cut a tag or
 // an entity; a match running across tags (e.g. into <b>) gets one span per
 // piece but counts once. Returns {html, total}.
-function highlight(html, text, current, matchColor, currentColor, textColor) {
+function highlight(html, query, current, matchColor, currentColor, textColor, rule) {
     html = String(html || "")
-    var ws = words(text)
-    if (ws.length === 0)
+    var what = asked(query, rule)
+    if (_blank(what))
         return { html: html, total: 0 }
     var scan = _scan(html)
-    var found = _matches(scan.text, ws, false)
+    var found = matchesIn(scan.text, what)
     var normal = _escapeAttr(matchColor || "yellow")
     var strong = _escapeAttr(currentColor || "orange")
     var fg = textColor ? ";color:" + _escapeAttr(textColor) : ""

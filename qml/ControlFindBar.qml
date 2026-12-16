@@ -36,8 +36,9 @@ ColumnLayout {
     // Page-only header buttons, after Clear: buttons: [ Button { ... } ].
     property alias buttons: _extras.data
 
-    // An alias, not a binding: changed() is sent from the box's own textChanged.
-    readonly property alias text: _findText.text
+    // The box's tags and typed text. An alias, not a binding: changed() is sent
+    // from the box's own queryChanged.
+    readonly property alias text: _findText.query
     readonly property string typeValue: {
         var choice = typeChoices[_findType.currentIndex]
         return choice ? choice.value : ""
@@ -45,7 +46,7 @@ ColumnLayout {
     property int _tickRev: 0
     readonly property bool filtering: {
         _tickRev
-        if (_findText.text.length > 0 || _findType.currentIndex > 0 || _cantSend.checked)
+        if (_findText.query.length > 0 || _findType.currentIndex > 0 || _cantSend.checked)
             return true
         for (var i = 0; i < _ticks.count; i++) {
             var box = _ticks.itemAt(i)
@@ -107,11 +108,12 @@ ColumnLayout {
             id: _findText
             objectName: _bar.namePrefix + "Find"
             Layout.fillWidth: true
-            Layout.minimumWidth: Style.dp(160)
+            Layout.minimumWidth: Style.dp(160) + tickRoom
             Layout.alignment: Qt.AlignTop
+            tagWindow: "main"
             placeholder: _bar.placeholder
             count: _bar.layout ? _bar.layout.parentCount : 0
-            onTextChanged: _bar.changed()
+            onQueryChanged: _bar.changed()
         }
         ComboBox {
             id: _findType

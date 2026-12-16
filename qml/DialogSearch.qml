@@ -20,8 +20,8 @@ import "search/search_text.js" as SearchText
 // Search (D-01-SEARCH-INDEX): type to find keys, actions, names and outputs
 // in every profile, the open one and the Device Library, as you type. The Rust
 // SearchModel (native/crates/ui search_model.rs) does the searching; this window
-// shows it (01 S196): Listen, the box with Aa / ab / .*, the status line
-// with the Suggestion list tick, recent searches in the drop-down under the
+// shows it (01 S196): Listen, the shared search box with its Tag tick and
+// Aa / ab / .*, the Suggestion list tick with the status line, recent searches in the drop-down under the
 // empty box, Look in / Show on the left, results grouped profile › device in
 // the middle, the picked result on the right. Search shows no health marks
 // (those are Health's, 01 S197). A result opens through
@@ -87,8 +87,8 @@ ApplicationWindow {
     Connections {
         target: _model
         function onTextChanged() {
-            if (_box.text !== _model.text)
-                _box.text = _model.text
+            if (_box.query !== _model.text)
+                _box.load(_model.text)
         }
     }
 
@@ -109,8 +109,7 @@ ApplicationWindow {
     }
 
     function focusBox() {
-        _box.forceActiveFocus()
-        _box.selectAll()
+        _box.focusField()
     }
 
     function setDetailOpen(on) {
@@ -251,16 +250,17 @@ ApplicationWindow {
             _model.copyText(index)
     }
 
-    // Enter: the picked drop-down line (a suggestion, a recent search or
-    // Clear recent searches), else the picked (or first) result.
-    function enter() {
-        if (_suggest.visible && _suggestAt >= 0) {
-            if (showingRecent && _suggestAt >= dropList.length)
-                clearRecent()
-            else
-                takeSuggestion(dropList[_suggestAt])
-        } else
-            open(current)
+    // Enter takes the picked drop-down line first (a suggestion, a recent
+    // search or Clear recent searches); false when none is picked: the box
+    // then makes a tag or opens the picked (or first) result.
+    function enterDropDown() {
+        if (!_suggest.visible || _suggestAt < 0)
+            return false
+        if (showingRecent && _suggestAt >= dropList.length)
+            clearRecent()
+        else
+            takeSuggestion(dropList[_suggestAt])
+        return true
     }
 
     function clearRecent() {
@@ -285,8 +285,8 @@ ApplicationWindow {
         _model.setSort(column, sortOrder)
     }
 
-    // Esc: a menu or popup closes, then Listen stops, then the box clears,
-    // then the window closes.
+    // Esc: a menu or popup closes, then Listen stops, then the box clears
+    // (its text and tags), then the window closes.
     function escapePressed() {
         if (_rowMenu.visible) { _rowMenu.close(); return }
         if (_targetBox.visible) { _targetBox.close(); return }
@@ -295,11 +295,10 @@ ApplicationWindow {
         if (_unreadablePopup.visible) { _unreadablePopup.close(); return }
         if (_suggest.visible) { _suggest.close(); _suggestDismissed = true; return }
         if (listening) { _model.stopListen(); return }
-        if (String(_box.text).length) {
+        if (_box.query.length) {
+            _box.clear()
             // Esc again closes: the recent list stays shut until asked for.
             _suggestDismissed = true
-            _model.text = ""
-            _box.text = ""
             focusBox()
             return
         }
@@ -313,19 +312,29 @@ ApplicationWindow {
     property int _suggestAt: -1
     readonly property var suggestionList: _model.suggestionsOn ? (_model.suggestions || []) : []
     readonly property var recentList: _model.recent || []
-    readonly property bool showingRecent: String(_box.text).length === 0
+    readonly property bool showingRecent: _box.query.length === 0
     readonly property var dropList: showingRecent ? recentList : suggestionList
     // The lines arrow keys move through (Clear recent searches included).
     readonly property int dropCount: dropList.length + (showingRecent && dropList.length > 0 ? 1 : 0)
     onShowingRecentChanged: _suggestAt = -1
 
+    // A recent search comes back whole, with its tags; a suggestion takes the
+    // place of the typed text.
     function takeSuggestion(text) {
-        _model.text = String(text)
+        if (showingRecent)
+            _box.load(String(text))
+        else
+            _box.text = String(text)
         _suggest.close()
         _suggestDismissed = true
         focusBox()
-        _box.deselect()
-        _box.cursorPosition = _box.text.length
+        _box.field.deselect()
+        _box.field.cursorPosition = _box.text.length
+    }
+
+    // A recent search as the list shows it: "Gladiator, Button 5".
+    function shownSearch(query) {
+        return String(query).split("\u0001").filter((t) => t.trim() !== "").join(", ")
     }
 
     Shortcut {
@@ -339,23 +348,63 @@ ApplicationWindow {
     // Undo of this window's binding edits (01 S195).
     Shortcut {
         sequences: [StandardKey.Undo]
-        enabled: !!_model.canUndo && !_box.activeFocus
+        enabled: !!_model.canUndo && !_box.field.activeFocus
         onActivated: _root.undo()
     }
 
+    // The box's keys that are this window's.
+    Item {
+        id: _boxKeys
+        Keys.onUpPressed: (event) => {
+            if (_suggest.visible && _root._suggestAt > 0)
+                _root._suggestAt--
+            else
+                _root.move(-1)
+        }
+        Keys.onDownPressed: (event) => {
+            if (_suggest.visible)
+                _root._suggestAt = Math.min(_root.dropCount - 1,
+                                            _root._suggestAt + 1)
+            else
+                _root.move(1)
+        }
+        Keys.onReturnPressed: (event) => { event.accepted = _root.enterDropDown() }
+        Keys.onEnterPressed: (event) => { event.accepted = _root.enterDropDown() }
+        // Ctrl+Z: the box's own typing first, then Search's edits.
+        Keys.onPressed: (event) => {
+            if (event.matches(StandardKey.Undo) && !_box.field.canUndo && !!_model.canUndo) {
+                _root.undo()
+                event.accepted = true
+            }
+        }
+    }
+
     Component.onCompleted: {
-        _box.text = _model.text || ""
+        _box.load(_model.text || "")
         Qt.callLater(focusBox)
     }
     onClosing: _model.close()
-    onActiveChanged: if (active && !_box.activeFocus && current < 0) focusBox()
+    // Left for another window, and back: profiles copied into the folder
+    // meanwhile are found (the model looked already when it was made).
+    property bool _left: false
+    onActiveChanged: {
+        if (!active) {
+            _left = true
+            return
+        }
+        if (_left)
+            _model.lookAgain()
+        _left = false
+        if (!_box.field.activeFocus && current < 0)
+            focusBox()
+    }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Style.dp(10)
         spacing: Style.dp(6)
 
-        // The box, the match toggles, ? and Listen.
+        // Listen, the box with its Tag tick, the match toggles and ?.
         RowLayout {
             Layout.fillWidth: true
             spacing: Style.dp(4)
@@ -369,39 +418,28 @@ ApplicationWindow {
                 ToolTip.text: "Press a control, a key or an OSC button to search for it"
                 onClicked: _root.toggleListen()
             }
-            TextField {
+            SearchBox {
                 id: _box
                 objectName: "searchBox"
                 Layout.fillWidth: true
-                placeholderText: "Search keys, actions, names and outputs…"
-                selectByMouse: true
-                onPressed: _root._suggestDismissed = false
-                onTextEdited: {
+                Layout.leftMargin: Style.dp(8)
+                tagWindow: "search"
+                placeholder: "Search keys, actions, names and outputs…"
+                boxHeight: _helpButton.implicitHeight
+                // focusBox's Ctrl+F is the window's.
+                findShortcut: false
+                keyTarget: _boxKeys
+                onQueryChanged: {
+                    if (_model.text === query)
+                        return
                     _root._suggestDismissed = false
                     _root._suggestAt = -1
-                    _model.text = text
+                    _model.text = query
                 }
-                Keys.onUpPressed: (event) => {
-                    if (_suggest.visible && _root._suggestAt > 0)
-                        _root._suggestAt--
-                    else
-                        _root.move(-1)
-                }
-                Keys.onDownPressed: (event) => {
-                    if (_suggest.visible)
-                        _root._suggestAt = Math.min(_root.dropCount - 1,
-                                                    _root._suggestAt + 1)
-                    else
-                        _root.move(1)
-                }
-                Keys.onReturnPressed: _root.enter()
-                Keys.onEnterPressed: _root.enter()
-                // Ctrl+Z: the box's own typing first, then Search's edits.
-                Keys.onPressed: (event) => {
-                    if (event.matches(StandardKey.Undo) && !_box.canUndo && !!_model.canUndo) {
-                        _root.undo()
-                        event.accepted = true
-                    }
+                onAccepted: _root.open(_root.current)
+                Connections {
+                    target: _box.field
+                    function onPressed() { _root._suggestDismissed = false }
                 }
             }
 
@@ -446,10 +484,24 @@ ApplicationWindow {
             }
         }
 
-        // The status line: the index, the counts, profiles that could not be read.
+        // The Suggestion list tick, then the status line: the index, the counts,
+        // profiles that could not be read.
         RowLayout {
             Layout.fillWidth: true
             spacing: Style.dp(10)
+            CheckBox {
+                objectName: "searchSuggestionsOn"
+                focusPolicy: Qt.NoFocus
+                leftPadding: 0
+                text: "Suggestion list while typing"
+                checked: !!_model.suggestionsOn
+                onToggled: {
+                    _model.suggestionsOn = checked
+                    checked = Qt.binding(() => !!_model.suggestionsOn)
+                }
+                ToolTip.visible: hovered
+                ToolTip.text: "Show a list of matching names under the search box as you type"
+            }
             Label {
                 objectName: "searchStatus"
                 text: String(_model.statusText || "")
@@ -484,18 +536,6 @@ ApplicationWindow {
                 }
             }
             Item { Layout.fillWidth: true }
-            CheckBox {
-                objectName: "searchSuggestionsOn"
-                focusPolicy: Qt.NoFocus
-                text: "Suggestion list while typing"
-                checked: !!_model.suggestionsOn
-                onToggled: {
-                    _model.suggestionsOn = checked
-                    checked = Qt.binding(() => !!_model.suggestionsOn)
-                }
-                ToolTip.visible: hovered
-                ToolTip.text: "Show a list of matching names under the search box as you type"
-            }
         }
 
         RowLayout {
@@ -707,7 +747,7 @@ ApplicationWindow {
                         textFormat: Text.StyledText
                         color: Style.fg
                         linkColor: Style.accent
-                        onLinkActivated: { _model.text = String(_model.didYouMean); _root.focusBox() }
+                        onLinkActivated: { _model.applyHint("text:" + _model.didYouMean); _root.focusBox() }
                         MouseArea {
                             anchors.fill: parent
                             acceptedButtons: Qt.NoButton
@@ -784,13 +824,13 @@ ApplicationWindow {
     Popup {
         id: _suggest
         objectName: "searchSuggestions"
-        parent: _box
-        y: _box.height
-        width: _box.width
+        parent: _box.field
+        y: _box.field.height
+        width: _box.field.width
         padding: Style.dp(2)
         focus: false
         closePolicy: Popup.CloseOnPressOutsideParent
-        visible: _box.activeFocus && !_root._suggestDismissed && !_root.listening
+        visible: _box.field.activeFocus && !_root._suggestDismissed && !_root.listening
                  && _root.dropList.length > 0
         background: Rectangle { color: Style.menuBg; border.color: Style.menuLine }
         contentItem: ColumnLayout {
@@ -808,7 +848,7 @@ ApplicationWindow {
                         id: _suggestText
                         anchors.verticalCenter: parent.verticalCenter
                         x: Style.dp(8)
-                        text: String(modelData)
+                        text: _root.shownSearch(modelData)
                         color: Style.menuText
                     }
                     MouseArea {
@@ -934,7 +974,9 @@ ApplicationWindow {
         id: _rowMenu
         objectName: "searchRowMenu"
         property var fixes: ({})
-        onAboutToShow: fixes = _root.fixesOf(_root.current)
+        // Read before ThemedMenu hides what cannot be used: a handler of the
+        // opening signal here can run after it, too late for the first right-click.
+        beforeShow: function() { fixes = _root.fixesOf(_root.current) }
         ThemedMenuItem {
             text: "Open"
             onTriggered: _root.open(_root.current)
@@ -954,23 +996,20 @@ ApplicationWindow {
         ThemedMenuItem {
             objectName: "searchRemoveBinding"
             text: "Remove binding…"
-            visible: !!_rowMenu.fixes.remove
-            height: visible ? implicitHeight : 0
+            enabled: !!_rowMenu.fixes.remove
             onTriggered: _root.askRemove(_root.current)
         }
         ThemedMenuItem {
             objectName: "searchChangeTarget"
             text: "Change target…"
-            visible: !!_rowMenu.fixes.changeTarget
-            height: visible ? implicitHeight : 0
+            enabled: !!_rowMenu.fixes.changeTarget
             onTriggered: _root.askChangeTarget(_root.current)
         }
         ThemedMenuItem {
             objectName: "searchUndo"
             text: "Undo"
             hint: "Ctrl+Z"
-            visible: !!_model.canUndo
-            height: visible ? implicitHeight : 0
+            enabled: !!_model.canUndo
             onTriggered: _root.undo()
         }
     }

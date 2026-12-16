@@ -17,6 +17,7 @@ use std::rc::Rc;
 
 use gremlin_core::event::InputType;
 use gremlin_core::pytext;
+use gremlin_core::search_tags;
 use serde_json::{json, Value};
 
 use super::control_layout::{
@@ -696,13 +697,17 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
         }) else {
             return json!([]);
         };
-        let needle = pytext::lower(pytext::strip(search));
+        let asked = search_tags::split(search);
         let word = kind_word(logical_kind);
         let mut devices: Vec<Value> = Vec::new();
         for module in self.page.b.assign_modules() {
             let claim = &module.claim;
             let mut controls: Vec<(String, Value)> = Vec::new();
-            let module_lower = pytext::lower(&module.name);
+            // Typed text is in the control's name or the device's; tags may be in either.
+            let found = |label: &str| {
+                let both = format!("{label} | {}", module.name);
+                asked.tags_in(&both) && search_tags::finds(&asked.text, &both)
+            };
             match module.bus.as_str() {
                 "keyboard" => {
                     if logical_kind != InputType::JoystickButton {
@@ -721,13 +726,10 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
                         } else {
                             friendly
                         };
-                        let lowered = pytext::lower(&label);
-                        if !needle.is_empty()
-                            && !lowered.contains(&needle)
-                            && !module_lower.contains(&needle)
-                        {
+                        if !found(&label) {
                             continue;
                         }
+                        let lowered = pytext::lower(&label);
                         let src_id = SrcId::Key(key.scan_code, key.is_extended);
                         controls.push((
                             lowered,
@@ -750,9 +752,7 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
                             continue;
                         }
                         let label = row.label.clone();
-                        if !needle.is_empty()
-                            && !pytext::lower(&format!("{label} {}", module.name)).contains(&needle)
-                        {
+                        if !search_tags::finds(search, &format!("{label} {}", module.name)) {
                             continue;
                         }
                         controls.push((
@@ -773,10 +773,7 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
                         } else {
                             friendly
                         };
-                        if !needle.is_empty()
-                            && !pytext::lower(&label).contains(&needle)
-                            && !module_lower.contains(&needle)
-                        {
+                        if !found(&label) {
                             continue;
                         }
                         let guid = uuid_text(&module.guid).unwrap_or_else(|| module.guid.clone());
@@ -791,7 +788,7 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
                     }
                 }
             }
-            if !controls.is_empty() || needle.is_empty() {
+            if !controls.is_empty() || asked.is_blank() {
                 devices.push(json!({
                     "name": module.name,
                     "controls": controls.into_iter().map(|(_, v)| v).collect::<Vec<_>>(),

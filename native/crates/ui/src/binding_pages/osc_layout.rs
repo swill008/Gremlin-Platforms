@@ -16,6 +16,7 @@
 use gremlin_core::event::InputType;
 use gremlin_core::py_repr::value_str;
 use gremlin_core::pytext;
+use gremlin_core::search_tags;
 use serde_json::{json, Map, Value};
 
 use super::control_layout::{
@@ -1415,8 +1416,7 @@ impl<B: OscBackend> OscPage<B> {
             {
                 return Vec::new();
             }
-            let text = pytext::lower(&filter.search);
-            entries.retain(|e| pytext::lower(&text_of(e.get("title"))).contains(&text));
+            entries.retain(|e| search_tags::finds(&filter.search, &text_of(e.get("title"))));
         }
         if entries.is_empty() {
             return Vec::new();

@@ -257,7 +257,13 @@ fn run_op(win: &mut SearchWindow, be: &Fake, op: &Value, refused: &mut Vec<Value
             win.search_for_target(be, row);
         }
         "detail" => return Value::Object(win.detail(be, row)),
-        "get" => return Value::Object(win.plain(row)),
+        "get" => {
+            let mut plain = win.plain(row);
+            if plain.get("rowKind").is_some_and(|k| k != "result") {
+                plain.remove("highlights");
+            }
+            return Value::Object(plain);
+        }
         "copy_text" => return json!(win.copy_text(be, row)),
         "fixes" => return win.fixes(row),
         "remove_question" => return json!(win.remove_question(be, row)),
@@ -317,7 +323,14 @@ fn run_op(win: &mut SearchWindow, be: &Fake, op: &Value, refused: &mut Vec<Value
 fn snapshot(win: &SearchWindow, be: &Fake, refused: &[Value]) -> Value {
     let st = be.inner.lock().unwrap();
     let rows: Vec<Value> = (0..win.row_count() as i64)
-        .map(|i| Value::Object(win.plain(i)))
+        .map(|i| {
+            let mut plain = win.plain(i);
+            // Python's headings had no matched letters (01 S159, gripe 42).
+            if plain["rowKind"] != "result" {
+                plain.remove("highlights");
+            }
+            Value::Object(plain)
+        })
         .collect();
     json!({
         "rows": rows,
@@ -687,4 +700,87 @@ fn state_round_trips_in_pythons_shape() {
     win.load_state(&json!({"filters": ["osc", "key", "x"], "recent": ["a", 0, "", "b"]}));
     assert_eq!(win.state_value()["filters"], json!(["key", "osc"]));
     assert_eq!(win.state_value()["recent"], json!(["a", "b"]));
+}
+
+// ---- tags and matched letters (01 S141, S159, gripes 42 and 115)
+
+fn two_sticks() -> Fake {
+    let be = Fake::default();
+    let row = |device: &str, label: &str| {
+        Arc::new(WindowRow {
+            source: "open".into(),
+            source_name: "Glad tidings".into(),
+            source_path: "p.xml".into(),
+            device_guid: device.into(),
+            device_name: device.into(),
+            mode: "Default".into(),
+            input_label: label.into(),
+            ..WindowRow::default()
+        })
+    };
+    be.inner.lock().unwrap().rows = vec![
+        row("Gladiator", "Button 5"),
+        row("Gladiator", "Button 15"),
+        row("Pedals", "Button 5"),
+    ];
+    be
+}
+
+fn searched(be: &Fake, query: &str) -> SearchWindow {
+    let mut win = SearchWindow::default();
+    win.set_text(be, query);
+    win.search(be);
+    win.commit();
+    win
+}
+
+#[test]
+fn several_tags_must_all_match_exactly() {
+    let be = two_sticks();
+    assert_eq!(searched(&be, "Button 5").result_count(), 3);
+    assert_eq!(searched(&be, "Button 5\u{1}").result_count(), 2);
+    let win = searched(&be, "Gladiator\u{1}Button 5\u{1}");
+    assert_eq!(win.result_count(), 1);
+    assert_eq!(win.plain(2)["inputLabel"], json!("Button 5"));
+}
+
+#[test]
+fn a_heading_names_its_matched_letters() {
+    let be = two_sticks();
+    let win = searched(&be, "glad");
+    assert_eq!(win.plain(0)["highlights"], json!({"title": [[0, 4]]}));
+    assert_eq!(win.plain(1)["highlights"], json!({"title": [[0, 4]]}));
+    let win = searched(&be, "Button 5\u{1}");
+    assert_eq!(win.plain(0)["highlights"], json!({}));
+    assert_eq!(win.plain(2)["highlights"], json!({"inputLabel": [[0, 8]]}));
+}
+
+#[test]
+fn messages_and_hints_read_the_tags_as_words() {
+    let be = two_sticks();
+    let mut win = searched(&be, "Gladiator\u{1}Pedls\u{1}");
+    assert_eq!(
+        win.nothing_found_text(),
+        "Nothing found for 'Gladiator, Pedls' in All profiles."
+    );
+    assert_eq!(win.did_you_mean(), "", "a tag is exact: nothing is offered");
+    win = searched(&be, "Button 5\u{1}Pedlas");
+    assert_eq!(win.did_you_mean(), "Pedals");
+    // The hint changes what was typed and keeps the tags.
+    win.apply_hint(&be, "text:Pedals");
+    assert_eq!(win.text, "Button 5\u{1}Pedals");
+    assert_eq!(win.result_count(), 1);
+}
+
+#[test]
+fn suggestions_are_for_the_typed_text() {
+    let be = two_sticks();
+    let mut win = searched(&be, "Button 5\u{1}");
+    win.add_recent(&be);
+    win.set_suggestions_on(&be, true);
+    assert!(win.suggestions().is_empty(), "nothing is being typed");
+    win.set_text(&be, "Button 5\u{1}Glad");
+    assert!(win.suggestions().contains(&"Gladiator".to_owned()));
+    win.set_text(&be, "Butt");
+    assert!(win.suggestions().iter().all(|s| !s.contains('\u{1}')));
 }

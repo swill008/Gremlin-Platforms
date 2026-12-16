@@ -27,6 +27,7 @@ use std::collections::BTreeMap;
 
 use gremlin_core::event::InputType;
 use gremlin_core::pytext;
+use gremlin_core::search_tags;
 use serde_json::{json, Value};
 
 /// Qt's `UserRole`.
@@ -606,7 +607,7 @@ pub fn default_matches(item: &Item, search: &str, type_filter: &str) -> bool {
         item.label.as_str(),
     ]
     .join(" ");
-    pytext::lower(&hay).contains(&pytext::lower(search))
+    search_tags::finds(search, &hay)
 }
 
 /// `_visible_parent`.

@@ -20,6 +20,7 @@ const QT_FILES: &[&str] = &[
     "src/xbox_setup_model.rs",
     "src/auto_mapping_tool_modules.rs",
     "src/search_model.rs",
+    "src/search_rule_model.rs",
     "src/health_model.rs",
     // J2-W1B (Options rows, Options window, Scripts)
     "src/option_models_model.rs",

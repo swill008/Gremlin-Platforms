@@ -45,9 +45,9 @@ Item {
     readonly property int searchFound: _scriptsFound + (_addFound ? 1 : 0)
         + (shownName !== "" ? _config.searchFound : 0)
 
+    readonly property SearchRule _rule: SearchRule {}
     function matches(text) {
-        var needle = filterText.trim().toLowerCase()
-        return needle === "" || String(text).toLowerCase().indexOf(needle) >= 0
+        return _rule.finds(filterText, String(text))
     }
 
     implicitHeight: Math.max(_list.implicitHeight,

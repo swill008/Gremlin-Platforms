@@ -4250,36 +4250,23 @@ ApplicationWindow {
                                 spacing: Style.dp(6)
                                 // The filter box has the whole top row; Reset and
                                 // Chip only sit under it (07 S132).
-                                Item {
+                                // The shared search box (01 S141), no tags here; the
+                                // window's Ctrl+F opens Layers (07 S102).
+                                SearchBox {
+                                    id: _poolFind
                                     Layout.fillWidth: true
                                     // Never wider than the panel's inside (its margins are 8 and 10).
                                     Layout.maximumWidth: Math.max(0, _poolFloat.width - Style.dp(18))
-                                    implicitHeight: Style.dp(28)
-                                    TextField {
-                                        objectName: "poolFilter"
-                                        anchors.fill: parent
-                                        placeholderText: "Filter friendly or hardware"
-                                        text: poolFilter
-                                        rightPadding: Style.dp(26)
-                                        onTextChanged: {
-                                            if (poolFilter !== text)
-                                                poolFilter = text
-                                        }
-                                    }
-                                    Text {
-                                        visible: poolFilter.length > 0
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: Style.dp(8)
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "×"
-                                        color: Style.fgMuted
-                                        font.pixelSize: Style.dp(16)
-                                        z: 2
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            anchors.margins: -Style.dp(6)
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: clearPoolFilter()
+                                    objectName: "poolFilter"
+                                    placeholder: "Filter friendly or hardware"
+                                    findShortcut: false
+                                    Component.onCompleted: text = poolFilter
+                                    onQueryChanged: if (poolFilter !== query) poolFilter = query
+                                    Connections {
+                                        target: _editorWin
+                                        function onPoolFilterChanged() {
+                                            if (_poolFind.text !== _editorWin.poolFilter)
+                                                _poolFind.text = _editorWin.poolFilter
                                         }
                                     }
                                 }

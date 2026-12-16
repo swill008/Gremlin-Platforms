@@ -177,6 +177,10 @@ pub mod qobject {
         #[qinvokable]
         fn clear_recent(self: Pin<&mut SearchModel>);
 
+        /// The window became active again: profiles copied in meanwhile are found.
+        #[qinvokable]
+        fn look_again(self: &SearchModel);
+
         #[qinvokable]
         fn listen(self: Pin<&mut SearchModel>);
 
@@ -811,6 +815,12 @@ impl qobject::SearchModel {
         let Some(be) = win::backend() else { return };
         let changes = self.as_mut().rust_mut().st.clear_recent(be.as_ref());
         self.apply(changes);
+    }
+
+    fn look_again(&self) {
+        if let Some(be) = win::backend() {
+            be.look_again();
+        }
     }
 
     fn on_index_changed(mut self: Pin<&mut Self>) {

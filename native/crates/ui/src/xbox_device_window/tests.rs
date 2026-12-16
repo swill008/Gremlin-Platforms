@@ -475,3 +475,18 @@ fn driver_status_matches_python() {
         assert_eq!(st.hint(), s(&out["hint"]));
     }
 }
+
+/// Tags in Find (01 S141): whole words in the output's name or what sends to it.
+#[test]
+fn find_takes_tags() {
+    let hit = |search: &str, source: &str| {
+        Filter::set(search, "all", false).matches("left_stick_x", &[source.to_owned()])
+    };
+    assert!(hit("Left Stick X\u{1}Button 5\u{1}", "Gladiator Button 5"));
+    assert!(!hit(
+        "Left Stick X\u{1}Button 5\u{1}",
+        "Gladiator Button 15"
+    ));
+    assert!(hit("Left Stick X\u{1}butt", "Gladiator Button 15"));
+    assert!(!hit("Left Stick X\u{1}axis", "Gladiator Button 15"));
+}

@@ -1290,6 +1290,31 @@ impl SearchIndex {
         }
     }
 
+    /// The profiles folder alone checked, as [`Self::refresh_sources`] does, on a program
+    /// thread: an open Search window becoming active again. The listeners are told only when a
+    /// file was new, changed or gone.
+    pub fn refresh_files(&self) -> Option<ThreadHandle> {
+        let generation = {
+            let state = lock(&self.state);
+            if state.state == "building" {
+                return None;
+            }
+            state.generation
+        };
+        let me = self.arc()?;
+        match self.registry.start(
+            "Search index files",
+            move || me.read_new_files(generation),
+            None,
+        ) {
+            Ok(handle) => Some(handle),
+            Err(error) => {
+                log::error!(target: "system", "{error}");
+                None
+            }
+        }
+    }
+
     /// The profiles folder against what was read: files with no stamp or another one are
     /// read again, files that were read and are gone are dropped.
     fn read_new_files(&self, generation: u64) {

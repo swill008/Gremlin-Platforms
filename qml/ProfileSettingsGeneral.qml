@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Base
 import Gremlin.Profile
 import Gremlin.Style
@@ -26,9 +27,9 @@ ColumnLayout {
     readonly property int searchFound: (_startupRow.found ? 1 : 0)
         + (_delayRow.found ? 1 : 0) + (_fromOptionsRow.found ? 1 : 0)
 
+    readonly property SearchRule _rule: SearchRule {}
     function matches(text) {
-        var needle = filterText.trim().toLowerCase()
-        return needle === "" || String(text).toLowerCase().indexOf(needle) >= 0
+        return _rule.finds(filterText, String(text))
     }
 
     spacing: 0

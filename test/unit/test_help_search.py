@@ -85,10 +85,10 @@ def _q_call(name: str, *args: object) -> str:
 def test_count_needs_every_word(qapp: QtCore.QCoreApplication) -> None:
     topic = _TOPICS[0]
     # "device" twice (title + body), "rename" twice (title + bold label).
-    assert _js(f"countIn({_q(topic)}, words('device rename'))") == 4
-    assert _js(f"countIn({_q(topic)}, words('RENAME device'))") == 4
+    assert _js(f"countIn({_q(topic)}, asked('device rename'))") == 4
+    assert _js(f"countIn({_q(topic)}, asked('RENAME device'))") == 4
     # One word missing: no match at all.
-    assert _js(f"countIn({_q(topic)}, words('rename mode'))") == 0
+    assert _js(f"countIn({_q(topic)}, asked('rename mode'))") == 0
 
 
 def test_filter_keeps_topic_order_and_blank_means_no_filter(
@@ -160,3 +160,33 @@ def test_highlight_blank_text_changes_nothing(qapp: QtCore.QCoreApplication) -> 
     assert _js(_q_call("highlight", html, " ", 0)) == {"html": html, "total": 0}
     out = _js(_q_call("highlight", html, "zebra", 0))
     assert out == {"html": html, "total": 0}
+
+
+# The program's SearchRule as help_search.js calls it (gremlin_core::search_tags).
+_RULE = """({
+    typed: function(q) { return q.split("\\u0001").pop() },
+    tags: function(q) { return q.split("\\u0001").slice(0, -1) },
+    spans: function(tag, text) {
+        var re = new RegExp("\\\\b" + tag + "\\\\b", "gi"), out = [], m
+        while ((m = re.exec(text)) !== null)
+            out.push(m.index, m.index + m[0].length)
+        return out
+    }
+})"""
+
+
+def test_tags_are_exact_and_all_must_match(qapp: QtCore.QCoreApplication) -> None:
+    topics = _q(_TOPICS)
+    for query, found in (
+        ("device\u0001", [0, 2]),
+        ("devic\u0001", []),
+        ("devic", [0, 2]),
+        ("device\u0001mode\u0001", [2]),
+        ("device\u0001ren", [0]),
+    ):
+        out = _js(f"filter({topics}, {_q(query)}, {_RULE})")
+        assert [t["index"] for t in out] == found, query
+    html = "<p>Devices and a <b>device</b></p>"
+    out = _js(f'highlight({_q(html)}, "device\\u0001", 0, "#1", "#2", "", {_RULE})')
+    assert out["total"] == 1
+    assert "<p>Devices and a <b><span" in out["html"]

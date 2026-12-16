@@ -482,9 +482,10 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.leftMargin: Style.dp(8)
                         Layout.alignment: Qt.AlignTop
+                        tagWindow: "liveLog"
                         placeholder: "Find"
                         count: _debug.shownCount
-                        onTextChanged: _debug.find = text
+                        onQueryChanged: _debug.find = query
                     }
                 }
 
@@ -654,9 +655,10 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.leftMargin: Style.dp(8)
                         Layout.alignment: Qt.AlignTop
+                        tagWindow: "liveLog"
                         placeholder: "Find"
                         count: _monitor.shownCount
-                        onTextChanged: _monitor.find = text
+                        onQueryChanged: _monitor.find = query
                     }
                 }
 

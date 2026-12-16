@@ -604,3 +604,17 @@ fn activity_log_line_ends_read_like_python_text_mode() {
     assert_eq!(log.text(), "a\nb\nc\n");
     assert_eq!(log.take_events(), [Event::TextChanged]);
 }
+
+/// Tags in the Find box (01 S141): whole words, all of them, with the typed text loose.
+#[test]
+fn find_takes_tags() {
+    let entries: Vec<Entry> = vec![
+        (1, "Button 5 pressed on Gladiator".into()),
+        (1, "Button 15 pressed on Gladiator".into()),
+    ];
+    let count = |find: &str| filter_entries(&entries, "All", find).len();
+    assert_eq!(count("button"), 2);
+    assert_eq!(count("Button 5\u{1}"), 1);
+    assert_eq!(count("Gladiator\u{1}butt"), 2);
+    assert_eq!(count("Gladiator\u{1}axis"), 0);
+}

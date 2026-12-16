@@ -61,7 +61,7 @@ ApplicationWindow {
     // Set in Component.onCompleted: a [] here is a binding, and assigning
     // later would overwrite it (qt.qml.binding.removal).
     property var _results: null
-    readonly property bool _searching: HelpSearch.words(_search.text).length > 0
+    readonly property bool _searching: _search.searching
     property int _match: 0
 
     readonly property var _rows: _buildRows(_searching ? (_results || []) : _topics,
@@ -299,16 +299,16 @@ ApplicationWindow {
 
     function _highlight(body, current) {
         var c = _matchColors()
-        return HelpSearch.highlight(body, _search.text, current, c[0], c[1], c[2])
+        return HelpSearch.highlight(body, _search.query, current, c[0], c[1], c[2], _search.rule)
     }
 
     // The bar's results (S137): [{index into the book, count, chapterId,
     // inScope}] in book order; [] = no search, every topic shows.
     function _applyResults(results) {
-        // Read the text, not _searching: the bar sends its results from its
-        // own textChanged, before that binding has caught up (a pasted word
+        // Read the query, not _searching: the bar sends its results from its
+        // own queryChanged, before that binding has caught up (a pasted word
         // showed an empty list).
-        var searching = HelpSearch.words(_search.text).length > 0
+        var searching = _search.query.trim() !== ""
         if (!searching || !results || !results.length) {
             _results = []
             _match = 0
@@ -445,29 +445,9 @@ ApplicationWindow {
 
     // The text position of the n-th match in the shown body.
     function _matchPosition(n) {
-        var words = HelpSearch.words(_search.text)
-        if (!words.length)
-            return -1
-        var text = String(_body.getText(0, _body.length)).toLowerCase()
-        var hits = []
-        for (var w = 0; w < words.length; ++w) {
-            var from = 0
-            while (true) {
-                var at = text.indexOf(words[w], from)
-                if (at < 0)
-                    break
-                hits.push([at, at + words[w].length])
-                from = at + Math.max(1, words[w].length)
-            }
-        }
-        hits.sort(function(a, b) { return a[0] - b[0] || b[1] - a[1] })
-        var kept = [], end = -1
-        for (var i = 0; i < hits.length; ++i) {
-            if (hits[i][0] >= end) {
-                kept.push(hits[i][0])
-                end = hits[i][1]
-            }
-        }
+        var kept = HelpSearch.matchesIn(String(_body.getText(0, _body.length)),
+                                        HelpSearch.asked(_search.query, _search.rule))
+            .map((m) => m.start)
         return n < kept.length ? kept[n] : (kept.length ? kept[kept.length - 1] : -1)
     }
 

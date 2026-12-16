@@ -13,7 +13,7 @@ import Gremlin.Style
 
 // One group of settings in an Options window: a small heading over a card
 // of rows (OptionEntryCard). With filterText set (the search box), only the
-// rows whose group title, name or description contain it show, and a group
+// rows whose group title, name or description it finds (SearchRule) show, and a group
 // with none hides.
 ColumnLayout {
     id: _group
@@ -26,10 +26,11 @@ ColumnLayout {
     spacing: Style.dp(4)
     visible: firstMatch >= 0
 
+    readonly property SearchRule _rule: SearchRule {}
+
     // UserRole + 3 description, + 5 name (ConfigEntryModel).
     function matches(row) {
-        var needle = filterText.trim().toLowerCase()
-        if (!needle.length)
+        if (!filterText.trim().length)
             return true
         var ix = entryModel.index(row, 0)
         var name = String(entryModel.data(ix, Qt.UserRole + 5) || "")
@@ -38,7 +39,7 @@ ColumnLayout {
         // Not "Other", which only gathers what has no group: "other" showed
         // every row in it.
         var title = groupName === "Other" ? "" : groupName
-        return (title + " " + name + " " + text).toLowerCase().indexOf(needle) >= 0
+        return _rule.finds(filterText, title + " " + name + " " + text)
     }
 
     // The first row that shows (it has no divider above it), or -1.

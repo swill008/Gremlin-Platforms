@@ -13,6 +13,8 @@
 
 use std::sync::{Arc, Mutex};
 
+use gremlin_core::search_tags;
+
 /// A setting's key: (section, group, name).
 pub type Key = (String, String, String);
 
@@ -198,8 +200,8 @@ pub fn backend() -> Option<Arc<dyn OptionsBackend>> {
 
 // ---- search and lookup (ConfigSectionModel, ConfigGroupModel.matches) --------------------
 
-/// Some setting of the page has the search text in its heading, name or description
-/// (`needle` trimmed and lower case). As `ConfigGroup.qml`, "Other" only gathers, so its
+/// Some setting of the page has the search (its tags and typed text) in its heading, name or
+/// description. As `ConfigGroup.qml`, "Other" only gathers, so its
 /// heading never counts.
 pub fn group_matches(
     b: &dyn OptionsBackend,
@@ -216,10 +218,7 @@ pub fn group_matches(
         for key in b.entry_keys(section, &row.stored, row.keys.as_deref()) {
             let name = b.entry_value(&key, EntryRole::Name).display();
             let text = b.entry_description(&key);
-            if format!("{heading} {name} {text}")
-                .to_lowercase()
-                .contains(needle)
-            {
+            if search_tags::finds(needle, &format!("{heading} {name} {text}")) {
                 return true;
             }
         }
@@ -556,6 +555,10 @@ mod tests {
         assert_eq!(matching_sections(&Fake, &sections, "duration"), [1]);
         assert!(matching_sections(&Fake, &sections, "   ").is_empty());
         assert!(matching_sections(&Fake, &sections, "nothing like it").is_empty());
+        // A tag is whole words (01 S141).
+        assert_eq!(matching_sections(&Fake, &sections, "Duration\u{1}"), [1]);
+        assert!(matching_sections(&Fake, &sections, "Durat\u{1}").is_empty());
+        assert!(matching_sections(&Fake, &sections, "Duration\u{1}scale").is_empty());
     }
 
     #[test]

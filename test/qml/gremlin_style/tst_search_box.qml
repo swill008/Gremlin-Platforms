@@ -32,6 +32,8 @@ TestCase {
             property int accepts: 0
             property int clears: 0
             property alias box: _box
+            property alias tagged: _tagged
+            property alias second: _second
 
             SearchBox {
                 id: _box
@@ -40,6 +42,31 @@ TestCase {
                 placeholder: "Search layers…"
                 onAccepted: _win.accepts++
                 onCleared: _win.clears++
+            }
+            // Two boxes of a window with the Tag tick (gripe 115).
+            SearchBox {
+                id: _tagged
+                objectName: "tagged"
+                x: 10; y: 100; width: 500
+                tagWindow: "one"
+                findShortcut: false
+                count: 3
+                onAccepted: _win.accepts++
+                onCleared: _win.clears++
+            }
+            SearchBox {
+                id: _second
+                objectName: "second"
+                x: 10; y: 170; width: 400
+                visible: false
+                tagWindow: "one"
+                findShortcut: false
+            }
+            SearchBox {
+                objectName: "other"
+                x: 10; y: 210; width: 400
+                tagWindow: "two"
+                findShortcut: false
             }
             Button {
                 objectName: "elsewhere"
@@ -153,5 +180,146 @@ TestCase {
         box.findShortcut = false
         key(Qt.Key_F, Qt.ControlModifier)
         compare(focused(), false)
+    }
+
+    // The query: each tag and an end mark, then what is typed.
+    readonly property string end: "\u0001"
+
+    function part(name, box) {
+        return find(name, find(box || "tagged"))
+    }
+
+    function tickOn() {
+        mouseClick(part("searchTagTick"))
+        wait(50)
+        compare(win.tagged.tagging, true)
+        win.tagged.focusField()
+    }
+
+    function tag(text) {
+        typeText(text)
+        key(Qt.Key_Return)
+    }
+
+    // 115: off at first, Enter is the window's; on, Enter makes a tag and
+    // Enter with nothing new typed is the window's again.
+    function test_enter_makes_a_tag_only_with_the_tick_on() {
+        var box = win.tagged
+        compare(part("searchTagTick").checked, false)
+        compare(find("searchTagTick", find("box")).visible, false)  // no tagWindow: no tick
+        box.focusField()
+        tag("ab")
+        compare(win.accepts, 1)
+        compare(box.query, "ab")
+        box.clear()
+
+        tickOn()
+        tag("Button 5")
+        compare(win.accepts, 1)
+        compare(box.text, "")
+        compare(box.query, "Button 5" + end)
+        compare(part("searchCount").visible, true)
+        typeText("gl")
+        compare(box.query, "Button 5" + end + "gl")
+        key(Qt.Key_Return)
+        compare(box.query, "Button 5" + end + "gl" + end)
+        key(Qt.Key_Return)
+        compare(win.accepts, 2)
+        mouseClick(part("searchTagTick"))  // off again, for the other cases
+        wait(50)
+    }
+
+    function test_a_tags_x_a_click_on_a_tag_and_the_tick_off() {
+        var box = win.tagged
+        tickOn()
+        tag("one")
+        tag("two")
+        tag("three")
+        mouseClick(part("searchTagRemove:1"))
+        wait(50)
+        compare(box.query, "one" + end + "three" + end)
+        // A click on the words turns the tag back into text.
+        var chip = part("searchTag:0")
+        mouseClick(chip, 8, chip.height / 2)
+        wait(50)
+        compare(box.query, "three" + end + "one")
+        compare(part("searchField").activeFocus, true)
+        // Off: every tag is plain text again.
+        mouseClick(part("searchTagTick"))
+        wait(50)
+        compare(box.query, "three one")
+        compare(box.tags.length, 0)
+    }
+
+    function test_x_esc_and_a_double_click_clear_everything_data() {
+        return [{ tag: "x" }, { tag: "esc" }, { tag: "double-click" }]
+    }
+
+    function test_x_esc_and_a_double_click_clear_everything(data) {
+        var box = win.tagged
+        tickOn()
+        tag("one")
+        typeText("two")
+        compare(box.query, "one" + end + "two")
+        var field = part("searchField")
+        if (data.tag === "x")
+            mouseClick(part("searchClear"))
+        else if (data.tag === "esc")
+            key(Qt.Key_Escape)
+        else
+            mouseDoubleClickSequence(field, field.width * 0.8, field.height / 2)
+        wait(50)
+        compare(box.query, "")
+        compare(box.tags.length, 0)
+        compare(win.clears, 1)
+        mouseClick(part("searchTagTick"))
+        wait(50)
+    }
+
+    // Layers and Chips: no tick, and the double-click clears there too.
+    function test_a_double_click_clears_a_box_without_tags() {
+        win.box.focusField()
+        typeText("mode")
+        var field = find("searchField", find("box"))
+        mouseDoubleClickSequence(field, 20, field.height / 2)
+        wait(50)
+        compare(win.box.text, "")
+        compare(win.clears, 1)
+    }
+
+    function test_each_window_remembers_its_own_tick() {
+        tickOn()
+        compare(part("searchTagTick", "other").checked, false)
+        // Another box of the window follows when it shows; the next opening too.
+        win.second.visible = true
+        wait(50)
+        compare(win.second.tagging, true)
+        var again = createTemporaryObject(harness, testCase)
+        compare(again.tagged.tagging, true)
+        mouseClick(part("searchTagTick"))
+        wait(50)
+    }
+
+    // A remembered search: its tags with the tick on, plain text with it off.
+    function test_load() {
+        var box = win.tagged
+        box.load("one" + end + "two" + end + "th")
+        compare(box.query, "one two th")
+        tickOn()
+        box.load("one" + end + "two" + end + "th")
+        compare(box.tags.length, 2)
+        compare(box.text, "th")
+        mouseClick(part("searchTagTick"))
+        wait(50)
+        compare(box.query, "one two th")
+    }
+
+    // 105: the box stays dark while typing, with the blue border.
+    function test_the_box_stays_dark_while_typing() {
+        win.tagged.focusField()
+        var field = part("searchField")
+        tryCompare(field, "activeFocus", true)
+        verify(Qt.colorEqual(field.background.color, Style.background))
+        verify(Qt.colorEqual(field.background.border.color, Style.accent))
     }
 }

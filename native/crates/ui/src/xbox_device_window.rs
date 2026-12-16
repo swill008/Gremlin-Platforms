@@ -16,6 +16,7 @@
 use std::collections::{BTreeSet, HashMap};
 
 use gremlin_core::pytext::{is_space, lower, strip};
+use gremlin_core::search_tags;
 use serde_json::{json, Value};
 
 /// The live poll's step in milliseconds (`POLL_MS`).
@@ -401,16 +402,18 @@ impl Filter {
         if self.sending_only && sources.is_empty() {
             return false;
         }
-        let lowered = lower(&self.search);
+        let search = search_tags::split(&self.search);
+        let lowered = lower(&search.text);
         let words: Vec<&str> = lowered.split(is_space).filter(|w| !w.is_empty()).collect();
-        if words.is_empty() {
+        if search.is_blank() {
             return true;
         }
         let label = TARGETS[target_index(target).unwrap_or(0)].1;
         let mut parts = vec![label.to_string()];
         parts.extend(sources.iter().cloned());
-        let hay = lower(&parts.join(" "));
-        words.iter().all(|w| hay.contains(w))
+        let shown = parts.join(" ");
+        let hay = lower(&shown);
+        search.tags_in(&shown) && words.iter().all(|w| hay.contains(w))
     }
 }
 

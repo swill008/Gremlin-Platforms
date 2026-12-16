@@ -5,11 +5,15 @@
 //     is ever shown on screen, no real clipboard, printer or input is touched;
 //   * the singleton `Gremlin.Style` (qml/Style.qml, the real file) and the context
 //     property `backend` it reads (`backend.uiScale`, a fixed 100 here);
+//   * the type `WindowPlacement` of `Gremlin.Backend` (the search box's Tag tick): its
+//     kept states are in memory, no settings file;
 //   * the program's own leave-text filter (native/crates/ui/src/leave_text.cpp),
 //     installed on the application as the program does.
 // Needs GREMLIN_ROOT (the repository folder). Run: gremlin_qml_tests -input <folder>.
 #include <QtCore/QDir>
+#include <QtCore/QHash>
 #include <QtCore/QObject>
+#include <QtCore/QString>
 #include <QtCore/QUrl>
 #include <QtGui/QGuiApplication>
 #include <QtQml/QQmlContext>
@@ -42,6 +46,28 @@ public:
     int uiScale() const { return 100; }
 };
 
+// What the pieces keep through the program's WindowPlacement: one memory for every
+// object, as the program's settings are.
+class StandInPlacement : public QObject {
+    Q_OBJECT
+public:
+    Q_INVOKABLE QString toolRowState(const QString& name) const
+    {
+        return states().value(name, QStringLiteral("{}"));
+    }
+    Q_INVOKABLE void saveToolRowState(const QString& name, const QString& json)
+    {
+        states().insert(name, json);
+    }
+
+private:
+    static QHash<QString, QString>& states()
+    {
+        static QHash<QString, QString> kept;
+        return kept;
+    }
+};
+
 QString root()
 {
     const QString value = qEnvironmentVariable("GREMLIN_ROOT");
@@ -66,6 +92,7 @@ public slots:
                 static_cast<QObject*>(QGuiApplication::instance()))));
         qmlRegisterSingletonType(QUrl::fromLocalFile(root() + "/qml/Style.qml"),
                                  "Gremlin.Style", 1, 0, "Style");
+        qmlRegisterType<StandInPlacement>("Gremlin.Backend", 1, 0, "WindowPlacement");
     }
 
     void qmlEngineAvailable(QQmlEngine* engine)

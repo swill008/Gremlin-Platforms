@@ -414,7 +414,7 @@ Item {
     function _assignHardware() {
         _hardwareKey = _menuKey
         _hardwareTitle.text = _menuTitle
-        _search.text = ""
+        _search.clear()
         _hardware.moduleOpen = ({})
         _loadHardware()
         _hardware.open()
@@ -530,7 +530,7 @@ Item {
         // (qt.qml.binding.removal).
         property var moduleOpen: null
         function deviceOpen(name) {
-            if (_search.text.length)
+            if (_search.query.length)
                 return true
             return (moduleOpen || {})[name] === true
         }
@@ -547,10 +547,11 @@ Item {
                 id: _search
                 objectName: "hardwareSearch"
                 Layout.fillWidth: true
+                tagWindow: "assignHardware"
                 placeholder: "Search"
                 findShortcut: false
                 count: _root._hardwareCount(_hardware.devices)
-                onTextChanged: _loadHardware()
+                onQueryChanged: _loadHardware()
             }
             Flickable {
                 Layout.fillWidth: true
@@ -578,7 +579,7 @@ Item {
                                     verticalAlignment: Text.AlignVCenter
                                     text: _hardware.deviceOpen(modelData.name) ? "▾" : "▸"
                                     color: Style.fgMuted
-                                    opacity: _search.text.length ? 0.35 : 1
+                                    opacity: _search.query.length ? 0.35 : 1
                                     font.pixelSize: Style.dp(14)
                                     MouseArea {
                                         anchors.fill: parent
@@ -658,7 +659,7 @@ Item {
     }
 
     function _loadHardware() {
-        _hardware.devices = _layout.hardware(_hardwareKey, _search.text)
+        _hardware.devices = _layout.hardware(_hardwareKey, _search.query)
     }
 
     DismissibleDialog {

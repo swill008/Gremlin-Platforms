@@ -39,6 +39,7 @@ use crate::device_pack::xml_error::{plain_read_reason, FileKind};
 use crate::fingerprint::{library_device_key, stored_guid_key};
 use crate::history::KeptFiles;
 use crate::library_profiles::background;
+use crate::search_tags;
 use crate::stores::{DevicePack, LibraryFile, PackMembers};
 use crate::sync::lock;
 
@@ -2631,14 +2632,27 @@ impl Library {
     /// `search` (S5): keys of devices and saved setups that match; a saved
     /// setup's device is listed too.
     pub fn search(&self, text: &str) -> Vec<String> {
-        let want = collapsed(text);
-        if want.is_empty() {
+        let asked = search_tags::split(text);
+        if asked.is_blank() {
             return Vec::new();
         }
+        // Each tag and the typed text, looked for on its own.
+        let typed = collapsed(&asked.text);
+        let found_in = |hay: &str| -> Vec<bool> {
+            let mut found: Vec<bool> = asked
+                .tags
+                .iter()
+                .map(|t| search_tags::has_tag(t, hay))
+                .collect();
+            if !typed.is_empty() {
+                found.push(collapsed(hay).contains(&typed));
+            }
+            found
+        };
         let mut hits = Vec::new();
         for row in self.devices() {
-            let device_hit =
-                collapsed(&format!("{} {}", row.name, row.description)).contains(&want);
+            let in_device = found_in(&format!("{} {}", row.name, row.description));
+            let device_hit = in_device.iter().all(|f| *f);
             let mut setup_hits = Vec::new();
             for setup in &row.setups {
                 let mut words = vec![
@@ -2658,7 +2672,11 @@ impl Library {
                     }
                 }
                 words.extend(setup.vjoys.keys().map(|n| format!("vJoy {n}")));
-                if collapsed(&words.join(" | ")).contains(&want) {
+                // With tags, the device may hold one and its setup another.
+                let in_setup = found_in(&words.join(" | "));
+                if in_setup.contains(&true)
+                    && in_setup.iter().zip(&in_device).all(|(s, d)| *s || *d)
+                {
                     setup_hits.push(setup.key.clone());
                 }
             }
@@ -4680,7 +4698,17 @@ mod tests {
             f.lib.search("calibration"),
             [device.clone(), a.clone(), s.clone()]
         );
-        assert_eq!(f.lib.search("swap with bob"), [device, a]);
+        assert_eq!(f.lib.search("swap with bob"), [device.clone(), a.clone()]);
+        // Tags (01 S141): exactly what they say, all of them; the device may hold one and
+        // its setup another.
+        assert_eq!(f.lib.search("Combat\u{1}"), [device.clone(), s.clone()]);
+        assert!(f.lib.search("Comba\u{1}").is_empty());
+        assert_eq!(
+            f.lib.search("Stick A\u{1}Combat\u{1}"),
+            [device.clone(), s.clone()]
+        );
+        assert_eq!(f.lib.search("Stick A\u{1}swap"), [device, a]);
+        assert!(f.lib.search("Combat\u{1}swap").is_empty());
         assert!(f.lib.search("nothing like it").is_empty());
         assert!(f.lib.search("   ").is_empty());
     }
