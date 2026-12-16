@@ -181,6 +181,7 @@ ApplicationWindow {
             spacing: Style.dp(10)
 
             Button {
+                id: _addMode
                 text: "Add Mode"
                 enabled: !_root._locked
 
@@ -198,6 +199,7 @@ ApplicationWindow {
                     _textInput.visible = true
                 }
             }
+            DisabledReason { target: _addMode; reason: Style.stopToEdit }
         }
 
         // Undo Delete Mode (04 S46a) brings back the mode deleted last, with
@@ -248,6 +250,7 @@ ApplicationWindow {
             }
 
             IconButton {
+                id: _renameButton
                 text: bsi.icons.edit
                 enabled: !_root._locked
 
@@ -266,6 +269,7 @@ ApplicationWindow {
                     _textInput.visible = true
                 }
             }
+            DisabledReason { target: _renameButton; reason: Style.stopToEdit }
 
             ComboBox {
                 id: _parentMode
@@ -308,8 +312,10 @@ ApplicationWindow {
                     currentIndex = indexOfValue(parentName)
                 }
             }
+            DisabledReason { target: _parentMode; reason: Style.stopToEdit }
 
             IconButton {
+                id: _deleteButton
                 text: bsi.icons.trash
                 // A profile keeps at least one mode.
                 enabled: modeCount > 1 && !_root._locked
@@ -317,6 +323,10 @@ ApplicationWindow {
                 Layout.rightMargin: Style.dp(10)
 
                 onClicked: () => { _root.confirmDelete(name) }
+            }
+            DisabledReason {
+                target: _deleteButton
+                reason: _root._locked ? Style.stopToEdit : "A profile keeps at least one mode."
             }
         }
     }

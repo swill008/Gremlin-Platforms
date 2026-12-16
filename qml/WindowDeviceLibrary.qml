@@ -1376,6 +1376,7 @@ ApplicationWindow {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Button {
+                                    id: _exportButton
                                     objectName: "libraryExportButton"
                                     visible: !_lib.several
                                     Layout.fillWidth: true
@@ -1388,6 +1389,11 @@ ApplicationWindow {
                                         }
                                         _lib.exportSaved()
                                     }
+                                }
+                                DisabledReason {
+                                    target: _exportButton
+                                    reason: _lib.busy ? "Wait until the Library has finished."
+                                                      : "Pick one saved setup to export."
                                 }
                                 DangerButton {
                                     id: _deleteButton

@@ -739,7 +739,7 @@ Item {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: (liveVal(idx) >= 0 ? "+" : "") + liveVal(idx).toFixed(2)
                                 color: Style.fgMuted
-                                font.pixelSize: Style.dp(10)
+                                font.pixelSize: Style.dp(11)
                             }
                         }
                     }

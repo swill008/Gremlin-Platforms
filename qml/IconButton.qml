@@ -17,7 +17,8 @@ Button {
 
         text: parent.text
         font: parent.font
-        color: parent.hovered ? Style.accent : Style.foreground
+        color: !parent.enabled ? Style.fgDisabled
+               : parent.hovered ? Style.accent : Style.foreground
 
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter

@@ -71,6 +71,8 @@ ColumnLayout {
                         model.currentSelectionIndex = currentIndex
                     }
                 }
+                // Beside the box, not in it: a greyed control gets no hover.
+                DisabledReason { target: _startupBox; reason: Style.stopToEdit }
             }
         }
 
@@ -90,6 +92,7 @@ ColumnLayout {
                     spacing: Style.dp(6)
 
                     FloatSpinBox {
+                        id: _delayBox
                         objectName: "macroDefaultDelayBox"
                         // Following Options: shows that value, greyed out.
                         enabled: _root.settingsModel ? (!_root.settingsModel.macroDelayFromOptions && !_root._locked) : false
@@ -104,6 +107,11 @@ ColumnLayout {
                                 _root.settingsModel.macroDefaultDelay = newValue
                             }
                         }
+                    }
+                    DisabledReason {
+                        target: _delayBox
+                        reason: _root._locked ? Style.stopToEdit
+                            : "This profile uses the Options default. Untick \"Use the Options default\" to set its own."
                     }
                     // The unit (S98).
                     Label {
@@ -122,6 +130,7 @@ ColumnLayout {
                 title: "Use the Options default (Options › Actions › Macro)"
 
                 CheckBox {
+                    id: _fromOptionsBox
                     objectName: "macroDelayFromOptionsBox"
                     enabled: !_root._locked
                     property bool shown: _root.settingsModel ? _root.settingsModel.macroDelayFromOptions : true
@@ -132,6 +141,7 @@ ColumnLayout {
                             _root.settingsModel.macroDelayFromOptions = checked
                     }
                 }
+                DisabledReason { target: _fromOptionsBox; reason: Style.stopToEdit }
             }
         }
     }

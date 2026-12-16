@@ -279,7 +279,7 @@ Item {
             var s = ed.spaceRect()
             ctx.strokeStyle = String(Style.fgMuted)
             ctx.fillStyle = String(Style.fgMuted)
-            ctx.font = Math.round(Style.dp(9)) + "px sans-serif"
+            ctx.font = Math.round(Style.dp(10)) + "px sans-serif"
             ctx.lineWidth = 1
             // The page from 0 to 100 along this edge, at any zoom: numbered
             // marks about 60 px apart (steps of 1, 2 or 5 times a power of
@@ -324,7 +324,7 @@ Item {
                     continue
                 var label = pct.toFixed(decimals)
                 if (across)
-                    ctx.fillText(label, v + 2, Style.dp(9))
+                    ctx.fillText(label, v + 2, Style.dp(10))
                 else
                     ctx.fillText(label, 1, v - 2)
             }
