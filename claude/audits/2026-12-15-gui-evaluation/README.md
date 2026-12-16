@@ -195,3 +195,5 @@ GC-ACTIONS-4-4 to -4-8 (low): Reference keeps its red icon after a target is pic
 
 Esc on the error box (works on a real screen); Start with Windows "not set" (it is set); bindings removed silently with a Logical Device
 control (the question says so).
+
+Results and open questions of batches 2 to 4: `batches-2-to-4-results.md`, pictures in `batches-2-4-pictures/` (2026-12-15).
