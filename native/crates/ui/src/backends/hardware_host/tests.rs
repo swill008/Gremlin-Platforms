@@ -655,6 +655,26 @@ fn qt_op(rig: &Rig, method: &str, raw_args: &[Value]) -> Value {
     }
 }
 
+/// The look cache drops its oldest file, and two written in one step of Windows' clock have
+/// the same time (then either may go): each new file gets its own time, in the order written.
+fn age_look_files(root: &Path, aged: &mut Vec<PathBuf>) {
+    let long_ago = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+    for entry in std::fs::read_dir(root.join("cache").join("look"))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        let path = entry.path();
+        if aged.contains(&path) {
+            continue;
+        }
+        let time = long_ago + std::time::Duration::from_secs(aged.len() as u64);
+        let file = std::fs::File::options().write(true).open(&path).unwrap();
+        file.set_modified(time).unwrap();
+        aged.push(path);
+    }
+}
+
 #[test]
 fn the_qt_cases_match_python() {
     if std::env::var_os(CHILD).is_none() {
@@ -674,9 +694,11 @@ fn the_qt_cases_match_python() {
         let rig = Rig::new(name, Arc::new(QtPictures));
         rig.setup(case["setup"].as_object().unwrap());
         let mut results = Vec::new();
+        let mut aged = Vec::new();
         for op in case["ops"].as_array().unwrap() {
             let op = op.as_array().unwrap();
             results.push(qt_op(&rig, text(&op[0]), &op[1..]));
+            age_look_files(&rig.root, &mut aged);
         }
         assert_eq!(Value::Array(results), case["results"], "{name}");
         assert_eq!(

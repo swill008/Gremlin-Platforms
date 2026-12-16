@@ -2848,3 +2848,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-15 | Lead: live checks of batches 2 to 4, fixes, window audit | lead checks + fixes | no timing data | 24 min | 21:43-22:07 |
 | 2026-12-15 | Lead: final run of batches 2 to 4 (clippy, all suites, compile, window audit, 1,834 Python tests) | lead checks | ~15 min | 10 min | 22:07-22:17 |
 | 2026-12-15 | Lead: last live checks (30, 31, 34, 44, 47, 63, 65, 66, 72, 98, 99, 110), two small fixes, rerun of the touched tests | lead checks + fixes | no timing data | 13 min | 22:17-22:30 |
+| 2026-12-16 | Lead: the 7 answers to gripe batches 2 to 4 (code, spec, Help, tests, stored results, try-out) | lead fix (7 small changes) | 3-8 min each | 24 min | 04:18-04:42 |
+| 2026-12-16 | Lead: final run of everything | lead checks | ~10 min | 10 min | 04:42-04:52 |
+| 2026-12-16 | Lead: two unsteady tests made steady (shared folder, equal file times), suites repeated | lead fix | 3-8 min | 14 min | 04:52-05:06 |
