@@ -159,11 +159,7 @@ pub(crate) fn driver_version_of(
     reg: &dyn gremlin_helper::drivers::Registry,
     driver_file: &Path,
 ) -> String {
-    gremlin_helper::drivers::installed_version(
-        "vigembus",
-        reg,
-        &driver_file.display().to_string(),
-    )
+    gremlin_helper::drivers::installed_version("vigembus", reg, &driver_file.display().to_string())
 }
 
 /// The Xbox page's world.

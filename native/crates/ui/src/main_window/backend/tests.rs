@@ -879,7 +879,11 @@ fn several_load_warnings_make_one_message_at_opening() {
     let mut host = load_host(false, None);
     host.env["load_warnings"] = json!(["Mode 'B' was moved.", "Startup Mode 'X' was reset."]);
     rules.read_profile(&mut host, "C:\\p\\a.xml").unwrap();
-    let notices: Vec<&String> = host.log.iter().filter(|l| l.starts_with("notify:")).collect();
+    let notices: Vec<&String> = host
+        .log
+        .iter()
+        .filter(|l| l.starts_with("notify:"))
+        .collect();
     assert_eq!(
         notices,
         ["notify:Open Profile:Mode 'B' was moved.\n\nStartup Mode 'X' was reset."]

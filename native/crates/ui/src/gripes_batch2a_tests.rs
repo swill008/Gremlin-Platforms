@@ -36,7 +36,12 @@ fn the_main_window_saves_its_place_half_a_second_after_it_changes() {
     let timer = block(&qml, "id: _placementTimer", 400);
     assert!(timer.contains("interval: 500"), "{timer}");
     assert!(timer.contains("_windowPlacement.save(_root)"), "{timer}");
-    for change in ["onXChanged", "onYChanged", "onWidthChanged", "onHeightChanged"] {
+    for change in [
+        "onXChanged",
+        "onYChanged",
+        "onWidthChanged",
+        "onHeightChanged",
+    ] {
         assert!(
             qml.contains(&format!("{change}: _placementChanged()")),
             "{change} restarts the timer"
@@ -54,8 +59,14 @@ fn a_working_save_opens_no_saved_box() {
     let main = main_qml();
     let result = block(&main, "function showSaveResult(ok, path) {", 900);
     assert!(!result.contains("announce(true"), "{result}");
-    assert!(result.contains("announce(false"), "a failed save still opens its box");
-    assert!(result.contains("backend.noteSave("), "the status bar says it");
+    assert!(
+        result.contains("announce(false"),
+        "a failed save still opens its box"
+    );
+    assert!(
+        result.contains("backend.noteSave("),
+        "the status bar says it"
+    );
 
     let setup = src(include_str!("../../../../qml/DialogConfigureModule.qml"));
     assert!(!setup.contains("\"Saved to the module file and the profile.\""));
@@ -87,9 +98,18 @@ fn the_palette_opens_the_options_page_its_words_belong_to() {
         );
     }
     let plain = block(&commands, "id: \"tools.options\"", 200);
-    let keywords = plain.split("keywords:").nth(1).unwrap().split('\n').next().unwrap();
+    let keywords = plain
+        .split("keywords:")
+        .nth(1)
+        .unwrap()
+        .split('\n')
+        .next()
+        .unwrap();
     for word in ["macro", "startup", "scripts", "vjoy"] {
-        assert!(!keywords.contains(word), "{word} stays on its own page's row: {keywords}");
+        assert!(
+            !keywords.contains(word),
+            "{word} stays on its own page's row: {keywords}"
+        );
     }
     let main = main_qml();
     let open = block(&main, "function openOptionsPage(id) {", 400);

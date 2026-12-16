@@ -67,8 +67,8 @@ ApplicationWindow {
     // The open delete question (01 S140), for tests.
     property var _question: null
 
-    // 04 S45: names the mode and how many bindings go with it; Undo Delete
-    // Mode (04 S46a) can bring it back.
+    // 04 S45: names the mode and how many bindings go with it; Undo
+    // (04 S46a) can bring it back.
     function confirmDelete(mode) {
         var n = modeHierarchy.bindingCount(mode)
         var what = n === 0 ? "It has no bindings."
@@ -202,22 +202,22 @@ ApplicationWindow {
             DisabledReason { target: _addMode; reason: Style.stopToEdit }
         }
 
-        // Undo Delete Mode (04 S46a) brings back the mode deleted last, with
-        // its bindings; the shared Undo / Redo pair (01 S143). No Redo here.
+        // Undo and Redo of every edit made here (04 S46a): add, rename,
+        // Inherits from and delete; the shared pair (01 S143).
         UndoBar {
-            id: _undoBar
+            objectName: "modesUndoBar"
             Layout.fillWidth: true
             Layout.leftMargin: Style.dp(12)
             Layout.rightMargin: Style.dp(12)
             Layout.bottomMargin: Style.dp(6)
-            canUndo: modeHierarchy.canUndoDelete && !_root._locked
-            canRedo: false
-            undoTip: modeHierarchy.canUndoDelete
-                ? "Undo Delete Mode: brings back " + modeHierarchy.undoDeleteName
-                    + " and its bindings." : ""
-            lastChange: modeHierarchy.canUndoDelete
-                ? "Last change: Delete mode " + modeHierarchy.undoDeleteName : ""
-            onUndo: modeHierarchy.undoDelete()
+            canUndo: modeHierarchy.undoTip.length > 0 && !_root._locked
+            canRedo: modeHierarchy.redoTip.length > 0 && !_root._locked
+            undoTip: modeHierarchy.undoTip
+            redoTip: modeHierarchy.redoTip
+            lastChange: modeHierarchy.lastChange
+            undone: modeHierarchy.undone
+            onUndo: modeHierarchy.undo()
+            onRedo: modeHierarchy.redo()
         }
     }
 

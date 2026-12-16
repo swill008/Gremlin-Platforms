@@ -105,14 +105,18 @@ pub mod qobject {
     #[auto_cxx_name]
     extern "RustQt" {
         #[qobject]
-        #[qproperty(bool, can_undo_delete, READ = get_can_undo_delete, NOTIFY = modes_changed)]
-        #[qproperty(QString, undo_delete_name, READ = get_undo_delete_name, NOTIFY = modes_changed)]
+        #[qproperty(QString, undo_tip, READ = get_undo_tip, NOTIFY = modes_changed)]
+        #[qproperty(QString, redo_tip, READ = get_redo_tip, NOTIFY = modes_changed)]
+        #[qproperty(QString, last_change, READ = get_last_change, NOTIFY = modes_changed)]
+        #[qproperty(QString, undone, READ = get_undone, NOTIFY = modes_changed)]
         type ModeHierarchyModel = super::ModeHierarchyModelRust;
 
         #[qsignal]
         fn modes_changed(self: Pin<&mut ModeHierarchyModel>);
-        fn get_can_undo_delete(self: &ModeHierarchyModel) -> bool;
-        fn get_undo_delete_name(self: &ModeHierarchyModel) -> QString;
+        fn get_undo_tip(self: &ModeHierarchyModel) -> QString;
+        fn get_redo_tip(self: &ModeHierarchyModel) -> QString;
+        fn get_last_change(self: &ModeHierarchyModel) -> QString;
+        fn get_undone(self: &ModeHierarchyModel) -> QString;
         #[qinvokable]
         fn name_taken(self: &ModeHierarchyModel, name: &QString, ignore: &QString) -> bool;
         #[qinvokable]
@@ -124,7 +128,9 @@ pub mod qobject {
         #[qinvokable]
         fn delete_mode(self: Pin<&mut ModeHierarchyModel>, name: &QString);
         #[qinvokable]
-        fn undo_delete(self: Pin<&mut ModeHierarchyModel>) -> QString;
+        fn undo(self: Pin<&mut ModeHierarchyModel>);
+        #[qinvokable]
+        fn redo(self: Pin<&mut ModeHierarchyModel>);
         #[qinvokable]
         #[cxx_name = "setParent"]
         fn set_mode_parent(self: Pin<&mut ModeHierarchyModel>, mode: &QString, parent: &QString);
@@ -758,7 +764,7 @@ impl qobject::ModeListModel {
 
 // ---- ModeHierarchyModel -------------------------------------------------------------------
 
-/// Rust state behind `ModeHierarchyModel` (none: Undo Delete's list is per program).
+/// Rust state behind `ModeHierarchyModel` (none: the Undo steps are the open profile's).
 #[derive(Default)]
 pub struct ModeHierarchyModelRust;
 
@@ -780,13 +786,27 @@ impl qobject::ModeHierarchyModel {
         }
     }
 
-    fn get_can_undo_delete(&self) -> bool {
-        port().is_some_and(|p| ModeHierarchy.can_undo_delete(p.as_ref()))
+    fn get_undo_tip(&self) -> QString {
+        port().map_or_else(QString::default, |p| {
+            QString::from(ModeHierarchy.undo_tip(p.as_ref()).as_str())
+        })
     }
 
-    fn get_undo_delete_name(&self) -> QString {
+    fn get_redo_tip(&self) -> QString {
         port().map_or_else(QString::default, |p| {
-            QString::from(ModeHierarchy.undo_delete_name(p.as_ref()).as_str())
+            QString::from(ModeHierarchy.redo_tip(p.as_ref()).as_str())
+        })
+    }
+
+    fn get_last_change(&self) -> QString {
+        port().map_or_else(QString::default, |p| {
+            QString::from(ModeHierarchy.last_change(p.as_ref()).as_str())
+        })
+    }
+
+    fn get_undone(&self) -> QString {
+        port().map_or_else(QString::default, |p| {
+            QString::from(ModeHierarchy.undone(p.as_ref()).as_str())
         })
     }
 
@@ -821,13 +841,14 @@ impl qobject::ModeHierarchyModel {
         self.emit_result("deleteMode", outs);
     }
 
-    fn undo_delete(self: Pin<&mut Self>) -> QString {
-        let Some(p) = port() else {
-            return QString::default();
-        };
-        let (answer, outs) = ModeHierarchy.undo_delete(p.as_ref());
-        self.emit(outs);
-        QString::from(answer.as_str())
+    fn undo(self: Pin<&mut Self>) {
+        let Some(p) = port() else { return };
+        self.emit(ModeHierarchy.undo(p.as_ref()));
+    }
+
+    fn redo(self: Pin<&mut Self>) {
+        let Some(p) = port() else { return };
+        self.emit(ModeHierarchy.redo(p.as_ref()));
     }
 
     fn set_mode_parent(self: Pin<&mut Self>, mode: &QString, parent: &QString) {

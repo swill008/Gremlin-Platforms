@@ -398,14 +398,16 @@ impl InputStateTable {
         table
             .inputs
             .iter()
-            .filter_map(|(key, value)| match (key.input_type, &key.identifier, value) {
-                (InputType::JoystickAxis, InputId::Index(index), InputValue::Axis(v))
-                    if key.device_guid == guid =>
-                {
-                    Some((*index, *v))
-                }
-                _ => None,
-            })
+            .filter_map(
+                |(key, value)| match (key.input_type, &key.identifier, value) {
+                    (InputType::JoystickAxis, InputId::Index(index), InputValue::Axis(v))
+                        if key.device_guid == guid =>
+                    {
+                        Some((*index, *v))
+                    }
+                    _ => None,
+                },
+            )
             .collect()
     }
 
@@ -5390,7 +5392,12 @@ mod tests {
         put("{AAAA}", InputType::JoystickAxis, 1, InputValue::Axis(0.5));
         put("{AAAA}", InputType::JoystickAxis, 1, InputValue::Axis(0.75));
         put("{AAAA}", InputType::JoystickAxis, 2, InputValue::Axis(-1.0));
-        put("{AAAA}", InputType::JoystickButton, 1, InputValue::Button(true));
+        put(
+            "{AAAA}",
+            InputType::JoystickButton,
+            1,
+            InputValue::Button(true),
+        );
         put("{BBBB}", InputType::JoystickAxis, 1, InputValue::Axis(0.1));
         let mut got = table.axes_of("aaaa");
         got.sort_by_key(|(index, _)| *index);

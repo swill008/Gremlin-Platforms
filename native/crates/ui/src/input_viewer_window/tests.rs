@@ -72,7 +72,7 @@ impl ViewerBackend for Fake {
         self.viewer_rows.lock().unwrap().clone()
     }
     fn plugged_in(&self, guid: &str, _name: &str) -> bool {
-        !self.unplugged.lock().unwrap().contains(guid)
+        !self.unplugged.lock().unwrap().iter().any(|g| g == guid)
     }
     fn axis_positions(&self, _guid: &str) -> Vec<(i64, f64)> {
         self.positions.lock().unwrap().clone()
@@ -977,7 +977,8 @@ fn only_connected_devices_have_a_card_and_a_returning_one_keeps_its_place() {
         dest_empty: false,
     };
     let fake = Fake::default();
-    *fake.devices.lock().unwrap() = vec![mk("1", "Stick B"), mk("2", "Stick A"), mk("3", "Stick C")];
+    *fake.devices.lock().unwrap() =
+        vec![mk("1", "Stick B"), mk("2", "Stick A"), mk("3", "Stick C")];
     let order = |fake: &Fake| -> Vec<String> {
         DeviceList::read(fake).into_iter().map(|r| r.guid).collect()
     };

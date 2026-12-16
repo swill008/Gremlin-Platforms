@@ -230,5 +230,7 @@ fn the_history_folder_row_says_it_takes_effect_on_the_next_start() {
         .iter()
         .find(|s| (s.section, s.group, s.name) == ("global", "files", "history-folder"))
         .expect("the History folder setting");
-    assert!(spec.description.ends_with("Takes effect on the next start."));
+    assert!(spec
+        .description
+        .ends_with("Takes effect on the next start."));
 }
