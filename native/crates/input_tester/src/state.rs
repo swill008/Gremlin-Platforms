@@ -33,9 +33,9 @@ pub const FOLLOW_AXIS: f64 = 0.05;
 pub const FOLLOW_HOLD_S: f64 = 1.0;
 
 const DENIED_TEXT: &str = "access denied (5): refused, HidHide is hiding it from this program";
-const PLAIN_LOG_NOTE: &str = "Kept in this window only (not opened from Gremlin)";
+const PLAIN_LOG_NOTE: &str = "Kept in this window only (not opened from Gremlin-Platforms)";
 const TESTER_LOG_LIMIT: &str = "1 MB";
-pub const SOURCE_NOTE: &str = "Running from source: HidHide sees python.exe, the same as Gremlin — use the built tester (tools/build_input_tester.py) to test hiding.";
+pub const SOURCE_NOTE: &str = "Running from source: HidHide sees python.exe, the same as Gremlin-Platforms — use the built tester (tools/build_input_tester.py) to test hiding.";
 
 fn stale_text(what: &str, time: &str) -> String {
     format!(
@@ -173,7 +173,7 @@ fn row_view(row: &compare::Row) -> RowView {
     }
     let mut sub = row.in_gremlin.clone();
     if row.kind == "stick" {
-        // Gremlin's name is the row name; Windows' name and what it feeds below.
+        // Gremlin-Platforms' name is the row name; Windows' name and what it feeds below.
         sub = row.windows_name.clone();
         if !row.feeds.is_empty() {
             sub = if sub.is_empty() {
@@ -351,9 +351,9 @@ impl TesterCore {
 
     fn log_start(&mut self) {
         let mode = if self.gremlin_dir.is_some() {
-            "compared with Gremlin"
+            "compared with Gremlin-Platforms"
         } else {
-            "not opened from Gremlin (this log is kept in the window only)"
+            "not opened from Gremlin-Platforms (this log is kept in the window only)"
         };
         let line = format!("Started · {} · {mode}", self.exe);
         self.log_line(&line, false);
@@ -365,10 +365,10 @@ impl TesterCore {
         }
         let Some(expected) = self.expected.clone() else {
             if self.expected_problem.is_empty() {
-                self.log_line("Gremlin's expected devices (expected.json) not found", true);
+                self.log_line("Gremlin-Platforms' expected devices (expected.json) not found", true);
             } else {
                 let line = format!(
-                    "Gremlin's expected devices (expected.json) can't be read ({}); shown without a verdict",
+                    "Gremlin-Platforms' expected devices (expected.json) can't be read ({}); shown without a verdict",
                     self.expected_problem
                 );
                 self.log_line(&line, true);
@@ -384,9 +384,9 @@ impl TesterCore {
             None => written_raw,
         };
         let head = if first {
-            "Gremlin's expected devices"
+            "Gremlin-Platforms' expected devices"
         } else {
-            "Gremlin's expected devices changed"
+            "Gremlin-Platforms' expected devices changed"
         };
         let shown = if written.is_empty() {
             "unknown"
@@ -428,7 +428,7 @@ impl TesterCore {
             ]
             .join(" · ")
         };
-        self.log_line(&format!("HidHide (from Gremlin): {state}"), false);
+        self.log_line(&format!("HidHide (from Gremlin-Platforms): {state}"), false);
     }
 
     fn log_open_results(&mut self) {

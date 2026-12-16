@@ -42,7 +42,12 @@ Rectangle {
         columnSpacing: Style.dp(8)
         rowSpacing: Style.dp(2)
 
+        // Every item has its own cell: GridLayout skips hidden items, so with a
+        // hidden tag or dot the lines below would flow into the first row and
+        // start left of the name.
         Text {
+            Layout.row: 0
+            Layout.column: 0
             Layout.preferredWidth: Style.dp(18)
             horizontalAlignment: Text.AlignHCenter
             text: _row.row.icon || ""
@@ -56,6 +61,8 @@ Rectangle {
         }
         Text {
             objectName: "rowName"
+            Layout.row: 0
+            Layout.column: 1
             Layout.fillWidth: true
             text: _row.row.name || ""
             elide: Text.ElideRight
@@ -65,12 +72,16 @@ Rectangle {
             color: _row.row.greyed ? Style.fgMuted : Style.fgStrong
         }
         TesterTag {
+            Layout.row: 0
+            Layout.column: 2
             text: _row.row.tag || ""
             kind: _row.row.tagStyle || ""
         }
         Rectangle {
             id: _dot
             objectName: "activityDot"
+            Layout.row: 0
+            Layout.column: 3
             Layout.preferredWidth: Style.dp(8)
             Layout.preferredHeight: Style.dp(8)
             radius: width / 2
@@ -86,8 +97,11 @@ Rectangle {
                 NumberAnimation { to: 1.0; duration: 180 }
             }
         }
-        Item { Layout.preferredWidth: Style.dp(18) }
+        Item { Layout.row: 1; Layout.column: 0; Layout.preferredWidth: Style.dp(18) }
         Text {
+            objectName: "rowSub"
+            Layout.row: 1
+            Layout.column: 1
             Layout.columnSpan: 3
             Layout.fillWidth: true
             text: _row.row.sub || ""
@@ -99,10 +113,12 @@ Rectangle {
             color: Style.fgMuted
         }
         // How to fix a failing row (S1).
-        Item { Layout.preferredWidth: Style.dp(18); visible: _hint.visible }
+        Item { Layout.row: 2; Layout.column: 0; Layout.preferredWidth: Style.dp(18); visible: _hint.visible }
         Text {
             id: _hint
             objectName: "rowHint"
+            Layout.row: 2
+            Layout.column: 1
             Layout.columnSpan: 3
             Layout.fillWidth: true
             text: _row.row.hint || ""

@@ -27,8 +27,8 @@ Item {
         width: Style.dp(34)
         height: Style.dp(18)
         radius: height / 2
-        color: _switch.checked ? Style.ok : Style.bgRaised
-        border.color: _switch.checked ? Style.ok : Style.lineStrong
+        color: _switch.checked ? Style.accent : Style.bgRaised
+        border.color: _switch.checked ? Style.accent : Style.lineStrong
 
         Rectangle {
             width: Style.dp(14)

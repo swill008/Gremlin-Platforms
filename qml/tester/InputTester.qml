@@ -1,8 +1,8 @@
 // -*- coding: utf-8; -*-
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Gremlin Input Tester (D-02-INPUT-TESTER): what this process sees, with
-// a verdict against Gremlin's expected.json when opened from Gremlin. Bound
+// Gremlin-Platforms Input Tester (D-02-INPUT-TESTER): what this process sees, with
+// a verdict against Gremlin-Platforms' expected.json when opened from Gremlin. Bound
 // to the InputTesterModel context property `tester`; reads only.
 
 import QtQuick
@@ -20,7 +20,7 @@ Window {
     minimumWidth: Style.dp(900)
     minimumHeight: Style.dp(520)
     visible: true
-    title: "Gremlin Input Tester v" + tester.version
+    title: "Gremlin-Platforms Input Tester v" + tester.version
     color: Style.bgPage
 
     // "All devices" compact view instead of one device.
@@ -542,7 +542,7 @@ Window {
                         Layout.leftMargin: Style.dp(14)
                         text: "Reads only: never writes vJoy, ViGEm, HidHide or settings."
                             + (tester.compareMode ? ""
-                               : " Opened on its own (without Gremlin), it lists what it sees with no ✓/✗.")
+                               : " Opened on its own (without Gremlin-Platforms), it lists what it sees with no ✓/✗.")
                         wrapMode: Text.Wrap
                         font.family: Style.uiFont
                         font.pixelSize: Style.dp(11.5)
@@ -640,7 +640,7 @@ Window {
                             }
                         }
 
-                        // The "In Gremlin" box.
+                        // The "In Gremlin-Platforms" box.
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: _link.implicitHeight + Style.dp(20)
@@ -657,7 +657,7 @@ Window {
                                 columnSpacing: Style.dp(12)
                                 rowSpacing: Style.dp(4)
 
-                                Text { text: "In Gremlin"; visible: !!_win.sel.inGremlin; Layout.preferredWidth: Style.dp(150); font.family: Style.uiFont; font.pixelSize: Style.dp(12.5); color: Style.fgMuted }
+                                Text { text: "In Gremlin-Platforms"; visible: !!_win.sel.inGremlin; Layout.preferredWidth: Style.dp(150); font.family: Style.uiFont; font.pixelSize: Style.dp(12.5); color: Style.fgMuted }
                                 Text { text: _win.sel.inGremlin || ""; visible: !!_win.sel.inGremlin; Layout.fillWidth: true; wrapMode: Text.Wrap; font.family: Style.uiFont; font.pixelSize: Style.dp(12.5); color: Style.fg }
                                 Text { text: "Windows name"; visible: !!_win.sel.windowsName; Layout.preferredWidth: Style.dp(150); font.family: Style.uiFont; font.pixelSize: Style.dp(12.5); color: Style.fgMuted }
                                 Text { text: _win.sel.windowsName || ""; visible: !!_win.sel.windowsName; Layout.fillWidth: true; wrapMode: Text.Wrap; font.family: Style.uiFont; font.pixelSize: Style.dp(12.5); color: Style.fg }

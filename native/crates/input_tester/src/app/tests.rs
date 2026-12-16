@@ -70,7 +70,45 @@ fn the_window_qml_loads_offscreen_over_a_fake_core() {
     };
     assert_eq!(
         qt_model::root_text_property(window.engine_address(), "title"),
-        "Gremlin Input Tester v1.0"
+        "Gremlin-Platforms Input Tester v1.0"
     );
     threads::shutdown(std::time::Duration::from_secs(2));
+}
+
+fn qml_source(name: &str) -> String {
+    let path = repo_root().join("qml/tester").join(name);
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+/// 110: the Follow input switch is the program's blue (`Style.accent`), not the green of "ok".
+#[test]
+fn the_follow_input_switch_is_blue_like_the_other_switches() {
+    let source = qml_source("TesterSwitch.qml");
+    assert!(source.contains("_switch.checked ? Style.accent : Style.bgRaised"));
+    assert!(source.contains("border.color: _switch.checked ? Style.accent"));
+    assert!(!source.contains("Style.ok"), "a switched-on switch must not be green");
+}
+
+/// 110: a row's second line starts under the name even when the tag and the activity dot are
+/// hidden (All devices, a hidden stick, the Xbox pads). A GridLayout skips hidden items, so
+/// every item of the row needs its own `Layout.row` / `Layout.column`; without them the
+/// lines flow into the first row and start left of the name.
+#[test]
+fn a_device_rows_second_line_has_its_own_cell_under_the_name() {
+    let source = qml_source("DeviceRow.qml");
+    let grid = source.split("GridLayout {").nth(1).expect("the row's GridLayout");
+    let cell = |marker: &str, row: u32, column: u32| {
+        let at = grid.find(marker).unwrap_or_else(|| panic!("{marker} not in DeviceRow.qml"));
+        let item = &grid[at..];
+        let item = &item[..item.find("\n        }").map_or(item.len(), |n| n.min(400))];
+        assert!(
+            item.contains(&format!("Layout.row: {row}")) && item.contains(&format!("Layout.column: {column}")),
+            "{marker} must sit in cell {row},{column}"
+        );
+    };
+    cell("objectName: \"rowName\"", 0, 1);
+    cell("TesterTag {", 0, 2);
+    cell("objectName: \"activityDot\"", 0, 3);
+    cell("objectName: \"rowSub\"", 1, 1);
+    cell("objectName: \"rowHint\"", 2, 1);
 }
