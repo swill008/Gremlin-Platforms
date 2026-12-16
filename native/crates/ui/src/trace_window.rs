@@ -15,6 +15,7 @@
 //! (`gremlin.trace_targets`), and the opening of the trace file in the shell.
 
 use gremlin_core::pytext;
+use gremlin_core::search_tags;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -759,16 +760,20 @@ impl TraceView {
             .filter(|(n, _)| self.points.contains(*n))
             .flat_map(|(_, ps)| ps.iter().copied())
             .collect();
-        let needle = pytext::casefold(pytext::strip(&self.find));
+        let search = search_tags::split(&self.find);
+        let needle = pytext::casefold(pytext::strip(&search.text));
         let rows: Vec<Line> = self
             .all
             .iter()
             .filter(|line| {
-                shown_points.contains(line.2.as_str())
-                    && (!self.warnings_only || line.4)
-                    && (needle.is_empty()
-                        || pytext::casefold(&[&line.0[..], &line.1, &line.2, &line.3].join(" "))
-                            .contains(&needle))
+                if !shown_points.contains(line.2.as_str()) || (self.warnings_only && !line.4) {
+                    return false;
+                }
+                if search.is_blank() {
+                    return true;
+                }
+                let hay = [&line.0[..], &line.1, &line.2, &line.3].join(" ");
+                search.tags_in(&hay) && pytext::casefold(&hay).contains(&needle)
             })
             .cloned()
             .collect();

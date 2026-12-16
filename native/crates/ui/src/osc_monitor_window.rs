@@ -18,6 +18,7 @@ use std::sync::{Arc, Mutex};
 
 use gremlin_core::control::fmt_g;
 use gremlin_core::pytext::{casefold, is_space, strip};
+use gremlin_core::search_tags;
 use serde_json::{json, Value};
 
 /// Qt's `UserRole`.
@@ -380,8 +381,8 @@ impl Monitor {
         if !self.show_out && entry.outgoing {
             return false;
         }
-        let needle = casefold(strip(&self.filter));
-        if needle.is_empty() {
+        let search = search_tags::split(&self.filter);
+        if search.is_blank() {
             return true;
         }
         let hay = [
@@ -391,7 +392,7 @@ impl Monitor {
             entry.matched.join(", "),
         ]
         .join(" ");
-        casefold(&hay).contains(&needle)
+        search.tags_in(&hay) && casefold(&hay).contains(&casefold(strip(&search.text)))
     }
 
     /// `_rebuild`: the shown rows again from every message held.

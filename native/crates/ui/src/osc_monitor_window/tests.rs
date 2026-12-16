@@ -416,3 +416,26 @@ fn the_listening_text_matches_python() {
         assert_eq!(summary(&s), case["text"].as_str().unwrap(), "{case}");
     }
 }
+
+/// Tags in the filter (01 S141): whole words, all of them.
+#[test]
+fn the_filter_takes_tags() {
+    let mut m = Monitor::new("t".into());
+    let entry = |address: &str| Entry {
+        seq: 1,
+        time: 0.0,
+        utc_offset: 0,
+        outgoing: false,
+        address: address.into(),
+        args: vec![],
+        peer: "10.0.0.5".into(),
+        matched: vec![],
+    };
+    m.set_filter("/fader1\u{1}");
+    assert!(m.wanted(&entry("/fader1")));
+    assert!(!m.wanted(&entry("/fader12")));
+    m.set_filter("/fader1\u{1}10.0");
+    assert!(m.wanted(&entry("/fader1")));
+    m.set_filter("/fader1\u{1}10.0.0.6\u{1}");
+    assert!(!m.wanted(&entry("/fader1")));
+}

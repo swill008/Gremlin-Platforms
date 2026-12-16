@@ -16,6 +16,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Style
 import "help_search.js" as HelpSearch
 
@@ -24,7 +25,9 @@ Item {
 
     property var topics: []
     property string scopedChapter: ""
-    property alias text: _field.text
+    // The box's tags and typed text.
+    readonly property alias query: _field.query
+    readonly property SearchRule rule: SearchRule {}
     property bool allOfHelp: false
     // Shown first on the scope row, before Search all of Help (S128):
     // DialogHelp's View Full Help / Only <chapter>.
@@ -35,7 +38,7 @@ Item {
 
     // The last results sent (read only for callers).
     readonly property var matches: _matches || []
-    readonly property bool searching: HelpSearch.words(text).length > 0
+    readonly property bool searching: query.trim() !== ""
 
     // No [] here: an array literal is a binding, and _search() assigns it
     // (qt.qml.binding.removal).
@@ -61,7 +64,7 @@ Item {
     }
 
     function _search() {
-        var all = HelpSearch.filter(_bar.topics || [], _field.text)
+        var all = HelpSearch.filter(_bar.topics || [], _field.query, _bar.rule)
         var out = []
         var n = 0
         for (var i = 0; i < all.length; ++i) {
@@ -106,9 +109,10 @@ Item {
             id: _field
             objectName: "helpSearchBox"
             Layout.fillWidth: true
+            tagWindow: "help"
             placeholder: "Search Help…"
 
-            onTextChanged: _bar._search()
+            onQueryChanged: _bar._search()
             onAccepted: if (_bar.total > 0) _bar.next()
         }
 
@@ -125,7 +129,8 @@ Item {
                 visible: _bar.searching
                 color: _bar._inScopeCount === 0 ? Style.fgMuted : Style.fgSoft
                 text: _bar._inScopeCount === 0
-                    ? "No topic mentions '" + _field.text.trim() + "'"
+                    ? "No topic mentions '" + _field.tags.concat(_field.text.trim() === ""
+                        ? [] : [_field.text.trim()]).join(", ") + "'"
                     : _bar._inScopeCount === 1 ? "1 topic matches"
                     : _bar._inScopeCount + " topics match"
             }

@@ -186,7 +186,7 @@ ColumnLayout {
     // The narrowest this tab can be: the bar's other controls at their own
     // widths, and the Find box at the room it needs to type in (GC-TOOLS-3).
     // The window's smallest width follows it (DialogLiveLog.qml).
-    readonly property real findRoom: Style.dp(160)
+    readonly property real findRoom: Style.dp(160) + _find.tickRoom
     readonly property real neededWidth: _bar.implicitWidth - _find.implicitWidth + findRoom
 
     // The switch, the filters and the buttons.
@@ -231,9 +231,10 @@ ColumnLayout {
             Layout.minimumWidth: _root.findRoom
             Layout.leftMargin: Style.dp(8)
             Layout.alignment: Qt.AlignTop
+            tagWindow: "liveLog"
             placeholder: "Find"
             count: _root.view.shownCount
-            onTextChanged: _root.view.find = text
+            onQueryChanged: _root.view.find = query
         }
 
         Label { text: "Show" }

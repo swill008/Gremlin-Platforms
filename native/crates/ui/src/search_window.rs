@@ -22,6 +22,7 @@ use std::sync::{Arc, Mutex};
 
 use gremlin_core::pytext::casefold;
 use gremlin_core::search_query::{self, Labels, Match, QueryRow, TargetKey};
+use gremlin_core::search_tags;
 use serde_json::{json, Map, Value};
 
 /// Typing waits this long before searching (ms).
@@ -516,6 +517,9 @@ pub trait SearchBackend: Send + Sync {
     /// A window opens: follow the index (it may be older than the window, so the open
     /// profile and the Device Library's setups are read again).
     fn follow(&self) {}
+    /// An open window becomes active again: files new, changed or gone in the profiles
+    /// folder are read.
+    fn look_again(&self) {}
     /// Listen starts: the input listener is enabled; true when the OSC runtime is listening
     /// (the backend then forwards its messages).
     fn listen_start(&self) -> bool {
@@ -618,6 +622,8 @@ pub enum Item {
         folded: bool,
         key: String,
         depth: i64,
+        /// The matched letters of the title, as a result's (`{"title": [[start, end], ...]}`).
+        highlights: Value,
     },
     Result {
         key: String,
@@ -649,6 +655,7 @@ impl Item {
                 folded,
                 key,
                 depth,
+                highlights,
             } => Some(match name {
                 "rowKind" => json!(kind),
                 "title" => json!(title),
@@ -656,6 +663,7 @@ impl Item {
                 "folded" => json!(folded),
                 "groupKey" => json!(key),
                 "depth" => json!(depth),
+                "highlights" => highlights.clone(),
                 _ => return None,
             }),
             Item::Result {
@@ -1243,10 +1251,12 @@ impl SearchWindow {
             return;
         }
         let where_ = look_in_label(&self.look_in).unwrap_or("All profiles");
-        self.nothing_text = format!("Nothing found for '{text}' in {where_}.");
-        if !self.regex {
+        let asked = search_tags::split(text);
+        self.nothing_text = format!("Nothing found for '{}' in {where_}.", asked.shown());
+        let typed = py_strip(&asked.text);
+        if !self.regex && !typed.is_empty() {
             self.did_you_mean =
-                search_query::did_you_mean(text, &Self::vocabulary(rows)).unwrap_or_default();
+                search_query::did_you_mean(typed, &Self::vocabulary(rows)).unwrap_or_default();
         }
         let mut hints = Vec::new();
         if !self.did_you_mean.is_empty() {
@@ -1286,7 +1296,11 @@ impl SearchWindow {
     pub fn apply_hint(&mut self, be: &dyn SearchBackend, action: &str) -> Changes {
         let (kind, value) = action.split_once(':').unwrap_or((action, ""));
         match kind {
-            "text" => self.search_for(be, value),
+            // The typed text changes; the tags stay.
+            "text" => {
+                let tags = search_tags::split(&self.text).tags;
+                self.search_for(be, &search_tags::join(&tags, value))
+            }
             "lookIn" => self.set_look_in(be, value),
             "filters" => self.clear_filters(be),
             "off" if matches!(value, "_case" | "_word" | "_regex") => {
@@ -1378,7 +1392,8 @@ impl SearchWindow {
                 title = format!("{title} (open)");
             }
             let total: usize = devices.iter().map(|d| d.1.len()).sum();
-            flat.push(self.header("profile", title, &pkey_text, 0, total as i64));
+            let lit = title_spans(devices.iter().flat_map(|d| &d.1), "source_name");
+            flat.push(self.header("profile", title, &pkey_text, 0, total as i64, lit));
             if self.folded.contains(&pkey_text) {
                 continue;
             }
@@ -1402,6 +1417,7 @@ impl SearchWindow {
                     &dkey,
                     1,
                     pairs.len() as i64,
+                    title_spans(pairs.iter(), "device_name"),
                 ));
                 if self.folded.contains(&dkey) {
                     continue;
@@ -1419,7 +1435,15 @@ impl SearchWindow {
         self.staged = Some(flat);
     }
 
-    fn header(&self, kind: &'static str, title: String, key: &str, depth: i64, count: i64) -> Item {
+    fn header(
+        &self,
+        kind: &'static str,
+        title: String,
+        key: &str,
+        depth: i64,
+        count: i64,
+        highlights: Value,
+    ) -> Item {
         Item::Header {
             kind,
             title,
@@ -1427,6 +1451,7 @@ impl SearchWindow {
             folded: self.folded.contains(key),
             key: key.to_owned(),
             depth,
+            highlights,
         }
     }
 
@@ -1772,8 +1797,16 @@ impl SearchWindow {
 
     /// `_update_suggestions`: true when the list changed.
     fn update_suggestions(&mut self, be: &dyn SearchBackend) -> bool {
-        let found: Vec<String> = if self.suggestions_on && !py_strip(&self.text).is_empty() {
-            search_query::suggestions(&self.text, &Self::vocabulary(&be.rows()), &self.recent, 8)
+        // Names for the text being typed; a recent search with tags is no name.
+        let typed = search_tags::split(&self.text).text;
+        let found: Vec<String> = if self.suggestions_on && !py_strip(&typed).is_empty() {
+            let recent: Vec<String> = self
+                .recent
+                .iter()
+                .filter(|t| !t.contains(search_tags::TAG_END))
+                .cloned()
+                .collect();
+            search_query::suggestions(&typed, &Self::vocabulary(&be.rows()), &recent, 8)
         } else {
             Vec::new()
         };
@@ -1866,6 +1899,20 @@ impl SearchWindow {
             );
         }
         (false, Changes::default())
+    }
+}
+
+/// A heading's highlights: where the search matched the profile's or device's name.
+fn title_spans<'a>(pairs: impl IntoIterator<Item = &'a Pair>, field: &str) -> Value {
+    let lit = pairs
+        .into_iter()
+        .filter_map(|(_, found)| found.as_ref())
+        .find_map(|m| m.spans.iter().find(|(f, _)| f == field));
+    match lit {
+        Some((_, spans)) => {
+            json!({"title": spans.iter().map(|(a, b)| json!([a, b])).collect::<Vec<_>>()})
+        }
+        None => json!({}),
     }
 }
 

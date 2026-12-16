@@ -412,9 +412,10 @@ ApplicationWindow {
                 objectName: "historySearch"
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignTop
+                tagWindow: "history"
                 placeholder: "Search"
                 count: _list.count
-                onTextChanged: _model.setSearch(text)
+                onQueryChanged: _model.setSearch(query)
             }
             // 08 S35: as Show on the new-changes bar; the selection and the
             // rows already shown stay.

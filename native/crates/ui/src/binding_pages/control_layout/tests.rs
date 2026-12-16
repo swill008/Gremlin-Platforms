@@ -224,3 +224,30 @@ fn text_helpers() {
     cant.insert(0, "b\nc".to_owned());
     assert_eq!(parent_cant_text(&cant), "b\nc\na");
 }
+
+/// Tags in the Find bar (01 S141): "Button 5" is not 15; every tag must match.
+#[test]
+fn find_takes_tags() {
+    let item = |n: i64| Item {
+        kind: InputType::JoystickButton,
+        id: n,
+        identifier: String::new(),
+        group: Some("Trigger".into()),
+        system_name: format!("Button {n}"),
+        second_name: String::new(),
+        label: String::new(),
+        row_title: String::new(),
+        choice_label: String::new(),
+        hide_system: None,
+        code: None,
+    };
+    assert!(default_matches(&item(15), "utton 1", "all"));
+    assert!(default_matches(&item(5), "Button 5\u{1}", "all"));
+    assert!(!default_matches(&item(15), "Button 5\u{1}", "all"));
+    assert!(default_matches(
+        &item(5),
+        "Button 5\u{1}Trigger\u{1}",
+        "all"
+    ));
+    assert!(!default_matches(&item(5), "Button 5\u{1}Hat\u{1}", "all"));
+}

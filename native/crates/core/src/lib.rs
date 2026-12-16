@@ -87,6 +87,7 @@ pub mod screen_saver;
 pub mod script_list; // WIRE5-SCRIPTS: the open profile's scripts and their variables (ScriptManager, Script)
 pub mod search_index;
 pub mod search_query;
+pub mod search_tags;
 pub mod settings_registry; // SET-REG: every registered setting
 pub mod store_host;
 pub mod stores;

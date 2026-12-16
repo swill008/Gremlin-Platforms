@@ -137,6 +137,9 @@ pub mod title_bars;
 #[cfg(feature = "qt_base")]
 // J2-W1A: Rust backend `backends::search`, no Python adapter
 pub mod search_model;
+// 01 S141: the search boxes' rule for QML
+#[cfg(feature = "qt_base")]
+pub mod search_rule_model;
 // H12 (History window); J2-W8: Rust backend `backends::history`, no Python adapter inside
 #[cfg(feature = "qt_base")]
 pub mod history_model;

@@ -18,7 +18,7 @@
 //! (`gremlin.input_monitor`), the activity log (`gremlin.activity_log`), the profile-running
 //! check and the logging handlers `clear()` empties.
 
-use gremlin_core::{pyfloat, pyjson, pytext};
+use gremlin_core::{pyfloat, pyjson, pytext, search_tags};
 
 /// A row of a log view: its rank and text. Ranks: 0 debug, 1 info, 2 warning, 3 error;
 /// [`DIVIDER`] a session divider; below 0 a dimmed Input Monitor row.
@@ -181,12 +181,9 @@ pub fn debug_entries(text: &str) -> Vec<Entry> {
 /// The entries at or above the Show level that contain the Find text.
 pub fn filter_entries(entries: &[Entry], level: &str, find: &str) -> Vec<Entry> {
     let least = min_rank(level);
-    let needle = pytext::lower(pytext::strip(find));
     entries
         .iter()
-        .filter(|(rank, body)| {
-            *rank >= least && (needle.is_empty() || pytext::lower(body).contains(&needle))
-        })
+        .filter(|(rank, body)| *rank >= least && search_tags::finds(find, body))
         .cloned()
         .collect()
 }
@@ -741,14 +738,13 @@ impl DebugLog {
     fn session_rows(&self, entries: &[(i32, String, String)]) -> Vec<Entry> {
         let source = source_of(&self.file).unwrap_or("");
         let least = min_rank(&self.level);
-        let needle = pytext::lower(pytext::strip(&self.find));
         entries
             .iter()
             .filter(|(rank, src, text)| {
                 *rank == DIVIDER
                     || ((source.is_empty() || src == source)
                         && *rank >= least
-                        && (needle.is_empty() || pytext::lower(text).contains(&needle)))
+                        && search_tags::finds(&self.find, text))
             })
             .map(|(rank, _, text)| (*rank, text.clone()))
             .collect()
@@ -1156,13 +1152,11 @@ impl InputMonitor {
     }
 
     fn apply(&mut self) {
-        let needle = pytext::lower(pytext::strip(&self.find));
         self.shown = self
             .rows
             .iter()
             .filter(|(rank, text)| {
-                (self.unbound || *rank >= 0)
-                    && (needle.is_empty() || pytext::lower(text).contains(&needle))
+                (self.unbound || *rank >= 0) && search_tags::finds(&self.find, text)
             })
             .cloned()
             .collect();

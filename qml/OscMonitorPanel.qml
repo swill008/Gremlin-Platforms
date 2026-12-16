@@ -195,9 +195,10 @@ Rectangle {
                 objectName: "oscMonitorFilter"
                 visible: !_root.folded
                 Layout.fillWidth: true
+                tagWindow: "oscMonitor"
                 placeholder: qsTr("Filter: address, value, from / to or input")
                 count: _model.count
-                onTextChanged: _model.filterText = text
+                onQueryChanged: _model.filterText = query
             }
 
             Item {

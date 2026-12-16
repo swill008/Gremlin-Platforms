@@ -44,21 +44,27 @@ Rectangle {
         return SearchText.field(_row.model, name, fallback)
     }
 
-    function lit(name, text) {
-        return SearchText.highlight(text, SearchText.spans(_row.model, name),
-                                    Style.findMatch, Style.ink)
+    function spansOf(name) {
+        return SearchText.spans(_row.model, name)
     }
 
-    // The typed notes that matched, lit, so the row says why it was found.
-    readonly property string matchedNotes: {
+    // The typed notes that matched, with their matched letters, so the row
+    // says why it was found.
+    readonly property var matchedNotes: {
         var notes = f("notes", [])
-        var out = []
+        var text = ""
+        var lit = []
         for (var i = 0; i < (notes ? notes.length : 0); i++) {
-            var spans = SearchText.spans(_row.model, "notes:" + i)
-            if (spans.length)
-                out.push(SearchText.highlight(notes[i], spans, Style.findMatch, Style.ink))
+            var spans = spansOf("notes:" + i)
+            if (!spans.length)
+                continue
+            if (text.length)
+                text += " · "
+            for (var j = 0; j < spans.length; j++)
+                lit.push([text.length + Number(spans[j][0]), text.length + Number(spans[j][1])])
+            text += String(notes[i])
         }
-        return out.join(" · ")
+        return { text: text, spans: lit }
     }
     readonly property string inheritedFrom: String(f("inheritedFrom", ""))
 
@@ -106,13 +112,13 @@ Rectangle {
             text: _row.f("folded", false) ? "▸" : "▾"
             color: Style.fgMuted
         }
-        Label {
+        LitLabel {
             objectName: "searchHeading:" + _row.index
             Layout.fillWidth: true
-            text: _row.f("title", "")
+            plain: String(_row.f("title", ""))
+            spans: _row.heading ? _row.spansOf("title") : []
             color: Style.fgStrong
             font.bold: _row.kind === "profile"
-            elide: Text.ElideRight
         }
         Label {
             text: String(_row.f("count", 0))
@@ -136,31 +142,29 @@ Rectangle {
             Layout.minimumWidth: _row.inputWidth - Style.dp(38)
             Layout.maximumWidth: _row.inputWidth - Style.dp(38)
             spacing: 0
-            Label {
+            LitLabel {
+                objectName: "searchRowInput:" + _row.index
                 Layout.fillWidth: true
-                textFormat: Text.StyledText
-                text: _row.lit("inputLabel", _row.f("inputLabel", ""))
+                plain: String(_row.f("inputLabel", ""))
+                spans: _row.spansOf("inputLabel")
                 color: Style.fg
-                elide: Text.ElideRight
             }
-            Label {
+            LitLabel {
                 Layout.fillWidth: true
-                visible: String(_row.f("customName", "")).length > 0
-                textFormat: Text.StyledText
-                text: _row.lit("customName", _row.f("customName", ""))
+                visible: plain.length > 0
+                plain: String(_row.f("customName", ""))
+                spans: _row.spansOf("customName")
                 color: Style.fgMuted
-                elide: Text.ElideRight
             }
         }
-        Label {
+        LitLabel {
             objectName: "searchRowMode:" + _row.index
             Layout.preferredWidth: _row.modeWidth
             Layout.minimumWidth: _row.modeWidth
             Layout.maximumWidth: _row.modeWidth
-            textFormat: Text.StyledText
-            text: _row.lit("mode", _row.f("mode", ""))
+            plain: String(_row.f("mode", ""))
+            spans: _row.spansOf("mode")
             color: Style.fg
-            elide: Text.ElideRight
         }
         // The action, in the Bindings number style, and the notes that matched.
         ColumnLayout {
@@ -205,7 +209,7 @@ Rectangle {
                 color: Style.bindingBg
                 border.color: Style.bindingBorder
                 border.width: Style.dp(1)
-                Label {
+                LitLabel {
                     id: _actionText
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -215,8 +219,8 @@ Rectangle {
                     // In full when it fits (matches lit); else plain, cut
                     // in the middle so the number at its end stays (01 S196).
                     readonly property bool fits: _actionMetrics.advanceWidth <= width + 1
-                    textFormat: fits ? Text.StyledText : Text.PlainText
-                    text: fits ? _row.lit("text", _row.f("text", "")) : _row.f("text", "")
+                    plain: String(_row.f("text", ""))
+                    spans: fits ? _row.spansOf("text") : []
                     font.family: Style.monoFont
                     color: Style.bindingText
                     elide: Text.ElideMiddle
@@ -238,15 +242,14 @@ Rectangle {
                 Layout.fillWidth: true
             }
             }
-            Label {
+            LitLabel {
                 objectName: "searchRowNotes:" + _row.index
                 Layout.fillWidth: true
-                visible: _row.matchedNotes.length > 0
-                textFormat: Text.StyledText
-                text: _row.matchedNotes
+                visible: plain.length > 0
+                plain: _row.matchedNotes.text
+                spans: _row.matchedNotes.spans
                 color: Style.fgMuted
                 font.pixelSize: Style.menuTextPx
-                elide: Text.ElideRight
             }
         }
         Repeater {

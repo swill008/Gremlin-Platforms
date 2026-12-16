@@ -396,3 +396,70 @@ fn patterns_equal_python() {
     assert!(errors > 200 && found > 500, "{errors} {found}");
     report("patterns", &bad);
 }
+
+// ---- tags (01 S141, S159, gripe 115)
+
+fn button(n: i64, device: &str) -> Row {
+    Row {
+        input_label: format!("Button {n}"),
+        device_name: device.into(),
+        kinds: vec!["action".into()],
+        ..Row::default()
+    }
+}
+
+fn hit(row: &Row, query: &str) -> bool {
+    match_one(row, &parse(query, false, false, false), &NoLabels).is_some()
+}
+
+#[test]
+fn a_tag_matches_exactly_and_typed_text_stays_loose() {
+    let (five, fifteen) = (button(5, "Gladiator"), button(15, "Gladiator"));
+    assert!(hit(&five, "Button 5\u{1}"));
+    assert!(!hit(&fifteen, "Button 5\u{1}"));
+    // The words of a tag belong together; typed, they may be apart.
+    assert!(!hit(&five, "5 Button\u{1}"));
+    assert!(hit(&five, "5 Button"));
+    assert!(hit(&fifteen, "btn"), "typed text matches letters in order");
+    assert!(!hit(&fifteen, "btn\u{1}"));
+}
+
+#[test]
+fn every_tag_and_the_typed_text_must_match() {
+    let row = button(5, "VKBsim Gladiator EVO");
+    assert!(hit(&row, "Gladiator\u{1}Button 5\u{1}"));
+    assert!(!hit(&row, "Gladiator\u{1}Button 6\u{1}"));
+    assert!(hit(&row, "Gladiator\u{1}butt"));
+    assert!(!hit(&row, "Gladiator\u{1}axis"));
+}
+
+#[test]
+fn a_tag_reads_prefixes_and_quotes_and_never_a_pattern() {
+    let row = button(5, "VKBsim Gladiator EVO");
+    // What Listen fills in, turned into one tag.
+    assert!(hit(
+        &row,
+        "device:\"VKBsim Gladiator EVO\" \"Button 5\"\u{1}"
+    ));
+    assert!(!hit(&row, "device:\"VKBsim\" \"Button 6\"\u{1}"));
+    assert!(!hit(&row, "device:Button\u{1}"));
+    let regex = parse("Button 5\u{1}gl.*r", false, false, true);
+    assert!(regex.error.is_empty());
+    assert!(match_one(&row, &regex, &NoLabels).is_some());
+    let dots = parse("Button .\u{1}", false, false, true);
+    assert!(match_one(&row, &dots, &NoLabels).is_none());
+    // Aa counts for a tag too.
+    let case = parse("button 5\u{1}", true, false, false);
+    assert!(match_one(&row, &case, &NoLabels).is_none());
+}
+
+#[test]
+fn a_tags_letters_are_marked() {
+    let found = match_one(
+        &button(5, "Stick"),
+        &parse("Button 5\u{1}", false, false, false),
+        &NoLabels,
+    )
+    .unwrap();
+    assert_eq!(found.spans, vec![("input_label".to_owned(), vec![(0, 8)])]);
+}

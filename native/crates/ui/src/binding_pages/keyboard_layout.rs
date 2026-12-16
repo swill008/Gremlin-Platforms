@@ -16,6 +16,7 @@ use std::rc::Rc;
 
 use gremlin_core::event::InputType;
 use gremlin_core::pytext;
+use gremlin_core::search_tags;
 use serde_json::{json, Value};
 
 use super::control_layout::{
@@ -885,7 +886,7 @@ impl<B: KeyboardBackend> Page for KeyboardPage<B> {
             item.group_str(),
         ]
         .join(" ");
-        pytext::lower(&hay).contains(&pytext::lower(search))
+        search_tags::finds(search, &hay)
     }
     fn group_subtitle(&self, items: &[&Item]) -> String {
         keys_text(items.len() as i64)

@@ -61,20 +61,20 @@ ApplicationWindow {
     function showPage(id) {
         if (!profilePages.some((page) => page.id === id))
             return false
-        _search.text = ""
+        _search.clear()
         profilePage = id
         return true
     }
 
     // Show a section (and clear the search).
     function showSection(index) {
-        _search.text = ""
+        _search.clear()
         profilePage = ""
         currentSection = index
     }
 
     // The page's title ("General"), or "Search" while searching.
-    readonly property bool searching: _search.text.trim().length > 0
+    readonly property bool searching: _search.query.trim().length > 0
     readonly property string sectionTitle: searching
         ? "Search"
         : profilePage !== ""
@@ -165,7 +165,7 @@ ApplicationWindow {
     // Counts the rows the built pages show for the search: every group's
     // matching rows (ConfigGroup.matches), across all sections.
     function _countFound() {
-        if (!_search.text.trim().length) {
+        if (!_search.query.trim().length) {
             _found = -1
             return
         }
@@ -311,12 +311,13 @@ ApplicationWindow {
                 SearchBox {
                     id: _search
                     objectName: "optionsSearch"
-                    Layout.preferredWidth: Style.dp(240)
+                    Layout.preferredWidth: Style.dp(240) + tickRoom
                     Layout.alignment: Qt.AlignTop
+                    tagWindow: "options"
                     placeholder: "Search options"
                     count: _options._found < 0 ? -1
                         : _options._found + _options._profileFound
-                    onTextChanged: Qt.callLater(_options._countFound)
+                    onQueryChanged: Qt.callLater(_options._countFound)
                 }
             }
 
@@ -366,7 +367,7 @@ ApplicationWindow {
                 Layout.fillHeight: true
                 sectionModel: _sectionModel
                 currentIndex: _options.profilePage === "" ? _options.currentSection : -1
-                filterText: _search.text
+                filterText: _search.query
                 fillsView: _options.profilePage === "scripts" && !_options.searching
 
                 // Loaded only while shown or searched.
@@ -410,7 +411,7 @@ ApplicationWindow {
                             active: _options.searching || _profilePage.shown
                             source: _profilePage.modelData.file
                             onLoaded: {
-                                item.filterText = Qt.binding(() => _search.text)
+                                item.filterText = Qt.binding(() => _search.query)
                             }
                         }
                     }

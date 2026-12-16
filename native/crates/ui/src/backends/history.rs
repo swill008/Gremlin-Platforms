@@ -21,6 +21,7 @@ use std::sync::{Arc, Mutex};
 
 use gremlin_core::history::{at_shown, size_text, thing, Entry, History, CLEARED_KIND};
 use gremlin_core::pyjson::{self, Style};
+use gremlin_core::search_tags;
 use gremlin_core::sync::lock;
 use gremlin_core::text_diff;
 use serde_json::{json, Map, Value};
@@ -91,7 +92,9 @@ impl HistoryBackend for RustHistoryBackend {
             Ok(Value::Object(map)) if !filter.is_empty() => map,
             _ => Entry::new(),
         };
-        let words: Vec<String> = search
+        let asked = search_tags::split(search);
+        let words: Vec<String> = asked
+            .text
             .to_lowercase()
             .split_whitespace()
             .map(str::to_owned)
@@ -100,12 +103,13 @@ impl HistoryBackend for RustHistoryBackend {
         all.iter()
             .filter(|e| !History::is_restore(e) && self.history.matches_filter(e, &wanted))
             .filter(|e| {
-                if words.is_empty() {
+                if asked.is_blank() {
                     return true;
                 }
                 let subject = e.get("subject").cloned().unwrap_or(Value::Null);
-                let hay = format!("{} {}", self.history.title_of(e), dump(&subject)).to_lowercase();
-                words.iter().all(|w| hay.contains(w.as_str()))
+                let shown = format!("{} {}", self.history.title_of(e), dump(&subject));
+                let hay = shown.to_lowercase();
+                asked.tags_in(&shown) && words.iter().all(|w| hay.contains(w.as_str()))
             })
             .map(|e| Item {
                 id: id_text(e),

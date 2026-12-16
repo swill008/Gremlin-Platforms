@@ -276,6 +276,10 @@ impl SearchBackend for RustSearchBackend {
         let _ = self.index.refresh_sources();
     }
 
+    fn look_again(&self) {
+        let _ = self.index.refresh_files();
+    }
+
     fn listen_start(&self) -> bool {
         self.listen.start()
     }

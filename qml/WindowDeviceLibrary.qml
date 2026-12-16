@@ -869,9 +869,10 @@ ApplicationWindow {
                         id: _search
                         objectName: "librarySearch"
                         Layout.fillWidth: true
+                        tagWindow: "library"
                         placeholder: "Search names, descriptions, profiles, modes, vJoy…  (Ctrl+F)"
                         count: _list.count
-                        onTextChanged: if (_lib.lib) _lib.lib.setSearch(text)
+                        onQueryChanged: if (_lib.lib) _lib.lib.setSearch(query)
                     }
 
                     Rectangle {
@@ -887,7 +888,7 @@ ApplicationWindow {
                             anchors.fill: parent
                             anchors.margins: Style.dp(12)
                             visible: _list.count === 0
-                            text: _search.text.length ? "Nothing matches the search." : "No devices to show."
+                            text: _search.query.length ? "Nothing matches the search." : "No devices to show."
                         }
 
                         ListView {
