@@ -585,7 +585,6 @@ ApplicationWindow {
                         font.bold: true
 
                         ToolTip.visible: hovered
-                        ToolTip.delay: 500
                         ToolTip.text: "Reset this axis"
 
                         onClicked: () => {
@@ -602,7 +601,6 @@ ApplicationWindow {
                         font.bold: true
 
                         ToolTip.visible: hovered
-                        ToolTip.delay: 500
                         ToolTip.text: "Save this axis"
 
                         onClicked: {
