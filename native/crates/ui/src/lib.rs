@@ -337,6 +337,7 @@ mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen
 mod module_setup_gripes_tests; // GRIPES 35/64/80/81 and 32's leftover: Module Setup's QML wiring
 #[cfg(test)]
 mod print_export_gripes_tests; // GRIPES 32/34/72: picture refusal, print-area restore, export failure in Print & Export
+#[cfg(test)]
 mod gg4_x4_gripes_tests; // GRIPES 74/71/38/32/111: check-fix QML wiring
 #[cfg(all(test, feature = "qt_base"))]
 mod side_panel_state_qml_tests; // SIDE-PANELS: the kept side-panel state as QML reads it

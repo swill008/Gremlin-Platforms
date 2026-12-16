@@ -652,7 +652,7 @@ function topics() {
                     "Step <b>1 Control style</b>: choose <b>Center (sticks)</b> for a stick or <b>One end (throttles)</b> for a throttle.",
                     "Step <b>2 Curve</b>: choose <b>Basic</b> or <b>Advanced</b> at the top. For a Basic curve, click <b>Linear</b>, <b>Gentle</b>, <b>Very gentle</b> or <b>Half speed</b>, then choose <b>Gentle at</b> under them: <b>None</b> for no gentle part, <b>Center</b> for a stick, or <b>Start</b> or <b>End</b> for a throttle. Then adjust <b>Curvature</b> and <b>Output range</b> under the chart. <b>Curvature</b> works even with <b>Gentle at</b> on <b>None</b>: moving it starts the curve (and turns <b>Gentle at</b> on).",
                     "Step <b>3 Precision mode</b>: for a slower setting on a button, switch on <b>Precision mode</b>.",
-                    "Click <b>Bind Button</b> and press the stick button or key to use as the <b>Precision button</b>. Hold Esc to cancel, or choose <b>Cancel</b>. The box says \"Press a key or button. Hold Esc to stop.\" Choose <b>Hold</b> or <b>Toggle</b>.",
+                    "Click <b>Bind Button</b> and press the stick button or key to use as the <b>Precision button</b>. Hold Esc to stop, or choose <b>Cancel</b>. The box says \"Press a key or button. Hold Esc to stop.\" Choose <b>Hold</b> or <b>Toggle</b>.",
                     "While Precision mode is on, <b>Editing</b> appears in step 2. Choose <b>Precision</b> beside <b>Editing</b> (or click the Precision curve on the chart) and set the Precision curve in step 2 the same way. Choose <b>Normal</b> to go back to the Normal curve.",
                     "Click <b>Save</b>."
                 ])
