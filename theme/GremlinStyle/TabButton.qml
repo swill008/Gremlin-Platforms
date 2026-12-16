@@ -5,7 +5,6 @@
 import QtQuick
 import QtQuick.Templates as T
 import QtQuick.Controls.impl
-import QtQuick.Controls.Universal as U
 
 import Gremlin.Style
 
@@ -29,9 +28,9 @@ T.TabButton {
         display: control.display
 
         icon: control.icon
-        defaultIconColor: Color.transparent(enabled && control.hovered
-            ? control.U.Universal.baseMediumHighColor : control.U.Universal.foreground,
-            control.checked || control.down || (enabled && control.hovered) ? 1.0 : 0.2)
+        // The picked tab is white, the others light grey, not faded to 20% (gripe 102).
+        defaultIconColor: control.checked || control.down ? Style.fgStrong
+            : enabled && control.hovered ? Style.fg : Style.fgMuted
         text: control.text
         font: control.font
         color: defaultIconColor

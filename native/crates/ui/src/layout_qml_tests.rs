@@ -242,6 +242,8 @@ const STYLE_STUB: &str = r#"
         property color fg: "white"
         property color fgMuted: "gray"
         property color fgSoft: "gray"
+        property color fgDisabled: "gray"
+        property int fontSize: 15
         property color accent: "blue"
         property color danger: "red"
         property color dangerText: "red"
@@ -320,6 +322,10 @@ Item {
     property string result: ""
     Component.onCompleted: result = run()
 STYLE
+    component DisabledReason: QtObject {
+        property Item target
+        property string reason
+    }
     BAR
     function run() {
         try {

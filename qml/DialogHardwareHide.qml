@@ -322,10 +322,15 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Item { Layout.fillWidth: true }
                     DangerButton {
+                        id: _resetStaleButton
                         objectName: "hidHideResetDevicesStale"
                         text: "Reset Devices…"
                         enabled: _hh.resetAvailable
                         onClicked: _win.openResetDevices()
+                    }
+                    DisabledReason {
+                        target: _resetStaleButton
+                        reason: "No USB game controller is plugged in to reset."
                     }
                 }
 
@@ -451,11 +456,16 @@ ApplicationWindow {
                         // D-02-RESET-DEVICES: HidHide checks a device only when a
                         // program opens it; a restart makes every program open it again.
                         DangerButton {
+                            id: _resetDevicesButton
                             objectName: "hidHideResetDevices"
                             text: "Reset Devices…"
                             enabled: _hh.resetAvailable
                             implicitHeight: Style.dp(28)
                             onClicked: _win.openResetDevices()
+                        }
+                        DisabledReason {
+                            target: _resetDevicesButton
+                            reason: "No USB game controller is plugged in to reset."
                         }
                     }
 

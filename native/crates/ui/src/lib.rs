@@ -311,6 +311,8 @@ mod layout_qml_tests; // W-LAYOUT: narrow rows stay inside the window
 mod one_card_qml_tests; // ONE-CARD: one map card per device change, as QML runs it
 #[cfg(all(test, feature = "qt_base"))]
 mod gg4c_qml_tests; // GG4-C: Screen Saver status wrap, Calibration captions, Scripts rows
+#[cfg(all(test, feature = "qt_base"))]
+mod gg4g_qml_tests; // GG4-G: reasons on greyed controls, light grey tabs, larger small text, scroll bars only when needed
 #[cfg(feature = "qt_base")]
 pub mod osc_device_model_qt;
 pub mod osc_model_host;

@@ -243,6 +243,9 @@ Item {
     property int tooltipMaxWidth: dp(500)
     property int tooltipDelayMs: 500
 
+    // The reason on a control greyed because the profile runs (gripe 76).
+    readonly property string stopToEdit: "Stop the profile to change this."
+
     // Help's Open › / Show me › links (01 S139). The main window sets this to
     // an object with check(link) -> "" or why it can't be shown now, and
     // reveal(link) -> "" or why. null until the main window is up.

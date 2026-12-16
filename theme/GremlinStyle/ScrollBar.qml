@@ -16,7 +16,9 @@ T.ScrollBar {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    visible: control.policy !== T.ScrollBar.AlwaysOff
+    // Only when there is something to scroll (gripe 104), whatever the policy:
+    // "always on" still draws nothing for a view that fits.
+    visible: control.policy !== T.ScrollBar.AlwaysOff && control.size < 1.0
     minimumSize: orientation === Qt.Horizontal ? height / width : width / height
 
     // TODO: arrows

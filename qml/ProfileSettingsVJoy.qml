@@ -101,6 +101,7 @@ ColumnLayout {
                             font.pixelSize: Style.dp(14)
                         }
                         Switch {
+                            id: _inputSwitch
                             objectName: `vjoyIsInput:${vid}`
                             enabled: !_root._locked
                             text: "Input"
@@ -108,6 +109,7 @@ ColumnLayout {
                             checked: isInput
                             onToggled: () => { isInput = checked }
                         }
+                        DisabledReason { target: _inputSwitch; reason: Style.stopToEdit }
                     }
                 }
             }
@@ -206,6 +208,7 @@ ColumnLayout {
 
                             // Named for the control API (13 D-13-INITIAL-VALUES).
                             FloatSpinBox {
+                                id: _initialBox
                                 objectName: `vjoyInitialValue:${_card.vjoyId}:${label}`
                                 enabled: !_root._locked
                                 minValue: -1.0
@@ -215,6 +218,7 @@ ColumnLayout {
                                 value: model.value
                                 onValueModified: (newValue) => { model.value = newValue }
                             }
+                            DisabledReason { target: _initialBox; reason: Style.stopToEdit }
 
                             Item { Layout.fillWidth: true }
                         }

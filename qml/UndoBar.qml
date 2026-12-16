@@ -19,6 +19,9 @@ RowLayout {
     // The change each button puts back or redoes, shown as its tooltip.
     property string undoTip: ""
     property string redoTip: ""
+    // Why a greyed button is greyed, as its tooltip (gripe 76); "" shows nothing.
+    property string undoOffTip: ""
+    property string redoOffTip: ""
     // "Last change: X"; "Undone: X" wins while set (the newest step was an Undo).
     property string lastChange: ""
     property string undone: ""
@@ -36,8 +39,15 @@ RowLayout {
         text: "Undo"
         flat: true
         enabled: _root.canUndo
-        font.pixelSize: Style.dp(12)
-        implicitHeight: Style.dp(24)
+        font.pixelSize: Style.fontSize
+        // The style fades a greyed button to 20%, unreadable; this keeps it legible.
+        contentItem: Label {
+            text: _undo.text
+            font: _undo.font
+            color: _undo.enabled ? Style.fg : Style.fgDisabled
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
         // Undo and Redo sit side by side (gripe 111): the style's wide side padding left a gap.
         leftPadding: Style.dp(5)
         rightPadding: Style.dp(5)
@@ -55,8 +65,15 @@ RowLayout {
         text: "Redo"
         flat: true
         enabled: _root.canRedo
-        font.pixelSize: Style.dp(12)
-        implicitHeight: Style.dp(24)
+        font.pixelSize: Style.fontSize
+        // The style fades a greyed button to 20%, unreadable; this keeps it legible.
+        contentItem: Label {
+            text: _redo.text
+            font: _redo.font
+            color: _redo.enabled ? Style.fg : Style.fgDisabled
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
         // Undo and Redo sit side by side (gripe 111): the style's wide side padding left a gap.
         leftPadding: Style.dp(5)
         rightPadding: Style.dp(5)
@@ -67,6 +84,9 @@ RowLayout {
         ToolTip.visible: _redoHover.hovered && _root.redoTip.length > 0
         ToolTip.text: _root.redoTip
     }
+
+    DisabledReason { target: _undo; reason: _root.undoOffTip }
+    DisabledReason { target: _redo; reason: _root.redoOffTip }
 
     Label {
         id: _text

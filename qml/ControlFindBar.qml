@@ -191,6 +191,10 @@ ColumnLayout {
         canUndo: _bar.showUndo && !!_bar.layout && _bar.layout.canUndo && !_bar.locked && !_bar.paneOpen
         canRedo: _bar.showUndo && !!_bar.layout && _bar.layout.canRedo && !_bar.locked && !_bar.paneOpen
         undoTip: _bar.layout ? _bar.layout.undoTip : ""
+        undoOffTip: _bar.locked ? Style.stopToEdit
+            : _bar.paneOpen ? "Close the action editor to undo." : ""
+        redoOffTip: _bar.locked ? Style.stopToEdit
+            : _bar.paneOpen ? "Close the action editor to redo." : ""
         redoTip: _bar.layout ? _bar.layout.redoTip : ""
         lastChange: _bar.layout ? _bar.layout.lastChange : ""
         undone: _bar.layout ? _bar.layout.undone : ""

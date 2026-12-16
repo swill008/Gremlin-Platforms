@@ -373,17 +373,18 @@ ApplicationWindow {
             }
             Item { Layout.fillWidth: true }
             Button {
+                id: _testNow
                 objectName: "ssmTestNow"
                 highlighted: true
                 // Greyed unless Screen Saver Mode is on (canTest);
                 // a running countdown can always be cancelled.
                 enabled: countdown > 0 || _ssm.canTest !== false
-                ToolTip.visible: hovered && !enabled
-                ToolTip.text: "Turn Screen Saver Mode on first"
                 readonly property int countdown: _ssm.testCountdown || 0
                 text: countdown > 0 ? "Cancel test (" + countdown + ")" : "Test now"
                 onClicked: countdown > 0 ? _ssm.cancelTest() : _ssm.testNow()
             }
+            // A greyed button gets no hover of its own: the reason sits beside it.
+            DisabledReason { target: _testNow; reason: "Turn Screen Saver Mode on first" }
         }
         Label {
             objectName: "ssmDescription"

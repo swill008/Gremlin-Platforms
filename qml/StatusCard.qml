@@ -498,7 +498,7 @@ Rectangle {
             anchors.centerIn: parent
             text: "Not connected"
             color: Style.fg
-            font.pixelSize: Style.dp(11)
+            font.pixelSize: Style.dp(12)
         }
     }
 
