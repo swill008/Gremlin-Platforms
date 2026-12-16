@@ -133,11 +133,19 @@ Item {
 
             RowLayout {
                 Label {
-                    text: "Waiting for user input. Hold ESC to abort."
+                    text: "Press a key or button. Hold Esc to stop."
                 }
                 Label {
                     text: _listener ? _listener.currentInput : ""
                 }
+            }
+            Button {
+                objectName: "inputListenerCancel"
+                text: "Cancel"
+                Layout.alignment: Qt.AlignHCenter
+                // Closing the popup ends the listening (the state machine
+                // switches the listener off); nothing is recorded.
+                onClicked: _popup.close()
             }
         }
     }

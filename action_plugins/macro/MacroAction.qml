@@ -115,61 +115,91 @@ Item {
             }
         }
 
-        // Action recording configuration settings.
-        RowLayout {
+        // Action recording configuration settings. One line when it fits;
+        // when it does not, Hat, Timings and Start Recording go to a second
+        // line (the cut-off button was gripe 62).
+        GridLayout {
+            id: _recordRow
+            objectName: "macroRecordRow"
             Layout.fillWidth: true
+            rowSpacing: Style.dp(4)
+            // The row's own width at one line: the label, the six boxes, the
+            // button and the gaps between them.
+            readonly property real _oneLine: _recordLabel.Layout.preferredWidth
+                + _recKeyboard.implicitWidth + _recMouse.implicitWidth + _recAxis.implicitWidth
+                + _recButton.implicitWidth + _recHat.implicitWidth + _recTimings.implicitWidth
+                + Math.max(_recStart.implicitWidth, _recStop.implicitWidth)
+                + 8 * columnSpacing
+            readonly property bool oneLine: width >= _oneLine
+            columns: oneLine ? 9 : 5
 
             Label {
+                id: _recordLabel
                 Layout.preferredWidth: Style.dp(125)
 
                 text: "<b>Record Inputs</b>"
             }
 
             CheckBox {
+                id: _recKeyboard
                 text: "Keyboard"
                 checked: _root.action.recordKeyboard
                 onToggled: () => { _root.action.recordKeyboard = checked }
                 enabled: !_root.action.isRecording
             }
             CheckBox {
+                id: _recMouse
                 text: "Mouse"
                 checked: _root.action.recordMouse
                 onToggled: () => { _root.action.recordMouse = checked }
                 enabled: !_root.action.isRecording
             }
             CheckBox {
+                id: _recAxis
                 text: "Axis"
                 checked: _root.action.recordJoystickAxis
                 onToggled: () => { _root.action.recordJoystickAxis = checked }
                 enabled: !_root.action.isRecording
             }
             CheckBox {
+                id: _recButton
                 text: "Button"
                 checked: _root.action.recordJoystickButton
                 onToggled: () => { _root.action.recordJoystickButton = checked }
                 enabled: !_root.action.isRecording
             }
             CheckBox {
+                id: _recHat
                 text: "Hat"
                 checked: _root.action.recordJoystickHat
                 onToggled: () => { _root.action.recordJoystickHat = checked }
                 enabled: !_root.action.isRecording
             }
             CheckBox {
+                id: _recTimings
                 text: "Timings"
                 checked: _root.action.recordTimings
                 onToggled: () => { _root.action.recordTimings = checked }
                 enabled: !_root.action.isRecording
             }
 
-            LayoutHorizontalSpacer {}
+            LayoutHorizontalSpacer { visible: _recordRow.oneLine }
 
             Compact.RecordButton {
+                id: _recStart
+                objectName: "macroStartRecording"
+                Layout.fillWidth: !_recordRow.oneLine
+                Layout.columnSpan: _recordRow.oneLine ? 1 : 3
+                Layout.alignment: Qt.AlignRight
                 visible: !_root.action.isRecording
                 description: "Start Recording"
                 onClicked: () => { _root.action.startRecording() }
             }
             Compact.RecordButton {
+                id: _recStop
+                Layout.fillWidth: !_recordRow.oneLine
+                Layout.columnSpan: _recordRow.oneLine ? 1 : 3
+                Layout.alignment: Qt.AlignRight
                 visible: _root.action.isRecording
                 highlighted: true
                 description: "Stop Recording"

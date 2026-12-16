@@ -23,6 +23,11 @@ RowLayout {
     property bool open: false
     property string paneKey: ""
     property string paneTitle: ""
+    // The page's current mode (the toolbar's). The pane keeps the mode it
+    // was opened in and names it after its title ("in Default mode"), since
+    // OK writes to that mode even after the toolbar changes (05 S28).
+    property string mode: ""
+    property string paneMode: ""
     // Pane width at 100%. It is saved in these units, with "Close pane
     // after OK", for every page that has the pane.
     property int paneUnits: 560
@@ -178,6 +183,7 @@ RowLayout {
             layout.beginPane(key, seq)
         paneKey = key
         paneTitle = title
+        paneMode = mode
         _paneSeq = seq
         _paneNew = isNew
         open = true
@@ -211,6 +217,7 @@ RowLayout {
         lockExempt = !!hooks.lockExempt
         paneKey = key
         paneTitle = title
+        paneMode = mode
         open = true
     }
 
@@ -308,6 +315,16 @@ RowLayout {
                     color: Style.fg
                     font.bold: true
                     font.pixelSize: Style.dp(16)
+                    Layout.fillWidth: !_modeNote.visible
+                    elide: Text.ElideRight
+                }
+                Label {
+                    id: _modeNote
+                    objectName: _pane.namePrefix + "PaneMode"
+                    visible: _pane.paneMode.length > 0
+                    text: "in " + _pane.paneMode + " mode"
+                    color: Style.fgMuted
+                    font.pixelSize: Style.dp(12)
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                 }
