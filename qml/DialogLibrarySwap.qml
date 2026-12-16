@@ -29,6 +29,10 @@ Dialog {
     property var parts: null
     property var profiles: []
     property var warnings: []
+    // 10 S34: the profiles that can't be read are named and left unchanged.
+    readonly property var shownWarnings: profiles.filter(p => p.problem.length > 0)
+                                                 .map(p => p.name + " can't be read, so it stays as it is.")
+                                                 .concat(warnings)
     property int profileTicket: 0
     property int planTicket: 0
 
@@ -89,7 +93,7 @@ Dialog {
                 var list = []
                 for (var i = 0; i < (res.profiles || []).length; i++) {
                     var p = res.profiles[i]
-                    list.push({ name: p.name, path: p.path, open: p.open === true, checked: p.open === true })
+                    list.push({ name: p.name, path: p.path, open: p.open === true, problem: p.problem || "", checked: p.open === true })
                 }
                 _dlg.profiles = list
                 _dlg.replan()
@@ -161,7 +165,8 @@ Dialog {
                         flat: true
                         font.pixelSize: Style.dp(12)
                         onClicked: {
-                            _dlg.profiles = _dlg.profiles.map(p => Object.assign({}, p, { checked: true }))
+                            // A profile that can't be read stays unticked (10 S34).
+                            _dlg.profiles = _dlg.profiles.map(p => Object.assign({}, p, { checked: p.problem.length === 0 }))
                             _dlg.replan()
                         }
                     }
@@ -171,7 +176,11 @@ Dialog {
                     delegate: CheckBox {
                         required property var modelData
                         required property int index
-                        text: modelData.name + (modelData.open ? "  (open)" : "")
+                        text: modelData.name + (modelData.open ? "  (open)" : "") + (modelData.problem.length > 0 ? "  (can't be read: left as it is)" : "")
+                        // Named and left unchanged when it can't be read (10 S34).
+                        enabled: modelData.problem.length === 0
+                        ToolTip.visible: hovered && modelData.problem.length > 0
+                        ToolTip.text: modelData.problem
                         checked: modelData.checked
                         onToggled: {
                             var list = _dlg.profiles.slice()
@@ -197,7 +206,7 @@ Dialog {
             }
             Rectangle {
                 objectName: "librarySwapWarnings"
-                visible: _dlg.warnings.length > 0
+                visible: _dlg.shownWarnings.length > 0
                 Layout.fillWidth: true
                 implicitHeight: _warn.implicitHeight + Style.dp(20)
                 color: Style.bgWell
@@ -213,7 +222,7 @@ Dialog {
                         Label { text: "Some settings have nowhere to go"; font.bold: true; color: Style.fgStrong }
                     }
                     Repeater {
-                        model: _dlg.warnings
+                        model: _dlg.shownWarnings
                         delegate: Label {
                             required property var modelData
                             Layout.fillWidth: true

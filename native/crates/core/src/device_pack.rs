@@ -1261,11 +1261,13 @@ pub fn item_ids(loaded: &Loaded) -> Result<PackIds, String> {
 
 /// `_device_limits(guid)`: the buttons, axes and hats the connected device has.
 pub fn device_limits(live: &[LiveDevice], guid: &str) -> Option<Controls> {
-    let want = guid.trim().to_lowercase();
+    // One key for every spelling (braces, dashes, case): the Library hands in the stored form
+    // and the live list holds the driver's (gripe 37; `library_copy::same_stick` does the same).
+    let want = guid_key(guid);
     if want.is_empty() {
         return None;
     }
-    let dev = live.iter().find(|d| d.guid.trim().to_lowercase() == want)?;
+    let dev = live.iter().find(|d| guid_key(&d.guid) == want)?;
     let count = dev.axis_count.max(0);
     let mut axes: HashSet<i64> = dev
         .axis_indices

@@ -28,7 +28,7 @@ RowLayout {
     signal undo()
     signal redo()
 
-    spacing: Style.dp(6)
+    spacing: Style.dp(4)
 
     Button {
         id: _undo
@@ -38,6 +38,9 @@ RowLayout {
         enabled: _root.canUndo
         font.pixelSize: Style.dp(12)
         implicitHeight: Style.dp(24)
+        // Undo and Redo sit side by side (gripe 111): the style's wide side padding left a gap.
+        leftPadding: Style.dp(5)
+        rightPadding: Style.dp(5)
         onClicked: _root.undo()
         // A HoverHandler, as the Library's status bar: hovered isn't set
         // everywhere (off-screen, touch).
@@ -54,6 +57,9 @@ RowLayout {
         enabled: _root.canRedo
         font.pixelSize: Style.dp(12)
         implicitHeight: Style.dp(24)
+        // Undo and Redo sit side by side (gripe 111): the style's wide side padding left a gap.
+        leftPadding: Style.dp(5)
+        rightPadding: Style.dp(5)
         onClicked: _root.redo()
         // A HoverHandler, as the Library's status bar: hovered isn't set
         // everywhere (off-screen, touch).

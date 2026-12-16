@@ -606,10 +606,22 @@ ApplicationWindow {
                 }
             }
 
-            ColumnLayout {
-                id: _detail
+            // The right pane scrolls when its buttons don't fit (gripe 55): sideways when the
+            // button row is wider than the pane, up and down when the pane is lower than its
+            // content. Where everything fits the column fills the pane, as before.
+            ScrollView {
+                id: _detailScroll
+                objectName: "historyDetailScroll"
                 SplitView.fillWidth: true
                 SplitView.minimumWidth: Style.dp(320)
+                contentWidth: Math.max(availableWidth, _detailButtons.implicitWidth)
+                contentHeight: Math.max(availableHeight, _detail.implicitHeight)
+                clip: true
+
+            ColumnLayout {
+                id: _detail
+                width: _detailScroll.contentWidth
+                height: _detailScroll.contentHeight
                 spacing: Style.dp(8)
                 Label {
                     visible: !_root.selected.length
@@ -661,6 +673,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                 }
                 RowLayout {
+                    id: _detailButtons
                     visible: _root.selected.length > 0 && !_root.isCleared
                     Layout.fillWidth: true
                     spacing: Style.dp(12)
@@ -745,6 +758,7 @@ ApplicationWindow {
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }
+            }
             }
         }
     }
