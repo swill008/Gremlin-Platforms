@@ -110,6 +110,11 @@ pub mod qobject {
             panel_id: &QString,
             state: &QMap_QString_QVariant,
         );
+        /// The device the window was last on: `{name, guid}`, both empty when none (07 S2).
+        #[qinvokable]
+        fn last_device(self: &DeviceMapOptions) -> QMap_QString_QVariant;
+        #[qinvokable]
+        fn set_last_device(self: Pin<&mut DeviceMapOptions>, name: &QString, guid: &QString);
         #[qinvokable]
         fn props_split(self: &DeviceMapOptions) -> f64;
         #[qinvokable]
@@ -513,6 +518,22 @@ impl qobject::DeviceMapOptions {
         {
             self.tell_panels();
         }
+    }
+
+    fn last_device(&self) -> VariantMap {
+        let (name, guid) = with(self.id, "lastDevice", |h| opts::last_device(h.settings()))
+            .unwrap_or_default();
+        let mut map = VariantMap::default();
+        map.insert(QString::from("name"), qjson::variant_of(&Json::String(name)));
+        map.insert(QString::from("guid"), qjson::variant_of(&Json::String(guid)));
+        map
+    }
+
+    fn set_last_device(self: Pin<&mut Self>, name: &QString, guid: &QString) {
+        let (name, guid) = (name.to_string(), guid.to_string());
+        let _ = with(self.id, "setLastDevice", |h| {
+            opts::set_last_device(h.settings(), &name, &guid)
+        });
     }
 
     fn props_split(&self) -> f64 {

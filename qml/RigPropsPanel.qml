@@ -36,12 +36,24 @@ Rectangle {
         onWheel: (w) => { w.accepted = true }
     }
 
+    // The fields scroll when the panel is shorter than they are (a picture's
+    // Look sliders are at the bottom, 07 S155).
+    Flickable {
+        id: _flick
+        objectName: "propsFlick"
+        anchors.fill: parent
+        clip: true
+        contentWidth: width
+        contentHeight: _column.implicitHeight + Style.dp(12)
+        boundsBehavior: Flickable.StopAtBounds
+        flickableDirection: Flickable.VerticalFlick
+        ScrollBar.vertical: ScrollBar {}
+
     ColumnLayout {
         id: _column
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: Style.dp(6)
+        x: Style.dp(6)
+        y: Style.dp(6)
+        width: _flick.width - Style.dp(12)
         spacing: Style.dp(2)
 
         RowLayout {
@@ -253,6 +265,7 @@ Rectangle {
                 Item { Layout.fillWidth: _row.field.kind !== "choice" && _row.field.kind !== "slider" }
             }
         }
+    }
     }
 
     // Text lines of the fields, for tests.

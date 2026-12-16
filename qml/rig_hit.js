@@ -64,6 +64,10 @@ function hitTest(mx, my) {
             continue
         if (n.kind === "draw" || hotBlocked(n))
             continue
+        // A chip covering its own hotspot takes the press (07 S156): the
+        // hotspot is dragged once the chip is off it.
+        if (!isHidden(n) && !isLocked(n) && _chipCovers(i, mx, my))
+            continue
         var h = hotPt(n)
         if (Math.hypot(mx - h.x, my - h.y) < (hotSz(n) * 0.5 + 5))
             return { kind: "hot", id: n.id, spine: -1 }
@@ -132,6 +136,15 @@ function hitTest(mx, my) {
             return { kind: "line", id: n.id, spine: -1, leader: seg.leader, seg: seg.seg }
     }
     return { kind: "", id: "", spine: -1 }
+}
+
+// Whether the chip drawn for the node at index i covers (mx, my).
+function _chipCovers(i, mx, my) {
+    var it = _chips.itemAt(i)
+    if (!it)
+        return false
+    var p = it.mapFromItem(_ed, mx, my)
+    return p.x >= 0 && p.y >= 0 && p.x <= it.width && p.y <= it.height
 }
 
 // A handle's hit radius: r at 100% UI scale, scaled like the handle's

@@ -55,25 +55,43 @@ T.MenuItem {
     font.pixelSize: Style.menuTextPx
 
     contentItem: Item {
-        implicitWidth: _label.implicitWidth + (_right.text.length ? _right.implicitWidth + Style.dp(24) : Style.dp(12))
+        // A ticked row keeps its shortcut: the tick sits in its own column at
+        // the right edge, the shortcut left of it (07 S133).
+        readonly property bool hasTick: control.checkable && !control.subMenu
+        readonly property real tickW: hasTick ? Style.dp(18) : 0
+        readonly property real rightW: (_right.text.length ? _right.implicitWidth : 0) + tickW
+        implicitWidth: _label.implicitWidth + (rightW > 0 ? rightW + Style.dp(24) : Style.dp(12))
         implicitHeight: Style.menuRowH
         Text {
             id: _label
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - (_right.text.length ? _right.implicitWidth + Style.dp(12) : 0)
+            width: parent.width - (parent.rightW > 0 ? parent.rightW + Style.dp(12) : 0)
             text: control.text
             font: control.font
             color: !control.enabled ? Style.menuTextOff : (control.danger ? Style.menuDanger : Style.menuText)
             elide: Text.ElideRight
         }
-        // The shortcut, a check mark or a submenu's arrow.
+        // The shortcut, or a submenu's arrow.
         Text {
             id: _right
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: parent.right
-            text: control.subMenu ? "›" : (control.checkable ? (control.checked ? "✓" : "") : control.hint)
-            font.pixelSize: control.subMenu || control.checkable ? Style.menuTextPx + Style.dp(1) : Style.menuTextPx - Style.dp(1)
-            color: control.checkable && !control.subMenu ? Style.menuAccent : Style.menuHint
+            anchors.rightMargin: parent.tickW
+            text: control.subMenu ? "›" : control.hint
+            font.pixelSize: control.subMenu ? Style.menuTextPx + Style.dp(1) : Style.menuTextPx - Style.dp(1)
+            color: Style.menuHint
+        }
+        // The check mark of a row that can be ticked.
+        Text {
+            id: _tick
+            visible: parent.hasTick
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.right: parent.right
+            width: parent.tickW
+            horizontalAlignment: Text.AlignRight
+            text: control.checked ? "\u2713" : ""
+            font.pixelSize: Style.menuTextPx + Style.dp(1)
+            color: Style.menuAccent
         }
     }
 
