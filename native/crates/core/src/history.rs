@@ -2045,7 +2045,7 @@ save above it in the list."
                 .into();
         }
         if !can {
-            return format!("There is no version from {which} this change to put back.");
+            return format!("There is no version from {which} this change to restore.");
         }
         let when = format!("as it was {which} this change");
         if kind == GROUP_KIND {
@@ -2116,7 +2116,7 @@ Profile. The profile itself is not changed."
             number += 1;
         }
         if let Err(e) = self.host.write_profile_copy(&copy, &text) {
-            return (false, format!("It couldn't be put back: {e}"));
+            return (false, format!("It couldn't be restored: {e}"));
         }
         (
             true,
@@ -2165,7 +2165,7 @@ profile until you delete it.",
             }
         }
         self.host.settings_changed();
-        (true, "Settings put back.".into())
+        (true, "Settings restored.".into())
     }
 
     fn restore_group(&self, entry: &Entry, which: &str) -> (bool, String) {
@@ -2243,7 +2243,7 @@ profile until you delete it.",
                     self.host.restore_module(entry, s, self)
                 }
             }
-            _ => (false, "There is no file to put back.".into()),
+            _ => (false, "There is no file to restore.".into()),
         }
     }
 
@@ -2264,7 +2264,7 @@ profile until you delete it.",
         } else {
             d.can_restore_after
         }) {
-            return fail("That version can't be put back.");
+            return fail("That version can't be restored.");
         }
         let outside = if outside_ok {
             Vec::new()
@@ -3218,7 +3218,7 @@ mod tests {
         assert!(!profile.can_restore_before);
         assert_eq!(
             profile.effect,
-            "There is no version from before this change to put back."
+            "There is no version from before this change to restore."
         );
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -3290,7 +3290,7 @@ mod tests {
         );
         let r = h.restore(&id, "before", false);
         assert!(r.ok, "{r:?}");
-        assert_eq!(r.message, "Settings put back.");
+        assert_eq!(r.message, "Settings restored.");
         assert_eq!(
             *lock(&host.calls),
             vec!["set global/general/count=1".to_string()]
@@ -3328,7 +3328,7 @@ mod tests {
         assert_eq!((d.can_restore_before, d.can_restore_after), (false, true));
         let r = h.restore(&id, "before", false);
         assert!(!r.ok);
-        assert_eq!(r.message, "That version can't be put back.");
+        assert_eq!(r.message, "That version can't be restored.");
         let r = h.restore(&id, "after", false);
         assert!(r.ok, "{r:?}");
         let written = lock(&host.written).clone();

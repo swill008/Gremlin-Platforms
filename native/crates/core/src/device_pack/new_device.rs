@@ -107,9 +107,8 @@ impl<'a> PackImport<'a> {
         if let Some(wires) = &pack.wires {
             let problem = wires_problem(wires);
             if !problem.is_empty() {
-                return refuse(format!(
-                    "This file can't be read. {}",
-                    problem.replace("wires.json", "bindings/wires.json")
+                return refuse(plain_pack_problem(
+                    &problem.replace("wires.json", "bindings/wires.json"),
                 ));
             }
         }

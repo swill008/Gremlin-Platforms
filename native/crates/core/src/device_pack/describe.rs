@@ -1099,7 +1099,7 @@ impl<'a> PackImport<'a> {
             .collect();
         let drivers = self
             .pack_drivers(&loaded)
-            .map_err(|e| format!("This file can't be read ({e})."))?;
+            .map_err(|e| plain_pack_problem(&e))?;
         let mut out = Doc::new();
         out.insert("ok".into(), true.into());
         out.insert("exportedName".into(), exported.clone().into());

@@ -196,7 +196,7 @@ Item {
                     objectName: "oscFeedbackOff"
                     field: "offValue"
                     saved: _root.draft.offValue || ""
-                    placeholderText: "Min"
+                    placeholderText: "Off value"
                     Layout.preferredWidth: Style.dp(110)
                 }
                 Label { text: "On"; color: Style.fgSoft }
@@ -204,7 +204,7 @@ Item {
                     objectName: "oscFeedbackOnValue"
                     field: "onValue"
                     saved: _root.draft.onValue || ""
-                    placeholderText: "Max"
+                    placeholderText: "On value"
                     Layout.preferredWidth: Style.dp(110)
                 }
             }

@@ -252,11 +252,33 @@ pub fn write_bytes_named(
     clock: &dyn Clock,
     suffix: &str,
 ) -> Result<(), WriteError> {
-    let result = crate::trace_response::timed("file.module_write", || {
-        write_bytes_steps(path, data, clock, suffix)
-    });
+    let result = write_bytes_unnoted_named(path, data, clock, suffix);
     note_write(path, &result);
     result
+}
+
+/// [`write_bytes`] for a writer that is not the user's save (History putting pictures back):
+/// its failure is not kept as "the last write failure", so it can't replace the file a
+/// save's notice names (gripe 93).
+pub fn write_bytes_unnoted(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), WriteError> {
+    write_bytes_unnoted_named(path, data, clock, &unique_suffix(clock))
+}
+
+fn write_bytes_unnoted_named(
+    path: &Path,
+    data: &[u8],
+    clock: &dyn Clock,
+    suffix: &str,
+) -> Result<(), WriteError> {
+    crate::trace_response::timed("file.module_write", || {
+        write_bytes_steps(path, data, clock, suffix)
+    })
+}
+
+/// A save starts: the last write failure of this thread is forgotten, so a save that fails
+/// without writing never shows an older save's file (gripe 93).
+pub fn begin_save() {
+    LAST_FAILURE.with(|last| *last.borrow_mut() = None);
 }
 
 /// The last file this thread failed to write (gripe 93): the path, Python's error class and
@@ -274,18 +296,34 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
+/// Python's error class for an I/O error, as [`plain_save_failure`](crate::stores::plain_save_failure) reads it.
+pub fn error_class(error: &io::Error) -> &'static str {
+    match error.kind() {
+        io::ErrorKind::PermissionDenied => "PermissionError",
+        io::ErrorKind::NotFound => "FileNotFoundError",
+        _ => "OSError",
+    }
+}
+
 /// Keeps a failed write as the last failure, and forgets it after a write that worked.
 fn note_write(path: &Path, result: &Result<(), WriteError>) {
     let failure = result.as_ref().err().map(|e| WriteFailure {
         path: path.to_string_lossy().into_owned(),
-        class: match e.error.kind() {
-            io::ErrorKind::PermissionDenied => "PermissionError",
-            io::ErrorKind::NotFound => "FileNotFoundError",
-            _ => "OSError",
-        },
+        class: error_class(&e.error),
         text: e.text.clone(),
     });
     LAST_FAILURE.with(|last| *last.borrow_mut() = failure);
+}
+
+/// A file written some other way than [`write_bytes`] (the settings file) failed: kept as
+/// the last failure, so the window that asks gets this file's name and reason.
+pub fn note_io_failure(path: &Path, error: &io::Error) {
+    let failure = WriteFailure {
+        path: path.to_string_lossy().into_owned(),
+        class: error_class(error),
+        text: error.to_string(),
+    };
+    LAST_FAILURE.with(|last| *last.borrow_mut() = Some(failure));
 }
 
 /// The last write this thread made, when it failed (`None` after one that worked).
