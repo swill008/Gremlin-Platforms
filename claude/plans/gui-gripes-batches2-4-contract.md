@@ -57,3 +57,15 @@ Paths below are under `native/crates/` unless they start with `qml/` or `theme/`
 - **86:** one step each for add, rename, Inherits from and delete; refused during a Run; Undo steps of bindings follow a mode (04 S44, number 112).
 - **20:** one shared reader, `helper::drivers::installed_version`, for HidHide, Xbox Setup and Drivers; the file's version only when there is none.
 - **19:** the switch-off sentence loses its second half; nothing else. The Input Tester remark on that line is not decided: leave it.
+
+## Batch 3 (first part, written alongside batch 2)
+
+| Agent | Numbers | Files | Model |
+|---|---|---|---|
+| 3A | 30, 31, 33, 65, 71, 73, 74 (mapping editor) | `qml/DialogDeviceMappingEditor.qml`, `qml/RigPointerArea.qml`, `qml/RigPropsPanel.qml`, `ui/src/device_map/*` | Sonnet |
+| 3B | 32, 34, 72 | `core/src/module_pictures*`, `qml/PrintExportWindow.qml` | Sonnet |
+| 3C | 36, 37, 38, 40, 54, 55, 56, 67, 74 (Device Library), 111 except the Home card | `qml/WindowDeviceLibrary.qml`, `qml/DialogLibrary*.qml`, `qml/DialogHistory.qml`, `core/src/library_copy.rs`, `app/src/library_wiring.rs` | Sonnet |
+| 3E | 41, 43, 60, 96 | `qml/DialogHealth.qml`, `qml/DialogLiveLog.qml`, `qml/LiveLogTrace.qml`, `core/src/search_index.rs`, the result list of `qml/DialogSearch.qml` | Sonnet |
+
+After batch 2 is merged: 3D (42, 105, 115: the shared search box), the Home card part of 111, 3S (texts). `qml/Main.qml` is 2A's: a line there goes into the
+report instead. 3D owns `SearchBox.qml`: batch 3's first agents leave it alone.
