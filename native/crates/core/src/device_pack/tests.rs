@@ -708,10 +708,7 @@ fn bad_wires_are_named_with_their_path() {
             r#"{"modes":[{"name":"A","inputs":["<x"]}]}"#,
         ),
     ]);
-    assert_eq!(
-        read_zip(&bad).unwrap_err(),
-        "This file can't be read."
-    );
+    assert_eq!(read_zip(&bad).unwrap_err(), "This file can't be read.");
     assert_eq!(
         wires_problem(&serde_json::json!({"modes": 3})),
         "Its wires.json has modes that are not a list."
@@ -2080,7 +2077,7 @@ fn an_undo_that_cannot_put_a_file_back_says_which() {
     assert!(outcome.ok);
     assert!(outcome
         .report
-        .contains(&format!("{} could not be put back.", shown_path(&module))));
+        .contains(&format!("{} could not be restored.", shown_path(&module))));
 }
 
 #[test]
@@ -2110,7 +2107,7 @@ fn the_wires_are_not_put_back_into_another_profile() {
     assert_eq!(
         out.report,
         "Restored the device as it was before the import.\nAnother profile is open now, so the \
-         wires were not put back."
+         wires were not restored."
     );
     // The profile that was imported into keeps its wires: nothing was put back there.
     assert!(profile.inputs().count() > 0);

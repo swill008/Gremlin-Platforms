@@ -65,7 +65,11 @@ fn the_device_list_holds_the_logical_device_and_is_offered_there() {
     let main = qml(include_str!("../../../../qml/Main.qml"));
     let open = cut(&main, "function openDeviceList() {", "\n    }\n");
     assert!(open.contains("label: \"Logical Device\""), "{open}");
-    let cycle = cut(&main, "function cycleModules(direction, step) {", "\n    }\n");
+    let cycle = cut(
+        &main,
+        "function cycleModules(direction, step) {",
+        "\n    }\n",
+    );
     assert!(!cycle.contains("Logical Device"));
     let offered = cut(&main, "readonly property bool deviceListOffered:", "\n\n");
     assert!(offered.contains("\"logical\""), "{offered}");
@@ -80,8 +84,13 @@ fn module_setup_bottom_row_matches_the_picture() {
     let src = qml(include_str!("../../../../qml/DialogConfigureModule.qml"));
     let bar = cut(&src, "id: _undoBar", "}\n");
     assert!(!bar.contains("Layout.fillWidth"), "{bar}");
-    let save = src.find("text: direction === \"dest\" && backend").expect("Save");
-    let spacer = src[save..].find("Item { Layout.fillWidth: true }").expect("spacer") + save;
+    let save = src
+        .find("text: direction === \"dest\" && backend")
+        .expect("Save");
+    let spacer = src[save..]
+        .find("Item { Layout.fillWidth: true }")
+        .expect("spacer")
+        + save;
     let tick = src.find("objectName: \"moduleTickAll\"").expect("Tick All");
     assert!(save < spacer && spacer < tick);
 }
@@ -93,6 +102,8 @@ fn the_damaged_line_goes_after_a_good_save_and_is_not_repeated() {
     let setup = qml(include_str!("../../../../qml/DialogConfigureModule.qml"));
     let commit = cut(&setup, "function commitModule() {", "\n    }\n");
     assert!(commit.contains("showDamage()"), "{commit}");
-    let editor = qml(include_str!("../../../../qml/DialogDeviceMappingEditor.qml"));
+    let editor = qml(include_str!(
+        "../../../../qml/DialogDeviceMappingEditor.qml"
+    ));
     assert!(editor.contains("damageLine !== _damageSaid"));
 }

@@ -45,6 +45,7 @@ Item {
     Button { id: _go; x: 100; y: 20; width: 80; height: 30; enabled: false }
     HANDLER
     function run() {
+        _handler.reason = "why"
         var on = _handler.wants(true, Qt.point(120, 30))
         var off = _handler.wants(true, Qt.point(10, 90))
         var away = _handler.wants(false, Qt.point(120, 30))
@@ -66,7 +67,7 @@ fn scroll_bar_qml() -> String {
     let text = src(include_str!("../../../../theme/GremlinStyle/ScrollBar.qml"));
     let at = text.find("    visible: ").expect("the visible rule");
     let end = at + text[at..].find('\n').expect("a line end");
-    let rule = &text[at..end];
+    let rule = text[at..end].replace("control.", "_bar.");
     let tpl = r#"
 import QtQuick
 import QtQuick.Templates as T
@@ -93,7 +94,7 @@ RULE
     }
 }
 "#;
-    tpl.replace("RULE", rule)
+    tpl.replace("RULE", &rule)
 }
 
 const NAME: &str = "gg4g_qml_tests::real_qml_of_gg4_g";

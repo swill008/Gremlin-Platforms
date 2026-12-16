@@ -1236,7 +1236,7 @@
    "args": [
     "<exports>/nothing.gmap"
    ],
-   "out": "This file can't be read ([Errno 2] No such file or directory: '<exports>/\\nothing.gmap').",
+   "out": "This file can't be read.",
    "tree": null
   },
   {
@@ -1244,7 +1244,7 @@
    "args": [
     "<modules>/Broken\\module.json"
    ],
-   "out": "Not a valid zip.",
+   "out": "This file can't be read.",
    "tree": null
   },
   {
@@ -1435,7 +1435,7 @@
    ],
    "out": {
     "ok": false,
-    "error": "This file can't be read ([Errno 2] No such file or directory: '<exports>/\\nothing.gmap')."
+    "error": "This file can't be read."
    },
    "tree": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",

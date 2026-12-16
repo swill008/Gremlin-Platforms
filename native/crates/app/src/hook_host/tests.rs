@@ -386,7 +386,10 @@ fn a_press_and_release_on_cancel_are_not_recorded() {
     assert!(fake.click(click(Some(MouseButton::Left), false)));
     assert_eq!(host.drain_mouse(), 2, "both events were queued by the hook");
     assert!(lock(&done).is_empty(), "the click on Cancel is no input");
-    assert!(listener.enabled(), "still listening until Cancel's onClicked");
+    assert!(
+        listener.enabled(),
+        "still listening until Cancel's onClicked"
+    );
     assert_eq!(listener.input_count(), 0);
 
     // The pointer leaves Cancel: clicks count again.

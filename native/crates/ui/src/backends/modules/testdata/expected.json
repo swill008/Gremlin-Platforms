@@ -1020,7 +1020,7 @@
     false,
     false,
     false,
-    true,
+    false,
     true,
     false,
     false,
@@ -1175,35 +1175,9 @@
      "it is not valid JSON (Expecting ',' delimiter: line 1 column 6 (char 5))"
     ],
     [
-     "dirs_changed"
-    ],
-    [
-     "history",
-     "before_change",
-     "<root>/Stick N/module.json"
-    ],
-    [
-     "history",
-     "before_change",
-     "<root>/Stick N/module.json"
-    ],
-    [
-     "history",
-     "note_write",
-     "<root>/Stick N/module.json",
-     "{\n  \"deviceImage\": \"pictures/device-image.jpg\"\n}\n",
-     null
-    ],
-    [
-     "saved"
-    ],
-    [
-     "trace",
-     "SAVE",
-     "Home",
-     "update",
-     "<root>/Stick N/module.json",
-     "ok"
+     "log",
+     "WARNING",
+     "Device Image for Stick N could not be written: That file is not an image."
     ],
     [
      "history",
@@ -1312,11 +1286,6 @@
     "modules/Stick D": "<dir>",
     "modules/Stick D/device.json": "{\n  \"format\": 1,\n  \"id\": \"dddddddd-0000-4000-8000-000000000004\",\n  \"name\": \"Stick D\"\n}\n",
     "modules/Stick D/module.json": "[1, 2",
-    "modules/Stick N": "<dir>",
-    "modules/Stick N/device.json": "{\n  \"format\": 1,\n  \"id\": \"name:stick_n\",\n  \"name\": \"Stick N\"\n}\n",
-    "modules/Stick N/module.json": "{\r\n  \"deviceImage\": \"pictures/device-image.jpg\"\r\n}\r\n",
-    "modules/Stick N/pictures": "<dir>",
-    "modules/Stick N/pictures/device-image.jpg": "sha1:372ea08cab33e71c:4",
     "modules/vjoy-1": "<dir>",
     "modules/vjoy-1/device.json": "{\n  \"format\": 1,\n  \"id\": \"name:vjoy_1\",\n  \"name\": \"vJoy 1\"\n}\n",
     "modules/vjoy-1/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"vJoy 1\",\n  \"boundGuidLocal\": \"\",\n  \"nodes\": [],\n  \"direction\": \"dest\"\n}\n"

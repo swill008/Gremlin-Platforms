@@ -11,11 +11,14 @@ fn src(text: &str) -> String {
 /// was not saved." / "The template was not saved."
 #[test]
 fn style_and_template_failures_use_the_last_write_failure_sentence() {
-    let qml = src(include_str!("../../../../qml/DialogDeviceMappingEditor.qml"));
+    let qml = src(include_str!(
+        "../../../../qml/DialogDeviceMappingEditor.qml"
+    ));
     assert!(!qml.contains("\"The style was not saved.\""));
     assert!(!qml.contains("\"The template was not saved.\""));
     assert!(qml.contains("Saved style \" + clean + \".\" : (backend ? backend.lastWriteFailure()"));
-    assert!(qml.contains("Saved as template \" + clean + \".\" : (backend ? backend.lastWriteFailure()"));
+    assert!(qml
+        .contains("Saved as template \" + clean + \".\" : (backend ? backend.lastWriteFailure()"));
 }
 
 /// 93: a template rename that fails names the file and reason, or says the name is taken. Old

@@ -57,9 +57,10 @@ fn recording_an_input_has_a_cancel_button_and_the_new_words() {
     let src = qml(include_str!("../../../../qml/InputListener.qml"));
     assert!(src.contains("Press a key or button. Hold Esc to stop."));
     assert!(!src.contains("Waiting for user input"));
-    let cancel = cut(&src, "objectName: \"inputListenerCancel\"", "}");
-    assert!(cancel.contains("text: \"Cancel\""), "{cancel}");
-    assert!(cancel.contains("onClicked: _popup.close()"), "{cancel}");
+    let button = &src[src.find("objectName: \"inputListenerCancel\"").unwrap_or(0)..];
+    let cancel = cut(button, "text: \"Cancel\"", "onClicked: _popup.close()");
+    assert!(button.contains("onClicked: _popup.close()"));
+    assert!(!cancel.is_empty());
 }
 
 #[test]

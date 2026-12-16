@@ -7965,7 +7965,7 @@
     "emit:profileChanged",
     "emit:windowTitleChanged",
     "reloadCurrentInputItem",
-    "emit:recentProfileFailed:C:\\p\\a.xml:bad xml",
+    "emit:recentProfileFailed:C:\\p\\a.xml:This file can't be read.",
     "emit:profileChanged",
     "reloadCurrentInputItem"
    ],

@@ -16,9 +16,14 @@ fn norm(s: &str) -> String {
 /// From the first `start` up to the first `end` after it.
 fn span(src: &str, start: &str, end: &str) -> String {
     let src = norm(src);
-    let from = src.find(start).unwrap_or_else(|| panic!("{start} is in the QML source"));
+    let from = src
+        .find(start)
+        .unwrap_or_else(|| panic!("{start} is in the QML source"));
     let tail = &src[from..];
-    tail[..tail.find(end).unwrap_or_else(|| panic!("{end} follows {start}"))].to_owned()
+    tail[..tail
+        .find(end)
+        .unwrap_or_else(|| panic!("{end} follows {start}"))]
+        .to_owned()
 }
 
 #[test]
@@ -33,9 +38,14 @@ fn gripe_74_the_menu_open_keeps_a_selection() {
 
 #[test]
 fn gripe_71_a_cut_status_message_shows_its_whole_text_as_a_tooltip() {
-    let label = span(EDITOR, "objectName: \"dmeStatusMessage\"", "objectName: \"dmeStatusUndo\"");
+    let label = span(
+        EDITOR,
+        "objectName: \"dmeStatusMessage\"",
+        "objectName: \"dmeStatusUndo\"",
+    );
     assert!(
-        label.contains("_statusMessage.truncated") && label.contains("ToolTip.text: _editorWin.statusText"),
+        label.contains("_statusMessage.truncated")
+            && label.contains("ToolTip.text: _editorWin.statusText"),
         "{label}"
     );
 }
@@ -43,14 +53,20 @@ fn gripe_71_a_cut_status_message_shows_its_whole_text_as_a_tooltip() {
 #[test]
 fn gripe_38_the_save_setup_dialog_names_a_profile_that_cannot_be_read() {
     let dlg = span(LIBRARY, "function onResult(res) {\n                if (res.op !== \"profiles\" || res.ticket !== _saveDlg.ticket)", "_saveDlg.recount()");
-    assert!(dlg.contains("can't be read, so it stays as it is."), "{dlg}");
+    assert!(
+        dlg.contains("can't be read, so it stays as it is."),
+        "{dlg}"
+    );
     assert!(LIBRARY.contains("objectName: \"librarySaveSkipped\""));
 }
 
 #[test]
 fn gripe_32_a_dropped_non_image_says_the_stores_refusal_and_so_does_home() {
     let drop = span(EDITOR, "function dropPictures(", "addPictures(rels, { fx");
-    assert!(drop.contains("_hw.pictureRefusal(urls[i])") && drop.contains("say(why, true)"), "{drop}");
+    assert!(
+        drop.contains("_hw.pictureRefusal(urls[i])") && drop.contains("say(why, true)"),
+        "{drop}"
+    );
     let picked = span(HOME, "id: _cardImagePicker", "function refreshCards");
     assert!(
         picked.contains("pictureRefusal(selectedFile)") && picked.contains("_doneDialog.open()"),
@@ -64,12 +80,22 @@ fn gripe_32_a_dropped_non_image_says_the_stores_refusal_and_so_does_home() {
 
 #[test]
 fn gripe_111_the_xbox_card_has_no_count_line() {
-    let rule = span(CARD, "readonly property bool _noCounts", "readonly property QtObject _oscStatus");
-    assert!(rule.contains("\"xbox\"") && rule.contains("\"XInput\""), "{rule}");
+    let rule = span(
+        CARD,
+        "readonly property bool _noCounts",
+        "readonly property QtObject _oscStatus",
+    );
+    assert!(
+        rule.contains("\"xbox\"") && rule.contains("\"XInput\""),
+        "{rule}"
+    );
 }
 
 #[test]
 fn the_search_windows_own_count_label_has_its_own_name() {
     let src = norm(SEARCH);
-    assert!(src.contains("objectName: \"searchUseCount\"") && !src.contains("objectName: \"searchCount\""));
+    assert!(
+        src.contains("objectName: \"searchUseCount\"")
+            && !src.contains("objectName: \"searchCount\"")
+    );
 }

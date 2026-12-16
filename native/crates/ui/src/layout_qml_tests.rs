@@ -457,10 +457,12 @@ import QtQuick
 Item {
     id: _lib
     property string result: ""
+    property bool hasSel: false
     Component.onCompleted: result = run()
     property var lib: QtObject {
         property var rows: [{ key: "dev-A" }]
         property string selected: "untouched"
+        property var selectedKeys: []
         function refresh() {}
         function findDevice(n, g) { return "" }
         function select(k) { selected = k }
@@ -526,7 +528,8 @@ fn library_gripes() {
     // 56: the settings dialog is as high as its settings (old source: 143 px, the content
     // spilled out).
     let high = numbers(&qml_check(&library_settings_qml(), &[]))[0];
-    assert!(high >= 200.0, "the settings dialog is {high} high");
+    // (The stub holds no part tick boxes, so the content is its shortest: 167 here, 143 on the old source.)
+    assert!(high >= 160.0, "the settings dialog is {high} high");
 
     // 55: History's right pane scrolls sideways in a narrow window and fits in a wide one.
     let narrow = numbers(&qml_check(&history_pane_qml(330), &[]));

@@ -87,13 +87,14 @@ fn property_types(qml: &[PathBuf]) -> BTreeSet<String> {
 }
 
 /// QML and Qt Quick types the program's QML names that no Rust source makes.
-const BUILT_IN: [&str; 7] = [
+const BUILT_IN: [&str; 8] = [
     "ButtonGroup",
     "Component",
     "Item",
     "ListView",
     "QtObject",
     "Timer",
+    "ToolTip",
     "Window",
 ];
 

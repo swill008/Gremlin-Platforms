@@ -2119,14 +2119,14 @@ mod tests {
         );
         assert_eq!(
             msg(vec![("gmap.json", r#"{"format":"gremlin-device"}"#)]),
-            "This file can't be read. It has no module.json."
+            "This file can't be read."
         );
         assert_eq!(
             msg(vec![
                 ("gmap.json", r#"{"format":"gremlin-device"}"#),
                 ("module.json", "[]")
             ]),
-            "This file can't be read. Its module.json is not a document."
+            "This file can't be read."
         );
     }
 
@@ -2330,6 +2330,9 @@ mod save_notice_belongs_to_its_save_tests {
     #[test]
     fn the_closed_wording_leaves_out_the_open_changes_sentence() {
         let text = plain_save_failure_closed("C:/x/configuration.json", "OSError", "disk");
-        assert_eq!(text, "configuration.json wasn't saved: it couldn't be written.");
+        assert_eq!(
+            text,
+            "configuration.json wasn't saved: it couldn't be written."
+        );
     }
 }

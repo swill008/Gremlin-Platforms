@@ -1108,7 +1108,7 @@ fn the_card_menu_has_sensitivity_and_greys_what_an_unplugged_device_cannot_do() 
         );
     }
     assert!(card.contains(
-        "MenuModel.action(_card.hasImage ? \"Change Image\u{2026}\" : \"Add Image\u{2026}\","
+        "MenuModel.action(_card.hasImage ? \"Change Device Image\u{2026}\" : \"Add Device Image\u{2026}\","
     ));
     assert!(card.contains("MenuModel.action(\"Remove Device Image\""));
     // The tag, and Enter / double-click leave Device Bindings shut.

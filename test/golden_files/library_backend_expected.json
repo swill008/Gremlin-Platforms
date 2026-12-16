@@ -259,7 +259,8 @@
      "path": "<profiles>/e2e.xml",
      "name": "e2e",
      "open": false,
-     "actions": 23
+     "actions": 23,
+     "problem": ""
     }
    ],
    "library": null,
@@ -2424,7 +2425,7 @@
    "at": 71,
    "out": {
     "ok": false,
-    "error": "nothing.gmap could not be read (No such file or directory).",
+    "error": "This file can't be read.",
     "warnings": [],
     "notes": []
    },
@@ -2440,7 +2441,7 @@
    "at": 72,
    "out": {
     "ok": false,
-    "error": "bad.gmap is not a device file (.gmap) it can read. It could not be read (File is not a zip file).",
+    "error": "This file can't be read.",
     "warnings": [],
     "notes": []
    },
@@ -4087,7 +4088,7 @@
     "error": "",
     "warnings": [],
     "notes": [
-     "Put back Right stick's module file."
+     "Restored Right stick's module file."
     ],
     "autosaves": [
      "set-00000009"
@@ -4148,7 +4149,7 @@
     "error": "",
     "warnings": [],
     "notes": [
-     "Put back Right stick's module file."
+     "Restored Right stick's module file."
     ],
     "autosaves": [
      "set-0000000a"
@@ -4626,8 +4627,8 @@
     "error": "",
     "warnings": [],
     "notes": [
-     "Put back Left stick's module file.",
-     "Put back Right stick's module file."
+     "Restored Left stick's module file.",
+     "Restored Right stick's module file."
     ],
     "autosaves": [
      "set-0000000f",
@@ -4950,7 +4951,7 @@
     "error": "",
     "warnings": [],
     "notes": [
-     "Put back Left stick's module file."
+     "Restored Left stick's module file."
     ],
     "autosaves": [
      "set-00000014"

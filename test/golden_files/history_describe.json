@@ -477,7 +477,7 @@
     "canRestoreAfter": true,
     "note": "Written as a copy next to the profile, to open with File › Load Profile.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
+    "effect": "There is no version from before this change to restore.",
     "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed."
    },
    "originalTitle": "A title",
@@ -512,7 +512,7 @@
     "canRestoreAfter": true,
     "note": "Written as a copy next to the profile, to open with File › Load Profile.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
+    "effect": "There is no version from before this change to restore.",
     "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed."
    },
    "originalTitle": "A title",
@@ -549,8 +549,8 @@
     "canRestoreAfter": false,
     "note": "Written as a copy next to the profile, to open with File › Load Profile.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effect": "There is no version from before this change to restore.",
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -585,8 +585,8 @@
     "canRestoreAfter": false,
     "note": "Written as a copy next to the profile, to open with File › Load Profile.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effect": "There is no version from before this change to restore.",
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -622,8 +622,8 @@
     "canRestoreAfter": false,
     "note": "Written as a copy next to the profile, to open with File › Load Profile.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effect": "There is no version from before this change to restore.",
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -898,10 +898,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "Changed modes",
    "restoreTitleBefore": "Restored: Changed modes",
@@ -931,10 +931,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1056,8 +1056,8 @@
     "canRestoreAfter": false,
     "note": "Saved at once.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effect": "There is no version from before this change to restore.",
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "Plain",
    "restoreTitleBefore": "Restored: Plain",
@@ -1095,7 +1095,7 @@
     "note": "Saved at once.",
     "closesPanes": false,
     "effect": "Sets these settings back as it was before this change. Saved at once.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "Kept title",
    "restoreTitleBefore": "Restored: Kept title",
@@ -1133,7 +1133,7 @@
     "note": "Saved at once.",
     "closesPanes": false,
     "effect": "Sets these settings back as it was before this change. Saved at once.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1321,7 +1321,7 @@
     "note": "Saved at once, with its images.",
     "closesPanes": false,
     "effect": "Puts the module file back as it was before this change, with its images. Saved at once.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1363,7 +1363,7 @@
     "canRestoreAfter": true,
     "note": "Saved at once, with its images.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
+    "effect": "There is no version from before this change to restore.",
     "effectAfter": "Puts the module file back as it was after this change, with its images. Saved at once."
    },
    "originalTitle": "A title",
@@ -1437,7 +1437,7 @@
     "canRestoreAfter": true,
     "note": "Saved at once, with its images.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
+    "effect": "There is no version from before this change to restore.",
     "effectAfter": "Puts the module file back as it was after this change, with its images. Saved at once."
    },
    "originalTitle": "A title",
@@ -1470,8 +1470,8 @@
     "canRestoreAfter": false,
     "note": "Saved at once, with its images.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effect": "There is no version from before this change to restore.",
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1506,7 +1506,7 @@
     "canRestoreAfter": true,
     "note": "Saved at once, with its images.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
+    "effect": "There is no version from before this change to restore.",
     "effectAfter": "Puts the module file back as it was after this change, with its images. Saved at once."
    },
    "originalTitle": "A title",
@@ -1635,7 +1635,7 @@
     "note": "Restoring puts back the Device Library's list and its saved setups together.",
     "closesPanes": false,
     "effect": "Puts the Device Library's setups and files this change touched back as it was before this change. Later changes stay. Saved at once.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1667,7 +1667,7 @@
     "canRestoreAfter": true,
     "note": "Restoring puts back the Device Library's list and its saved setups together.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
+    "effect": "There is no version from before this change to restore.",
     "effectAfter": "Puts the Device Library's setups and files this change touched back as it was after this change. Later changes stay. Saved at once."
    },
    "originalTitle": "A title",
@@ -1998,8 +1998,8 @@
     "canRestoreAfter": false,
     "note": "Saved at once.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effect": "There is no version from before this change to restore.",
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "X (by tool)",
    "restoreTitleBefore": "Restored: X (by tool)",
@@ -2029,10 +2029,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "Changed",
    "restoreTitleBefore": "Restored: Changed",
@@ -2059,10 +2059,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "",
    "restoreTitleBefore": "Restored: ",
@@ -2090,10 +2090,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "",
    "restoreTitleBefore": "Restored: ",
@@ -2121,10 +2121,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "12",
    "restoreTitleBefore": "Restored: 12",
@@ -2156,8 +2156,8 @@
     "canRestoreAfter": false,
     "note": "Saved at once, with its images.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effect": "There is no version from before this change to restore.",
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2185,8 +2185,8 @@
     "canRestoreAfter": false,
     "note": "Saved at once, with its images.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effect": "There is no version from before this change to restore.",
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "",
    "restoreTitleBefore": "Restored: ",
@@ -2384,7 +2384,7 @@
     "note": "Restoring puts back the Device Library's list and its saved setups together.",
     "closesPanes": false,
     "effect": "Puts back all 1 parts of this change, as it was before this change, at once.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "Library change",
    "restoreTitleBefore": "Restored: Library change",
@@ -2416,8 +2416,8 @@
     "canRestoreAfter": false,
     "note": "Puts back every part of it at once.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effect": "There is no version from before this change to restore.",
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2449,8 +2449,8 @@
     "canRestoreAfter": false,
     "note": "Puts back every part of it at once.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to put back.",
-    "effectAfter": "There is no version from after this change to put back."
+    "effect": "There is no version from before this change to restore.",
+    "effectAfter": "There is no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2668,10 +2668,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2699,10 +2699,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2730,10 +2730,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2761,10 +2761,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2792,10 +2792,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2823,10 +2823,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2854,10 +2854,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2884,10 +2884,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "T",
    "restoreTitleBefore": "Restored: T",
@@ -2915,10 +2915,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2946,10 +2946,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2977,10 +2977,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -3008,10 +3008,10 @@
     "after": "Not there.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "note": "Put this back with Restore on the profile's save, above it in the list.",
     "closesPanes": false,
-    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
-    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+    "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",

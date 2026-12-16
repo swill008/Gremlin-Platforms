@@ -452,7 +452,9 @@ impl AppHistoryHost {
                     Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e.to_string()),
                     _ => Ok(()),
                 },
-                Some(data) => write_bytes_unnoted(dest, data, self.clock.as_ref()).map_err(|e| e.text),
+                Some(data) => {
+                    write_bytes_unnoted(dest, data, self.clock.as_ref()).map_err(|e| e.text)
+                }
             };
             if let Err(why) = done {
                 log::error!(
