@@ -38,7 +38,7 @@ function topics() {
                     "You can't edit it while the profile runs; the page says \"Profile running: stop it to edit\".",
                     "At Stop and at the start of each Run, its axes go to 0, buttons go up and hats go to center. See <a href=\"topic:getting-started-what-stop-releases\">What Stop lets go of</a>.",
                     "Its card always shows on <a href=\"topic:home-devices-home\">Home</a>.",
-                    "To give its card a picture, right-click the card and choose <b>Add Image…</b> in the menu's <b>Device</b> section. Later you can choose <b>Change Image…</b> or <b>Remove Image</b>.",
+                    "To give its card an image, right-click the card and choose <b>Add Device Image…</b> in the menu's <b>Device</b> section. Later you can choose <b>Change Device Image…</b> or <b>Remove Device Image</b>.",
                     "Every profile uses the same Logical Device; see " + _link("logical-device-saved", "Where the Logical Device is saved") + "."
                 ]),
             related: ["logical-device-add-controls", "logical-device-assign-hardware", "modes-modes",
@@ -105,7 +105,7 @@ function topics() {
             id: "logical-device-delete-control",
             section: main,
             title: "Delete a control",
-            body: "<p>Deleting removes a control from the Logical Device, with its hardware links and its actions.</p>"
+            body: "<p>Deleting removes a control from the Logical Device. Its actions and the bindings that use it go with it.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Select the control. Shift-click to select several; the menu's title then counts them.</li>"

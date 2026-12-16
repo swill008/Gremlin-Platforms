@@ -44,7 +44,8 @@ function topics() {
                     "Click an action's row to open only that action."
                 ])
                 + _see([
-                    "The arrows beside the title step to the previous or next device.",
+                    "Click the device's name (the small arrow beside it) to open a list of the devices, and pick one. The arrows beside the title still step to the previous or next device.",
+                    "While the action pane is open, its title is followed by the mode it belongs to, in small grey letters, for example \"in Default mode\".",
                     "Each input's row shows its <b>Note</b>. The rows under it show each action and where it sends: a vJoy output, keys, a mode or a file.",
                     "After the input's name, <b>Bindings [2]</b> gives the count in this mode. A box follows for each target, for example [vJoy 1 · Button 1].",
                     "The boxes line up in one column. If they don't all fit, the row ends with \"…\": point at it to see them all.",
@@ -83,7 +84,7 @@ function topics() {
                     "They are kept in the device's module file, so every profile shows the same groups, order and names.",
                     "If the device's inputs or layout change somewhere else before you save, that newer version wins. A note says your unsaved changes for the device were dropped.",
                     "This can happen through History Restore, the Device Library, Export / Import Device or Module Setup.",
-                    "Changing only the device's picture or device map keeps your changes.",
+                    "Changing only the device's image or device map keeps your changes.",
                     "<b>Undo</b> takes these changes back too. See " + _link("undo", "Undo a change on the Device Bindings page") + "."
                 ]),
             related: ["device-bindings-actions-device-bindings-page", "device-bindings-actions-menus",
@@ -320,7 +321,7 @@ function topics() {
                 + _see([
                     "On a vJoy card: each output and what sends to it.",
                     "On the Xbox card: one section for each Xbox pad that is on and bound.",
-                    "Each Xbox section shows the pad's live picture, the devices that drive it, and what sends to each Xbox control."
+                    "Each Xbox section shows the pad's live image, the devices that drive it, and what sends to each Xbox control."
                 ])
                 + _good([
                     "An action sending to an output that isn't ticked in Output Module Setup shows <b>(not claimed)</b>. Nothing is sent to that output."
@@ -554,7 +555,7 @@ function topics() {
                 + _how([
                     "To add steps one at a time, pick the kind of step in the box and choose <b>Add Step</b>.",
                     "For a Keyboard step, choose <b>Record Input</b> and press the key. Then pick <b>Press</b> or <b>Release</b> beside it. A step sends only one of them, so a key tap needs a Press step and a Release step.",
-                    "To record steps, choose <b>Record Inputs</b> and tick what to record: Keyboard, Mouse, Axis, Button, Hat and Timings. Then start and stop the recording.",
+                    "To record steps, choose <b>Record Inputs</b> and tick what to record: Keyboard, Mouse, Axis, Button, Hat and Timings. Then start and stop the recording. If the pane is too narrow for the whole <b>Record Inputs</b> row, <b>Hat</b>, <b>Timings</b> and <b>Start Recording</b> move to a second line.",
                     "Choose the <b>Repeat Mode</b> (see below).",
                     "Tick <b>Exclusive</b> or <b>Pre-Emptive</b> if this macro must not play alongside others."
                 ])
@@ -651,7 +652,7 @@ function topics() {
                     "Step <b>1 Control style</b>: choose <b>Center (sticks)</b> for a stick or <b>One end (throttles)</b> for a throttle.",
                     "Step <b>2 Curve</b>: choose <b>Basic</b> or <b>Advanced</b> at the top. For a Basic curve, click <b>Linear</b>, <b>Gentle</b>, <b>Very gentle</b> or <b>Half speed</b>, then choose <b>Gentle at</b> under them: <b>None</b> for no gentle part, <b>Center</b> for a stick, or <b>Start</b> or <b>End</b> for a throttle. Then adjust <b>Curvature</b> and <b>Output range</b> under the chart. <b>Curvature</b> works even with <b>Gentle at</b> on <b>None</b>: moving it starts the curve (and turns <b>Gentle at</b> on).",
                     "Step <b>3 Precision mode</b>: for a slower setting on a button, switch on <b>Precision mode</b>.",
-                    "Click <b>Bind Button</b> and press the stick button or key to use as the <b>Precision button</b>. Hold Esc to cancel. Choose <b>Hold</b> or <b>Toggle</b>.",
+                    "Click <b>Bind Button</b> and press the stick button or key to use as the <b>Precision button</b>. Hold Esc to cancel, or choose <b>Cancel</b>. The box says \"Press a key or button. Hold Esc to stop.\" Choose <b>Hold</b> or <b>Toggle</b>.",
                     "While Precision mode is on, <b>Editing</b> appears in step 2. Choose <b>Precision</b> beside <b>Editing</b> (or click the Precision curve on the chart) and set the Precision curve in step 2 the same way. Choose <b>Normal</b> to go back to the Normal curve.",
                     "Click <b>Save</b>."
                 ])
