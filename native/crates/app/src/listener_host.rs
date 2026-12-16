@@ -180,6 +180,10 @@ impl ListenerSource for ProgramSource {
         }
     }
 
+    fn mute_mouse(&self, on: bool) {
+        self.bus.mute_mouse(on);
+    }
+
     fn hold_highlight(&self, holder: &str) {
         self.highlight.hold(holder);
     }

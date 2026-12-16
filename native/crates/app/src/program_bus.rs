@@ -17,7 +17,7 @@
 //! locks held, so a sink may connect or disconnect while it is called. Dropping a [`Guard`]
 //! disconnects (a disconnect that finds nothing is ignored, as Python ignores it).
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::event::{Event, InputId, InputType, InputValue, UUID_KEYBOARD};
@@ -70,6 +70,8 @@ struct Connection {
 #[derive(Default)]
 pub(crate) struct ProgramBus {
     next: AtomicU64,
+    /// How many holders keep the mouse stream back (a click on a listener's Cancel button).
+    mouse_muted: AtomicU32,
     connections: Mutex<Vec<Connection>>,
 }
 
@@ -141,8 +143,23 @@ impl ProgramBus {
         self.emit(Kind::Keyboard, event);
     }
 
-    /// `mouse_event.emit`.
+    /// Holds the mouse stream back (`true`) or lets it go (`false`), counted. The one place that
+    /// decides, so a click on a listener's Cancel button reaches no listener and no recorder.
+    pub(crate) fn mute_mouse(&self, on: bool) {
+        if on {
+            self.mouse_muted.fetch_add(1, Ordering::SeqCst);
+        } else {
+            let _ = self
+                .mouse_muted
+                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
+        }
+    }
+
+    /// `mouse_event.emit`; nothing while the stream is held back.
     pub(crate) fn emit_mouse(&self, event: &Event) {
+        if self.mouse_muted.load(Ordering::SeqCst) > 0 {
+            return;
+        }
         self.emit(Kind::Mouse, event);
     }
 }

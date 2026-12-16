@@ -516,9 +516,18 @@ Item {
         closePolicy: Popup.NoAutoClose
         onOpened: _listener.enabled = true
         onClosed: _listener.enabled = false
-        RowLayout {
-            Label { text: "Press the key to add. Hold Esc to stop." }
-            Label { text: _listener.currentInput }
+        ColumnLayout {
+            RowLayout {
+                Label { text: "Press a key. Hold Esc to stop." }
+                Label { text: _listener.currentInput }
+            }
+            Button {
+                objectName: "keyboardListenCancel"
+                text: "Cancel"
+                Layout.alignment: Qt.AlignHCenter
+                // Closing the popup ends the listening; nothing is added.
+                onClicked: _listen.close()
+            }
         }
     }
 }

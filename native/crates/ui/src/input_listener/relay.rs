@@ -62,6 +62,10 @@ pub trait ListenerSource: Send + Sync {
     /// connection when the mouse is listened to).
     fn mouse_hook_acquire(&self);
     fn mouse_hook_release(&self);
+    /// While `on`, no mouse event reaches any listener or the Macro recorder (counted: one
+    /// call with `true` per call with `false`). A click on a listener's own Cancel button is
+    /// itself a mouse event, and the hook hears its press before the button does.
+    fn mute_mouse(&self, on: bool);
     /// `shared_state.hold_input_highlighting(holder)`.
     fn hold_highlight(&self, holder: &str);
     /// `shared_state.release_input_highlighting(holder, delay)`.
@@ -107,6 +111,8 @@ struct State {
     types: Vec<InputType>,
     listening: bool,
     mouse_hooked: bool,
+    /// This listener holds [`ListenerSource::mute_mouse`] (the pointer is on its Cancel button).
+    mouse_muted: bool,
     connection: Option<Box<dyn Send>>,
     abort: Option<TimerHandle>,
 }
@@ -129,6 +135,13 @@ fn next_holder() -> String {
     use std::sync::atomic::{AtomicU64, Ordering};
     static NEXT: AtomicU64 = AtomicU64::new(1);
     format!("listen-{}", NEXT.fetch_add(1, Ordering::SeqCst))
+}
+
+impl Drop for InputListener {
+    fn drop(&mut self) {
+        let mut state = lock(&self.state);
+        Self::mute(&*self.source, &mut state, false);
+    }
 }
 
 /// What the rules are told of one event.
@@ -220,6 +233,20 @@ impl InputListener {
         changed
     }
 
+    /// The pointer came onto or left the listener's Cancel button: while it is on, the program's
+    /// mouse stream is held back, so that button's press and release are never recorded.
+    pub fn set_pointer_on_cancel(&self, on: bool) {
+        let mut state = lock(&self.state);
+        Self::mute(&*self.source, &mut state, on);
+    }
+
+    fn mute(source: &dyn ListenerSource, state: &mut State, on: bool) {
+        if state.mouse_muted != on {
+            state.mouse_muted = on;
+            source.mute_mouse(on);
+        }
+    }
+
     /// Carries out the rules' effects in order; the inputs of a `Terminated` come back for
     /// [`Self::finish`] (called once the lock is let go).
     fn run(&self, state: &mut State, effects: Vec<Effect>) -> Option<Vec<Heard>> {
@@ -276,6 +303,8 @@ impl InputListener {
         }
         state.listening = false;
         state.connection = None;
+        // Never leave the mouse held back once listening is over.
+        Self::mute(&*self.source, state, false);
         // Let go of the shared mouse hook; macro Record may still use it.
         if state.mouse_hooked {
             state.mouse_hooked = false;
