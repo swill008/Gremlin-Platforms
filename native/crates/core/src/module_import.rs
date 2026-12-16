@@ -400,7 +400,7 @@ pub fn prepare_imported_doc(
     left.extend(
         source_axes
             .difference(&kept_axes)
-            .map(|n| format!("Axis {n}")),
+            .map(|n| crate::references::axis_name_in(doc, *n)),
     );
     left.extend(
         source_hats

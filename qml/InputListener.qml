@@ -92,6 +92,7 @@ Item {
         anchors.right: parent.right
 
         Compact.RecordButton {
+            description: "Record Input"
             onClicked: () => { _popup.open() }
         }
 

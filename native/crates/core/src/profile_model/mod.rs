@@ -649,12 +649,9 @@ fn leave_out_missing_children(doc: &mut Profile) -> Option<String> {
 
 /// "Button 3 (Default)": an input as the message names it.
 fn missing_input_name(input: &Input) -> String {
-    let mut word: Vec<char> = input.input_type.chars().collect();
-    if let Some(first) = word.first_mut() {
-        *first = first.to_ascii_uppercase();
-    }
-    let word: String = word.into_iter().collect();
-    format!("{word} {} ({})", input.input_id, input.mode)
+    let control =
+        crate::references::control_word(&input.device_id, &input.input_type, &input.input_id);
+    format!("{control} ({})", input.mode)
 }
 
 /// Python `Library.from_xml`'s passes: the ids (normalized) of the actions that can be

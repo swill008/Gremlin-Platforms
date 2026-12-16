@@ -471,7 +471,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): The code comments in `DialogDevicePack.qml`, `device_pack.rs` and `describe.rs` cite "08 S84b" and "08 S84c"; those statements are S115 (failed open) and S77 / S116 (nothing to import). The comments should be fixed by the code owner.
-- Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; the new tests are written, not built or run by this agent): Not changed, listed for the user (gripe 101): "Autosave: before Restore of Autosave:" doubled; "..." in the Restore dialog's title; JSON error words in `module_file_io`. Library Undo reads "Restored" (gripe 100), "Put back" left in `library_copy` for 4E2's follow-up. Not verified: the failed save of a read-only module file on the real program.
+- Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; the new tests are written, not built or run by this agent): Fixed 2026-12-16 (gripe 101, D-GG6-WORDS; the "..." in the Restore title was not found in the code): "Autosave: before Restore of Autosave:" doubled; "..." in the Restore dialog's title; JSON error words in `module_file_io`. Library Undo reads "Restored" (gripe 100), "Put back" left in `library_copy` for 4E2's follow-up. Not verified: the failed save of a read-only module file on the real program.
 
 ## 11. Size and test coverage
 

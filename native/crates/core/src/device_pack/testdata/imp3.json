@@ -15,7 +15,7 @@
       {
        "id": "in.checks",
        "title": "Checked controls",
-       "body": "Button 1 \u2014 Fire\nButton 2\nButton 3\nButton 4\nButton 5 \u2014 Extra\nAxis 1 \u2014 Roll\nAxis 2\nAxis 3 \u2014 Throttle\nHat 1 \u2014 POV",
+       "body": "Button 1 \u2014 Fire\nButton 2\nButton 3\nButton 4\nButton 5 \u2014 Extra\nX Axis \u2014 Roll\nY Axis\nZ Axis \u2014 Throttle\nHat 1 \u2014 POV",
        "checked": true,
        "kind": "text",
        "needs": []
@@ -23,7 +23,7 @@
       {
        "id": "in.names",
        "title": "Friendly names",
-       "body": "Button 1 \u2014 Fire\nButton 5 \u2014 Extra\nAxis 1 \u2014 Roll\nAxis 3 \u2014 Throttle\nHat 1 \u2014 POV",
+       "body": "Button 1 \u2014 Fire\nButton 5 \u2014 Extra\nX Axis \u2014 Roll\nZ Axis \u2014 Throttle\nHat 1 \u2014 POV",
        "checked": true,
        "kind": "text",
        "needs": []
@@ -31,7 +31,7 @@
       {
        "id": "in.calibration",
        "title": "Calibration",
-       "body": "Axis 1: -100 to 100, inverted\nAxis 3: 5 to 5",
+       "body": "Roll: -100 to 100, inverted\nThrottle: 5 to 5",
        "checked": true,
        "kind": "text",
        "needs": []
@@ -70,7 +70,7 @@
       {
        "id": "in.layout",
        "title": "Map",
-       "body": "Background image\nButton 1\nButton 5\nAxis 1\nStack: 2, 3\nMap image",
+       "body": "Background image\nButton 1\nButton 5\nX Axis\nStack: 2, 3\nMap image",
        "checked": true,
        "kind": "text",
        "needs": [
@@ -129,7 +129,7 @@
       {
        "id": "wire:Combat",
        "title": "Combat (under Default)",
-       "body": "Axis 1 \u2192 vJoy 1 X (no output module)\nAxis 2 \u2192 vJoy 1 Y (no output module) + vJoy 1 Z (no output module)\nAxis 3 \u2192 vJoy 2 Rx (no output module) + vJoy 2 Ry (no output module) + vJoy 1 Rx (no output module) + vJoy 1 Ry (no output module)",
+       "body": "X Axis \u2192 vJoy 1 X (no output module)\nY Axis \u2192 vJoy 1 Y (no output module) + vJoy 1 Z (no output module)\nZ Axis \u2192 vJoy 2 Rx (no output module) + vJoy 2 Ry (no output module) + vJoy 1 Rx (no output module) + vJoy 1 Ry (no output module)",
        "checked": true,
        "kind": "text",
        "needs": []
@@ -194,7 +194,7 @@
    "missingLogical": [],
    "leftOut": [
     "Button 5",
-    "Axis 3"
+    "Throttle"
    ],
    "moves": [
     {
@@ -331,7 +331,7 @@
  "answer": {
   "ok": true,
   "error": null,
-  "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module 2026-01-JAN_00_00_00.json.\nLeft out controls Right stick doesn't have: Button 5, Axis 3.\nSaved vJoy 2\\module.json for vJoy 2.\nLeft out controls vJoy 2 doesn't have: Button 4, Button 5, Button 6, Button 7, Button 8, Button 9, Button 10.\n\nReplaced the wires of Right stick in Default (0 controls had actions here). Save the profile to keep them.\nDefault: 5 wires from the file.\nLeft out wires for controls Right stick doesn't have: Button 5.",
+  "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module 2026-01-JAN_00_00_00.json.\nLeft out controls Right stick doesn't have: Button 5, Throttle.\nSaved vJoy 2\\module.json for vJoy 2.\nLeft out controls vJoy 2 doesn't have: Button 4, Button 5, Button 6, Button 7, Button 8, Button 9, Button 10.\n\nReplaced the wires of Right stick in Default (0 controls had actions here). Save the profile to keep them.\nDefault: 5 wires from the file.\nLeft out wires for controls Right stick doesn't have: Button 5.",
   "device": "Right stick"
  },
  "files_before": {

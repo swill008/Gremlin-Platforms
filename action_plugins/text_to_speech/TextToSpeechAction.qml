@@ -89,7 +89,7 @@ Item {
                 Label {
                     Layout.rightMargin: Style.dp(5)
 
-                    text: "Rate"
+                    text: "Rate (-1 to 1)"
                     ToolTip.visible: _rateHover.hovered
                     ToolTip.text: "-1 slowest, 0 normal, 1 fastest"
                     HoverHandler { id: _rateHover }
@@ -109,7 +109,7 @@ Item {
                 Label {
                     Layout.rightMargin: Style.dp(5)
 
-                    text: "Pitch"
+                    text: "Pitch (-1 to 1)"
                     ToolTip.visible: _pitchHover.hovered
                     ToolTip.text: "-1 lowest, 0 normal, 1 highest"
                     HoverHandler { id: _pitchHover }

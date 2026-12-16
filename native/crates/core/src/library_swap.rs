@@ -17,6 +17,7 @@ use crate::event::InputType;
 use crate::library::Library;
 use crate::library_copy::{profile_name, uid, BatchAnswer, BuildPort, OpResult, ProfilePort};
 use crate::profile_model::{Controls, ProfileModel};
+use crate::references::{axis_name_in, control_word};
 
 /// `(device name, device id text)`.
 pub type Stick = (String, String);
@@ -139,10 +140,17 @@ fn lacking(numbers: &BTreeMap<String, Vec<i64>>, other_has: &Controls) -> Vec<(S
     out
 }
 
-fn list_controls(items: &[(String, i64)]) -> String {
+/// `doc`: the module file of the stick that has them (its own axis names).
+fn list_controls(items: &[(String, i64)], doc: &Map<String, Value>) -> String {
     items
         .iter()
-        .map(|(k, n)| format!("{} {n}", kind_word(k)))
+        .map(|(k, n)| {
+            if k == "axis" {
+                axis_name_in(doc, *n)
+            } else {
+                format!("{} {n}", kind_word(k))
+            }
+        })
         .collect::<Vec<_>>()
         .join(", ")
 }
@@ -459,15 +467,13 @@ impl Swapper<'_> {
             }) {
                 continue;
             }
-            let word = kind_word(&r.kind);
+            let control = control_word(&r.device, kind_word(&r.kind), &r.number.to_string());
             let text = format!(
-                "{} in {} refers to {} {word} {}; {} has no {word} {}. The reference moves with the swap and isn't changed: check it.",
+                "{} in {} refers to {} {control}; {} has no {control}. The reference moves with the swap and isn't changed: check it.",
                 r.label,
                 profile_name(path),
                 here.0,
-                r.number,
-                there.0,
-                r.number
+                there.0
             );
             if !out.contains(&text) {
                 out.push(text);
@@ -524,7 +530,7 @@ impl Swapper<'_> {
                     out.warnings.push(format!(
                         "{} has no {}: {}'s setup for them stays where it was.",
                         sticks[t].0,
-                        list_controls(&missing),
+                        list_controls(&missing, &doc),
                         sticks[h].0
                     ));
                 }
@@ -543,7 +549,7 @@ impl Swapper<'_> {
                             warnings.push(format!(
                                 "{} has no {}: {}'s bindings on them in {} stay where they were.",
                                 sticks[t].0,
-                                list_controls(&missing),
+                                list_controls(&missing, &self.module_doc(&own[h].0, &own[h].1)),
                                 sticks[h].0,
                                 profile_name(path)
                             ));
@@ -635,7 +641,7 @@ impl Swapper<'_> {
             };
             if !reason.is_empty() {
                 return Err(format!(
-                    "{}'s module file is damaged ({reason}): nothing was swapped.",
+                    "{}'s module file is damaged and can't be read: nothing was swapped.",
                     stick.0
                 ));
             }
@@ -1414,7 +1420,7 @@ mod tests {
         assert!(!r.ok);
         assert_eq!(
             r.error,
-            "Right stick's module file is damaged (not JSON): nothing was swapped."
+            "Right stick's module file is damaged and can't be read: nothing was swapped."
         );
         assert_eq!(rig.store.read("Left stick"), left);
         assert_eq!(fs::read(&path).unwrap(), PROFILE_IN);

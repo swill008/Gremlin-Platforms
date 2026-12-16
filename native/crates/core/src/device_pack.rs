@@ -34,6 +34,7 @@ use crate::profile_model::{
     normalize_uuid, random_uuid, Controls, InputKey, InputSnapshot, ProfileModel,
 };
 use crate::profile_xml::{parse_element, Element, Input, Node};
+use crate::references::{axis_name_in, control_word};
 use crate::stores::{pack_safe_member, DevicePack, PackMembers};
 
 /// The pack format this program writes and reads (`PACK_FORMAT`). A newer pack is refused.
@@ -1876,10 +1877,11 @@ impl<'a> PackImport<'a> {
     /// before anything changes.
     pub fn plan_wires(
         &self,
-        wires: &Doc,
+        loaded: &Loaded,
         chosen: &HashSet<String>,
         limits: Option<&Controls>,
     ) -> Plan {
+        let wires = &loaded.wires;
         let mut plan = Plan::default();
         if let Some(modes) = wires.get("modes").and_then(Value::as_array) {
             for mode in modes.iter().filter_map(Value::as_object) {
@@ -1908,7 +1910,14 @@ impl<'a> PackImport<'a> {
                         if let Some(has) = limits.get(&kind) {
                             let present = i64::try_from(number).is_ok_and(|n| has.contains(&n));
                             if !present {
-                                let label = format!("{} {number}", capitalize(&kind));
+                                let label = if kind == "axis" {
+                                    axis_name_in(
+                                        &loaded.doc,
+                                        i64::try_from(number).unwrap_or(i64::MAX),
+                                    )
+                                } else {
+                                    control_word("", &kind, &number.to_string())
+                                };
                                 if !plan.left_out.contains(&label) {
                                     plan.left_out.push(label);
                                 }
@@ -2494,7 +2503,7 @@ impl<'a> PackImport<'a> {
                 in_axes
                     .iter()
                     .filter(|n| !ha.contains(n))
-                    .map(|n| format!("Axis {n}")),
+                    .map(|n| axis_name_in(incoming, *n)),
             );
             left_out.extend(
                 in_hats
@@ -2580,7 +2589,7 @@ impl<'a> PackImport<'a> {
                         continue;
                     }
                     if Curve::from_value(value).is_none() {
-                        unusable.push(format!("Axis {number}"));
+                        unusable.push(axis_name_in(incoming, number));
                         continue;
                     }
                     stored.insert(number.to_string(), value.clone());
@@ -2597,13 +2606,13 @@ impl<'a> PackImport<'a> {
         if has("view") {
             if let Some(view) = incoming.get("view").filter(|v| v.is_object()) {
                 base.insert("view".into(), view.clone());
-                let mut missing: BTreeSet<String> = BTreeSet::new();
+                let mut missing: BTreeSet<i64> = BTreeSet::new();
                 for key in ["padAX", "padAY", "padBX", "padBY"] {
                     let Some(number) = view.get(key).and_then(py_int) else {
                         continue;
                     };
                     if number != 0 && !axes.contains(&number) {
-                        missing.insert(format!("Axis {number}"));
+                        missing.insert(number);
                     }
                 }
                 if let Some(meters) = view
@@ -2614,7 +2623,7 @@ impl<'a> PackImport<'a> {
                     for item in meters {
                         let Some(number) = py_int(item) else { continue };
                         if number != 0 && !axes.contains(&number) {
-                            missing.insert(format!("Axis {number}"));
+                            missing.insert(number);
                         }
                     }
                 }
@@ -2626,7 +2635,11 @@ impl<'a> PackImport<'a> {
                     };
                     notes.push(format!(
                         "The Output View Appearance points at {}, and {noun} not checked.",
-                        missing.into_iter().collect::<Vec<_>>().join(", ")
+                        missing
+                            .into_iter()
+                            .map(|n| axis_name_in(incoming, n))
+                            .collect::<Vec<_>>()
+                            .join(", ")
                     ));
                 }
             }
@@ -3217,10 +3230,10 @@ fn picture_is_input(item: &str, doc: &Doc) -> bool {
         })
 }
 
-fn damaged_text(path: &Path, reason: &str) -> String {
+fn damaged_text(path: &Path) -> String {
     format!(
-        "Nothing was imported: the module file {} is damaged ({reason}). Choose Start Fresh on \
-         the device's card first (the damaged file is kept).",
+        "Nothing was imported: the module file {} is damaged and can't be read. Choose Start \
+         Fresh on the device's card first (the damaged file is kept).",
         shown_path(path)
     )
 }
@@ -3312,7 +3325,7 @@ impl<'a> PackImport<'a> {
         let limits = device_limits(&self.store.live_devices(), &guid);
         let tree = tree_of(&loaded.wires);
         let id_moves = {
-            let plan = self.plan_wires(&loaded.wires, &chosen, limits.as_ref());
+            let plan = self.plan_wires(&loaded, &chosen, limits.as_ref());
             // The profile is not edited while a Run is going (04 S49): an import whose wires
             // would change the open profile does nothing, in the window or on disk; the
             // program's existing log line is the only trace (no new message text).
@@ -3338,9 +3351,8 @@ impl<'a> PackImport<'a> {
             let dest = self
                 .store
                 .module_file(&target, &self.guid_by_name(&target, arg_guid));
-            let damaged = self.store.damage_of(&dest);
-            if !damaged.is_empty() {
-                return ApplyOutcome::fail(damaged_text(&dest, &damaged));
+            if !self.store.damage_of(&dest).is_empty() {
+                return ApplyOutcome::fail(damaged_text(&dest));
             }
             let existing = if fresh { None } else { self.read_doc(&dest) };
             let incoming = feedback_moved(doc, &id_moves);
@@ -3503,7 +3515,7 @@ impl<'a> PackImport<'a> {
                 }
             }
         }
-        let plan = self.plan_wires(&loaded.wires, &chosen, limits.as_ref());
+        let plan = self.plan_wires(&loaded, &chosen, limits.as_ref());
         let moves = vjoy_moves(&loaded.outputs, &selection.outputs, &|n| {
             self.store.folder_name_for(n)
         });
@@ -3587,6 +3599,13 @@ impl PackPort for PackImport<'_> {
         Ok(controls_of(&b, &a, &h))
     }
 
+    fn axis_name(&self, pack: &str, number: i64) -> String {
+        self.load(pack).map_or_else(
+            |_| axis_name_in(&Doc::new(), number),
+            |loaded| axis_name_in(&loaded.doc, number),
+        )
+    }
+
     fn plan_wires(
         &self,
         pack: &str,
@@ -3595,7 +3614,7 @@ impl PackPort for PackImport<'_> {
     ) -> Result<WirePlan, String> {
         let loaded = self.load(pack)?;
         let chosen: HashSet<String> = wires.iter().cloned().collect();
-        let plan = PackImport::plan_wires(self, &loaded.wires, &chosen, limits);
+        let plan = PackImport::plan_wires(self, &loaded, &chosen, limits);
         Ok(WirePlan {
             left_out: plan.left_out.clone(),
             modes: plan.modes.clone(),

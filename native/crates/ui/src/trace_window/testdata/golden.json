@@ -1420,7 +1420,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -1431,7 +1431,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         0,
         "",
@@ -1442,7 +1442,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -1831,7 +1831,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -1842,7 +1842,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         0,
         "",
@@ -1853,7 +1853,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -2243,7 +2243,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -2254,7 +2254,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -2265,7 +2265,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -2663,7 +2663,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -2674,7 +2674,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -2685,7 +2685,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -3083,7 +3083,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -3094,7 +3094,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -3105,7 +3105,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -3503,7 +3503,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -3514,7 +3514,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -3525,7 +3525,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -3923,7 +3923,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -3934,7 +3934,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -3945,7 +3945,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -4341,7 +4341,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -4352,7 +4352,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -4363,7 +4363,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -4763,7 +4763,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -4774,7 +4774,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -4785,7 +4785,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -4895,7 +4895,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -5252,7 +5252,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -5263,7 +5263,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -5274,7 +5274,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -5384,7 +5384,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -5747,7 +5747,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -5758,7 +5758,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -5769,7 +5769,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -5879,7 +5879,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -6241,7 +6241,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -6252,7 +6252,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -6263,7 +6263,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -6373,7 +6373,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -6735,7 +6735,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -6746,7 +6746,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -6757,7 +6757,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -6867,7 +6867,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -7229,7 +7229,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -7240,7 +7240,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -7251,7 +7251,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -7361,7 +7361,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -7723,7 +7723,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -7734,7 +7734,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -7745,7 +7745,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -7855,7 +7855,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -8218,7 +8218,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -8229,7 +8229,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -8240,7 +8240,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -8350,7 +8350,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -8713,7 +8713,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -8724,7 +8724,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -8735,7 +8735,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -8845,7 +8845,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -9207,7 +9207,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -9218,7 +9218,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         2,
         "",
@@ -9229,7 +9229,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -9339,7 +9339,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -9701,7 +9701,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "→ vJoy 3 X",
         0,
         "",
@@ -9712,7 +9712,7 @@
        ],
        [
         "control",
-        "Axis 2",
+        "Y Axis",
         "",
         0,
         "",
@@ -9723,7 +9723,7 @@
        ],
        [
         "control",
-        "Axis 4",
+        "X Rotation",
         "",
         0,
         "",
@@ -9833,7 +9833,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -10233,7 +10233,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -10616,7 +10616,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -10978,7 +10978,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -11328,7 +11328,7 @@
        ],
        [
         "control",
-        "Axis 1",
+        "X Axis",
         "",
         2,
         "",
@@ -11851,7 +11851,7 @@
      [
       [
        "10:00:00.100",
-       "Alpha Axis 1",
+       "Alpha X Axis",
        "RAW",
        "0.50",
        false
@@ -12074,7 +12074,7 @@
      [
       [
        "10:00:00.100",
-       "Alpha Axis 1",
+       "Alpha X Axis",
        "RAW",
        "0.50",
        false
@@ -12897,7 +12897,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -13170,7 +13170,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -13443,7 +13443,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -13724,7 +13724,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -14018,7 +14018,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -15121,7 +15121,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -15420,7 +15420,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -16220,7 +16220,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -17357,7 +17357,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -17640,7 +17640,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -17912,7 +17912,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -18186,7 +18186,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -18449,7 +18449,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -18711,7 +18711,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -18972,7 +18972,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -19235,7 +19235,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -19487,7 +19487,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -19991,7 +19991,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -20250,7 +20250,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -20517,7 +20517,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -20793,7 +20793,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -21076,7 +21076,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -21361,7 +21361,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -21647,7 +21647,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -21934,7 +21934,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -22228,7 +22228,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -22524,7 +22524,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -22818,7 +22818,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -22860,7 +22860,7 @@
        ]
       ]
      },
-     "result": "10:00:00.100  Alpha Axis 1  RAW  0.50\n10:00:00.200  Alpha Button 1  WIRING  → vJoy 1 Button 1\n10:00:00.300  vJoy 1  OUTPUT  Button 1 = 1\n10:00:00.400  vJoy 1  BLOCKED  Stale write blocked\n10:00:00.500  HidHide  HIDHIDE  Hidden Älpha\n10:00:00.600  Timing  TIMING  wait 5 ms",
+     "result": "10:00:00.100  Alpha X Axis  RAW  0.50\n10:00:00.200  Alpha Button 1  WIRING  → vJoy 1 Button 1\n10:00:00.300  vJoy 1  OUTPUT  Button 1 = 1\n10:00:00.400  vJoy 1  BLOCKED  Stale write blocked\n10:00:00.500  HidHide  HIDHIDE  Hidden Älpha\n10:00:00.600  Timing  TIMING  wait 5 ms",
      "calls": [],
      "switch": false
     },
@@ -23631,7 +23631,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -23890,7 +23890,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -32558,7 +32558,7 @@
      [
       [
        "10:00:00.100",
-       "Alpha Axis 1",
+       "Alpha X Axis",
        "RAW",
        "0.50",
        false
@@ -38224,7 +38224,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -38483,7 +38483,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -38745,7 +38745,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -39010,7 +39010,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -39269,7 +39269,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false
@@ -39528,7 +39528,7 @@
       "lines": [
        [
         "10:00:00.100",
-        "Alpha Axis 1",
+        "Alpha X Axis",
         "RAW",
         "0.50",
         false

@@ -992,7 +992,7 @@ function topics() {
                 ])
                 + _see([
                     "<b>Fixed</b>: sent as you type it.",
-                    "<b>Input value</b>: 1 or 0 for a button. For an axis, a number from <b>Min:</b> to <b>Max:</b>, 0 to 1 unless you change them.",
+                    "<b>Input value</b>: 1 or 0 for a button. For an axis, a number from <b>Min:</b> to <b>Max:</b>, 0 to 1 unless you change them. Min and Max show only while a value is set to Input value.",
                     "A new action starts with one Input value. <b>Add Value</b> adds a Fixed value; the remove button beside a value removes it.",
                     "<b>Auto</b> uses the type last received on that address, or Float. The others are <b>Int</b>, <b>Float</b>, <b>Bool</b> and <b>Text</b>."
                 ])

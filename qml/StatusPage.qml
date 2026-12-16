@@ -576,7 +576,7 @@ Item {
         var name = String(card.rawName || card.cardName || card.name || "")
         var guid = String(card.guid || "")
         _startFreshGate.confirmThen("Start Fresh?",
-            name + "'s module file can't be read (" + card.damaged + "). Start Fresh moves it"
+            name + "'s module file is damaged and can't be read. Start Fresh moves it"
                 + " aside, keeping it as a copy, and starts an empty setup for this device:"
                 + " its device map, claims and calibration start over. Nothing is deleted.",
             "Start Fresh", function() {

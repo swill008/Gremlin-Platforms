@@ -81,7 +81,7 @@ function topics() {
             + "<tr><td><b>File</b></td><td><b>Import Device…</b>, <b>Export Saved Setup…</b>, <b>Open Library Folder</b>, <b>Close</b></td></tr>"
             + "<tr><td><b>Edit</b></td><td><b>Undo</b> (<b>Ctrl+Z</b>), <b>Redo</b> (<b>Ctrl+Y</b>), <b>Rename…</b> (<b>F2</b>), <b>Delete…</b>, <b>Tidy Library…</b></td></tr>"
             + "<tr><td><b>Device</b></td><td><b>Save to Device Library…</b>, <b>Copy to Another Stick…</b>, <b>Swap with Another Stick…</b>, <b>Change vJoy Output…</b></td></tr>"
-            + "<tr><td><b>View</b></td><td><b>Connected</b>, <b>Not Connected</b>, <b>Deleted</b> and <b>Autosaves</b> (the same as the filters), <b>Expand All</b>, <b>Collapse All</b>, <b>Search…</b> (<b>Ctrl+F</b>)</td></tr>"
+            + "<tr><td><b>View</b></td><td><b>Connected</b>, <b>Not connected</b>, <b>Deleted</b> and <b>Autosaves</b> (the same as the filters), <b>Expand All</b>, <b>Collapse All</b>, <b>Search…</b> (<b>Ctrl+F</b>)</td></tr>"
             + "<tr><td><b>Settings</b></td><td><b>Device Library Settings…</b></td></tr>"
             + "<tr><td><b>Help</b></td><td><b>Help</b> (<b>F1</b>)</td></tr>"
             + "</table>"

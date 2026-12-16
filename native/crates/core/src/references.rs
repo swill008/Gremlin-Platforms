@@ -9,7 +9,7 @@
 //! Python's `Reference` targets are tuples; [`Target`] is the same thing as an enum, and
 //! [`Target::to_value`] writes it as the tuple (a JSON array) for the golden files.
 
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use std::fmt;
 
 use crate::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_VIRTUAL};
@@ -349,6 +349,52 @@ pub fn axis_long_name(id: &IdKey) -> String {
     }
 }
 
+/// An axis as a message about a module file or pack names it: the user's own name in the
+/// file's claim, else the one axis table's ("X Axis"; 02 S150, D-GG6-WORDS).
+pub fn axis_name_in(doc: &Map<String, Value>, number: i64) -> String {
+    let own = doc
+        .get("claim")
+        .and_then(|claim| claim.get("friendly"))
+        .and_then(|names| names.get(format!("axis:{number}")))
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .trim();
+    if own.is_empty() {
+        numbered_axis(has_numbered_axes(doc), number)
+    } else {
+        own.to_owned()
+    }
+}
+
+/// OSC's and the Logical Device's axes are named by type and number ("Axis 1").
+pub fn has_numbered_axes(doc: &Map<String, Value>) -> bool {
+    doc.contains_key("inputs") || doc.contains_key(crate::logical_store::KEY)
+}
+
+fn numbered_axis(numbered: bool, number: i64) -> String {
+    if numbered {
+        format!("Axis {number}")
+    } else {
+        axis_long_name(&IdKey::Num(number))
+    }
+}
+
+/// A device's control as a message names it: "X Axis", "Button 3"; the axes of OSC and the
+/// Logical Device stay "Axis 1". `kind` as the profile stores it ("axis"), any case.
+pub fn control_word(device_id: &str, kind: &str, id: &str) -> String {
+    let word = capitalize(kind);
+    match (word.as_str(), id.trim().parse::<i64>()) {
+        ("Axis", Ok(number)) => {
+            let key = guid_key(device_id);
+            let numbered = [UUID_OSC, UUID_LOGICAL_DEVICE]
+                .iter()
+                .any(|own| guid_key(own) == key);
+            numbered_axis(numbered, number)
+        }
+        _ => format!("{word} {id}"),
+    }
+}
+
 /// `common.input_to_ui_string`: "X Axis", "Button 3", a key's name; None when it raises
 /// (a key the layout has no name for, an id of the wrong form).
 pub fn input_to_ui_string(facts: &dyn Facts, input_type: InputType, id: &IdKey) -> Option<String> {
@@ -444,3 +490,26 @@ mod py_text_tests {
 
 #[cfg(test)]
 mod parity_tests;
+
+#[cfg(test)]
+mod axis_word_tests {
+    use super::*;
+
+    /// 02 S150 (D-GG6-WORDS): the user's name, else the table's; OSC and the Logical Device
+    /// keep type and number, and a number past 8 has no name.
+    #[test]
+    fn an_axis_in_a_message_has_its_shown_name() {
+        let doc = json!({"claim": {"friendly": {"axis:3": " Throttle ", "axis:4": " "}}});
+        let doc = doc.as_object().cloned().unwrap_or_default();
+        assert_eq!(axis_name_in(&doc, 3), "Throttle");
+        assert_eq!(axis_name_in(&doc, 4), "X Rotation");
+        assert_eq!(axis_name_in(&doc, 9), "Axis 9");
+        let osc = json!({"inputs": []});
+        let osc = osc.as_object().cloned().unwrap_or_default();
+        assert_eq!(axis_name_in(&osc, 1), "Axis 1");
+        assert_eq!(control_word("a-stick", "axis", "7"), "Slider 1");
+        assert_eq!(control_word("a-stick", "button", "7"), "Button 7");
+        assert_eq!(control_word(UUID_OSC, "axis", "1"), "Axis 1");
+        assert_eq!(control_word(UUID_LOGICAL_DEVICE, "axis", "1"), "Axis 1");
+    }
+}

@@ -97,7 +97,7 @@ fn text_to_speech_editor_says_only_windows_voices_use_pitch() {
         "../../../../action_plugins/text_to_speech/TextToSpeechAction.qml"
     ));
     let pitch = qml
-        .find("text: \"Pitch\"")
+        .find("text: \"Pitch (-1 to 1)\"")
         .expect("the Pitch row is in the source");
     let note = qml
         .find("text: \"Only Windows voices use Pitch.\"")

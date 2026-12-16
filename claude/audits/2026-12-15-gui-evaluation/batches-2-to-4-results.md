@@ -13,7 +13,7 @@ Branch `gg4-int` (local only, not in `rust-port`, not pushed, not installed). Pi
 
 ## Questions and answers
 
-User, 2026-12-16: "approve all as recommended, then merge it." (D-GG5-ANSWERS). 1 to 7 built 2026-12-16; 8 waits for the new words.
+User, 2026-12-16: "approve all as recommended, then merge it." (D-GG5-ANSWERS). 1 to 7 built 2026-12-16; 8 built the same day after "Put the words in" (D-GG6-WORDS).
 
 1. 26: button "Use This Axis" (Merge Axis and Dual Axis Deadzone), pictures `26_before.png`, `26_after.png`.
 2. 33: Background mode folds the Chips panel (07 S130), so the map grows 1.28 times. a) Chips stays open; b) keep the fold, leave a blank strip.

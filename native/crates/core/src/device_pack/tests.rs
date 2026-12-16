@@ -545,11 +545,7 @@ fn run_golden(
         .filter(|i| i.starts_with("wire:"))
         .map(|i| (*i).to_owned())
         .collect();
-    let plan = importer.plan_wires(
-        &loaded.wires,
-        &chosen,
-        device_limits(&store.live, guid).as_ref(),
-    );
+    let plan = importer.plan_wires(&loaded, &chosen, device_limits(&store.live, guid).as_ref());
     let p = &want["plan"];
     assert_eq!(plan.modes, strings(&p["modes"]), "{}: plan modes", g.name);
     assert_eq!(plan.left_out, strings(&p["leftOut"]));
@@ -1038,8 +1034,8 @@ fn an_import_onto_a_damaged_module_file_is_refused() {
     assert!(!out.ok);
     assert_eq!(
         out.error,
-        "Nothing was imported: the module file Right stick\\module.json is damaged (not valid \
-         JSON). Choose Start Fresh on the device's card first (the damaged file is kept)."
+        "Nothing was imported: the module file Right stick\\module.json is damaged and can't \
+         be read. Choose Start Fresh on the device's card first (the damaged file is kept)."
     );
     assert_eq!(fs::read_to_string(&path).unwrap(), "{ half");
 }
@@ -1336,11 +1332,7 @@ fn missing_logical_inputs_are_named_or_created() {
     let world = FakeWorld::default();
     let imp = PackImport::new(&store, &world);
     let loaded = read_zip(&pack).unwrap();
-    let plan = imp.plan_wires(
-        &loaded.wires,
-        &HashSet::from(["wire:Default".to_owned()]),
-        None,
-    );
+    let plan = imp.plan_wires(&loaded, &HashSet::from(["wire:Default".to_owned()]), None);
     assert_eq!(
         plan.missing_logical,
         [("button".to_owned(), 7, String::new())]
@@ -1467,8 +1459,8 @@ fn a_calibration_that_cannot_be_used_is_left_out() {
     assert_eq!(
         notes,
         [
-            "Calibration that can't be used was left out: Axis 1.",
-            "The Output View Appearance points at Axis 7, Axis 8, and those axes are not checked.",
+            "Calibration that can't be used was left out: X Axis.",
+            "The Output View Appearance points at Slider 1, Slider 2, and those axes are not checked.",
         ]
     );
     assert!(merged.get("pack").is_none());

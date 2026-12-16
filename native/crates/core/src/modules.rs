@@ -1665,20 +1665,16 @@ pub enum Notice {
 pub type NoticeSink = Arc<dyn Fn(&Notice) + Send + Sync>;
 
 /// A ticked input's name for the trace's control column (Python `trace.control_label`:
-/// the short device name plus "Axis n" / "Button n" / "Hat n"); the app knows the names.
+/// the short device name plus "X Axis" / "Button n" / "Hat n"); the app knows the names.
 pub type ControlLabeler = Arc<dyn Fn(trace::DeviceKey, trace::Kind, u32) -> String + Send + Sync>;
 
 /// `trace.control_label` with no labeler set: the device by the one rule's own steps that
-/// need no live state (a built-in's name, else its id), then the control ("<id> Axis 3").
+/// need no live state (a built-in's name, else its id), then the control ("<id> Z Axis").
 pub fn default_control_label(device: trace::DeviceKey, kind: trace::Kind, index: u32) -> String {
-    let word = match kind {
-        trace::Kind::Axis => "Axis",
-        trace::Kind::Button => "Button",
-        trace::Kind::Hat => "Hat",
-    };
     let id = trace::uuid_text(device);
+    let control = crate::references::control_word(&id, kind.text(), &index.to_string());
     let name = crate::references::builtin_name(&id).map_or(id, str::to_owned);
-    format!("{name} {word} {index}")
+    format!("{name} {control}")
 }
 
 /// The program's control names, for output that has no module of its own to ask (the mouse):

@@ -9,6 +9,7 @@
 //! read the same keys.
 
 use super::*;
+use crate::references::has_numbered_axes;
 
 /// `_KIND_WORD.get(kind, "Control")`.
 fn kind_word(kind: &str) -> &'static str {
@@ -17,6 +18,17 @@ fn kind_word(kind: &str) -> &'static str {
         "axis" => "Axis",
         "hat" => "Hat",
         _ => "Control",
+    }
+}
+
+/// A control before its own name: "X Axis", "Button 3"; an axis of OSC or the Logical Device
+/// is "Axis 1" (`numbered`).
+fn base_name(kind: &str, number: &str, numbered: bool) -> String {
+    match number.parse() {
+        Ok(n) if kind == "axis" && !numbered => {
+            crate::references::axis_long_name(&crate::references::IdKey::Num(n))
+        }
+        _ => format!("{} {number}", kind_word(kind)),
     }
 }
 
@@ -57,12 +69,11 @@ fn label_of(names: &Doc, key: &str) -> String {
 }
 
 /// `_control_name`.
-fn control_name(kind: &str, number: i64, names: &Doc) -> String {
-    let word = kind_word(kind);
+fn control_name(kind: &str, number: i64, names: &Doc, numbered: bool) -> String {
     let fk = friendly_kind(kind);
     let key = format!("{}:{number}", if fk.is_empty() { kind } else { fk });
     let label = label_of(names, &key);
-    let base = format!("{word} {number}");
+    let base = base_name(kind, &number.to_string(), numbered);
     if label.is_empty() {
         base
     } else {
@@ -77,7 +88,7 @@ fn control_lines(doc: &Doc) -> Vec<String> {
     let mut lines = Vec::new();
     for (kind, bucket) in [("button", "buttons"), ("axis", "axes"), ("hat", "hats")] {
         for number in claim_ids(&claim, bucket) {
-            lines.push(control_name(kind, number, &names));
+            lines.push(control_name(kind, number, &names, has_numbered_axes(doc)));
         }
     }
     lines
@@ -92,7 +103,8 @@ fn name_lines(doc: &Doc, key_label: &dyn Fn(&str) -> String) -> Vec<String> {
         for number in claim_ids(&claim, bucket) {
             let label = label_of(&names, &format!("{kind}:{number}"));
             if !label.is_empty() {
-                lines.push(format!("{} {number} \u{2014} {label}", kind_word(kind)));
+                let base = base_name(kind, &number.to_string(), has_numbered_axes(doc));
+                lines.push(format!("{base} \u{2014} {label}"));
             }
         }
     }
@@ -157,7 +169,8 @@ fn calibration_lines(doc: &Doc) -> Vec<String> {
         match &raw[key] {
             Value::Array(value) if value.len() >= 4 => {
                 let mut text = format!(
-                    "Axis {number}: {} to {}",
+                    "{}: {} to {}",
+                    axis_name_in(doc, number),
                     py_str(&value[0]),
                     py_str(&value[3])
                 );
@@ -166,7 +179,7 @@ fn calibration_lines(doc: &Doc) -> Vec<String> {
                 }
                 lines.push(text);
             }
-            _ => lines.push(format!("Axis {number}")),
+            _ => lines.push(axis_name_in(doc, number)),
         }
     }
     lines
@@ -248,7 +261,7 @@ fn chip_lines(doc: &Doc) -> Vec<String> {
         let word = kind_word(&kind);
         let mut text = match node.get("hwId") {
             Some(Value::Null) | None => word.to_owned(),
-            Some(number) => format!("{word} {}", py_str(number)),
+            Some(number) => base_name(&kind, &py_str(number), has_numbered_axes(doc)),
         };
         let label = first_text(&[node.get("friendly")]).trim().to_owned();
         if !label.is_empty() {
@@ -296,7 +309,7 @@ fn print_lines(doc: &Doc) -> Vec<String> {
 }
 
 /// `_layout_input`.
-fn layout_input(key: &str, names: &Doc) -> String {
+fn layout_input(key: &str, names: &Doc, numbered: bool) -> String {
     let (kind, raw) = match key.split_once(':') {
         Some((k, r)) => (k, r),
         None => (key, ""),
@@ -304,10 +317,41 @@ fn layout_input(key: &str, names: &Doc) -> String {
     match py_int(&Value::String(raw.to_owned())) {
         Some(n) => {
             let fk = friendly_kind(kind);
-            control_name(if fk.is_empty() { kind } else { fk }, n, names)
+            control_name(if fk.is_empty() { kind } else { fk }, n, names, numbered)
         }
         None => key.to_owned(),
     }
+}
+
+/// A mode's wires as the import window lists them. The file stores "Axis 1 → vJoy 1 X", one
+/// line per input; the axis gets its shown name from the input beside it (02 S150).
+fn wire_lines(mode: &Doc) -> Vec<String> {
+    let blocks = mode.get("inputs").and_then(Value::as_array);
+    mode.get("lines")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .map(|(at, line)| {
+            let line = py_str(line);
+            let Some(node) = blocks
+                .and_then(|b| b.get(at))
+                .and_then(|b| parse_element(&py_str(b)).ok())
+            else {
+                return line;
+            };
+            let Some((InputType::JoystickAxis, number)) = input_ref(&node) else {
+                return line;
+            };
+            let device = find_text(&node, "device-id").unwrap_or_default();
+            let shown = control_word(&device, "axis", &number.to_string());
+            match line.strip_prefix(&format!("Axis {number}")) {
+                Some(rest) if rest.is_empty() || rest.starts_with(' ') => format!("{shown}{rest}"),
+                _ => line,
+            }
+        })
+        .filter(|l| !l.trim().is_empty())
+        .collect()
 }
 
 /// `_groups_lines`: the Device Bindings layout (CF-Q1): its groups and their inputs.
@@ -337,7 +381,7 @@ fn groups_lines(doc: &Doc) -> Vec<String> {
         let walk = order.iter().chain(sorted_keys.iter().copied());
         for key in walk {
             if group_of.get(key).map(py_str).as_deref() == Some(group.as_str()) {
-                let shown = layout_input(key, &names);
+                let shown = layout_input(key, &names, has_numbered_axes(doc));
                 if !members.contains(&shown) {
                     members.push(shown);
                 }
@@ -1001,16 +1045,7 @@ impl<'a> PackImport<'a> {
                     n
                 }
             };
-            let lines: Vec<String> = mode
-                .get("lines")
-                .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .map(py_str)
-                        .filter(|l| !l.trim().is_empty())
-                        .collect()
-                })
-                .unwrap_or_default();
+            let lines = wire_lines(mode);
             if lines.is_empty() {
                 continue;
             }
@@ -1229,7 +1264,7 @@ impl<'a> PackImport<'a> {
         };
         let guid = found.map(|m| m.guid).unwrap_or_default();
         let limits = device_limits(&self.store.live_devices(), &guid);
-        let plan = self.plan_wires(&loaded.wires, &chosen, limits.as_ref());
+        let plan = self.plan_wires(&loaded, &chosen, limits.as_ref());
         let mut here: HashMap<String, i64> = HashMap::new();
         let profile_open = profile.is_some();
         if let (Some(profile), Some(uid)) = (profile, parse_guid(&guid)) {
@@ -1246,7 +1281,11 @@ impl<'a> PackImport<'a> {
             for (word, ids) in [("Button", &buttons), ("Axis", &axes), ("Hat", &hats)] {
                 let have = limits.get(&word.to_lowercase());
                 for number in ids.iter().filter(|n| !have.is_some_and(|h| h.contains(n))) {
-                    let label = format!("{word} {number}");
+                    let label = if word == "Axis" {
+                        axis_name_in(&loaded.doc, *number)
+                    } else {
+                        format!("{word} {number}")
+                    };
                     if !left_out.contains(&label) {
                         left_out.push(label);
                     }

@@ -85,3 +85,28 @@ fn manage_modes_has_the_undo_and_redo_keys() {
         assert!(text.contains(&want), "{want}");
     }
 }
+
+/// 101: the approved words (D-GG6-WORDS), and Send OSC's Min and Max only with an Input value.
+#[test]
+fn the_other_wording_slips_have_the_approved_words() {
+    let listener = src(include_str!("../../../../qml/InputListener.qml"));
+    assert!(listener.contains("description: \"Record Input\""));
+    let button = src(include_str!(
+        "../../../../theme/Gremlin/Compact/RecordButton.qml"
+    ));
+    assert!(!button.contains("\"Rec\""));
+    let library = src(include_str!("../../../../qml/WindowDeviceLibrary.qml"));
+    assert!(!library.contains("\"Not Connected\""));
+    let behavior = src(include_str!("../../../../qml/InputBehavior.qml"));
+    assert!(behavior.contains("\"action it has now.\""));
+    let speech = src(include_str!(
+        "../../../../action_plugins/text_to_speech/TextToSpeechAction.qml"
+    ));
+    assert!(speech.contains("\"Rate (-1 to 1)\"") && speech.contains("\"Pitch (-1 to 1)\""));
+    let osc = src(include_str!(
+        "../../../../action_plugins/send_osc/SendOscAction.qml"
+    ));
+    assert_eq!(osc.matches("visible: _root.sendsInput").count(), 2);
+    let home = src(include_str!("../../../../qml/StatusPage.qml"));
+    assert!(home.contains("'s module file is damaged and can't be read. Start Fresh"));
+}

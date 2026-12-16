@@ -22,7 +22,7 @@ RoundButton {
             id: _description
             Layout.alignment: Qt.AlignBaseline
             Layout.rightMargin: Style.dp(4)
-            text: "Rec"
+            text: "Record"
         }
     }
 }

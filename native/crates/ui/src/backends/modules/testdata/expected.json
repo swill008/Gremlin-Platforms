@@ -1171,8 +1171,7 @@
     ],
     [
      "refused",
-     "<root>/Stick D/module.json",
-     "it is not valid JSON (Expecting ',' delimiter: line 1 column 6 (char 5))"
+     "<root>/Stick D/module.json"
     ],
     [
      "log",
@@ -1225,8 +1224,7 @@
     ],
     [
      "refused",
-     "<root>/Stick D/module.json",
-     "it is not valid JSON (Expecting ',' delimiter: line 1 column 6 (char 5))"
+     "<root>/Stick D/module.json"
     ],
     [
      "history",
@@ -2009,8 +2007,7 @@
    "events": [
     [
      "refused",
-     "<root>/Logical Device/module.json",
-     "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 3 (char 2))"
+     "<root>/Logical Device/module.json"
     ],
     [
      "trace",
@@ -2022,8 +2019,7 @@
     ],
     [
      "refused",
-     "<root>/Logical Device/module.json",
-     "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 3 (char 2))"
+     "<root>/Logical Device/module.json"
     ],
     [
      "log",
@@ -2296,8 +2292,7 @@
     ],
     [
      "refused",
-     "<root>/Stick C/module.json",
-     "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 3 (char 2))"
+     "<root>/Stick C/module.json"
     ],
     [
      "dirs_changed"
@@ -3019,8 +3014,7 @@
     ],
     [
      "refused",
-     "<root>/Stick C/module.json",
-     "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 3 (char 2))"
+     "<root>/Stick C/module.json"
     ]
    ],
    "tree": {

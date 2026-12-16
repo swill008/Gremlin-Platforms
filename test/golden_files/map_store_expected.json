@@ -305,8 +305,7 @@
    ],
    [
     "refused",
-    "<root>/bad/module.json",
-    "it is not valid JSON"
+    "<root>/bad/module.json"
    ],
    [
     "trace",
@@ -1038,8 +1037,7 @@
    ],
    [
     "refused",
-    "<root>/Stick A/module.json",
-    "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 3 (char 2))"
+    "<root>/Stick A/module.json"
    ],
    [
     "log",
@@ -1056,8 +1054,7 @@
    ],
    [
     "refused",
-    "<root>/Stick A/module.json",
-    "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 3 (char 2))"
+    "<root>/Stick A/module.json"
    ]
   ],
   "tree": {

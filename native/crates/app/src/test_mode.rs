@@ -5591,7 +5591,7 @@ pub(crate) mod tests {
             engine
                 .sources
                 .control_label(key(GONE), gremlin_core::trace::Kind::Axis, 2),
-            "Stored Stick Axis 2"
+            "Stored Stick Y Axis"
         );
         assert_eq!(
             engine
@@ -5712,7 +5712,7 @@ pub(crate) mod tests {
             .map(|l| (l.control, l.detail))
             .collect();
         assert_eq!(lines.len(), 1, "{lines:?}");
-        assert_eq!(lines[0].0, "Test Stick Axis 1");
+        assert_eq!(lines[0].0, "Test Stick X Axis");
         assert!(
             lines[0].1.starts_with("raw 16000  calibrated +0."),
             "{}",
@@ -5769,7 +5769,7 @@ pub(crate) mod tests {
         watch.check(Some(5.5));
         let got = warnings();
         assert_eq!(got.len(), 1, "{got:?}");
-        assert_eq!(got[0].0, "Test Stick Axis 1");
+        assert_eq!(got[0].0, "Test Stick X Axis");
         assert!(got[0].1.starts_with("stick reads 0.8"), "{}", got[0].1);
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);

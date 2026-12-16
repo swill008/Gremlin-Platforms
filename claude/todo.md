@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 11 |
+| OPEN | 10 |
 | PARTLY | 6 |
 | HANDS-ON | 2 |
 | PLANNED | 14 |
 | PARKED | 11 |
-| Total | 44 |
+| Total | 43 |
 
 ## Open concerns
 
@@ -140,8 +140,6 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 191. PLANNED (checked 2026-12-13) **MODE-VIEW** Showing what a mode or modifier button does (discussion 2026-12-13, future feature). Today a modifier is Change Mode › Temporary (or a Condition); while a Run is on, the Mode box, Device Bindings and the Device Mapping Editor's labels (Follow the Program) follow the running mode (04 S51, 07 S71). Ideas: (1) preview another mode's labels on the stick picture without running (hold a preview key or hover the modifier's binding); (2) show the shifted action as a small second line under each label, like a keyboard's shifted legend; (3) a live "now active" strip or Home card with the current mode and the held modifier; (4) a behaviour test that holds a Temporary Change Mode during a Run and checks the views swap (not yet checked live in the Rust program).
     Kept: the user's choice (2026-12-13: "lets put it on a todo list"; record only, no spec or code until the user starts it).
 
-193. OPEN (checked 2026-12-13) **LOOK-CACHE-FLAKE** `backends::hardware_host::tests::the_qt_cases_match_python` (case the_look_cache_keeps_twelve) failed once inside the full qt_base `gremlin_ui --lib` run in batch NF2-BUILD (one kept cache file differed: 0599b621…:113 instead of 64149cbf…:116) and passed alone 3 of 3. Likely the keep-the-newest-twelve order depends on file times that tie under load. Fix: make the test (or the cache) order by a value that cannot tie. Not caused by the NF2 features (hardware_host untouched).
-    Proof: batch NF2-BUILD run of `gremlin_ui --lib` (qt_base), 2026-12-13: one kept cache file differed in `backends::hardware_host::tests::the_qt_cases_match_python` (the_look_cache_keeps_twelve); record only until the user starts it.
 
 170. PLANNED (checked 2026-12-13) **J3-GATE-DIFFERENCES** At the J3 gate show the user the differences list (`claude/audits/rust-port-differences.md`): D31 (open question) and the accepted rows with no date, D29, D32, D33, D74 and D87.
     Also the open-ended differences of table 2 marked for review at the gate (D105 Symmetric read, D106 Logical Device value object, D104 playing-thread ids, and the rest).

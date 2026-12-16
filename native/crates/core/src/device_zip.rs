@@ -1010,6 +1010,7 @@ struct Bucket {
     inputs: Vec<Element>,
 }
 
+/// The control as the pack file stores it; the import window names it (`describe::wire_lines`).
 fn input_word(input: &Input) -> String {
     let word = match input.input_type.as_str() {
         "axis" => "Axis",
@@ -1450,7 +1451,7 @@ pub fn gmap_members(
         .unwrap_or_default();
     if !damaged.is_empty() && !opts.keep_damaged {
         return Err(format!(
-            "The module file of {} is damaged ({damaged}), so it can't be exported. Choose \
+            "The module file of {} is damaged and can't be read, so it can't be exported. Choose \
              Start Fresh on the device's card first (the damaged file is kept).",
             env.folder_name(&name, guid)
         ));

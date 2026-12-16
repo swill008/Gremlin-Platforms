@@ -84,10 +84,7 @@ impl Fixture {
     fn store(&self) -> FakeStore {
         let mut store = FakeStore::new(&self.modules.0);
         let refusals = json_of(include_str!("../device_zip/testdata/refusals.json"));
-        let text = refusals["damaged"].as_str().unwrap();
-        let start = text.find("damaged (").unwrap() + "damaged (".len();
-        let end = text.find("), so it can't").unwrap();
-        store.damage_text = text[start..end].to_owned();
+        store.damage_text = refusals["damaged_reason"].as_str().unwrap().to_owned();
         store
     }
 

@@ -15,6 +15,7 @@
 //! (`gremlin.trace_targets`), and the opening of the trace file in the shell.
 
 use gremlin_core::pytext;
+use gremlin_core::references::{axis_long_name, IdKey};
 use gremlin_core::search_tags;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -403,7 +404,7 @@ impl TraceTree {
                 rows.extend(
                     dev.axes
                         .iter()
-                        .map(|a| control("axis", *a, format!("Axis {a}"))),
+                        .map(|a| control("axis", *a, axis_long_name(&IdKey::Num(i64::from(*a))))),
                 );
             }
             if dev.buttons > 0 || dev.hats > 0 {

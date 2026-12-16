@@ -146,12 +146,11 @@ impl PackExport<'_> {
         if !path.is_file() {
             return NO_FILE.to_owned();
         }
-        let reason = self.store.damage_of(path);
-        if reason.is_empty() {
+        if self.store.damage_of(path).is_empty() {
             return String::new();
         }
         format!(
-            "The module file {} is damaged ({reason}), so it can't be exported. Choose \
+            "The module file {} is damaged and can't be read, so it can't be exported. Choose \
              Start Fresh on the device's card first (the damaged file is kept).",
             shown_path(path)
         )

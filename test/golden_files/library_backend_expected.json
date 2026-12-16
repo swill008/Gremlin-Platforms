@@ -1047,8 +1047,8 @@
     "ok": true,
     "error": "",
     "warnings": [
-     "Right stick has no Axis 3: Left stick's setup for them stays where it was.",
-     "Right stick has no Axis 3: Left stick's bindings on them in e2e stay where they were.",
+     "Right stick has no Z Axis: Left stick's setup for them stays where it was.",
+     "Right stick has no Z Axis: Left stick's bindings on them in e2e stay where they were.",
      "Root in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it.",
      "Condition in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
     ],
@@ -1082,7 +1082,7 @@
     "ok": true,
     "error": "",
     "warnings": [
-     "Right stick has no Axis 3: Left stick's setup for them stays where it was.",
+     "Right stick has no Z Axis: Left stick's setup for them stays where it was.",
      "missing.xml: the file isn't there. It won't change."
     ],
     "notes": []
@@ -1112,11 +1112,11 @@
     "ok": true,
     "error": "",
     "warnings": [
-     "Axis 1 (Default) would send to vJoy 2 Axis 1, which vJoy 2's output module doesn't claim, so it would send nothing.",
-     "Axis 2 (Default) would send to vJoy 2 Axis 2, which vJoy 2's output module doesn't claim, so it would send nothing.",
-     "Axis 2 (Default) would send to vJoy 2 Axis 3, which vJoy 2's output module doesn't claim, so it would send nothing.",
-     "Axis 3 (Default) would send to vJoy 2 Axis 4, which vJoy 2's output module doesn't claim, so it would send nothing.",
-     "Axis 3 (Default) would send to vJoy 2 Axis 5, which vJoy 2's output module doesn't claim, so it would send nothing.",
+     "X Axis (Default) would send to vJoy 2 X Axis, which vJoy 2's output module doesn't claim, so it would send nothing.",
+     "Y Axis (Default) would send to vJoy 2 Y Axis, which vJoy 2's output module doesn't claim, so it would send nothing.",
+     "Y Axis (Default) would send to vJoy 2 Z Axis, which vJoy 2's output module doesn't claim, so it would send nothing.",
+     "Z Axis (Default) would send to vJoy 2 X Rotation, which vJoy 2's output module doesn't claim, so it would send nothing.",
+     "Z Axis (Default) would send to vJoy 2 Y Rotation, which vJoy 2's output module doesn't claim, so it would send nothing.",
      "Button 1 (Default) would send to vJoy 2 Button 1, which vJoy 2's output module doesn't claim, so it would send nothing.",
      "Button 2 (Default) would send to vJoy 2 Button 11, which vJoy 2's output module doesn't claim, so it would send nothing.",
      "Button 3 (Default) would send to vJoy 2 Button 15, which vJoy 2's output module doesn't claim, so it would send nothing.",
@@ -3445,7 +3445,7 @@
     "ok": true,
     "error": "",
     "warnings": [
-     "Right stick doesn't have these controls, so they won't copy: Axis 3."
+     "Right stick doesn't have these controls, so they won't copy: Z Axis."
     ],
     "notes": [],
     "target": "Right stick",
@@ -3481,7 +3481,7 @@
     "ok": true,
     "error": "",
     "warnings": [
-     "Right stick doesn't have these controls, so they won't copy: Axis 3."
+     "Right stick doesn't have these controls, so they won't copy: Z Axis."
     ],
     "notes": [],
     "target": "Right stick",
@@ -3518,8 +3518,8 @@
     "ok": true,
     "error": "",
     "warnings": [
-     "Right stick doesn't have these controls, so they won't copy: Axis 3.",
-     "Bindings on controls Right stick doesn't have won't copy: Axis 3."
+     "Right stick doesn't have these controls, so they won't copy: Z Axis.",
+     "Bindings on controls Right stick doesn't have won't copy: Z Axis."
     ],
     "notes": [],
     "target": "Right stick",
@@ -3567,7 +3567,7 @@
     "ok": true,
     "error": "",
     "warnings": [
-     "Right stick doesn't have these controls, so they won't copy: Axis 3."
+     "Right stick doesn't have these controls, so they won't copy: Z Axis."
     ],
     "notes": [],
     "target": "Right stick",
@@ -3655,7 +3655,7 @@
     "notes": [
      "Saved Right stick\\module.json for Right stick.",
      "The previous file was kept as Right stick\\imported\\module <stamp>.json.",
-     "Left out controls Right stick doesn't have: Axis 3."
+     "Left out controls Right stick doesn't have: Z Axis."
     ],
     "autosaves": [
      "set-00000008"
@@ -4210,7 +4210,7 @@
     "notes": [
      "Saved Right stick\\module.json for Right stick.",
      "The previous file was kept as Right stick\\imported\\module <stamp>_3.json.",
-     "Left out controls Right stick doesn't have: Axis 3."
+     "Left out controls Right stick doesn't have: Z Axis."
     ],
     "autosaves": [
      "set-0000000b"
@@ -4269,7 +4269,7 @@
     "notes": [
      "Saved Twin stick\\module.json for Twin stick.",
      "The previous file was kept as Twin stick\\imported\\module <stamp>.json.",
-     "Left out controls Twin stick doesn't have: Axis 3."
+     "Left out controls Twin stick doesn't have: Z Axis."
     ],
     "autosaves": [
      "set-0000000c"
@@ -4391,8 +4391,8 @@
     "ok": true,
     "error": "",
     "warnings": [
-     "Right stick has no Axis 3: Left stick's setup for them stays where it was.",
-     "Right stick has no Axis 3: Left stick's bindings on them in e2e stay where they were.",
+     "Right stick has no Z Axis: Left stick's setup for them stays where it was.",
+     "Right stick has no Z Axis: Left stick's bindings on them in e2e stay where they were.",
      "Root in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it.",
      "Condition in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
     ],
@@ -4429,8 +4429,8 @@
     "ok": true,
     "error": "",
     "warnings": [
-     "Right stick has no Axis 3: Left stick's setup for them stays where it was.",
-     "Right stick has no Axis 3: Left stick's bindings on them in e2e stay where they were.",
+     "Right stick has no Z Axis: Left stick's setup for them stays where it was.",
+     "Right stick has no Z Axis: Left stick's bindings on them in e2e stay where they were.",
      "Root in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it.",
      "Condition in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
     ],
@@ -4796,9 +4796,9 @@
     "ok": true,
     "error": "",
     "warnings": [
-     "Axis 1 (Default) would send to vJoy 3 Axis 1, which vJoy 3's output module doesn't claim, so it would send nothing.",
-     "Axis 2 (Default) would send to vJoy 3 Axis 2, which vJoy 3's output module doesn't claim, so it would send nothing.",
-     "Axis 2 (Default) would send to vJoy 3 Axis 3, which vJoy 3's output module doesn't claim, so it would send nothing.",
+     "X Axis (Default) would send to vJoy 3 X Axis, which vJoy 3's output module doesn't claim, so it would send nothing.",
+     "Y Axis (Default) would send to vJoy 3 Y Axis, which vJoy 3's output module doesn't claim, so it would send nothing.",
+     "Y Axis (Default) would send to vJoy 3 Z Axis, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 1 (Default) would send to vJoy 3 Button 1, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 2 (Default) would send to vJoy 3 Button 11, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 3 (Default) would send to vJoy 3 Button 15, which vJoy 3's output module doesn't claim, so it would send nothing.",
@@ -4806,8 +4806,8 @@
      "Hat 1 (Default) would send to vJoy 3 Hat 2, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 5 (Default) would send to vJoy 3 Button 5, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 5 (Default) would send to vJoy 3 Button 6, which vJoy 3's output module doesn't claim, so it would send nothing.",
-     "Axis 3 (Default) would send to vJoy 3 Axis 4, which vJoy 3's output module doesn't claim, so it would send nothing.",
-     "Axis 3 (Default) would send to vJoy 3 Axis 5, which vJoy 3's output module doesn't claim, so it would send nothing.",
+     "Z Axis (Default) would send to vJoy 3 X Rotation, which vJoy 3's output module doesn't claim, so it would send nothing.",
+     "Z Axis (Default) would send to vJoy 3 Y Rotation, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "The macro on Button 4 (Default) sends to vJoy 1; it isn't changed, check it yourself."
     ],
     "notes": [],
@@ -4857,9 +4857,9 @@
     "ok": true,
     "error": "",
     "warnings": [
-     "Axis 1 (Default) would send to vJoy 3 Axis 1, which vJoy 3's output module doesn't claim, so it would send nothing.",
-     "Axis 2 (Default) would send to vJoy 3 Axis 2, which vJoy 3's output module doesn't claim, so it would send nothing.",
-     "Axis 2 (Default) would send to vJoy 3 Axis 3, which vJoy 3's output module doesn't claim, so it would send nothing.",
+     "X Axis (Default) would send to vJoy 3 X Axis, which vJoy 3's output module doesn't claim, so it would send nothing.",
+     "Y Axis (Default) would send to vJoy 3 Y Axis, which vJoy 3's output module doesn't claim, so it would send nothing.",
+     "Y Axis (Default) would send to vJoy 3 Z Axis, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 1 (Default) would send to vJoy 3 Button 1, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 2 (Default) would send to vJoy 3 Button 11, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 3 (Default) would send to vJoy 3 Button 15, which vJoy 3's output module doesn't claim, so it would send nothing.",
@@ -4867,8 +4867,8 @@
      "Hat 1 (Default) would send to vJoy 3 Hat 2, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 5 (Default) would send to vJoy 3 Button 5, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 5 (Default) would send to vJoy 3 Button 6, which vJoy 3's output module doesn't claim, so it would send nothing.",
-     "Axis 3 (Default) would send to vJoy 3 Axis 4, which vJoy 3's output module doesn't claim, so it would send nothing.",
-     "Axis 3 (Default) would send to vJoy 3 Axis 5, which vJoy 3's output module doesn't claim, so it would send nothing.",
+     "Z Axis (Default) would send to vJoy 3 X Rotation, which vJoy 3's output module doesn't claim, so it would send nothing.",
+     "Z Axis (Default) would send to vJoy 3 Y Rotation, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "The macro on Button 4 (Default) sends to vJoy 1; it isn't changed, check it yourself."
     ],
     "notes": [
@@ -5116,7 +5116,7 @@
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-    "library.json": "8ab9ea29c3f7e4769c2aca8b4351ddff08093945"
+    "library.json": "7e676ba971cc895e164679772bd65ab8468f9ffe"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5177,7 +5177,7 @@
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-    "library.json": "618a8e45873f5722caf48e892cbdee13637e4883"
+    "library.json": "8c1a23ed7e697f44a917ada800a144076aa7aad1"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5240,12 +5240,12 @@
       {
        "key": "set-00000016",
        "device": "dev-ec08619a",
-       "name": "Autosave: before Restore of Autosave: before Restore of Left base",
+       "name": "Autosave: before Restore of \"before Restore of Left base\"",
        "description": "",
        "created": "2026-12-11T10:33:10",
        "origin": "autosave",
        "own": false,
-       "reason": "Autosave: before Restore of Autosave: before Restore of Left base",
+       "reason": "Autosave: before Restore of \"before Restore of Left base\"",
        "holds": [
         "setup",
         "device_map",
@@ -5269,7 +5269,7 @@
        "history": [
         {
          "at": "2026-12-11T10:33:10",
-         "text": "Autosave: before Restore of Autosave: before Restore of Left base"
+         "text": "Autosave: before Restore of \"before Restore of Left base\""
         }
        ],
        "covers": [
@@ -5908,7 +5908,7 @@
    "out": [
     {
      "key": "set-00000016",
-     "label": "Left stick \u203a Autosave: before Restore of Autosave: before Restore of Left base (2026-12-11)",
+     "label": "Left stick \u203a Autosave: before Restore of \"before Restore of Left base\" (2026-12-11)",
      "bytes": 5807
     },
     {
@@ -6013,7 +6013,7 @@
     "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
     "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-    "library.json": "618a8e45873f5722caf48e892cbdee13637e4883"
+    "library.json": "8c1a23ed7e697f44a917ada800a144076aa7aad1"
    },
    "modules": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",

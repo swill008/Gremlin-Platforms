@@ -3,7 +3,7 @@
   "ok": true,
   "error": "",
   "warnings": [
-   "Axis 3 (Default) would send to vJoy 2 Axis 4, which vJoy 2's output module doesn't claim, so it would send nothing.",
+   "Z Axis (Default) would send to vJoy 2 X Rotation, which vJoy 2's output module doesn't claim, so it would send nothing.",
    "The macro on Button 4 (Default) sends to vJoy 1; it isn't changed, check it yourself."
   ],
   "notes": [],
@@ -32,7 +32,7 @@
   "ok": true,
   "error": "",
   "warnings": [
-   "Axis 3 (Default) would send to vJoy 2 Axis 4, which vJoy 2's output module doesn't claim, so it would send nothing.",
+   "Z Axis (Default) would send to vJoy 2 X Rotation, which vJoy 2's output module doesn't claim, so it would send nothing.",
    "The macro on Button 4 (Default) sends to vJoy 1; it isn't changed, check it yourself."
   ],
   "notes": [

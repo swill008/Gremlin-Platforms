@@ -92,4 +92,5 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 - **Empty Macro Steps**: a Logical Device or OSC step is no longer added when there is nothing to choose.
 - **OSC Card, Change and Bulk Capture**: the Home card now updates its last input, a Change input no longer stays on Pressed, and Bulk capture now makes axes when Axis is chosen.
 - **OSC in Trace**: when no input matches a message with a pattern as its address, Trace now says so, instead of saying that exact addresses are needed.
+- **Plainer Words**: messages name an axis the same way everywhere (X Axis, Slider 1, or your own name), a damaged module file or an unreadable OSC message is described in plain words, and the technical reason is in the log.
 - **Trace and the Log**: Trace now shows mouse output, a failed Delete File no longer leaves a History entry, and the + in Merge Axis no longer writes error lines.

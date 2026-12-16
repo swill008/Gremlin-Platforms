@@ -246,6 +246,10 @@ pub trait PackPort {
     fn readable(&self, pack: &str) -> Result<(), String>;
     /// `_checked_ids(_read_zip(pack)["doc"])`: the checked buttons, axes and hats.
     fn checked_ids(&self, pack: &str) -> Result<Controls, String>;
+    /// An axis as the pack's module file names it (the user's own name first).
+    fn axis_name(&self, _pack: &str, number: i64) -> String {
+        crate::references::axis_name_in(&Map::new(), number)
+    }
     /// `_plan_wires(_read_zip(pack)["wires"], wires, limits)`.
     fn plan_wires(
         &self,
@@ -621,10 +625,21 @@ fn input_key(item: &Input, path: &str) -> InputId {
 /// `device_pack._input_word`.
 pub fn input_word(item: &Input) -> String {
     match InputType::from_name(&item.input_type) {
-        Ok(InputType::JoystickAxis) => format!("Axis {}", item.input_id),
+        Ok(InputType::JoystickAxis) => {
+            crate::references::control_word(&item.device_id, "axis", &item.input_id)
+        }
         Ok(InputType::JoystickHat) => format!("Hat {}", item.input_id),
         Ok(InputType::JoystickButton) => format!("Button {}", item.input_id),
         _ => format!("Control {}", item.input_id),
+    }
+}
+
+/// 10 S17: why the autosave before a Restore was kept. An autosave's own name already says
+/// "Autosave:", so it is quoted without that word.
+fn restore_reason(setup: &str) -> String {
+    match setup.strip_prefix("Autosave:") {
+        Some(why) => format!("Autosave: before Restore of \"{}\"", why.trim()),
+        None => format!("Autosave: before Restore of {setup}"),
     }
 }
 
@@ -1020,7 +1035,11 @@ impl Copier<'_> {
                 };
                 let mut missing: Vec<String> = Vec::new();
                 missing.extend(lacking("button").iter().map(|n| format!("Button {n}")));
-                missing.extend(lacking("axis").iter().map(|n| format!("Axis {n}")));
+                missing.extend(
+                    lacking("axis")
+                        .iter()
+                        .map(|n| self.packs.axis_name(&checked.pack, *n)),
+                );
                 missing.extend(lacking("hat").iter().map(|n| format!("Hat {n}")));
                 if !missing.is_empty() {
                     warnings.push(format!(
@@ -1299,7 +1318,7 @@ impl Copier<'_> {
             &self.lib.own_name(&name, &guid),
             &guid,
             "copy",
-            &format!("Autosave: before Restore of {}", setup.name),
+            &restore_reason(&setup.name),
             &profiles,
         ) {
             Ok(k) => k,
@@ -1374,7 +1393,7 @@ impl Copier<'_> {
             return OpResult::fail("The saved setup has nothing of what was ticked.");
         }
         let reason = if restore {
-            format!("Autosave: before Restore of {}", checked.setup.name)
+            restore_reason(&checked.setup.name)
         } else {
             format!("Autosave: before Copy from {source_name}")
         };
@@ -1505,10 +1524,9 @@ impl Copier<'_> {
                 continue;
             }
             lines.push(format!(
-                "{} would send to vJoy {new} {} {}, which vJoy {new}'s output module doesn't claim, so it would send nothing.",
+                "{} would send to vJoy {new} {}, which vJoy {new}'s output module doesn't claim, so it would send nothing.",
                 input_label(&u.item),
-                capitalize(kind),
-                u.number
+                crate::references::control_word("", kind, &u.number.to_string())
             ));
         }
         lines
@@ -3513,6 +3531,18 @@ mod tests {
     }
 
     #[test]
+    fn the_autosave_before_a_restore_quotes_an_autosave_once() {
+        assert_eq!(
+            restore_reason("Evening"),
+            "Autosave: before Restore of Evening"
+        );
+        assert_eq!(
+            restore_reason("Autosave: before Import pack"),
+            "Autosave: before Restore of \"before Import pack\""
+        );
+    }
+
+    #[test]
     fn plan_copy_lists_what_the_target_lacks() {
         let dir = Dir::new();
         let lib = library(&dir, &[]);
@@ -3546,7 +3576,7 @@ mod tests {
         assert_eq!(
             plan.warnings,
             vec![
-                "Stick B doesn't have these controls, so they won't copy: Button 3, Axis 2, Hat 1.",
+                "Stick B doesn't have these controls, so they won't copy: Button 3, Y Axis, Hat 1.",
                 "Bindings on controls Stick B doesn't have won't copy: Button 9.",
             ]
         );

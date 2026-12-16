@@ -76,15 +76,12 @@ impl StoreEnv for Env {
         );
     }
     fn report_refused(&self, title: &str, text: &str) {
-        // The message holds the reason in its first brackets.
-        let reason = title
-            .split_once(" is damaged (")
-            .and_then(|(_, rest)| rest.split_once("). Its device"))
-            .map_or("", |(reason, _)| reason);
-        push(
-            &self.events,
-            json!(["refused", self.shown.text(text), self.shown.text(reason)]),
+        // The message keeps the technical reason to the log (D-GG6-WORDS).
+        assert!(
+            title.contains("is damaged and can't be read. Its device's"),
+            "{title}"
         );
+        push(&self.events, json!(["refused", self.shown.text(text)]));
     }
     fn refresh_output(&self) -> Result<(), String> {
         // Only `HostHooks::saved` calls it (its notice is a no-op here): the "saved" moment.
@@ -309,11 +306,7 @@ impl ModulesWorld for World {
     fn report_refused(&self, error: &ModuleFileDamaged) {
         push(
             &self.events,
-            json!([
-                "refused",
-                self.shown.text(&error.path.to_string_lossy()),
-                self.shown.text(&error.reason)
-            ]),
+            json!(["refused", self.shown.text(&error.path.to_string_lossy())]),
         );
     }
     fn slot_overflow(&self, _value: &str, _past_64_bits: bool) {}

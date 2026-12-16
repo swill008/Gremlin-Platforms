@@ -85,10 +85,7 @@ impl Env {
 
     fn damaged_reason() -> String {
         let refusals = json_of(include_str!("testdata/refusals.json"));
-        let text = refusals["damaged"].as_str().unwrap().to_owned();
-        let start = text.find("damaged (").unwrap() + "damaged (".len();
-        let end = text.find("), so it can't").unwrap();
-        text[start..end].to_owned()
+        refusals["damaged_reason"].as_str().unwrap().to_owned()
     }
 }
 

@@ -2851,3 +2851,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-16 | Lead: the 7 answers to gripe batches 2 to 4 (code, spec, Help, tests, stored results, try-out) | lead fix (7 small changes) | 3-8 min each | 24 min | 04:18-04:42 |
 | 2026-12-16 | Lead: final run of everything | lead checks | ~10 min | 10 min | 04:42-04:52 |
 | 2026-12-16 | Lead: two unsteady tests made steady (shared folder, equal file times), suites repeated | lead fix | 3-8 min | 14 min | 04:52-05:06 |
+| 2026-12-16 | Lead: the other wording slips (gripe 101; code, spec, Help, about 20 stored test answers, try-out, commit) | lead fix | 3-8 min each + ~10 min tests | about 50 min (two full runs) | 16:00-16:42 |

@@ -1,8 +1,8 @@
 {
  "plan_warnings": [
-  "Right stick has no Axis 3: Left stick's setup for them stays where it was.",
+  "Right stick has no Throttle: Left stick's setup for them stays where it was.",
   "Left stick has no Button 6: Right stick's setup for them stays where it was.",
-  "Right stick has no Axis 3: Left stick's bindings on them in sw1 stay where they were.",
+  "Right stick has no Throttle: Left stick's bindings on them in sw1 stay where they were.",
   "Root in sw1 refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it.",
   "Condition in sw1 refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
  ],
@@ -10,9 +10,9 @@
   "ok": true,
   "error": "",
   "warnings": [
-   "Right stick has no Axis 3: Left stick's setup for them stays where it was.",
+   "Right stick has no Throttle: Left stick's setup for them stays where it was.",
    "Left stick has no Button 6: Right stick's setup for them stays where it was.",
-   "Right stick has no Axis 3: Left stick's bindings on them in sw1 stay where they were.",
+   "Right stick has no Throttle: Left stick's bindings on them in sw1 stay where they were.",
    "Root in sw1 refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it.",
    "Condition in sw1 refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
   ],

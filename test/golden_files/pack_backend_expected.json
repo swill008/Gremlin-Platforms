@@ -863,7 +863,7 @@
    "args": [
     "<modules>/Broken\\module.json"
    ],
-   "out": "The module file Broken\\module.json is damaged (it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))), so it can't be exported. Choose Start Fresh on the device's card first (the damaged file is kept).",
+   "out": "The module file Broken\\module.json is damaged and can't be read, so it can't be exported. Choose Start Fresh on the device's card first (the damaged file is kept).",
    "tree": null
   },
   {
@@ -1126,7 +1126,7 @@
     ""
    ],
    "out": [
-    "The module file Broken\\module.json is damaged (it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))), so it can't be exported. Choose Start Fresh on the device's card first (the damaged file is kept).",
+    "The module file Broken\\module.json is damaged and can't be read, so it can't be exported. Choose Start Fresh on the device's card first (the damaged file is kept).",
     0
    ],
    "tree": null
@@ -1140,7 +1140,7 @@
     ""
    ],
    "out": [
-    "The module file Broken\\module.json is damaged (it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))), so it can't be exported. Choose Start Fresh on the device's card first (the damaged file is kept).",
+    "The module file Broken\\module.json is damaged and can't be read, so it can't be exported. Choose Start Fresh on the device's card first (the damaged file is kept).",
     0
    ],
    "tree": null
@@ -1183,7 +1183,7 @@
        {
         "id": "in.checks",
         "title": "Checked controls",
-        "body": "Button 1\nButton 2\nAxis 3",
+        "body": "Button 1\nButton 2\nZ Axis",
         "checked": true,
         "kind": "text",
         "needs": []
@@ -1278,7 +1278,7 @@
     "profileOpen": false,
     "missingLogical": [],
     "leftOut": [
-     "Axis 3"
+     "Z Axis"
     ],
     "moves": [],
     "deviceKnown": true
@@ -1349,7 +1349,7 @@
    "out": {
     "ok": true,
     "device": "Right stick",
-    "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module <stamp>.json.\nLeft out controls Right stick doesn't have: Axis 3.",
+    "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module <stamp>.json.\nLeft out controls Right stick doesn't have: Z Axis.",
     "canUndo": true
    },
    "tree": {
@@ -1511,7 +1511,7 @@
    "out": {
     "ok": true,
     "device": "Right stick",
-    "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module <stamp>_2.json.\nLeft out controls Right stick doesn't have: Axis 3.",
+    "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module <stamp>_2.json.\nLeft out controls Right stick doesn't have: Z Axis.",
     "canUndo": true
    },
    "tree": {
@@ -1585,7 +1585,7 @@
        {
         "id": "in.checks",
         "title": "Checked controls",
-        "body": "Button 1\nButton 2\nAxis 3",
+        "body": "Button 1\nButton 2\nZ Axis",
         "checked": true,
         "kind": "text",
         "needs": []
@@ -1765,7 +1765,7 @@
    "out": {
     "ok": true,
     "device": "Right stick",
-    "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module <stamp>_3.json.\nLeft out controls Right stick doesn't have: Axis 3.",
+    "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module <stamp>_3.json.\nLeft out controls Right stick doesn't have: Z Axis.",
     "canUndo": true
    },
    "tree": {

@@ -611,7 +611,7 @@ Fixes taken over from upstream Joystick Gremlin R16 (R1-R11) and findings of thi
 
 - **S109** Send OSC should be offered on buttons, keys and axes. [changed 2026-10-09, user: D-09-OSC-OUTPUT]
 - **S110** Its editor should have: **Target** (OSC's Targets list, or **Reply to sender**), **Address** (starts with "/"), **Values** (**Fixed**, a list built with **Add Value**, or **Input value**: a button 1/0, an axis scaled from -1..1 to **Min**..**Max**), a type per value (**Auto**, **Int**, **Float**, **Bool**, **Text**; Auto = the type last received on that address, else Float), and send on press, release or both (the action's usual activation setting). (09 S98-S100) [changed 2026-10-09, user: D-09-OSC-OUTPUT]
-- **S111** At Run it should send only while the profile runs and OSC output is on; each send shows in the OSC Monitor as Out. (09 S94, S101) [changed 2026-10-09, user: D-09-OSC-OUTPUT]
+- **S111** At Run it should send only while the profile runs and OSC output is on; each send shows in the OSC Monitor as Out. (09 S94, S101) [changed 2026-10-09, user: D-09-OSC-OUTPUT] [changed 2026-12-16, user: "Put the words in" (gripe 101), D-GG6-WORDS] Min and Max show only when at least one value is set to "Input value".
 
 ### N. Axis Sensitivity
 

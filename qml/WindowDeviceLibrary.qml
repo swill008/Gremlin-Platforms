@@ -799,7 +799,7 @@ ApplicationWindow {
                 id: _viewMenu
                 title: "View"
                 Repeater {
-                    model: [["connected", "Connected"], ["not_connected", "Not Connected"],
+                    model: [["connected", "Connected"], ["not_connected", "Not connected"],
                             ["deleted", "Deleted"], ["autosaves", "Autosaves"]]
                     delegate: ThemedMenuItem {
                         required property var modelData

@@ -303,14 +303,11 @@ impl ModuleSources {
         name
     }
 
-    /// `trace.control_label`: the short device name plus "Axis n" / "Button n" / "Hat n".
+    /// `trace.control_label`: the short device name plus "X Axis" / "Button n" / "Hat n".
     pub fn control_label(&self, device: DeviceKey, kind: trace::Kind, index: u32) -> String {
-        let word = match kind {
-            trace::Kind::Axis => "Axis",
-            trace::Kind::Button => "Button",
-            trace::Kind::Hat => "Hat",
-        };
-        format!("{} {word} {index}", self.shown_name(device))
+        let id = trace::uuid_text(device);
+        let control = gremlin_core::references::control_word(&id, kind.text(), &index.to_string());
+        format!("{} {control}", self.shown_name(device))
     }
 
     /// The OSC rows' `uid_of(input_type, number)` over OSC's module file `doc`
@@ -570,7 +567,7 @@ mod tests {
         let vjoy = guid_text(&vjoy_guid(1));
         assert_eq!(
             s.control_label(0xABCD, trace::Kind::Axis, 1),
-            format!("{} Axis 1", trace::uuid_text(0xABCD)),
+            format!("{} X Axis", trace::uuid_text(0xABCD)),
             "no namer yet: the id"
         );
         let (named, vjoy_id) = (stick.clone(), vjoy.clone());
@@ -586,7 +583,7 @@ mod tests {
         assert_eq!(s.shown_name(key_of(&stick.to_uppercase())), "Pilot");
         assert_eq!(
             s.control_label(key_of(&stick), trace::Kind::Axis, 3),
-            "Pilot Axis 3"
+            "Pilot Z Axis"
         );
         assert_eq!(
             s.control_label(key_of(&vjoy), trace::Kind::Button, 4),
@@ -619,8 +616,8 @@ mod tests {
         let stick = key_of(&guid_text(&stick_guid()));
         for index in 0..100 {
             assert_eq!(
-                s.control_label(stick, trace::Kind::Axis, index),
-                format!("Pilot Axis {index}")
+                s.control_label(stick, trace::Kind::Button, index),
+                format!("Pilot Button {index}")
             );
         }
         assert_eq!(asked.load(Ordering::SeqCst), 1, "one ask for 100 events");

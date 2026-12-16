@@ -816,10 +816,12 @@ pub fn report_malformed(limiter: &LimitedLog, peer: SocketAddr, reason: &str) ->
     } else {
         reason
     };
-    let text = format!("OSC: a malformed packet from {host} was ignored ({reason})");
+    let text = format!("OSC: a message from {host} couldn't be read and was ignored.");
     let key = format!("osc-malformed {host}");
     let user = limiter.log("user", &key, log::Level::Warn, &text);
-    let system = limiter.log("system", &key, log::Level::Warn, &text);
+    // The technical reason is for the program log only (D-GG6-WORDS).
+    let detail = format!("{text} ({reason})");
+    let system = limiter.log("system", &key, log::Level::Warn, &detail);
     user || system
 }
 

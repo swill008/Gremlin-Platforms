@@ -247,13 +247,13 @@ impl LogicalDeviceRows {
     pub fn load_file(&self) -> OscResult<Vec<String>> {
         let read = self.file.read_layout_raw()?;
         let warnings = match read {
-            Err(reason) => {
+            Err(_) => {
                 self.edit(|rows| {
                     rows.load_dict(&Value::Object(clean_layout(None, false)), false);
                 });
                 let path = self.file.path()?;
                 vec![format!(
-                    "The Logical Device file can't be read ({reason}): {}. It was left as it is and won't be saved over.",
+                    "The Logical Device file is damaged and can't be read: {}. It was left as it is and won't be saved over.",
                     path.display()
                 )]
             }

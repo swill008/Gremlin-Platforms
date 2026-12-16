@@ -267,7 +267,7 @@ fn a_prepared_file_has_this_devices_name_and_only_its_controls() {
     );
     assert_eq!(
         left,
-        " Button 3 and Axis 2 were not copied. This device does not have them."
+        " Button 3 and Gone too were not copied. This device does not have them."
     );
     let (_, one) = prepare_imported_doc(
         doc.as_object().unwrap(),
@@ -333,7 +333,7 @@ fn an_import_into_a_new_device_is_written_and_undone() {
         "Imported into My Stick.\n\
          Copied 2 buttons, and 1 axis.\n\
          1 name was copied.\n\
-         Button 3 and Axis 2 were not copied. This device does not have them.\n\
+         Button 3 and Gone too were not copied. This device does not have them.\n\
          No background was copied from the chosen file.\n\
          Profile wires were not changed.\n\
          The chosen file was left where it was."

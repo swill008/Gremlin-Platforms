@@ -21,6 +21,17 @@ Item {
     readonly property var typeKeys: ["auto", "int", "float", "bool", "text"]
     readonly property var typeNames: ["Auto", "Int", "Float", "Bool", "Text"]
 
+    // Min and Max scale only an "Input value"; with every value Fixed they do nothing.
+    readonly property bool sendsInput: {
+        let values = action ? action.values : []
+        for (let i = 0; i < values.length; i++) {
+            if (values[i].source === "input") {
+                return true
+            }
+        }
+        return false
+    }
+
     implicitHeight: _content.height
 
     ColumnLayout {
@@ -211,6 +222,8 @@ Item {
             }
 
             RowLayout {
+                visible: _root.sendsInput
+
                 Label {
                     text: "Min:"
                 }
@@ -228,6 +241,8 @@ Item {
             }
 
             RowLayout {
+                visible: _root.sendsInput
+
                 Label {
                     text: "Max:"
                 }

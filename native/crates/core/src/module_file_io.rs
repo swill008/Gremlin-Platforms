@@ -15,10 +15,12 @@
 //! (`OSError`: `library::os_error_text`). The JSON is read and written by `pyjson`, so the
 //! values are the ones Python reads (NaN, Infinity, lone surrogates, deep nesting).
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use serde_json::{Map, Value};
@@ -29,6 +31,7 @@ use crate::error::ErrorText;
 use crate::library::{os_error_text, os_error_text_paths, OsStyle};
 use crate::py_repr::str_repr;
 use crate::pyjson::{parse, utf8_error_text};
+use crate::sync::lock;
 
 /// The module file exists but can't be read; it is left untouched
 /// (`module_file.ModuleFileDamaged`). Its text is Python's `str` of the error: the
@@ -105,7 +108,27 @@ fn path_arg(path: &Path) -> String {
 
 /// Why the module file can't be read, or "" (missing or fine) (`damage_reason`).
 pub fn damage_reason(path: &Path) -> String {
-    damage_and_doc(path).1
+    let reason = damage_and_doc(path).1;
+    log_damage(path, &reason);
+    reason
+}
+
+/// The messages say only that the file is damaged (D-GG6-WORDS); the technical reason goes to
+/// the system log, once per file until it reads again or fails for another reason.
+fn log_damage(path: &Path, reason: &str) {
+    static LOGGED: Mutex<BTreeMap<PathBuf, String>> = Mutex::new(BTreeMap::new());
+    {
+        let mut logged = lock(&LOGGED);
+        if reason.is_empty() {
+            logged.remove(path);
+            return;
+        }
+        if logged.get(path).is_some_and(|last| last == reason) {
+            return;
+        }
+        logged.insert(path.to_path_buf(), reason.to_owned());
+    }
+    log::warn!(target: "system", "{}: {reason}", py_path_text(path));
 }
 
 /// (the parsed file, why it can't be read).
@@ -438,11 +461,10 @@ fn shown_path(path: &Path) -> String {
 /// What the user is told when a save into a damaged file is refused (`refused_message`).
 pub fn refused_message(error: &ModuleFileDamaged) -> String {
     format!(
-        "Nothing was saved: the module file {} is damaged ({}). Its device's inputs are \
-         blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the \
+        "Nothing was saved: the module file {} is damaged and can't be read. Its device's \
+         inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the \
          device's card (the damaged file is kept).",
-        shown_path(&error.path),
-        error.reason
+        shown_path(&error.path)
     )
 }
 

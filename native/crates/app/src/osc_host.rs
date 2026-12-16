@@ -124,7 +124,10 @@ impl Row {
 /// Where a message's state is kept: the input's uid and, for a pattern input, the address.
 type Key = (String, String);
 
-/// Python's `str(value)` of a received value.
+/// A message without a value, or with an empty one, as the trace shows it.
+const NO_VALUE: &str = "(empty)";
+
+/// A received value as text.
 fn text_of(value: &Value) -> String {
     match value {
         Value::Int(n) => n.to_string(),
@@ -135,7 +138,7 @@ fn text_of(value: &Value) -> String {
         Value::Str(s) => s.clone(),
         Value::True => "True".to_owned(),
         Value::False => "False".to_owned(),
-        Value::Nil => "None".to_owned(),
+        Value::Nil => NO_VALUE.to_owned(),
         other => format!("{other:?}"),
     }
 }
@@ -1336,11 +1339,11 @@ impl AppOscHost {
         self.button(inner, out, row, &key, address, pressed, mode);
     }
 
-    /// What a Change input compares: the number, else the text, else "None".
+    /// What a Change input compares: the number, else the text, else [`NO_VALUE`].
     fn change_value(value: Option<&Value>) -> Last {
         match value {
             Some(v) => osc::number(v).map_or_else(|| Last::Text(text_of(v)), Last::Num),
-            None => Last::Text("None".to_owned()),
+            None => Last::Text(NO_VALUE.to_owned()),
         }
     }
 

@@ -31,8 +31,8 @@ Item {
         // 01 S140: the shared question (Enter and Esc cancel).
         Confirm.ask(_root, {
             title: "Treat as " + kind[0].toUpperCase() + kind.slice(1) + "?",
-            text: "Changing how this input is treated removes its "
-                + (n === 1 ? "action" : n + " actions") + ".",
+            text: "Changing how this input is treated removes the "
+                + (n === 1 ? "action it has now." : n + " actions it has now."),
             undoable: false,
             action: "Change and Remove",
             onAccept: function() {

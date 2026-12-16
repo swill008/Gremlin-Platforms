@@ -637,7 +637,7 @@
     "module_file": "C:\\mods\\Stick A\\module.json",
     "export_refusal": {
      "$by": {
-      "C:\\mods\\Stick A\\module.json": "The module file x is damaged (bad), so it can't be exported."
+      "C:\\mods\\Stick A\\module.json": "The module file x is damaged and can't be read, so it can't be exported."
      },
      "$else": ""
     }
@@ -653,7 +653,7 @@
      "C:\\mods\\Stick A\\module.json"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The module file x is damaged (bad), so it can't be exported.\", \"device\": \"Stick A\"}",
+   "result": "{\"ok\": false, \"error\": \"The module file x is damaged and can't be read, so it can't be exported.\", \"device\": \"Stick A\"}",
    "events": [],
    "exporting_after": false
   },

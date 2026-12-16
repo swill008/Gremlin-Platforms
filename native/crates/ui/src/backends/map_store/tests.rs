@@ -69,16 +69,12 @@ impl StoreEnv for Env {
         ]));
     }
     fn report_refused(&self, title: &str, text: &str) {
-        // The message names the reason: "... is damaged (<reason>). Its device's ...".
-        let reason = title
-            .split_once("is damaged (")
-            .and_then(|(_, rest)| rest.split_once("). Its device's"))
-            .map_or("", |(reason, _)| reason);
-        self.push(json!([
-            "refused",
-            self.shown.text(text),
-            self.shown.text(reason)
-        ]));
+        // The message keeps the technical reason to the log (D-GG6-WORDS).
+        assert!(
+            title.contains("is damaged and can't be read. Its device's"),
+            "{title}"
+        );
+        self.push(json!(["refused", self.shown.text(text)]));
     }
     fn refresh_output(&self) -> Result<(), String> {
         // Only `HostHooks::saved` calls it: the "saved" moment.
