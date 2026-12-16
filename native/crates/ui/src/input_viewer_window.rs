@@ -128,6 +128,9 @@ pub trait ViewerBackend: Send + Sync {
     fn viewer_device_rows(&self) -> Vec<ViewerRow>;
     /// Whether a device map can show now (`hardware.plugged_in`).
     fn plugged_in(&self, guid: &str, name: &str) -> bool;
+    /// The last known position (-1..1) of each axis of a hardware device (its id as the card
+    /// has it): what a card's bars show before the stick moves (empty when none is known).
+    fn axis_positions(&self, guid: &str) -> Vec<(i64, f64)>;
     /// The shape of a device for the claimed list of model `owner` (`hardware.device_info`),
     /// kept for that model's later calls; `None` when it cannot be read (unplugged).
     fn read_device(&self, owner: u64, guid: &str) -> Option<claimed::DeviceShape>;
@@ -258,9 +261,12 @@ pub struct DeviceList {
 }
 
 impl DeviceList {
-    /// The rows of a read: by shown name, lower case (the sort is stable).
+    /// The rows of a read: only the connected devices (03 S122; Keyboard, OSC and the Logical
+    /// Device always are), by shown name, lower case (the sort is stable). A stick that goes
+    /// and comes back is in the same place: the place follows the name.
     pub fn read(be: &dyn ViewerBackend) -> Vec<DeviceRow> {
         let mut rows = be.device_rows();
+        rows.retain(|row| be.plugged_in(&row.guid, &row.device_name));
         rows.sort_by_cached_key(|row| row.name.to_lowercase());
         rows
     }
@@ -469,11 +475,18 @@ pub fn pair_set_guid(
 ) {
     let hardware =
         gremlin_core::trace_response::timed("dev.hardware_key", || be.hardware_key(text));
+    // The stick's own position, not centre, until its next event (21).
+    let known = if hardware.is_some() {
+        gremlin_core::trace_response::timed("dev.axis_positions", || be.axis_positions(text))
+    } else {
+        Vec::new()
+    };
     {
         let mut s = lock(st);
         s.guid = text.to_string();
         s.hardware = hardware;
         s.hw_axis.clear();
+        s.hw_axis.extend(known);
         s.hw_button.clear();
         s.hw_hat.clear();
         s.vj_axis.clear();

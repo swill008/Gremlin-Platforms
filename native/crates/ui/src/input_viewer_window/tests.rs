@@ -34,6 +34,10 @@ struct Fake {
     held: Mutex<bool>,
     hat_state: Mutex<Vec<live_state::StateEntry>>,
     runtime: Mutex<bool>,
+    /// Guids of devices that are not plugged in.
+    unplugged: Mutex<Vec<String>>,
+    /// What `axis_positions` knows.
+    positions: Mutex<Vec<(i64, f64)>>,
 }
 
 impl ViewerBackend for Fake {
@@ -67,8 +71,11 @@ impl ViewerBackend for Fake {
     fn viewer_device_rows(&self) -> Vec<ViewerRow> {
         self.viewer_rows.lock().unwrap().clone()
     }
-    fn plugged_in(&self, _guid: &str, _name: &str) -> bool {
-        true
+    fn plugged_in(&self, guid: &str, _name: &str) -> bool {
+        !self.unplugged.lock().unwrap().contains(guid)
+    }
+    fn axis_positions(&self, _guid: &str) -> Vec<(i64, f64)> {
+        self.positions.lock().unwrap().clone()
     }
     fn read_device(&self, _owner: u64, _guid: &str) -> Option<claimed::DeviceShape> {
         self.shape.lock().unwrap().clone()
@@ -956,4 +963,41 @@ fn the_live_state_follows_python_step_by_step() {
             }
         }
     }
+}
+
+/// 21: only connected devices have a card, and a stick that goes and comes back is in the same
+/// place (the order follows the name). The old list showed every source with wires.
+#[test]
+fn only_connected_devices_have_a_card_and_a_returning_one_keeps_its_place() {
+    let mk = |guid: &str, name: &str| DeviceRow {
+        guid: guid.into(),
+        name: name.into(),
+        device_name: name.into(),
+        pair_label: String::new(),
+        dest_empty: false,
+    };
+    let fake = Fake::default();
+    *fake.devices.lock().unwrap() = vec![mk("1", "Stick B"), mk("2", "Stick A"), mk("3", "Stick C")];
+    let order = |fake: &Fake| -> Vec<String> {
+        DeviceList::read(fake).into_iter().map(|r| r.guid).collect()
+    };
+    assert_eq!(order(&fake), ["2", "1", "3"]);
+    *fake.unplugged.lock().unwrap() = vec!["1".to_owned()];
+    assert_eq!(order(&fake), ["2", "3"]);
+    fake.unplugged.lock().unwrap().clear();
+    assert_eq!(order(&fake), ["2", "1", "3"]);
+}
+
+/// 21: a card's bars start at the stick's real position, not at centre. The old set-guid
+/// forgot every value and only an event could fill it.
+#[test]
+fn a_card_starts_at_the_sticks_real_position() {
+    let fake = Fake::default();
+    *fake.hardware.lock().unwrap() = Some("abc".into());
+    *fake.positions.lock().unwrap() = vec![(1, 0.75), (2, -1.0)];
+    let st = Mutex::new(PairLive::default());
+    pair_set_guid(&st, &fake, "abc", &mut |_| {});
+    assert_eq!(st.lock().unwrap().axis_value(1), 0.75);
+    assert_eq!(st.lock().unwrap().axis_value(2), -1.0);
+    assert_eq!(st.lock().unwrap().axis_value(3), 0.0);
 }

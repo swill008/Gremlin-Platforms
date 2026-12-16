@@ -320,6 +320,8 @@ mod side_panel_state_qml_tests; // SIDE-PANELS: the kept side-panel state as QML
 #[cfg(all(test, feature = "qt_base"))]
 mod sub_option_qml_tests; // SUB-OPTIONS: a sub-option's row under its parent, off while the parent is off
 #[cfg(test)]
+mod window_gripes_qml_tests; // GRIPES 2D: Esc, HidHide's note and size, Device Information, the vJoy Viewer's name columns, pinned in the QML sources
+#[cfg(test)]
 mod window_loops_tests; // WIN-LOOPS: two binding loops and the pool filter overflow, pinned in the QML sources // F-UI17: Options group headings keep their capitals
 
 // MAIN-HOSTS (J3): the `signal` context property over the notice hub.

@@ -406,6 +406,7 @@ fn rig(setting: Setting) -> Rig {
         splits: Arc::new(PlacementSplits(store.clone())),
         shell: browser.clone(),
         local_file: Arc::new(|_| String::new()),
+        installed_version: Arc::new(String::new),
     });
     Rig {
         backend,
@@ -919,6 +920,7 @@ fn the_settings_error_is_kept_between_calls() {
         splits: Arc::new(PlacementSplits(Arc::new(Store::default()))),
         shell: Arc::new(Browser::default()),
         local_file: Arc::new(|_| String::new()),
+        installed_version: Arc::new(String::new),
     });
     assert_eq!(backend.settings_error(), "");
     backend.save_cloak(true);
@@ -1118,6 +1120,7 @@ fn card_photo_asks_the_port_for_file_text_only() {
             seen.lock().unwrap().push(url.to_owned());
             local.clone()
         }),
+        installed_version: Arc::new(String::new),
     });
     let plain = backend.card_photo(&file.display().to_string()).unwrap();
     assert!(asked.lock().unwrap().is_empty());
@@ -1125,4 +1128,33 @@ fn card_photo_asks_the_port_for_file_text_only() {
     assert_eq!(*asked.lock().unwrap(), vec!["file:///anything".to_owned()]);
     assert_eq!(backend.card_photo(""), None);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 20: the HidHide window shows the installer's version (the one Drivers shows), the driver
+/// file's only when there is none. The old code always showed the file's (1.4.181.0).
+#[test]
+fn driver_version_is_the_installers_then_the_files() {
+    let make = |installer: &'static str| {
+        let driver = FakeHidHide::new();
+        driver.set_driver_version("1.4.181.0");
+        RustHidHideBackend::new(HidHideParts {
+            settings: Arc::new(MemSettings::default()),
+            driver: Arc::new(driver),
+            env: Arc::new(Env::default()),
+            system: Arc::new(Sys {
+                parents: HashMap::new(),
+                descriptions: HashMap::new(),
+            }),
+            processes: Arc::new(Procs(Vec::new())),
+            tester: Arc::new(Link::default()),
+            devices: Arc::new(NoDevices),
+            photos: Arc::new(Photos),
+            splits: Arc::new(PlacementSplits(Arc::new(Store::default()))),
+            shell: Arc::new(Browser::default()),
+            local_file: Arc::new(|_| String::new()),
+            installed_version: Arc::new(move || installer.to_owned()),
+        })
+    };
+    assert_eq!(make("1.5.230").driver_version(), "1.5.230");
+    assert_eq!(make("").driver_version(), "1.4.181.0");
 }

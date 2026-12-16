@@ -265,6 +265,9 @@ impl ViewerOwners for Owners {
     fn plugged_in(&self, guid: &str, _name: &str) -> bool {
         guid.starts_with("97b7")
     }
+    fn axis_positions(&self, _guid: &str) -> Vec<(i64, f64)> {
+        Vec::new()
+    }
     fn device_shape(&self, guid: &str) -> Option<DeviceShape> {
         guid.starts_with("97b7").then(|| DeviceShape {
             axis_ids: vec![1, 2, 3],

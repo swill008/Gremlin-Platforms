@@ -509,3 +509,19 @@ fn xbox_setup_makes_and_deletes_modules_through_the_real_store() {
     main.run_pending();
     assert_eq!(*lock(&heard), 2);
 }
+
+/// 20: Xbox Setup shows ViGEmBus's installer number (as Drivers does), not the .sys file's;
+/// the file's only when there is no installer entry. The old code read the file always.
+#[test]
+fn xbox_setup_shows_the_installer_version_like_drivers() {
+    use gremlin_helper::drivers::MemoryRegistry;
+    const ENTRY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\vigem";
+    let file = r"C:\Windows\System32\drivers\ViGEmBus.sys";
+    let mut reg = MemoryRegistry::default();
+    reg.files.push((file.to_owned(), "1.21.442.0".to_owned()));
+    // No installer entry: the file's version.
+    assert_eq!(driver_version_of(&reg, Path::new(file)), "1.21.442.0");
+    reg.set(ENTRY, "DisplayName", "ViGEm Bus Driver");
+    reg.set(ENTRY, "DisplayVersion", "1.22.0");
+    assert_eq!(driver_version_of(&reg, Path::new(file)), "1.22.0");
+}

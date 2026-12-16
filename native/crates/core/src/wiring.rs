@@ -391,6 +391,24 @@ impl InputStateTable {
         }
     }
 
+    /// The last value of each axis of a device, by axis number (the state the events kept).
+    pub fn axes_of(&self, device_guid: &str) -> Vec<(u32, f64)> {
+        let guid = normalize_guid(device_guid);
+        let table = lock(&self.0);
+        table
+            .inputs
+            .iter()
+            .filter_map(|(key, value)| match (key.input_type, &key.identifier, value) {
+                (InputType::JoystickAxis, InputId::Index(index), InputValue::Axis(v))
+                    if key.device_guid == guid =>
+                {
+                    Some((*index, *v))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
     /// An unplugged stick's axes read centred from now on (05 S105); buttons and hats stay for
     /// their own release.
     pub fn centre_axes(&self, device_guid: &str) {
@@ -5359,5 +5377,23 @@ mod tests {
             ": the control number is too large for this program. It is kept in the file as it is."
         ));
         assert!(warnings[1].contains(": the control number isn't a number."));
+    }
+
+    /// 21: the table gives back each axis's last value of one device (the vJoy Viewer's bars
+    /// start there); another device's axes and a device's buttons are not in it.
+    #[test]
+    fn the_table_gives_the_last_axis_positions_of_a_device() {
+        let table = InputStateTable::new();
+        let put = |guid: &str, kind: InputType, index: u32, value: InputValue| {
+            table.set(&Event::new(kind, InputId::Index(index), guid, value));
+        };
+        put("{AAAA}", InputType::JoystickAxis, 1, InputValue::Axis(0.5));
+        put("{AAAA}", InputType::JoystickAxis, 1, InputValue::Axis(0.75));
+        put("{AAAA}", InputType::JoystickAxis, 2, InputValue::Axis(-1.0));
+        put("{AAAA}", InputType::JoystickButton, 1, InputValue::Button(true));
+        put("{BBBB}", InputType::JoystickAxis, 1, InputValue::Axis(0.1));
+        let mut got = table.axes_of("aaaa");
+        got.sort_by_key(|(index, _)| *index);
+        assert_eq!(got, vec![(1, 0.75), (2, -1.0)]);
     }
 }

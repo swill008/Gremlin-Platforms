@@ -36,6 +36,22 @@ ColumnLayout {
 
     spacing: Style.dp(4)
 
+    // 66: the two name columns of the axis rows fit the longest name on this card (never
+    // narrower than before), so the bars start after the names, in line on every row.
+    property int _namesTick: 0
+    function _columnWidth(least, field) {
+        var width = least
+        var seen = _namesTick
+        for (var i = 0; i < _axisRows.count; ++i) {
+            var row = _axisRows.itemAt(i)
+            if (row)
+                width = Math.max(width, row[field])
+        }
+        return width
+    }
+    readonly property real inputNameWidth: _columnWidth(Style.dp(28), "inputNameImplicit")
+    readonly property real outputNameWidth: _columnWidth(Style.dp(88), "outputNameImplicit")
+
     Binding { target: _axes; property: "guid"; value: _root.deviceGuid }
     Binding { target: _axes; property: "deviceName"; value: _root.deviceName }
     Binding { target: _buttons; property: "guid"; value: _root.deviceGuid }
@@ -180,9 +196,14 @@ ColumnLayout {
             }
 
             Repeater {
+                id: _axisRows
                 model: _axes
+                onItemAdded: _root._namesTick++
+                onItemRemoved: _root._namesTick++
 
                 delegate: RowLayout {
+                    readonly property real inputNameImplicit: _inputName.implicitWidth
+                    readonly property real outputNameImplicit: _outputName.implicitWidth
                     required property int identifier
                     required property string label
                     required property string vjoyLabel
@@ -193,9 +214,10 @@ ColumnLayout {
                     spacing: Style.dp(8)
 
                     Label {
+                        id: _inputName
                         text: label
                         color: Style.foreground
-                        Layout.preferredWidth: Style.dp(28)
+                        Layout.preferredWidth: _root.inputNameWidth
                         font.pixelSize: Style.dp(13)
                     }
 
@@ -214,9 +236,10 @@ ColumnLayout {
                     }
 
                     Label {
+                        id: _outputName
                         text: vjoyLabel.length ? vjoyLabel : "—"
                         color: destClaimed ? Style.accent : Style.fgDisabled
-                        Layout.preferredWidth: Style.dp(88)
+                        Layout.preferredWidth: _root.outputNameWidth
                         font.pixelSize: Style.dp(12)
                     }
 

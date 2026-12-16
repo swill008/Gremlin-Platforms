@@ -57,6 +57,9 @@ use crate::store_env::Devices;
 /// it over those owners). Nothing here is temporary: a screen's port that the real owner
 /// satisfies later still has this shape.
 pub(crate) trait ViewerWorld: Send + Sync {
+    /// The last position (-1..1) each axis of a device was seen at, by axis number: the input
+    /// state the program keeps from every driver event.
+    fn axis_positions(&self, uid: &str) -> Vec<(i64, f64)>;
     /// `device_aliases.display_name(key, default)`: the user's name for a Home card.
     fn display_name(&self, key: &str, default: &str) -> String;
     /// `device_initialization.device_name(uid) or ""`.
@@ -561,6 +564,10 @@ impl ViewerOwners for AppViewerOwners {
             return true;
         }
         self.device_by_guid(guid).is_some()
+    }
+
+    fn axis_positions(&self, guid: &str) -> Vec<(i64, f64)> {
+        guid_text(guid).map_or_else(Vec::new, |uid| self.world.axis_positions(&uid))
     }
 
     fn device_shape(&self, guid: &str) -> Option<DeviceShape> {

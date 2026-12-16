@@ -197,6 +197,9 @@ impl ViewerWorld for World2 {
     fn osc_uid(&self, _kind: &str, _number: i64) -> String {
         String::new()
     }
+    fn axis_positions(&self, _uid: &str) -> Vec<(i64, f64)> {
+        Vec::new()
+    }
     fn input_name(&self, _guid: &str, kind: &str, id: i64) -> Option<String> {
         (kind == "axis" && id == 1).then(|| "Roll".to_owned())
     }

@@ -227,5 +227,12 @@ pub(crate) fn build(env: &ToolEnv) -> Arc<RustHidHideBackend> {
         splits: Arc::new(PlacementSplits(placement)),
         shell: Arc::new(AppShell::new(env.test_mode)),
         local_file: Arc::new(gremlin_ui::backends::hidhide::qt_local_file),
+        installed_version: Arc::new(|| {
+            gremlin_helper::drivers::installed_version(
+                "hidhide",
+                &gremlin_helper::drivers::WindowsRegistry,
+                "",
+            )
+        }),
     }))
 }

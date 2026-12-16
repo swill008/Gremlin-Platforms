@@ -188,6 +188,8 @@ impl RustXboxBackend {
     ) -> Vec<SubscriptionId> {
         [
             (Topic::BindingsChanged, "bindings"),
+            // 47: a profile that was loaded replaces every binding the view shows.
+            (Topic::ProfileChanged, "bindings"),
             (Topic::DeviceNamesChanged, "names"),
             (Topic::LogicalDeviceModified, "logical"),
             (Topic::XboxPadsChanged, "pads"),

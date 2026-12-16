@@ -41,6 +41,9 @@ pub trait ViewerOwners: ModulePairingPort {
     fn vjoy_held(&self, vjoy_id: i64) -> bool;
     /// `hardware.plugged_in(guid, name)`.
     fn plugged_in(&self, guid: &str, name: &str) -> bool;
+    /// The last position (-1..1) the program saw on each axis of a hardware device: (axis
+    /// number, position); empty when none.
+    fn axis_positions(&self, guid: &str) -> Vec<(i64, f64)>;
     /// `hardware.device_info(guid)`: what the device reports; `None` when it can't be read.
     fn device_shape(&self, guid: &str) -> Option<DeviceShape>;
     /// The name the device's own database gives an input
@@ -183,6 +186,10 @@ impl ViewerBackend for RustViewerBackend {
 
     fn plugged_in(&self, guid: &str, name: &str) -> bool {
         self.owners.plugged_in(guid, name)
+    }
+
+    fn axis_positions(&self, guid: &str) -> Vec<(i64, f64)> {
+        self.owners.axis_positions(guid)
     }
 
     fn read_device(&self, owner: u64, guid: &str) -> Option<DeviceShape> {
