@@ -176,9 +176,17 @@ Window {
         })
     }
 
+    // Why the last export failed (72): shown here, where the export was asked for.
+    property string failure: ""
+    onExportBusyChanged: {
+        if (exportBusy)
+            failure = ""
+    }
+
     onVisibleChanged: {
         if (!visible)
             return
+        failure = ""
         areaMoved()
         refreshSoon()
     }
@@ -541,6 +549,14 @@ Window {
                         enabled: !_win.exportBusy
                         onClicked: _win.host.openExportFile("jpg")
                     }
+                }
+                Label {
+                    objectName: "printExportFailure"
+                    Layout.fillWidth: true
+                    visible: _win.failure.length > 0
+                    wrapMode: Text.WordWrap
+                    color: Style.danger
+                    text: _win.failure
                 }
                 Label {
                     objectName: "printExportBusy"

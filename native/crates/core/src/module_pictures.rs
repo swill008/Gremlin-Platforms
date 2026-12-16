@@ -53,6 +53,9 @@ pub const DEVICE_PHOTO_KEY: &str = "GremlinBackgroundKey";
 /// `store.RENDER_VERSION`.
 pub const RENDER_VERSION: u32 = 1;
 
+/// What a file that is not a picture is refused with (32), wherever a picture is added.
+pub const NOT_A_PICTURE: &str = "That file is not a picture.";
+
 /// Where a picture's bytes come from (`Path | bytes`).
 #[derive(Debug, Clone)]
 pub enum PictureSrc {
@@ -499,6 +502,33 @@ fn src_bytes(src: &PictureSrc) -> Result<Vec<u8>, WriteError> {
     }
 }
 
+/// The bytes of a picture a user chose: a file is judged by its content (its header must be
+/// one of the picture types the store keeps), not by its name (32). Bytes the program made
+/// itself (an Undo putting a picture back) are taken as they are.
+fn picture_bytes(src: &PictureSrc) -> Result<Vec<u8>, WriteError> {
+    let data = src_bytes(src)?;
+    if matches!(src, PictureSrc::Path(_)) && size_of(&data[..data.len().min(1 << 20)]).is_none() {
+        return Err(not_a_picture());
+    }
+    Ok(data)
+}
+
+fn not_a_picture() -> WriteError {
+    WriteError {
+        error: io::Error::new(io::ErrorKind::InvalidData, NOT_A_PICTURE),
+        text: NOT_A_PICTURE.to_owned(),
+    }
+}
+
+/// "" when the file is a picture, else why not (the words the window shows). Reads only
+/// the header.
+pub fn picture_refusal(path: &Path) -> String {
+    match probe::HeaderProbe.size(path) {
+        Some(_) => String::new(),
+        None => NOT_A_PICTURE.to_owned(),
+    }
+}
+
 /// `sorted(folder.iterdir())`: by name, case ignored (Windows paths).
 fn sorted_entries(dir: &Path) -> Vec<PathBuf> {
     let mut found: Vec<PathBuf> = fs::read_dir(dir)
@@ -670,6 +700,7 @@ impl<'a> PictureWorld<'a> {
         src: &PictureSrc,
         as_name: &str,
     ) -> Result<String, WriteError> {
+        let src = &PictureSrc::Bytes(picture_bytes(src)?);
         let base = self.ensure_device_dir(name, guid)?;
         let mut file = path_name(as_name);
         if reserved(&file) {
@@ -995,8 +1026,8 @@ impl<'a> PictureWorld<'a> {
         as_name: &str,
         owner: &str,
     ) -> Result<String, WriteError> {
+        let data = picture_bytes(src)?;
         let added = self.staging(name, guid, owner)?;
-        let data = src_bytes(src)?;
         let safe = crate::device_pack::safe_picture_name(as_name, "image.jpg");
         let pictures = self.pictures_dir(name, guid);
         let (safe, same) = free_picture_name(&safe, &data, &[added.clone(), pictures], false);

@@ -937,6 +937,12 @@ impl<'a> HardwareRules<'a> {
 
     // --- pictures added in an edit ---------------------------------------------------------
 
+    /// Why a chosen file can't be added as a picture ("" when it can): judged by its
+    /// content at the store's one owner, so every Add Picture / Image says the same (32).
+    pub fn picture_refusal(&self, src: &Path) -> String {
+        gremlin_core::module_pictures::picture_refusal(src)
+    }
+
     /// `copyOverlay`: Import Picture / a dropped file: the picture waits in the edit until
     /// Save. Its reference.
     pub fn copy_overlay(&mut self, src: &Path, device_name: &str) -> String {

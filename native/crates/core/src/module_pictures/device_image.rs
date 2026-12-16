@@ -290,7 +290,7 @@ impl PictureWorld<'_> {
             return String::new();
         }
         let written = (|| -> Result<(String, bool, PathBuf), WriteError> {
-            let data = src_bytes(src)?;
+            let data = picture_bytes(src)?;
             let pictures = self.ensure_device_dir(name, guid)?.join(PICTURES);
             let named = match (as_name.is_empty(), src) {
                 (false, _) => as_name.to_owned(),
