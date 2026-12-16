@@ -96,26 +96,26 @@ fn scenario_matches_the_python_result_text() {
     assert_eq!(verdict.steam_warning, "");
     let text = result_text(&verdict, None);
     let want = "\
-Gremlin Input Tester: ✗ Problem: programs can see 1 stick that should be hidden; programs can't see 1 stick, 1 vJoy device and 1 Xbox controller that should be shown
-This window tests what a blocked program sees. It's on HidHide's Block list, so your hidden sticks should not show up here. (Gremlin's list from 09:05)
+Gremlin-Platforms Input Tester: ✗ Problem: programs can see 1 stick that should be hidden; programs can't see 1 stick, 1 vJoy device and 1 Xbox controller that should be shown
+This window tests what a blocked program sees. It's on HidHide's Block list, so your hidden sticks should not show up here. (Gremlin-Platforms' list from 09:05)
 
 YOUR CONTROLLERS
   ✗ Left — Programs can see it: should be hidden (VID 044F · PID 0402 · {AA-1})
-      Tick it on Gremlin's HidHide page, then press Restart tester.
+      Tick it on Gremlin-Platforms' HidHide page, then press Restart tester.
   ✗ Rudder — Programs can't see it: should be shown (VID 1234 · PID 0001)
-      Check it's plugged in and that Gremlin's output for it is on.
-  ? Mystery — Not set up in Gremlin (VID 0009 · PID 0009 · {CC-3})
+      Check it's plugged in and that Gremlin-Platforms' output for it is on.
+  ? Mystery — Not set up in Gremlin-Platforms (VID 0009 · PID 0009 · {CC-3})
 
-GREMLIN'S VIRTUAL JOYSTICKS (vJoy)
+GREMLIN-PLATFORMS' VIRTUAL JOYSTICKS (vJoy)
   ✓ vJoy Device 1 — Programs can see it (VID 1234 · PID BEAD · {BB-2})
   ✗ vJoy Device 2 — Programs can't see it: should be shown
-      Check it's plugged in and that Gremlin's output for it is on.
+      Check it's plugged in and that Gremlin-Platforms' output for it is on.
 
 XBOX CONTROLLERS
   ✗ Xbox pad 1 — Programs can't see it: should be shown (XInput pad 0)
-      Check it's plugged in and that Gremlin's output for it is on.
+      Check it's plugged in and that Gremlin-Platforms' output for it is on.
   - Xbox pad 2 (XInput pad not known yet)
-  ? Xbox pad 1 — Not set up in Gremlin (XInput pad 1)
+  ? Xbox pad 1 — Not set up in Gremlin-Platforms (XInput pad 1)
 ";
     assert_eq!(text, want);
 }
@@ -152,7 +152,7 @@ fn scenario_rows_match_the_python_rows() {
             "Missing: programs can't see it.",
             "Should be: seen by programs",
         ),
-        ("di:{CC-3}", "other", "not part of Gremlin's setup", "", ""),
+        ("di:{CC-3}", "other", "not part of Gremlin-Platforms' setup", "", ""),
         (
             "di:{BB-2}",
             "vjoy",
@@ -170,18 +170,18 @@ fn scenario_rows_match_the_python_rows() {
         (
             "exp:xbox:0",
             "xbox",
-            "Gremlin's Xbox output (ViGEm)",
+            "Gremlin-Platforms' Xbox output (ViGEm)",
             "Missing: programs can't see it.",
             "Should be: seen by programs",
         ),
         (
             "exp:xbox:1",
             "xbox",
-            "Gremlin's Xbox output (ViGEm)",
+            "Gremlin-Platforms' Xbox output (ViGEm)",
             "This window can't see it.",
             "",
         ),
-        ("xi:1", "other", "not part of Gremlin's setup", "", ""),
+        ("xi:1", "other", "not part of Gremlin-Platforms' setup", "", ""),
     ];
     let want: Vec<(String, &str, String, String, String)> = want
         .into_iter()
@@ -191,6 +191,20 @@ fn scenario_rows_match_the_python_rows() {
     // The vJoy device that is not in use shows the "not in use" tag only when seen.
     assert!(!verdict.rows[4].used);
     assert_eq!(verdict.rows[4].tag(), TAG_MISSING);
+}
+
+/// A vJoy device the profile sends to from a stick that is not plugged in says so; one the
+/// profile does not use keeps "no profile output" (above).
+#[test]
+fn a_vjoy_device_whose_stick_is_unplugged_says_so() {
+    let mut expected = expected_json();
+    expected["vjoy"][1]["unplugged"] = json!(true);
+    expected["vjoy"][1]["used"] = json!(true);
+    let verdict = compare(Some(&expected), &scenario_seen(), true, &utc);
+    let row = &verdict.rows[4];
+    assert_eq!(row.key, "exp:vjoy:1");
+    assert_eq!(row.in_gremlin, "The stick that drives it isn't plugged in");
+    assert!(row.used);
 }
 
 #[test]
@@ -205,7 +219,7 @@ fn plain_mode_lists_every_device_without_a_verdict() {
         [SECTION_STICKS, SECTION_STICKS, SECTION_VJOY, SECTION_XBOX]
     );
     assert!(verdict.rows.iter().all(|r| r.verdict.is_empty() && r.seen));
-    assert!(result_text(&verdict, None).starts_with("Gremlin Input Tester: No comparison\n"));
+    assert!(result_text(&verdict, None).starts_with("Gremlin-Platforms Input Tester: No comparison\n"));
 }
 
 #[test]
@@ -228,7 +242,7 @@ fn a_pass_counts_hidden_and_shown() {
     // No hidhide entry at all: HidHide isn't installed (the file has no time either).
     assert_eq!(
         verdict.context,
-        "HidHide isn't installed, so nothing is hidden from programs. (Gremlin's list from unknown)"
+        "HidHide isn't installed, so nothing is hidden from programs. (Gremlin-Platforms' list from unknown)"
     );
 }
 
@@ -281,7 +295,7 @@ fn context_lines_by_hidhide_state() {
         };
         context_line(Some(&e), &utc)
     };
-    let tail = " (Gremlin's list from 09:05)";
+    let tail = " (Gremlin-Platforms' list from 09:05)";
     assert_eq!(
         line(json!({"present": false})),
         format!("HidHide isn't installed, so nothing is hidden from programs.{tail}")
@@ -300,7 +314,7 @@ fn context_lines_by_hidhide_state() {
     );
     assert_eq!(
         line(json!({"present": true, "cloak": true})),
-        format!("This window isn't on HidHide's Block list, so it sees your hidden sticks too. Add it to the list on Gremlin's HidHide page to test like a blocked program.{tail}")
+        format!("This window isn't on HidHide's Block list, so it sees your hidden sticks too. Add it to the list on Gremlin-Platforms' HidHide page to test like a blocked program.{tail}")
     );
 }
 

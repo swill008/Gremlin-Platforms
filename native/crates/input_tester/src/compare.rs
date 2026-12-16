@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Seen devices against Gremlin's `expected.json` (Python `gremlin/input_tester/compare.py`,
+//! Seen devices against Gremlin-Platforms' `expected.json` (Python `gremlin/input_tester/compare.py`,
 //! contract items 3-5, 7). The words are the Python tester's, character for character.
 
 use std::path::{Path, PathBuf};
@@ -13,11 +13,11 @@ use crate::timefmt::{self, LocalMicros};
 
 pub const EXPECTED_NAME: &str = "expected.json";
 
-pub const PLAIN_LINE: &str = "Open it from Gremlin (Tools › Viewers › Input Tester…) to compare against what Gremlin expects.";
+pub const PLAIN_LINE: &str = "Open it from Gremlin-Platforms (Tools › Viewers › Input Tester…) to compare against what Gremlin-Platforms expects.";
 pub const STEAM_LINE: &str = "Steam is running and can see your sticks: Steam Input may pass them to other programs. Add steam.exe to HidHide's Block list, or turn off Steam Input for your game.";
 
 pub const SECTION_STICKS: &str = "YOUR CONTROLLERS";
-pub const SECTION_VJOY: &str = "GREMLIN'S VIRTUAL JOYSTICKS (vJoy)";
+pub const SECTION_VJOY: &str = "GREMLIN-PLATFORMS' VIRTUAL JOYSTICKS (vJoy)";
 pub const SECTION_XBOX: &str = "XBOX CONTROLLERS";
 pub const SECTION_ORDER: [&str; 3] = [SECTION_STICKS, SECTION_VJOY, SECTION_XBOX];
 
@@ -29,7 +29,7 @@ pub const TAG_VISIBLE: &str = "Programs can see it";
 pub const TAG_UNUSED: &str = "Programs can see it · not in use";
 pub const TAG_BAD: &str = "Programs can see it: should be hidden";
 pub const TAG_MISSING: &str = "Programs can't see it: should be shown";
-pub const TAG_UNKNOWN: &str = "Not set up in Gremlin";
+pub const TAG_UNKNOWN: &str = "Not set up in Gremlin-Platforms";
 
 pub const DETAIL_HIDDEN: &str = "Hidden from programs, so there's nothing to show.";
 pub const DETAIL_MISSING: &str = "Missing: programs can't see it.";
@@ -38,8 +38,8 @@ pub const DETAIL_NOT_SEEN: &str = "This window can't see it.";
 pub const SHOULD_HIDDEN: &str = "Should be: hidden from programs";
 pub const SHOULD_VISIBLE: &str = "Should be: seen by programs";
 
-pub const HINT_BAD: &str = "Tick it on Gremlin's HidHide page, then press Restart tester.";
-pub const HINT_MISSING: &str = "Check it's plugged in and that Gremlin's output for it is on.";
+pub const HINT_BAD: &str = "Tick it on Gremlin-Platforms' HidHide page, then press Restart tester.";
+pub const HINT_MISSING: &str = "Check it's plugged in and that Gremlin-Platforms' output for it is on.";
 
 /// One row of the device list.
 #[derive(Clone, Debug, PartialEq)]
@@ -433,7 +433,7 @@ pub fn context_line(
         None if written.is_empty() => "unknown".to_owned(),
         None => written.clone(),
     };
-    let tail = format!(" (Gremlin's list from {stamp})");
+    let tail = format!(" (Gremlin-Platforms' list from {stamp})");
     let hidhide = hidhide_of(Some(expected));
     let Some(hidhide) = hidhide.filter(|h| flag(h, "present")) else {
         return format!("HidHide isn't installed, so nothing is hidden from programs.{tail}");
@@ -459,11 +459,11 @@ pub fn context_line(
         );
     }
     format!(
-        "This window isn't on HidHide's Block list, so it sees your hidden sticks too. Add it to the list on Gremlin's HidHide page to test like a blocked program.{tail}"
+        "This window isn't on HidHide's Block list, so it sees your hidden sticks too. Add it to the list on Gremlin-Platforms' HidHide page to test like a blocked program.{tail}"
     )
 }
 
-/// `(kind, section)` for a device Gremlin didn't list.
+/// `(kind, section)` for a device Gremlin-Platforms didn't list.
 fn section_for(device: &SeenDevice) -> (&'static str, &'static str) {
     if device.kind == Kind::XInput {
         ("xbox", SECTION_XBOX)
@@ -658,7 +658,9 @@ pub fn compare(
             windows_name: device
                 .as_ref()
                 .map_or_else(|| "vJoy Device".to_owned(), |d| d.name.clone()),
-            in_gremlin: if fed_by.is_empty() {
+            in_gremlin: if vj.get("unplugged").is_some_and(truthy) {
+                "The stick that drives it isn't plugged in".to_owned()
+            } else if fed_by.is_empty() {
                 "no profile output".to_owned()
             } else {
                 format!(
@@ -681,7 +683,7 @@ pub fn compare(
             Some(v) => to_int(v).unwrap_or(0),
             None => n as i64 + 1,
         };
-        // Matched by the real XInput slot, never by Gremlin's pad number: a real pad in
+        // Matched by the real XInput slot, never by Gremlin-Platforms' pad number: a real pad in
         // another slot must not pass for this one. No slot known yet: no verdict (S122).
         let xinput = pad.get("xinput").filter(|v| !v.is_null());
         let expect = match xinput {
@@ -706,7 +708,7 @@ pub fn compare(
                 .map_or_else(|| format!("exp:xbox:{n}"), |d| d.key.clone()),
             section: SECTION_XBOX,
             windows_name: String::new(),
-            in_gremlin: "Gremlin's Xbox output (ViGEm)".to_owned(),
+            in_gremlin: "Gremlin-Platforms' Xbox output (ViGEm)".to_owned(),
             ids: match xinput {
                 Some(v) => format!("XInput pad {}", py_str(v)),
                 None => "XInput pad not known yet".to_owned(),
@@ -728,7 +730,7 @@ pub fn compare(
             key: device.key.clone(),
             section,
             windows_name: device.name.clone(),
-            in_gremlin: "not part of Gremlin's setup".to_owned(),
+            in_gremlin: "not part of Gremlin-Platforms' setup".to_owned(),
             ids: ids(&device),
             used: true,
             device: Some(device),
@@ -823,7 +825,7 @@ pub fn result_text(verdict: &Verdict, context: Option<&str>) -> String {
     } else {
         head
     };
-    let mut lines = vec![format!("Gremlin Input Tester: {head}")];
+    let mut lines = vec![format!("Gremlin-Platforms Input Tester: {head}")];
     lines.push(context.unwrap_or(&verdict.context).to_owned());
     if !verdict.steam_warning.is_empty() {
         lines.push(verdict.steam_warning.to_owned());
@@ -861,7 +863,7 @@ pub fn result_text(verdict: &Verdict, context: Option<&str>) -> String {
 
 pub const STALE_WHATS: [&str; 4] = ["program list", "cloak", "hidden devices", "mode"];
 
-/// `(what, "HH:MM:SS")` when Gremlin changed HidHide after this tester started
+/// `(what, "HH:MM:SS")` when Gremlin-Platforms changed HidHide after this tester started
 /// (addendum 2026-10-10 item 3), else `None`. HidHide checks a device only when it's
 /// opened, so what this process sees may be out of date.
 pub fn stale_since(

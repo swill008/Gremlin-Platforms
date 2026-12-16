@@ -191,14 +191,14 @@ fn a_plain_start_logs_and_shows_every_device_without_a_verdict() {
     let lines = log_texts(&core);
     assert_eq!(
         lines[0],
-        "Started · C:\\Tester\\gremlin_input_tester.exe · not opened from Gremlin (this log is kept in the window only)"
+        "Started · C:\\Tester\\gremlin_input_tester.exe · not opened from Gremlin-Platforms (this log is kept in the window only)"
     );
     assert!(lines.contains(&"Result: no comparison · 2 devices".to_owned()));
     // Nothing is written anywhere in plain mode.
     assert!(!exe_dir.join("tester").exists());
     assert_eq!(
         core.log_note(),
-        "Kept in this window only (not opened from Gremlin)"
+        "Kept in this window only (not opened from Gremlin-Platforms)"
     );
     assert_eq!(
         core.log_status(),
@@ -248,9 +248,9 @@ fn a_compared_start_writes_result_json_once_per_change() {
     assert!(first.contains("\"verdict\": \"fail\""));
     assert!(first.contains("\"written\": \"2026-12-11T09:00:00\""));
     let lines = log_texts(&core);
-    assert!(lines.contains(&"Gremlin's expected devices (written 08:59:00)".to_owned()));
+    assert!(lines.contains(&"Gremlin-Platforms' expected devices (written 08:59:00)".to_owned()));
     assert!(lines.contains(
-        &"HidHide (from Gremlin): cloak on · Block list · this tester is on the list".to_owned()
+        &"HidHide (from Gremlin-Platforms): cloak on · Block list · this tester is on the list".to_owned()
     ));
     assert!(lines.iter().any(|l| l.starts_with("⚠ Result: ✗ Problem:")));
     // The tester log file got the same lines.
@@ -298,7 +298,7 @@ fn an_unreadable_expected_file_is_named_once() {
     assert!(core.compare_mode());
     assert!(log_texts(&core)
         .iter()
-        .any(|l| l.starts_with("Gremlin's expected devices changed (written ")));
+        .any(|l| l.starts_with("Gremlin-Platforms' expected devices changed (written ")));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -311,7 +311,7 @@ fn a_missing_expected_file_is_a_warning() {
         .log
         .lines()
         .iter()
-        .any(|l| l.ends_with("⚠ Gremlin's expected devices (expected.json) not found")));
+        .any(|l| l.ends_with("⚠ Gremlin-Platforms' expected devices (expected.json) not found")));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -656,7 +656,7 @@ fn copying_the_result_and_the_path() {
     let dir = folder("copy");
     let mut core = TesterCore::new(None, deps(&fake, &dir));
     let text = core.copy_result();
-    assert!(text.starts_with("Gremlin Input Tester: No comparison\n"));
+    assert!(text.starts_with("Gremlin-Platforms Input Tester: No comparison\n"));
     core.copy_path();
     with(&fake, |s| {
         assert_eq!(

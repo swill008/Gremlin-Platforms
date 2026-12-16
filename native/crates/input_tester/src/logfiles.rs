@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Logs tab's sources (Python `gremlin/input_tester/logfiles.py`, D-02-INPUT-TESTER
-//! addendum 2026-10-10, item 1). Read only: the tester log, Gremlin's `trace.log` and
+//! addendum 2026-10-10, item 1). Read only: the tester log, Gremlin-Platforms' `trace.log` and
 //! `system.log` from `<gremlin-dir>\logs`, and `dill_debug.log` from the tester's own
 //! folder (the working folder when it isn't there). Files over [`TAIL_BYTES`] show their
 //! last [`TAIL_BYTES`]; Follow polls by modification time and size.
@@ -26,8 +26,8 @@ pub const DILL_FILE: &str = "dill_debug.log";
 pub fn label(id: &str) -> &'static str {
     match id {
         TESTER => "Tester log (tester.log)",
-        TRACE => "Gremlin trace.log",
-        SYSTEM => "Gremlin system.log",
+        TRACE => "Gremlin-Platforms trace.log",
+        SYSTEM => "Gremlin-Platforms system.log",
         _ => "DirectInput reader (dill_debug.log)",
     }
 }
