@@ -265,6 +265,11 @@ pub const STEPS: &[Step] = &[
     step("dev.vjoy_poll", D, "Poll the vJoy devices"),
     step("dev.live_value", D, "Read a live input value"),
     step("dev.plugged_in", D, "Ask whether the device is plugged in"),
+    step(
+        "dev.axis_positions",
+        D,
+        "Read the stick's own axis positions",
+    ),
     step("dev.mapped_rows", D, "List the device's mapped inputs"),
     // Every other window and page (01 S205): the one owner of each, so a new window or
     // page is timed without anyone remembering it.
