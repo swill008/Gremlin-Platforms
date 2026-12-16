@@ -262,6 +262,10 @@ impl SensitivityQt {
             let Some(hub) = weak.upgrade() else {
                 return;
             };
+            // No Sensitivity window open: nothing to show it (01 S207).
+            if lock(&hub.records).is_empty() {
+                return;
+            }
             let weak = weak.clone();
             hub.main.post(Box::new(move || {
                 if let Some(hub) = weak.upgrade() {

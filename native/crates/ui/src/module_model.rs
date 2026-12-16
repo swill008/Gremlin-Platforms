@@ -45,6 +45,10 @@ pub mod qobject {
         include!("gremlin_ui_modules.h");
         #[cxx_name = "gremlin_ui_modules_register_home"]
         fn register_home(model: &ModuleListModel, id: u64);
+        #[cxx_name = "gremlin_ui_modules_home_seen"]
+        fn modules_home_seen(id: u64) -> bool;
+        #[cxx_name = "gremlin_ui_modules_home_gone"]
+        fn modules_home_gone(id: u64);
         #[cxx_name = "gremlin_ui_modules_register_input"]
         fn register_input(model: &DriverInputModel, id: u64);
         #[cxx_name = "gremlin_ui_modules_register_watch"]
@@ -301,6 +305,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "_modelId"]
         fn model_id(self: &ModuleListModel) -> f64;
+
+        /// The window can be seen again: a poll that rested goes on (01 S207).
+        #[qinvokable]
+        #[cxx_name = "_seenAgain"]
+        fn seen_again(self: Pin<&mut ModuleListModel>);
         /// A program notice (`module_model_live.cpp`, the queue): not for QML.
         #[qinvokable]
         #[cxx_name = "_gremlinNotice"]
@@ -591,10 +600,36 @@ pub fn notice(cls: i32, kind: &str, a: &str, b: &str, n: f64, queued: bool) {
         }};
     }
     match cls {
+        // A press or a moved axis (01 S207): a Home that can't be seen gets it later.
+        0 if kind == "joy" => home_joy(&note),
         0 => queue_all!(LIVE_HOME),
         1 => queue_all!(LIVE_INPUT),
         _ => queue_all!(LIVE_WATCH),
     }
+}
+
+/// The newest input per device of a Home page whose window can't be seen (01 S207).
+static HOME_HELD: Mutex<BTreeMap<(u64, String), Notice>> = Mutex::new(BTreeMap::new());
+
+/// A live input to every Home model: queued, or held while its window can't be seen.
+fn home_joy(note: &Notice) {
+    let mut live = LIVE_HOME.lock().unwrap_or_else(|e| e.into_inner());
+    live.retain(|(id, handle)| {
+        if !qobject::modules_home_seen(*id) {
+            let device = core_modules::guid_key(&note.a);
+            HOME_HELD
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert((*id, device), note.clone());
+            // Shown in between: what was just held goes out now.
+            if qobject::modules_home_seen(*id) {
+                return handle.queue(|model| model.seen_again()).is_ok();
+            }
+            return true;
+        }
+        let note = note.clone();
+        handle.queue(move |model| model.take_notice(note)).is_ok()
+    });
 }
 
 // ---- values to QML ---------------------------------------------------------------------------
@@ -708,6 +743,12 @@ impl Drop for ModuleListModelRust {
         if let Some(timer) = self.dest_timer.take() {
             timer.cancel();
         }
+        let id = self.id;
+        qobject::modules_home_gone(id);
+        HOME_HELD
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .retain(|(of, _), _| *of != id);
     }
 }
 
@@ -864,6 +905,20 @@ impl qobject::ModuleListModel {
         let at = self.home.effect_count();
         if let Some((_, note)) = self.as_mut().rust_mut().gate.arrive((at, note)) {
             self.handle_notice(note);
+        }
+    }
+
+    /// The window can be seen again (01 S207): the newest input of each device goes to its card.
+    fn seen_again(mut self: Pin<&mut Self>) {
+        let id = self.id;
+        let held: Vec<Notice> = {
+            let mut all = HOME_HELD.lock().unwrap_or_else(|e| e.into_inner());
+            let keys: Vec<(u64, String)> =
+                all.keys().filter(|(of, _)| *of == id).cloned().collect();
+            keys.iter().filter_map(|key| all.remove(key)).collect()
+        };
+        for note in held {
+            self.as_mut().take_notice(note);
         }
     }
 

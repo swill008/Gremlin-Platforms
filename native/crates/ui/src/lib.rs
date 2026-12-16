@@ -341,6 +341,10 @@ pub mod program_types;
 mod qml_types_guard; // QML-TYPES: every type the QML files make is registered
 #[cfg(all(test, feature = "qt_base"))]
 mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen
+#[cfg(test)]
+mod reset_name_tests; // 10 S68: Reset Name pinned in the QML source and the model
+#[cfg(test)]
+mod seen_tests; // 01 S207: live values only to a window that can be seen
 #[cfg(all(test, feature = "qt_base"))]
 mod side_panel_state_qml_tests; // SIDE-PANELS: the kept side-panel state as QML reads it
 #[cfg(all(test, feature = "qt_base"))]

@@ -170,6 +170,8 @@ const QT_CPP: &[&str] = &[
     "src/logical_layout_model.cpp",
     // MH-WIN (J3)
     "src/window_trace.cpp",
+    // 01 S207: live values only to a window that can be seen
+    "src/seen.cpp",
     // 01 S57 (J3 WIRE-TITLE)
     "src/title_bars.cpp",
 ];

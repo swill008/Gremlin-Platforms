@@ -47,6 +47,8 @@ pub mod qobject {
         fn xbox_register_chips(model: &XboxPadChipsModel);
         #[cxx_name = "gremlin_ui_xbox_register_live"]
         fn xbox_register_live(model: &XboxPadLive);
+        #[cxx_name = "gremlin_ui_xbox_live_seen"]
+        fn xbox_live_seen(model: &XboxPadLive) -> bool;
         /// A signal hub notice to the models' slots, as Python's connections took it.
         #[cxx_name = "gremlin_ui_xbox_notice"]
         fn xbox_notice(notice: i32);
@@ -336,6 +338,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "_pollOnce"]
         fn poll_once(self: Pin<&mut XboxPadLive>);
+
+        /// The window can be seen again: a poll that rested goes on (01 S207).
+        #[qinvokable]
+        #[cxx_name = "_seenAgain"]
+        fn seen_again(self: Pin<&mut XboxPadLive>);
 
         /// Python's `_on_event` slot: one input module event (`identifier` is the number as
         /// text, "" when it has none; `kind` "axis", "button" or other).
@@ -957,6 +964,8 @@ pub struct XboxPadLiveRust {
     live: PadLive,
     /// Which start of the live poll a queued tick belongs to.
     poll_gen: u64,
+    /// The poll that rests while the window can't be seen (01 S207).
+    resting: Option<u64>,
     /// Which start of the axis repaint timer a queued flush belongs to.
     axis_gen: u64,
     pad_id: i32,
@@ -1077,8 +1086,20 @@ impl qobject::XboxPadLive {
         );
     }
 
+    /// The window can be seen again (01 S207): the held values are on their way; the poll
+    /// that rested goes on.
+    fn seen_again(mut self: Pin<&mut Self>) {
+        if let Some(generation) = self.as_mut().rust_mut().resting.take() {
+            self.tick(generation);
+        }
+    }
+
     fn tick(mut self: Pin<&mut Self>, generation: u64) {
         if !self.active || self.poll_gen != generation {
+            return;
+        }
+        if !qobject::xbox_live_seen(&self) {
+            self.as_mut().rust_mut().resting = Some(generation);
             return;
         }
         self.as_mut().poll_once();

@@ -80,6 +80,7 @@ pub trait LibraryOwners: Send + Sync {
     fn removal_plan(&self, key: &str) -> LibResult;
     fn last_change(&self) -> Option<Map<String, Value>>;
     fn rename(&self, key: &str, name: &str) -> LibResult;
+    fn reset_name(&self, key: &str) -> LibResult;
     fn describe(&self, key: &str, text: &str) -> LibResult;
     fn keep(&self, key: &str) -> LibResult;
     fn save_setup(&self, name: &str, guid: &str, paths: &[String]) -> LibResult;
@@ -418,6 +419,7 @@ impl RustLibraryBackend {
             }
             "last_change" => o.last_change().map_or(Value::Null, Value::Object),
             "rename" => Self::lib(&o.rename(&text(args, 0), &text(args, 1))),
+            "reset_name" => Self::lib(&o.reset_name(&text(args, 0))),
             "describe" => Self::lib(&o.describe(&text(args, 0), &text(args, 1))),
             "keep" => Self::lib(&o.keep(&text(args, 0))),
             "save_setup" => {

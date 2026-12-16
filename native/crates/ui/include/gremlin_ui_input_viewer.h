@@ -23,6 +23,10 @@ void gremlin_ui_viewer_register_editor_devices(const ViewerDeviceModel& model);
 void gremlin_ui_viewer_register_claimed(const ModuleClaimedInputModel& model);
 void gremlin_ui_viewer_register_state(const DeviceLiveState& model);
 
+// The model's window can be seen (01 S207): its poll rests while not.
+bool gremlin_ui_viewer_live_seen(const PairLiveThrottle& model);
+bool gremlin_ui_viewer_state_seen(const DeviceLiveState& model);
+
 // A notice (0 bindingsChanged, 1 configChanged, 2 deviceNamesChanged, 3 a device change,
 // 5 profileChanged, 6 inputItemChanged; 4 is unused: the pairing's bindingsChanged burst covers a
 // Logical Device change) to the slots Python's bound connections called: Qt's automatic

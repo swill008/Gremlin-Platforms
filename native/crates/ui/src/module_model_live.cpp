@@ -2,6 +2,7 @@
 // Direct delivery to the module models (src/module_model.rs): a Python signal handler calls
 // the model slot at once, as Python's own connection did.
 #include "gremlin_ui_modules.h"
+#include "gremlin_ui_seen.h"
 #include "gremlin_ui/src/module_model.cxxqt.h"
 
 #include <QtCore/QCoreApplication>
@@ -13,6 +14,8 @@
 
 #include <algorithm>
 #include <mutex>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -30,6 +33,13 @@ std::vector<Entry>& live()
     return list;
 }
 
+// What is known of each Home model's window (01 S207).
+std::unordered_map<uint64_t, std::shared_ptr<GremlinSight>>& home_sights()
+{
+    static std::unordered_map<uint64_t, std::shared_ptr<GremlinSight>> all;
+    return all;
+}
+
 void add(QObject* object, int32_t cls, uint64_t id)
 {
     std::lock_guard<std::mutex> hold(g_lock);
@@ -40,6 +50,22 @@ void add(QObject* object, int32_t cls, uint64_t id)
 void gremlin_ui_modules_register_home(const ModuleListModel& model, uint64_t id)
 {
     add(const_cast<ModuleListModel*>(&model), 0, id);
+    auto sight = gremlin_ui_sight_watch(const_cast<ModuleListModel*>(&model));
+    std::lock_guard<std::mutex> hold(g_lock);
+    home_sights()[id] = std::move(sight);
+}
+
+bool gremlin_ui_modules_home_seen(uint64_t id)
+{
+    std::lock_guard<std::mutex> hold(g_lock);
+    const auto at = home_sights().find(id);
+    return at == home_sights().end() || at->second->seen.load();
+}
+
+void gremlin_ui_modules_home_gone(uint64_t id)
+{
+    std::lock_guard<std::mutex> hold(g_lock);
+    home_sights().erase(id);
 }
 
 void gremlin_ui_modules_register_input(const DriverInputModel& model, uint64_t id)

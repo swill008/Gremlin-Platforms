@@ -15,6 +15,10 @@ void gremlin_ui_modules_register_home(const ModuleListModel& model, uint64_t id)
 void gremlin_ui_modules_register_input(const DriverInputModel& model, uint64_t id);
 void gremlin_ui_modules_register_watch(const ModuleFileWatch& model, uint64_t id);
 
+// The Home model's window can be seen (01 S207); `_gone` forgets a model that ended.
+bool gremlin_ui_modules_home_seen(uint64_t id);
+void gremlin_ui_modules_home_gone(uint64_t id);
+
 // Throws a JavaScript error into the QML call running the model's slot.
 void gremlin_ui_modules_throw(const ModuleListModel& model);
 

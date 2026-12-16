@@ -383,6 +383,10 @@ impl LibraryOwners for AppLibraryOwners {
         self.host.library().rename(key, name)
     }
 
+    fn reset_name(&self, key: &str) -> LibResult {
+        self.host.library().reset_name(key)
+    }
+
     fn describe(&self, key: &str, text: &str) -> LibResult {
         self.host.library().describe(key, text)
     }

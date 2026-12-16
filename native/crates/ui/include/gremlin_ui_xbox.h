@@ -17,6 +17,9 @@ void gremlin_ui_xbox_register_sections(const XboxPadSectionsModel& model);
 void gremlin_ui_xbox_register_chips(const XboxPadChipsModel& model);
 void gremlin_ui_xbox_register_live(const XboxPadLive& model);
 
+// The model's window can be seen (01 S207): its poll rests while not.
+bool gremlin_ui_xbox_live_seen(const XboxPadLive& model);
+
 // A signal hub notice (0 bindings, 1 names, 2 logical, 3 pads) as the Python models'
 // bound slots took it: a direct call on the models' thread, queued from another thread.
 void gremlin_ui_xbox_notice(int32_t notice);

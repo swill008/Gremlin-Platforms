@@ -1,6 +1,6 @@
 # Plan: no screen updates while nobody can see them (to-do 199)
 
-Written 2026-12-16 after the user chose it ("4, a,b"). **Not approved to build.** The spec texts below are drafts.
+Written 2026-12-16 after the user chose it ("4, a,b"). **Approved ("Build both") and built 2026-12-16: 01 S207, D-GG8-SEEN.**
 
 ## What happens today
 

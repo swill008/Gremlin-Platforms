@@ -196,6 +196,7 @@ ApplicationWindow {
         "remove": "Removed from the Library.",
         "deleteSetups": "Saved setups deleted. The stick keeps its settings.",
         "deleteMany": "Deleted.",
+        "resetName": "Name reset to the device's own name. Edit › Undo puts your name back.",
         "keep": "Kept as your own: the autosave limit never removes it.",
         "restore": "Restored. An autosave of the stick was kept first; Edit › Undo puts it back.",
         "exportCurrent": "Current setup exported."
@@ -282,6 +283,13 @@ ApplicationWindow {
         renameKey = details.key
         _nameField.name = details.name
         _nameField.start()
+    }
+    // Reset Name (10 S68): takes the user's name off the selected device, no
+    // question first (History can restore it).
+    function resetName() {
+        if (!hasSel || busy || several || isSetup || details.renamed !== true)
+            return
+        _lib.lib.resetName(details.key)
     }
     // Edit › Delete… and the details' Delete…: what S15 gives the
     // selection (on a connected device, its saved setups).
@@ -552,6 +560,7 @@ ApplicationWindow {
                 MenuModel.action("Restore…", function() { _lib.askRestoreNewest() }, free && d.count > 0),
                 MenuModel.action("Export…", function() { _lib.exportCurrent() }, free),
                 MenuModel.action("Rename…", function() { _lib.startRename() }, free, { hint: "F2" }),
+                d.renamed === true ? MenuModel.action("Reset Name", function() { _lib.resetName() }, free) : null,
                 MenuModel.action("Edit Description", function() { _lib.editDescription() }, free)
             ], [], _lib._undoHeader())
         var connected = d.connected === true
@@ -568,6 +577,7 @@ ApplicationWindow {
             MenuModel.action("Save to Device Library…", function() { _lib.openSave() }, canSave),
             MenuModel.action("Export Current Setup…", function() { _lib.exportCurrent() }, free && current),
             MenuModel.action("Rename…", function() { _lib.startRename() }, free, { hint: "F2" }),
+            d.renamed === true ? MenuModel.action("Reset Name", function() { _lib.resetName() }, free) : null,
             MenuModel.action("Edit Description", function() { _lib.editDescription() }, free),
             MenuModel.action("Open Module Setup…", function() { _lib.toMain("moduleSetup", d.key) }, card),
             MenuModel.action("Open Device Mapping Editor", function() { _lib.toMain("deviceMappingEditor", d.key) }, card),

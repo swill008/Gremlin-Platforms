@@ -243,7 +243,7 @@ Tracker refs in brackets.
 | Getting or deleting a voice's files (09 S183-S185) [D-VOICE-SETTINGS] | **Download** (shows the size, e.g. "Download (63 MB)"), **Cancel** while it runs, **Remove**; a ready voice says **downloaded** | Install, Fetch, Get add-on, Uninstall |
 | The name every screen shows for a device (02 S151) [D-NAMES-ONE-PATH, D-NAMES-LAST-ID, 2026-12-14; not built yet] | **device name**: the first name found in this order: a built-in input's own name, the name you gave it (rename), the connected device's name, its Device Library module's name, the name the open profile stored, the driver's name; its id only when nothing knows a name | Device, A device, Unknown device, the id (as a name of its own) |
 | Giving a device a name of your own (10 S67) [D-NAMES-RENAME-ALL, 2026-12-14] | **Rename…** (F2) in the Device Library menu; it renames the device's module folder too, and is refused with the reason when a file in it is open | Alias, set alias, display name |
-| Taking a device back to its own name (10 S68) [D-NEW-RESET-NAME, 2026-12-14; new feature, not built yet] | **Reset name** (device menu, under Rename…, only for a renamed device; no question) | Clear alias, Restore name |
+| Taking a device back to its own name (10 S68) [D-NEW-RESET-NAME, 2026-12-14; new feature, built 2026-12-16] | **Reset Name** (device menu, under Rename…, only for a renamed device; no question) | Clear alias, Restore name |
 | An engine that sends text over the internet (09 S182, S190) [D-VOICE-SETTINGS] | **online** ("online: sends each phrase to Microsoft"); the others are **offline** | cloud, remote, web |
 
 ## Core terms

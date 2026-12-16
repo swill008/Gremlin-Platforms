@@ -129,7 +129,7 @@ impl Backend for Fake {
                 *n += 1;
                 json!({"change": *n})
             }
-            "rename" | "describe" | "keep" | "delete" => {
+            "rename" | "reset_name" | "describe" | "keep" | "delete" => {
                 self.record("library", &format!("{method} {}", args[0]));
                 self.answers
                     .lock()

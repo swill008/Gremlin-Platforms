@@ -54,6 +54,7 @@ pub fn device_json(d: &DeviceRow) -> Value {
         "module": d.module,
         "builtIn": d.built_in,
         "ownName": d.own_name,
+        "renamed": d.renamed,
         "seen": d.seen,
         "setups": d.setups.iter().map(setup_json).collect::<Vec<_>>(),
     })

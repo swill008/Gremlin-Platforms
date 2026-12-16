@@ -2854,3 +2854,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-16 | Lead: the other wording slips (gripe 101; code, spec, Help, about 20 stored test answers, try-out, commit) | lead fix | 3-8 min each + ~10 min tests | about 50 min (two full runs) | 16:00-16:42 |
 | 2026-12-16 | Two agents (Sonnet): to-do list checked against the Rust program, 43 items | agent review | 5-8 min | 2 and 3 min | 16:51-16:54 |
 | 2026-12-16 | Lead: own axis names in Trace, menu words, 28 old branches, to-do list, plan 199, picture 195, full run | lead fix | 3-8 min each + ~10 min tests | ~30 min | 16:49-17:08 |
+| 2026-12-16 | RESET (Sonnet): Reset Name written with tests and docs | agent feature | 3-8 min | 3 min | 17:10-17:13 |
+| 2026-12-16 | Lead: live updates stop for hidden windows (measure, build, a C++ name clash found by measuring, measure again), Reset Name checked live + folder fix, commit | lead feature | ~40 min (rough guess) | 58 min (with a break for the stuck Alt key) | 17:10-18:07 |
+| 2026-12-16 | Lead: full run with the Python tests alongside | lead checks | ~10 min | 7.5 min | 17:59-18:07 |

@@ -962,6 +962,11 @@ impl Ops {
         self.now(be, "rename", "rename", vec![json!(key), json!(name)])
     }
 
+    /// Reset Name (10 S68): the same quick write as `rename`, with no name to give.
+    pub fn reset_name(&mut self, be: &dyn Backend, key: &str) -> Result<Now, Failure> {
+        self.now(be, "resetName", "reset_name", vec![json!(key)])
+    }
+
     /// `_now`'s start: a quick write on the Qt thread, refused while a change runs. Its step,
     /// refresh and Result follow in [`now`] (each sends its signal before the next runs).
     pub fn now(

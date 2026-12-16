@@ -112,6 +112,8 @@ pub mod qobject {
         #[qinvokable]
         fn rename(self: Pin<&mut DeviceLibraryModel>, key: &QString, name: &QString) -> bool;
         #[qinvokable]
+        fn reset_name(self: Pin<&mut DeviceLibraryModel>, key: &QString) -> bool;
+        #[qinvokable]
         fn describe(self: Pin<&mut DeviceLibraryModel>, key: &QString, text: &QString) -> bool;
         #[qinvokable]
         fn save_to_library(
@@ -787,6 +789,11 @@ impl qobject::DeviceLibraryModel {
     fn rename(self: Pin<&mut Self>, key: &QString, name: &QString) -> bool {
         let (key, name) = (key.to_string(), name.to_string());
         self.now("rename", |st, be| st.rename(be, &key, &name))
+    }
+
+    fn reset_name(self: Pin<&mut Self>, key: &QString) -> bool {
+        let key = key.to_string();
+        self.now("reset_name", |st, be| st.reset_name(be, &key))
     }
 
     fn describe(self: Pin<&mut Self>, key: &QString, text: &QString) -> bool {

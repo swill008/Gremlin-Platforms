@@ -87,6 +87,7 @@
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -99,6 +100,7 @@
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -111,6 +113,7 @@
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -123,6 +126,7 @@
      "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -135,6 +139,7 @@
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -147,6 +152,7 @@
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -159,6 +165,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "Logical Device",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -171,6 +178,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "OSC",
+     "renamed": false,
      "seen": "",
      "setups": []
     }
@@ -361,6 +369,7 @@
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -373,6 +382,7 @@
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -385,6 +395,7 @@
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -397,6 +408,7 @@
      "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -409,6 +421,7 @@
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -421,6 +434,7 @@
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -433,6 +447,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "Logical Device",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -445,6 +460,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "OSC",
+     "renamed": false,
      "seen": "",
      "setups": []
     }
@@ -1551,6 +1567,7 @@
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -1563,6 +1580,7 @@
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -1635,6 +1653,7 @@
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -1668,6 +1687,7 @@
      "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -1680,6 +1700,7 @@
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -1692,6 +1713,7 @@
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -1704,6 +1726,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "Logical Device",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -1716,6 +1739,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "OSC",
+     "renamed": false,
      "seen": "",
      "setups": []
     }
@@ -1819,6 +1843,7 @@
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -1831,6 +1856,7 @@
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
+     "renamed": true,
      "seen": "now",
      "setups": [
       {
@@ -1907,6 +1933,7 @@
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -1940,6 +1967,7 @@
      "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -1952,6 +1980,7 @@
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -1964,6 +1993,7 @@
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -1976,6 +2006,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "Logical Device",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -1988,6 +2019,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "OSC",
+     "renamed": false,
      "seen": "",
      "setups": []
     }
@@ -2595,6 +2627,7 @@
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -2607,6 +2640,7 @@
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -2754,6 +2788,7 @@
      "module": "",
      "builtIn": false,
      "ownName": "Phantom stick",
+     "renamed": false,
      "seen": "",
      "setups": [
       {
@@ -2803,6 +2838,7 @@
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -2836,6 +2872,7 @@
      "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -2848,6 +2885,7 @@
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -2860,6 +2898,7 @@
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -2872,6 +2911,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "Logical Device",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -2884,6 +2924,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "OSC",
+     "renamed": false,
      "seen": "",
      "setups": []
     }
@@ -3104,6 +3145,7 @@
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -3116,6 +3158,7 @@
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -3286,6 +3329,7 @@
      "module": "",
      "builtIn": false,
      "ownName": "Phantom stick",
+     "renamed": false,
      "seen": "",
      "setups": [
       {
@@ -3335,6 +3379,7 @@
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -3368,6 +3413,7 @@
      "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -3380,6 +3426,7 @@
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -3392,6 +3439,7 @@
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -3404,6 +3452,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "Logical Device",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -3416,6 +3465,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "OSC",
+     "renamed": false,
      "seen": "",
      "setups": []
     }
@@ -3720,6 +3770,7 @@
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -3732,6 +3783,7 @@
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -3906,6 +3958,7 @@
      "module": "",
      "builtIn": false,
      "ownName": "Phantom stick",
+     "renamed": false,
      "seen": "",
      "setups": [
       {
@@ -3955,6 +4008,7 @@
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -4023,6 +4077,7 @@
      "module": "Twin stick",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -4035,6 +4090,7 @@
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -4047,6 +4103,7 @@
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -4059,6 +4116,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "Logical Device",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -4071,6 +4129,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "OSC",
+     "renamed": false,
      "seen": "",
      "setups": []
     }
@@ -5223,6 +5282,7 @@
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -5235,6 +5295,7 @@
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -5553,6 +5614,7 @@
      "module": "",
      "builtIn": false,
      "ownName": "Phantom stick",
+     "renamed": false,
      "seen": "",
      "setups": [
       {
@@ -5602,6 +5664,7 @@
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -5753,6 +5816,7 @@
      "module": "Twin stick (2)",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -5822,6 +5886,7 @@
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -5867,6 +5932,7 @@
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -5879,6 +5945,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "Logical Device",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -5891,6 +5958,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "OSC",
+     "renamed": false,
      "seen": "",
      "setups": []
     }
@@ -6606,6 +6674,7 @@
      "module": "Gone stick",
      "builtIn": false,
      "ownName": "Gone stick",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -6618,6 +6687,7 @@
      "module": "Left stick",
      "builtIn": false,
      "ownName": "Left stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -6757,6 +6827,7 @@
      "module": "Right stick",
      "builtIn": false,
      "ownName": "Right stick",
+     "renamed": false,
      "seen": "now",
      "setups": []
     },
@@ -6769,6 +6840,7 @@
      "module": "Twin stick (2)",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -6838,6 +6910,7 @@
      "module": "",
      "builtIn": false,
      "ownName": "Twin stick",
+     "renamed": false,
      "seen": "now",
      "setups": [
       {
@@ -6883,6 +6956,7 @@
      "module": "Keyboard",
      "builtIn": true,
      "ownName": "Keyboard",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -6895,6 +6969,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "Logical Device",
+     "renamed": false,
      "seen": "",
      "setups": []
     },
@@ -6907,6 +6982,7 @@
      "module": "",
      "builtIn": true,
      "ownName": "OSC",
+     "renamed": false,
      "seen": "",
      "setups": []
     }

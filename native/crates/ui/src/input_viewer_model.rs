@@ -36,6 +36,11 @@ pub mod qobject {
         type QList_i32 = cxx_qt_lib::QList<i32>;
         type QList_QVariant = cxx_qt_lib::QList<cxx_qt_lib::QVariant>;
         include!("gremlin_ui_input_viewer.h");
+        include!("gremlin_ui_seen.h");
+
+        /// Tests: "" when live values stop and come back with a window (`seen.cpp`).
+        #[cxx_name = "gremlin_ui_sight_check"]
+        fn sight_check() -> QString;
 
         #[cxx_name = "gremlin_ui_viewer_register_editor_devices"]
         fn viewer_register_editor_devices(model: &ViewerDeviceModel);
@@ -71,6 +76,10 @@ pub mod qobject {
         fn viewer_register_axes(model: &ModulePairAxisModel);
         #[cxx_name = "gremlin_ui_viewer_register_buttons"]
         fn viewer_register_buttons(model: &ModulePairButtonModel);
+        #[cxx_name = "gremlin_ui_viewer_live_seen"]
+        fn viewer_live_seen(model: &PairLiveThrottle) -> bool;
+        #[cxx_name = "gremlin_ui_viewer_state_seen"]
+        fn viewer_state_seen(model: &DeviceLiveState) -> bool;
         #[cxx_name = "gremlin_ui_viewer_register_live"]
         fn viewer_register_live(model: &PairLiveThrottle);
         /// A notice to the models' slots, as Python's connections took it.
@@ -256,6 +265,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "_refreshVjoyIds"]
         fn refresh_vjoy_ids(self: Pin<&mut PairLiveThrottle>);
+
+        /// The window can be seen again: a poll that rested goes on (01 S207).
+        #[qinvokable]
+        #[cxx_name = "_seenAgain"]
+        fn seen_again(self: Pin<&mut PairLiveThrottle>);
 
         /// Python's `_poll_vjoy` slot: reads what the output module sends now.
         #[qinvokable]
@@ -521,6 +535,11 @@ pub mod qobject {
         #[cxx_name = "_notifyLocked"]
         fn notify_locked(self: Pin<&mut DeviceLiveState>);
 
+        /// The window can be seen again: a poll that rested goes on (01 S207).
+        #[qinvokable]
+        #[cxx_name = "_seenAgain"]
+        fn seen_again(self: Pin<&mut DeviceLiveState>);
+
         /// Python's `_on_event` slot: one input module event.
         #[qinvokable]
         #[cxx_name = "_onEvent"]
@@ -759,6 +778,8 @@ pub struct PairLiveThrottleRust {
     live: Arc<Mutex<PairLive>>,
     /// Which start of the vJoy poll a queued tick belongs to.
     poll_gen: u64,
+    /// The poll that rests while the window can't be seen (01 S207).
+    resting: Option<u64>,
     /// Which start of the axis repaint step a queued flush belongs to.
     flush_gen: u64,
 }
@@ -894,8 +915,20 @@ impl qobject::PairLiveThrottle {
         );
     }
 
+    /// The window can be seen again (01 S207): the held values are on their way; the poll
+    /// that rested goes on.
+    fn seen_again(mut self: Pin<&mut Self>) {
+        if let Some(generation) = self.as_mut().rust_mut().resting.take() {
+            self.tick(generation);
+        }
+    }
+
     fn tick(mut self: Pin<&mut Self>, generation: u64) {
         if self.poll_gen != generation {
+            return;
+        }
+        if !qobject::viewer_live_seen(&self) {
+            self.as_mut().rust_mut().resting = Some(generation);
             return;
         }
         self.as_mut().poll_vjoy();
@@ -1232,6 +1265,8 @@ pub struct DeviceLiveStateRust {
     live: Arc<Mutex<live_state::LiveState>>,
     /// Which start of the output poll a queued tick belongs to.
     poll_gen: u64,
+    /// The poll that rests while the window can't be seen (01 S207).
+    resting: Option<u64>,
     /// Which start of the axis repaint step a queued flush belongs to.
     flush_gen: u64,
 }
@@ -1401,8 +1436,20 @@ impl qobject::DeviceLiveState {
         );
     }
 
+    /// The window can be seen again (01 S207): the held values are on their way; the poll
+    /// that rested goes on.
+    fn seen_again(mut self: Pin<&mut Self>) {
+        if let Some(generation) = self.as_mut().rust_mut().resting.take() {
+            self.tick(generation);
+        }
+    }
+
     fn tick(mut self: Pin<&mut Self>, generation: u64) {
         if self.poll_gen != generation {
+            return;
+        }
+        if !qobject::viewer_state_seen(&self) {
+            self.as_mut().rust_mut().resting = Some(generation);
             return;
         }
         self.as_mut().poll_output();
@@ -1552,4 +1599,10 @@ pub fn event(
         hat_b,
         queued,
     );
+}
+
+/// Tests: [`qobject::sight_check`] on the off-screen application.
+#[cfg(test)]
+pub fn sight_check() -> String {
+    qobject::sight_check().to_string()
 }

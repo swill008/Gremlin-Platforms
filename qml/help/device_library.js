@@ -215,6 +215,7 @@ function topics() {
             + "<ul>"
             + "<li>Your description is kept when you click elsewhere, and also when you press <b>Esc</b>.</li>"
             + "<li>A stick set up here has one name. Renaming it in the Device Library renames its card on Home, and the other way round.</li>"
+            + "<li>To go back to the stick's own name, right-click it and choose <b>Reset Name</b>. It shows only for a stick you have renamed, and <b>Edit › Undo</b> puts your name back.</li>"
             + "<li>Renaming or describing an autosave makes it yours, so the autosave limit never removes it.</li>"
             + "</ul>",
             ["device-library-twins", "device-library-keep-autosave"]),

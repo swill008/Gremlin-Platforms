@@ -463,6 +463,9 @@ pub struct DeviceRow {
     pub module: String,
     pub built_in: bool,
     pub own_name: String,
+    /// True when the user has given the device a name of their own (the one owner of
+    /// aliases says so; 10 S68 shows Reset Name only then).
+    pub renamed: bool,
     pub seen: String,
     pub setups: Vec<SetupRow>,
 }
@@ -1096,6 +1099,7 @@ impl Library {
                             own
                         }
                     },
+                    renamed: false,
                     seen: st_or(rec_val, "seen", ""),
                     setups: Vec::new(),
                 };
@@ -1194,6 +1198,8 @@ impl Library {
         let mut out = Vec::new();
         for b in rows {
             let mut row = b.row;
+            let alias = self.env.alias(&row.guid, "");
+            row.renamed = !row.guid.is_empty() && !alias.is_empty() && alias != row.own_name;
             let noted = if row.guid.is_empty() {
                 String::new()
             } else {
@@ -1384,6 +1390,20 @@ impl Library {
         if name.is_empty() {
             return LibResult::bad("Type a name.");
         }
+        self.rename_or_reset(key, Some(name))
+    }
+
+    /// `reset_name` (10 S68): takes the user's name off a device; it goes back to its own
+    /// name through the same path as a rename (folder first, the same refusal, the same
+    /// History entry and Undo).
+    pub fn reset_name(&self, key: &str) -> LibResult {
+        self.rename_or_reset(key, None)
+    }
+
+    /// The one path of `rename` and `reset_name`: `name` None is a reset.
+    fn rename_or_reset(&self, key: &str, name: Option<String>) -> LibResult {
+        let reset = name.is_none();
+        let mut name = name.unwrap_or_default();
         // `with _LOCK:` (the Home card's name first), then `with _editing():` the change.
         let _gate = self.fs.gate();
         let _guard = lock(&self.lock);
@@ -1403,25 +1423,51 @@ impl Library {
             old_name = row.name.clone();
             if !row.guid.is_empty() {
                 let alias_before = self.env.alias(&row.guid, "");
+                if reset && alias_before.is_empty() {
+                    return LibResult::bad("This device has no name of yours to reset.");
+                }
+                // An unplugged device has only its folder to say its name, and the rename gave
+                // the folder the user's: it takes the device's own name first (S68).
+                let want = stored_guid_key(&row.guid);
+                let plugged = self
+                    .env
+                    .connected()
+                    .iter()
+                    .any(|(_, guid)| stored_guid_key(guid) == want);
+                if reset && !plugged && !row.own_name.is_empty() {
+                    let refused = self.env.set_alias(&row.guid, &row.own_name);
+                    if !refused.is_empty() {
+                        return LibResult::bad(refused);
+                    }
+                }
                 let refused = self.env.set_alias(&row.guid, &name);
                 if !refused.is_empty() {
                     return LibResult::bad(refused);
+                }
+                if reset {
+                    // The name it went back to: its module's, else the plugged-in
+                    // one, else the record's (the one naming rule, 02 S151).
+                    name = self.own_name(&old_name, &row.guid);
                 }
                 renamed = Some(NameChange {
                     guid: row.guid.clone(),
                     alias_before,
                     name_before: old_name.clone(),
-                    alias_after: name.clone(),
+                    alias_after: if reset { String::new() } else { name.clone() },
                     name_after: name.clone(),
                 });
+            } else if reset {
+                return LibResult::bad("This device has no name of yours to reset.");
             }
+        } else if reset {
+            return LibResult::bad("Only a device has a name to reset.");
         }
         self.changing("", false, || {
             // S67a: the entry holds the name before and after, so Undo puts it back.
             if let Some(change) = renamed {
                 self.fs.note_name(change);
             }
-            self.rename_unlocked(key, &old_name, &name)
+            self.rename_unlocked(key, &old_name, &name, reset)
         })
     }
 
@@ -1472,7 +1518,7 @@ impl Library {
     }
 
     /// `rename`'s change of the list, the lock held.
-    fn rename_unlocked(&self, key: &str, old_name: &str, name: &str) -> LibResult {
+    fn rename_unlocked(&self, key: &str, old_name: &str, name: &str, reset: bool) -> LibResult {
         let mut titles = Vec::new();
         let done = self.editing_unlocked(|doc| {
             if let Some((d, s)) = find_setup(doc, key) {
@@ -1492,9 +1538,11 @@ impl Library {
             let Some(row) = rows.iter().find(|r| r.key == key) else {
                 return Err(GONE.to_owned());
             };
-            titles.push(format!(
-                "Renamed {old_name} to {name} in the Device Library"
-            ));
+            titles.push(if reset {
+                format!("Reset the name of {old_name} to {name} in the Device Library")
+            } else {
+                format!("Renamed {old_name} to {name} in the Device Library")
+            });
             let at = self.record(doc, old_name, &row.guid);
             if let Some(o) = devices_mut(doc)[at].as_object_mut() {
                 o.insert("name".into(), json!(name));
@@ -4513,6 +4561,140 @@ mod tests {
         let alias = lock(&f.env).aliases.get(&stored_guid_key(&guid)).cloned();
         assert_eq!(alias.as_deref(), Some("Big Stick"));
         assert_eq!(f.row(&key).name, "Big Stick");
+    }
+
+    #[test]
+    fn reset_name_takes_the_users_name_off_a_plugged_in_device() {
+        // Spec 10 S68 (D-NEW-RESET-NAME). Old code: no `reset_name`; the only way back
+        // was typing the original name, which kept the user's name saved.
+        let f = fx();
+        f.plug("Ace Stick", GUID);
+        let key = f.first().key;
+        assert!(f.lib.rename(&key, "Big Stick").ok);
+        assert_eq!(f.row(&key).name, "Big Stick");
+        let out = f.lib.reset_name(&key);
+        assert!(out.ok, "{}", out.error);
+        // The user's name is gone, the device and its Library record read its own name,
+        // and History gets a line in the rename's style.
+        assert!(lock(&f.env).aliases.is_empty());
+        assert_eq!(f.row(&key).name, "Ace Stick");
+        let doc = f.lib.read();
+        assert_eq!(st(&devices_of(&doc)[0], "name"), "Ace Stick");
+        assert_eq!(
+            out.titles,
+            ["Reset the name of Big Stick to Ace Stick in the Device Library"]
+        );
+        // The same path as a rename: the empty name went through `set_alias`.
+        assert_eq!(
+            lock(&f.env).alias_calls.last().cloned(),
+            Some((stored_guid_key(GUID), String::new()))
+        );
+    }
+
+    #[test]
+    fn reset_name_refused_by_the_folder_changes_nothing() {
+        // Spec 10 S68 with S67 step 2 (03 S131). Old code: no `reset_name`.
+        let f = fx();
+        f.plug("Ace Stick", GUID);
+        let key = f.first().key;
+        assert!(f.lib.rename(&key, "Big Stick").ok);
+        lock(&f.env).alias_refusal = "The folder X could not be renamed to Y.".into();
+        let out = f.lib.reset_name(&key);
+        assert_eq!(
+            (out.ok, out.error.as_str()),
+            (false, "The folder X could not be renamed to Y.")
+        );
+        assert_eq!(
+            lock(&f.env).aliases.get(&stored_guid_key(GUID)).unwrap(),
+            "Big Stick"
+        );
+        assert_eq!(f.row(&key).name, "Big Stick");
+        assert!(f.row(&key).renamed);
+    }
+
+    #[test]
+    fn reset_name_of_a_device_with_no_name_of_the_users_is_refused() {
+        // Spec 10 S68: the menu shows it only for a renamed device; the owner agrees.
+        let f = fx();
+        f.plug("Ace Stick", GUID);
+        let key = f.first().key;
+        let out = f.lib.reset_name(&key);
+        assert!(!out.ok);
+        assert_eq!(f.row(&key).name, "Ace Stick");
+    }
+
+    #[test]
+    fn reset_name_of_an_unplugged_device_takes_the_next_name_the_rule_finds() {
+        // Spec 10 S68. The golden list's device is only in the Library: its own name
+        // is the record's. Old code: no `reset_name`.
+        let f = fx();
+        f.write_list(GOLDEN_LIST);
+        let key = f.first().key;
+        let own = f.first().name;
+        assert!(f.lib.rename(&key, "Big Stick").ok);
+        assert_eq!(f.row(&key).name, "Big Stick");
+        let out = f.lib.reset_name(&key);
+        assert!(out.ok, "{}", out.error);
+        assert!(lock(&f.env).aliases.is_empty());
+        assert_eq!(f.row(&key).name, own);
+        // Its folder has only the user's name left, so it takes its own name first.
+        let calls: Vec<String> = lock(&f.env)
+            .alias_calls
+            .iter()
+            .map(|(_, name)| name.clone())
+            .collect();
+        assert_eq!(calls, ["Big Stick", own.as_str(), ""]);
+    }
+
+    #[test]
+    fn undo_of_a_reset_gives_the_users_name_back() {
+        // Spec 10 S68 with S67a: Undo works as a rename's does. Old code: no entry.
+        let f = fx();
+        let rec = Arc::new(Entries::default());
+        f.lib
+            .fs
+            .set_recorder(Some(Arc::clone(&rec) as Arc<dyn LibraryRecorder>));
+        f.write_list(GOLDEN_LIST);
+        let key = f.first().key;
+        let guid = f.first().guid;
+        let own = f.first().name;
+        assert!(f.lib.rename(&key, "Big Stick").ok);
+        assert!(f.lib.reset_name(&key).ok);
+        let entry = lock(&rec.0).last().cloned().unwrap();
+        let alias = || lock(&f.env).aliases.get(&stored_guid_key(&guid)).cloned();
+        assert_eq!(alias(), None);
+        let kept = KeptMap(HashMap::new());
+        let (ok, text) = f.lib.restore_history(&entry, "before", &kept);
+        assert!(ok, "{text}");
+        assert_eq!(alias().as_deref(), Some("Big Stick"));
+        assert_eq!(f.row(&key).name, "Big Stick");
+        // Redo resets again.
+        let (ok, text) = f.lib.restore_history(&entry, "after", &kept);
+        assert!(ok, "{text}");
+        assert_eq!(alias(), None);
+        assert_eq!(f.row(&key).name, own);
+    }
+
+    #[test]
+    fn the_row_says_renamed_only_for_a_device_with_the_users_name() {
+        // Spec 10 S68: the menu entry's flag comes from the one owner of aliases.
+        // Old code: `DeviceRow` had no such flag.
+        let f = fx();
+        f.plug("Ace Stick", GUID);
+        let key = f.first().key;
+        assert!(!f.row(&key).renamed);
+        assert_eq!(
+            crate::library_json::device_json(&f.row(&key))["renamed"],
+            json!(false)
+        );
+        assert!(f.lib.rename(&key, "Big Stick").ok);
+        assert!(f.row(&key).renamed);
+        assert_eq!(
+            crate::library_json::device_json(&f.row(&key))["renamed"],
+            json!(true)
+        );
+        assert!(f.lib.reset_name(&key).ok);
+        assert!(!f.row(&key).renamed);
     }
 
     #[test]

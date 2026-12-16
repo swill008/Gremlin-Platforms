@@ -2,6 +2,7 @@
 // Delivery to the vJoy Viewer's models (src/input_viewer_model.rs), the way Python's signal
 // connections did: Qt's own connection types decide between a direct call and a queued one.
 #include "gremlin_ui_input_viewer.h"
+#include "gremlin_ui_seen.h"
 #include "gremlin_ui/src/input_viewer_model.cxxqt.h"
 
 #include <QtCore/QMetaObject>
@@ -19,10 +20,34 @@ std::mutex g_lock;
 List& devices() { static List l; return l; }
 List& axes() { static List l; return l; }
 List& buttons() { static List l; return l; }
-List& lives() { static List l; return l; }
 List& editors() { static List l; return l; }
 List& claimeds() { static List l; return l; }
-List& states() { static List l; return l; }
+
+// A model the live values reach, with what is known of its window (01 S207).
+struct LiveEntry {
+    QPointer<QObject> object;
+    std::shared_ptr<GremlinSight> sight;
+};
+using LiveList = std::vector<LiveEntry>;
+
+LiveList& lives() { static LiveList l; return l; }
+LiveList& states() { static LiveList l; return l; }
+
+void add(LiveList& list, QObject* object)
+{
+    auto sight = gremlin_ui_sight_watch(object);
+    std::lock_guard<std::mutex> hold(g_lock);
+    list.erase(std::remove_if(list.begin(), list.end(),
+                              [](const LiveEntry& e) { return e.object.isNull(); }),
+               list.end());
+    list.push_back({QPointer<QObject>(object), std::move(sight)});
+}
+
+LiveList copy(const LiveList& list)
+{
+    std::lock_guard<std::mutex> hold(g_lock);
+    return list;
+}
 
 void add(List& list, QObject* object)
 {
@@ -48,7 +73,31 @@ void call(const List& list, const char* slot)
         }
     }
 }
+
+void call(const LiveList& list, const char* slot)
+{
+    for (const auto& e : copy(list)) {
+        if (QObject* o = e.object.data()) {
+            QMetaObject::invokeMethod(o, slot, Qt::AutoConnection);
+        }
+    }
+}
+
+QString control_key(const QString& device, const QString& kind, const QString& identifier)
+{
+    return device + QLatin1Char('/') + kind + QLatin1Char('/') + identifier;
+}
 } // namespace
+
+bool gremlin_ui_viewer_live_seen(const PairLiveThrottle& model)
+{
+    return gremlin_ui_sight_of(&model);
+}
+
+bool gremlin_ui_viewer_state_seen(const DeviceLiveState& model)
+{
+    return gremlin_ui_sight_of(&model);
+}
 
 void gremlin_ui_viewer_register_devices(const ModulePairDeviceModel& model)
 {
@@ -132,14 +181,17 @@ void gremlin_ui_viewer_event(const QString& device_key, const QString& kind,
                              bool queued)
 {
     const auto type = queued ? Qt::QueuedConnection : Qt::AutoConnection;
-    for (const auto& p : copy(lives())) {
-        if (QObject* o = p.data()) {
-            QMetaObject::invokeMethod(
-                o, "_onEvent", type, Q_ARG(QString, device_key), Q_ARG(QString, kind),
-                Q_ARG(QString, identifier), Q_ARG(double, value), Q_ARG(bool, has_value),
-                Q_ARG(int, pressed), Q_ARG(QString, hat), Q_ARG(double, hat_a),
-                Q_ARG(double, hat_b));
-        }
+    const auto key = [&]() { return control_key(device_key, kind, identifier); };
+    for (const auto& e : copy(lives())) {
+        gremlin_ui_sight_send(*e.sight, key, [=, object = e.object]() {
+            if (QObject* o = object.data()) {
+                QMetaObject::invokeMethod(
+                    o, "_onEvent", type, Q_ARG(QString, device_key), Q_ARG(QString, kind),
+                    Q_ARG(QString, identifier), Q_ARG(double, value), Q_ARG(bool, has_value),
+                    Q_ARG(int, pressed), Q_ARG(QString, hat), Q_ARG(double, hat_a),
+                    Q_ARG(double, hat_b));
+            }
+        });
     }
 }
 
@@ -150,23 +202,27 @@ void gremlin_ui_viewer_live_event(const QString& device_key, const QString& devi
                                   bool pressed, int32_t hat_x, int32_t hat_y, bool queued)
 {
     const auto type = queued ? Qt::QueuedConnection : Qt::AutoConnection;
-    for (const auto& p : copy(states())) {
-        if (QObject* o = p.data()) {
-            QMetaObject::invokeMethod(
-                o, "_onEvent", type, Q_ARG(QString, device_key), Q_ARG(QString, device_uuid),
-                Q_ARG(QString, kind), Q_ARG(QString, identifier), Q_ARG(QString, number_kind),
-                Q_ARG(double, number), Q_ARG(QString, number_error), Q_ARG(double, value),
-                Q_ARG(bool, has_value), Q_ARG(bool, pressed), Q_ARG(int, hat_x),
-                Q_ARG(int, hat_y));
-        }
+    const auto key = [&]() { return control_key(device_key, kind, identifier); };
+    for (const auto& e : copy(states())) {
+        gremlin_ui_sight_send(*e.sight, key, [=, object = e.object]() {
+            if (QObject* o = object.data()) {
+                QMetaObject::invokeMethod(
+                    o, "_onEvent", type, Q_ARG(QString, device_key),
+                    Q_ARG(QString, device_uuid), Q_ARG(QString, kind),
+                    Q_ARG(QString, identifier), Q_ARG(QString, number_kind),
+                    Q_ARG(double, number), Q_ARG(QString, number_error), Q_ARG(double, value),
+                    Q_ARG(bool, has_value), Q_ARG(bool, pressed), Q_ARG(int, hat_x),
+                    Q_ARG(int, hat_y));
+            }
+        });
     }
 }
 
 void gremlin_ui_viewer_run(bool queued)
 {
     const auto type = queued ? Qt::QueuedConnection : Qt::AutoConnection;
-    for (const auto& p : copy(states())) {
-        if (QObject* o = p.data()) {
+    for (const auto& e : copy(states())) {
+        if (QObject* o = e.object.data()) {
             QMetaObject::invokeMethod(o, "_notifyLocked", type);
         }
     }

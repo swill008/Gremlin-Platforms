@@ -8,6 +8,8 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Response Times in Trace**: Trace has a new Response Times row that times each step of opening maps, windows, pages and profiles, starting a profile and finding devices. While it is traced, trace.log also records where the program was stuck when it stopped responding. Nothing is measured unless Tracing is on and one of its four parts is ticked.
 - **Device Image, Background Image and Map Image**: the three kinds of image now have their own names. Add, change or remove a card's **Device Image**; add a **Background Image** behind the chips; and import, paste or reset a **Map Image** on the map.
+- **Reset Name**: right-click a device you renamed in the Device Library and choose Reset Name to take your name off it. Its folder and the Library go back to the device's own name, and Edit › Undo puts your name back.
+- **Less Work While Hidden**: while a window is minimized or in the tray, its live bars and presses are no longer updated, so the program uses less of the processor. Your outputs keep running, and the window is right at once when you open it again.
 - **Choose a Device by Name**: on Device Bindings, click the device's name to open a list of the devices and pick one. The arrows still step to the previous or next device.
 - **Mode in the Action Pane Title**: the title of the action pane now says which mode it belongs to, in small grey letters, such as "in Default mode".
 - **Tick All and Clear All**: Module Setup now has Tick All and Clear All at the bottom right, and each is one Undo step.

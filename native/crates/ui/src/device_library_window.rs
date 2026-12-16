@@ -1166,6 +1166,7 @@ impl Library {
             "countText": count_text(count),
             "count": count,
             "connected": connected,
+            "renamed": truthy(get(dev, "renamed")),
             "canDeleteDevice": !connected && !module && !built_in,
             "builtIn": built_in,
         })
