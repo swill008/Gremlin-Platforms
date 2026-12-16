@@ -66,7 +66,7 @@ fn a_working_save_opens_no_saved_box() {
 
     let view = src(include_str!("../../../../qml/OutputModuleView.qml"));
     assert!(!view.contains("announce(true"));
-    assert!(view.contains("announce(false, \"Not written."));
+    assert!(view.contains("announce(false, (backend ? backend.lastWriteFailure()"));
 }
 
 /// 88: the Command Palette has a row for each page of Options' "This profile", and the words

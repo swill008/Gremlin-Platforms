@@ -166,6 +166,8 @@ pub mod qobject {
         #[qinvokable]
         fn save_problem(self: &Backend) -> QString;
         #[qinvokable]
+        fn last_write_failure(self: &Backend) -> QString;
+        #[qinvokable]
         fn note_save(self: &Backend, text: &QString);
         #[qinvokable]
         fn profiles_folder_url(self: &Backend) -> QString;
@@ -607,6 +609,12 @@ impl qobject::Backend {
                 .map_or_else(String::new, |i| i.rules.save_notice())
                 .as_str(),
         )
+    }
+
+    /// Gripe 93: "<file> wasn't saved: <reason>. Your changes are still open." for the last
+    /// module-file write that failed, for the windows whose save only returns false.
+    fn last_write_failure(&self) -> QString {
+        QString::from(gremlin_core::stores::last_write_failure_notice().as_str())
     }
 
     fn note_save(&self, text: &QString) {

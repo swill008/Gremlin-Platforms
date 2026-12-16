@@ -2573,7 +2573,7 @@
       "replyToSender": true,
       "announce": true,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -2608,7 +2608,7 @@
       "replyToSender": true,
       "announce": true,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -3481,7 +3481,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [
        "192.168.1.5"
@@ -3535,7 +3535,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [
        "192.168.1.5"
@@ -4405,7 +4405,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -4453,7 +4453,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -5034,7 +5034,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -5075,7 +5075,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -5266,7 +5266,7 @@
       }
      ],
      "discovery": [],
-     "ret": "Not written. The OSC file could not be saved.",
+     "ret": "The file wasn't saved: it couldn't be written. Your changes are still open.",
      "state": {
       "enabled": true,
       "host": "",
@@ -5278,7 +5278,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -7029,7 +7029,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -7087,7 +7087,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -7128,7 +7128,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -7169,7 +7169,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -7210,7 +7210,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [

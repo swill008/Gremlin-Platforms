@@ -22,7 +22,6 @@ use crate::py_value::{
 
 pub const WHO: &str = "OSC Module Setup";
 pub const REPLY: &str = "reply";
-pub const NOT_SAVED: &str = "Not written. The OSC file could not be saved.";
 pub const VARIABLE_NOTE: &str = "Create the custom variable in Companion first.";
 pub const KEY_NOTE: &str = "Turn on Companion's OSC Listener (Settings \u{203a} OSC) first.";
 const COLOR_OFF: &str = "#333333";
@@ -569,7 +568,7 @@ impl Feedback {
         let written = be.write_server(&settings);
         self.drain(be, &mut out);
         if !written {
-            self.say(NOT_SAVED, &mut out);
+            self.say(&crate::backends::osc_monitor::not_written(), &mut out);
             return Ok((false, out));
         }
         out.extend(self.reload(be));
@@ -586,7 +585,7 @@ impl Feedback {
         let written = be.write_feedback(rows);
         self.drain(be, out);
         if !written {
-            self.say(NOT_SAVED, out);
+            self.say(&crate::backends::osc_monitor::not_written(), out);
             return false;
         }
         self.say("", out);
@@ -636,7 +635,7 @@ impl Feedback {
         let target = be.companion_target(&self.targets);
         self.drain(be, &mut out);
         let Some(target) = target else {
-            self.say(NOT_SAVED, &mut out);
+            self.say(&crate::backends::osc_monitor::not_written(), &mut out);
             return Ok((self.message.clone(), out));
         };
         let Ok(row) = template_row(be, kind, params, &target) else {

@@ -282,7 +282,7 @@ ApplicationWindow {
             : _driver.saveClaim(deviceName, direction, stagedPhoto, false)
         if (!saved) {
             _saveGate.announce(false, _driver.saveBlockedReason()
-                               || "Not written. It is still only on this screen.")
+                               || (backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open."))
             if (backend)
                 backend.noteSave("The module file was not written.")
             return false

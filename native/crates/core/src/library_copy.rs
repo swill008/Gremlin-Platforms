@@ -1957,7 +1957,7 @@ impl Copier<'_> {
                 out.warnings.push(format!("{own}'s pictures: {failed}"));
             }
         }
-        out.notes.push(format!("Put back {own}'s module file."));
+        out.notes.push(format!("Restored {own}'s module file."));
         String::new()
     }
 
@@ -2053,7 +2053,7 @@ impl Copier<'_> {
                     answer.error
                 });
             }
-            out.notes.push(format!("Put back {name}'s module file."));
+            out.notes.push(format!("Restored {name}'s module file."));
         }
         let paths: Vec<String> = setup.profiles.iter().filter_map(row_path).collect();
         let uid = uid(&guid);
@@ -3800,7 +3800,7 @@ mod tests {
         );
         assert!(r
             .notes
-            .contains(&"Put back Stick A's module file.".to_owned()));
+            .contains(&"Restored Stick A's module file.".to_owned()));
         // The bindings: every pack mode into the profile it came from.
         assert!(rig
             .packs

@@ -574,7 +574,7 @@ ApplicationWindow {
         if (!_hw.save(targetName, payload)) {
             saveOk = false
             if (report) {
-                say("Not written. It is still only on this screen.", true)
+                say((backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open."), true)
                 if (backend)
                     backend.noteSave("The module file was not written.")
             }

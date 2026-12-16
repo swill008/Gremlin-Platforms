@@ -450,7 +450,7 @@ Item {
             if (backend)
                 backend.noteSave("Saved the Appearance to " + moduleModel.lastSavedPath())
         } else {
-            _saveGate.announce(false, "Not written. It is still only on this screen.")
+            _saveGate.announce(false, (backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open."))
             if (backend)
                 backend.noteSave("The Appearance was not written.")
         }

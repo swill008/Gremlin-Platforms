@@ -2179,10 +2179,8 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         });
         match outcome {
             Err(e) if e.kind == "OSError" => {
-                self.page.say(&format!(
-                    "Not written. The OSC file could not be saved. ({})",
-                    e.message
-                ));
+                self.page
+                    .say(&gremlin_core::stores::last_write_failure_notice());
                 self.rebuild();
                 return Ok(String::new());
             }
@@ -2243,10 +2241,9 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         };
         let found = match self.page.b.companion_target() {
             Ok(id) => id,
-            Err(e) => {
-                self.page.say(&format!(
-                    "Not written. The OSC file could not be saved. ({e})"
-                ));
+            Err(_) => {
+                self.page
+                    .say(&gremlin_core::stores::last_write_failure_notice());
                 return Ok(String::new());
             }
         };

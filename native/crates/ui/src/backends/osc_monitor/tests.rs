@@ -224,7 +224,22 @@ fn allow_sender_says_why_it_refuses() {
     assert_eq!(f.backend.allow_sender(""), SENDER_HINT);
     assert!(lock(&f.files.writes).is_empty());
     *lock(&f.files.fail) = Some(OscError::Hook("disk".into()));
-    assert_eq!(f.backend.allow_sender("10.0.0.1"), NOT_WRITTEN);
+    assert_eq!(f.backend.allow_sender("10.0.0.1"), not_written());
+}
+
+/// Gripe 93: the OSC pages name the file and the reason of the write that failed. Fails on the
+/// old code: they said "Not written. The OSC file could not be saved."
+#[test]
+fn the_osc_pages_name_the_file_that_was_not_written() {
+    let dir = std::env::temp_dir().join(format!("gg4e2-osc-{}", std::process::id()));
+    let target = dir.join("osc.json");
+    std::fs::create_dir_all(target.join("inner")).unwrap();
+    let clock = SystemClock;
+    assert!(gremlin_core::module_file_io::write_bytes(&target, b"x", &clock).is_err());
+    let text = not_written();
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(text.starts_with("osc.json wasn't saved: "), "{text}");
+    assert!(text.ends_with(". Your changes are still open."), "{text}");
 }
 
 #[test]

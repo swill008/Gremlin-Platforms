@@ -1341,7 +1341,13 @@ pub fn plain_save_failure(path: &str, class: &str, text: &str) -> String {
     let reason = if text.contains("WinError 32") || text.contains("used by another process") {
         "another program has the file open"
     } else if class == "PermissionError" {
-        "the file is read-only"
+        // "Read-only" only when the file really has that attribute; any other refusal is
+        // the program not being allowed to write there.
+        if std::fs::metadata(path).is_ok_and(|m| m.permissions().readonly()) {
+            "the file is read-only"
+        } else {
+            "the program isn't allowed to write there"
+        }
     } else if class == "FileNotFoundError" {
         "its folder isn't there"
     } else if text.contains("Errno 28") || text.contains("No space left") {
@@ -1350,6 +1356,16 @@ pub fn plain_save_failure(path: &str, class: &str, text: &str) -> String {
         "it couldn't be written"
     };
     format!("{name} wasn't saved: {reason}. Your changes are still open.")
+}
+
+/// The sentence for the last file this thread failed to write (module files, device maps,
+/// calibrations, the OSC file all go through `module_file_io::write_bytes`): the same
+/// [`plain_save_failure`] wording. With no failure on record the file is unnamed.
+pub fn last_write_failure_notice() -> String {
+    match crate::module_file_io::last_write_failure() {
+        Some(f) => plain_save_failure(&f.path, f.class, &f.text),
+        None => plain_save_failure("", "OSError", ""),
+    }
 }
 
 /// Why `device_library._read_pack` can't read `bytes` as a device file, in its own words
@@ -2208,14 +2224,31 @@ mod plain_save_failure_tests {
     /// no such sentence, the box said "Not written. It is still only on this screen."
     #[test]
     fn a_failed_save_names_the_file_and_the_reason() {
+        let dir = std::env::temp_dir().join(format!("gg4e2-ro-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("race.xml");
+        std::fs::write(&file, "x").unwrap();
+        let mut perms = std::fs::metadata(&file).unwrap().permissions();
+        perms.set_readonly(true);
+        std::fs::set_permissions(&file, perms.clone()).unwrap();
         let ro = plain_save_failure(
-            "C:\\Profiles\\race.xml",
+            &file.to_string_lossy(),
             "PermissionError",
-            "[Errno 13] Permission denied: 'C:\\\\Profiles\\\\race.xml'",
+            "[Errno 13] Permission denied",
         );
+        #[allow(clippy::permissions_set_readonly_false)]
+        perms.set_readonly(false);
+        std::fs::set_permissions(&file, perms).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(
             ro,
             "race.xml wasn't saved: the file is read-only. Your changes are still open."
+        );
+        // Refused, but the file isn't read-only (or isn't there): not the read-only wording.
+        let refused = plain_save_failure("C:\\Profiles\\race.xml", "PermissionError", "[Errno 13]");
+        assert_eq!(
+            refused,
+            "race.xml wasn't saved: the program isn't allowed to write there. Your changes are still open."
         );
         let gone = plain_save_failure("D:/x/a.xml", "FileNotFoundError", "[Errno 2] No such file");
         assert_eq!(

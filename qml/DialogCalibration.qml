@@ -334,7 +334,7 @@ ApplicationWindow {
                     var ok = !why && _calib.saveAll()
                     var where = ok && _calib.moduleFilePath ? _calib.moduleFilePath() : ""
                     _calibrationDialog.report(ok, ok ? "Saved every axis to the module file."
-                                              : (why || "Not written. It is still only on this screen."))
+                                              : (why || (backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open.")))
                     if (backend)
                         backend.noteSave(ok ? ("Saved the calibration to " + where)
                                             : "The calibration was not written.")
@@ -611,7 +611,7 @@ ApplicationWindow {
                             var where = ok && _axisView.model.moduleFilePath ? _axisView.model.moduleFilePath() : ""
                             _calibrationDialog.report(ok,
                                 ok ? "Saved to the module file."
-                                   : (why || "Not written. It is still only on this screen."))
+                                   : (why || (backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open.")))
                             if (backend)
                                 backend.noteSave(ok
                                     ? ("Saved the calibration to " + where)
@@ -722,7 +722,7 @@ ApplicationWindow {
         onSaveChosen: {
             var why = _calib.saveAllRefusedReason()
             if (why || !_calib.saveAll()) {
-                _calibrationDialog.report(false, why || "Not written. It is still only on this screen.")
+                _calibrationDialog.report(false, why || (backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open."))
                 if (backend)
                     backend.noteSave("The calibration was not written.")
                 return

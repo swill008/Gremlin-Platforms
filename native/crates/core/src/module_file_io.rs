@@ -252,9 +252,45 @@ pub fn write_bytes_named(
     clock: &dyn Clock,
     suffix: &str,
 ) -> Result<(), WriteError> {
-    crate::trace_response::timed("file.module_write", || {
+    let result = crate::trace_response::timed("file.module_write", || {
         write_bytes_steps(path, data, clock, suffix)
-    })
+    });
+    note_write(path, &result);
+    result
+}
+
+/// The last file this thread failed to write (gripe 93): the path, Python's error class and
+/// its text. The windows that say "<file> wasn't saved: <reason>." read it through
+/// [`crate::stores::last_write_failure_notice`] after a save returned false.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WriteFailure {
+    pub path: String,
+    pub class: &'static str,
+    pub text: String,
+}
+
+thread_local! {
+    static LAST_FAILURE: std::cell::RefCell<Option<WriteFailure>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Keeps a failed write as the last failure, and forgets it after a write that worked.
+fn note_write(path: &Path, result: &Result<(), WriteError>) {
+    let failure = result.as_ref().err().map(|e| WriteFailure {
+        path: path.to_string_lossy().into_owned(),
+        class: match e.error.kind() {
+            io::ErrorKind::PermissionDenied => "PermissionError",
+            io::ErrorKind::NotFound => "FileNotFoundError",
+            _ => "OSError",
+        },
+        text: e.text.clone(),
+    });
+    LAST_FAILURE.with(|last| *last.borrow_mut() = failure);
+}
+
+/// The last write this thread made, when it failed (`None` after one that worked).
+pub fn last_write_failure() -> Option<WriteFailure> {
+    LAST_FAILURE.with(|last| last.borrow().clone())
 }
 
 fn write_bytes_steps(

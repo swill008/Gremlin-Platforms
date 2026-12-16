@@ -88,7 +88,7 @@ impl MonitorBackend for FakeMonitor {
     fn allow_sender(&self, host: &str) -> String {
         match host {
             "good" => String::new(),
-            "oserr" => "Not written. The OSC file could not be saved.".into(),
+            "oserr" => "The file wasn't saved: it couldn't be written. Your changes are still open.".into(),
             _ => "Not an address.".into(),
         }
     }

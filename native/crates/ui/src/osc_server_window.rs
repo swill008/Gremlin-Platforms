@@ -20,7 +20,6 @@ use crate::py_value::{py_int, py_str, PyInt};
 pub const COMPANION_TARGET: (&str, &str, i64) = ("Companion", "127.0.0.1", 12321);
 pub const COMPANION_HINT: &str =
     "In Companion: Settings \u{203a} OSC \u{203a} turn on OSC Listener.";
-pub const NOT_SAVED: &str = "Not written. The OSC file could not be saved.";
 const PORT_WHY: &str = "A port is a whole number from 1 to 65535.";
 const DELAY_WHY: &str = "The delay is a whole number of milliseconds (0 to 10000).";
 const RATE_WHY: &str = "The rate is a whole number of messages a second (1 or more).";
@@ -410,7 +409,7 @@ impl Server {
         let written = be.write_server(&settings);
         self.drain(be, &mut out);
         if !written {
-            self.say(NOT_SAVED, true, &mut out);
+            self.say(&crate::backends::osc_monitor::not_written(), true, &mut out);
             return (false, out);
         }
         out.extend(self.reload(be));
@@ -433,7 +432,7 @@ impl Server {
         let r = be.add_sender(text);
         self.drain(be, &mut out);
         if r.error {
-            self.say(NOT_SAVED, true, &mut out);
+            self.say(&crate::backends::osc_monitor::not_written(), true, &mut out);
             return (false, out);
         }
         out.extend(self.reload(be));
@@ -451,7 +450,7 @@ impl Server {
         let r = be.remove_sender(entry);
         self.drain(be, &mut out);
         if r.error {
-            self.say(NOT_SAVED, true, &mut out);
+            self.say(&crate::backends::osc_monitor::not_written(), true, &mut out);
             return (false, out);
         }
         out.extend(self.reload(be));
@@ -467,7 +466,7 @@ impl Server {
         let written = be.write_targets(targets);
         self.drain(be, out);
         if !written {
-            self.say(NOT_SAVED, true, out);
+            self.say(&crate::backends::osc_monitor::not_written(), true, out);
             return false;
         }
         out.extend(self.reload(be));

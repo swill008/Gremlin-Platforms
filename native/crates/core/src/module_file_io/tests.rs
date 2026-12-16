@@ -510,6 +510,35 @@ fn write_bytes_with_a_real_clock_makes_a_unique_temporary_name() {
     assert_ne!(unique_suffix(clock.as_ref()), unique_suffix(clock.as_ref()));
 }
 
+/// Gripe 93: a module file that could not be written leaves its path, class and text for the
+/// window's "<file> wasn't saved" sentence, and a write that works clears it. Fails on the old
+/// code: nothing was kept, the windows said "Not written. It is still only on this screen."
+#[test]
+fn a_failed_write_is_kept_for_the_save_notice_and_a_good_one_clears_it() {
+    let temp = Temp::new("last-failure");
+    // A folder where the file should go: the swap is refused.
+    let target = temp.0.join("module.json");
+    fs::create_dir_all(target.join("inner")).unwrap();
+    let clock = Arc::new(crate::clock::SystemClock);
+    assert!(write_bytes(&target, b"x", clock.as_ref()).is_err());
+    let failure = last_write_failure().unwrap();
+    assert!(failure.path.ends_with("module.json"));
+    let notice = crate::stores::last_write_failure_notice();
+    assert!(
+        notice.starts_with("module.json wasn't saved: "),
+        "{notice}"
+    );
+    assert!(notice.ends_with(". Your changes are still open."), "{notice}");
+    assert!(!notice.contains("Errno") && !notice.contains("WinError"));
+    let good = temp.0.join("other.json");
+    write_bytes(&good, b"x", clock.as_ref()).unwrap();
+    assert!(last_write_failure().is_none());
+    assert_eq!(
+        crate::stores::last_write_failure_notice(),
+        "The file wasn't saved: it couldn't be written. Your changes are still open."
+    );
+}
+
 /// D-14-ERRORS-LOG-WHEN-MADE: a damaged module file logs once, with Python's text
 /// (`<path>: <reason>`), through `ErrorText::made`. On the step-0 code the line came from a
 /// hand-written `log::error!` that `crate::error::LOGGED` doesn't see, so the capture was empty.

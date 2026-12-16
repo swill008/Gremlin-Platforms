@@ -2166,7 +2166,7 @@
       "syncEnabled": true,
       "syncAddress": "/sync",
       "feedbackRate": "30",
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "kindChoices": [
        {
         "value": "mode",
@@ -2277,7 +2277,7 @@
       "syncEnabled": true,
       "syncAddress": "/sync",
       "feedbackRate": "30",
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "kindChoices": [
        {
         "value": "mode",
@@ -3892,7 +3892,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "kindChoices": [
        {
         "value": "mode",
@@ -4034,7 +4034,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "kindChoices": [
        {
         "value": "mode",
@@ -4163,7 +4163,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "kindChoices": [
        {
         "value": "mode",
@@ -13818,7 +13818,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "kindChoices": [
        {
         "value": "mode",
@@ -23974,7 +23974,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "30",
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "kindChoices": [
        {
         "value": "mode",
@@ -24176,7 +24176,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "30",
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "kindChoices": [
        {
         "value": "mode",
@@ -24343,7 +24343,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "30",
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "kindChoices": [
        {
         "value": "mode",
@@ -24510,7 +24510,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "30",
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "kindChoices": [
        {
         "value": "mode",
@@ -29577,7 +29577,7 @@
        "r": []
       }
      ],
-     "ret": "Not written. The OSC file could not be saved.",
+     "ret": "The file wasn't saved: it couldn't be written. Your changes are still open.",
      "raises": null,
      "state": {
       "feedbackEnabled": true,
@@ -29587,7 +29587,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "kindChoices": [
        {
         "value": "mode",
@@ -29978,7 +29978,7 @@
        "r": []
       }
      ],
-     "ret": "Not written. The OSC file could not be saved.",
+     "ret": "The file wasn't saved: it couldn't be written. Your changes are still open.",
      "raises": null,
      "state": {
       "feedbackEnabled": true,
@@ -29988,7 +29988,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "Not written. The OSC file could not be saved.",
+      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
       "kindChoices": [
        {
         "value": "mode",

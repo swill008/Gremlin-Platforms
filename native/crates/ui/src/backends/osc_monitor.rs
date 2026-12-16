@@ -32,7 +32,11 @@ pub type NoteSink = Arc<dyn Fn(&Entry, &str) + Send + Sync>;
 pub type LocalOffset = Arc<dyn Fn(f64) -> i64 + Send + Sync>;
 
 /// `osc_option.add_sender`'s failure text for a file that can't be written.
-pub const NOT_WRITTEN: &str = "Not written. The OSC file could not be saved.";
+/// What the OSC pages say when their file could not be written (gripe 93): the file and the
+/// reason of the last failed write, in the one wording of `stores::plain_save_failure`.
+pub fn not_written() -> String {
+    gremlin_core::stores::last_write_failure_notice()
+}
 
 struct Listening {
     /// Active models that asked for messages.
@@ -173,7 +177,7 @@ impl MonitorBackend for RustOscMonitorBackend {
                 log::error!("OscMonitorModel.allowSender raised: OverflowError: {why}");
                 String::new()
             }
-            Err(OscError::Hook(_)) => NOT_WRITTEN.to_owned(),
+            Err(OscError::Hook(_)) => not_written(),
         }
     }
 }
