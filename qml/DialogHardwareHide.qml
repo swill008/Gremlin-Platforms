@@ -20,6 +20,7 @@ ApplicationWindow {
 
     // Opens at the size it was left at (capped to the screen).
     ToolWindowMemory {
+        id: _mem
         host: _win
         name: "hardwareHide"
         defaultWidth: Math.max(_hh.windowWidth, _win.minimumWidth)
@@ -33,6 +34,9 @@ ApplicationWindow {
     color: Style.background
     U.Universal.theme: Style.theme
 
+    // 15 (01 S131): Esc closes the window.
+    EscapeCloses { host: _win }
+
     // The Rust HidHideModel (Gremlin.Backend); it lives as long as this window.
     readonly property HidHideModel _hh: HidHideModel {}
 
@@ -42,7 +46,20 @@ ApplicationWindow {
 
     // Path checks run on open and every 5 s while the page is shown.
     onVisibleChanged: _hh.setPageOpen(visible)
-    Component.onCompleted: _hh.setPageOpen(visible)
+    Component.onCompleted: {
+        _hh.setPageOpen(visible)
+        Qt.callLater(fitFirstOpen)
+    }
+
+    // 58: a window with no saved size opens high enough for Programs and its list; a
+    // window the user sized (or that was saved) keeps its size.
+    function fitFirstOpen() {
+        if (_mem.hasSaved())
+            return
+        var need = _body.implicitHeight + Style.dp(32) + Style.dp(140)
+        var room = Screen.desktopAvailableHeight - Style.dp(40)
+        height = Math.max(height, Math.min(need, room))
+    }
 
     function titleOf(row) {
         var n = (row && row.name) ? String(row.name) : ""
@@ -353,7 +370,7 @@ ApplicationWindow {
                 wrapMode: Text.WordWrap
                 color: Style.warn
                 font.pixelSize: Style.dp(12)
-                text: "Turn on 'Gremlin-Platforms controls HidHide' (above) to change HidHide from here. Until then the settings below are shown but can't be changed."
+                text: "Turn on 'Gremlin-Platforms controls HidHide' (above) to change HidHide from here."
             }
 
             Label {

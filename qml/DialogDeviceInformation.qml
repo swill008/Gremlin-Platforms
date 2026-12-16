@@ -19,7 +19,7 @@ ApplicationWindow {
     ToolWindowMemory {
         host: _info
         name: "deviceInformation"
-        defaultWidth: _info.minimumWidth
+        defaultWidth: Style.fitWidth(Style.dp(1300), Screen)
         defaultHeight: _info.minimumHeight
     }
     font.pixelSize: Style.fontSize
@@ -39,6 +39,9 @@ ApplicationWindow {
     U.Universal.theme: Style.theme
 
     title: "Device Information"
+
+    // 15 (01 S131): Esc closes the window.
+    EscapeCloses { host: _info }
 
     // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
     // QML declares); it lives as long as this window.
@@ -172,7 +175,8 @@ ApplicationWindow {
                                     Layout.preferredWidth: Style.dp(100)
                                 }
                                 TextEntry {
-                                    text: joy_id
+                                    // "–" when Windows gives no number (-1).
+                                    text: joy_id >= 0 ? joy_id : "\u2013"
                                     Layout.preferredWidth: Style.dp(100)
                                 }
                                 JGTextField {

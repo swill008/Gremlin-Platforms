@@ -282,7 +282,7 @@ fn the_page_opens_the_driver_download_and_the_game_controllers_panel() {
 }
 
 #[test]
-fn the_four_notices_tell_the_page_what_changed_on_the_main_thread() {
+fn the_notices_tell_the_page_what_changed_on_the_main_thread() {
     let main = TestMain::new();
     let hub: Arc<dyn NoticeHub> = Arc::new(Hub::new(main.clone()));
     let told: Arc<Mutex<Vec<(String, bool)>>> = Arc::default();
@@ -291,9 +291,12 @@ fn the_four_notices_tell_the_page_what_changed_on_the_main_thread() {
         &hub,
         Arc::new(move |kind| lock(&sink).push((kind.to_owned(), probe.is_main()))),
     );
-    assert_eq!(ids.len(), 4);
+    assert_eq!(ids.len(), 5);
+    // 47: a loaded profile (`ProfileChanged`) reads like changed bindings; the old code did
+    // not hear it at all, so the open Xbox Output View kept the old profile's rows.
     for topic in [
         Topic::BindingsChanged,
+        Topic::ProfileChanged,
         Topic::DeviceNamesChanged,
         Topic::LogicalDeviceModified,
         Topic::XboxPadsChanged,
@@ -302,7 +305,7 @@ fn the_four_notices_tell_the_page_what_changed_on_the_main_thread() {
     }
     main.run_pending();
     let kinds: Vec<String> = lock(&told).iter().map(|t| t.0.clone()).collect();
-    assert_eq!(kinds, ["bindings", "names", "logical", "pads"]);
+    assert_eq!(kinds, ["bindings", "bindings", "names", "logical", "pads"]);
 }
 
 #[test]

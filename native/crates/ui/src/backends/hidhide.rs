@@ -179,6 +179,7 @@ pub struct RustHidHideBackend {
     splits: Arc<dyn SplitShares>,
     shell: Arc<dyn Shell>,
     local_file: Arc<dyn Fn(&str) -> String + Send + Sync>,
+    installed_version: Arc<dyn Fn() -> String + Send + Sync>,
     /// Python's module global: the last setting that could not be saved.
     error: Arc<Mutex<String>>,
     watching: AtomicBool,
@@ -198,6 +199,9 @@ pub struct HidHideParts {
     pub shell: Arc<dyn Shell>,
     /// `QUrl(url).toLocalFile()` (use [`qt_local_file`] in the program).
     pub local_file: Arc<dyn Fn(&str) -> String + Send + Sync>,
+    /// HidHide's installer version, the number Drivers shows (`helper::drivers::installed_version`);
+    /// empty when there is none, then the driver file's version is shown (20).
+    pub installed_version: Arc<dyn Fn() -> String + Send + Sync>,
 }
 
 /// Qt's own `QUrl(url).toLocalFile()`: what a `file:` URL means is Qt's rule, not a copy of it.
@@ -223,6 +227,7 @@ impl RustHidHideBackend {
             splits: parts.splits,
             shell: parts.shell,
             local_file: parts.local_file,
+            installed_version: parts.installed_version,
             error: Arc::default(),
             watching: AtomicBool::new(false),
         }
@@ -504,7 +509,12 @@ impl HidHideBackend for RustHidHideBackend {
         self.driver.active()
     }
     fn driver_version(&self) -> String {
-        self.driver.driver_version()
+        let installer = (self.installed_version)();
+        if installer.is_empty() {
+            self.driver.driver_version()
+        } else {
+            installer
+        }
     }
     fn get_blacklist(&self) -> Vec<String> {
         self.driver.blacklist()

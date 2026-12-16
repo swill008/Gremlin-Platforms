@@ -2546,6 +2546,20 @@ impl Engine {
         lock(&self.state).running
     }
 
+    /// The last position (-1..1) of each axis of a device, by axis number, from the input
+    /// state every driver event keeps (the vJoy Viewer's bars start there).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the vJoy Viewer reads it (feature qt)")
+    )]
+    pub(crate) fn axis_positions(&self, device_guid: &str) -> Vec<(i64, f64)> {
+        self.table
+            .axes_of(device_guid)
+            .into_iter()
+            .map(|(index, value)| (i64::from(index), value))
+            .collect()
+    }
+
     /// `device_change_event.connect(listener)`: called, on the hot-plug's thread, whenever a
     /// device update changed the list (Health's results follow it).
     #[cfg_attr(

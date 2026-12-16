@@ -153,6 +153,19 @@ pub(crate) fn xbox_driver_problem(bus: &dyn XboxOutput, driver_file: &Path) -> (
     )
 }
 
+/// ViGEmBus's version as Drivers shows it: the installer's number, the driver file's only
+/// when there is none (the shared reader, `helper::drivers::installed_version`).
+pub(crate) fn driver_version_of(
+    reg: &dyn gremlin_helper::drivers::Registry,
+    driver_file: &Path,
+) -> String {
+    gremlin_helper::drivers::installed_version(
+        "vigembus",
+        reg,
+        &driver_file.display().to_string(),
+    )
+}
+
 /// The Xbox page's world.
 pub(crate) struct AppXboxWorld {
     profile: Arc<ProfileHost>,
@@ -248,9 +261,7 @@ impl XboxPageWorld for AppXboxWorld {
     }
 
     fn driver_version(&self) -> String {
-        use gremlin_drivers::hidhide::VersionSource;
-        gremlin_drivers::hidhide::win::WinVersion
-            .file_version(&self.driver_file.display().to_string())
+        driver_version_of(&gremlin_helper::drivers::WindowsRegistry, &self.driver_file)
     }
 
     /// `output.xbox_driver_problem`: nothing when the bus answers; else what is wrong. The

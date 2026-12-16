@@ -75,6 +75,12 @@ impl ViewerWorld for ProgramViewerWorld {
         self.inputs.input_name_of_kind(guid, kind, id)
     }
 
+    fn axis_positions(&self, uid: &str) -> Vec<(i64, f64)> {
+        self.engine
+            .upgrade()
+            .map_or_else(Vec::new, |engine| engine.axis_positions(uid))
+    }
+
     fn gremlin_running(&self) -> bool {
         self.running()
     }
