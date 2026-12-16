@@ -130,7 +130,7 @@ function topics() {
 
         // ---- Devices and saved setups --------------------------------------
         t("device-library-devices", "Devices and saved setups", "Devices",
-            "<p>Each device row shows a small picture, the name, the description and how many saved setups it has. Its state is on the right.</p>"
+            "<p>Each device row shows a small image, the name, the description and how many saved setups it has. Its state is on the right.</p>"
             + "<h4>What you see</h4>"
             + "<ul>"
             + "<li><b>Connected</b>: plugged in now.</li>"
@@ -150,7 +150,7 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>Click the arrow beside a device, or double-click the device, to show or hide its saved setups.</li>"
-            + "<li>The picture is the device's image, or the picture made from its device map. A device with neither shows its icon.</li>"
+            + "<li>The image is the device's image, or the image made from its device map. A device with neither shows its icon.</li>"
             + "</ul>",
             ["device-library-saved-setups", "device-library-built-in", "device-library-twins"]),
         t("device-library-built-in", "Devices and saved setups", "Internal inputs",
@@ -163,7 +163,7 @@ function topics() {
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
-            + "<li>Restore brings back everything the saved setup holds, including the Keyboard's keys and the Logical Device's layout and picture.</li>"
+            + "<li>Restore brings back everything the saved setup holds, including the Keyboard's keys and the Logical Device's layout and image.</li>"
             + "<li>An autosave is kept first, and <b>Edit › Undo</b> takes the whole Restore back in one step.</li>"
             + "<li>OSC's saved setups hold its inputs and its server settings.</li>"
             + "<li>Every profile uses the one Logical Device, so keep its other layouts here as saved setups.</li>"
@@ -191,7 +191,7 @@ function topics() {
             + "<ul>"
             + "<li>Its name and description, and when and why it was kept.</li>"
             + "<li><b>Holds</b>: exactly what it holds, for example \"Bindings from DCS.xml · modes Default, Landing · 212 actions\".</li>"
-            + "<li>A preview picture: the device's image, or else the saved setup's background.</li>"
+            + "<li>A preview image: the device's image, or else the saved setup's background.</li>"
             + "<li><b>Activity</b>: when it was saved, when its description was edited, and which sticks it was copied to.</li>"
             + "</ul>"
             + "<p>The buttons under the details are <b>Copy to Another Stick…</b>, <b>Swap with Another Stick…</b>, <b>Change vJoy Output…</b>, <b>Export…</b> and <b>Delete…</b>.</p>"
@@ -254,7 +254,7 @@ function topics() {
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
-            + "<li>An autosave holds everything the stick has: its setup, its pictures, and its bindings in every mode of every profile the change touches.</li>"
+            + "<li>An autosave holds everything the stick has: its setup, its images, and its bindings in every mode of every profile the change touches.</li>"
             + "<li>If an autosave can't be written or read back, the change doesn't run and the message says why.</li>"
             + "</ul>",
             ["device-library-qa-go-back", "device-library-autosave-limit", "device-library-keep-autosave", "device-library-delete-device"]),
@@ -291,7 +291,7 @@ function topics() {
             "<p>Deleting a stick or its setup elsewhere in the program always keeps an autosave in the Device Library first.</p>"
             + "<h4>What you see</h4>"
             + "<ul>"
-            + "<li><b>Delete Device</b> on Home keeps an autosave of the stick: its setup, its pictures and its bindings in every mode.</li>"
+            + "<li><b>Delete Device</b> on Home keeps an autosave of the stick: its setup, its images and its bindings in every mode.</li>"
             + "<li>No question about a copy is asked. The stick then shows in the Device Library as <b>Deleted</b>, with its autosave under it.</li>"
             + "<li><b>Delete File</b> in Module Setup keeps an autosave of the stick's setup. See <a href=\"topic:device-library-autosaves\">When autosaves are kept</a>.</li>"
             + "</ul>"
@@ -613,7 +613,7 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>The question's last line reads <i>You can restore it from Tools › History.</i></li>"
-            + "<li>Remove from Library takes everything about the device: its settings, pictures, saved setups, autosaves, name, Home card settings and calibration.</li>"
+            + "<li>Remove from Library takes everything about the device: its settings, images, saved setups, autosaves, name, Home card settings and calibration.</li>"
             + "<li>Undo brings it all back, including the backups of its imports, beside a newer file of the same name.</li>"
             + "<li>Its bindings leave the open profile. Save the profile to make that stick.</li>"
             + "<li>For a device still set up here, Remove from Library runs Delete Device first. If that can't run, nothing is removed and the message says why.</li>"

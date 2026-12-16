@@ -137,7 +137,7 @@ function topics() {
             id: "osc-setup-window",
             section: setup,
             title: "Open OSC's Module Setup",
-            body: "<p>All OSC settings are in one window with four tabs, OSC's <b>Module Setup</b>. This Help always calls it that. Its title bar says <b>Input Module Setup</b>, and the buttons that open it say <b>OSC Setup…</b> and <b>Module Setup…</b>: both open the same window.</p>"
+            body: "<p>All OSC settings are in one window with four tabs, OSC's <b>Module Setup</b>. This Help always calls it that. Its title bar says <b>OSC Module Setup</b>, it opens tall enough to show the whole <b>Server</b> tab, and the buttons that open it say <b>OSC Setup…</b> and <b>Module Setup…</b>: both open the same window.</p>"
                 + _howto([
                     "On the OSC page, choose <b>OSC Setup…</b>.",
                     "Or, on Home, right-click the <b>OSC</b> card and choose <b>Module Setup…</b>."
@@ -274,6 +274,7 @@ function topics() {
                 + _list([
                     "Right-click an input for <b>Change Address…</b>, <b>Edit Settings…</b>, <b>Copy for Companion</b>, <b>Send Test…</b> and <b>Delete…</b>. See " + _link("osc-edit-inputs", "Change, order or delete OSC inputs") + ".",
                     "<b>Feedback</b> in the same menu: <b>Add Feedback</b> and <b>Companion feedback</b>.",
+                    "A feedback row's two values are <b>Off value</b> and <b>On value</b>. A TouchOSC import says how many controls it skipped.",
                     "<b>Add Inputs</b>: <b>Add…</b>, <b>Import…</b>, <b>From TouchOSC Layout…</b>, <b>Listen</b> and <b>Clear…</b>.",
                     "The menu also has the <b>Row</b>, <b>Group</b>, <b>Groups</b> and <b>Order</b> sections.",
                     "The page bar: <b>OSC Setup…</b> opens OSC's Module Setup, and <b>Monitor</b> shows the " + _link("osc-monitor", "OSC Monitor") + ".",
