@@ -441,6 +441,8 @@ ApplicationWindow {
         return _cardComp
     }
 
+    property string _damageSaid: ""
+
     function _loadLiveSteps(followChange) {
         if (_hw.setDeviceGuid)
             _hw.setDeviceGuid(targetGuid)
@@ -453,9 +455,12 @@ ApplicationWindow {
         _fileParts = filePartsNow()
         var text = _hw.load(targetName)
         // A damaged module file is said in this window, not only in a box behind it (35).
+        // Said once per file: a live reload doesn't repeat it.
         var damaged = String(_hw.moduleDamage(targetName) || "")
-        if (damaged.length)
-            say(targetName + "'s module file is damaged (" + damaged + ").", true)
+        var damageLine = damaged.length ? targetName + "'s module file is damaged (" + damaged + ")." : ""
+        if (damageLine.length && damageLine !== _damageSaid)
+            say(damageLine, true)
+        _damageSaid = damageLine
         _hw.responseBegin("map.parse")
         var doc = parseDoc(text)
         _hw.responseEnd("map.parse")

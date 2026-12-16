@@ -44,12 +44,24 @@ Popup {
             font.pixelSize: Style.dp(16)
         }
 
-        Label {
+        // As tall as its text; when the box is capped by the window the text scrolls
+        // and OK stays in view (87, 108).
+        ScrollView {
+            id: _textView
             Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.preferredHeight: _text.implicitHeight
+            contentWidth: availableWidth
+            clip: true
 
-            text: root.text
+            Label {
+                id: _text
+                width: _textView.availableWidth
 
-            wrapMode: Text.WordWrap
+                text: root.text
+
+                wrapMode: Text.WordWrap
+            }
         }
 
         ScrollView {

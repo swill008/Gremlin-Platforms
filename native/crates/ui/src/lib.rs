@@ -311,6 +311,8 @@ mod gripes_95_words_tests; // GG4-F: batch 95 words (image, not photo or picture
 #[cfg(test)]
 mod gripes_batch2a_tests; // GG2-A: gripes 15, 17, 70, 88, 108, 109 pinned in the QML sources
 #[cfg(test)]
+mod gripes_gg4_x1_tests; // GG4-X1: gaps found in batches 2 and 4 (17, 87/108, 113, 84, 85, 80, 35) pinned in the sources
+#[cfg(test)]
 mod gui_gripes_gg4b_tests; // GG4-B: gripes 62, 83, 84, 85 as their QML sources ship
 #[cfg(all(test, feature = "qt_base"))]
 mod layout_qml_tests; // W-LAYOUT: narrow rows stay inside the window
