@@ -66,7 +66,7 @@ ApplicationWindow {
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
                 opacity: 0.65
-                text: "No input module sends to a vJoy output yet. Save an input module and add Map to vJoy actions in Device Bindings."
+                text: "No connected device sends to vJoy."
             }
 
             Repeater {

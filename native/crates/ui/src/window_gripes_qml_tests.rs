@@ -57,3 +57,10 @@ fn viewer_card_name_columns_fit_their_names() {
     assert!(qml.contains("Layout.preferredWidth: _root.outputNameWidth"));
     assert!(!qml.contains("Layout.preferredWidth: Style.dp(88)\n                        font.pixelSize: Style.dp(12)"));
 }
+
+/// 21: with no connected device that sends to vJoy, the viewer says so.
+#[test]
+fn the_viewer_says_when_no_connected_device_sends_to_vjoy() {
+    let qml = include_str!("../../../../qml/DialogInputViewer.qml");
+    assert!(qml.contains("No connected device sends to vJoy."));
+}
