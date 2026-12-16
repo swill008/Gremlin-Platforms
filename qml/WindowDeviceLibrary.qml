@@ -10,6 +10,7 @@ import QtQuick.Window
 import Gremlin.Style
 import Gremlin.Menus
 import Gremlin.UI
+import Gremlin.Backend
 import "helpers.js" as Helpers
 import "device_library_open.js" as DeviceLibraryOpen
 import "confirm.js" as Confirm
@@ -1131,16 +1132,20 @@ ApplicationWindow {
                     anchors.fill: parent
                     visible: _lib.hasSel
                     contentWidth: availableWidth
-                    // The pane scrolls when its buttons don't fit (gripe 54): the height is the
-                    // column's own, so it is never read as 0 and never left to the window.
                     contentHeight: _detailsColumn.implicitHeight
-                    ScrollBar.vertical.policy: ScrollBar.AsNeeded
+                    // The pane scrolls when its buttons don't fit (gripe 54), and its bar stays
+                    // in sight then: the style hides a bar with nothing to scroll.
+                    ScrollBar.vertical.policy: ScrollBar.AlwaysOn
                     clip: true
 
                     ColumnLayout {
                         id: _detailsColumn
-                        width: _detailsScroll.availableWidth
+                        // Beside the scroll bar, not under it. Every text wraps and the
+                        // pairs go under each other in a narrow pane: one line wider than
+                        // the pane laid the whole column out too wide (gripe 54).
+                        width: _detailsScroll.availableWidth - Style.dp(14)
                         spacing: Style.dp(8)
+                        readonly property bool narrow: width < Style.dp(430)
 
                         Label {
                             text: _lib.details.crumb || ""
@@ -1227,7 +1232,7 @@ ApplicationWindow {
                             visible: _lib.isDevice
                             Layout.fillWidth: true
                             spacing: Style.dp(4)
-                            Label { text: (_lib.details.stateLabel || "") + " · " + (_lib.details.countText || ""); color: Style.fgSoft }
+                            Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: (_lib.details.stateLabel || "") + " · " + (_lib.details.countText || ""); color: Style.fgSoft }
                             // A built-in input with nothing saved (S6, item 61).
                             Label {
                                 objectName: "libraryNothingSaved"
@@ -1246,10 +1251,10 @@ ApplicationWindow {
                             visible: _lib.isSetup
                             Layout.fillWidth: true
                             spacing: Style.dp(6)
-                            Label { text: _lib.details.kept || ""; font.pixelSize: Style.dp(12); color: Style.fgMuted }
+                            Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: _lib.details.kept || ""; font.pixelSize: Style.dp(12); color: Style.fgMuted }
                             Label { text: "Holds"; font.bold: true; color: Style.fgStrong; Layout.topMargin: Style.dp(6) }
                             GridLayout {
-                                columns: 2
+                                columns: _detailsColumn.narrow ? 1 : 2
                                 columnSpacing: Style.dp(24)
                                 rowSpacing: Style.dp(2)
                                 Repeater {
@@ -1269,6 +1274,8 @@ ApplicationWindow {
                             }
                             Label {
                                 visible: text.length > 0
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
                                 text: _lib.details.sends || ""
                                 font.pixelSize: Style.dp(12)
                                 color: Style.fgSoft
@@ -1358,8 +1365,9 @@ ApplicationWindow {
                                 enabled: _lib.canCopy
                                 onClicked: _lib.openCopy()
                             }
-                            RowLayout {
+                            GridLayout {
                                 Layout.fillWidth: true
+                                columns: _detailsColumn.narrow ? 1 : 2
                                 visible: !_lib.several && !_lib.builtIn
                                 Button {
                                     objectName: "librarySwapButton"
@@ -1467,6 +1475,8 @@ ApplicationWindow {
                     Layout.maximumWidth: Math.max(0, Math.min(_lib.width / 3,
                         _lib.width - Style.dp(24) - Style.dp(40) - _libStatus.implicitWidth))
                     Layout.minimumWidth: 0
+                    // Wide only for its text: else the two buttons were spread apart.
+                    Layout.fillWidth: lastChange.length > 0 || undone.length > 0
                     canUndo: !_lib.busy && _lib.undoText.length > 0
                     canRedo: !_lib.busy && _lib.redoText.length > 0
                     undoTip: _lib.undoTitle

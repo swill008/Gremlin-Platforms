@@ -1409,6 +1409,16 @@ pub(super) const TABLE: &[Spec] = &[
         expose: false,
     },
     Spec {
+        section: "global",
+        group: "internal",
+        name: "device-map-last-device",
+        kind: PropertyType::Dict,
+        default: Def::Json("{}"),
+        description: "Device Mapping Editor: the device it was last on, {name, guid}.",
+        properties: "",
+        expose: false,
+    },
+    Spec {
         section: "device-mapping-editor",
         group: "panels",
         name: "side-panels",

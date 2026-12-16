@@ -45,6 +45,8 @@ RowLayout {
             text: _undo.text
             font: _undo.font
             color: _undo.enabled ? Style.fg : Style.fgDisabled
+            // Qt's own Label fades to 20% when it is disabled.
+            opacity: 1
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
@@ -71,6 +73,8 @@ RowLayout {
             text: _redo.text
             font: _redo.font
             color: _redo.enabled ? Style.fg : Style.fgDisabled
+            // Qt's own Label fades to 20% when it is disabled.
+            opacity: 1
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }

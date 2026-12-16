@@ -195,7 +195,7 @@ ApplicationWindow {
     function showDamage() {
         var why = String(_hw.moduleDamage(deviceName) || "")
         _damagedNotice.show(why.length
-            ? (deviceName.length ? deviceName + "'s" : "This device's") + " module file is damaged (" + why + ")."
+            ? (deviceName.length ? deviceName + "'s" : "This device's") + " module file is damaged."
             : "", true)
     }
 

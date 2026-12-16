@@ -33,7 +33,8 @@ fn module_setup_says_in_its_own_window_that_the_file_is_damaged() {
     assert!(src.contains("objectName: \"moduleDamagedNotice\""));
     let show = function_of(&src, "showDamage");
     assert!(
-        show.contains("_hw.moduleDamage(deviceName)") && show.contains("is damaged ("),
+        // The reason is the program's own words: it is in the log only (gripe 92).
+        show.contains("_hw.moduleDamage(deviceName)") && show.contains("is damaged.\""),
         "{show}"
     );
     // At opening, and after a reload of the controls (Delete File, an import).
@@ -47,7 +48,7 @@ fn the_mapping_editor_says_it_in_its_own_window_too() {
     let load = function_of(EDITOR, "_loadLiveSteps");
     assert!(load.contains("_hw.moduleDamage(targetName)"), "{load}");
     assert!(
-        load.contains("is damaged (") && load.contains(", true)"),
+        load.contains("is damaged.\"") && load.contains(", true)"),
         "{load}"
     );
 }

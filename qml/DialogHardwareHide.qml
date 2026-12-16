@@ -56,9 +56,7 @@ ApplicationWindow {
     function fitFirstOpen() {
         if (_mem.hasSaved())
             return
-        var need = _body.implicitHeight + Style.dp(32) + Style.dp(140)
-        var room = Screen.desktopAvailableHeight - Style.dp(40)
-        height = Math.max(height, Math.min(need, room))
+        height = Math.max(height, Style.fitHeight(Style.dp(1050), Screen))
     }
 
     function titleOf(row) {

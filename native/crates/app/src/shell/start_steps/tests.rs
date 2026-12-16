@@ -565,6 +565,25 @@ fn keep_tracing_on_survives_the_purge_and_turns_tracing_back_on() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The Device Mapping Editor opens on the device it was last on, also after a restart (gripe
+/// 74): registered only when the window opened, the start's purge took the setting.
+#[test]
+fn the_mapping_editors_last_device_survives_the_purge() {
+    let dir = temp("last-device");
+    let key = ("global", "internal", "device-map-last-device");
+    let device = Value::Json(serde_json::json!({"name": "Throttle", "guid": "{T}"}));
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    {
+        let (config, _) = registered(&dir);
+        config.set(key.0, key.1, key.2, device.clone()).unwrap();
+        config.save_if_dirty().expect("saved");
+    }
+    let (config, _) = registered(&dir);
+    tidy_settings(&config, &Tracer::new(clock, None), "1.0.0").expect("tidied");
+    assert_eq!(config.value(key.0, key.1, key.2).unwrap(), device);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn the_saved_hidhide_setup_applies_at_start_but_not_off_screen() {
     let dir = temp("hidhide");

@@ -19,7 +19,7 @@ Popup {
 
     // As tall as its text, never taller than the window; long details scroll (108).
     width: Math.min(Style.dp(800), parent ? parent.width - Style.dp(20) : Style.dp(800))
-    height: Math.min(_column.implicitHeight + 2 * Style.dp(10),
+    height: Math.min(_column.implicitHeight + 2 * Style.dp(10) + topPadding + bottomPadding,
                      parent ? parent.height - Style.dp(20) : Style.dp(500))
     anchors.centerIn: parent
 

@@ -457,7 +457,7 @@ ApplicationWindow {
         // A damaged module file is said in this window, not only in a box behind it (35).
         // Said once per file: a live reload doesn't repeat it.
         var damaged = String(_hw.moduleDamage(targetName) || "")
-        var damageLine = damaged.length ? targetName + "'s module file is damaged (" + damaged + ")." : ""
+        var damageLine = damaged.length ? targetName + "'s module file is damaged." : ""
         if (damageLine.length && damageLine !== _damageSaid)
             say(damageLine, true)
         _damageSaid = damageLine

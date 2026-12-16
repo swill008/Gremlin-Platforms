@@ -2848,8 +2848,10 @@ ApplicationWindow {
                                 font.pixelSize: Style.dp(22)
                                 font.bold: true
                                 elide: Text.ElideRight
-                                Layout.maximumWidth: Math.max(0, parent.width
-                                    - (_deviceListArrow.visible ? _deviceListArrow.width + parent.spacing : 0))
+                                // Its own width, or what is left of the row: the arrow stays
+                                // beside it.
+                                Layout.fillWidth: true
+                                Layout.maximumWidth: Math.ceil(implicitWidth)
                                 TapHandler {
                                     enabled: _root.deviceListOffered
                                     onTapped: _root.openDeviceList()

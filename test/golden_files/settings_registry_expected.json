@@ -1596,6 +1596,16 @@
   "expose": false
  },
  {
+  "section": "global",
+  "group": "internal",
+  "name": "device-map-last-device",
+  "type": "dict",
+  "default": {},
+  "description": "Device Mapping Editor: the device it was last on, {name, guid}.",
+  "properties": {},
+  "expose": false
+ },
+ {
   "section": "device-mapping-editor",
   "group": "panels",
   "name": "side-panels",

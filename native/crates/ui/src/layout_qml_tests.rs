@@ -394,7 +394,7 @@ STYLE
 /// has to show it in.
 fn history_pane_qml(width: u32) -> String {
     let src = include_str!("../../../../qml/DialogHistory.qml");
-    let pane = block(src, "id: _detailScroll", "ScrollView {");
+    let pane = block(src, "id: _detailScroll", "Flickable {");
     let tpl = r#"
 import QtQuick
 import QtQuick.Controls
@@ -430,7 +430,7 @@ STYLE
     }
     function run() {
         try {
-            return [_detailScroll.contentWidth, _detailScroll.availableWidth]
+            return [_detail.width, _detailScroll.width, _detailButtons.columns]
                 .map((v) => Math.round(v * 10) / 10).join(",")
         } catch (e) {
             return "exception: " + e
@@ -531,18 +531,17 @@ fn library_gripes() {
     // (The stub holds no part tick boxes, so the content is its shortest: 167 here, 143 on the old source.)
     assert!(high >= 160.0, "the settings dialog is {high} high");
 
-    // 55: History's right pane scrolls sideways in a narrow window and fits in a wide one.
+    // 55: History's right pane is never wider than its window: its buttons go under each other
+    // when they don't fit in one row.
     let narrow = numbers(&qml_check(&history_pane_qml(330), &[]));
     assert!(
-        narrow[0] > narrow[1] + 50.0,
-        "narrow: the pane's content ({}) is wider than the pane ({})",
-        narrow[0],
-        narrow[1]
+        narrow[0] <= narrow[1] && narrow[2] < 2.0,
+        "narrow: the buttons are under each other inside the pane ({narrow:?})"
     );
     let wide = numbers(&qml_check(&history_pane_qml(1600), &[]));
     assert!(
-        (wide[0] - wide[1]).abs() < 1.0,
-        "wide: the content fills the pane, no scrolling ({wide:?})"
+        wide[0] <= wide[1] && wide[2] > 3.0,
+        "wide: one row of buttons ({wide:?})"
     );
 
     // 74: the Library opens on the device used last, empty when it is gone, and reads that

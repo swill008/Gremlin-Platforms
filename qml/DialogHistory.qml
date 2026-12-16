@@ -607,22 +607,26 @@ ApplicationWindow {
                 }
             }
 
-            // The right pane scrolls when its buttons don't fit (gripe 55): sideways when the
-            // button row is wider than the pane, up and down when the pane is lower than its
-            // content. Where everything fits the column fills the pane, as before.
-            ScrollView {
+            // The right pane scrolls when it is lower than its content, and its buttons go
+            // under each other when the pane is too narrow for one row (gripe 55). Where
+            // everything fits the column fills the pane, as before.
+            Flickable {
                 id: _detailScroll
                 objectName: "historyDetailScroll"
                 SplitView.fillWidth: true
                 SplitView.minimumWidth: Style.dp(320)
-                contentWidth: Math.max(availableWidth, _detailButtons.implicitWidth)
-                contentHeight: Math.max(availableHeight, _detail.implicitHeight)
+                contentWidth: width
+                contentHeight: _detail.height
+                interactive: contentHeight > height
+                boundsBehavior: Flickable.StopAtBounds
                 clip: true
+                // In sight whenever there is something to scroll (the style hides it otherwise).
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOn }
 
             ColumnLayout {
                 id: _detail
-                width: _detailScroll.contentWidth
-                height: _detailScroll.contentHeight
+                width: _detailScroll.width - Style.dp(14)
+                height: Math.max(_detailScroll.height, implicitHeight)
                 spacing: Style.dp(8)
                 Label {
                     visible: !_root.selected.length
@@ -673,12 +677,18 @@ ApplicationWindow {
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }
-                RowLayout {
+                GridLayout {
                     id: _detailButtons
+                    readonly property bool oneRow: _detail.width
+                        >= _restoreBefore.implicitWidth + _restoreAfter.implicitWidth
+                           + _showFullLink.implicitWidth + 3 * columnSpacing
                     visible: _root.selected.length > 0 && !_root.isCleared
                     Layout.fillWidth: true
-                    spacing: Style.dp(12)
+                    columns: oneRow ? 4 : 1
+                    columnSpacing: Style.dp(12)
+                    rowSpacing: Style.dp(8)
                     Button {
+                        id: _restoreBefore
                         objectName: "historyRestoreBefore"
                         text: "Restore to before this change"
                         highlighted: true
@@ -687,6 +697,7 @@ ApplicationWindow {
                         onClicked: _root.restore("before")
                     }
                     Label {
+                        id: _restoreAfter
                         objectName: "historyRestoreAfter"
                         readonly property bool enabledLink: _root.shown.canRestoreAfter === true
                         textFormat: Text.StyledText
@@ -699,8 +710,9 @@ ApplicationWindow {
                         ToolTip.text: _root.shown.effectAfter || ""
                         HoverHandler { id: _afterHover }
                     }
-                    Item { Layout.fillWidth: true }
+                    Item { visible: _detailButtons.oneRow; Layout.fillWidth: true }
                     Label {
+                        id: _showFullLink
                         objectName: "historyShowFull"
                         textFormat: Text.StyledText
                         text: "<a href=\"full\">" + (_root.showFull ? "Hide full before/after"
@@ -735,6 +747,7 @@ ApplicationWindow {
                     visible: _root.selected.length > 0 && !_root.isCleared && _root.showFull
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.minimumHeight: Style.dp(160)
                     spacing: Style.dp(8)
                     DiffSide {
                         side: "before"
