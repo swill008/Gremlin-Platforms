@@ -535,7 +535,7 @@ Item {
         if (_deleteKeepModule)
             lines.push("This does not delete the vJoy or Xbox module file. Only actions stored on this device are removed. Actions from input devices stay.")
         else
-            lines.push("This removes this device's folder (its settings, device map, pictures and recovery copy) and its actions in every mode. The card's size and stack are cleared.")
+            lines.push("This removes this device's folder (its settings, device map, images and recovery copy) and its actions in every mode. The card's size and stack are cleared.")
         if (!_deleteKeepModule)
             lines.push("vJoy and Xbox module files stay. Other input devices that use them are not changed.")
         if (!_deleteKeepModule && _deleteListed)
@@ -731,7 +731,7 @@ Item {
     FilePicker {
         id: _cardImagePicker
         kind: "picture"
-        title: "Choose Image"
+        title: "Choose Device Image"
         nameFilters: ["Images (*.jpg *.jpeg *.png *.webp *.bmp)"]
         onPicked: (selectedFile) => {
             if (_page.model && _page._imageSlug
@@ -1466,7 +1466,7 @@ Item {
     Label {
         anchors.centerIn: parent
         visible: model !== null && shownCount === 0
-        text: "No devices to show. Plug in hardware, or right-click here → Hidden Cards to show one again."
+        text: "No devices to show. Plug in hardware, or right-click here › Hidden Cards to show one again."
         color: Style.fgMuted
     }
 }

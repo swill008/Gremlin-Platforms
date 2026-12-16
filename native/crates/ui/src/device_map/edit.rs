@@ -652,7 +652,7 @@ pub fn register_picture_folder(cfg: &dyn super::options::Settings) {
         PICTURE_FOLDER.2,
         PropertyType::String,
         CfgValue::Text(String::new()),
-        "Folder Choose Photo and Import Picture last took a picture from.",
+        "Folder Choose Device Image and Import Image last took an image from.",
         Map::new(),
         false,
     );

@@ -568,7 +568,7 @@ impl AppHistoryHost {
             Ok((
                 true,
                 format!(
-                    "{word} {shown}, without these pictures (no copy was kept): {}.",
+                    "{word} {shown}, without these images (no copy was kept): {}.",
                     missing.join(", ")
                 ),
             ))

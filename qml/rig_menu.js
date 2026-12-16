@@ -205,7 +205,7 @@ function menuKind() {
 var _SHAPE_NAMES = {
     rect: "Rectangle", roundrect: "Rounded rectangle", ellipse: "Ellipse",
     triangle: "Triangle", diamond: "Diamond", arrow: "Arrow", arrow2: "Double arrow",
-    line: "Line", path: "Path", text: "Text box", table: "Table", image: "Picture"
+    line: "Line", path: "Path", text: "Text box", table: "Table", image: "Image"
 }
 
 function _hasHead(style) {
@@ -242,7 +242,7 @@ function menuTitle(kind) {
 
 var _LAYER_WORDS = {
     chip: "Chip", group: "Group", shape: "Shape", line: "Line", path: "Path",
-    image: "Picture", text: "Text Box", table: "Table", hotspot: "Hotspot", leader: "Leader"
+    image: "Image", text: "Text Box", table: "Table", hotspot: "Hotspot", leader: "Leader"
 }
 
 // Hide and Lock for what was right-clicked: the item, its hotspot or the
@@ -726,16 +726,16 @@ function _imageSections() {
     var n = nodeAt(selectedId)
     // Reset Picture first (D-07-RESET-PICTURE): every selected picture.
     var ids = (selectedIds && selectedIds.length) ? selectedIds : [selectedId]
-    var items = [_cmdAct("resetPicture", "Reset Picture", function() { resetPicture() },
+    var items = [_cmdAct("resetPicture", "Reset Image", function() { resetPicture() },
                       ids.some(function(i) { return canResetPicture(i) }))]
     // A picture whose file is missing is pointed at a new one (07 S108).
     if (n && n.src && !n.srcUrl)
-        items.push(_act("Choose Picture…", function() { choosePictureRequested(n.id) }, !isLocked(n)))
+        items.push(_act("Choose Image…", function() { choosePictureRequested(n.id) }, !isLocked(n)))
     return [
-        _sect("image", "Picture", items.concat([
+        _sect("image", "Image", items.concat([
             _cmdTog("crop", "Crop", cropId === selectedId, toggleCrop, !isLocked(n)),
             _cmdAct("resetCrop", "Reset Crop", resetCrop, !!(n && n.crop) && !isLocked(n)),
-            _cmdAct("snap.add", plantSnap ? "Click the picture to place a snap point…" : "Add snap point", beginPlantSnap),
+            _cmdAct("snap.add", plantSnap ? "Click the image to place a snap point…" : "Add snap point", beginPlantSnap),
             _cmdAct("snap.clear", "Clear Snap Points", clearSockets, !!(n && n.sockets && n.sockets.length)),
             _opacity("opacity")
         ])),
@@ -859,8 +859,8 @@ function _canvasSections() {
         _pick("Shape", tools, _SHAPE_LABELS, function(t) { return drawTool === t }, setDrawTool),
         _pick("Line", ["line", "arrowline", "path", "pen"], ["Line", "Arrow", "Path", "Freehand"], function(t) { return drawTool === t }, setDrawTool),
         _pick("Box", ["text", "callout", "table"], ["Text box", "Callout", "Table"], function(t) { return drawTool === t }, setDrawTool),
-        _cmdAct("importPicture", "Import Picture…", function() { overlayImportRequested() }),
-        _act("Paste Picture", function() { pastePictureRequested() }, canPastePicture),
+        _cmdAct("importPicture", "Import Image…", function() { overlayImportRequested() }),
+        _act("Paste Image", function() { pastePictureRequested() }, canPastePicture),
         _cmdAct("stopDrawing", "Stop Drawing", function() { drawTool = "" }, drawTool.length > 0, "", true)
     ]
     var out = [_sect("draw", "Draw", draw)]

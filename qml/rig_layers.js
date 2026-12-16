@@ -672,7 +672,7 @@ function layerName(n) {
     }
     if (isOverlay(n)) {
         var src = String(n.src || "")
-        return "Picture: " + (src.split("/").pop() || "picture")
+        return "Image: " + (src.split("/").pop() || "picture")
     }
     if (isLine(n)) {
         var a = n.headStart === "solid" || n.headStart === "hollow"
@@ -727,7 +727,7 @@ var _FILTERS = {
 // member counts as a group's row.
 var _KIND_WORDS = {
     chip: "Chips", group: "Groups", member: "Groups", hotspot: "Hotspots", leader: "Leaders",
-    shape: "Shapes", line: "Lines", picture: "Pictures", text: "Text", table: "Tables"
+    shape: "Shapes", line: "Lines", picture: "Images", text: "Text", table: "Tables"
 }
 
 // The panel's filter as { kinds, query, active }. A string is the old

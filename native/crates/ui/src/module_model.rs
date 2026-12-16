@@ -1369,9 +1369,9 @@ impl qobject::ModuleListModel {
             }
             let name = row.raw().to_string();
             let label = if be.has_image(&row) {
-                "Change Image"
+                "Change Device Image"
             } else {
-                "Add Image"
+                "Add Device Image"
             };
             let done = self
                 .as_mut()
@@ -1392,9 +1392,9 @@ impl qobject::ModuleListModel {
             return false;
         }
         let label = if be.logical_has_photo() {
-            "Change Image"
+            "Change Device Image"
         } else {
-            "Add Image"
+            "Add Device Image"
         };
         let done = self
             .as_mut()
@@ -1425,7 +1425,7 @@ impl qobject::ModuleListModel {
                 .rules(|h, be| {
                     h.step(
                         be.status(),
-                        "Remove Image",
+                        "Remove Device Image",
                         false,
                         Some((&slug, &name, &row.guid)),
                         |_| be.remove_device_image(&name, &row.guid),
@@ -1441,7 +1441,7 @@ impl qobject::ModuleListModel {
         let done = self
             .as_mut()
             .rules(|h, be| {
-                h.step(be.status(), "Remove Image", true, None, |_| {
+                h.step(be.status(), "Remove Device Image", true, None, |_| {
                     be.remove_logical_image()
                 })
             })

@@ -821,7 +821,7 @@ impl<'a> PictureWorld<'a> {
         if let Err(error) = fs::remove_file(&path) {
             let text = os_error_text(&error, &py_path_text(&path), OsStyle::WinError);
             self.store.hooks().warn(&format!(
-                "Background picture {} could not be removed: {text}",
+                "Background image {} could not be removed: {text}",
                 py_path_text(&path)
             ));
             return;
@@ -886,7 +886,7 @@ impl<'a> PictureWorld<'a> {
                 .is_err()
             {
                 self.store.hooks().warn(&format!(
-                    "Unused picture {} could not be removed",
+                    "Unused image {} could not be removed",
                     py_path_text(&path)
                 ));
                 continue;
@@ -1103,7 +1103,7 @@ impl<'a> PictureWorld<'a> {
         }
         let base = match self.ensure_device_dir(name, guid) {
             Ok(base) => base,
-            Err(e) => return Ok(format!("The pictures could not be saved. {}", e.text)),
+            Err(e) => return Ok(format!("The images could not be saved. {}", e.text)),
         };
         let path = module_file_in(&base);
         if !module_file_io::damage_reason(&path).is_empty() {
@@ -1123,7 +1123,7 @@ impl<'a> PictureWorld<'a> {
                         .join(picture.file_name().unwrap_or_default());
                     if dest.is_file() && !same_bytes(&dest, &picture) {
                         self.store.hooks().warn(&format!(
-                            "Picture {} not replaced by the edit's copy",
+                            "Image {} not replaced by the edit's copy",
                             py_path_text(&dest)
                         ));
                         continue;
@@ -1137,7 +1137,7 @@ impl<'a> PictureWorld<'a> {
         })();
         if let Err(e) = moved {
             self.back_to_editing(&temp);
-            return Ok(format!("The pictures could not be saved. {}", e.text));
+            return Ok(format!("The images could not be saved. {}", e.text));
         }
         if let Err(e) = self.store.update_path(&path, |doc| change(doc), who, true) {
             self.back_to_editing(&temp);

@@ -243,7 +243,7 @@ Rectangle {
                 Label {
                     anchors.centerIn: parent
                     visible: !(photo && photo.length)
-                    text: isStub ? "No module photo" : "No photo"
+                    text: isStub ? "No device image" : "No device image"
                     color: Style.fgMuted
                     font.pixelSize: Style.dp(11)
                 }
@@ -730,21 +730,21 @@ Rectangle {
                 // The Logical Device's card picture (03 S88, D-03-LD-IMAGE),
                 // unchanged: its bottom background picture.
                 !logical ? null
-                    : MenuModel.action(_card.photo ? "Change Image…" : "Add Image…",
+                    : MenuModel.action(_card.photo ? "Change Device Image…" : "Add Device Image…",
                                        function() { _card.addImage() }),
                 (!logical || !_card.photo) ? null
-                    : MenuModel.action("Remove Image", function() { _card.removeImage() }),
+                    : MenuModel.action("Remove Device Image", function() { _card.removeImage() }),
                 // An input module's Device Image (D-03-DEVICE-IMAGE): only
                 // the uploaded image is removable here, not the generated
                 // picture. Output cards keep theirs as they are. A card needs
                 // a readable module file to hold one; the Keyboard's and OSC's
                 // is made by Add Image when there is none (03 S88, gripe 48).
                 (dest || xbox || logical) ? null
-                    : MenuModel.action(_card.hasImage ? "Change Image…" : "Add Image…",
+                    : MenuModel.action(_card.hasImage ? "Change Device Image…" : "Add Device Image…",
                                        function() { _card.addImage() },
                                        (_card.isModule || notStick) && _card.damaged === ""),
                 (dest || xbox || logical || !_card.hasImage) ? null
-                    : MenuModel.action("Remove Image", function() { _card.removeImage() },
+                    : MenuModel.action("Remove Device Image", function() { _card.removeImage() },
                                        _card.damaged === ""),
                 // 08 S111 (D-FIXLIST-B2): open the Export / Import Device
                 // window on that tab with this device (Export only once it

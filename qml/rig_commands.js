@@ -234,7 +234,7 @@ function list(ed) {
     // stops drawing wherever the keyboard is (G45) and never meets the
     // window's Esc that leaves Background mode (that one waits for no tool).
     out.push(_c("stopDrawing", "Insert", "", "Stop Drawing", "Esc"))
-    out.push(_c("importPicture", "Insert", "", "Import Picture…"))
+    out.push(_c("importPicture", "Insert", "", "Import Image…"))
     out.push(_c("table.rowAbove", "Format", "Table", "Insert Row Above"))
     out.push(_c("table.rowBelow", "Format", "Table", "Add Row Below"))
     out.push(_c("table.colLeft", "Format", "Table", "Insert Column Left"))
@@ -265,7 +265,7 @@ function list(ed) {
     out.push(_c("resetShape", "Arrange", "", "Reset Shape"))
     out.push(_c("crop", "Arrange", "", "Crop"))
     out.push(_c("resetCrop", "Arrange", "", "Reset Crop"))
-    out.push(_c("resetPicture", "Arrange", "", "Reset Picture"))
+    out.push(_c("resetPicture", "Arrange", "", "Reset Image"))
     out.push(_c("snap.add", "Arrange", "Snap Points", "Add Snap Point"))
     out.push(_c("snap.clear", "Arrange", "Snap Points", "Clear Snap Points"))
     out.push(_c("group", "Arrange", "", "Group Selected", "Ctrl+G", true))

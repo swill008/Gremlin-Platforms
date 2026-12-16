@@ -47,7 +47,7 @@ function _colourField(key, label, value) {
 // Reset Picture (D-07-RESET-PICTURE): greyed out when no selected picture
 // has anything to reset.
 function _resetPictureField(ids) {
-    return { key: "resetPicture", label: "Reset Picture", kind: "button",
+    return { key: "resetPicture", label: "Reset Image", kind: "button",
              enabled: ids.some(function(i) { return canResetPicture(i) }) }
 }
 

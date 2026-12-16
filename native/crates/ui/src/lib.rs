@@ -304,6 +304,8 @@ mod find_pool_qml_tests; // FIND-POOL: Press to find for a control with no chip,
 #[cfg(test)]
 mod gripes_batch4e_tests; // GG4-E: gripes 94, 99, 101 wording pinned in the QML sources
 #[cfg(test)]
+mod gripes_95_words_tests; // GG4-F: batch 95 words (image, not photo or picture; › menu paths) in the QML sources
+#[cfg(test)]
 mod gripes_batch2a_tests; // GG2-A: gripes 15, 17, 70, 88, 108, 109 pinned in the QML sources
 #[cfg(test)]
 mod gui_gripes_gg4b_tests; // GG4-B: gripes 62, 83, 84, 85 as their QML sources ship

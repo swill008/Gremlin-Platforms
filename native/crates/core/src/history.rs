@@ -1926,7 +1926,7 @@ impl History {
             texts = (show(size[0]), show(size[1]));
             can = (size[0] > 0, size[1] > 0);
             note =
-                "Written as a copy next to the profile, to open with File > Load Profile.".into();
+                "Written as a copy next to the profile, to open with File › Load Profile.".into();
         } else if area == "settings" {
             texts = (self.settings_text(before), self.settings_text(after));
             can = (
@@ -1952,7 +1952,7 @@ impl History {
                 side_of(s).is_some_and(|m| m.get("text").is_some_and(|t| !t.is_null()))
             };
             can = (has(before), has(after));
-            note = "Saved at once, with its pictures.".into();
+            note = "Saved at once, with its images.".into();
         }
         let effect = self.effect(entry, "before", can.0);
         let effect_after = self.effect(entry, "after", can.1);
@@ -2062,7 +2062,7 @@ save above it in the list."
         }
         if area == "profile" {
             return format!(
-                "Writes {thing} {when} as a copy next to it, to open with File > Load \
+                "Writes {thing} {when} as a copy next to it, to open with File › Load \
 Profile. The profile itself is not changed."
             );
         }
@@ -2072,7 +2072,7 @@ Profile. The profile itself is not changed."
         if kind == "library" {
             return format!("Puts {thing} back {when}. Later changes stay. Saved at once.");
         }
-        format!("Puts {thing} back {when}, with its pictures. Saved at once.")
+        format!("Puts {thing} back {when}, with its images. Saved at once.")
     }
 
     // ---- restore ---------------------------------------------------------------------
@@ -2121,7 +2121,7 @@ Profile. The profile itself is not changed."
         (
             true,
             format!(
-                "Written as {}. Open it with File > Load Profile. It stays next to the \
+                "Written as {}. Open it with File › Load Profile. It stays next to the \
 profile until you delete it.",
                 copy.display()
             ),
@@ -3270,8 +3270,8 @@ mod tests {
         let d = h.describe(&module);
         assert_eq!((d.before.as_str(), d.after.as_str()), ("No file.", "Stick"));
         assert_eq!((d.can_restore_before, d.can_restore_after), (false, true));
-        assert_eq!(d.effect_after, "Puts Stick's module file back as it was after this change, with its pictures. Saved at once.");
-        assert_eq!(d.note, "Saved at once, with its pictures.");
+        assert_eq!(d.effect_after, "Puts Stick's module file back as it was after this change, with its images. Saved at once.");
+        assert_eq!(d.note, "Saved at once, with its images.");
         let _ = std::fs::remove_dir_all(dir);
     }
 

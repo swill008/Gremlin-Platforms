@@ -304,7 +304,7 @@ ApplicationWindow {
             + (details.count > 0 ? " and " + _setupsText(details.count) : "")
             + " from the Library?"
         // Delete Device's autosave goes too; History keeps it all (S51).
-        var body = plan.module_file ? "Its folder here (settings, map, pictures) goes too." : ""
+        var body = plan.module_file ? "Its folder here (settings, map, images) goes too." : ""
         askConfirm(heading, body, "Remove from Library", function() { _lib.runRemove([key]) })
     }
 
@@ -1300,7 +1300,7 @@ ApplicationWindow {
                                         visible: (_lib.details.photo || "").length === 0
                                         spacing: Style.dp(6)
                                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: ""; font.family: Style.iconFont; font.pixelSize: Style.dp(34); color: Style.fgMuted }
-                                        Label { text: "Device map photo"; font.pixelSize: Style.dp(11); color: Style.fgMuted }
+                                        Label { text: "Background image"; font.pixelSize: Style.dp(11); color: Style.fgMuted }
                                     }
                                 }
                                 ColumnLayout {

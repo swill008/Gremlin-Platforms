@@ -670,7 +670,7 @@ impl Swapper<'_> {
                 put_back(self.store, added);
                 added.clear();
                 return Err(format!(
-                    "A device map picture can't be copied ({failed}): nothing was swapped."
+                    "A device map image can't be copied ({failed}): nothing was swapped."
                 ));
             }
             for key in MAP_KEYS {

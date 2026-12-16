@@ -36,7 +36,7 @@ pub const PDF_PPI: u32 = 96;
 /// The device the object starts on.
 pub const DEFAULT_DEVICE: &str = "VKBsim Gladiator EVO R";
 /// `export_failure`'s default fallback.
-pub const PICTURE_FALLBACK: &str = "the picture could not be written there";
+pub const PICTURE_FALLBACK: &str = "the image could not be written there";
 
 /// `PAGE_SIZE`: the page every position is a fraction of, stamped into a saved map.
 pub fn page_size() -> Map<String, Value> {
