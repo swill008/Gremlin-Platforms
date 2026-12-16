@@ -141,6 +141,9 @@ impl OscDevice {
                 }
             }
         });
+        // Gripe 101: the count includes the layout's controls left out (a label, a control
+        // that sends no OSC), so it never says "skipped 0" above a list of skipped lines.
+        let skipped = skipped + skipped_notes.len();
         let mut lines = vec![format!("Added {}, skipped {skipped}", added.len())];
         lines.extend(notes);
         lines.extend(skipped_notes);

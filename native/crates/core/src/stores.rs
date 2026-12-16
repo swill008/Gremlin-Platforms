@@ -18,6 +18,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
+use crate::device_pack::xml_error::{plain_read_reason, FileKind};
 use crate::error::{ErrorText, GremlinError, Result};
 use crate::fingerprint::python_json_dumps_sorted;
 
@@ -983,6 +984,8 @@ impl DeviceJournal {
 
 /// Most a pack may unpack to, all members together (`pack_checks.MAX_UNPACKED`).
 pub const PACK_MAX_UNPACKED: u64 = 64 * 1024 * 1024;
+/// The zip reader's cause for bytes that are no zip; the window shows the plain sentence.
+const NOT_A_ZIP: &str = "Not a valid zip.";
 const GMAP_JSON: &str = "gmap.json";
 const GMAP_FORMAT: &str = "gremlin-device";
 const GMAP_VERSION: i64 = 1;
@@ -1004,7 +1007,7 @@ impl PackMembers {
     pub fn read(bytes: &[u8]) -> Result<PackMembers> {
         use std::io::Read;
         let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes))
-            .map_err(|_| bad("pack", "Not a valid zip."))?;
+            .map_err(|_| bad("pack", NOT_A_ZIP))?;
         let mut total: u64 = 0;
         for i in 0..zip.len() {
             let file = zip
@@ -1163,22 +1166,33 @@ impl DevicePack {
     fn read_with(bytes: &[u8], lenient: bool) -> Result<DevicePack> {
         let pack = PackMembers::read(bytes).map_err(|e| match e {
             GremlinError::Gremlin(m) => {
-                pack_reason(m.strip_prefix("pack: ").unwrap_or(m.as_str()).to_string())
+                let why = m.strip_prefix("pack: ").unwrap_or(m.as_str()).to_string();
+                if why == NOT_A_ZIP {
+                    // Gripe 92: plain words in the window, the exact cause in the log.
+                    log::warn!(target: "system", "A device file could not be read: {why}");
+                    pack_reason(plain_read_reason(FileKind::DeviceFile, &why))
+                } else {
+                    pack_reason(why)
+                }
             }
             other => other,
         })?;
         let cant = |why: &str| pack_reason(format!("This file can't be read. {why}"));
         let names = pack.names();
         if !names.contains(&GMAP_JSON) {
-            return Err(pack_reason(
-                "This is not a device folder file: it has no gmap.json.",
-            ));
+            log::warn!(target: "system", "A device file could not be read: it has no gmap.json.");
+            return Err(pack_reason(plain_read_reason(
+                FileKind::DeviceFile,
+                "it has no gmap.json",
+            )));
         }
         let gmap = pack.json(GMAP_JSON).map_err(|e| cant(&strip_pack(e)))?;
         if !lenient && gmap.get("format").and_then(Value::as_str) != Some(GMAP_FORMAT) {
-            return Err(pack_reason(
-                "This is not a device folder file: its gmap.json is not one.",
-            ));
+            log::warn!(target: "system", "A device file could not be read: its gmap.json is not one.");
+            return Err(pack_reason(plain_read_reason(
+                FileKind::DeviceFile,
+                "its gmap.json is not one",
+            )));
         }
         // `_too_new`: `int(head.get("version") or 1)`, 1 when it is no number.
         let version = match gmap.get("version") {
@@ -1315,6 +1329,27 @@ fn py_utf8_error(data: &[u8], error: &std::str::Utf8Error) -> String {
             }
         }
     }
+}
+
+/// The box's sentence for a file that was not written (gripe 93): "name.xml wasn't saved:
+/// the file is read-only. Your changes are still open." The file's own name and the reason
+/// in plain words; `class` and `text` are Python's error class and text, which the caller
+/// logs as the exact cause.
+pub fn plain_save_failure(path: &str, class: &str, text: &str) -> String {
+    let name = path.rsplit(['\\', '/']).next().unwrap_or(path);
+    let name = if name.is_empty() { "The file" } else { name };
+    let reason = if text.contains("WinError 32") || text.contains("used by another process") {
+        "another program has the file open"
+    } else if class == "PermissionError" {
+        "the file is read-only"
+    } else if class == "FileNotFoundError" {
+        "its folder isn't there"
+    } else if text.contains("Errno 28") || text.contains("No space left") {
+        "the disk is full"
+    } else {
+        "it couldn't be written"
+    };
+    format!("{name} wasn't saved: {reason}. Your changes are still open.")
 }
 
 /// Why `device_library._read_pack` can't read `bytes` as a device file, in its own words
@@ -2029,15 +2064,15 @@ mod tests {
         );
         assert_eq!(
             DevicePack::read(b"nope").unwrap_err().to_string(),
-            "Not a valid zip."
+            "This file can't be read."
         );
         assert_eq!(
             msg(vec![("x", "")]),
-            "This is not a device folder file: it has no gmap.json."
+            "This isn't a device file."
         );
         assert_eq!(
             msg(vec![("gmap.json", r#"{"format":"x"}"#)]),
-            "This is not a device folder file: its gmap.json is not one."
+            "This isn't a device file."
         );
         assert_eq!(
             msg(vec![("gmap.json", r#"{"format":"gremlin-device","version":2,"app":"9.9"}"#)]),
@@ -2162,5 +2197,39 @@ mod pack_bytes_tests {
         let stamp = first_stamp(&bytes);
         assert_ne!(stamp, now);
         assert!(stamp.year() >= 2026);
+    }
+}
+
+#[cfg(test)]
+mod plain_save_failure_tests {
+    use super::plain_save_failure;
+
+    /// Gripe 93: the file's name and the reason, each time. Fails on the old code: there was
+    /// no such sentence, the box said "Not written. It is still only on this screen."
+    #[test]
+    fn a_failed_save_names_the_file_and_the_reason() {
+        let ro = plain_save_failure(
+            "C:\\Profiles\\race.xml",
+            "PermissionError",
+            "[Errno 13] Permission denied: 'C:\\\\Profiles\\\\race.xml'",
+        );
+        assert_eq!(
+            ro,
+            "race.xml wasn't saved: the file is read-only. Your changes are still open."
+        );
+        let gone = plain_save_failure("D:/x/a.xml", "FileNotFoundError", "[Errno 2] No such file");
+        assert_eq!(
+            gone,
+            "a.xml wasn't saved: its folder isn't there. Your changes are still open."
+        );
+        let open = plain_save_failure(
+            "a.xml",
+            "PermissionError",
+            "[WinError 32] The process cannot access the file because it is being used by another process",
+        );
+        assert!(open.starts_with("a.xml wasn't saved: another program has the file open."));
+        let full = plain_save_failure("a.xml", "OSError", "[Errno 28] No space left on device");
+        assert!(full.contains("the disk is full"));
+        assert!(!ro.contains("Errno"));
     }
 }

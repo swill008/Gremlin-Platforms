@@ -270,6 +270,35 @@ fn py_str(v: &Value) -> String {
     py_str_owner(v)
 }
 
+/// A value as History's Before and After show it (gripe 100): a switch reads Off / On, not
+/// Python's False / True.
+pub fn shown_value(v: &Value) -> String {
+    match v {
+        Value::Bool(true) => "On".to_owned(),
+        Value::Bool(false) => "Off".to_owned(),
+        other => py_str(other),
+    }
+}
+
+/// "button" -> "Button".
+fn capitalize_word(word: &str) -> String {
+    let mut chars = word.chars();
+    chars
+        .next()
+        .map(|c| c.to_uppercase().collect::<String>() + chars.as_str())
+        .unwrap_or_default()
+}
+
+/// A property value as the action lines show it: a switch (stored as text, "True" or
+/// "False") reads Off / On.
+fn shown_property(value: &str) -> &str {
+    match value {
+        "True" | "true" => "On",
+        "False" | "false" => "Off",
+        other => other,
+    }
+}
+
 /// `str(v or "")`.
 fn py_or_empty(v: Option<&Value>) -> String {
     match v {
@@ -1617,7 +1646,7 @@ impl History {
                 let shown = if parts.len() == 3 {
                     self.host.shown_choice(parts[0], parts[1], parts[2], value)
                 } else {
-                    py_str(value)
+                    shown_value(value)
                 };
                 let leaf = key.rsplit('/').next().unwrap_or(key);
                 format!("{}: {shown}", self.host.entry_title(leaf, key))
@@ -1715,17 +1744,40 @@ impl History {
         depth: usize,
         out: &mut Vec<String>,
     ) {
+        // Gripe 100: plain words. A Map to vJoy reads "vJoy 1 · Button 3" (device, then the
+        // control it sends to); every other setting reads its name and a value, with a
+        // switch as Off / On.
         let mut props = Vec::new();
+        let (mut vjoy_device, mut vjoy_type, mut vjoy_input) = (None, None, None);
         for prop in elem_children(node, "property") {
             let name = child_text(prop, "name").trim().to_string();
             if name == "action-label" || name == "activation-mode" || name.is_empty() {
                 continue;
             }
-            props.push(format!(
-                "{} {}",
-                name.replace('-', " "),
-                child_text(prop, "value").trim()
-            ));
+            let value = child_text(prop, "value").trim().to_string();
+            match name.as_str() {
+                "vjoy-device-id" => vjoy_device = Some(value),
+                "vjoy-input-type" => vjoy_type = Some(value),
+                "vjoy-input-id" => vjoy_input = Some(value),
+                _ => props.push(format!("{} {}", name.replace('-', " "), shown_property(&value))),
+            }
+        }
+        if vjoy_device.is_some() || vjoy_type.is_some() || vjoy_input.is_some() {
+            let mut target = String::new();
+            if let Some(device) = &vjoy_device {
+                target = format!("vJoy {device}");
+            }
+            if vjoy_type.is_some() || vjoy_input.is_some() {
+                let kind = vjoy_type.as_deref().map(capitalize_word).unwrap_or_default();
+                let input = vjoy_input.as_deref().unwrap_or_default();
+                let control = format!("{kind} {input}").trim().to_owned();
+                target = if target.is_empty() {
+                    control
+                } else {
+                    format!("{target} \u{b7} {control}")
+                };
+            }
+            props.insert(0, target);
         }
         let mut line =
             "  ".repeat(depth) + &self.plugin_label(node.attribute("type").unwrap_or(""));
@@ -1858,7 +1910,7 @@ impl History {
             };
             texts = (show(before), show(after));
             can = (false, false);
-            note = "Put this back with Restore on the profile's save, below it in the list.".into();
+            note = "Put this back with Restore on the profile's save, above it in the list.".into();
         } else if area == "profile" {
             let size: Vec<usize> = [before, after]
                 .iter()
@@ -1989,7 +2041,7 @@ impl History {
         }
         if area == "profile" && kind == "section" {
             return "This part can't be restored on its own. Restore the profile's \
-save below it in the list."
+save above it in the list."
                 .into();
         }
         if !can {
@@ -2149,7 +2201,7 @@ profile until you delete it.",
         self.end_group(&token);
         match failed {
             Some(m) => (false, m),
-            None if messages.is_empty() => (true, "Put back.".into()),
+            None if messages.is_empty() => (true, "Restored.".into()),
             None => (true, messages.join(" ")),
         }
     }
@@ -2915,7 +2967,7 @@ mod tests {
             lock(&self.calls).push("input".into());
             (
                 true,
-                "Put back into the open profile. Save the profile to keep it.".into(),
+                "Restored into the open profile. Save the profile to keep it.".into(),
             )
         }
         fn restore_module(&self, _e: &Entry, side: &Entry, kept: &dyn KeptFiles) -> (bool, String) {
@@ -2927,7 +2979,7 @@ mod tests {
                 .and_then(Value::as_str)
                 .and_then(|n| kept.kept_file(n));
             lock(&self.calls).push(format!("module:{}", pic.map_or(0, |p| p.len())));
-            (true, "Put back x.".into())
+            (true, "Restored x.".into())
         }
         fn restore_module_in_library_step(
             &self,
@@ -3189,7 +3241,7 @@ mod tests {
         assert_eq!(size(2560), "2 KB"); // 2.5 rounds half to even, as Python does
         assert_eq!(size(10), "10 bytes");
 
-        let action = r#"<action id="11111111-1111-1111-1111-111111111111" type="map-to-vjoy"><property><name>vjoy-button-id</name><value>3</value></property><property><name>action-label</name><value>x</value></property></action>"#;
+        let action = r#"<action id="11111111-1111-1111-1111-111111111111" type="map-to-vjoy"><property><name>vjoy-device-id</name><value>1</value></property><property><name>vjoy-input-id</name><value>3</value></property><property><name>vjoy-input-type</name><value>button</value></property><property><name>button-inverted</name><value>False</value></property><property><name>action-label</name><value>x</value></property></action>"#;
         let input = r#"<button id="1"><action-configuration><root-action>11111111-1111-1111-1111-111111111111</root-action></action-configuration></button>"#;
         let e = entry(
             json!({"id": "i", "at": 0, "area": "profile", "kind": "input",
@@ -3198,7 +3250,8 @@ mod tests {
         );
         let d = h.describe(&e);
         assert_eq!(d.before, "No actions.");
-        assert_eq!(d.after, "Map to vJoy (vjoy button id 3)");
+        // Gripe 100: "vJoy 1 \u{b7} Button 3" and Off / On, not "vjoy device id 1, ... False".
+        assert_eq!(d.after, "Map to vJoy (vJoy 1 \u{b7} Button 3, button inverted Off)");
         assert!(d.closes_panes);
         assert_eq!(d.effect_after, "Puts this input's actions in P back as it was after this change, into the open profile. Save the profile to keep it.");
         let bad = entry(
@@ -3364,8 +3417,8 @@ mod tests {
     #[test]
     fn a_library_step_says_its_change_once_and_words_its_file_as_restored() {
         // Full check 2026-12-14 (D4): the Library sentence came twice and the file read
-        // "Put back Twin Stick/module.json."; the shared "Put back" wording of other
-        // restores stays.
+        // "Put back Twin Stick/module.json." (gripe 100: every History restore now says
+        // "Restored").
         let (h, _host, dir, _) = setup(FakeHost::default());
         let token = h.begin_group("Renamed Twin Stick", "modules", None);
         let lib = |a: &str, b: &str| {

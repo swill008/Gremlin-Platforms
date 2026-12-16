@@ -240,7 +240,20 @@ fn every_input_scenario_replays_like_python() {
             assert_eq!(effects, want, "effects of {label}");
             let got = state_json(&m);
             let want_state = &step["state"];
-            rows_equal(&got["rows"], &want_state["rows"], &label);
+            // Gripe 94: the golden is Python's "Axis N"; a stick's axis rows now read the one
+            // axis-name table ("X Axis", 02 S150). OSC rows keep their own wording.
+            let mut want_rows = want_state["rows"].clone();
+            if info.is_some() {
+                use gremlin_core::references::{axis_long_name, IdKey};
+                for row in want_rows.as_array_mut().unwrap() {
+                    if row["kind"] == "axis" {
+                        let id = row["hwId"].as_i64().unwrap();
+                        assert_eq!(row["label"], format!("Axis {id}"), "{label}");
+                        row["label"] = json!(axis_long_name(&IdKey::Num(id)));
+                    }
+                }
+            }
+            rows_equal(&got["rows"], &want_rows, &label);
             for key in [
                 "undo",
                 "redo",

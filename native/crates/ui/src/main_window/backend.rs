@@ -280,6 +280,8 @@ pub struct BackendRules {
     autoload_failed: RefCell<Option<((String, String), String)>>,
     load_problem: RefCell<String>,
     save_failure: RefCell<String>,
+    /// What the box says when the profile itself was not written (gripe 93).
+    save_notice: RefCell<String>,
     save_problem: RefCell<String>,
     action_state: RefCell<BTreeMap<(String, i64), bool>>,
     recovery_offer: RefCell<Option<Value>>,
@@ -310,6 +312,7 @@ impl BackendRules {
             autoload_failed: RefCell::new(None),
             load_problem: RefCell::new(String::new()),
             save_failure: RefCell::new(String::new()),
+            save_notice: RefCell::new(String::new()),
             save_problem: RefCell::new(String::new()),
             action_state: RefCell::new(BTreeMap::new()),
             recovery_offer: RefCell::new(None),
@@ -915,6 +918,17 @@ impl BackendRules {
         self.save_problem.borrow().clone()
     }
 
+    /// What the save box says: the file a save also writes that failed, else the plain
+    /// sentence for the profile's own failed write (empty when neither).
+    pub fn save_notice(&self) -> String {
+        let problem = self.save_problem.borrow().clone();
+        if problem.is_empty() {
+            self.save_notice.borrow().clone()
+        } else {
+            problem
+        }
+    }
+
     /// `isActionExpanded(uuid_str, index)`: expanded unless it was closed.
     pub fn is_action_expanded(&self, uuid_str: &str, index: i64) -> Result<bool, PyError> {
         let key = (py_uuid(uuid_str)?, index);
@@ -976,6 +990,7 @@ impl BackendRules {
         *self.save_problem.borrow_mut() = String::new();
         // Why the profile itself wasn't written, for last_save_problem only.
         *self.save_failure.borrow_mut() = String::new();
+        *self.save_notice.borrow_mut() = String::new();
         let path = host.to_local_path(qml_url);
         if path.is_empty() || path == "." {
             *self.save_failure.borrow_mut() =
@@ -992,14 +1007,21 @@ impl BackendRules {
                     "Persist profile save failed path={}",
                     qml_url.map_or("None".to_owned(), str_repr)
                 ));
-                host.log_system("exception", "Failed to save profile");
                 let reason = error.message.trim().trim_end_matches('.').to_owned();
-                let reason = if reason.is_empty() {
-                    error.class
+                let exact = if reason.is_empty() {
+                    error.class.clone()
                 } else {
                     reason
                 };
-                *self.save_failure.borrow_mut() = format!("The profile wasn't saved: {reason}.");
+                // Gripe 93: the box names the file and says why in plain words; the exact
+                // cause goes to the log.
+                host.log_system("exception", &format!("Failed to save profile {path}: {exact}"));
+                *self.save_notice.borrow_mut() = gremlin_core::stores::plain_save_failure(
+                    &path,
+                    &error.class,
+                    &error.message,
+                );
+                *self.save_failure.borrow_mut() = format!("The profile wasn't saved: {exact}.");
                 return false;
             }
         }
@@ -1167,6 +1189,21 @@ impl BackendRules {
         })
     }
 
+    /// Gripe 92: a profile that didn't load, as the window says it: a plain sentence. The
+    /// exact cause (the parser's own words) goes to the log.
+    fn plain_load_failure(host: &mut dyn BackendHost, fpath: &str, error: PyError) -> String {
+        let exact = if error.message.is_empty() {
+            error.class
+        } else {
+            error.message
+        };
+        host.log_system("exception", &format!("Failed to load profile {fpath}: {exact}"));
+        gremlin_core::device_pack::xml_error::plain_read_reason(
+            gremlin_core::device_pack::xml_error::FileKind::Profile,
+            &exact,
+        )
+    }
+
     fn load_profile_file_steps(
         &self,
         host: &mut dyn BackendHost,
@@ -1189,12 +1226,7 @@ impl BackendRules {
         if let Err(error) = self.read_profile(host, fpath) {
             // Any failure (bad XML, content this version can't read, a missing plugin...):
             // say so, and put back what was open, read again from its file.
-            host.log_system("exception", &format!("Failed to load profile {fpath}"));
-            let reason = if error.message.is_empty() {
-                error.class
-            } else {
-                error.message
-            };
+            let reason = Self::plain_load_failure(host, fpath, error);
             let mut reopened = false;
             if !previous.is_empty() && previous != fpath && host.isfile(&previous) {
                 match self.read_profile(host, &previous) {
@@ -1343,12 +1375,7 @@ impl BackendRules {
         }
         // Read first: a failure leaves the open profile and its Run alone.
         if let Err(error) = self.read_pending(host, &local) {
-            host.log_system("exception", &format!("Failed to load profile {local}"));
-            let reason = if error.message.is_empty() {
-                error.class
-            } else {
-                error.message
-            };
+            let reason = Self::plain_load_failure(host, &local, error);
             host.display_error(
                 &format!("Could not load the profile {local}."),
                 &format!("{reason}\n\nThe profile you had open is still open."),

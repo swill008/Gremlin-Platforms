@@ -11,6 +11,7 @@ type Row = (&'static str, &'static str, &'static str);
 
 /// `ENTRY_TITLES`: titles for entries whose key does not read well as a title.
 const ENTRY_TITLES: &[(&str, &str)] = &[
+    ("gaming-only", "Gaming devices only"),
     ("ui-scale", "UI scale"),
     ("refresh-axis-on-activation", "Refresh axes when Run starts"),
     ("keep-days", "Days to keep changes"),

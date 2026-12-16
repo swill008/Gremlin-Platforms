@@ -545,3 +545,13 @@ fn the_processes_come_from_their_owner() {
     let r = rig("processes");
     assert_eq!(r.backend.processes(), ["b.exe", "a.exe"]);
 }
+
+/// Gripe 100: History's title for the HidHide switch uses the switch's own words, "Changed
+/// Gaming devices only". Fails on the old code, which made "Gaming only" from the name.
+#[test]
+fn the_hidhide_switch_has_its_own_words_in_history() {
+    assert_eq!(
+        layout::entry_title("gaming-only", "display/hidhide/gaming-only"),
+        "Gaming devices only"
+    );
+}

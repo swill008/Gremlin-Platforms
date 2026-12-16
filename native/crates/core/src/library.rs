@@ -35,6 +35,7 @@ use time::macros::format_description;
 use time::{Duration as TimeDuration, OffsetDateTime, PrimitiveDateTime, UtcOffset};
 
 use crate::clock::Clock;
+use crate::device_pack::xml_error::{plain_read_reason, FileKind};
 use crate::fingerprint::{library_device_key, stored_guid_key};
 use crate::history::KeptFiles;
 use crate::library_profiles::background;
@@ -1901,9 +1902,9 @@ impl Library {
     pub fn import_pack(&self, file_name: &str, stem: &str, data: &[u8]) -> LibResult {
         // Not a zip at all: `zipfile.BadZipFile`'s own words, as `_read_pack` shows them.
         if !data.starts_with(b"PK") {
-            return LibResult::bad(format!(
-                "{file_name} is not a device file (.gmap) it can read. It could not be read (File is not a zip file)."
-            ));
+            // Gripe 92: plain words in the window, the exact cause in the log.
+            log::warn!(target: "system", "{file_name} could not be read (File is not a zip file).");
+            return LibResult::bad("This file can't be read.");
         }
         // `_bg("read device file", _read_pack, data)`: read on a program thread inside the
         // Device Library's changes (10 section 6).
@@ -1918,10 +1919,12 @@ impl Library {
             Err(why) if why.starts_with("This file was made by a newer") => {
                 return LibResult::bad(why)
             }
+            Err(why) if why.starts_with("This file is too big to read") => {
+                return LibResult::bad(why)
+            }
             Err(why) => {
-                return LibResult::bad(format!(
-                    "{file_name} is not a device file (.gmap) it can read. {why}"
-                ))
+                log::warn!(target: "system", "{file_name} could not be read: {why}");
+                return LibResult::bad(plain_read_reason(FileKind::DeviceFile, &why));
             }
         };
         let head = &pack.gmap;
@@ -3447,7 +3450,15 @@ mod tests {
                 .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap())
                 .collect();
             let got = fx().lib.import_pack("case.gmap", "case", &data);
-            let want = case["error"].as_str().unwrap();
+            // Gripe 92: this golden pins Python's words; the plain sentence stands in for the
+            // part after "it can read." (a too-big file keeps its own sentence).
+            let python = case["error"].as_str().unwrap();
+            let want = match python.strip_prefix("case.gmap is not a device file (.gmap) it can read. ") {
+                Some(rest) if rest.starts_with("This file is too big to read") => rest.to_owned(),
+                Some(rest) => plain_read_reason(FileKind::DeviceFile, rest),
+                None => python.to_owned(),
+            };
+            let want = want.as_str();
             if got.ok || got.error != want {
                 bad.push(format!(
                     "{}\n  Python {want}\n  Rust   {} (ok {})",
