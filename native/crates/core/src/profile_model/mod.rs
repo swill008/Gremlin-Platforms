@@ -40,7 +40,7 @@ use crate::profile_xml::{
 pub use library_ops::{
     is_draft_outdated, CommitAt, Draft, DraftId, ItemRef, Mark, VjoyInput, DRAFT_OUTDATED,
 };
-pub use modes::DeletedMode;
+pub use modes::{DeletedMode, ModeChange, ModeEdit, RenamedMode};
 pub use scripts::ScriptInfo;
 pub use settings::{Settings, LAST_ACTIVE};
 pub use validity::{
@@ -456,6 +456,7 @@ pub struct ProfileModel {
     /// needs to put an input back under the mode's new name (04 S44). A mode made again under an
     /// old name ends that name's entry.
     renamed: Vec<(String, String)>,
+    mode_steps: modes::ModeSteps,
 }
 
 impl Default for ProfileModel {
@@ -853,6 +854,7 @@ impl ProfileModel {
             obj_gen: HashMap::new(),
             next_gen: 1,
             renamed: Vec::new(),
+            mode_steps: modes::ModeSteps::default(),
             doc,
         }
     }

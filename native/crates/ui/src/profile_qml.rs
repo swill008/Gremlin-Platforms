@@ -24,7 +24,7 @@ use gremlin_core::profile_model::ProfileModel;
 pub mod action_tree; // ACT-HOSTS: the binding model's action tree (move, remove, insert, sync)
 pub mod bindings; // InputItemModel, InputItemBindingModel
 pub mod buttons; // VirtualButtonModel, HatDirectionModel
-pub mod modes; // ModeListModel, ModeHierarchyModel, rename / delete / undo delete
+pub mod modes; // ModeListModel, ModeHierarchyModel, every mode edit and its Undo
 pub mod selection; // LabelValueSelectionModel
 pub mod settings; // StartupModeModel, ProfileSettingsModel, the vJoy models
 

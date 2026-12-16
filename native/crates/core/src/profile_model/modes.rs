@@ -4,8 +4,10 @@
 //! in Python's saved order: a pre-order walk of the tree, each parent's children in the
 //! order they joined it.
 
+use std::cmp::Ordering;
+
 use crate::error::{GremlinError, Result};
-use crate::profile_xml::{Mode, Node};
+use crate::profile_xml::{parse_element, Element, Mode, Node};
 
 use super::{actions, InputKey, InputSnapshot, ProfileModel, EDIT_REFUSED_TEXT, LAST_ACTIVE};
 
@@ -18,6 +20,124 @@ pub struct DeletedMode {
     pub children: Vec<String>,
     pub startup: bool,
     pub inputs: Vec<(InputKey, InputSnapshot)>,
+    /// Every mode in saved order before the delete.
+    pub order: Vec<String>,
+}
+
+/// What [`ProfileModel::undo_rename`] needs to put a rename back exactly: what named the new
+/// name before any mode had it (a Change Mode action whose target was deleted) keeps it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RenamedMode {
+    pub old: String,
+    pub new: String,
+    startup: bool,
+    /// The actions and scripts that named `new`, as (before, after) the rename.
+    actions: Vec<(Element, Element)>,
+    scripts: Vec<(Element, Element)>,
+    /// The earlier names ([`ProfileModel::mode_now_called`]) that were, or led to, `new`.
+    earlier: Vec<(String, String)>,
+}
+
+/// One edit of Manage Modes; playing it gives the edit that takes it back.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ModeEdit {
+    Add {
+        name: String,
+    },
+    Rename {
+        old: String,
+        new: String,
+    },
+    RenameBack(RenamedMode),
+    /// "" puts the mode at the top; `order`: the saved order to put back with it.
+    Parent {
+        mode: String,
+        parent: String,
+        order: Option<Vec<String>>,
+    },
+    /// `led_to`: where the name led before the mode was added
+    /// ([`ProfileModel::mode_now_called`]), for an added mode taken away again.
+    Delete {
+        name: String,
+        led_to: Option<String>,
+    },
+    Restore(DeletedMode),
+}
+
+impl ModeEdit {
+    /// The step's name beside Undo and Redo.
+    fn label(&self) -> String {
+        match self {
+            Self::Add { name } => format!("Add mode {name}"),
+            Self::Restore(memo) => format!("Add mode {}", memo.name),
+            Self::Rename { old, new } => format!("Rename mode {old} to {new}"),
+            Self::RenameBack(memo) => format!("Rename mode {} to {}", memo.new, memo.old),
+            Self::Parent { mode, parent, .. } => {
+                let parent = if parent.is_empty() {
+                    "(none)"
+                } else {
+                    parent.as_str()
+                };
+                format!("Set {mode} to inherit from {parent}")
+            }
+            Self::Delete { name, .. } => format!("Delete mode {name}"),
+        }
+    }
+}
+
+/// What a played [`ModeEdit`] did, for the rest of the program.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ModeChange {
+    Added,
+    Renamed { old: String, new: String },
+    Moved,
+    Deleted { name: String },
+    Restored,
+}
+
+#[derive(Debug)]
+struct ModeStep {
+    label: String,
+    /// What playing the step does now: the way back in Undo, the way forward in Redo.
+    edit: ModeEdit,
+}
+
+/// The Undo and Redo steps of Manage Modes (04 S46a), newest last. They are the profile's
+/// own, so they go with it. Every rename of a mode is a step, so the names in an older step
+/// are right again once the steps after it are undone.
+#[derive(Debug, Default)]
+pub(super) struct ModeSteps {
+    undo: Vec<ModeStep>,
+    redo: Vec<ModeStep>,
+    just_undid: bool,
+}
+
+/// The order of every mode list: by name, capitals not first.
+pub fn list_order(a: &str, b: &str) -> Ordering {
+    fold(a).cmp(&fold(b)).then_with(|| a.cmp(b))
+}
+
+/// An action's XML with its Change Mode targets renamed; None when it doesn't name `old`.
+/// For copies kept outside the library (the binding pages' Undo steps).
+pub fn rename_mode_in_copy(action: &str, old: &str, new: &str) -> Option<String> {
+    if !action.contains("change-mode") {
+        return None;
+    }
+    let mut element = parse_element(action).ok()?;
+    actions::rename_target_modes(&mut element, old, new).then(|| actions::et_tostring(&element))
+}
+
+/// Renames the mode in a script's mode settings.
+fn rename_in_script(script: &mut Element, old: &str, new: &str) -> bool {
+    let mut changed = false;
+    for inner in &mut script.children {
+        if let Node::Element(variable) = inner {
+            if variable.tag == "variable" && variable.attribute("type") == Some("mode") {
+                changed |= actions::rename_named_value(variable, "value", old, new);
+            }
+        }
+    }
+    changed
 }
 
 /// A mode name as it is compared: spacing collapsed, ends trimmed.
@@ -89,15 +209,30 @@ impl ProfileModel {
         false
     }
 
+    fn saved_order(&self) -> Vec<String> {
+        self.modes().iter().map(|m| m.name.clone()).collect()
+    }
+
+    /// Puts the modes back in a saved order; one it doesn't name goes last under its parent.
+    fn put_in_order(&mut self, order: &[String]) {
+        self.doc.modes.sort_by_key(|m| {
+            order
+                .iter()
+                .position(|n| *n == m.name)
+                .unwrap_or(usize::MAX)
+        });
+        self.reorder_modes();
+    }
+
     /// The modes in saved order with their parents.
     pub fn mode_list(&self) -> &[Mode] {
         self.modes()
     }
 
-    /// All mode names, sorted (Python `mode_names`).
+    /// All mode names, in the order of every mode list ([`list_order`]).
     pub fn mode_names(&self) -> Vec<String> {
         let mut names: Vec<String> = self.modes().iter().map(|m| m.name.clone()).collect();
-        names.sort();
+        names.sort_by(|a, b| list_order(a, b));
         names
     }
 
@@ -108,10 +243,21 @@ impl ProfileModel {
     /// The name a mode that was called `name` has now (04 S44: what names a mode follows its
     /// rename); `name` itself when it was never renamed.
     pub fn mode_now_called(&self, name: &str) -> String {
+        self.led_to(name).unwrap_or_else(|| name.to_owned())
+    }
+
+    fn led_to(&self, name: &str) -> Option<String> {
         self.renamed
             .iter()
             .find(|(old, _)| old == name)
-            .map_or_else(|| name.to_owned(), |(_, new)| new.clone())
+            .map(|(_, new)| new.clone())
+    }
+
+    fn lead_to(&mut self, name: &str, now: Option<String>) {
+        if let Some(now) = now {
+            self.renamed.retain(|(old, _)| old != name);
+            self.renamed.push((name.to_owned(), now));
+        }
     }
 
     /// The alphabetically first mode without a parent.
@@ -129,7 +275,7 @@ impl ProfileModel {
         self.modes()
             .iter()
             .map(|m| m.name.clone())
-            .min_by_key(|n| (fold(n), n.clone()))
+            .min_by(|a, b| list_order(a, b))
             .unwrap_or_else(|| "Default".to_owned())
     }
 
@@ -142,7 +288,7 @@ impl ProfileModel {
             .filter(|m| m.name != name && !self.is_descendant(name, &m.name))
             .map(|m| m.name.clone())
             .collect();
-        out.sort();
+        out.sort_by(|a, b| list_order(a, b));
         Ok(out)
     }
 
@@ -242,6 +388,7 @@ impl ProfileModel {
                 .iter()
                 .filter_map(|k| self.input_snapshot(k).map(|s| (k.clone(), s)))
                 .collect(),
+            order: self.saved_order(),
         };
         self.doc.modes.retain(|m| m.name != name);
         for child in &children {
@@ -264,9 +411,9 @@ impl ProfileModel {
         Ok(memo)
     }
 
-    /// Puts back a mode [`delete_mode`](Self::delete_mode) removed: under its parent, its
-    /// children still where the delete moved them, its bindings and the Startup Mode. All
-    /// or nothing.
+    /// Puts back a mode [`delete_mode`](Self::delete_mode) removed: in its place under its
+    /// parent, its children still where the delete moved them, its bindings and the Startup
+    /// Mode. All or nothing.
     pub fn restore_mode(&mut self, memo: &DeletedMode) -> Result<()> {
         self.refuse_while_running()?;
         self.note_edit();
@@ -293,6 +440,7 @@ impl ProfileModel {
                 self.set_parent(child, Some(name))?;
             }
         }
+        self.put_in_order(&memo.order);
         for (key, snapshot) in &memo.inputs {
             let key = InputKey {
                 mode: name.clone(),
@@ -308,12 +456,25 @@ impl ProfileModel {
     }
 
     /// Renames a mode: its inputs, Change Mode targets, script mode settings and the
-    /// Startup Mode follow.
-    pub fn rename_mode(&mut self, old: &str, new: &str) -> Result<()> {
+    /// Startup Mode follow. Returns what [`undo_rename`](Self::undo_rename) needs.
+    pub fn rename_mode(&mut self, old: &str, new: &str) -> Result<RenamedMode> {
         self.refuse_while_running()?;
         self.note_edit();
+        let mut memo = RenamedMode {
+            old: old.to_owned(),
+            new: new.to_owned(),
+            startup: self.settings.startup_mode == new,
+            actions: Vec::new(),
+            scripts: Vec::new(),
+            earlier: self
+                .renamed
+                .iter()
+                .filter(|(was, now)| was == new || now == new)
+                .cloned()
+                .collect(),
+        };
         if old == new {
-            return Ok(());
+            return Ok(memo);
         }
         if !self.mode_exists(old) {
             return Err(error(format!(
@@ -345,19 +506,24 @@ impl ProfileModel {
         // `keeping_drafts_current`.
         let current = self.drafts_current();
         for action in &mut self.doc.library {
+            if action.attribute("type") != Some("change-mode") {
+                continue;
+            }
+            let before = action.clone();
             actions::rename_target_modes(action, old, new);
+            if actions::rename_target_modes(&mut before.clone(), new, old) {
+                memo.actions.push((before, action.clone()));
+            }
         }
         self.keep_drafts_current(&current);
         for node in &mut self.doc.scripts.children {
             let Node::Element(script) = node else {
                 continue;
             };
-            for inner in &mut script.children {
-                if let Node::Element(variable) = inner {
-                    if variable.tag == "variable" && variable.attribute("type") == Some("mode") {
-                        actions::rename_named_value(variable, "value", old, new);
-                    }
-                }
+            let before = script.clone();
+            rename_in_script(script, old, new);
+            if rename_in_script(&mut before.clone(), new, old) {
+                memo.scripts.push((before, script.clone()));
             }
         }
         if self.settings.startup_mode == old {
@@ -374,6 +540,46 @@ impl ProfileModel {
         self.renamed.retain(|(was, _)| was != old);
         self.renamed.push((old.to_owned(), new.to_owned()));
         self.renamed.retain(|(was, now)| was != now);
+        self.sync();
+        Ok(memo)
+    }
+
+    /// Takes a rename back: everything that names the mode follows, edits made since
+    /// included; what named the new name before the rename, and wasn't edited since, is put
+    /// back as it was.
+    pub fn undo_rename(&mut self, memo: &RenamedMode) -> Result<()> {
+        // A rename keeps the places in both lists.
+        let mut library = Vec::new();
+        for (at, action) in self.doc.library.iter().enumerate() {
+            if let Some((before, _)) = memo.actions.iter().find(|(_, after)| after == action) {
+                library.push((at, before.clone()));
+            }
+        }
+        let mut scripts = Vec::new();
+        for (at, node) in self.doc.scripts.children.iter().enumerate() {
+            let Node::Element(script) = node else {
+                continue;
+            };
+            if let Some((before, _)) = memo.scripts.iter().find(|(_, after)| after == script) {
+                scripts.push((at, before.clone()));
+            }
+        }
+        let startup_stays = memo.startup && self.settings.startup_mode == memo.new;
+        let current = self.drafts_current();
+        self.rename_mode(&memo.new, &memo.old)?;
+        for (at, before) in library {
+            self.doc.library[at] = before;
+        }
+        self.keep_drafts_current(&current);
+        for (at, before) in scripts {
+            self.doc.scripts.children[at] = Node::Element(before);
+        }
+        if startup_stays {
+            self.settings.startup_mode.clone_from(&memo.new);
+        }
+        for (was, now) in &memo.earlier {
+            self.lead_to(was, Some(now.clone()));
+        }
         self.sync();
         Ok(())
     }
@@ -395,5 +601,138 @@ impl ProfileModel {
         self.move_to_end(name, parent.map(str::to_owned));
         self.reorder_modes();
         Ok(())
+    }
+
+    // ---- Undo and Redo of Manage Modes (04 S46a) -----------------------------------
+
+    /// Plays one edit; returns what it did and the edit that takes it back.
+    fn play_mode_edit(&mut self, edit: &ModeEdit) -> Result<(ModeChange, ModeEdit)> {
+        match edit {
+            ModeEdit::Add { name } => {
+                let led_to = self.led_to(name);
+                self.add_mode(name)?;
+                let name = name.clone();
+                Ok((ModeChange::Added, ModeEdit::Delete { name, led_to }))
+            }
+            ModeEdit::Restore(memo) => {
+                let led_to = self.led_to(&memo.name);
+                self.restore_mode(memo)?;
+                let name = memo.name.clone();
+                Ok((ModeChange::Restored, ModeEdit::Delete { name, led_to }))
+            }
+            ModeEdit::Delete { name, led_to } => {
+                let memo = self.delete_mode(name)?;
+                self.lead_to(name, led_to.clone());
+                let name = name.clone();
+                Ok((ModeChange::Deleted { name }, ModeEdit::Restore(memo)))
+            }
+            ModeEdit::Rename { old, new } => {
+                let memo = self.rename_mode(old, new)?;
+                let (old, new) = (old.clone(), new.clone());
+                Ok((ModeChange::Renamed { old, new }, ModeEdit::RenameBack(memo)))
+            }
+            ModeEdit::RenameBack(memo) => {
+                self.undo_rename(memo)?;
+                let (old, new) = (memo.old.clone(), memo.new.clone());
+                Ok((
+                    ModeChange::Renamed {
+                        old: new.clone(),
+                        new: old.clone(),
+                    },
+                    ModeEdit::Rename { old, new },
+                ))
+            }
+            ModeEdit::Parent {
+                mode,
+                parent,
+                order,
+            } => {
+                let back = ModeEdit::Parent {
+                    mode: mode.clone(),
+                    parent: self.find_mode(mode)?,
+                    order: Some(self.saved_order()),
+                };
+                self.set_parent(mode, Some(parent))?;
+                if let Some(order) = order {
+                    self.put_in_order(order);
+                }
+                Ok((ModeChange::Moved, back))
+            }
+        }
+    }
+
+    /// One edit of Manage Modes, as one Undo step; the Redo steps go.
+    pub fn edit_modes(&mut self, edit: &ModeEdit) -> Result<ModeChange> {
+        let label = edit.label();
+        let (change, back) = self.play_mode_edit(edit)?;
+        self.mode_steps.undo.push(ModeStep { label, edit: back });
+        self.mode_steps.redo.clear();
+        self.mode_steps.just_undid = false;
+        Ok(change)
+    }
+
+    /// Undoes the newest step of Manage Modes: its label and what it did, or why it couldn't
+    /// (a mode of that name came in with an import). None: no step, or a Run is going.
+    pub fn undo_modes(&mut self) -> Option<(String, Result<ModeChange>)> {
+        self.replay_modes(true)
+    }
+
+    /// Redoes the step undone last; as [`undo_modes`](Self::undo_modes).
+    pub fn redo_modes(&mut self) -> Option<(String, Result<ModeChange>)> {
+        self.replay_modes(false)
+    }
+
+    fn replay_modes(&mut self, back: bool) -> Option<(String, Result<ModeChange>)> {
+        if self.refuse_edit() {
+            return None;
+        }
+        let steps = &mut self.mode_steps;
+        let from = if back {
+            &mut steps.undo
+        } else {
+            &mut steps.redo
+        };
+        let ModeStep { label, edit } = from.pop()?;
+        let played = self.play_mode_edit(&edit);
+        let steps = &mut self.mode_steps;
+        let (from, to) = if back {
+            (&mut steps.undo, &mut steps.redo)
+        } else {
+            (&mut steps.redo, &mut steps.undo)
+        };
+        let result = match played {
+            Ok((change, edit)) => {
+                to.push(ModeStep {
+                    label: label.clone(),
+                    edit,
+                });
+                steps.just_undid = back;
+                Ok(change)
+            }
+            Err(e) => {
+                // The step is dropped. The ones behind a rename that stays name the mode by
+                // its other name, so they go too.
+                if matches!(edit, ModeEdit::Rename { .. } | ModeEdit::RenameBack(_)) {
+                    from.clear();
+                }
+                Err(e)
+            }
+        };
+        Some((label, result))
+    }
+
+    /// The label of the step Undo takes back.
+    pub fn mode_undo_label(&self) -> Option<&str> {
+        self.mode_steps.undo.last().map(|s| s.label.as_str())
+    }
+
+    /// The label of the step Redo plays.
+    pub fn mode_redo_label(&self) -> Option<&str> {
+        self.mode_steps.redo.last().map(|s| s.label.as_str())
+    }
+
+    /// The newest change of Manage Modes was an Undo.
+    pub fn mode_just_undid(&self) -> bool {
+        self.mode_steps.just_undid
     }
 }

@@ -496,27 +496,27 @@ fn names(rig: &Rig) -> Vec<String> {
     rig.host.host.mode_names()
 }
 
-/// The Undo Delete Mode list is one list for the whole process (`profile_qml::modes::DELETED`,
-/// keyed by profile id; any rename drops the other profiles' entries): the two tests that
-/// delete or rename a mode take this turn, or one drops the other's undo (a flake the
-/// EDIT-LOCK batch's extra parallel test exposed).
-static MODE_UNDO_TURN: Mutex<()> = Mutex::new(());
-
-/// While the Run goes: add, rename, change parent, delete and Undo Delete Mode all answer the
+/// While the Run goes: add, rename, change parent, delete, Undo and Redo all answer the
 /// refusal and change nothing; after Stop each of them works. Fails on a program that lets
 /// the edit through.
 #[test]
 fn every_mode_edit_is_refused_while_a_run_goes_and_works_after_stop() {
     use gremlin_ui::profile_qml::modes::ModeHierarchy;
-    let _turn = lock(&MODE_UNDO_TURN);
     let rig = Rig::new("modelock", PROFILE);
     rig.window_load("modes.xml", &three_modes());
     let port = mode_port(&rig);
     let p: &dyn gremlin_ui::profile_qml::ProfilePort = &*port;
     let tree = ModeHierarchy;
-    // A delete to undo, made while stopped.
+    // A step to undo and one to redo, made while stopped.
     tree.delete_mode(p, "Third").unwrap();
-    assert!(tree.can_undo_delete(p));
+    tree.new_mode(p, "Fourth").unwrap();
+    tree.undo(p);
+    let steps = || (tree.undo_tip(p), tree.redo_tip(p));
+    let waiting = (
+        "Undo Delete mode Third".to_owned(),
+        "Redo Add mode Fourth".to_owned(),
+    );
+    assert_eq!(steps(), waiting);
     let before = names(&rig);
     assert_eq!(before, ["Default", "Other"]);
 
@@ -531,13 +531,13 @@ fn every_mode_edit_is_refused_while_a_run_goes_and_works_after_stop() {
     refused("rename", tree.rename_mode(p, "Other", "Second"));
     refused("parent", tree.set_parent(p, "Other", "Default"));
     refused("delete", tree.delete_mode(p, "Other"));
-    let (answer, outs) = tree.undo_delete(p);
-    assert!(answer.is_empty() && outs.is_empty(), "Undo Delete Mode");
+    assert!(tree.undo(p).is_empty(), "Undo");
+    assert!(tree.redo(p).is_empty(), "Redo");
     // The owner refuses too, for every other path (scripts, control API, History Restore).
     let direct = rig.host.host.with_open(|m| m.add_mode("Extra"));
     assert_eq!(direct.unwrap_err().to_string(), LOCKED);
     assert_eq!(names(&rig), before, "nothing changed");
-    assert!(tree.can_undo_delete(p), "the undo is still there");
+    assert_eq!(steps(), waiting, "the steps are still there");
 
     // A mode switch is not an edit: it works while the Run goes.
     rig.run
@@ -549,11 +549,14 @@ fn every_mode_edit_is_refused_while_a_run_goes_and_works_after_stop() {
     rig.activate(false);
     rig.heard();
     assert!(!rig.engine.run_active());
+    tree.redo(p);
+    assert_eq!(names(&rig), ["Default", "Fourth", "Other"], "Redo works");
+    tree.undo(p);
+    tree.undo(p);
+    assert_eq!(names(&rig), ["Default", "Other", "Third"], "Undo works");
     tree.new_mode(p, "Extra").unwrap();
     tree.rename_mode(p, "Other", "Second").unwrap();
     tree.set_parent(p, "Second", "Default").unwrap();
-    let (answer, _) = tree.undo_delete(p);
-    assert_eq!(answer, "", "Undo Delete Mode works after Stop");
     tree.delete_mode(p, "Extra").unwrap();
     assert_eq!(names(&rig), ["Default", "Second", "Third"]);
 }
@@ -564,7 +567,6 @@ fn every_mode_edit_is_refused_while_a_run_goes_and_works_after_stop() {
 #[test]
 fn the_stored_last_mode_follows_a_rename_and_a_delete_after_stop() {
     use gremlin_ui::profile_qml::modes::ModeHierarchy;
-    let _turn = lock(&MODE_UNDO_TURN);
     let rig = Rig::new("modelock-last", PROFILE);
     let path = rig.window_load("last.xml", &three_modes());
     let key = path.display().to_string();
@@ -590,9 +592,18 @@ fn the_stored_last_mode_follows_a_rename_and_a_delete_after_stop() {
     ModeHierarchy.rename_mode(p, "Other", "Second").unwrap();
     assert_eq!(rig.modes.last_mode_of(&key).as_deref(), Some("Second"));
     assert_eq!(*lock(&followed), ["Other>Second"]);
+    // Undo and Redo of the rename reach them too.
+    ModeHierarchy.undo(p);
+    assert_eq!(rig.modes.last_mode_of(&key).as_deref(), Some("Other"));
+    ModeHierarchy.redo(p);
+    assert_eq!(rig.modes.last_mode_of(&key).as_deref(), Some("Second"));
+    assert_eq!(
+        std::mem::take(&mut *lock(&followed)),
+        ["Other>Second", "Second>Other", "Other>Second"]
+    );
     ModeHierarchy.delete_mode(p, "Second").unwrap();
     assert_eq!(rig.modes.last_mode_of(&key), None);
-    assert_eq!(*lock(&followed), ["Other>Second", "Second>Default"]);
+    assert_eq!(*lock(&followed), ["Second>Default"]);
 }
 
 // ---- EDIT-LOCK: nothing saved in the profile is edited while a Run goes (04 S49, D-04-NO-PROFILE-EDITS-RUNNING) ----
