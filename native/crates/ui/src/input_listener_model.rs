@@ -67,6 +67,9 @@ pub mod qobject {
         /// `key` or `aborted`; `spec` is `{"g": guid, "t": type name, "id": [ints],
         /// "p": pressed, "esc": bool}`.
         #[qinvokable]
+        fn set_pointer_on_cancel(self: Pin<&mut InputListenerModel>, on: bool);
+
+        #[qinvokable]
         fn heard(self: Pin<&mut InputListenerModel>, kind: &QString, spec: &QString);
     }
 
@@ -94,6 +97,8 @@ pub trait Core: Send + Sync {
     fn enabled(&self) -> bool;
     fn set_enabled(&self, on: bool) -> bool;
     fn input_count(&self) -> usize;
+    /// The pointer is on (or left) the prompt's Cancel button: its clicks are not recorded.
+    fn set_pointer_on_cancel(&self, on: bool);
     /// The Python relay's event hand-over (`heard`); the Rust relay has no such caller.
     fn heard(&self, _kind: &str, _spec: &str) {
         log::error!(target: "system", "InputListenerModel: heard() has no caller in the Rust program");
@@ -121,6 +126,9 @@ impl Core for InputListener {
     }
     fn input_count(&self) -> usize {
         InputListener::input_count(self)
+    }
+    fn set_pointer_on_cancel(&self, on: bool) {
+        InputListener::set_pointer_on_cancel(self, on);
     }
 }
 
@@ -223,6 +231,12 @@ impl qobject::InputListenerModel {
         // Python's list of events read in a QML label as one U+FFFF each.
         let count = self.core().map_or(0, |c| c.input_count());
         QString::from("\u{ffff}".repeat(count).as_str())
+    }
+
+    fn set_pointer_on_cancel(self: Pin<&mut Self>, on: bool) {
+        if let Some(core) = self.core() {
+            core.set_pointer_on_cancel(on);
+        }
     }
 
     fn heard(self: Pin<&mut Self>, kind: &QString, spec: &QString) {

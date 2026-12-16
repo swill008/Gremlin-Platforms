@@ -1660,8 +1660,8 @@ ApplicationWindow {
             id: _escCatcher
             objectName: "sensitivityEscCatcher"
             focus: true
-            implicitWidth: _prompt.implicitWidth
-            implicitHeight: _prompt.implicitHeight
+            implicitWidth: _pressColumn.implicitWidth
+            implicitHeight: _pressColumn.implicitHeight
 
             Keys.onPressed: function(event) {
                 if (event.key !== Qt.Key_Escape)
@@ -1677,12 +1677,23 @@ ApplicationWindow {
                 if (!event.isAutoRepeat)
                     _escHold.stop()
             }
-            Label {
-                id: _prompt
-                objectName: "sensitivityPressPrompt"
+            ColumnLayout {
+                id: _pressColumn
                 width: parent.width
-                wrapMode: Text.WordWrap
-                text: "Press a stick button or key. Hold Esc to cancel."
+                Label {
+                    id: _prompt
+                    objectName: "sensitivityPressPrompt"
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: "Press a key or button. Hold Esc to stop."
+                }
+                Button {
+                    objectName: "sensitivityPressCancel"
+                    text: "Cancel"
+                    Layout.alignment: Qt.AlignHCenter
+                    // Closing the popup stops the capture (onClosed).
+                    onClicked: _pressPopup.close()
+                }
             }
         }
     }

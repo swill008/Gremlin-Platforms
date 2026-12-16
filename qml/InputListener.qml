@@ -143,6 +143,9 @@ Item {
                 objectName: "inputListenerCancel"
                 text: "Cancel"
                 Layout.alignment: Qt.AlignHCenter
+                // The mouse hook hears a click before this button does; while the
+                // pointer is on it the program holds the mouse stream back.
+                HoverHandler { onHoveredChanged: _listener.setPointerOnCancel(hovered) }
                 // Closing the popup ends the listening (the state machine
                 // switches the listener off); nothing is recorded.
                 onClicked: _popup.close()

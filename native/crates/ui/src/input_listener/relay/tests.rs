@@ -62,6 +62,10 @@ impl ListenerSource for Fake {
         self.note("mouse release");
     }
 
+    fn mute_mouse(&self, on: bool) {
+        self.note(format!("mute {on}"));
+    }
+
     fn hold_highlight(&self, holder: &str) {
         self.note(format!("hold {holder}"));
     }
@@ -338,4 +342,28 @@ fn wrong_type_names_are_refused_with_pythons_text() {
     let rig = rig(&[], false);
     let err = rig.listener.set_event_types(&["nonsense".to_owned()]);
     assert_eq!(err, Err("Invalid type in lookup".to_owned()));
+}
+
+// Gripe 83: the pointer on the prompt's Cancel button holds the program's mouse stream back,
+// once per hold, and listening ending (or the listener going) lets it go.
+#[test]
+fn the_pointer_on_cancel_holds_the_mouse_back_and_ending_lets_it_go() {
+    let r = rig(&["mouse"], false);
+    r.listener.set_enabled(true);
+    r.listener.set_pointer_on_cancel(true);
+    r.listener.set_pointer_on_cancel(true);
+    r.listener.set_pointer_on_cancel(false);
+    r.listener.set_pointer_on_cancel(true);
+    r.listener.set_enabled(false);
+    let mutes: Vec<String> = r
+        .fake
+        .calls()
+        .into_iter()
+        .filter(|c| c.starts_with("mute"))
+        .collect();
+    assert_eq!(
+        mutes,
+        ["mute true", "mute false", "mute true", "mute false"],
+        "one call per change; ending listening lets go"
+    );
 }

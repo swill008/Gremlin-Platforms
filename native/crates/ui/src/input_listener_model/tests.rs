@@ -32,6 +32,7 @@ impl ListenerSource for Fake {
     }
     fn mouse_hook_acquire(&self) {}
     fn mouse_hook_release(&self) {}
+    fn mute_mouse(&self, _on: bool) {}
     fn hold_highlight(&self, _holder: &str) {}
     fn release_highlight(&self, _holder: &str, _delay: std::time::Duration) {}
     fn is_output_device(&self, _guid: &str) -> bool {
