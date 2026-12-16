@@ -406,7 +406,7 @@ function _leaderCount() {
 }
 
 function _deleteLeaderItem() {
-    return _cmdAct("ends.deleteLeader", (selectedIds || []).length > 1 ? "Delete leaders" : "Delete leader",
+    return _cmdAct("ends.deleteLeader", (selectedIds || []).length > 1 ? "Delete Leaders" : "Delete Leader",
                    deleteLeader, _leaderCount() > 0)
 }
 
@@ -781,7 +781,7 @@ function _textSections() {
         ]),
         _sect("format", "Copy and Paint Format", [
             _cmdAct("copyFormat", "Copy Format", copyTextFormat),
-            _tog("Paint format", textPaintOn, function() {
+            _tog("Paint Format", textPaintOn, function() {
                 if (!textFormatClip)
                     return
                 applyTextFormat()
@@ -888,7 +888,7 @@ function _turnSection() {
         return null
     var step = rotateSnap || 15
     var none = function() { return false }
-    return _sect("turn-many", (selectedIds || []).length === 1 ? "Turn group" : "Turn together", [
+    return _sect("turn-many", (selectedIds || []).length === 1 ? "Turn Group" : "Turn Together", [
         _pick("Turn by", [-step, step, -90, 90, 180],
               ["−" + step + "°", "+" + step + "°", "−90°", "+90°", "180°"], none, turnSelectionBy)
     ])

@@ -811,6 +811,14 @@ impl Engine {
                 .map(|engine| engine.device_name(guid, ""))
                 .unwrap_or_default()
         }));
+        let axis_cell = Arc::clone(&me_cell);
+        sources.set_axis_namer(Arc::new(move |guid: &str, axis| {
+            axis_cell
+                .get()
+                .and_then(Weak::upgrade)
+                .map(|engine| engine.modules.axis_custom_name(guid, axis))
+                .unwrap_or_default()
+        }));
         // The hook callbacks' wake: one drain job on the input thread (D-HOOK-WAKE-DIRECT).
         let drain_pending = Arc::new(AtomicBool::new(false));
         let wake: Wake = {
@@ -1103,6 +1111,15 @@ impl Engine {
     )]
     pub(crate) fn device_shown_name(&self, uid: &str) -> String {
         self.monitor.device_name(uid)
+    }
+
+    /// An axis as Trace names it: the user's own name first (02 S150).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Trace tab (feature qt)")
+    )]
+    pub(crate) fn axis_label(&self, uid: &str, axis: u32) -> String {
+        self.sources.axis_label(uid, axis)
     }
 
     /// The sound, speech, OSC and command services (clones share everything).

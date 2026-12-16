@@ -844,7 +844,7 @@ function topics() {
                 + "</ul></li>"
                 + "<li><b>Hold off during full-screen programs</b> (on at first): nothing happens while a full-screen game or a presentation is in front.</li>"
                 + "<li><b>Hold off while a game controller is in use</b> (on at first): nothing happens while you play with a joystick, throttle or gamepad, also in a window.<ul>"
-                + "<li>A button press, a hat pushed off centre, or an axis moving by at least <b>Movement needed</b> within 1 second counts. <b>Movement needed</b> is a share of the axis range, 5% at first.</li>"
+                + "<li>A button press, a hat pushed off center, or an axis moving by at least <b>Movement needed</b> within 1 second counts. <b>Movement needed</b> is a share of the axis range, 5% at first.</li>"
                 + "<li>Where an axis rests never counts, only movement. A throttle left halfway, or a stick that drifts a little, doesn't hold anything.</li>"
                 + "<li>The hold lasts <b>Hold for</b> minutes after the last press or movement, 5 at first.</li>"
                 + "<li>Devices on the <b>Devices</b> tab, and this program's own vJoy and Xbox outputs, never count. A device of the same make and model as one on the <b>Devices</b> tab is left out too.</li>"

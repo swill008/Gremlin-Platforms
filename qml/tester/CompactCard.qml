@@ -81,7 +81,7 @@ Rectangle {
             Layout.fillWidth: true
             visible: (_card.device.hats || []).length > 0
             text: "Hats: " + (_card.device.hats || []).map(function (h) {
-                return h < 0 ? "centre" : h + "°"
+                return h < 0 ? "center" : h + "°"
             }).join(" · ")
             font.family: Style.monoFont
             font.pixelSize: Style.dp(11)

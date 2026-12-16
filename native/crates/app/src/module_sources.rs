@@ -40,6 +40,9 @@ const ALIAS_SETTING: (&str, &str, &str) = ("devices", "display", "aliases");
 /// holding profile (the engine's [`crate::test_mode::Engine::device_name`] with `held` "").
 pub type Namer = Arc<dyn Fn(&str) -> String + Send + Sync>;
 
+/// The user's name for an axis of the device with this id ("" when none).
+pub type AxisNamer = Arc<dyn Fn(&str, u32) -> String + Send + Sync>;
+
 /// The program's notices after which a shown device name may differ: a setting (the user's
 /// names, twin names), the open profile (its stored names) and the device names' owner (a
 /// rename, Reset name).
@@ -66,6 +69,8 @@ pub struct ModuleSources {
     as_input: Arc<Mutex<BTreeSet<u32>>>,
     /// The one naming rule, set once by the engine.
     namer: Arc<OnceLock<Namer>>,
+    /// The user's axis names, from the claims in memory; set once by the engine.
+    axis_namer: Arc<OnceLock<AxisNamer>>,
     /// The rule's answers, kept until a name can change ([`Self::forget_names`]): an input
     /// event's label takes only this lock, never the profile's (the namer reads it).
     shown: Arc<Mutex<ShownNames>>,
@@ -78,6 +83,7 @@ impl ModuleSources {
             config,
             as_input: Arc::default(),
             namer: Arc::default(),
+            axis_namer: Arc::default(),
             shown: Arc::default(),
         }
     }
@@ -86,6 +92,11 @@ impl ModuleSources {
     pub fn set_namer(&self, namer: Namer) {
         let _ = self.namer.set(namer);
         self.forget_names();
+    }
+
+    /// Where the user's axis names come from; the first call wins.
+    pub fn set_axis_namer(&self, namer: AxisNamer) {
+        let _ = self.axis_namer.set(namer);
     }
 
     /// The names shown so far are asked of the rule again (a device list re-read, the
@@ -303,10 +314,29 @@ impl ModuleSources {
         name
     }
 
+    /// An axis as Trace and the Input Monitor name it: the user's own name, else the one
+    /// table's ("X Axis"; 02 S150).
+    pub fn axis_label(&self, guid: &str, axis: u32) -> String {
+        let own = self
+            .axis_namer
+            .get()
+            .map(|namer| namer(guid, axis))
+            .unwrap_or_default();
+        if own.is_empty() {
+            gremlin_core::references::control_word(guid, "axis", &axis.to_string())
+        } else {
+            own
+        }
+    }
+
     /// `trace.control_label`: the short device name plus "X Axis" / "Button n" / "Hat n".
     pub fn control_label(&self, device: DeviceKey, kind: trace::Kind, index: u32) -> String {
         let id = trace::uuid_text(device);
-        let control = gremlin_core::references::control_word(&id, kind.text(), &index.to_string());
+        let control = if kind == trace::Kind::Axis {
+            self.axis_label(&id, index)
+        } else {
+            gremlin_core::references::control_word(&id, kind.text(), &index.to_string())
+        };
         format!("{} {control}", self.shown_name(device))
     }
 
@@ -584,6 +614,23 @@ mod tests {
         assert_eq!(
             s.control_label(key_of(&stick), trace::Kind::Axis, 3),
             "Pilot Z Axis"
+        );
+        let axis_stick = stick.clone();
+        s.set_axis_namer(Arc::new(move |guid: &str, axis| {
+            if guid.eq_ignore_ascii_case(&axis_stick) && axis == 3 {
+                "Throttle".to_owned()
+            } else {
+                String::new()
+            }
+        }));
+        assert_eq!(
+            s.control_label(key_of(&stick), trace::Kind::Axis, 3),
+            "Pilot Throttle",
+            "the user's own name first"
+        );
+        assert_eq!(
+            s.control_label(key_of(&stick), trace::Kind::Axis, 4),
+            "Pilot X Rotation"
         );
         assert_eq!(
             s.control_label(key_of(&vjoy), trace::Kind::Button, 4),

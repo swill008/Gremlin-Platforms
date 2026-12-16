@@ -15,7 +15,6 @@
 //! (`gremlin.trace_targets`), and the opening of the trace file in the shell.
 
 use gremlin_core::pytext;
-use gremlin_core::references::{axis_long_name, IdKey};
 use gremlin_core::search_tags;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -67,7 +66,8 @@ pub type Line = (String, String, String, String, bool);
 pub struct Device {
     pub uid: String,
     pub name: String,
-    pub axes: Vec<i32>,
+    /// Each axis with the name shown for it (02 S150).
+    pub axes: Vec<(i32, String)>,
     pub buttons: i32,
     pub hats: i32,
 }
@@ -327,7 +327,10 @@ impl TraceTree {
             let n = if ticks.all {
                 total
             } else {
-                dev.axes.iter().filter(|a| ticks.axis.contains(a)).count() as i64
+                dev.axes
+                    .iter()
+                    .filter(|a| ticks.axis.contains(&a.0))
+                    .count() as i64
                     + ticks
                         .button
                         .iter()
@@ -401,11 +404,7 @@ impl TraceTree {
             };
             if !dev.axes.is_empty() {
                 rows.push(header("Axes"));
-                rows.extend(
-                    dev.axes
-                        .iter()
-                        .map(|a| control("axis", *a, axis_long_name(&IdKey::Num(i64::from(*a))))),
-                );
+                rows.extend(dev.axes.iter().map(|a| control("axis", a.0, a.1.clone())));
             }
             if dev.buttons > 0 || dev.hats > 0 {
                 rows.push(header("Buttons and hats"));

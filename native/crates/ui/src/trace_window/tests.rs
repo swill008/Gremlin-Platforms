@@ -10,6 +10,7 @@
 //! generator again would drop them; add them to the generator first.
 
 use super::*;
+use gremlin_core::references::control_word;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::sync::Mutex;
@@ -329,7 +330,10 @@ fn env_op(fake: &Fake, op: &[Value]) -> bool {
                         .as_array()
                         .unwrap()
                         .iter()
-                        .map(|a| a.as_i64().unwrap() as i32)
+                        .map(|a| {
+                            let n = a.as_i64().unwrap();
+                            (n as i32, control_word("", "axis", &n.to_string()))
+                        })
                         .collect(),
                     buttons: d[3].as_i64().unwrap() as i32,
                     hats: d[4].as_i64().unwrap() as i32,

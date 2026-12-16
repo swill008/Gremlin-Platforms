@@ -1910,6 +1910,16 @@ impl InputModules {
     pub fn gate(&self) -> InputGate {
         self.snapshot().0.clone()
     }
+
+    /// The user's name for an axis of a claimed device ("" when none): from the claims in
+    /// memory, no file read, so a trace line may ask it on the input thread.
+    pub fn axis_custom_name(&self, device_guid: &str, axis: u32) -> String {
+        self.snapshot()
+            .0
+            .claim(device_guid)
+            .map(|claim| claim.friendly(Kind::Axis, axis))
+            .unwrap_or_default()
+    }
 }
 
 /// `gate.dest_last_change`: the first output change worth showing on a Status card's last

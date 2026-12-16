@@ -2852,3 +2852,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-16 | Lead: final run of everything | lead checks | ~10 min | 10 min | 04:42-04:52 |
 | 2026-12-16 | Lead: two unsteady tests made steady (shared folder, equal file times), suites repeated | lead fix | 3-8 min | 14 min | 04:52-05:06 |
 | 2026-12-16 | Lead: the other wording slips (gripe 101; code, spec, Help, about 20 stored test answers, try-out, commit) | lead fix | 3-8 min each + ~10 min tests | about 50 min (two full runs) | 16:00-16:42 |
+| 2026-12-16 | Two agents (Sonnet): to-do list checked against the Rust program, 43 items | agent review | 5-8 min | 2 and 3 min | 16:51-16:54 |
+| 2026-12-16 | Lead: own axis names in Trace, menu words, 28 old branches, to-do list, plan 199, picture 195, full run | lead fix | 3-8 min each + ~10 min tests | ~30 min | 16:49-17:08 |

@@ -10,6 +10,7 @@ use std::sync::{Arc, Weak};
 use gremlin_core::dest_text;
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::pytext;
+use gremlin_core::references::control_word;
 use gremlin_core::trace::parse_uuid;
 use gremlin_core::usages::walk_actions;
 use gremlin_ui::trace_window::Device;
@@ -118,14 +119,21 @@ impl gremlin_ui::backends::trace::TraceTargets for ProgramTraceTargets {
                 let name = engine
                     .as_ref()
                     .map_or_else(|| d.name.clone(), |e| e.device_shown_name(&uid));
+                let axes = d
+                    .axes
+                    .iter()
+                    .map(|&a| {
+                        let label = engine.as_ref().map_or_else(
+                            || control_word(&uid, "axis", &a.to_string()),
+                            |e| e.axis_label(&uid, a),
+                        );
+                        (i32::try_from(a).unwrap_or(0), label)
+                    })
+                    .collect();
                 Device {
                     uid,
                     name,
-                    axes: d
-                        .axes
-                        .iter()
-                        .map(|&a| i32::try_from(a).unwrap_or(0))
-                        .collect(),
+                    axes,
                     buttons: i32::try_from(d.button_count).unwrap_or(0),
                     hats: i32::try_from(d.hat_count).unwrap_or(0),
                 }

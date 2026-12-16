@@ -1914,9 +1914,9 @@
     {
      "group": "right-click",
      "key": "favourites-shown",
-     "title": "Favourites shown",
+     "title": "Favorites shown",
      "kind": "int",
-     "description": "How many favourites the top of the right-click menu shows (0 turns them off). Add one with the ☆ on any command's row; remove it with its ×.",
+     "description": "How many favorites the top of the right-click menu shows (0 turns them off). Add one with the ☆ on any command's row; remove it with its ×.",
      "choices": [],
      "min": 0,
      "max": 15
@@ -2047,7 +2047,7 @@
    "05-mirror-pictures": "Mirror images",
    "06-chip-only": "Chip only",
    "07-find-filters-pool": "Filter the pool to a control that isn't on the map",
-   "01-favourites-shown": "Favourites shown",
+   "01-favourites-shown": "Favorites shown",
    "01-recovery-copies": "Keep recovery copies",
    "02-recovery-seconds": "Seconds between recovery copies",
    "02-rulers": "Rulers",

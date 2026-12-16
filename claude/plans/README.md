@@ -93,5 +93,7 @@
 | `voice-settings-contract.md` | Contract 2026-12-13 (V-CONTRACT, New features batch, branch nf-voice): Voice Settings types, speech owner API, settings keys, Speed/Volume rules, sherpa-onnx neural owner, Microsoft online client and confirm, the download owner and pinned manifests, the six-agent file split, the unverified checks. |
 | `rust-port-main-window.md` | Study 2026-12-12 (MAINWIN-STUDY): TMP-83 and TMP-661, the main window's stand-ins and the real engine; the 3 questions answered 2026-12-13 (Q8 mode edits refused while running, Q9 mapper later, Q10 Load Profile via the window) |
 | `gui-gripes-build-plan.md` | Plan 2026-12-15: the 110 approved changes of the 2.0.2 gripe list in four batches, agents, effort, the spec texts to approve; 3 questions answered. NOT approved to build |
+| `gui-idle-when-hidden.md` | Plan 2026-12-16 (to-do 199): no screen updates while the window is minimized or in the tray. NOT approved to build |
+| `reset-name-menu.png` | Picture 2026-12-16 (to-do 195): Reset Name under Rename… in the Device Library's right-click menu. Waits for the user's OK |
 | `gui-gripes-batch1-contract.md` | Rules and contract for the agents of gripe batch 1 (2026-12-15) |
 | `gui-gripes-batches2-4-contract.md` | Rules and contract for the agents of gripe batches 2 to 4 (2026-12-15) |

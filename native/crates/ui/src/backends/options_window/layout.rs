@@ -11,6 +11,8 @@ type Row = (&'static str, &'static str, &'static str);
 
 /// `ENTRY_TITLES`: titles for entries whose key does not read well as a title.
 const ENTRY_TITLES: &[(&str, &str)] = &[
+    // The stored name keeps its spelling, so a saved number is not lost.
+    ("favourites-shown", "Favorites shown"),
     ("mirror-pictures", "Mirror images"),
     ("gaming-only", "Gaming devices only"),
     ("ui-scale", "UI scale"),

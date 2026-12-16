@@ -1456,7 +1456,7 @@
   "name": "01-favourites-shown",
   "type": "int",
   "default": 5,
-  "description": "How many favourites the top of the right-click menu shows (0 turns them off). Add one with the ☆ on any command's row; remove it with its ×.",
+  "description": "How many favorites the top of the right-click menu shows (0 turns them off). Add one with the ☆ on any command's row; remove it with its ×.",
   "properties": {
    "min": 0,
    "max": 15
@@ -1667,7 +1667,7 @@
   "name": "favourites",
   "type": "list",
   "default": [],
-  "description": "Device Mapping Editor: the right-click menu's favourite command ids.",
+  "description": "Device Mapping Editor: the right-click menu's favorite command ids.",
   "properties": {},
   "expose": false
  },

@@ -41,7 +41,7 @@ impl TraceTargets for Targets {
                     .as_array()
                     .expect("axes")
                     .iter()
-                    .filter_map(|a| a.as_i64().map(|n| n as i32))
+                    .filter_map(|a| a.as_i64().map(|n| (n as i32, format!("Axis {n}"))))
                     .collect(),
                 buttons: d[3].as_i64().unwrap_or(0) as i32,
                 hats: d[4].as_i64().unwrap_or(0) as i32,
