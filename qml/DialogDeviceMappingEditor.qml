@@ -1993,6 +1993,11 @@ ApplicationWindow {
         if (!editing || !e || !targetName.length)
             return ""
         _hw.notePictureFolder(fileUrl)
+        var why = _hw.pictureRefusal(fileUrl)
+        if (why.length) {
+            say(why, true)
+            return ""
+        }
         var rel = _hw.copyOverlay(fileUrl, targetName)
         if (!rel.length) {
             say("The picture could not be added to the background.", true)
@@ -2871,6 +2876,11 @@ ApplicationWindow {
         folder: _hw.imagesFolderUrl()
         onPicked: (selectedFile) => {
             _hw.notePictureFolder(selectedFile)
+            var why = _hw.pictureRefusal(selectedFile)
+            if (why.length) {
+                _editorWin.say(why, true)
+                return
+            }
             var rel = _hw.copyOverlay(selectedFile, targetName)
             var e = _ed()
             // The picture's own proportions, so its box is the picture (07 S140).
@@ -2954,7 +2964,7 @@ ApplicationWindow {
             _editorWin._exportDrawing = false
             if (!result) {
                 console.warn("Device Mapping Editor export failed: " + target)
-                _editorWin._say("Export failed. The map could not be drawn.")
+                _editorWin.exportFailed("Export failed. The map could not be drawn.")
                 return
             }
             _editorWin._exportTarget = target
@@ -2974,8 +2984,17 @@ ApplicationWindow {
                 return
             console.warn("Device Mapping Editor export failed: " + _editorWin._exportTarget)
             // Which file and why (07 Q19), as Template export says.
-            _editorWin.tellFailure("Export Failed", error || _hw.exportError() || "Export failed.")
+            _editorWin.exportFailed(error || _hw.exportError() || "Export failed.")
         }
+    }
+
+    // An export failed (72): said in Print & Export while it is open (the
+    // window the user is working in), else on the message line.
+    function exportFailed(text) {
+        if (_printWin.visible)
+            _printWin.failure = text
+        else
+            say(text, true)
     }
 
     // Print: the print area, then Windows' printer dialog.
@@ -3531,7 +3550,11 @@ ApplicationWindow {
 
     // File > Print & Export: its window, and the print area shown on the
     // map to move and resize while it is open.
+    // Show Print Area is put back as it was when the window closes (34).
+    property bool _printAreaBefore: false
     function openPrintExport() {
+        if (!_printWin.visible)
+            _printAreaBefore = printAreaOn
         setPrintAreaShown(true)
         _printWin.show()
         _printWin.raise()
@@ -3551,6 +3574,10 @@ ApplicationWindow {
     PrintExportWindow {
         id: _printWin
         host: _editorWin
+        onVisibleChanged: {
+            if (!visible)
+                _editorWin.setPrintAreaShown(_editorWin._printAreaBefore)
+        }
         transientParent: _editorWin
     }
 

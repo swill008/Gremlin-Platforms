@@ -225,6 +225,8 @@ pub mod qobject {
         #[qinvokable]
         fn save_ui(self: &HardwareProfile, device_name: &QString, json_text: &QString) -> bool;
         #[qinvokable]
+        fn picture_refusal(self: &HardwareProfile, source_url: &QString) -> QString;
+        #[qinvokable]
         fn copy_overlay(
             self: &HardwareProfile,
             source_url: &QString,
@@ -807,6 +809,13 @@ impl qobject::HardwareProfile {
     fn save_ui(&self, device_name: &QString, json_text: &QString) -> bool {
         let (name, text) = (device_name.to_string(), json_text.to_string());
         self.rules(false, |r, _| r.save_ui(&name, &text))
+    }
+
+    fn picture_refusal(&self, source_url: &QString) -> QString {
+        let url = source_url.to_string();
+        qs(&self.rules(String::new(), |r, h| {
+            r.picture_refusal(&h.to_local_path(&url))
+        }))
     }
 
     fn copy_overlay(&self, source_url: &QString, device_name: &QString) -> QString {
