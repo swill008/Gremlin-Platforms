@@ -287,14 +287,14 @@ fn the_touchosc_import_gives_pythons_answers_notices_and_rows() {
                     let added: Vec<Value> = added.iter().map(OscRow::to_json).collect();
                     assert_eq!(
                         json!({"added": added, "text": scrub(&text, &dir)}),
-                        *want,
+                        with_left_out_counted(want),
                         "{case}"
                     );
                 }
                 "slot" => {
                     let (text, picked) = device.import_touchosc_inputs(&shown, &chosen);
                     select = picked;
-                    assert_eq!(json!({"text": scrub(&text, &dir)}), *want, "{case}");
+                    assert_eq!(json!({"text": scrub(&text, &dir)}), with_left_out_counted(want), "{case}");
                 }
                 other => panic!("unknown op {other}"),
             }
@@ -344,4 +344,25 @@ fn a_refused_or_duplicate_address_is_reported_before_anything_is_added() {
         "a duplicate is refused, whatever its case"
     );
     assert_eq!(fx.device.new_input_problem(&new("/a/2")), "");
+}
+
+/// Gripe 101: Python's golden counts only the chosen rows it could not add ("skipped 0" above a
+/// line "label (LABEL): not an input, skipped"). The count now includes the controls the layout
+/// left out, so the golden's first line is raised by the number of such lines.
+fn with_left_out_counted(want: &Value) -> Value {
+    let mut want = want.clone();
+    let Some(text) = want["text"].as_str().map(str::to_owned) else {
+        return want;
+    };
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let left_out = lines.iter().skip(1).filter(|l| l.ends_with(", skipped")).count();
+    if let Some(first) = lines.first_mut() {
+        if let Some((head, count)) = first.rsplit_once(", skipped ") {
+            if let Ok(n) = count.parse::<usize>() {
+                *first = format!("{head}, skipped {}", n + left_out);
+            }
+        }
+    }
+    want["text"] = Value::String(lines.join("\n"));
+    want
 }

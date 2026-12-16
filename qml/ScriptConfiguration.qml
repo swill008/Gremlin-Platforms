@@ -300,7 +300,7 @@ ColumnLayout {
 
     }
 
-    // One variable: modelData's name ("(req)" when it must be set) and
+    // One variable: modelData's name ("(required)" when it must be set) and
     // description, the control (the row's children) on the right. The name
     // gives way so the control keeps its width (to-do 98).
     component VariableRow : Item {
@@ -354,7 +354,7 @@ ColumnLayout {
                 Label {
                     objectName: "scriptVariableName"
                     Layout.fillWidth: true
-                    text: modelData.name + (modelData.isOptional ? "" : " (req)")
+                    text: modelData.name + (modelData.isOptional ? "" : " (required)")
                     color: Style.fgStrong
                     font.pixelSize: Style.dp(14)
                     wrapMode: Text.WordWrap

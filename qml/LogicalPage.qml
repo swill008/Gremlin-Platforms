@@ -341,8 +341,8 @@ Item {
         var n = keys.length
         Confirm.ask(_root, {
             title: n === 1 ? "Delete " + title + "?" : "Delete " + n + " rows?",
-            text: (n === 1 ? "Its hardware links and its actions go with it."
-                           : "Their hardware links and their actions go with them."),
+            text: (n === 1 ? "Its actions and the bindings that use it go with it."
+                           : "Their actions and the bindings that use them go with them."),
             undoable: true,
             action: n === 1 ? "Delete Row" : "Delete " + n + " Rows",
             onAccept: function() { _layout.deleteParents(keys) }

@@ -19,6 +19,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use gremlin_core::references::{axis_long_name, IdKey};
 use gremlin_core::modules::{self, Claim};
 use serde_json::{json, Map, Value};
 
@@ -130,7 +131,8 @@ pub fn hardware_rows(info: &DeviceInfo, claim: &Claim) -> Vec<InputRow> {
         rows.push(InputRow::new(
             "axis",
             hid,
-            format!("Axis {hid}"),
+            // The one axis-name table (02 S150, gripe 94).
+            axis_long_name(&IdKey::Num(hid)),
             claim.axes.contains(&(hid as u32)) && hid > 0,
             friendly_of(claim, &format!("axis:{hid}")),
         ));

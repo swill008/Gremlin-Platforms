@@ -77,6 +77,10 @@ pub mod qobject {
 
         #[qinvokable]
         fn axis_identifier(self: &DeviceAxisSeries, index: i32) -> i32;
+
+        /// The axis's name from the one table (02 S150, gripe 94): "X Axis", "Slider 1".
+        #[qinvokable]
+        fn axis_name(self: &DeviceAxisSeries, index: i32) -> QString;
     }
 
     impl cxx_qt::Initialize for DeviceAxisSeries {}
@@ -88,6 +92,7 @@ use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QList, QString, QVariant};
 
 use gremlin_core::event::InputType;
+use gremlin_core::references::axis_long_name;
 use gremlin_core::references::IdKey;
 
 use crate::main_window::device::{AxisEvent, AxisSeriesRules, Emit, SeriesUpdate};
@@ -243,6 +248,11 @@ impl qobject::DeviceAxisSeries {
                 0
             }
         }
+    }
+
+    fn axis_name(&self, index: i32) -> QString {
+        let id = self.axis_identifier(index);
+        QString::from(axis_long_name(&IdKey::Num(i64::from(id))).as_str())
     }
 }
 

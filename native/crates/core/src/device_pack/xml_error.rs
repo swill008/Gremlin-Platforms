@@ -290,3 +290,53 @@ pub fn parse_error_text(text: &str) -> Option<String> {
     .check()
     .err()
 }
+
+/// What a file is, for the plain sentence [`plain_read_reason`] gives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileKind {
+    Profile,
+    DeviceFile,
+}
+
+/// The plain sentence for a file that can't be read (gripe 92): the parser's or the
+/// loader's own words never reach a window. Callers log the exact `reason`.
+/// "The file is empty." (no XML at all), "This isn't a profile file." / "This isn't a
+/// device file." (not XML, or not a device file), "This profile was made by a newer version
+/// of the program." and otherwise "This file can't be read.".
+pub fn plain_read_reason(kind: FileKind, reason: &str) -> String {
+    let xml_parse = reason.contains(": line ") && reason.contains(", column ");
+    if reason.contains("no element found") {
+        return "The file is empty.".to_owned();
+    }
+    match kind {
+        FileKind::Profile => {
+            if xml_parse {
+                return "This isn't a profile file.".to_owned();
+            }
+            if newer_profile_version(reason) {
+                return "This profile was made by a newer version of the program.".to_owned();
+            }
+        }
+        FileKind::DeviceFile => {
+            if reason.contains("no gmap.json") || reason.contains("gmap.json is not one") {
+                return "This isn't a device file.".to_owned();
+            }
+        }
+    }
+    "This file can't be read.".to_owned()
+}
+
+/// "This profile is of version N; only versions ... can be read." with N above every
+/// version the program reads.
+fn newer_profile_version(reason: &str) -> bool {
+    let Some(rest) = reason.split("This profile is of version ").nth(1) else {
+        return false;
+    };
+    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+    let newest = crate::profile_xml::READABLE_VERSIONS
+        .iter()
+        .copied()
+        .max()
+        .unwrap_or(0);
+    digits.parse::<u32>().is_ok_and(|n| n > newest)
+}

@@ -325,10 +325,16 @@ fn options_names_choices_and_titles_are_the_words_options_shows() {
     // A choice of a text is looked up; any other value is shown as Python's `str`.
     for case in doc["texts"]["shownChoice"].as_array().unwrap() {
         let key = strings(&case["key"]);
+        // Gripe 100: a switch reads Off / On here, where Python's golden says False / True.
+        let want = match case["value"].as_bool() {
+            Some(true) => "On",
+            Some(false) => "Off",
+            None => case["out"].as_str().unwrap(),
+        };
         assert_eq!(
             r.host
                 .shown_choice(&key[0], &key[1], &key[2], &case["value"]),
-            case["out"].as_str().unwrap(),
+            want,
             "{case}"
         );
     }
@@ -953,7 +959,7 @@ fn a_restore_while_the_writer_writes_leaves_whole_files_and_every_entry() {
         let out = r.history.restore(&id, "after", false);
         writer.join().unwrap();
         assert!(out.ok, "{}", out.message);
-        assert_eq!(out.message, "Put back Race Stick/module.json.");
+        assert_eq!(out.message, "Restored Race Stick/module.json.");
         let module = r.modules.join("Race Stick/module.json");
         let text = std::fs::read_to_string(&module).unwrap();
         assert!(

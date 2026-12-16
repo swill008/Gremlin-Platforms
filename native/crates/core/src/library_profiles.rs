@@ -382,7 +382,13 @@ fn load_here(
                 GremlinError::Profile(m) | GremlinError::Gremlin(m) => crate::py_repr::str_repr(m),
                 other => other.to_string(),
             });
-        format!("{name} couldn't be read: {reason}")
+        // Gripe 92: plain words in the window, the exact cause in the log.
+        log::warn!(target: "system", "{name} couldn't be read: {reason}");
+        let plain = crate::device_pack::xml_error::plain_read_reason(
+            crate::device_pack::xml_error::FileKind::Profile,
+            &reason,
+        );
+        format!("{name} couldn't be read: {plain}")
     })
 }
 
@@ -1158,6 +1164,8 @@ mod tests {
             damaged.starts_with("damaged.xml couldn't be read: "),
             "{damaged}"
         );
+        // Gripe 92: not the parser's words.
+        assert_eq!(damaged, "damaged.xml couldn't be read: This isn't a profile file.");
         let good = r.profiles.read_profile("profiles/good.xml").unwrap();
         assert_eq!(left_keys(&good).len(), 9);
         assert!(r.profiles.read_profile("profiles/bom.xml").is_ok());

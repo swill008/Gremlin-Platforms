@@ -1017,7 +1017,18 @@ fn a_kept_copy_that_cannot_be_read_is_refused_as_python_refuses_it() {
             }
             Err(other) => format!("{other:?}"),
         };
-        let want = case["error"].as_str().unwrap();
+        let python = case["error"].as_str().unwrap();
+        // Gripe 92: Python's words after "can't be read:" are the log's, the window says only
+        // the plain sentence (this golden pins the old words, so it is compared as changed).
+        let want = if python.contains("The kept copy of the input can't be read:") {
+            format!(
+                "ProfileError: {}",
+                crate::py_repr::str_repr("The kept copy of the input can't be read.")
+            )
+        } else {
+            python.to_owned()
+        };
+        let want = want.as_str();
         if got != want {
             bad.push(format!("{}\n  Python {want}\n  Rust   {got}", case["name"]));
         }

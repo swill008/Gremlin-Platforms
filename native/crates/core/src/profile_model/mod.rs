@@ -2282,13 +2282,18 @@ fn action_label(action: &Element) -> String {
 fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {
     let wrap = |e: GremlinError| match e {
         GremlinError::Profile(_) => e,
-        other => profile_error(format!("The kept copy of the input can't be read: {other}")),
+        other => {
+            // Gripe 92: the exact cause goes to the log, not into the window.
+            log::warn!(target: "system", "The kept copy of the input can't be read: {other}");
+            profile_error("The kept copy of the input can't be read.".to_owned())
+        }
     };
     // `ElementTree.fromstring`'s own words for XML that is not well formed.
     let unreadable = |text: &str, e: &GremlinError| {
         let why =
             crate::device_pack::xml_error::parse_error_text(text).unwrap_or_else(|| e.to_string());
-        profile_error(format!("The kept copy of the input can't be read: {why}"))
+        log::warn!(target: "system", "The kept copy of the input can't be read: {why}");
+        profile_error("The kept copy of the input can't be read.".to_owned())
     };
     // Every block is parsed first (a bad one is named before `Library.from_xml` looks at
     // any); that reads the `<action>` entries of `./library/action`, a block of another

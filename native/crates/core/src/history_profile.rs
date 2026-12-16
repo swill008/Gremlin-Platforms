@@ -19,6 +19,7 @@ use serde_json::{Map, Value};
 use crate::history::History;
 use crate::profile_model::actions::et_tostring;
 use crate::profile_xml::{Element, Node};
+use crate::references::{axis_long_name, IdKey};
 use crate::stores::history_pack_text;
 
 /// The parts of a profile compared as a whole, with the words a title uses (`SECTIONS`).
@@ -388,6 +389,12 @@ pub fn changes(before: Option<&str>, after: &str, name: DeviceNames<'_>) -> Vec<
             .iter()
             .find(|(k, _)| k == kind)
             .map_or_else(|| capitalize(kind), |(_, w)| (*w).to_owned());
+        // An axis reads its name from the one axis table ("X Axis", 02 S150, gripe 94); the
+        // other inputs are "<Type> <number>".
+        let control = match (kind.as_str(), number.parse::<i64>()) {
+            ("axis", Ok(id)) => axis_long_name(&IdKey::Num(id)),
+            _ => format!("{word} {number}"),
+        };
         let verb = match (old, new) {
             (None, _) => "Added",
             (_, None) => "Removed",
@@ -401,7 +408,7 @@ pub fn changes(before: Option<&str>, after: &str, name: DeviceNames<'_>) -> Vec<
         subject.insert("mode".into(), mode.clone().into());
         out.push(Change {
             kind: "input".into(),
-            title: format!("{verb} the actions of {device} {word} {number} in {mode}"),
+            title: format!("{verb} the actions of {device} {control} in {mode}"),
             subject,
             before: input_doc(old, &old_actions),
             after: input_doc(new, &new_actions),

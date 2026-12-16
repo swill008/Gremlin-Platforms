@@ -80,7 +80,7 @@ Item {
             id: _volumeRow
 
             Label {
-                text: "Volume"
+                text: "Volume (%)"
             }
 
             JGSpinBox {

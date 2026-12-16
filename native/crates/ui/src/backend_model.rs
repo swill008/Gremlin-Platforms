@@ -604,7 +604,7 @@ impl qobject::Backend {
     fn save_problem(&self) -> QString {
         QString::from(
             self.inner()
-                .map_or_else(String::new, |i| i.rules.save_problem())
+                .map_or_else(String::new, |i| i.rules.save_notice())
                 .as_str(),
         )
     }

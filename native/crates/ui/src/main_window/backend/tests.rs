@@ -922,6 +922,41 @@ fn load_profile_of_an_unreadable_file_keeps_the_run_going() {
     assert_eq!(host.path.as_deref(), Some("C:\\p\\open.xml"));
 }
 
+/// Gripe 92: the box says it in plain words; the parser's own words go to the log. Fails on the
+/// old code, which showed the reason as the loader gave it and logged no reason.
+#[test]
+fn a_profile_that_did_not_load_is_said_plainly_and_the_cause_is_logged() {
+    let rules = BackendRules::new();
+    let mut host = load_host(false, Some("error"));
+    assert!(!rules.run_profile(&mut host, "C:\\p\\a.xml").unwrap());
+    assert!(host.log.iter().any(|l| l.starts_with(
+        "display_error:Could not load the profile C:\\p\\a.xml.:This file can't be read.\n\n"
+    )));
+    assert!(host
+        .log
+        .iter()
+        .any(|l| l == "system.exception:Failed to load profile C:\\p\\a.xml: bad xml"));
+}
+
+/// Gripe 93: a profile that can't be written says which file and why, and the box reads that
+/// sentence; the exact cause is in the log. Fails on the old code: the box said "Not written.
+/// It is still only on this screen." and the log line had no reason.
+#[test]
+fn a_failed_profile_save_names_the_file_and_says_why() {
+    let rules = BackendRules::new();
+    let mut host = load_host(false, None);
+    host.env["to_xml"] = json!("error");
+    assert!(!rules.save_profile(&mut host, Some("C:\\p\\a.xml")));
+    assert_eq!(
+        rules.save_notice(),
+        "a.xml wasn't saved: it couldn't be written. Your changes are still open."
+    );
+    assert!(host
+        .log
+        .iter()
+        .any(|l| l == "system.exception:Failed to save profile C:\\p\\a.xml: disk full"));
+}
+
 /// A file that reads: only then Stop, then Run.
 #[test]
 fn load_profile_stops_only_after_the_new_file_is_read() {

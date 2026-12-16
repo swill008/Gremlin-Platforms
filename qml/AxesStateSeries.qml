@@ -39,7 +39,7 @@ Item {
             for(var i=0; i<_axis_series.axisCount; i++) {
                 var series = _chart.createSeries(
                     ChartView.SeriesTypeLine,
-                    "Axis " + _axis_series.axisIdentifier(i),
+                    _axis_series.axisName(i),
                     _x_axis,
                     _y_axis
                 )

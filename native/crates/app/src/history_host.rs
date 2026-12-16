@@ -632,7 +632,7 @@ impl AppHistoryHost {
         self.changed_everywhere();
         Ok((
             true,
-            "Put back into the open profile. Save the profile to keep it.".into(),
+            "Restored into the open profile. Save the profile to keep it.".into(),
         ))
     }
 }
@@ -712,7 +712,7 @@ impl HistoryHost for AppHistoryHost {
     fn shown_choice(&self, section: &str, group: &str, name: &str, value: &Value) -> String {
         match value {
             Value::String(stored) => self.words.shown_choice(section, group, name, stored),
-            other => value_str(other),
+            other => gremlin_core::history::shown_value(other),
         }
     }
 
@@ -759,7 +759,7 @@ impl HistoryHost for AppHistoryHost {
         let Some(t) = self.targets() else {
             return (false, STARTING.into());
         };
-        couldnt(self.restore_module_inner(t, entry, side, kept, "Put back"))
+        couldnt(self.restore_module_inner(t, entry, side, kept, "Restored"))
     }
 
     fn restore_module_in_library_step(

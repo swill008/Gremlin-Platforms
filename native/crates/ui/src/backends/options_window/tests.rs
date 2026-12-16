@@ -586,3 +586,13 @@ fn the_auto_load_entry_has_a_program_line_and_a_profile_line() {
     // Paths from the running list are shown and kept with backslashes.
     assert!(src.contains("_root.backslashed(model.display)"));
 }
+
+/// Gripe 100: History's title for the HidHide switch uses the switch's own words, "Changed
+/// Gaming devices only". Fails on the old code, which made "Gaming only" from the name.
+#[test]
+fn the_hidhide_switch_has_its_own_words_in_history() {
+    assert_eq!(
+        layout::entry_title("gaming-only", "display/hidhide/gaming-only"),
+        "Gaming devices only"
+    );
+}

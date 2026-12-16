@@ -3635,7 +3635,7 @@ mod describe;
 mod export;
 mod new_device;
 mod undo;
-pub(crate) mod xml_error;
+pub mod xml_error;
 
 pub use describe::{driver_notes, history_module_text, needs};
 pub use export::{pack_mode_inputs, pack_modes, ExportInfo, ExportPlan, ExportWorld, PackExport};

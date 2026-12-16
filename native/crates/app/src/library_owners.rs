@@ -409,7 +409,7 @@ impl LibraryOwners for AppLibraryOwners {
             .is_some_and(|e| format!(".{}", e.to_string_lossy().to_lowercase()) == GMAP_EXT);
         if !is_gmap {
             return LibResult {
-                error: format!("{file_name} is not a device file (.gmap)."),
+                error: "This isn't a device file.".to_owned(),
                 ..LibResult::default()
             };
         }
@@ -423,8 +423,9 @@ impl LibraryOwners for AppLibraryOwners {
         let data = match read {
             Ok(data) => data,
             Err(why) => {
+                log::warn!(target: "system", "{file_name} could not be read ({why}).");
                 return LibResult {
-                    error: format!("{file_name} could not be read ({why})."),
+                    error: "This file can't be read.".to_owned(),
                     ..LibResult::default()
                 }
             }
