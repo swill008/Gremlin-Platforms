@@ -77,19 +77,19 @@ function topics() {
                     "An action editor open in that mode closes, and a notice says so.",
                     "The last mode can't be deleted.",
                     "<b>Enter</b> and <b>Esc</b> both cancel the question.",
-                    "To take the delete back, choose <b>Undo</b> in Manage Modes. See <a href=\"topic:modes-undo-delete\">Bring back a deleted mode</a>."
+                    "To take the delete back, choose <b>Undo</b> in Manage Modes. See <a href=\"topic:modes-undo-delete\">Undo and redo changes to modes</a>."
                 ]),
             related: ["modes-undo-delete", "modes-manage", "options-profile-profile-settings"]
         },
         {
             id: "modes-undo-delete",
             section: "Modes",
-            title: "Bring back a deleted mode",
-            body: "<p>The <b>Undo</b> button in <b>Manage Modes</b> brings back the mode you deleted last. Choose it again to bring back the one before.</p>"
+            title: "Undo and redo changes to modes",
+            body: "<p>The <b>Undo</b> and <b>Redo</b> buttons in <b>Manage Modes</b> take back and put back adding a mode, renaming a mode, changing <b>Inherits from</b> and deleting a mode. Each change is one step. Undo after a delete brings back the mode you deleted last; choose it again to go one step further back.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Open " + _manageModes + ".</li>"
-                + "<li>Read the line beside <b>Undo</b> at the bottom. It names the mode Undo brings back.</li>"
+                + "<li>Read the line beside <b>Undo</b> at the bottom. It names the change Undo takes back.</li>"
                 + "<li>Choose <b>Undo</b>.</li>"
                 + "</ol>"
                 + "<h4>What you see</h4>"
@@ -103,7 +103,8 @@ function topics() {
                 + _good([
                     "Undo works while the same profile is open.",
                     "Pointing at Undo also names the mode it brings back.",
-                    "<b>Redo</b> is grayed out here; it isn't used for modes.",
+                    "<b>Redo</b> puts back a change you took back with Undo. A new change clears what Redo could put back.",
+                    "Adding, renaming, changing <b>Inherits from</b> and deleting are refused while a profile runs, so there is nothing to undo then. Stop the profile first.",
                     "If a mode can't come back, a notice says why."
                 ]),
             related: ["modes-delete", "modes-manage"]

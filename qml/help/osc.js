@@ -31,9 +31,6 @@ function _show(target) {
     return " <a href=\"show:" + target + "\">Show me ›</a>"
 }
 
-// Options finds the OSC line by its setting's name, "Module setup".
-var _oscOption = "Module setup"
-
 function _list(items) {
     return "<ul><li>" + items.join("</li><li>") + "</li></ul>"
 }
@@ -109,8 +106,7 @@ function topics() {
                 ])
                 + _good([
                     "Nothing arriving? Watch the " + _link("osc-monitor", "OSC Monitor") + " and see " + _link("osc-troubleshooting", "When OSC doesn't work") + ".",
-                    "To show the program's state on the device too, see " + _link("osc-feedback-tab", "Feedback tab") + ".",
-                    "In Options, the OSC line has a button, <b>Open OSC Module Setup</b>" + _show("option/" + _oscOption) + ", that opens OSC's Module Setup too."
+                    "To show the program's state on the device too, see " + _link("osc-feedback-tab", "Feedback tab") + "."
                 ]),
             related: ["osc-about", "osc-server-tab", "osc-add-input", "osc-checklist"]
         },
@@ -141,11 +137,10 @@ function topics() {
             id: "osc-setup-window",
             section: setup,
             title: "Open OSC's Module Setup",
-            body: "<p>All OSC settings are in one window with four tabs, OSC's <b>Module Setup</b>. This Help always calls it that. Its title bar says <b>Input Module Setup</b>, and the buttons that open it say <b>OSC Setup…</b>, <b>Module Setup…</b> and <b>Open OSC Module Setup</b>: all three open the same window.</p>"
+            body: "<p>All OSC settings are in one window with four tabs, OSC's <b>Module Setup</b>. This Help always calls it that. Its title bar says <b>Input Module Setup</b>, and the buttons that open it say <b>OSC Setup…</b> and <b>Module Setup…</b>: both open the same window.</p>"
                 + _howto([
                     "On the OSC page, choose <b>OSC Setup…</b>.",
-                    "Or, on Home, right-click the <b>OSC</b> card and choose <b>Module Setup…</b>.",
-                    "Or, in Options, choose <b>Open OSC Module Setup</b>" + _show("option/" + _oscOption) + "."
+                    "Or, on Home, right-click the <b>OSC</b> card and choose <b>Module Setup…</b>."
                 ])
                 + _see([
                     _link("osc-server-tab", "Server") + ": where the program listens.",

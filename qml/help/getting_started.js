@@ -203,7 +203,7 @@ function topics() {
                 + "</ol>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
-                + "<li>The bottom bar's <b>Status</b>: Running, Stopped, or Running (Paused). It adds \"unsaved changes\" when the running profile has some.</li>"
+                + "<li>The bottom bar's <b>Status</b>: Running or Stopped, with a yellow Paused tag beside Running while the profile is paused. It adds \"unsaved changes\" when the running profile has some.</li>"
                 + "<li>While Run is starting, the status reads <b>Starting</b>.</li>"
                 + "<li>The <b>Mode</b> box on the mode bar picks the mode that runs (see <a href=\"topic:modes-mode-box\">Choose the mode you edit and run</a>).</li>"
                 + "</ul>"
@@ -251,7 +251,7 @@ function topics() {
                 + "<tr><td><b>Up</b>, <b>Down</b></td><td>Move in a menu or a list.</td></tr>"
                 + "<tr><td><b>Right</b>, <b>Left</b></td><td>Open or close a menu section, or step through a row of choices.</td></tr>"
                 + "<tr><td><b>Enter</b></td><td>Run the menu item, or pick the list entry.</td></tr>"
-                + "<tr><td><b>Esc</b></td><td>Close a menu. Leave a text box (what you typed is kept). Close Options, Help, About and Check for Updates.</td></tr>"
+                + "<tr><td><b>Esc</b></td><td>Close a menu. Leave a text box (what you typed is kept). Close Options, Help, About, Check for Updates, Device Information, HidHide and the Device Library.</td></tr>"
                 + "<tr><td><b>Ctrl+F</b></td><td>Go to the search box. In the box, Esc clears it and leaves it.</td></tr>"
                 + "<tr><td><b>F2</b></td><td>Rename. The whole name is selected; Enter or a click elsewhere saves, Esc keeps the old name.</td></tr>"
                 + "<tr><td><b>Ctrl+K</b></td><td>Open the <b>Command Palette</b>.</td></tr>"
@@ -267,7 +267,9 @@ function topics() {
                 + "<li>The section you opened last opens again next time. Some right-click menus show <b>Undo</b> and <b>Redo</b> beside the name.</li>"
                 + "<li>Before anything is deleted, removed or cleared, a question names what goes. It says whether you can restore it from <b>Tools › History</b>.</li>"
                 + "<li>In that question <b>Cancel</b> is the default, so Enter and Esc both cancel. Only a click on the red button (for example <b>Delete Device</b>) goes ahead.</li>"
-                + "<li>Search boxes in Help, History, Options, the Logical Device page, Layers and the Device Library work alike. × clears the box.</li>"
+                + "<li>Search boxes in Help, History, Options, the Logical Device page, Layers and the Device Library work alike. The <b>×</b> at the right, a double-click in the box and <b>Esc</b> clear everything: the text and every tag.</li>"
+                + "<li>Each of these boxes has a <b>Tag</b> tick at its start, off at first. Each window remembers its own tick. With it on, <b>Enter</b> turns what you typed into a tag with its own <b>×</b>; Enter with nothing new typed does what it did before (open, next match). A tag matches exactly what it says, and text you are still typing matches as loosely as before. Click a tag to turn it back into text. Turning the tick off turns the tags back into plain text.</li>"
+                + "<li>Layers and Chips have no Tag tick and no tags: only <b>×</b> and a double-click clear them.</li>"
                 + "<li>The line under a search box says \"N found\" or \"Nothing matches\" (in Help, \"N topics match\").</li>"
                 + "<li>Dropdown lists of 10 or more entries have a search box. Type part of a name, then pick with Up, Down and Enter.</li>"
                 + "<li>The Command Palette (also <b>View › Command Palette…</b> <a href=\"show:menu/View/Command Palette\">Show me ›</a>) lists every menu command you can use now, with its shortcut. Type part of a name and press Enter.</li>"
@@ -296,6 +298,7 @@ function topics() {
                 + "<li>While you have unsaved changes, the program keeps a recovery copy about every minute. Save, Discard and a normal close remove it.</li>"
                 + "<li>If the program closes unexpectedly, opening that profile again offers the changes back (\"Unsaved Edits Found\": <b>Restore</b>, Discard or <b>Not now</b>). A profile never saved is offered at the next start.</li>"
                 + "<li>A profile that won't load (damaged, or from an unknown version) shows why, and the open profile stays open.</li>"
+                + "<li>A damaged profile that the program can repair opens, and one message at opening says what was repaired. The file changes only when you save.</li>"
                 + "<li>A Recent file that won't open offers <b>Forget It</b> or <b>Keep</b>. Forget It takes it off Recent and the start-up list but doesn't delete the file; Keep leaves it there.</li>"
                 + "<li>With <b>Load profiles automatically</b> <a href=\"show:option/Load profiles automatically\">Show me ›</a> on in <b>Options</b>, the profile you chose for a program loads and runs when that program comes to the front. See <a href=\"topic:options-profile-auto-load\">Load a profile automatically for a game</a>.</li>"
                 + "</ul>",
@@ -426,7 +429,7 @@ function topics() {
                 + "<li><b>File › Exit</b> always closes the program.</li>"
                 + "<li>With <b>Minimize to tray</b> <a href=\"show:option/Minimize to tray\">Show me ›</a> on, the X hides the window to the tray and the profile keeps running. With it off, the X closes the program.</li>"
                 + "<li>While the window is in the tray, the program gives memory back to Windows (see <a href=\"topic:options-profile-tray\">Keep the program running in the tray</a>).</li>"
-                + "<li>The main window's place and size are kept for next time.</li>"
+                + "<li>The main window's place and size are kept for next time. The program saves them half a second after you stop moving or resizing the window, so they are kept however you close the program.</li>"
                 + "</ul>",
             related: ["getting-started-profiles", "options-profile-tray", "getting-started-what-stop-releases"]
         },
@@ -437,7 +440,7 @@ function topics() {
             body: "<p>The program saves four things separately. Saving one does not save the others, except where noted.</p>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
-                + "<li><b>Profile</b> (<b>File › Save Profile</b> <a href=\"show:menu/File/Save Profile\">Show me ›</a>): modes, actions, profile settings and scripts.</li>"
+                + "<li><b>Profile</b> (<b>File › Save Profile</b> <a href=\"show:menu/File/Save Profile\">Show me ›</a>): modes, actions, profile settings and scripts. A save that works shows only in the status bar, with no box to click away; a save that fails opens a box that says why. The same holds for Module Setup, OSC and the Device Library.</li>"
                 + "<li><b>Logical Device</b>: its own file, shared by every profile. File › Save Profile saves it too when it changed (see <a href=\"topic:logical-device-saved\">Where the Logical Device is saved</a>).</li>"
                 + "<li><b>Module</b>, one file per device: which controls the program uses, their names, the device picture, the device map, calibration, and a vJoy Output View's Appearance.<ul>"
                 + "<li>Module Setup, the Device Mapping Editor, Calibration and the Appearance panels save it.</li>"
@@ -589,7 +592,7 @@ function topics() {
             id: "getting-started-error-messages",
             section: "Troubleshooting",
             title: "An error message appears",
-            body: "<p>Error boxes say what happened. Their details wrap, and <b>Copy Details</b> copies them.</p>"
+            body: "<p>Error boxes say what happened. A box is as tall as its text and scrolls when the text is long. Their details wrap, and <b>Copy Details</b> copies them. The notices that tell you a profile couldn't load or was recovered look the same.</p>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
                 + "<li>\"An unhandled exception occurred.\" means something went wrong that the program didn't expect. The details are also written to system.log in the logs folder.</li>"
