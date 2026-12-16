@@ -24,7 +24,6 @@ use std::time::UNIX_EPOCH;
 use crate::clock::Clock;
 use crate::event::{Event, InputId, InputType, InputValue};
 use crate::log::time_of_day;
-use crate::profile_model::normalize_uuid;
 use crate::py_repr::float_repr;
 use crate::references::{axis_long_name, builtin_name, IdKey};
 use crate::sync::lock;
@@ -210,7 +209,7 @@ impl InputMonitor {
     }
 
     /// `device_name` by the one rule (02 S151): a built-in input's own name, else the name
-    /// every screen shows; the id only when that is empty (the rule's last step).
+    /// every screen shows; "Unnamed device" when that is empty (the rule's last step).
     pub fn device_name(&self, guid: &str) -> String {
         if let Some(name) = builtin_name(guid) {
             return name.to_owned();
@@ -219,7 +218,7 @@ impl InputMonitor {
             .shown_name(guid)
             .map(|name| name.trim().to_owned())
             .filter(|name| !name.is_empty())
-            .unwrap_or_else(|| normalize_uuid(guid))
+            .unwrap_or_else(|| crate::modules::UNNAMED_DEVICE.to_owned())
     }
 
     /// `input_name`: `common.input_to_ui_string`, or the identifier as text when that fails.

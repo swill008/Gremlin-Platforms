@@ -3974,7 +3974,7 @@ mod tests {
     /// Two identical sticks plugged in: the second one doesn't take the first one's folder.
     #[test]
     fn two_identical_sticks_each_get_their_own_folder() {
-        let base = temp_folder("dir-twins");
+        let base = temp_folder("dir-identical");
         let a = stored_guid_key(STICK);
         let b = stored_guid_key(OTHER);
         put_folder(&base, "Test Stick", &a, "Test Stick", None);

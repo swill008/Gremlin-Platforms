@@ -9,6 +9,7 @@ import QtQuick.Window
 
 import Gremlin.Backend
 import Gremlin.Base
+import Gremlin.Compact as Compact
 import Gremlin.Profile
 import Gremlin.UI
 import "../../qml"
@@ -199,8 +200,9 @@ Item {
                 Label {
                     text: _root.action.axis1.label
                 }
-                IconButton {
-                    text: bsi.icons.replace
+                Compact.RecordButton {
+                    // Takes the axis whose actions are open (26).
+                    description: "Use This Axis"
 
                     onClicked: () => { _root.action.axis1 = uiState.currentInput }
                 }
@@ -216,8 +218,9 @@ Item {
                 Label {
                     text: _root.action.axis2.label
                 }
-                IconButton {
-                    text: bsi.icons.replace
+                Compact.RecordButton {
+                    // Takes the axis whose actions are open (26).
+                    description: "Use This Axis"
 
                     onClicked: () => { _root.action.axis2 = uiState.currentInput }
                 }

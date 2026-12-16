@@ -533,7 +533,7 @@ fn rows_findings_and_count_match_python() {
 
 /// A target's text names its device by the rule's answer, built-ins by their own names.
 /// Old code: a device the facts did not name showed its undashed guid key; now the
-/// rule's last step, the id as `normalize_uuid` writes it.
+/// rule's last step, "Unnamed device" (D-GG5-ANSWERS).
 #[test]
 fn a_target_names_its_device_by_the_one_rule() {
     let key = guid_key(GONE);
@@ -541,7 +541,7 @@ fn a_target_names_its_device_by_the_one_rule() {
     let bare = Fake::default();
     assert_eq!(
         display(&target, &bare, &Profile::default()),
-        format!("{} Button 3", crate::profile_model::normalize_uuid(GONE))
+        "Unnamed device Button 3"
     );
     let mut named = Fake::default();
     named.names.insert(key, "Left Throttle".to_owned());
@@ -562,7 +562,7 @@ fn a_target_names_its_device_by_the_one_rule() {
 
 /// A row's device name is the rule's answer alone: the profile's stored name is a step
 /// inside the rule (facts, given as `held`), not a second path here. Old code: an empty
-/// name read "This device isn't plugged in." (now the id, so the text never says "This
+/// name read "This device isn't plugged in." (now "Unnamed device", so the text never says "This
 /// device").
 #[test]
 fn a_row_takes_its_device_name_from_the_one_rule_only() {
@@ -572,10 +572,7 @@ fn a_row_takes_its_device_name_from_the_one_rule_only() {
     let mut fake = Fake::default();
     let rows = rows_of(&profile, "open", "macro_osc", "", &fake);
     let first = rows.first().expect("a row");
-    assert_eq!(
-        first.device_name,
-        crate::profile_model::normalize_uuid(&first.device_guid)
-    );
+    assert_eq!(first.device_name, crate::modules::UNNAMED_DEVICE);
     fake.names
         .insert(guid_key(&first.device_guid), "The User's Name".to_owned());
     let rows = rows_of(&profile, "open", "macro_osc", "", &fake);

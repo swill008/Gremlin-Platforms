@@ -729,8 +729,9 @@ function topics() {
             body: "<p>Combines two axes into one value for the actions in its <b>Actions</b> list, for example two pedals into one rudder.</p>"
                 + _how([
                     "Pick or create a <b>Merge axis instance</b>: a named merge setup that several inputs can share.",
-                    "Pick the <b>First axis</b> and <b>Second axis</b>.",
-                    "Choose the <b>Merge operation</b> (see below)."
+                    "On the first axis, press <b>Use This Axis</b> beside <b>First axis</b>. It takes the axis whose actions you are editing.",
+                    "Choose the <b>Merge operation</b> (see below), add the actions, and press <b>OK</b>.",
+                    "Add a Merge Axis to the second axis too, with the same instance, and press <b>Use This Axis</b> beside <b>Second axis</b>."
                 ])
                 + _see([
                     "<b>Average</b>, <b>Minimum</b>, <b>Maximum</b> and <b>Sum</b> combine the two values that way.",
@@ -738,7 +739,7 @@ function topics() {
                     "<b>Bidirectional</b> and <b>Closest to Center</b> are also offered."
                 ])
                 + _good([
-                    "A new Merge Axis starts on its own setup, named \"Merge Axis 1\" or the next free number.",
+                    "A new Merge Axis joins the first setup there is. Only when there is none does it start its own, \"Merge Axis 1\".",
                     "The <b>+</b> button makes a new setup and selects it. The pencil renames it.",
                     "The list offers the one you're editing, a new one, and any that other inputs already use. Deleted ones aren't listed.",
                     "If you pick one that another input uses, both inputs share it, and it keeps its name.",
@@ -753,11 +754,12 @@ function topics() {
             body: "<p>Applies one deadzone to a pair of axes, such as a stick's X and Y. It has a round <b>Inner</b> deadzone and a square <b>Outer</b> limit.</p>"
                 + _how([
                     "Pick or create a <b>Deadzone instance</b>: a named deadzone setup that several inputs can share.",
-                    "Pick the two axes.",
+                    "On the first axis, press <b>Use This Axis</b> beside <b>First axis</b>. It takes the axis whose actions you are editing.",
+                    "Add a Dual Axis Deadzone to the second axis too, with the same instance, and press <b>Use This Axis</b> beside <b>Second axis</b>.",
                     "Add the actions for each axis's result to its own action list."
                 ])
                 + _good([
-                    "A new Dual Axis Deadzone starts on its own setup, named \"Dual Axis Deadzone 1\" or the next free number.",
+                    "A new Dual Axis Deadzone joins the first setup there is. Only when there is none does it start its own, \"Dual Axis Deadzone 1\".",
                     "The <b>+</b> button makes a new setup and selects it. The pencil renames it.",
                     "The list offers the one you're editing, a new one, and any that other inputs already use. Deleted ones aren't listed.",
                     "If you pick one that another input uses, both inputs share it, and it keeps its name.",

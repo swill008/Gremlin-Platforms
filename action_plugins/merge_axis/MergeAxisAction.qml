@@ -185,6 +185,8 @@ Item {
                 Layout.fillWidth: true
             }
             Compact.RecordButton {
+                // Takes the axis whose actions are open; it listens to nothing (26).
+                description: "Use This Axis"
                 Layout.row: _grid.wide ? 2 : 4
                 Layout.column: 2
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
@@ -207,6 +209,8 @@ Item {
                 Layout.fillWidth: true
             }
             Compact.RecordButton {
+                // Takes the axis whose actions are open; it listens to nothing (26).
+                description: "Use This Axis"
                 Layout.row: _grid.wide ? 3 : 5
                 Layout.column: 2
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter

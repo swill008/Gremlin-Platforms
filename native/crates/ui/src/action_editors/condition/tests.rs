@@ -399,11 +399,11 @@ fn osc_guid_is_cores() {
     assert_eq!(OSC_GUID, "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70");
 }
 
-/// 02 S151: a joystick state whose device no name is known for shows the id (the rule's last
+/// 02 S151: a joystick state whose device no name is known for shows "Unnamed device" (the rule's last
 /// step), not an "Unknown Joystick" of the editor's own. Fails on the old code, which said
 /// "Unknown Joystick - ...".
 #[test]
-fn joystick_state_without_a_name_shows_its_id() {
+fn joystick_state_without_a_name_shows_unnamed_device() {
     let guid = "03357CA0-A6E3-11F1-8001-444553540000";
     let table = Table {
         env: json!({"shown": {guid: ""}, "mappings": [], "ui": {"button|3": "Button 3"}}),
@@ -421,7 +421,7 @@ fn joystick_state_without_a_name_shows_its_id() {
     let name = editor
         .display_name(&mut st, &table)
         .unwrap_or_else(|_| panic!("the name"));
-    assert!(name.starts_with(&format!("{guid} - ")), "{name}");
+    assert!(name.starts_with("Unnamed device - "), "{name}");
     assert!(!name.contains("Unknown Joystick"), "{name}");
 }
 

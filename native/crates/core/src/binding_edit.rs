@@ -466,7 +466,7 @@ fn parse_uuid(text: &str) -> Option<String> {
 
 /// A device's name, plugged in or not: the user's name for it, the connected device's
 /// name, its Device Library module's name, the name the profile stored, the driver's name,
-/// else its id. Never fails.
+/// else "Unnamed device" (02 S151). Never fails.
 pub fn device_name(guid: &str, model: Option<&ProfileModel>, env: &dyn EditEnv) -> String {
     let Some(uid) = parse_uuid(guid) else {
         return guid.to_owned();
@@ -499,7 +499,7 @@ pub fn device_name(guid: &str, model: Option<&ProfileModel>, env: &dyn EditEnv) 
             return name.to_owned();
         }
     }
-    uid
+    crate::modules::UNNAMED_DEVICE.to_owned()
 }
 
 /// 'the Map to vJoy binding from Z Axis of HID Remapper 2DGG (Default mode)', for the

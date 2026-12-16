@@ -29,6 +29,20 @@ ApplicationWindow {
 
     EscapeCloses { host: _root }
 
+    // Undo and Redo, the rules of the two buttons (04 S46a). A name being typed
+    // keeps its own Ctrl+Z. On Windows StandardKey.Redo is Ctrl+Y and
+    // Ctrl+Shift+Z; listing either again makes that key ambiguous and it never fires.
+    Shortcut {
+        enabled: _undoBar.canUndo
+        sequences: [StandardKey.Undo]
+        onActivated: modeHierarchy.undo()
+    }
+    Shortcut {
+        enabled: _undoBar.canRedo
+        sequences: [StandardKey.Redo]
+        onActivated: modeHierarchy.redo()
+    }
+
     minimumWidth: Style.fitWidth(Style.dp(900), Screen)
     minimumHeight: Style.fitHeight(Style.dp(500), Screen)
 
@@ -205,6 +219,7 @@ ApplicationWindow {
         // Undo and Redo of every edit made here (04 S46a): add, rename,
         // Inherits from and delete; the shared pair (01 S143).
         UndoBar {
+            id: _undoBar
             objectName: "modesUndoBar"
             Layout.fillWidth: true
             Layout.leftMargin: Style.dp(12)

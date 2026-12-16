@@ -15,7 +15,6 @@ use std::fmt;
 use crate::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_VIRTUAL};
 use crate::health::Facts;
 use crate::modules::{guid_key, UUID_OSC};
-use crate::profile_model::normalize_uuid;
 use crate::profile_xml::Profile;
 
 /// The roles a piece can declare (`ROLES`; the walker adds runs-in-mode, inherited and
@@ -400,7 +399,7 @@ pub fn builtin_name(guid: &str) -> Option<&'static str> {
 /// `references.device_name`: a device's shown name by the one rule (02 S151). A built-in
 /// input has its fixed name; any other device is named by `Facts::device_name`, given the
 /// name `held` (the profile holding the binding; None when there is none) stored for it;
-/// the device id as Python writes a UUID only when the facts know nothing (a test fake).
+/// "Unnamed device" when the facts know nothing (a test fake).
 pub fn device_name(facts: &dyn Facts, guid: &str, held: Option<&Profile>) -> String {
     if let Some(name) = builtin_name(guid) {
         return name.to_owned();
@@ -415,11 +414,7 @@ pub fn device_name(facts: &dyn Facts, guid: &str, held: Option<&Profile>) -> Str
         })
         .map_or("", |device| device.device_name.trim());
     let shown = facts.device_name(guid, stored);
-    if shown.trim().is_empty() {
-        normalize_uuid(guid)
-    } else {
-        shown.trim().to_owned()
-    }
+    crate::modules::or_unnamed(shown.trim())
 }
 
 /// `os.path.basename` as Windows' `ntpath` splits it.

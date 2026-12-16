@@ -298,7 +298,7 @@ fn history_names_a_saved_device_by_the_one_rule() {
         .collect();
     for want in [
         "Added the actions of My Pedals Button 1 in Default",
-        "Added the actions of 33333333-3333-4333-8333-333333333333 Button 1 in Default",
+        "Added the actions of Unnamed device Button 1 in Default",
     ] {
         assert!(titles.iter().any(|t| t == want), "{want}: {titles:?}");
     }

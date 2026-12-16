@@ -707,12 +707,8 @@ impl ConditionEditor {
                     input_name = env.input_name(guid, *it, *input);
                 }
                 let name = env.shown_name(guid);
-                // S151: the one naming rule answers; its last step is the id.
-                let name = if name.is_empty() {
-                    guid.to_owned()
-                } else {
-                    name
-                };
+                // S151: the one naming rule answers; its last step is "Unnamed device".
+                let name = gremlin_core::modules::or_unnamed(&name);
                 format!("{name} - {input_name}")
             }
         })

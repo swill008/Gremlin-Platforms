@@ -929,17 +929,17 @@ fn s151_the_users_alias_names_an_unplugged_device_exactly_once() {
     w.finish();
 }
 
-/// 02 S151, D-NAMES-LAST-ID: a device nothing knows (never plugged in, no module, no stored
-/// name) is shown by its id, the rule's last step.
+/// 02 S151, D-GG5-ANSWERS: a device nothing knows (never plugged in, no module, no stored
+/// name) is shown as "Unnamed device", the rule's last step, never its id.
 #[test]
-fn s151_a_device_nothing_names_is_shown_by_its_id() {
+fn s151_a_device_nothing_names_is_an_unnamed_device() {
     let w = world("s151-id");
     let slot = ProfileOwnersSlot::default();
     let xml = named_profile_xml(EVO_ID, "");
     let (_profile, index, rows) = open_rows_of(&w, &slot, &xml);
     assert!(!rows.is_empty());
     for row in &rows {
-        assert_eq!(row.device_name.to_lowercase(), EVO_ID);
+        assert_eq!(row.device_name, "Unnamed device");
     }
     index.stop();
     w.finish();

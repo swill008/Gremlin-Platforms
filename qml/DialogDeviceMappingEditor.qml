@@ -1471,12 +1471,11 @@ ApplicationWindow {
     // The map area's least width: below it the pinned side panels unpin and
     // fold, Chips first, then Layers (S131).
     readonly property real mapMinWidth: Style.dp(420)
-    // A side panel this window unpinned and folded for room (S131), or
-    // folded for Background mode (S130): it comes back as it was when that
-    // ends, unless the user changed it in between. Those folds aren't kept.
+    // A side panel this window unpinned and folded for room (S131): it comes
+    // back as it was when there is room, unless the user changed it in
+    // between. That fold isn't kept.
     property bool chipsSqueezed: false
     property bool layersSqueezed: false
-    property bool chipsBgFolded: false
 
     // Puts the side panels as they were kept (at start and after Reset
     // Panels).
@@ -1488,7 +1487,6 @@ ApplicationWindow {
         sidesRestored = true
         chipsSqueezed = false
         layersSqueezed = false
-        chipsBgFolded = false
         var sides = [[_chipsSide, "chips"], [_layersSide, "layers"]]
         for (var i = 0; i < sides.length; i++) {
             var st = _opts.sidePanelState(sides[i][1]) || {}
@@ -1502,8 +1500,6 @@ ApplicationWindow {
             sides[i][0].open = !!st.open
         }
         readPanelStore()
-        if (bgMode)
-            bgFoldChips(true)
         Qt.callLater(fitSides)
     }
 
@@ -1520,7 +1516,6 @@ ApplicationWindow {
             state.pinned = panel.pinned
         if (id === "chips") {
             chipsSqueezed = false
-            chipsBgFolded = false
         } else {
             layersSqueezed = false
         }
@@ -1703,20 +1698,6 @@ ApplicationWindow {
         _layersSide.unfold()
     }
 
-    // Background mode folds Chips and brings it back after (S130).
-    function bgFoldChips(on) {
-        if (on) {
-            if (_chipsSide.open) {
-                chipsBgFolded = true
-                _chipsSide.open = false
-            }
-        } else if (chipsBgFolded) {
-            chipsBgFolded = false
-            _chipsSide.open = true
-        }
-    }
-    onBgModeChanged: bgFoldChips(bgMode)
-
     // The window's width, a panel's pin or width changed: with too little
     // room for the map, Chips then Layers unpin and fold; with room again
     // they come back, Layers first (S131).
@@ -1728,7 +1709,7 @@ ApplicationWindow {
         function tooNarrow() {
             return room - _chipsSide.takenWidth - _layersSide.takenWidth < mapMinWidth
         }
-        if (tooNarrow() && !chipsSqueezed && !chipsBgFolded && _chipsSide.pinned && _chipsSide.open) {
+        if (tooNarrow() && !chipsSqueezed && _chipsSide.pinned && _chipsSide.open) {
             chipsSqueezed = true
             _chipsSide.pinned = false
             _chipsSide.open = false
@@ -1744,7 +1725,7 @@ ApplicationWindow {
             _layersSide.pinned = true
             _layersSide.open = true
         }
-        if (chipsSqueezed && !layersSqueezed && !_chipsSide.open && !bgMode
+        if (chipsSqueezed && !layersSqueezed && !_chipsSide.open
                 && room - _chipsSide.shownWidth - _layersSide.takenWidth >= mapMinWidth) {
             chipsSqueezed = false
             _chipsSide.pinned = true

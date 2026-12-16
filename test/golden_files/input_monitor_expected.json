@@ -318,15 +318,15 @@
     ],
     [
      "none",
-     "<T>.001  99999999-2222-3333-4444-555555555555 · Button 4  pressed  [Default]  →  no bindings"
+     "<T>.001  Unnamed device · Button 4  pressed  [Default]  →  no bindings"
     ],
     [
      "none",
-     "<T>.002  99999999-2222-3333-4444-555555555555 · Button 4  pressed  [Default]  →  paused"
+     "<T>.002  Unnamed device · Button 4  pressed  [Default]  →  paused"
     ],
     [
      "ran",
-     "<T>.003  22222222-2222-3333-4444-555555555555 · Button 1  pressed  [Default]  →  no actions"
+     "<T>.003  Unnamed device · Button 1  pressed  [Default]  →  no actions"
     ],
     [
      "ran",
@@ -651,15 +651,15 @@
     ],
     [
      "none",
-     "<T>.001  99999999-2222-3333-4444-555555555555 · Button 4  pressed  [Default]  →  no bindings"
+     "<T>.001  Unnamed device · Button 4  pressed  [Default]  →  no bindings"
     ],
     [
      "none",
-     "<T>.002  99999999-2222-3333-4444-555555555555 · Button 4  pressed  [Default]  →  paused"
+     "<T>.002  Unnamed device · Button 4  pressed  [Default]  →  paused"
     ],
     [
      "ran",
-     "<T>.003  22222222-2222-3333-4444-555555555555 · Button 1  pressed  [Default]  →  no actions"
+     "<T>.003  Unnamed device · Button 1  pressed  [Default]  →  no actions"
     ],
     [
      "ran",

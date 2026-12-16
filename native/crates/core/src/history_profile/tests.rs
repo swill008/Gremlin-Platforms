@@ -184,7 +184,7 @@ fn rule(guid: &str, held: &str) -> String {
     crate::binding_edit::device_name(guid, None, &NoDevices(held))
 }
 
-/// A device no profile stores and the program doesn't know reads as its id, the rule's last
+/// A device no profile stores and the program doesn't know reads as "Unnamed device", the rule's last
 /// step, not a text of History's own ("A device"); the user's name comes first.
 #[test]
 fn history_names_a_device_by_the_one_rule() {
@@ -199,7 +199,7 @@ fn history_names_a_device_by_the_one_rule() {
     let found = changes(None, &text(""), &rule);
     assert_eq!(
         found[0].title,
-        "Added the actions of 11111111-1111-4111-8111-111111111111 Button 4 in Default"
+        "Added the actions of Unnamed device Button 4 in Default"
     );
     let aliased = |guid: &str, held: &str| {
         assert_eq!(held, "Stored Stick");

@@ -100,16 +100,13 @@ fn input_devices_follow_the_profiles_vjoy_as_input_and_unplugged_names_are_looke
     assert_eq!(vjoy_ids(&marked), [1], "vJoy 1 is an input now");
     assert_eq!(marked.len(), physical + 1);
     // An unplugged device is named by the one naming rule (02 S151) for the open profile, the
-    // same as every screen shows; nothing knows this one, so its id (the rule's last step).
+    // same as every screen shows; nothing knows this one, so "Unnamed device" (the rule's last step).
     let unknown = "{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}";
     assert_eq!(
         devices.shown_name(unknown).unwrap(),
         host.host.device_name(unknown, "")
     );
-    assert_eq!(
-        devices.shown_name(unknown).unwrap(),
-        "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
-    );
+    assert_eq!(devices.shown_name(unknown).unwrap(), "Unnamed device");
     w.finish();
 }
 

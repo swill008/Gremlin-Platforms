@@ -313,6 +313,8 @@ mod gg4g_qml_tests; // GG4-G: reasons on greyed controls, light grey tabs, large
 #[cfg(test)]
 mod gripes_95_words_tests; // GG4-F: batch 95 words (image, not photo or picture; › menu paths) in the QML sources
 #[cfg(test)]
+mod gripes_answers_tests;
+#[cfg(test)]
 mod gripes_batch2a_tests; // GG2-A: gripes 15, 17, 70, 88, 108, 109 pinned in the QML sources
 #[cfg(test)]
 mod gripes_batch4e_tests; // GG4-E: gripes 94, 99, 101 wording pinned in the QML sources

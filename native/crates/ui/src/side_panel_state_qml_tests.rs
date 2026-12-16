@@ -106,10 +106,7 @@ QtObject {
     property bool sidesRestored: false
     property bool chipsSqueezed: false
     property bool layersSqueezed: false
-    property bool chipsBgFolded: false
-    property bool bgMode: false
     function readPanelStore() {}
-    function bgFoldChips(on) {}
     function fitSides() {}
 
     RESTORE

@@ -682,7 +682,7 @@ fn an_unplugged_device_is_named_by_the_profiles_stored_name_in_any_id_form() {
 }
 
 /// 02 S151: the rule's other steps: a built-in by its own name, a connected device by its
-/// connected name, and a device nothing knows by its id (the last step only).
+/// connected name, and a device nothing knows as "Unnamed device" (the last step only).
 #[test]
 fn the_one_rule_names_built_ins_connected_devices_and_unknown_ids() {
     let w = open_with_gone("rule-steps", "Stored Name");
@@ -693,7 +693,10 @@ fn the_one_rule_names_built_ins_connected_devices_and_unknown_ids() {
     );
     assert_eq!(w.host.device_name(&STICK.to_uppercase(), ""), "Test Stick");
     let unknown = "11111111-2222-3333-4444-555555555555";
-    assert_eq!(w.host.device_name(&unknown.replace('-', ""), ""), unknown);
+    assert_eq!(
+        w.host.device_name(&unknown.replace('-', ""), ""),
+        "Unnamed device"
+    );
 }
 
 /// 02 S151 (user 10a): the stored step is the name the profile HOLDING the binding stored,

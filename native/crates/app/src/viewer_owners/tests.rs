@@ -594,14 +594,14 @@ fn built_in_names_and_labels_and_the_inputs_own_names() {
     assert_eq!(owners.kind_display_name("vjoy"), "vJoy");
     assert_eq!(owners.internal_inputs().len(), 3);
     // The Viewer names a device by the one rule (02 S151): a built-in's name, and an unplugged
-    // device nobody named reads as its id, the rule's last step (not the device list's text).
+    // device nobody named reads as "Unnamed device", the rule's last step (not the device list's text).
     assert_eq!(
         owners.device_name("A7C3E91B-4D2F-4E18-9B06-2F8C1D5A6E70"),
         "OSC"
     );
     assert_eq!(
         owners.device_name("{11111111-2222-3333-4444-555555555555}"),
-        "11111111-2222-3333-4444-555555555555"
+        "Unnamed device"
     );
     assert_eq!(owners.builtin_label("osc", 2, 3), "OSC Axis 3");
     assert_eq!(owners.builtin_label("osc", 3, 4), "OSC Button 4");

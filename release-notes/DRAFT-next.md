@@ -15,7 +15,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 - **Messages in the Status Bar**: the Device Mapping Editor now shows its messages in the status bar at the bottom right, red for a failure, until your next action or device. A failed export shows in the Print & Export window.
 - **Search Box Tags**: every search box now has a Tag tick. With it on, Enter turns your text into a tag, a second Enter opens the result, and a tag matches exactly. The ×, a double-click or Esc clears everything.
 - **Paused Tag**: the status bar now shows a yellow Paused tag beside Running while the profile is paused.
-- **Undo in Manage Modes**: adding, renaming, changing Inherits from and deleting a mode can now be undone and redone, one step each.
+- **Undo in Manage Modes**: adding, renaming, changing Inherits from and deleting a mode can now be undone and redone, one step each, also with Ctrl+Z and Ctrl+Y.
 - **Calibration Labels**: the bars are named Raw and Calibrated, the boxes Lowest, Center from, Center to and Highest, and each axis's buttons have tooltips.
 - **Reasons for Greyed Controls**: rest the pointer on a greyed control, such as in Options during a Run, Manage Modes, Reset Devices, Test now, Library Export or Undo, and a tooltip says why it can't be used.
 
@@ -37,6 +37,8 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 - **vJoy Viewer Shows Connected Devices**: only connected devices have a card. A card goes when its device is unplugged and returns in its old place, and with none the viewer says "No connected device sends to vJoy." The bars start at the stick's real position, and cards with long names keep their blue bars clear of the names.
 - **Debug Frame and Run Log**: the red debug frame now follows Diagnostic logs at once, and "Profile started / stopped" is in the log at the default level.
 - **Xbox Output View and Keyboard Card**: the Xbox Output View follows a newly loaded profile, and the Keyboard card offers Add Device Image without a module.
+- **Merge Axis and Dual Axis Deadzone**: the buttons beside the two axes now say "Use This Axis", because they take the axis whose actions you are editing.
+- **Map Stays Still in Background Mode**: the Chips panel no longer folds when you edit the background, so the map keeps its place and size.
 - **Unnamed Devices and Mode Lists**: a device with no name shows as "Unnamed device", and mode lists sort without regard to capitals.
 - **Options Cleaned Up**: the internal device map folder setting is hidden, a new History folder's row says it takes effect on the next start, and the OSC page of Options is gone because OSC Setup opens its Module Setup.
 - **HidHide and Device Information Open Wider**: HidHide opens high enough to show Programs and its list, and Device Information opens wide enough for the whole Device ID and full names, with a dash for a Joystick ID that doesn't exist.

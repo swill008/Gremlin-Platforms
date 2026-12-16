@@ -191,9 +191,13 @@ Item {
                     }
                 }
 
+                DisabledReason { target: _addScript; reason: Style.stopToEdit }
                 Button {
+                    id: _addScript
                     objectName: "scriptAddButton"
                     visible: _root._addFound
+                    // Scripts are not added while the profile runs.
+                    enabled: !(backend && backend.gremlinActive)
                     Layout.alignment: Qt.AlignLeft
                     Layout.topMargin: Style.dp(10)
                     Layout.bottomMargin: Style.dp(20)

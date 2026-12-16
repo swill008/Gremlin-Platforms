@@ -182,14 +182,15 @@ impl DeleteEnv for DeleteWorld<'_> {
     }
 
     /// The one naming rule's name (02 S151, `ProfileHost::device_name(guid, "")`): the user's
-    /// name first. A device the rule does not know (it answers the id) keeps `raw`.
+    /// name first. A device the rule does not know (it answers "Unnamed
+    /// device") keeps `raw`; with no `raw` name either, the caller says "Unnamed device".
     fn shown_name(&self, guid: &str, raw: &str) -> String {
         let guid = guid.trim();
         if guid.is_empty() {
             return raw.to_owned();
         }
         let name = self.world.profile.device_name(guid, "");
-        if name.is_empty() || name.eq_ignore_ascii_case(guid) {
+        if name.is_empty() || name == gremlin_core::modules::UNNAMED_DEVICE {
             raw.to_owned()
         } else {
             name

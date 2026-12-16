@@ -100,7 +100,7 @@ function topics() {
             + "<li>Pinned, a panel stays out beside the map, and the map gets narrower so nothing is covered.</li>"
             + "<li>Unpinned, a panel slides out over the map. It folds again when you click the map or the other bar.</li>"
             + "<li>The bars show only while editing. When editing starts again, the panels come back as you left them.</li>"
-            + "<li>While you edit the background, Chips folds by itself. It comes back when you go back to the foreground.</li>"
+            + "<li>While you edit the background, the panels and the map stay as they are.</li>"
             + "<li>In a window too narrow for the map and both pinned panels, Chips folds first, then Layers. They come back when there is room.</li>"
             + "<li>Widths, pins and the divider are kept for next time. <b>View › Reset Panels</b> puts them back as they start: Chips out and pinned, Layers folded.</li>"
             + "<li>The side panels can't be dragged away, floated or locked.</li>"

@@ -245,6 +245,18 @@ ApplicationWindow {
         && (several ? manyAction().length > 0
                     : (isSetup || !deviceConnected || details.count > 0))
 
+    // Why Swap, Change vJoy Output and Delete can't be used now (01 S206).
+    readonly property string busyReason: "Wait until the Library has finished."
+    readonly property string swapReason: busy ? busyReason
+        : !hasSel ? "Pick a device first."
+        : "Only a stick that is plugged in can be swapped."
+    readonly property string outputReason: busy ? busyReason
+        : "Pick a device or one of its saved setups first."
+    readonly property string deleteReason: busy ? busyReason
+        : !hasSel ? "Pick a device or a saved setup first."
+        : several ? "Remove from Library works only on devices that aren't plugged in"
+        : "This device has no saved setups to delete."
+
     function openCopy() {
         if (!hasSel)
             return
@@ -1369,7 +1381,10 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 columns: _detailsColumn.narrow ? 1 : 2
                                 visible: !_lib.several && !_lib.builtIn
+                                DisabledReason { target: _swapButton; reason: _lib.swapReason }
+                                DisabledReason { target: _outputButton; reason: _lib.outputReason }
                                 Button {
+                                    id: _swapButton
                                     objectName: "librarySwapButton"
                                     Layout.fillWidth: true
                                     text: "Swap with Another Stick…"
@@ -1377,6 +1392,7 @@ ApplicationWindow {
                                     onClicked: _lib.openSwap()
                                 }
                                 Button {
+                                    id: _outputButton
                                     objectName: "libraryOutputButton"
                                     Layout.fillWidth: true
                                     text: "Change vJoy Output…"
@@ -1403,9 +1419,10 @@ ApplicationWindow {
                                 }
                                 DisabledReason {
                                     target: _exportButton
-                                    reason: _lib.busy ? "Wait until the Library has finished."
+                                    reason: _lib.busy ? _lib.busyReason
                                                       : "Pick one saved setup to export."
                                 }
+                                DisabledReason { target: _deleteButton; reason: _lib.deleteReason }
                                 DangerButton {
                                     id: _deleteButton
                                     objectName: "libraryDeleteButton"
