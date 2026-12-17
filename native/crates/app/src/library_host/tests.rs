@@ -224,6 +224,86 @@ fn a_library_change_while_a_profile_loads_lands_on_one_profile_whole() {
     }
 }
 
+/// 10 S41 (LIB-UNDO-SAVE-AS), the real path: the open profile saved under another path
+/// (Save Profile As; also the first save, from "") is noted in the Library's file with the
+/// old path, the new path and the time; the same path again notes nothing; and no History
+/// entry is made. Old code: nothing was noted, so Undo of a Copy, Swap or Change vJoy
+/// Output worked on the old file only.
+#[test]
+fn save_profile_as_notes_the_old_and_new_path_in_the_library_and_no_history_entry() {
+    let w = world("save-as-record", 0);
+    let source = include_str!("../../../core/src/profile_model/testdata/ops_in.xml");
+    let second = w.dir.0.join("second.xml");
+    std::fs::write(&second, source).unwrap();
+    w.host.load(&second).unwrap();
+    let clock: Arc<dyn Clock> = Arc::new(w.clock.clone());
+    let h = history(&w.dir.0.join("history"), Arc::clone(&clock));
+    let library = LibraryHost::new(
+        Box::new(DiskFs::new(w.dir.0.join("library"))),
+        Box::new(NoEnv),
+        Arc::clone(&clock),
+        Arc::clone(&w.host),
+        Arc::new(AppProfileFiles::new(w.dir.0.clone(), Vec::new(), clock)),
+        Arc::new(TestHistory(Arc::clone(&w.env))),
+        Arc::new(HistorySteps::new(Arc::clone(&h))),
+        Some(&h),
+    );
+    h.flush();
+    let entries_before = h.entries(None).len();
+    // Save Profile As: the file is written, then the path is set.
+    let first = w.dir.0.join("first.xml");
+    w.host.save(&first).unwrap();
+    w.host.set_profile_path(Some(first.clone()));
+    // A plain Save of the same file: the path stays, nothing is noted.
+    w.host.save(&first).unwrap();
+    w.host.set_profile_path(Some(first.clone()));
+    let said = |p: &Path| p.to_string_lossy().into_owned();
+    assert_eq!(
+        library.library().profile_renames_since(""),
+        vec![(said(&second), said(&first))]
+    );
+    h.flush();
+    assert_eq!(h.entries(None).len(), entries_before, "no History entry");
+    // Then the next Save As adds a second record, in order.
+    let third = w.dir.0.join("third.xml");
+    w.host.save(&third).unwrap();
+    w.host.set_profile_path(Some(third.clone()));
+    assert_eq!(
+        library.library().profile_renames_since(""),
+        vec![(said(&second), said(&first)), (said(&first), said(&third))]
+    );
+}
+
+/// The first save of a never-saved profile is noted from "" (the Library's blank name for it).
+#[test]
+fn the_first_save_of_a_new_profile_is_noted_from_the_blank_name() {
+    let w = world("first-save-record", 0);
+    assert_eq!(w.host.profile_path(), None);
+    let clock: Arc<dyn Clock> = Arc::new(w.clock.clone());
+    let library = LibraryHost::new(
+        Box::new(DiskFs::new(w.dir.0.join("library"))),
+        Box::new(NoEnv),
+        Arc::clone(&clock),
+        Arc::clone(&w.host),
+        Arc::new(AppProfileFiles::new(w.dir.0.clone(), Vec::new(), clock)),
+        Arc::new(TestHistory(Arc::clone(&w.env))),
+        Arc::new(HistorySteps::new(history(
+            &w.dir.0.join("history"),
+            Arc::new(w.clock.clone()),
+        ))),
+        None,
+    );
+    let file = w.dir.0.join("new.xml");
+    w.host.save(&file).unwrap();
+    w.host.set_profile_path(Some(file.clone()));
+    assert_eq!(
+        library.library().profile_renames_since(""),
+        vec![(String::new(), file.to_string_lossy().into_owned())]
+    );
+    // The Library sees "" no longer as the open profile.
+    assert!(!library.profiles().is_open_path(""));
+}
+
 /// A profile save's History record runs on History's writer (`history.later`), as
 /// `history_profile.record_save` does: one entry for the save, named after the file.
 #[test]

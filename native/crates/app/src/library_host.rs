@@ -152,12 +152,34 @@ impl LibraryHost {
                 }
             });
         }
-        Self {
+        let host = Self {
             library: Arc::new(library),
             profiles,
             steps,
             profile,
-        }
+        };
+        host.follow_renames();
+        host
+    }
+
+    /// Save Profile As tells the Library the open profile's old and new path (10 S41), so
+    /// Undo and Redo of a Copy, Swap or Change vJoy Output follow the profile. A record that
+    /// can't be written is logged: the Save As is never held up by it.
+    fn follow_renames(&self) {
+        let library = Arc::downgrade(&self.library);
+        self.profile.on_path_renamed(move |from, to| {
+            let Some(library) = library.upgrade() else {
+                return;
+            };
+            let kept = library.note_profile_renamed(from, to);
+            if !kept.ok {
+                log::warn!(
+                    target: "system",
+                    "Device Library: the profile's new path wasn't kept ({})",
+                    kept.error
+                );
+            }
+        });
     }
 
     /// Tests: the Library with its own clock zone and keys.
@@ -167,6 +189,7 @@ impl LibraryHost {
             .ok()
             .expect("the Library is not shared yet");
         self.library = Arc::new(f(library));
+        self.follow_renames();
         self
     }
 
