@@ -28,11 +28,6 @@ OPTION_CALLS = _pending(
 COMMAND_CALLS = _pending(
     "window.open and the 'commands' / 'command.run' calls are not built (TMP-81)"
 )
-# main_window.rs: Home's status cards need `ModulesBackend` (TMP-83).
-HOME_CARDS = _pending(
-    "Home's status cards are not filled (ModulesBackend, TMP-83): the Home "
-    "page lists no device cards"
-)
 TEST_TOOLS = _pending(
     "test.read_tray, command.run and test.answer_dialog are not built"
 )

@@ -24,13 +24,11 @@ from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from . import window_tools as wt
 from .harness import POLL_S, WAIT_S, Item, Ui, named, texts
-from .j3_pending import WINDOW_CALLS
 
 TITLE = "Options"
 SCALE_KEY = "ui/general/disable-windows-scaling"
 
 
-pytestmark = WINDOW_CALLS
 
 
 def open_page(ui: Ui, page: str) -> list[Item]:
