@@ -28,6 +28,34 @@ pub struct LastImport {
     pub dirs: Vec<PathBuf>,
     /// Who the profile was (the caller's token); the wires go back only into the same one.
     pub profile_token: String,
+    /// Each device folder the files are in with the device's id (its `device.json`): a folder
+    /// renamed since the import is found again by that id, not by its old path.
+    pub homes: Vec<(PathBuf, String)>,
+}
+
+impl LastImport {
+    /// Where a recorded path is now. A device folder renamed since the import is found again
+    /// by the device's id (its `device.json`), and the file by its name inside it. None: the
+    /// device's folder is gone.
+    fn resolve(&self, store: &dyn PackStore, path: &Path) -> Option<PathBuf> {
+        let home = self
+            .homes
+            .iter()
+            .filter(|(folder, _)| path.starts_with(folder))
+            .max_by_key(|(folder, _)| folder.as_os_str().len());
+        let Some((folder, key)) = home else {
+            return Some(path.to_path_buf());
+        };
+        if folder.is_dir() {
+            return Some(path.to_path_buf());
+        }
+        if key.is_empty() {
+            return None;
+        }
+        let now = store.dir_of_id(key)?;
+        let rel = path.strip_prefix(folder).ok()?;
+        Some(now.join(rel))
+    }
 }
 
 /// `undo_import`'s answer.
@@ -43,6 +71,8 @@ pub struct UndoOutcome {
     pub logical_changed: bool,
     /// OSC lost rows (Python emits `oscDeviceModified`).
     pub osc_changed: bool,
+    /// Part of it could not be put back; the record is kept so it can be tried again.
+    pub incomplete: bool,
 }
 
 /// `_last_import` and the functions around it.
@@ -65,6 +95,45 @@ fn written_of(files: &[Written]) -> BTreeMap<String, Option<Vec<u8>>> {
         .iter()
         .map(|(path, _)| (path.to_string_lossy().into_owned(), bytes_now(path)))
         .collect()
+}
+
+/// The device folder a file is in (the nearest folder above it with a `device.json`) and the
+/// id that file holds.
+fn home_of(path: &Path) -> Option<(PathBuf, String)> {
+    let mut at = path.parent();
+    while let Some(folder) = at {
+        let id_file = folder.join(crate::modules::ID_FILE);
+        if id_file.is_file() {
+            let key = std::fs::read(&id_file)
+                .ok()
+                .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+                .and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_owned))
+                .unwrap_or_default();
+            return Some((folder.to_path_buf(), key));
+        }
+        at = folder.parent();
+    }
+    None
+}
+
+/// The homes of these files and folders, each folder once.
+fn homes_of(paths: impl IntoIterator<Item = PathBuf>, into: &mut Vec<(PathBuf, String)>) {
+    for path in paths {
+        let found = if path.join(crate::modules::ID_FILE).is_file() {
+            home_of(&path.join("x"))
+        } else {
+            home_of(&path)
+        };
+        if let Some(home) = found {
+            if !into.iter().any(|(f, _)| *f == home.0) {
+                into.push(home);
+            }
+        }
+    }
+}
+
+fn files_paths(files: &[Written]) -> Vec<PathBuf> {
+    files.iter().map(|(p, _)| p.clone()).collect()
 }
 
 /// `_remove_made_dir`: removes a device folder an undone import made, when only its
@@ -136,12 +205,15 @@ impl ImportUndo {
     pub fn record(&mut self, files: Vec<Written>, wires: Option<WiresUndo>, profile_token: &str) {
         self.drop_import_undo();
         let written = written_of(&files);
+        let mut homes = Vec::new();
+        homes_of(files_paths(&files), &mut homes);
         self.last = Some(LastImport {
             files,
             wires,
             written,
             dirs: Vec::new(),
             profile_token: profile_token.to_owned(),
+            homes,
         });
     }
 
@@ -152,24 +224,29 @@ impl ImportUndo {
         let mut all: Vec<Written> = files.to_vec();
         all.extend(std::mem::take(&mut last.files));
         last.written = written_of(&all);
+        homes_of(files_paths(&all), &mut last.homes);
         last.files = all;
         if let Some(dir) = made_dir {
             last.dirs.push(dir.to_path_buf());
+            homes_of([dir.to_path_buf()], &mut last.homes);
         }
     }
 
     /// `changed_since_import`: files of the last import saved again since (the Device
     /// Mapping Editor, Module Setup); Restore Import would lose those changes (08 Q5).
-    pub fn changed_since_import(&self) -> Vec<String> {
+    pub fn changed_since_import(&self, store: &dyn PackStore) -> Vec<String> {
         let Some(last) = &self.last else {
             return Vec::new();
         };
         let mut names: Vec<String> = Vec::new();
         for (path, _) in &last.files {
             let key = path.to_string_lossy().into_owned();
+            let Some(now) = last.resolve(store, path) else {
+                continue;
+            };
             if let Some(kept) = last.written.get(&key) {
-                if bytes_now(path) != *kept {
-                    let shown = shown_path(path);
+                if bytes_now(&now) != *kept {
+                    let shown = shown_path(&now);
                     if !names.contains(&shown) {
                         names.push(shown);
                     }
@@ -202,7 +279,7 @@ impl ImportUndo {
                 return UndoOutcome::default();
             }
         }
-        let changed = self.changed_since_import();
+        let changed = self.changed_since_import(store);
         if !changed.is_empty() && !force {
             return UndoOutcome {
                 ok: false,
@@ -223,28 +300,50 @@ impl ImportUndo {
             };
         };
         let mut notes: Vec<String> = Vec::new();
+        // What could not be put back stays in the record, so Restore Import can be tried again.
+        let mut failed_files: Vec<Written> = Vec::new();
         for (path, previous) in record.files.iter().rev() {
+            let Some(now) = record.resolve(store, path) else {
+                if previous.is_some() {
+                    notes.push(format!(
+                        "{} could not be restored: the device's folder is gone.",
+                        shown_path(path)
+                    ));
+                }
+                continue;
+            };
             // Through the store, as every other put-back: History shows a removal once it
             // went through; the old bytes go back as they were, also over a file damaged
             // since.
             let done = match previous {
-                None => store.delete_path(path),
-                Some(bytes) => store.replace(path, bytes, WHO, true),
+                None => store.delete_path(&now),
+                Some(bytes) => store.replace(&now, bytes, WHO, true),
             };
             if done.is_err() {
-                notes.push(format!("{} could not be restored.", shown_path(path)));
+                notes.push(format!("{} could not be restored.", shown_path(&now)));
+                failed_files.push((path.clone(), previous.clone()));
             }
         }
-        for folder in &record.dirs {
-            remove_made_dir(store, folder);
+        // The folders the import made go once their files are back; with a file left they stay
+        // until the next try.
+        if failed_files.is_empty() {
+            for folder in &record.dirs {
+                if let Some(now) = record
+                    .resolve(store, &folder.join("x"))
+                    .map(|p| p.parent().map(Path::to_path_buf).unwrap_or_default())
+                {
+                    remove_made_dir(store, &now);
+                }
+            }
         }
+        let mut failed_wires: Option<WiresUndo> = None;
         let mut logical_changed = false;
         let mut osc_changed = false;
         if let Some(wires) = &record.wires {
             match profile {
                 Some((token, profile)) if token == record.profile_token => {
-                    let left_out =
-                        put_inputs_back(profile, &wires.uid, &wires.restore, &wires.added);
+                    let (left_out, failed_inputs) =
+                        restore_inputs(profile, &wires.uid, &wires.restore, &wires.added);
                     if !left_out.is_empty() {
                         notes.push(format!(
                             "Left out, because the mode isn't in the profile: {}.",
@@ -253,13 +352,41 @@ impl ImportUndo {
                     }
                     // The full delete (running modes, main window, pages) is the app's;
                     // the profile alone is done here.
+                    let mut failed_modes: Vec<String> = Vec::new();
                     for mode in wires.modes.iter().rev() {
                         if profile.mode_exists(mode)
                             && profile.bindings_in_mode(mode) == 0
                             && profile.mode_names().len() > 1
+                            && profile.delete_mode(mode).is_err()
                         {
-                            let _ = profile.delete_mode(mode);
+                            failed_modes.push(mode.clone());
                         }
+                    }
+                    if !failed_inputs.is_empty() || !failed_modes.is_empty() {
+                        let mut named: Vec<String> = failed_inputs
+                            .iter()
+                            .map(|b| {
+                                format!(
+                                    "{} {} in {}",
+                                    capitalize(b.key.input_type.name()),
+                                    b.key.input_id,
+                                    b.key.mode
+                                )
+                            })
+                            .collect();
+                        named.extend(failed_modes.iter().map(|m| format!("mode {m}")));
+                        notes.push(format!(
+                            "These could not be put back in the profile: {}.",
+                            named.join(", ")
+                        ));
+                        failed_wires = Some(WiresUndo {
+                            uid: wires.uid.clone(),
+                            restore: failed_inputs,
+                            added: Vec::new(),
+                            modes: failed_modes,
+                            logical: Vec::new(),
+                            osc: Vec::new(),
+                        });
                     }
                     let mut kept: Vec<String> = Vec::new();
                     for made in &wires.logical {
@@ -317,13 +444,37 @@ impl ImportUndo {
                 notes.push(e);
             }
         }
-        let mut lines = vec!["Restored the device as it was before the import.".to_owned()];
+        let failed_files_kept = !failed_files.is_empty();
+        let incomplete = failed_files_kept || failed_wires.is_some();
+        let mut lines = vec![if incomplete {
+            "Not everything could be put back. Restore Import can be tried again.".to_owned()
+        } else {
+            "Restored the device as it was before the import.".to_owned()
+        }];
         lines.extend(notes);
+        if incomplete {
+            // Back in the order the import wrote them.
+            failed_files.reverse();
+            let written = written_of(&failed_files);
+            self.last = Some(LastImport {
+                files: failed_files,
+                wires: failed_wires,
+                written,
+                dirs: if failed_files_kept {
+                    record.dirs.clone()
+                } else {
+                    Vec::new()
+                },
+                profile_token: record.profile_token.clone(),
+                homes: record.homes.clone(),
+            });
+        }
         UndoOutcome {
             ok: true,
             report: lines.join("\n"),
             logical_changed,
             osc_changed,
+            incomplete,
             ..UndoOutcome::default()
         }
     }
@@ -352,6 +503,10 @@ impl<'a> PackImport<'a> {
                 out.wires.take(),
                 profile_token,
             );
+            // The folders it made leave with it.
+            for dir in &out.made_dirs {
+                undo.add_to_last_import(&[], Some(dir));
+            }
             // The record owns them now; the answer keeps copies for the caller's report.
             if let Some(last) = undo.last() {
                 out.files = last.files.clone();
@@ -361,4 +516,39 @@ impl<'a> PackImport<'a> {
         let can = out.ok;
         (out, can)
     }
+}
+
+/// `put_inputs_back` for Restore Import, which says what it could not put back: the modes
+/// that are gone (named once each) and the inputs the profile refused (kept for another try).
+fn restore_inputs(
+    profile: &mut ProfileModel,
+    uid: &str,
+    restore: &[InputBack],
+    added: &[InputKey],
+) -> (Vec<String>, Vec<InputBack>) {
+    if !added.is_empty() {
+        profile.drop_inputs(uid, added);
+    }
+    let mut left_out: Vec<String> = Vec::new();
+    let mut failed: Vec<InputBack> = Vec::new();
+    for back in restore {
+        let mode = profile.mode_now_called(&back.key.mode);
+        if !profile.mode_exists(&mode) {
+            if !left_out.contains(&mode) {
+                left_out.push(mode);
+            }
+            continue;
+        }
+        let key = InputKey {
+            mode,
+            ..back.key.clone()
+        };
+        if profile
+            .put_input(&key, Some(&back.snapshot), false)
+            .is_err()
+        {
+            failed.push(back.clone());
+        }
+    }
+    (left_out, failed)
 }

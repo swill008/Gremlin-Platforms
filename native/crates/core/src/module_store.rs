@@ -397,6 +397,8 @@ impl ModuleStore {
             path,
             "removed",
         );
+        // Told like a replaced file: the Logical Device and OSC read their file again.
+        self.hooks.reload_internal(path);
         Ok(())
     }
 
@@ -416,6 +418,7 @@ impl ModuleStore {
         self.hooks.trace("SAVE", "Home", "startFresh", &copy, "ok");
         self.hooks.saved();
         self.hooks.drop_replaced(&held, None);
+        self.hooks.reload_internal(path);
         Ok(copy)
     }
 

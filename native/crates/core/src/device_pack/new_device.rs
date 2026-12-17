@@ -337,6 +337,11 @@ impl<'a> PackImport<'a> {
             Ok(b) => b,
             Err(e) => return fail(read_failure(&e, pack)),
         };
+        // A refused import makes no folder and writes nothing.
+        let why = self.refusal(&bytes, &name, &guid, selection, profile.as_deref());
+        if !why.is_empty() {
+            return fail(why);
+        }
         let pieces = ImportPieces {
             module: ModulePiece::NoFile,
             pictures: Some(Vec::new()),

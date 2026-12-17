@@ -833,6 +833,22 @@ pub fn checked_ids(doc: &Doc) -> (BTreeSet<i64>, BTreeSet<i64>, BTreeSet<i64>) {
     )
 }
 
+/// The keys a Keyboard file claims, in its order, and whether it was saved with none ticked
+/// (`claim.keysChosen`): part of "Checked controls" with the buttons, axes and hats.
+pub fn checked_keys(doc: &Doc) -> (Vec<i64>, bool) {
+    let claim = dict_of(doc.get("claim"));
+    let mut keys: Vec<i64> = Vec::new();
+    if let Some(items) = claim.get("keys").and_then(Value::as_array) {
+        for n in items.iter().filter_map(py_int).filter(|n| *n > 0) {
+            if !keys.contains(&n) {
+                keys.push(n);
+            }
+        }
+    }
+    let chosen = claim.get("keysChosen").is_some_and(truthy);
+    (keys, chosen)
+}
+
 fn controls_of(buttons: &BTreeSet<i64>, axes: &BTreeSet<i64>, hats: &BTreeSet<i64>) -> Controls {
     let mut out = Controls::new();
     out.insert("button".into(), buttons.iter().copied().collect());
@@ -1153,7 +1169,13 @@ pub fn item_ids(loaded: &Loaded) -> Result<PackIds, String> {
     let claim = dict_of(doc.get("claim"));
     let friendly = dict_of(claim.get("friendly"));
     let (buttons, axes, hats) = checked_ids(doc);
-    if !(buttons.is_empty() && axes.is_empty() && hats.is_empty()) {
+    let (keys, keys_chosen) = checked_keys(doc);
+    if !(buttons.is_empty()
+        && axes.is_empty()
+        && hats.is_empty()
+        && keys.is_empty()
+        && !keys_chosen)
+    {
         ids.push("in.checks".into());
     }
     let labelled = |kind: &str, set: &BTreeSet<i64>| {
@@ -1658,6 +1680,10 @@ pub struct ApplyOutcome {
     /// Every file the import wrote, with what it held before (None: new).
     pub files: Vec<Written>,
     pub wires: Option<WiresUndo>,
+    /// Files were written and the wires were not (the answer is still "ok").
+    pub partial: bool,
+    /// The device folders this import made; Restore Import removes them again.
+    pub made_dirs: Vec<PathBuf>,
 }
 
 impl ApplyOutcome {
@@ -2525,6 +2551,27 @@ impl<'a> PackImport<'a> {
             buttons.extend(in_buttons);
             axes.extend(in_axes);
             hats.extend(in_hats);
+            // Keys are added to the ones here, in the order they have been saved in; a
+            // Keyboard file saved with none ticked keeps that.
+            let (mut keys, mut chosen_keys) = checked_keys(&{
+                let mut d = Doc::new();
+                d.insert("claim".into(), Value::Object(claim.clone()));
+                d
+            });
+            let (in_keys, in_chosen) = checked_keys(incoming);
+            for key in in_keys {
+                if !keys.contains(&key) {
+                    keys.push(key);
+                }
+            }
+            chosen_keys = chosen_keys || in_chosen;
+            claim.insert(
+                "keys".into(),
+                Value::Array(keys.into_iter().map(Value::from).collect()),
+            );
+            if chosen_keys {
+                claim.insert("keysChosen".into(), true.into());
+            }
         }
         claim.insert("buttons".into(), ids_value(&buttons));
         claim.insert("axes".into(), ids_value(&axes));
@@ -2581,11 +2628,13 @@ impl<'a> PackImport<'a> {
             if let Some(incoming_cal) = incoming.get("calibration").and_then(Value::as_object) {
                 let mut stored = dict_of(base.get("calibration"));
                 let mut unusable: Vec<String> = Vec::new();
+                let mut not_checked: Vec<String> = Vec::new();
                 for (key, value) in incoming_cal {
                     let Some(number) = py_int(&Value::String(key.clone())) else {
                         continue;
                     };
                     if !axes.contains(&number) {
+                        not_checked.push(axis_name_in(incoming, number));
                         continue;
                     }
                     if Curve::from_value(value).is_none() {
@@ -2593,6 +2642,12 @@ impl<'a> PackImport<'a> {
                         continue;
                     }
                     stored.insert(number.to_string(), value.clone());
+                }
+                if !not_checked.is_empty() {
+                    notes.push(format!(
+                        "Calibration for axes that are not checked was left out: {}.",
+                        not_checked.join(", ")
+                    ));
                 }
                 if !unusable.is_empty() {
                     notes.push(format!(
@@ -2780,24 +2835,6 @@ impl<'a> PackImport<'a> {
         found
     }
 
-    /// `_archive_picture`: a free `<folder>/imported/pictures/<stem> <stamp><ext>`.
-    fn archive_picture(&self, base: &Path, dest: &Path) -> PathBuf {
-        let folder = base.join(IMPORTED).join(PICTURES);
-        let stamp = self.store.archive_stamp();
-        let name = dest
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let (stem, ext) = (stem_of(&name).to_owned(), suffix_of(&name).to_owned());
-        let mut path = folder.join(format!("{stem} {stamp}{ext}"));
-        let mut number = 2;
-        while path.exists() {
-            path = folder.join(format!("{stem} {stamp}_{number}{ext}"));
-            number += 1;
-        }
-        path
-    }
-
     /// `_write_module`: writes one module file, keeping the previous one in its device
     /// folder's `imported/`. Returns the backup's name ("" for a new file).
     fn write_module(
@@ -2828,8 +2865,10 @@ impl<'a> PackImport<'a> {
     }
 
     /// `_write_pictures`: writes the ticked pictures the doc names into the device
-    /// folder's `pictures/`, keeping each one it overwrites in `imported/` (08 S73), and
-    /// points the doc's refs at them.
+    /// folder's `pictures/`, and points the doc's refs at them. An image here with the same
+    /// name and other bytes is never replaced: the incoming one gets a free name
+    /// ("name (2).png"), so the chips that use the image here keep it. The same image again
+    /// is not written twice.
     fn write_pictures(
         &self,
         base: &Path,
@@ -2841,27 +2880,23 @@ impl<'a> PackImport<'a> {
     ) -> io::Result<BTreeMap<String, String>> {
         let mut written: BTreeMap<String, String> = BTreeMap::new();
         let (targets, image_arc) = picture_targets(base, files, chosen, doc, image);
+        let mut taken: HashSet<PathBuf> = targets.iter().map(|(_, d)| d.clone()).collect();
         for (arc, dest) in &targets {
             let Some(data) = files.get(arc) else {
                 continue;
             };
-            let previous = if dest.is_file() {
-                Some(std::fs::read(dest)?)
-            } else {
-                None
-            };
-            record.push((dest.clone(), previous.clone()));
-            if let Some(previous) = &previous {
-                self.store
-                    .replace(&self.archive_picture(base, dest), previous, WHO, false)?;
+            let mut at = dest.clone();
+            if dest.is_file() {
+                if std::fs::read(dest)? == *data {
+                    written.insert(arc.clone(), file_name_of(dest));
+                    continue;
+                }
+                at = free_picture_path(dest, &taken);
+                taken.insert(at.clone());
             }
-            self.store.put_picture_at(dest, data)?;
-            written.insert(
-                arc.clone(),
-                dest.file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_default(),
-            );
+            record.push((at.clone(), None));
+            self.store.put_picture_at(&at, data)?;
+            written.insert(arc.clone(), file_name_of(&at));
         }
         point_pictures_at(doc, &written, &image_arc);
         self.take_device_photo(base, files, doc, record)?;
@@ -2911,7 +2946,11 @@ impl<'a> PackImport<'a> {
             };
             // The window names the device by its name alone when it wasn't opened from a card:
             // `guid` is then the one the store found, as for the import itself.
-            if guid.is_empty() || !plan.missing_logical.is_empty() || !plan.missing_osc.is_empty() {
+            // Inputs that would be made only when "Create missing" is ticked: with it off the
+            // import leaves them alone, so they are no change.
+            let makes_inputs = selection.create_logical
+                && (!plan.missing_logical.is_empty() || !plan.missing_osc.is_empty());
+            if guid.is_empty() || makes_inputs {
                 return false;
             }
             id_moves = self.action_id_moves(plan, &tree, guid, Some(profile));
@@ -3087,7 +3126,7 @@ impl<'a> PackImport<'a> {
                 return false;
             }
         }
-        std::fs::read(dest).is_ok_and(|b| b == module_text(&merged).as_bytes())
+        same_document(&existing, &merged)
     }
 
     /// The pack's device photo when the import writes it: there is one, a background is
@@ -3133,6 +3172,45 @@ impl<'a> PackImport<'a> {
             };
         }
     }
+}
+
+/// Whether the module file `existing` already holds what an import would write (`merged`):
+/// the two documents are compared, not their text. What the merge only fills in when the
+/// file lacks it (the binding's name and id, empty claim lists and names, empty calibration)
+/// and the order of the claim's lists and of the keys are not a difference.
+fn same_document(existing: &Doc, merged: &Doc) -> bool {
+    fn tidy(doc: &Doc, like: &Doc) -> Doc {
+        let mut out = doc.clone();
+        for key in ["boundName", "boundGuidLocal"] {
+            if !like.contains_key(key) {
+                out.shift_remove(key);
+            }
+        }
+        let empty_object =
+            |v: Option<&Value>| v.and_then(Value::as_object).is_some_and(Map::is_empty);
+        if !like.contains_key("calibration") && empty_object(out.get("calibration")) {
+            out.shift_remove("calibration");
+        }
+        let held = dict_of(like.get("claim"));
+        if let Some(Value::Object(claim)) = out.get_mut("claim") {
+            for key in ["buttons", "axes", "hats", "keys"] {
+                let empty = claim
+                    .get(key)
+                    .and_then(Value::as_array)
+                    .is_some_and(Vec::is_empty);
+                if empty && !held.contains_key(key) {
+                    claim.shift_remove(key);
+                } else if let Some(Value::Array(items)) = claim.get_mut(key) {
+                    items.sort_by_key(|v| py_int(v).unwrap_or(0));
+                }
+            }
+            if !held.contains_key("friendly") && empty_object(claim.get("friendly")) {
+                claim.shift_remove("friendly");
+            }
+        }
+        out
+    }
+    tidy(existing, existing) == tidy(merged, existing)
 }
 
 /// What the profile's saved text would hold, order aside: its actions, its inputs and its
@@ -3204,6 +3282,26 @@ fn picture_targets(
     (out, image_arc)
 }
 
+fn file_name_of(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// A picture path next to `dest` that nothing uses: "name (2).png", "name (3).png"...
+fn free_picture_path(dest: &Path, taken: &HashSet<PathBuf>) -> PathBuf {
+    let name = file_name_of(dest);
+    let (stem, ext) = (stem_of(&name).to_owned(), suffix_of(&name).to_owned());
+    let mut number = 2;
+    loop {
+        let found = dest.with_file_name(format!("{stem} ({number}){ext}"));
+        if !found.exists() && !taken.contains(&found) {
+            return found;
+        }
+        number += 1;
+    }
+}
+
 /// Points the map's chips and the device image at the pictures just written.
 fn point_pictures_at(doc: &mut Doc, written: &BTreeMap<String, String>, image_arc: &str) {
     if let Some(nodes) = doc.get_mut("nodes").and_then(Value::as_array_mut) {
@@ -3257,15 +3355,14 @@ impl<'a> PackImport<'a> {
         })
     }
 
-    fn apply_zip_steps(
+    /// The device an import goes onto: its shown name, the id the caller gave (the
+    /// selection's when not), and the id the store knows it by.
+    fn resolve_target(
         &self,
-        bytes: &[u8],
         target_name: &str,
-        selection: &Selection,
-        profile: Option<&mut ProfileModel>,
-        fresh: bool,
         target_guid: &str,
-    ) -> ApplyOutcome {
+        selection: &Selection,
+    ) -> (String, String, String) {
         let mut target = collapse(target_name);
         let target_guid = {
             let given = target_guid.trim();
@@ -3275,7 +3372,106 @@ impl<'a> PackImport<'a> {
                 given.to_owned()
             }
         };
-        if target.is_empty() {
+        let mut found = self.store.match_known_device(&target, &target_guid);
+        if !target_guid.is_empty() {
+            if found.is_none() {
+                found = Some(KnownDevice {
+                    name: target.clone(),
+                    guid: target_guid.clone(),
+                    connected: false,
+                });
+            }
+            if let Some(m) = &found {
+                if !m.name.is_empty() {
+                    target = m.name.clone();
+                }
+            }
+        }
+        let guid = found.map(|m| m.guid).unwrap_or_default();
+        (target, target_guid, guid)
+    }
+
+    /// Why this import is refused before anything is written ("" when it can go ahead):
+    /// the profile is running and the wires would change it, or two outputs of the file
+    /// would be put on one vJoy. The window's backend asks this before the autosave, so a
+    /// refused import leaves nothing behind (no autosave, no History entry). `bytes` is the
+    /// file; a file that can't be read gives "" (the import itself says why).
+    pub fn refusal(
+        &self,
+        bytes: &[u8],
+        target_name: &str,
+        target_guid: &str,
+        selection: &Selection,
+        profile: Option<&ProfileModel>,
+    ) -> String {
+        if collapse(target_name).is_empty() {
+            return String::new();
+        }
+        let Ok(loaded) = read_zip(bytes) else {
+            return String::new();
+        };
+        let chosen: HashSet<String> = selection.items.iter().cloned().collect();
+        let (_, _, guid) = self.resolve_target(target_name, target_guid, selection);
+        let limits = device_limits(&self.store.live_devices(), &guid);
+        let plan = self.plan_wires(&loaded, &chosen, limits.as_ref());
+        self.refusal_of(&loaded, &plan, selection, profile)
+    }
+
+    fn refusal_of(
+        &self,
+        loaded: &Loaded,
+        plan: &Plan,
+        selection: &Selection,
+        profile: Option<&ProfileModel>,
+    ) -> String {
+        // The profile is not edited while a Run is going (04 S49).
+        if let Some(open) = profile {
+            if !plan.modes.is_empty() && open.refuse_edit() {
+                return "The profile is running.".into();
+            }
+        }
+        output_clash(&loaded.outputs, &selection.outputs, &|n| {
+            self.store.folder_name_for(n)
+        })
+    }
+
+    /// `store.ensure_device_dir`, noting the folder when this call made it.
+    fn ensure_dir_noting(
+        &self,
+        name: &str,
+        guid: &str,
+        made: &mut Vec<PathBuf>,
+    ) -> io::Result<PathBuf> {
+        let there = self
+            .store
+            .module_file(name, guid)
+            .parent()
+            .is_some_and(Path::is_dir);
+        let dir = self.store.ensure_device_dir(name, guid)?;
+        if !there && dir.is_dir() {
+            made.push(dir.clone());
+        }
+        Ok(dir)
+    }
+
+    /// Puts back what a failed import wrote and removes the folders it made.
+    fn undo_writes(&self, files: &[Written], made: &[PathBuf]) {
+        self.put_back(files);
+        for dir in made.iter().rev() {
+            undo::remove_made_dir(self.store, dir);
+        }
+    }
+
+    fn apply_zip_steps(
+        &self,
+        bytes: &[u8],
+        target_name: &str,
+        selection: &Selection,
+        profile: Option<&mut ProfileModel>,
+        fresh: bool,
+        target_guid: &str,
+    ) -> ApplyOutcome {
+        if collapse(target_name).is_empty() {
             return ApplyOutcome::fail("Choose the device this file is for.");
         }
         let loaded = match read_zip(bytes) {
@@ -3294,6 +3490,7 @@ impl<'a> PackImport<'a> {
         if exported.is_empty() {
             return ApplyOutcome::fail("This file has no device name.");
         }
+        let (target, target_guid, guid) = self.resolve_target(target_name, target_guid, selection);
         let doc_dir = doc_direction(doc, &exported);
         if doc_dir != self.direction_for(&target) {
             return ApplyOutcome::fail(if doc_dir == "dest" {
@@ -3306,38 +3503,19 @@ impl<'a> PackImport<'a> {
         if chosen.is_empty() {
             return ApplyOutcome::fail("Choose at least one piece to import.");
         }
-        let mut found = self.store.match_known_device(&target, &target_guid);
-        if !target_guid.is_empty() {
-            if found.is_none() {
-                found = Some(KnownDevice {
-                    name: target.clone(),
-                    guid: target_guid.clone(),
-                    connected: false,
-                });
-            }
-            if let Some(m) = &found {
-                if !m.name.is_empty() {
-                    target = m.name.clone();
-                }
-            }
-        }
-        let guid = found.map(|m| m.guid).unwrap_or_default();
         let limits = device_limits(&self.store.live_devices(), &guid);
         let tree = tree_of(&loaded.wires);
         let id_moves = {
             let plan = self.plan_wires(&loaded, &chosen, limits.as_ref());
-            // The profile is not edited while a Run is going (04 S49): an import whose wires
-            // would change the open profile does nothing, in the window or on disk; the
-            // program's existing log line is the only trace (no new message text).
-            if let Some(open) = profile.as_deref() {
-                if !plan.modes.is_empty() && open.refuse_edit() {
-                    return ApplyOutcome::default();
-                }
+            let why = self.refusal_of(&loaded, &plan, selection, profile.as_deref());
+            if !why.is_empty() {
+                return ApplyOutcome::fail(why);
             }
             self.action_id_moves(&plan, &tree, &guid, profile.as_deref())
         };
         let mut notes: Vec<String> = Vec::new();
         let mut files: Vec<Written> = Vec::new();
+        let mut made_dirs: Vec<PathBuf> = Vec::new();
         let touches_input = INPUT_KEYS.iter().any(|k| chosen.contains(*k))
             || chosen
                 .iter()
@@ -3347,6 +3525,9 @@ impl<'a> PackImport<'a> {
         } else {
             guid.as_str()
         };
+        // Everything is merged first: a merge that fails stops the import before a file is
+        // written.
+        let mut main_merge: Option<(Doc, Vec<String>)> = None;
         if touches_input {
             let dest = self
                 .store
@@ -3356,7 +3537,7 @@ impl<'a> PackImport<'a> {
             }
             let existing = if fresh { None } else { self.read_doc(&dest) };
             let incoming = feedback_moved(doc, &id_moves);
-            let (mut merged, merged_notes) = match self.merge_module(
+            match self.merge_module(
                 existing.as_ref(),
                 &incoming,
                 &chosen,
@@ -3365,13 +3546,105 @@ impl<'a> PackImport<'a> {
                 &guid,
                 limits.as_ref(),
             ) {
+                Ok(done) => main_merge = Some(done),
+                Err(e) => return ApplyOutcome::fail(e),
+            }
+        }
+        let mut jobs: Vec<OutputJob> = Vec::new();
+        for output in &loaded.outputs {
+            let out_label = dict_of(output.get("pack"));
+            let slug = self.output_slug(output);
+            let prefix = format!("out:{slug}.");
+            if !chosen.iter().any(|i| {
+                i.starts_with(&prefix) || (i.starts_with("pic:") && picture_is_input(i, output))
+            }) {
+                continue;
+            }
+            let wanted_name = selection
+                .outputs
+                .get(&slug)
+                .filter(|n| !n.is_empty())
+                .cloned()
+                .unwrap_or_else(|| {
+                    first_text(&[out_label.get("exportedName"), output.get("device")])
+                });
+            let out_name = collapse(&wanted_name);
+            let number = vjoy_number(&out_name);
+            if out_name.is_empty() {
+                jobs.push(OutputJob::Skipped {
+                    note: "An output module was skipped because it has no name.".into(),
+                    name: out_name,
+                    number,
+                });
+                continue;
+            }
+            if doc_direction(output, &out_name) != self.direction_for(&out_name) {
+                jobs.push(OutputJob::Skipped {
+                    note: format!(
+                        "{out_name} was skipped because a stick and a vJoy cannot share a file."
+                    ),
+                    name: out_name,
+                    number,
+                });
+                continue;
+            }
+            let out_guid = self
+                .store
+                .match_known_device(&out_name, "")
+                .map(|m| m.guid)
+                .unwrap_or_default();
+            let dest = self
+                .store
+                .module_file(&out_name, &self.guid_by_name(&out_name, ""));
+            if !self.store.damage_of(&dest).is_empty() {
+                jobs.push(OutputJob::Skipped {
+                    note: format!(
+                        "{out_name} was skipped because its module file {} is damaged. Choose \
+                         Start Fresh on its card first.",
+                        shown_path(&dest)
+                    ),
+                    name: out_name,
+                    number,
+                });
+                continue;
+            }
+            let existing = self.read_doc(&dest);
+            let out_limits = if number == 0 {
+                None
+            } else {
+                let live = self.store.live_devices();
+                live.iter()
+                    .find(|d| d.is_virtual && d.vjoy_id == number)
+                    .and_then(|d| device_limits(&live, &d.guid))
+            };
+            let (merged, merged_notes) = match self.merge_module(
+                existing.as_ref(),
+                output,
+                &chosen,
+                &prefix,
+                &out_name,
+                &out_guid,
+                out_limits.as_ref(),
+            ) {
                 Ok(done) => done,
                 Err(e) => return ApplyOutcome::fail(e),
             };
+            jobs.push(OutputJob::Write {
+                name: out_name,
+                guid: out_guid,
+                number,
+                prefix,
+                merged,
+                notes: merged_notes,
+            });
+        }
+        if let Some((mut merged, merged_notes)) = main_merge {
             let wrote = (|| -> io::Result<(PathBuf, String)> {
-                let base = self
-                    .store
-                    .ensure_device_dir(&target, &self.guid_by_name(&target, arg_guid))?;
+                let base = self.ensure_dir_noting(
+                    &target,
+                    &self.guid_by_name(&target, arg_guid),
+                    &mut made_dirs,
+                )?;
                 let dest = base.join(crate::modules::MODULE_FILE);
                 self.write_pictures(
                     &base,
@@ -3388,7 +3661,7 @@ impl<'a> PackImport<'a> {
                 Ok(done) => done,
                 Err(_) => {
                     // The pictures written for it go back too.
-                    self.put_back(&files);
+                    self.undo_writes(&files, &made_dirs);
                     return ApplyOutcome::fail(
                         "The module file or its images could not be written, so nothing was \
                          replaced.",
@@ -3408,117 +3681,76 @@ impl<'a> PackImport<'a> {
             });
             notes.extend(merged_notes);
         }
-        for output in &loaded.outputs {
-            let out_label = dict_of(output.get("pack"));
-            let slug = {
-                let s = first_text(&[out_label.get("slug")]);
-                if s.is_empty() {
-                    self.store
-                        .folder_name_for(&output.get("device").map(py_str).unwrap_or_default())
-                } else {
-                    s
+        // Outputs that were not written keep the wires off them.
+        let mut unwritten: Vec<(String, i64)> = Vec::new();
+        for job in jobs {
+            match job {
+                OutputJob::Skipped { note, name, number } => {
+                    notes.push(note);
+                    unwritten.push((name, number));
                 }
-            };
-            let prefix = format!("out:{slug}.");
-            if !chosen.iter().any(|i| {
-                i.starts_with(&prefix) || (i.starts_with("pic:") && picture_is_input(i, output))
-            }) {
-                continue;
-            }
-            let wanted_name = selection
-                .outputs
-                .get(&slug)
-                .filter(|n| !n.is_empty())
-                .cloned()
-                .unwrap_or_else(|| {
-                    first_text(&[out_label.get("exportedName"), output.get("device")])
-                });
-            let out_name = collapse(&wanted_name);
-            if out_name.is_empty() {
-                notes.push("An output module was skipped because it has no name.".into());
-                continue;
-            }
-            if doc_direction(output, &out_name) != self.direction_for(&out_name) {
-                notes.push(format!(
-                    "{out_name} was skipped because a stick and a vJoy cannot share a file."
-                ));
-                continue;
-            }
-            let out_guid = self
-                .store
-                .match_known_device(&out_name, "")
-                .map(|m| m.guid)
-                .unwrap_or_default();
-            let dest = self
-                .store
-                .module_file(&out_name, &self.guid_by_name(&out_name, ""));
-            if !self.store.damage_of(&dest).is_empty() {
-                notes.push(format!(
-                    "{out_name} was skipped because its module file {} is damaged. Choose Start \
-                     Fresh on its card first.",
-                    shown_path(&dest)
-                ));
-                continue;
-            }
-            let existing = self.read_doc(&dest);
-            let number = vjoy_number(&out_name);
-            let out_limits = if number == 0 {
-                None
-            } else {
-                let live = self.store.live_devices();
-                live.iter()
-                    .find(|d| d.is_virtual && d.vjoy_id == number)
-                    .and_then(|d| device_limits(&live, &d.guid))
-            };
-            let (mut merged, merged_notes) = match self.merge_module(
-                existing.as_ref(),
-                output,
-                &chosen,
-                &prefix,
-                &out_name,
-                &out_guid,
-                out_limits.as_ref(),
-            ) {
-                Ok(done) => done,
-                Err(e) => return ApplyOutcome::fail(e),
-            };
-            let start = files.len();
-            let wrote = (|| -> io::Result<PathBuf> {
-                let out_base = self
-                    .store
-                    .ensure_device_dir(&out_name, &self.guid_by_name(&out_name, &out_guid))?;
-                let dest = out_base.join(crate::modules::MODULE_FILE);
-                self.write_pictures(
-                    &out_base,
-                    &loaded.files,
-                    &chosen,
-                    &mut merged,
-                    &mut files,
-                    chosen.contains(&format!("{prefix}image")),
-                )?;
-                self.write_module(&dest, &merged, &mut files)?;
-                Ok(dest)
-            })();
-            match wrote {
-                Ok(dest) => {
-                    notes.push(format!("Saved {} for {out_name}.", shown_path(&dest)));
-                    notes.extend(merged_notes);
-                }
-                Err(_) => {
-                    // Its pictures written so far go back.
-                    self.put_back(&files[start..]);
-                    files.truncate(start);
-                    notes.push(format!(
-                        "The file or pictures for {out_name} could not be written, so it was not \
-                         changed."
-                    ));
+                OutputJob::Write {
+                    name,
+                    guid: out_guid,
+                    number,
+                    prefix,
+                    mut merged,
+                    notes: merged_notes,
+                } => {
+                    let start = files.len();
+                    let dirs_start = made_dirs.len();
+                    let wrote = (|| -> io::Result<PathBuf> {
+                        let out_base = self.ensure_dir_noting(
+                            &name,
+                            &self.guid_by_name(&name, &out_guid),
+                            &mut made_dirs,
+                        )?;
+                        let dest = out_base.join(crate::modules::MODULE_FILE);
+                        self.write_pictures(
+                            &out_base,
+                            &loaded.files,
+                            &chosen,
+                            &mut merged,
+                            &mut files,
+                            chosen.contains(&format!("{prefix}image")),
+                        )?;
+                        self.write_module(&dest, &merged, &mut files)?;
+                        Ok(dest)
+                    })();
+                    match wrote {
+                        Ok(dest) => {
+                            notes.push(format!("Saved {} for {name}.", shown_path(&dest)));
+                            notes.extend(merged_notes);
+                        }
+                        Err(_) => {
+                            // Its pictures written so far go back, and a folder it made.
+                            self.put_back(&files[start..]);
+                            files.truncate(start);
+                            for dir in made_dirs.drain(dirs_start..).rev() {
+                                undo::remove_made_dir(self.store, &dir);
+                            }
+                            notes.push(format!(
+                                "The file or pictures for {name} could not be written, so it \
+                                 was not changed."
+                            ));
+                            unwritten.push((name, number));
+                        }
+                    }
                 }
             }
         }
         let plan = self.plan_wires(&loaded, &chosen, limits.as_ref());
-        let moves = vjoy_moves(&loaded.outputs, &selection.outputs, &|n| {
+        let mut moves = vjoy_moves(&loaded.outputs, &selection.outputs, &|n| {
             self.store.folder_name_for(n)
         });
+        for (name, number) in &unwritten {
+            if *number != 0 && moves.values().any(|new| new == number) {
+                moves.retain(|_, new| *new != *number);
+                notes.push(format!(
+                    "{name} was not written, so the wires stay on their own vJoy."
+                ));
+            }
+        }
         let (wire_notes, wires_undo) = self.apply_wires(
             &plan,
             &tree,
@@ -3541,8 +3773,11 @@ impl<'a> PackImport<'a> {
         }
         if files.is_empty() && wires_undo.is_none() {
             // Nothing was written (an output that couldn't be, wires that weren't).
+            self.undo_writes(&files, &made_dirs);
             return ApplyOutcome::fail(report);
         }
+        // Files were written and the wires were not: the answer says so.
+        let partial = !plan.modes.is_empty() && wires_undo.is_none();
         ApplyOutcome {
             ok: true,
             error: String::new(),
@@ -3550,8 +3785,68 @@ impl<'a> PackImport<'a> {
             report,
             files,
             wires: wires_undo,
+            partial,
+            made_dirs,
         }
     }
+}
+
+/// One output module of the file, merged and waiting to be written.
+enum OutputJob {
+    /// Not written, and why.
+    Skipped {
+        note: String,
+        name: String,
+        number: i64,
+    },
+    Write {
+        name: String,
+        guid: String,
+        number: i64,
+        prefix: String,
+        merged: Doc,
+        notes: Vec<String>,
+    },
+}
+
+/// Which vJoy two outputs of the file would both be put on ("" when no two share one): the
+/// text that refuses the import. An output keeps its own number unless the window put it on
+/// another vJoy.
+pub fn output_clash(
+    outputs: &[Doc],
+    targets: &BTreeMap<String, String>,
+    folder_name: &dyn Fn(&str) -> String,
+) -> String {
+    let mut seen: Vec<i64> = Vec::new();
+    for output in outputs {
+        let label = dict_of(output.get("pack"));
+        let device = output.get("device").map(py_str).unwrap_or_default();
+        let slug = {
+            let s = first_text(&[label.get("slug")]);
+            if s.is_empty() {
+                folder_name(&device)
+            } else {
+                s
+            }
+        };
+        let own = vjoy_number(&first_text(&[
+            label.get("exportedName"),
+            output.get("device"),
+        ]));
+        let new = vjoy_number(targets.get(&slug).map_or("", String::as_str));
+        let number = if new != 0 { new } else { own };
+        if number == 0 {
+            continue;
+        }
+        if seen.contains(&number) {
+            return format!(
+                "Two outputs in this file would be put on vJoy {number}. Put them on different \
+                 vJoys. Nothing was written."
+            );
+        }
+        seen.push(number);
+    }
+    String::new()
 }
 
 /// `_feedback_moved`: the pack's module file with its action_state feedback rows naming
@@ -3672,6 +3967,8 @@ pub use undo::{has_actions, ImportUndo, LastImport, UndoOutcome};
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod xi_fix_x1_tests;
 
 #[cfg(test)]
 mod py_text_tests {

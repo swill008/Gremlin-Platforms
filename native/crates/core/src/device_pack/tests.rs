@@ -1786,8 +1786,8 @@ fn run_undo(
     if asks {
         touch(&module);
         let shown = shown_path(&module);
-        assert_eq!(undo.changed_since_import(), strings(&u["changed"]));
-        assert_eq!(undo.changed_since_import(), vec![shown]);
+        assert_eq!(undo.changed_since_import(&store), strings(&u["changed"]));
+        assert_eq!(undo.changed_since_import(&store), vec![shown]);
         let asked = undo.undo_import(false, &store, &world, Some(("profile-1", &mut profile)));
         assert!(!asked.ok && asked.ask);
         assert_eq!(asked.changed, strings(&u["asked"]["changed"]));
@@ -1797,7 +1797,7 @@ fn run_undo(
         assert!(forced.ok);
         assert_eq!(forced.report, u["forced"]["report"].as_str().unwrap());
     } else {
-        assert!(undo.changed_since_import().is_empty());
+        assert!(undo.changed_since_import(&store).is_empty());
         let done = undo.undo_import(false, &store, &world, Some(("profile-1", &mut profile)));
         assert!(done.ok);
         assert_eq!(done.report, u["done"]["report"].as_str().unwrap());
@@ -1873,10 +1873,9 @@ fn an_import_and_a_restore_that_edit_modes_are_refused_while_a_run_goes() {
         !out.ok,
         "an import that adds a mode is refused while running"
     );
-    assert!(
-        out.error.is_empty(),
-        "the window says nothing: {}",
-        out.error
+    assert_eq!(
+        out.error, "The profile is running.",
+        "the window says why (D-XI-FIXES 2)"
     );
     assert_eq!(profile.mode_names(), names_before);
     assert_eq!(tree_files(&dir.0), files_before, "nothing written");
