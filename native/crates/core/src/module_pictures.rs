@@ -241,14 +241,17 @@ pub fn local_path(text: &str) -> PathBuf {
     PathBuf::from(local)
 }
 
+/// `urllib.parse.unquote`: "%" and two hex digits are the byte; anything else stays. Works on
+/// bytes, so a "%" before a multi-byte letter can't split it (A2-6).
 fn percent_decode(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let Ok(v) = u8::from_str_radix(&text[i + 1..i + 3], 16) {
-                out.push(v);
+            let digit = |b: u8| char::from(b).to_digit(16);
+            if let (Some(hi), Some(lo)) = (digit(bytes[i + 1]), digit(bytes[i + 2])) {
+                out.push((hi * 16 + lo) as u8);
                 i += 3;
                 continue;
             }

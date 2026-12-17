@@ -14,7 +14,7 @@ use serde_json::json;
 
 use super::*;
 use crate::device_zip::{self, GmapEnv, GmapOptions, WireEnv};
-use crate::library_build::{self, ExportPort};
+use crate::library_build::{self, ExportPort, SaveFailure};
 use crate::profile_model::ProfileModel;
 
 /// What Export reads that is neither a module file nor the `.gmap`'s own reads.
@@ -39,6 +39,10 @@ pub struct ExportPlan {
     pub made_by: String,
     pub note: String,
     pub photo_path: String,
+    /// No profile was open: the file has no wires, and the window says so (G2).
+    pub no_profile: bool,
+    /// What Export left out of the wires (unfinished actions, Send OSC targets OSC lacks).
+    pub left_out: Vec<String>,
 }
 
 impl ExportPlan {
@@ -62,18 +66,54 @@ impl ExportPlan {
 pub struct ExportInfo {
     pub device: String,
     pub photo_path: String,
+    /// The size of the file that will be written, everything in it: the module, its pictures,
+    /// the wires and the output modules of the ticked modes (G4).
     pub bytes: usize,
     pub size_text: String,
+    /// No profile was open, so the file has no wires.
+    pub no_profile: bool,
+    /// What Export left out, as sentences ("2 unfinished actions (Play Sound on Button 3)").
+    pub left_out: Vec<String>,
 }
 
 impl ExportInfo {
+    /// Python's dict; `noProfile` and `leftOut` are there only when they say something.
     pub fn to_value(&self) -> Value {
-        json!({
+        let mut value = json!({
             "device": self.device,
             "photoPath": self.photo_path,
             "bytes": self.bytes,
             "sizeText": self.size_text,
-        })
+        });
+        if self.no_profile {
+            value["noProfile"] = json!(true);
+        }
+        if !self.left_out.is_empty() {
+            value["leftOut"] = json!(self.left_out);
+        }
+        value
+    }
+}
+
+/// The picture of what Export refuses to write: too big for one file (D-XI-FIXES 3).
+fn too_big_text(unpacked: u64) -> String {
+    let mb = 1024 * 1024;
+    format!(
+        "This device is too big for one file: {} MB, and the most is {} MB. {NOT_WRITTEN}",
+        unpacked.div_ceil(mb),
+        crate::stores::PACK_MAX_UNPACKED / mb
+    )
+}
+
+/// What a build says when nothing was written (it needs no "Export failed." before it).
+const NOT_WRITTEN: &str = "Nothing was written.";
+
+/// The vJoy number of an output module name ("vJoy 3"); 0 for any other.
+fn vjoy_number_of(name: &str) -> i64 {
+    if crate::modules::is_output_name(name) && !name.to_lowercase().contains("xbox") {
+        i64::from(crate::modules::vjoy_id_from_name(name))
+    } else {
+        0
     }
 }
 
@@ -146,8 +186,17 @@ impl PackExport<'_> {
         if !path.is_file() {
             return NO_FILE.to_owned();
         }
-        if self.store.damage_of(path).is_empty() {
+        let reason = self.store.damage_of(path);
+        if reason.is_empty() {
             return String::new();
+        }
+        // A file another program has open for a moment is not a damaged file (G14).
+        if device_zip::module_busy_now(&reason) {
+            return format!(
+                "The module file {} can't be read right now: another program may have it \
+                 open. Try again in a moment.",
+                shown_path(path)
+            );
         }
         format!(
             "The module file {} is damaged and can't be read, so it can't be exported. Choose \
@@ -175,10 +224,13 @@ impl PackExport<'_> {
             let name = text_or_empty(row.get("name"));
             let has_file = device_zip::truthy(row.get("hasFile"));
             let mut damaged = false;
+            let mut busy = false;
             if has_file {
                 let guid = text_or_empty(row.get("guid"));
                 let path = self.store.module_file(&name, &guid);
-                damaged = !self.store.damage_of(&path).is_empty();
+                let reason = self.store.damage_of(&path);
+                busy = device_zip::module_busy_now(&reason);
+                damaged = !reason.is_empty() && !busy;
             }
             row.insert("damaged".into(), Value::Bool(damaged));
             row.insert("canExport".into(), Value::Bool(has_file && !damaged));
@@ -186,6 +238,8 @@ impl PackExport<'_> {
             let base = if label.is_empty() { name } else { label };
             let shown = if damaged {
                 format!("{base} (file damaged)")
+            } else if busy {
+                format!("{base} (file in use)")
             } else {
                 base
             };
@@ -266,9 +320,19 @@ impl PackExport<'_> {
         let Some(doc) = self.read_doc(&path) else {
             return Err(NO_FILE.to_owned());
         };
-        let wires = match profile {
-            Some(profile) => device_zip::collect_wires(profile, &guid, modes, wire_env),
-            None => json!({"modes": [], "actions": [], "outputs": [], "tree": {}}),
+        // A vJoy used as an input is kept in the profile under the vJoy's own id (A4-8).
+        let wires_guid = match vjoy_number_of(&name) {
+            n if n > 0 && guid.is_empty() => wire_env.vjoy_guid(n),
+            _ => guid.clone(),
+        };
+        let collected = match profile {
+            Some(profile) => {
+                device_zip::collect_wires_report(profile, &wires_guid, modes, wire_env)
+            }
+            None => device_zip::Collected {
+                wires: json!({"modes": [], "actions": [], "outputs": [], "tree": {}}),
+                left_out: Vec::new(),
+            },
         };
         // The preview's picture: the device's background picture, else the bottom one.
         let exists = |reference: &str| self.world.resolve(&name, &guid, reference).is_some();
@@ -281,11 +345,13 @@ impl PackExport<'_> {
         Ok(ExportPlan {
             device: name,
             guid,
-            wires,
+            wires: collected.wires,
             modes: modes.map(|m| m.to_vec()),
             made_by: fold(&text_or_empty(notes.get("author"))),
             note: crate::pytext::strip(&text_or_empty(notes.get("note"))).to_owned(),
             photo_path: photo.map(|p| p.display().to_string()).unwrap_or_default(),
+            no_profile: profile.is_none(),
+            left_out: collected.left_out,
         })
     }
 
@@ -301,13 +367,30 @@ impl PackExport<'_> {
             modes: plan.modes.as_deref(),
             ..GmapOptions::default()
         };
-        let data =
-            device_zip::build_gmap(self.env, &plan.device, &plan.guid, Some(&plan.wires), &opts)?;
+        let (members, lost) = device_zip::gmap_members_report(
+            self.env,
+            &plan.device,
+            &plan.guid,
+            Some(&plan.wires),
+            &opts,
+        )?;
+        // The limit is checked on what will be written, before anything is (D-XI-FIXES 3).
+        let unpacked: u64 = members.iter().map(|(_, bytes)| bytes.len() as u64).sum();
+        if unpacked > crate::stores::PACK_MAX_UNPACKED {
+            return Err(too_big_text(unpacked));
+        }
+        let data = crate::stores::PackMembers { members }
+            .write()
+            .map_err(|e| e.to_string())?;
+        let mut left_out = plan.left_out.clone();
+        left_out.extend(lost);
         let info = ExportInfo {
             device: plan.device.clone(),
             photo_path: plan.photo_path.clone(),
             bytes: data.len(),
             size_text: library_build::size_text(data.len()),
+            no_profile: plan.no_profile,
+            left_out,
         };
         Ok((data, info))
     }
@@ -316,6 +399,7 @@ impl PackExport<'_> {
     pub fn write_pack(&self, plan: &ExportPlan, dest: &Path) -> Value {
         match self.build_pack(plan) {
             Ok((data, info)) => self.save_pack(&data, &info, dest),
+            Err(why) if why.ends_with(NOT_WRITTEN) => json!({"ok": false, "error": why}),
             Err(why) => json!({"ok": false, "error": format!("Export failed. {why}")}),
         }
     }
@@ -329,34 +413,34 @@ impl PackExport<'_> {
     }
 
     fn save_pack_steps(&self, data: &[u8], info: &ExportInfo, dest: &Path) -> Value {
-        if self.port.write_file(dest, data).is_err() {
-            self.world.trace_save("exportPack", dest, "error");
-            return json!({
-                "ok": false,
-                "error": library_build::export_failure(
-                    self.port, dest, "", "the file could not be written there"),
-            });
-        }
-        let readable = self
+        // Written to a temporary file, read back there, and only then renamed over the old
+        // file: a file this program can't read never replaces a good one (D-XI-FIXES 3).
+        if let Err(failure) = self
             .port
-            .read_file(dest)
-            .is_some_and(|bytes| read_zip(&bytes).is_ok());
-        if !readable {
-            self.world.trace_save("exportPack", dest, "unreadable");
+            .write_checked(dest, data, &library_build::readable_pack)
+        {
+            let result = match failure {
+                SaveFailure::NotWritten(_) => "error",
+                SaveFailure::Unreadable(_) => "unreadable",
+            };
+            self.world.trace_save("exportPack", dest, result);
             return json!({
                 "ok": false,
-                "error": library_build::export_failure(
-                    self.port, dest, "it was written but could not be read back", ""),
+                "error": library_build::save_failure_text(self.port, dest, &failure),
             });
         }
         self.world.trace_save("exportPack", dest, "ok");
-        json!({
+        let mut result = json!({
             "ok": true,
             "path": dest.display().to_string(),
             "folderUrl": dest.parent().map(library_build::as_uri).unwrap_or_default(),
             "device": info.device,
             "sizeText": info.size_text,
-        })
+        });
+        if !info.left_out.is_empty() {
+            result["leftOut"] = json!(info.left_out);
+        }
+        result
     }
 
     /// `assemble(...)`: the `.gmap` of one device; `Err`: why not.

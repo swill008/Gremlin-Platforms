@@ -1131,6 +1131,11 @@ pub fn pack_safe_member(name: &str) -> &str {
     if rest.is_empty() || rest.contains('/') || rest.contains('\\') || rest == "." || rest == ".." {
         return "";
     }
+    // A name Windows keeps for a device, or one that names a stream (":") or ends in a dot or
+    // a space, is not a picture file (A2-7).
+    if is_reserved_file_name(rest) || rest.contains(':') || rest.ends_with(['.', ' ']) {
+        return "";
+    }
     rest
 }
 
@@ -1394,6 +1399,44 @@ pub fn last_write_failure_notice_closed() -> String {
     }
 }
 
+/// The deepest nesting a document of a device file may have. Python's reader goes to 2998
+/// levels, but everything that walks the document after it (describe, import) goes one stack
+/// frame deeper for each, so a hostile file could end the program (A2-14). A module or wires
+/// file is a few levels deep.
+const MAX_NESTING: usize = 100;
+
+/// Whether a JSON value nests more than [`MAX_NESTING`] levels (counted without recursion).
+fn nested_too_deep(value: &Value) -> bool {
+    let mut pending: Vec<(&Value, usize)> = vec![(value, 1)];
+    while let Some((at, depth)) = pending.pop() {
+        let inner: Vec<&Value> = match at {
+            Value::Array(items) => items.iter().collect(),
+            Value::Object(map) => map.values().collect(),
+            _ => continue,
+        };
+        if depth > MAX_NESTING {
+            return true;
+        }
+        pending.extend(inner.into_iter().map(|v| (v, depth + 1)));
+    }
+    false
+}
+
+/// Whether a file name is one Windows keeps for a device ("NUL.png", "com1", "CON"): writing a
+/// file by it opens the device, not a file (A2-7).
+pub fn is_reserved_file_name(name: &str) -> bool {
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end()
+        .to_ascii_uppercase();
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (stem.len() == 4
+            && (stem.starts_with("COM") || stem.starts_with("LPT"))
+            && matches!(stem.as_bytes()[3], b'1'..=b'9'))
+}
+
 /// Why `device_library._read_pack` can't read `bytes` as a device file, in its own words
 /// (`None`: it can). Python's order: the zip opens, the size, `gmap.json`, then each part
 /// it reads (module, wires, outputs), and last `testzip` for a member nothing read.
@@ -1456,8 +1499,14 @@ pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
                 py_utf8_error(&data, &e)
             )
         })?;
-        crate::pyjson::parse(text)
-            .map_err(|why| format!("It could not be read (its {name}: {why})."))
+        let value = crate::pyjson::parse(text)
+            .map_err(|why| format!("It could not be read (its {name}: {why})."))?;
+        if nested_too_deep(&value) {
+            return Err(format!(
+                "It could not be read (its {name} is nested too deeply)."
+            ));
+        }
+        Ok(value)
     };
     let head = match json(GMAP_JSON) {
         Ok(head) => head,

@@ -1574,7 +1574,48 @@ fn norm_urls(v: &Value) -> Value {
     }
 }
 
+/// Python's answers have none of the keys the Export / Import fixes added to the preview.
+fn without_new_keys(value: &Value) -> Value {
+    let mut value = value.clone();
+    if let Some(map) = value.as_object_mut() {
+        for key in [
+            "refused",
+            "missingOsc",
+            "oscTargets",
+            "otherDevices",
+            "brings",
+            "wrongModes",
+            "wireLines",
+        ] {
+            map.remove(key);
+        }
+    }
+    value
+}
+
+/// Python's text with the two things this program words differently (D-XI-FIXES 16, G11): the
+/// importing PC works the wire sentences out itself, without the exporting PC's "(no output
+/// module)" and "(not claimed)", and the zoom is a whole percent of the shown zoom (a stored
+/// 80 is "8000%").
+fn in_this_programs_words(value: &Value) -> Value {
+    match value {
+        Value::String(text) => Value::String(
+            text.replace(" (no output module)", "")
+                .replace(" (not claimed)", "")
+                .replace("Zoom: 80%", "Zoom: 8000%"),
+        ),
+        Value::Array(items) => Value::Array(items.iter().map(in_this_programs_words).collect()),
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .map(|(k, v)| (k.clone(), in_this_programs_words(v)))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
 fn same_json(name: &str, got: &Value, want: &Value) {
+    let (got, want) = (&without_new_keys(got), &in_this_programs_words(want));
     if got != want {
         panic!(
             "{name}: differs\n got: {}\nwant: {}",

@@ -149,17 +149,19 @@ impl ExportPort for Port {
     fn is_inside_modules(&self, _dest: &Path) -> bool {
         false
     }
-    fn write_file(&self, dest: &Path, data: &[u8]) -> io::Result<()> {
+    fn write_checked(
+        &self,
+        dest: &Path,
+        data: &[u8],
+        check: &dyn Fn(&[u8]) -> Result<(), String>,
+    ) -> Result<(), SaveFailure> {
         if self.fail_write {
-            return Err(io::Error::other("disk says no"));
+            return Err(SaveFailure::NotWritten(io::Error::other("disk says no")));
         }
-        std::fs::write(dest, data)
-    }
-    fn read_file(&self, dest: &Path) -> Option<Vec<u8>> {
-        if self.junk_read {
-            return Some(b"junk".to_vec());
-        }
-        std::fs::read(dest).ok()
+        // The temporary file reads back as junk, or as it was written.
+        let back: &[u8] = if self.junk_read { b"junk" } else { data };
+        check(back).map_err(SaveFailure::Unreadable)?;
+        std::fs::write(dest, data).map_err(SaveFailure::NotWritten)
     }
     fn write_problem(&self, _dest: &Path, fallback: &str) -> String {
         format!("fixed why: {fallback}")
@@ -171,6 +173,13 @@ impl ExportPort for Port {
 fn check_info(what: &str, got: Value, want: &Value) {
     if what == "left_profile_names" {
         return;
+    }
+    // What Export now says it left out (an image outside the folder that can't be read) and
+    // that no profile was open are not in Python's info.
+    let mut got = got;
+    if let Some(info) = got.as_object_mut() {
+        info.remove("leftOut");
+        info.remove("noProfile");
     }
     assert_eq!(got, *want, "{what}: info");
 }
@@ -434,6 +443,8 @@ fn write_pack_saves_reads_back_and_traces_as_python_does() {
         made_by: String::new(),
         note: String::new(),
         photo_path: String::new(),
+        no_profile: false,
+        left_out: Vec::new(),
     };
     let (result, traces) = written(&fx, &good, &bad, "x.gmap");
     assert_eq!(result, golden["write_build_error"]["result"]);
@@ -460,7 +471,13 @@ fn write_pack_saves_reads_back_and_traces_as_python_does() {
         junk_read: true,
     };
     let (result, traces) = written(&fx, &junk, &plan_ok, "junk.gmap");
-    assert_eq!(result, golden["write_unreadable"]["result"]);
+    // The new file is read back before it is saved, and the words say so (D-XI-FIXES 3).
+    let mut want = golden["write_unreadable"]["result"].clone();
+    want["error"] = json!(want["error"].as_str().unwrap().replace(
+        "it was written but could not be read back.",
+        "the new file could not be read back, so nothing was saved."
+    ));
+    assert_eq!(result, want);
     assert_eq!(
         Value::Array(traces),
         fx.norm_value(&golden["write_unreadable"]["trace"])
@@ -524,3 +541,6 @@ fn pack_modes_counts_the_modes_with_actions() {
         }
     }
 }
+
+#[path = "xi_fix_x3_tests.rs"]
+mod xi_fix_x3;

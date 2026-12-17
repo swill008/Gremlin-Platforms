@@ -31,6 +31,7 @@ use serde_json::{json, Map, Value};
 
 use crate::library::{clean, SetupDraft, DAMAGED_PART, HOLDS, PARTS};
 use crate::library_copy::{with_folder, CurrentPack, ProfilePort};
+use crate::pack_refs::{refs_of, PackRef};
 use crate::profile_model::actions::{child_ids, et_tostring, property};
 use crate::profile_model::{normalize_uuid, ActionRules, ProfileModel, WriteCtx, Written};
 use crate::profile_xml::{input_element, Element, Input, Node};
@@ -113,6 +114,25 @@ pub trait WireEnv {
     fn key_layout(&self) -> Option<&dyn crate::keys::KeyLayout> {
         None
     }
+    /// The Send OSC target with this id as OSC's file has it (`osc_device_file.read_targets()`):
+    /// its name, host and port; None: no such target. Export writes it to `oscTargets`.
+    fn osc_target(&self, _id: &str) -> Option<OscTargetInfo> {
+        None
+    }
+    /// The id of the vJoy device with this number, "" when it is not listed
+    /// (`pairing._vjoy_guid`): the profile keeps a vJoy used as an input under it.
+    fn vjoy_guid(&self, _vjoy: i64) -> String {
+        String::new()
+    }
+}
+
+/// A Send OSC target as `bindings/wires.json`'s `oscTargets` holds it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OscTargetInfo {
+    pub id: String,
+    pub name: String,
+    pub host: String,
+    pub port: i64,
 }
 
 /// [`WireEnv`] as the actions' write hooks see it (`WriteEnv`), with the key tables
@@ -166,6 +186,12 @@ pub trait GmapEnv: WireEnv {
     fn module_source(&self, name: &str, guid: &str) -> Option<ModuleSource>;
     /// A picture of the device's folder (`rel` is `pictures/<file>`).
     fn picture(&self, name: &str, guid: &str, rel: &str) -> Option<Vec<u8>>;
+    /// A picture the module names by the reference as it is stored: an absolute path, a
+    /// `file:` URL, or a picture the program ships. Its bytes; None when it can't be read.
+    /// Export copies it into the file as `pictures/<name>` (D-XI-FIXES 9).
+    fn source_picture(&self, _name: &str, _guid: &str, _stored: &str) -> Option<Vec<u8>> {
+        None
+    }
     /// Every file of the device folder: (path in it with `/`, bytes); `Err` is the
     /// message Python gives. Order does not matter, [`build_setup`] sorts.
     fn folder_files(&self, name: &str, guid: &str) -> Result<Members, String>;
@@ -359,13 +385,8 @@ pub fn device_photo_ref(doc: &Value) -> String {
         .unwrap_or_default()
 }
 
-/// `store.named_refs`: the pictures a module document names, as stored. A sorted set
-/// (Python's is a hash set).
-pub fn named_refs(doc: &Value, env: &dyn GmapEnv) -> BTreeSet<String> {
-    named_refs_with(doc, &|d| env.makes_device_photo(d))
-}
-
-/// [`named_refs`] with `store.makes_device_photo` given as a function.
+/// `store.named_refs`: the pictures a module document names, as stored, with
+/// `store.makes_device_photo` given as a function. A sorted set (Python's is a hash set).
 pub fn named_refs_with(doc: &Value, makes_photo: &dyn Fn(&Value) -> bool) -> BTreeSet<String> {
     let mut refs = BTreeSet::new();
     if !doc.is_object() {
@@ -402,12 +423,7 @@ pub fn replace_strings(value: &Value, mapping: &HashMap<String, String>) -> Valu
 }
 
 /// `device_zip._normal_doc`: the doc with every picture it names as `pictures/<file>`, and
-/// those refs (each once).
-pub fn normal_doc(doc: &Value, env: &dyn GmapEnv) -> (Value, Vec<String>) {
-    normal_doc_with(doc, &|d| env.makes_device_photo(d))
-}
-
-/// [`normal_doc`] with `store.makes_device_photo` given as a function.
+/// those refs (each once), with `store.makes_device_photo` given as a function.
 pub fn normal_doc_with(doc: &Value, makes_photo: &dyn Fn(&Value) -> bool) -> (Value, Vec<String>) {
     let mapping: HashMap<String, String> = named_refs_with(doc, makes_photo)
         .into_iter()
@@ -596,17 +612,26 @@ pub fn only_modes(wires: &Value, modes: Option<&[String]>) -> Value {
         .filter(|a| wanted.contains(&action_id(&block_text(a))))
         .cloned()
         .collect();
+    let kept_text: String = kept_actions
+        .iter()
+        .map(block_text)
+        .collect::<Vec<_>>()
+        .join("\n");
     out.insert("actions".into(), Value::Array(kept_actions));
-    if truthy(wires.get("osc")) {
-        let text = blocks.join("\n");
-        let osc: Vec<Value> = list("osc")
+    // The OSC rows and Send OSC targets the kept inputs and actions use.
+    let used = format!("{}\n{kept_text}", blocks.join("\n"));
+    for (key, field) in [("osc", "uid"), ("oscTargets", "id")] {
+        if !truthy(wires.get(key)) {
+            continue;
+        }
+        let rows: Vec<Value> = list(key)
             .into_iter()
-            .filter(|row| !row.is_object() || text.contains(&str_of(row.get("uid"))))
+            .filter(|row| !row.is_object() || used.contains(&str_of(row.get(field))))
             .collect();
-        if osc.is_empty() {
-            out.remove("osc");
+        if rows.is_empty() {
+            out.remove(key);
         } else {
-            out.insert("osc".into(), Value::Array(osc));
+            out.insert(key.into(), Value::Array(rows));
         }
     }
     Value::Object(out)
@@ -674,9 +699,10 @@ fn xbox_short(value: &str) -> Option<&'static str> {
     })
 }
 
-/// `wiring.vjoy_dest(.., short=True)` of a Map to vJoy action; None when its properties
-/// can't be read (Python `except (TypeError, ValueError): continue`).
-fn vjoy_label(action: &Element, env: &dyn WireEnv) -> Option<String> {
+/// Where a Map to vJoy action sends to: the vJoy, the kind of control ("axis", "hat",
+/// "button"), its number and the words "vJoy 2 X"; None when its properties can't be read
+/// (Python `except (TypeError, ValueError): continue`).
+fn vjoy_target(action: &Element) -> Option<(i64, &'static str, i64, String)> {
     let id = crate::pyfloat::python_int(&property_text(action, "vjoy-device-id")?)?;
     let number = crate::pyfloat::python_int(&property_text(action, "vjoy-input-id")?)?;
     let kind_text = property_text(action, "vjoy-input-type")?
@@ -694,7 +720,13 @@ fn vjoy_label(action: &Element, env: &dyn WireEnv) -> Option<String> {
         "hat" => format!("H{number}"),
         _ => format!("B{number}"),
     };
-    let text = format!("vJoy {id} {short}");
+    Some((id, kind, number, format!("vJoy {id} {short}")))
+}
+
+/// `wiring.vjoy_dest(.., short=True)` of a Map to vJoy action, with the exporting PC's word
+/// about its output module (the stored fallback line).
+fn vjoy_label(action: &Element, env: &dyn WireEnv) -> Option<String> {
+    let (id, kind, number, text) = vjoy_target(action)?;
     if env.vjoy_module_name(id).is_empty() {
         return Some(format!("{text} (no output module)"));
     }
@@ -702,6 +734,36 @@ fn vjoy_label(action: &Element, env: &dyn WireEnv) -> Option<String> {
         return Some(format!("{text} (not claimed)"));
     }
     Some(text)
+}
+
+/// The actions of a file's wires by id, to work wire sentences out from ([`wire_dests`]).
+pub(crate) fn action_library(blocks: &[String]) -> HashMap<String, Element> {
+    blocks
+        .iter()
+        .filter_map(|block| crate::profile_xml::parse_element(block).ok())
+        .map(|action| (normalize_uuid(action.attribute("id").unwrap_or("")), action))
+        .collect()
+}
+
+/// Where the actions an input block reaches send to ("vJoy 2 X", "Xbox 1 A"), worked out from
+/// the actions as they will be on the importing PC (08 S120). No word about an output module:
+/// that is a fact about the PC that wrote the file.
+pub(crate) fn wire_dests(input_block: &str, library: &HashMap<String, Element>) -> Vec<String> {
+    let mut reached: Vec<&Element> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    for id in uuid_matches(input_block) {
+        if let Some(root) = library.get(&normalize_uuid(&id)) {
+            walk(library, root, &mut seen, &mut reached);
+        }
+    }
+    reached
+        .into_iter()
+        .filter_map(|action| match action.attribute("type") {
+            Some("map-to-vjoy") => vjoy_target(action).map(|t| t.3),
+            Some("map-to-xbox") => xbox_label(action),
+            _ => None,
+        })
+        .collect()
 }
 
 /// `wiring.xbox_dest(.., short=True)` of a Map to Xbox action.
@@ -1010,15 +1072,45 @@ struct Bucket {
     inputs: Vec<Element>,
 }
 
-/// The control as the pack file stores it; the import window names it (`describe::wire_lines`).
-fn input_word(input: &Input) -> String {
-    let word = match input.input_type.as_str() {
-        "axis" => "Axis",
-        "hat" => "Hat",
-        "button" => "Button",
-        _ => "Control",
+/// A key's name as this PC's layout gives it ("Key 30" when it can't be told).
+fn key_name(id: &str, env: &dyn WireEnv) -> String {
+    let number: u32 = id.trim().parse().unwrap_or(0);
+    let (scan, extended) = (number & 0xFFFF, number >> 16 != 0);
+    env.key_layout()
+        .and_then(|layout| {
+            crate::keys::KeyTables::new()
+                .key_from_code(layout, scan, extended)
+                .ok()
+        })
+        .map_or_else(|| format!("Key {scan}"), |key| key.name().to_owned())
+}
+
+/// A mouse input by name ("Mouse Left").
+fn mouse_name(id: &str) -> String {
+    let word = match id.trim() {
+        "1" => "Left",
+        "2" => "Right",
+        "3" => "Middle",
+        "4" => "Forward",
+        "5" => "Back",
+        "10" => "Wheel Up",
+        "11" => "Wheel Down",
+        other => other,
     };
-    format!("{word} {}", input.input_id)
+    format!("Mouse {word}")
+}
+
+/// The control as the pack file stores it; the import window names it (`describe::wire_lines`).
+/// A key and a mouse input are named, never "Control N" (G11).
+fn input_word(input: &Input, env: &dyn WireEnv) -> String {
+    match input.input_type.as_str() {
+        "axis" => format!("Axis {}", input.input_id),
+        "hat" => format!("Hat {}", input.input_id),
+        "button" => format!("Button {}", input.input_id),
+        "key" => key_name(&input.input_id, env),
+        "mouse" => mouse_name(&input.input_id),
+        _ => format!("Control {}", input.input_id),
+    }
 }
 
 /// The action elements below (and including) `root`, depth first, each once; ids in the
@@ -1101,8 +1193,9 @@ fn is_osc_block(node: &Element) -> bool {
 }
 
 /// `device_pack._with_osc_uids`: each OSC input block with its permanent id, and the OSC
-/// rows they are on.
-fn with_osc_uids(buckets: &mut [Bucket], env: &dyn WireEnv) -> Vec<Value> {
+/// rows they are on, with the rows any written action names (a Condition, a Macro step; the
+/// `texts` are the actions' XML).
+fn with_osc_uids(buckets: &mut [Bucket], texts: &[String], env: &dyn WireEnv) -> Vec<Value> {
     let mut wanted: Vec<String> = Vec::new();
     for bucket in buckets.iter_mut() {
         for block in bucket.inputs.iter_mut() {
@@ -1137,6 +1230,16 @@ fn with_osc_uids(buckets: &mut [Bucket], env: &dyn WireEnv) -> Vec<Value> {
             set_osc_ref(block, &kind, number, &uid);
             if !wanted.contains(&uid) {
                 wanted.push(uid);
+            }
+        }
+    }
+    for text in texts {
+        for named in refs_of(text) {
+            if let PackRef::Osc { uid, .. } = named {
+                let uid = uid.trim().to_lowercase();
+                if !uid.is_empty() && !wanted.contains(&uid) {
+                    wanted.push(uid);
+                }
             }
         }
     }
@@ -1176,6 +1279,30 @@ fn set_osc_ref(node: &mut Element, kind: &str, number: i64, uid: &str) {
         .insert(at, Node::Element(Element::with_text("osc-uid", uid)));
 }
 
+/// What [`collect_wires_report`] makes: the wires, and what Export left out of them (said
+/// after Export, D-XI-FIXES 8).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Collected {
+    pub wires: Value,
+    pub left_out: Vec<String>,
+}
+
+/// "2 unfinished actions (A, B)": the sentence for something Export left out. At most five are
+/// named.
+fn left_out_text(items: &[String], one: &str, many: &str) -> String {
+    let mut list = items
+        .iter()
+        .take(5)
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .join(", ");
+    if items.len() > 5 {
+        list.push_str(&format!(", and {} more", items.len() - 5));
+    }
+    let word = if items.len() == 1 { one } else { many };
+    format!("{} {word} ({list})", items.len())
+}
+
 /// `device_pack._collect_wires`: what a device's bindings in a profile become in
 /// `bindings/wires.json`: its modes (a line and an input block per bound input), the
 /// actions they reach, the outputs they send to, the mode tree and the OSC rows. `only`:
@@ -1186,13 +1313,29 @@ pub fn collect_wires(
     only: Option<&[String]>,
     env: &dyn WireEnv,
 ) -> Value {
-    let empty = json!({"modes": [], "actions": [], "outputs": [], "tree": {}});
+    collect_wires_report(profile, guid, only, env).wires
+}
+
+/// [`collect_wires`] with what was left out. An action whose write hook says no (unfinished) is
+/// not written; an input none of whose actions is written is left out whole, so an import never
+/// replaces a working wire with an empty one (D-XI-FIXES 8). The outputs, OSC rows and OSC
+/// targets come from every action that is written, whatever its kind (08 S117-S120).
+pub fn collect_wires_report(
+    profile: &ProfileModel,
+    guid: &str,
+    only: Option<&[String]>,
+    env: &dyn WireEnv,
+) -> Collected {
+    let empty = || Collected {
+        wires: json!({"modes": [], "actions": [], "outputs": [], "tree": {}}),
+        left_out: Vec::new(),
+    };
     let text = guid.trim();
     if text.is_empty() {
-        return empty;
+        return empty();
     }
     let Some(want) = guid_hex(text) else {
-        return empty;
+        return empty();
     };
     // Each action as Python writes it; the walks below read these.
     let ids: HashSet<String> = profile
@@ -1209,8 +1352,8 @@ pub fn collect_wires(
         has_action: &has_action,
         env: &hook_env,
     };
-    // Python walks every action object but writes only those whose `to_xml()` gives a
-    // node; the others (unfinished, or failing to load) stay in the walk and the labels.
+    // Python walks every action object but writes only those whose `to_xml()` gives a node;
+    // the others (unfinished, or failing to load) are left out and said.
     let mut dropped: HashSet<String> = HashSet::new();
     let library: HashMap<String, Element> = profile
         .library()
@@ -1224,10 +1367,13 @@ pub fn collect_wires(
             (id, node)
         })
         .collect();
+    let id_of = |a: &Element| normalize_uuid(a.attribute("id").unwrap_or(""));
     let mut buckets: Vec<Bucket> = Vec::new();
     let mut actions: Vec<&Element> = Vec::new();
     let mut action_seen: HashSet<String> = HashSet::new();
-    let mut outputs: Vec<String> = Vec::new();
+    let mut unfinished: Vec<String> = Vec::new();
+    let mut unfinished_seen: HashSet<String> = HashSet::new();
+    let mut unwritten_inputs: Vec<String> = Vec::new();
     for input in profile.inputs() {
         if guid_hex(&input.device_id).as_deref() != Some(want.as_str()) {
             continue;
@@ -1243,29 +1389,54 @@ pub fn collect_wires(
         if only.is_some_and(|m| !m.contains(&mode)) {
             continue;
         }
-        // The labels: each action once per input (usages._walk's shared `seen`).
-        let mut labels: Vec<String> = Vec::new();
+        // Every action the input reaches, each once, in the order Python walks them.
+        let mut reached: Vec<&Element> = Vec::new();
         let mut shared: HashSet<String> = HashSet::new();
         for binding in &input.bindings {
             let Some(root) = library.get(&normalize_uuid(&binding.root_action)) else {
                 continue;
             };
-            let mut walked = Vec::new();
-            walk(&library, root, &mut shared, &mut walked);
-            for action in walked {
-                let label = match action.attribute("type") {
-                    Some("map-to-vjoy") => vjoy_label(action, env),
-                    Some("map-to-xbox") => xbox_label(action),
-                    _ => None,
-                };
-                labels.extend(label);
+            walk(&library, root, &mut shared, &mut reached);
+        }
+        let control = input_word(input, env);
+        let place = if mode == "Default" {
+            String::new()
+        } else {
+            format!(" in {mode}")
+        };
+        let real: Vec<&Element> = reached
+            .iter()
+            .copied()
+            .filter(|a| a.attribute("type") != Some("root"))
+            .collect();
+        for action in real.iter().copied().filter(|a| dropped.contains(&id_of(a))) {
+            if unfinished_seen.insert(id_of(action)) {
+                let tag = action.attribute("type").unwrap_or("");
+                let name = profile.rules().and_then(|r| r.name_of(tag)).unwrap_or(tag);
+                unfinished.push(format!("{name} on {control}{place}"));
             }
         }
+        if !real.is_empty() && real.iter().all(|a| dropped.contains(&id_of(a))) {
+            unwritten_inputs.push(format!("{control}{place}"));
+            continue;
+        }
+        // The fallback line: where the written actions send to (the importing PC works its
+        // own sentence out from the actions, 08 S120).
+        let labels: Vec<String> = reached
+            .iter()
+            .copied()
+            .filter(|a| !dropped.contains(&id_of(a)))
+            .filter_map(|action| match action.attribute("type") {
+                Some("map-to-vjoy") => vjoy_label(action, env),
+                Some("map-to-xbox") => xbox_label(action),
+                _ => None,
+            })
+            .collect();
         let dest = labels.join(" + ");
         let line = if dest.is_empty() {
-            input_word(input)
+            control
         } else {
-            format!("{} → {dest}", input_word(input))
+            format!("{control} \u{2192} {dest}")
         };
         let at = match buckets.iter().position(|b| b.name == mode) {
             Some(at) => at,
@@ -1280,51 +1451,57 @@ pub fn collect_wires(
         };
         buckets[at].lines.push(line);
         buckets[at].inputs.push(input_element(input));
-        for binding in &input.bindings {
-            let Some(root) = library.get(&normalize_uuid(&binding.root_action)) else {
-                continue;
-            };
-            let mut walked = Vec::new();
-            walk(&library, root, &mut HashSet::new(), &mut walked);
-            for action in walked {
-                let key = normalize_uuid(action.attribute("id").unwrap_or(""));
-                if action_seen.insert(key) {
-                    actions.push(action);
-                }
-            }
-        }
-        for label in labels {
-            let lower = label.to_lowercase();
-            let parts: Vec<&str> = label.split_whitespace().collect();
-            if lower.starts_with("vjoy") {
-                if parts.len() >= 2 {
-                    let title = format!("vJoy {}", parts[1]);
-                    if !outputs.contains(&title) {
-                        outputs.push(title);
-                    }
-                }
-            } else if lower.starts_with("xbox") {
-                let title = if parts.len() >= 2 {
-                    parts[..2].join(" ")
-                } else {
-                    "Xbox".to_owned()
-                };
-                if !outputs.contains(&title) {
-                    outputs.push(title);
-                }
+        for action in reached {
+            if action_seen.insert(id_of(action)) {
+                actions.push(action);
             }
         }
     }
     let mut action_blocks: Vec<Element> = actions
         .iter()
-        .filter(|a| !dropped.contains(&normalize_uuid(a.attribute("id").unwrap_or(""))))
-        .map(|a| (*a).clone())
+        .copied()
+        .filter(|a| !dropped.contains(&id_of(a)))
+        .cloned()
         .collect();
+    let texts: Vec<String> = action_blocks.iter().map(et_tostring).collect();
+    // The outputs: every vJoy and pad any written action names, in the order they come.
+    let mut outputs: Vec<String> = Vec::new();
+    for text in &texts {
+        for named in refs_of(text) {
+            let title = match named {
+                PackRef::Vjoy(n) => format!("vJoy {n}"),
+                PackRef::Xbox(n) => format!("Xbox {n}"),
+                _ => continue,
+            };
+            if !outputs.contains(&title) {
+                outputs.push(title);
+            }
+        }
+    }
+    // The Send OSC targets they aim at, as OSC's file has them.
+    let mut osc_targets: Vec<Value> = Vec::new();
+    let mut lost_targets: Vec<String> = Vec::new();
+    let mut target_seen: HashSet<String> = HashSet::new();
+    for text in &texts {
+        for named in refs_of(text) {
+            let PackRef::OscTarget { id, name } = named else {
+                continue;
+            };
+            if id.is_empty() || !target_seen.insert(id.clone()) {
+                continue;
+            }
+            match env.osc_target(&id) {
+                Some(t) => osc_targets
+                    .push(json!({"id": t.id, "name": t.name, "host": t.host, "port": t.port})),
+                None => lost_targets.push(if name.is_empty() { id } else { name }),
+            }
+        }
+    }
     for action in &mut action_blocks {
         with_logical_uids(action, env);
     }
     let names: Vec<String> = buckets.iter().map(|b| b.name.clone()).collect();
-    let osc = with_osc_uids(&mut buckets, env);
+    let osc = with_osc_uids(&mut buckets, &texts, env);
     let modes: Vec<Value> = buckets
         .iter()
         .map(|b| {
@@ -1351,7 +1528,35 @@ pub fn collect_wires(
     if !osc.is_empty() {
         out.insert("osc".into(), Value::Array(osc));
     }
-    Value::Object(out)
+    if !osc_targets.is_empty() {
+        out.insert("oscTargets".into(), Value::Array(osc_targets));
+    }
+    let mut left_out = Vec::new();
+    if !unfinished.is_empty() {
+        left_out.push(left_out_text(
+            &unfinished,
+            "unfinished action",
+            "unfinished actions",
+        ));
+    }
+    if !unwritten_inputs.is_empty() {
+        left_out.push(left_out_text(
+            &unwritten_inputs,
+            "control with no finished action",
+            "controls with no finished action",
+        ));
+    }
+    if !lost_targets.is_empty() {
+        left_out.push(left_out_text(
+            &lost_targets,
+            "Send OSC target that OSC doesn't have",
+            "Send OSC targets that OSC doesn't have",
+        ));
+    }
+    Collected {
+        wires: Value::Object(out),
+        left_out,
+    }
 }
 
 // ---- build_gmap ---------------------------------------------------------------------
@@ -1369,10 +1574,12 @@ pub struct GmapOptions<'a> {
     pub modes: Option<&'a [String]>,
 }
 
-/// `device_zip._bindings`: the bindings part of the wires and the output modules they
-/// send to (folder name, document, pictures it names).
-type OutputEntry = (String, String, Value, Vec<String>);
+/// An output module the wires send to: the title it is shown by, the name it was looked up
+/// by, and the module.
+type OutputEntry = (String, String, OutputModule);
 
+/// `device_zip._bindings`: the bindings part of the wires and the output modules they
+/// send to.
 fn bindings(wires: &Value, env: &dyn GmapEnv) -> (Option<Value>, Vec<OutputEntry>) {
     if !truthy(wires.get("modes")) {
         return (None, Vec::new());
@@ -1387,8 +1594,10 @@ fn bindings(wires: &Value, env: &dyn GmapEnv) -> (Option<Value>, Vec<OutputEntry
         "tree".into(),
         wires.get("tree").cloned().unwrap_or(Value::Null),
     );
-    if truthy(wires.get("osc")) {
-        part.insert("osc".into(), wires["osc"].clone());
+    for key in ["osc", "oscTargets"] {
+        if truthy(wires.get(key)) {
+            part.insert(key.into(), wires[key].clone());
+        }
     }
     let mut outputs = Vec::new();
     for name in wires
@@ -1398,32 +1607,170 @@ fn bindings(wires: &Value, env: &dyn GmapEnv) -> (Option<Value>, Vec<OutputEntry
         .flatten()
     {
         let name = str_of(Some(name));
-        if let Some(built) = output_doc(&name, env) {
-            outputs.push(built);
+        if let Some(found) = output_module_of(&name, env) {
+            outputs.push(found);
         }
     }
     (Some(Value::Object(part)), outputs)
 }
 
-/// `device_zip._output_doc`.
-fn output_doc(name: &str, env: &dyn GmapEnv) -> Option<OutputEntry> {
-    let module = env.output_module(name)?;
-    if !truthy(Some(&module.doc)) {
-        return None;
+/// The output module for "vJoy N" or a pad: by its title, and for a vJoy also by the name of
+/// the module that really drives that vJoy (A2-5). Not found, or empty: None.
+fn output_module_of(title: &str, env: &dyn GmapEnv) -> Option<OutputEntry> {
+    let number = title
+        .strip_prefix("vJoy ")
+        .and_then(|n| n.trim().parse::<i64>().ok());
+    let mut tries = vec![title.to_owned()];
+    if let Some(n) = number {
+        let own = env.vjoy_module_name(n);
+        if !own.is_empty() && own != title {
+            tries.push(own);
+        }
     }
-    let (doc, refs) = normal_doc(&module.doc, env);
-    let mut doc = doc.as_object().cloned().unwrap_or_default();
-    doc.shift_remove("boundGuidLocal");
-    doc.shift_remove("boundName");
-    doc.insert("device".into(), json!(name));
-    if env.is_output_name(name) {
-        doc.insert("direction".into(), json!("dest"));
+    tries.into_iter().find_map(|name| {
+        let module = env.output_module(&name)?;
+        truthy(Some(&module.doc)).then(|| (title.to_owned(), name, module))
+    })
+}
+
+/// A module document with every picture it names as `pictures/<file>`, the picture files to
+/// pack, and what could not be read (D-XI-FIXES 9). `fetch(normal, stored)`: the bytes of a
+/// picture; `normal` is its `pictures/<file>` name ("" for one outside the folder), `stored`
+/// the reference as the document has it.
+fn carry_pictures(
+    doc: &Value,
+    makes_photo: &dyn Fn(&Value) -> bool,
+    fetch: &dyn Fn(&str, &str) -> Option<Vec<u8>>,
+) -> (Value, Vec<(String, Vec<u8>)>, Vec<String>) {
+    let stored = named_refs_with(doc, makes_photo);
+    let mut mapping: HashMap<String, String> = HashMap::new();
+    let mut files: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut unread: Vec<String> = Vec::new();
+    let photo = picture_ref(DEVICE_PHOTO);
+    // The pictures in the device's own folder keep their names.
+    for reference in &stored {
+        let normal = normal_ref(reference);
+        let file = picture_name(&normal);
+        if file.is_empty() {
+            continue;
+        }
+        mapping.insert(reference.clone(), normal.clone());
+        if files.iter().any(|(f, _)| *f == file) {
+            continue;
+        }
+        match fetch(&normal, reference) {
+            Some(bytes) => files.push((file, bytes)),
+            // The made device photo may not exist yet: not a loss.
+            None if normal != photo => unread.push(file),
+            None => {}
+        }
     }
-    doc.insert(
-        "pack".into(),
-        json!({"exportedName": name, "exportedGuid": module.guid, "slug": module.slug}),
-    );
-    Some((module.slug, name.to_owned(), Value::Object(doc), refs))
+    // The ones outside it are copied in under a free name.
+    for reference in &stored {
+        let normal = normal_ref(reference);
+        if !picture_name(&normal).is_empty() || normal.is_empty() {
+            continue;
+        }
+        let base = outside_name(reference);
+        match fetch("", reference) {
+            Some(bytes) => {
+                let file = free_picture_name(&base, &files);
+                mapping.insert(reference.clone(), format!("{PICTURES}{file}"));
+                files.push((file, bytes));
+            }
+            None => unread.push(base),
+        }
+    }
+    unread.sort();
+    unread.dedup();
+    (replace_strings(doc, &mapping), files, unread)
+}
+
+/// The file name an outside picture reference ends in ("a.png" for `C:\x\a.png` and for
+/// `file:///C:/x/a.png`), a plain name safe to write.
+fn outside_name(reference: &str) -> String {
+    let local = crate::module_pictures::local_path(reference);
+    let name = local
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| last_name(reference));
+    safe_picture_file(&name)
+}
+
+/// A file name for a picture in a pack: no folder parts, and not a name Windows reserves for a
+/// device (a name like "NUL.png" gets a "_" before it).
+pub(crate) fn safe_picture_file(name: &str) -> String {
+    let plain: String = name
+        .chars()
+        .map(|c| {
+            if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let plain = plain.trim_matches([' ', '.']).to_owned();
+    let plain = if plain.is_empty() {
+        "picture".to_owned()
+    } else {
+        plain
+    };
+    if crate::stores::is_reserved_file_name(&plain) {
+        format!("_{plain}")
+    } else {
+        plain
+    }
+}
+
+/// `name`, or "name (2).ext" and so on, not yet one of `files` (compared as Windows does).
+fn free_picture_name(name: &str, files: &[(String, Vec<u8>)]) -> String {
+    let taken = |n: &str| files.iter().any(|(f, _)| f.eq_ignore_ascii_case(n));
+    if !taken(name) {
+        return name.to_owned();
+    }
+    let (stem, ext) = match name.rfind('.') {
+        Some(i) if i > 0 => (&name[..i], &name[i..]),
+        _ => (name, ""),
+    };
+    (2..)
+        .map(|n| format!("{stem} ({n}){ext}"))
+        .find(|n| !taken(n))
+        .unwrap_or_else(|| name.to_owned())
+}
+
+/// "2 images could not be read and are not in the file (a.png, b.png)".
+fn unread_text(files: &[String]) -> String {
+    left_out_text(
+        files,
+        "image that could not be read, so it is not in the file",
+        "images that could not be read, so they are not in the file",
+    )
+}
+
+/// Why a module file Export reads can't be exported: "" when it can. A file that is only open
+/// in another program is not called damaged (G14).
+fn module_unreadable_text(env: &dyn GmapEnv, name: &str, guid: &str, damaged: &str) -> String {
+    if module_busy_now(damaged) {
+        format!(
+            "The module file of {} can't be read right now: another program may have it \
+             open. Try again in a moment.",
+            env.folder_name(name, guid)
+        )
+    } else {
+        format!(
+            "The module file of {} is damaged and can't be read, so it can't be exported. Choose \
+             Start Fresh on the device's card first (the damaged file is kept).",
+            env.folder_name(name, guid)
+        )
+    }
+}
+
+/// The reason a module file can't be read (`store.damage_of`) comes from the disk, not from
+/// what the file holds: it is locked or not allowed right now.
+pub fn module_busy_now(reason: &str) -> bool {
+    reason.starts_with("it can't be read ([Errno")
+        || reason.starts_with("it can't be read ([WinError")
 }
 
 /// `device_zip.build_gmap` as the entries of the zip, in Python's order (pictures sorted).
@@ -1435,6 +1782,17 @@ pub fn gmap_members(
     wires: Option<&Value>,
     opts: &GmapOptions<'_>,
 ) -> Result<Members, String> {
+    gmap_members_report(env, device_name, guid, wires, opts).map(|(members, _)| members)
+}
+
+/// [`gmap_members`] with what was left out: the pictures that could not be read.
+pub fn gmap_members_report(
+    env: &dyn GmapEnv,
+    device_name: &str,
+    guid: &str,
+    wires: Option<&Value>,
+    opts: &GmapOptions<'_>,
+) -> Result<(Members, Vec<String>), String> {
     let name = clean(device_name);
     let guid = guid.trim();
     if name.is_empty() {
@@ -1450,11 +1808,7 @@ pub fn gmap_members(
         .map(|m| m.damaged.clone())
         .unwrap_or_default();
     if !damaged.is_empty() && !opts.keep_damaged {
-        return Err(format!(
-            "The module file of {} is damaged and can't be read, so it can't be exported. Choose \
-             Start Fresh on the device's card first (the damaged file is kept).",
-            env.folder_name(&name, guid)
-        ));
+        return Err(module_unreadable_text(env, &name, guid, &damaged));
     }
     let mut label = Map::new();
     label.insert("format".into(), json!(GMAP_FORMAT));
@@ -1496,6 +1850,7 @@ pub fn gmap_members(
         outputs = o;
     }
     let mut members: Members = Vec::new();
+    let mut unread: Vec<String> = Vec::new();
     match module {
         None => members.push((GMAP_JSON.into(), entry_json(&Value::Object(label)))),
         Some(module) if !damaged.is_empty() => {
@@ -1504,39 +1859,70 @@ pub fn gmap_members(
             members.push((MODULE_JSON.into(), module.bytes));
         }
         Some(module) => {
-            let (doc, refs) = normal_doc(&module.doc, env);
+            let fetch = |normal: &str, stored: &str| {
+                let inside = (!normal.is_empty())
+                    .then(|| env.picture(&name, guid, normal))
+                    .flatten();
+                inside.or_else(|| env.source_picture(&name, guid, stored))
+            };
+            let (doc, pictures, lost) =
+                carry_pictures(&module.doc, &|d| env.makes_device_photo(d), &fetch);
+            unread.extend(lost);
             let mut doc = doc.as_object().cloned().unwrap_or_default();
             doc.shift_remove("boundGuidLocal");
             doc.shift_remove("boundName");
             members.push((GMAP_JSON.into(), entry_json(&Value::Object(label))));
             members.push((MODULE_JSON.into(), entry_json(&Value::Object(doc))));
-            for reference in refs {
-                let file = picture_name(&reference);
-                if file.is_empty() {
-                    continue;
-                }
-                if let Some(bytes) = env.picture(&name, guid, &reference) {
-                    members.push((format!("{PICTURES}{file}"), bytes));
-                }
+            let mut pictures = pictures;
+            pictures.sort_by(|a, b| a.0.cmp(&b.0));
+            for (file, bytes) in pictures {
+                members.push((format!("{PICTURES}{file}"), bytes));
             }
         }
     }
     if let Some(part) = part {
         members.push((WIRES_ENTRY.into(), entry_json(&part)));
     }
-    for (slug, output_name, doc, refs) in outputs {
-        members.push((format!("{OUTPUTS}{slug}.json"), entry_json(&doc)));
-        for reference in refs {
-            let file = picture_name(&reference);
-            if file.is_empty() {
-                continue;
-            }
-            if let Some(bytes) = env.output_picture(&output_name, &reference) {
-                members.push((format!("{OUTPUTS}{slug}/{PICTURES}{file}"), bytes));
-            }
+    for (title, looked_up, module) in outputs {
+        let fetch = |normal: &str, stored: &str| {
+            let inside = (!normal.is_empty())
+                .then(|| env.output_picture(&looked_up, normal))
+                .flatten();
+            inside.or_else(|| env.source_picture(&looked_up, "", stored))
+        };
+        let (doc, pictures, lost) =
+            carry_pictures(&module.doc, &|d| env.makes_device_photo(d), &fetch);
+        unread.extend(lost);
+        let mut doc = doc.as_object().cloned().unwrap_or_default();
+        doc.shift_remove("boundGuidLocal");
+        doc.shift_remove("boundName");
+        doc.insert("device".into(), json!(title));
+        if env.is_output_name(&title) {
+            doc.insert("direction".into(), json!("dest"));
+        }
+        doc.insert(
+            "pack".into(),
+            json!({"exportedName": title, "exportedGuid": module.guid, "slug": module.slug}),
+        );
+        let slug = module.slug;
+        members.push((
+            format!("{OUTPUTS}{slug}.json"),
+            entry_json(&Value::Object(doc)),
+        ));
+        let mut pictures = pictures;
+        pictures.sort_by(|a, b| a.0.cmp(&b.0));
+        for (file, bytes) in pictures {
+            members.push((format!("{OUTPUTS}{slug}/{PICTURES}{file}"), bytes));
         }
     }
-    Ok(members)
+    unread.sort();
+    unread.dedup();
+    let left_out = if unread.is_empty() {
+        Vec::new()
+    } else {
+        vec![unread_text(&unread)]
+    };
+    Ok((members, left_out))
 }
 
 /// `device_zip.build_gmap`: the `.gmap` bytes, or why it can't be made.
@@ -1855,3 +2241,5 @@ pub mod template;
 mod template_tests;
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod xi_fix_x3_tests;
