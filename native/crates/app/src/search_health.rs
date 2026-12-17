@@ -17,7 +17,6 @@
 //! The window's own state is the settings (`ConfigOwner`, the `Config` of the program).
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 
 use crate::listener_host::{ProgramListen, ProgramOsc, ProgramWords};
@@ -118,55 +117,6 @@ impl EditEnv for NoEnv {
     }
 }
 
-/// [`HostEditEnv`] that holds back the `actionsChanged` notice until the profile is let go:
-/// a handler of the notice may read the open profile, which the host holds while an edit runs.
-struct HeldNotice<'a> {
-    env: &'a HostEditEnv,
-    changed: AtomicBool,
-}
-
-impl EditEnv for HeldNotice<'_> {
-    fn editing_locked(&self) -> bool {
-        self.env.editing_locked()
-    }
-
-    fn targets(&self, action: &Element) -> Vec<EditTarget> {
-        self.env.targets(action)
-    }
-
-    fn input_label(&self, input_type: InputType, input_id: &InputId) -> String {
-        self.env.input_label(input_type, input_id)
-    }
-
-    fn action_label(&self, action: &Element) -> String {
-        self.env.action_label(action)
-    }
-
-    fn internal_name(&self, uid: &str) -> Option<String> {
-        self.env.internal_name(uid)
-    }
-
-    fn alias_name(&self, uid: &str) -> String {
-        self.env.alias_name(uid)
-    }
-
-    fn connected_name(&self, uid: &str) -> String {
-        self.env.connected_name(uid)
-    }
-
-    fn module_name(&self, uid: &str) -> String {
-        self.env.module_name(uid)
-    }
-
-    fn driver_name(&self, uid: &str) -> String {
-        self.env.driver_name(uid)
-    }
-
-    fn actions_changed(&self) {
-        self.changed.store(true, Ordering::SeqCst);
-    }
-}
-
 /// The open profile and its edit environment for Search's and Health's fixes.
 pub(crate) struct AppEditHost {
     host: Arc<ProfileHost>,
@@ -188,14 +138,7 @@ impl EditHost for AppEditHost {
             f(None, &NoEnv);
             return;
         };
-        let held = HeldNotice {
-            env: &env,
-            changed: AtomicBool::new(false),
-        };
-        self.host.with_open(|model| f(Some(model), &held));
-        if held.changed.load(Ordering::SeqCst) {
-            env.actions_changed();
-        }
+        self.host.with_open(|model| f(Some(model), &env));
     }
 }
 

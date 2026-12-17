@@ -357,6 +357,30 @@ fn texts(v: &Value) -> Vec<String> {
         .collect()
 }
 
+/// A known device's row of the record as the store answers it now: a plugged-in vJoy is "vJoy
+/// N", one row with its id (Python listed the driver's "vJoy Device" beside "vJoy 1";
+/// D-XI-FIXES 12), and a device known by its module file has the id its folder holds (Python
+/// left it out, so a twin was swallowed; 08 S106a). `None`: the row is gone.
+pub(crate) fn row_now(row: &Value) -> Option<Value> {
+    let mut row = row.clone();
+    let name = row["name"].as_str().unwrap_or_default().to_owned();
+    if name == "vJoy Device" {
+        return None;
+    }
+    if row["guid"] == "" {
+        match name.as_str() {
+            "vJoy 1" => {
+                row["guid"] = VJOY_ID.into();
+                row["connected"] = true.into();
+            }
+            "Gone stick" => row["guid"] = "44444444-4444-4444-4444-444444444444".into(),
+            "Keyboard" => row["guid"] = UUID_KEYBOARD.into(),
+            _ => {}
+        }
+    }
+    Some(row)
+}
+
 #[test]
 fn folders_and_names_match_python() {
     let rig = Rig::new();
@@ -413,7 +437,7 @@ fn known_devices_and_matches_match_python() {
         .zip(g["match_known_device"].as_array().unwrap())
     {
         let got = PackStore::match_known_device(&rig.store, name, guid);
-        match want {
+        match &row_now(want).expect("no name of the record is \"vJoy Device\"") {
             Value::Null => assert!(got.is_none(), "{name} / {guid}: {got:?}"),
             w => {
                 let got = got.unwrap_or_else(|| panic!("{name} / {guid}: none"));
@@ -427,7 +451,12 @@ fn known_devices_and_matches_match_python() {
             }
         }
     }
-    let rows = g["known_devices"].as_array().unwrap();
+    let rows: Vec<Value> = g["known_devices"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(row_now)
+        .collect();
     let want: Vec<String> = rows
         .iter()
         .map(|r| r["name"].as_str().unwrap().to_owned())

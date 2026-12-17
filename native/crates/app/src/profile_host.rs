@@ -24,18 +24,25 @@
 //! Search's `Labels` ([`HostEditEnv`]), and makes the `CreateEnv` a new action reads.
 //!
 //! Locks: the open profile's lock is taken before the recovery keeper's, never the other
-//! way, and no lock is held while a notice is sent or the env is asked to save the other
-//! files, so a recovery tick, a load and a Library change on other threads wait for each
-//! other instead of interleaving. While the open profile is lent out ([`ProfileHost::with_open`]
-//! and the Library's and Scripts page's lends), a read of its device list on the same thread
-//! ([`ProfileHost::profile_devices`], the module store's known devices) is answered from the
-//! lend, not by taking the lock this thread already holds (F-EXPORTHANG).
+//! way, and no lock is held while the env is asked to save the other files, so a recovery
+//! tick, a load and a Library change on other threads wait for each other instead of
+//! interleaving. [`ProfileHost::with_slots`] is the one place that takes the open profile's
+//! lock. While this thread has the profile:
+//! - nothing is told: notices and the held layouts' listeners wait and run, in order, right
+//!   after the lock is let go, on the same thread (`notices::hub::hold_back`);
+//! - asking for the profile again is logged, with both places, and panics: waiting for a lock
+//!   this thread holds never ends.
+//!
+//! The profile's device list ([`ProfileHost::profile_devices`], device names) is answered from
+//! a copy kept beside the profile, so neither this thread nor the input thread waits for a
+//! lend (F-EXPORTHANG).
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::panic::Location;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use gremlin_core::binding_edit::{self, EditEnv, InputId, Target};
 use gremlin_core::clock::Clock;
@@ -47,6 +54,7 @@ use gremlin_core::history_profile;
 use gremlin_core::library::os_error_class;
 use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory};
 use gremlin_core::module_file_io;
+use gremlin_core::notices::hub::hold_back;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use gremlin_core::profile_model::{
     normalize_uuid, ActionDefaults, ActionRules, CreateEnv, ItemRef, LoadContext, OscLookup,
@@ -366,15 +374,11 @@ struct Slots {
     restored: Option<ProfileModel>,
 }
 
-/// The devices (name, id) lent out, by owner (innermost last).
-type LentDevices = Vec<(usize, Vec<(String, String)>)>;
-
 thread_local! {
-    /// The open profile's devices (name, id) while this thread has it lent out, by owner
-    /// (innermost last): the module store reads them from inside a lend (Export Device's plan
-    /// and Import's target match ask `known_devices`), and taking `slots` again on the
-    /// thread that holds it waited forever (F-EXPORTHANG: Export Device froze the program).
-    static LENT: RefCell<LentDevices> = const { RefCell::new(Vec::new()) };
+    /// The profile owners whose lock this thread holds and where each was taken (innermost
+    /// last): a second ask on the same thread is refused, not waited for.
+    static LENT: RefCell<Vec<(usize, &'static Location<'static>)>> =
+        const { RefCell::new(Vec::new()) };
 }
 
 /// `current_profile.device_database.devices` as (name, id).
@@ -387,11 +391,21 @@ fn devices_of(model: &ProfileModel) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Ends this thread's record of a lend (also when the lend panics).
-struct Lent;
+/// This thread's hold of the open profile. At its end (also when the work panics) the device
+/// list others read follows the profile, the record goes, then the lock.
+struct Lent<'a> {
+    host: &'a ProfileHost,
+    slots: MutexGuard<'a, Slots>,
+}
 
-impl Drop for Lent {
+impl Drop for Lent<'_> {
     fn drop(&mut self) {
+        let now = devices_of(&self.slots.open);
+        let mut devices = lock(&self.host.devices);
+        if *devices != now {
+            *devices = now;
+        }
+        drop(devices);
         LENT.with(|lent| {
             lent.borrow_mut().pop();
         });
@@ -411,6 +425,9 @@ pub struct ProfileHost {
     /// The working folder a relative path is made absolute against (recovery keys).
     cwd: String,
     slots: Mutex<Slots>,
+    /// The open profile's devices (name, id) as the last change left them: names are read
+    /// here, without waiting for the profile.
+    devices: Mutex<Vec<(String, String)>>,
     recovery: Mutex<ProfileRecovery>,
     timer: Mutex<Option<RecoveryTimer>>,
     /// A Library change sent `profileChanged` itself (Python's `said`).
@@ -448,12 +465,14 @@ impl ProfileHost {
                 pending: None,
                 restored: None,
             }),
+            devices: Mutex::default(),
             recovery: Mutex::new(recovery),
             timer: Mutex::new(None),
             said: Arc::new(AtomicBool::new(false)),
             serial: AtomicU64::new(1),
         };
-        lock(&host.slots).open = host.new_model();
+        let model = host.new_model();
+        host.with_slots(|slots| slots.open = model);
         Arc::new(host)
     }
 
@@ -491,36 +510,46 @@ impl ProfileHost {
         model
     }
 
-    /// `f` gets the open profile.
+    /// `f` gets the open profile. Never ask for the profile again inside `f`
+    /// ([`Self::with_slots`]).
+    #[track_caller]
     pub fn with_open<T>(&self, f: impl FnOnce(&mut ProfileModel) -> T) -> T {
-        self.lend(f)
+        self.with_slots(|slots| f(&mut slots.open))
     }
 
-    /// Every lend of the open profile: `f` gets it under its lock, and this thread's reads of
-    /// its device list meanwhile ([`Self::profile_devices`]) are answered from the lend.
-    fn lend<T>(&self, f: impl FnOnce(&mut ProfileModel) -> T) -> T {
-        let mut slots = lock(&self.slots);
-        let devices = devices_of(&slots.open);
+    /// Every use of the open profile goes through here: `f` runs under the profile's lock,
+    /// what it tells is told once the lock is let go, and an ask from a thread that already
+    /// has the profile is logged and panics.
+    #[track_caller]
+    fn with_slots<T>(&self, f: impl FnOnce(&mut Slots) -> T) -> T {
+        let caller = Location::caller();
         let me = std::ptr::from_ref(self).addr();
-        LENT.with(|lent| lent.borrow_mut().push((me, devices)));
-        // Declared after the guard, so the record ends before the lock is let go.
-        let _lent = Lent;
-        f(&mut slots.open)
-    }
-
-    /// `current_profile.device_database.devices`: (name, id). On a thread that has the open
-    /// profile lent out, the lent profile's, as they were when it was lent (the lock is
-    /// this thread's already).
-    pub fn profile_devices(&self) -> Vec<(String, String)> {
-        let me = std::ptr::from_ref(self).addr();
-        let lent = LENT.with(|lent| {
+        let held = LENT.with(|lent| {
             lent.borrow()
                 .iter()
                 .rev()
                 .find(|(owner, _)| *owner == me)
-                .map(|(_, devices)| devices.clone())
+                .map(|(_, at)| *at)
         });
-        lent.unwrap_or_else(|| devices_of(&lock(&self.slots).open))
+        if let Some(at) = held {
+            ::log::error!(
+                target: "system",
+                "{caller} asks for the open profile while this thread has it (taken at {at})"
+            );
+            panic!("the open profile is already lent on this thread ({caller}, taken at {at})");
+        }
+        hold_back(|| {
+            let slots = lock(&self.slots);
+            LENT.with(|lent| lent.borrow_mut().push((me, caller)));
+            let mut lent = Lent { host: self, slots };
+            f(&mut lent.slots)
+        })
+    }
+
+    /// `current_profile.device_database.devices`: (name, id), from the copy beside the
+    /// profile: never waits for a lend, and during one answers as the profile was before it.
+    pub fn profile_devices(&self) -> Vec<(String, String)> {
+        lock(&self.devices).clone()
     }
 
     /// What the program knows about devices, outputs and inputs (the pages' summaries ask).
@@ -543,7 +572,7 @@ impl ProfileHost {
     /// `self.profile = profile.Profile(); self.profile.mark_clean()`.
     pub fn open_new(&self) {
         let model = self.new_model();
-        lock(&self.slots).open = model;
+        self.with_slots(|slots| slots.open = model);
         self.serial.fetch_add(1, Ordering::SeqCst);
     }
 
@@ -559,13 +588,13 @@ impl ProfileHost {
 
     /// `self.profile.mark_clean()`.
     pub fn mark_clean(&self) {
-        lock(&self.slots).open.mark_clean();
+        self.with_open(ProfileModel::mark_clean);
     }
 
     /// `new_profile = profile.Profile()`: made to be read into (not the open one yet).
     pub fn create_pending(&self) {
         let model = self.new_model();
-        lock(&self.slots).pending = Some(model);
+        self.with_slots(|slots| slots.pending = Some(model));
     }
 
     /// `new_profile.from_xml(Path(path))`. Python counts it as an edit (`note_edit()` before
@@ -585,7 +614,7 @@ impl ProfileHost {
         };
         let text = String::from_utf8_lossy(&bytes).into_owned();
         let model = self.read_text(&text, path, Some(path.to_path_buf()))?;
-        lock(&self.slots).pending = Some(model);
+        self.with_slots(|slots| slots.pending = Some(model));
         Ok(())
     }
 
@@ -629,25 +658,28 @@ impl ProfileHost {
 
     /// `self.profile = new_profile`: the profile read becomes the open one.
     pub fn adopt_pending(&self) {
-        let mut slots = lock(&self.slots);
-        if let Some(model) = slots.pending.take() {
-            slots.open = model;
-            self.serial.fetch_add(1, Ordering::SeqCst);
-        }
+        self.with_slots(|slots| {
+            if let Some(model) = slots.pending.take() {
+                slots.open = model;
+                self.serial.fetch_add(1, Ordering::SeqCst);
+            }
+        });
     }
 
     /// `new_profile.load_warnings`: what to say once the profile read opens.
     pub fn pending_warnings(&self) -> Vec<String> {
-        lock(&self.slots)
-            .pending
-            .as_ref()
-            .map(|m| m.load_warnings().to_vec())
-            .unwrap_or_default()
+        self.with_slots(|slots| {
+            slots
+                .pending
+                .as_ref()
+                .map(|m| m.load_warnings().to_vec())
+                .unwrap_or_default()
+        })
     }
 
     /// The open profile's load warnings.
     pub fn load_warnings(&self) -> Vec<String> {
-        lock(&self.slots).open.load_warnings().to_vec()
+        self.with_open(|open| open.load_warnings().to_vec())
     }
 
     /// Reads `path` and opens it (`create_pending`, `read_pending`, `adopt_pending`): the
@@ -656,7 +688,7 @@ impl ProfileHost {
         self.create_pending();
         let read = self.read_pending(path);
         if read.is_err() {
-            lock(&self.slots).pending = None;
+            self.with_slots(|slots| slots.pending = None);
         }
         read?;
         let warnings = self.pending_warnings();
@@ -671,13 +703,12 @@ impl ProfileHost {
     /// unsaved and is named in `SaveIssue::Incomplete`).
     pub fn save(&self, path: &Path) -> Result<(), SaveIssue> {
         let shown = path.to_string_lossy().into_owned();
-        let saved = {
-            let mut slots = lock(&self.slots);
+        let saved = self.with_open(|open| {
             let env = Arc::clone(&self.env);
             let files = Arc::clone(&self.files);
             let mut failure = None;
             let saved = gremlin_core::trace_response::timed("profile.write", || {
-                slots.open.save(
+                open.save(
                     path,
                     |device| env.connected_name(device),
                     |target, bytes| {
@@ -694,15 +725,12 @@ impl ProfileHost {
                     },
                 )
             });
-            match saved {
-                Ok(saved) => saved,
-                Err(_) => {
-                    let error = failure.unwrap_or_else(|| std::io::Error::other("not written"));
-                    let (class, text) = python_os_error(&error, &shown);
-                    return Err(SaveIssue::Failed { class, text });
-                }
-            }
-        };
+            saved.map_err(|_| {
+                let error = failure.unwrap_or_else(|| std::io::Error::other("not written"));
+                let (class, text) = python_os_error(&error, &shown);
+                SaveIssue::Failed { class, text }
+            })
+        })?;
         gremlin_core::trace_response::timed("profile.history", || {
             self.history.note_saved(&shown);
             if saved.before.as_deref() != Some(saved.text.as_str()) {
@@ -745,32 +773,32 @@ impl ProfileHost {
 
     /// `self.profile.fpath`.
     pub fn profile_path(&self) -> Option<PathBuf> {
-        lock(&self.slots).open.fpath().map(Path::to_path_buf)
+        self.with_open(|open| open.fpath().map(Path::to_path_buf))
     }
 
     /// `self.profile.fpath = path`.
     pub fn set_profile_path(&self, path: Option<PathBuf>) {
-        lock(&self.slots).open.set_fpath(path);
+        self.with_open(|open| open.set_fpath(path));
     }
 
     /// `self.profile.has_unsaved_changes()` (exact: the Save / Discard questions).
     pub fn has_unsaved_changes(&self) -> bool {
-        lock(&self.slots).open.has_unsaved_changes()
+        self.with_open(|open| open.has_unsaved_changes())
     }
 
     /// `self.profile.looks_unsaved()` (the title's "*").
     pub fn looks_unsaved(&self) -> bool {
-        lock(&self.slots).open.looks_unsaved()
+        self.with_open(|open| open.looks_unsaved())
     }
 
     /// `self.profile.modes.mode_names()`.
     pub fn mode_names(&self) -> Vec<String> {
-        lock(&self.slots).open.mode_names()
+        self.with_open(|open| open.mode_names())
     }
 
     /// `self.profile.library.unfinished_actions()`.
     pub fn unfinished_actions(&self) -> Vec<String> {
-        lock(&self.slots).open.unfinished_actions()
+        self.with_open(|open| open.unfinished_actions())
     }
 
     /// `code_runner.profile_snapshot(self.profile)`: the Run's own copy, as text: read from
@@ -778,13 +806,12 @@ impl ProfileHost {
     /// (J1D2-RECOVERY-UNFINISHED: left out of the text, their parents couldn't be read).
     /// Why the copy couldn't be read, as Python raised it.
     pub fn snapshot_text(&self) -> Result<String, LoadIssue> {
-        let (text, fpath) = {
-            let slots = lock(&self.slots);
+        let (text, fpath) = self.with_open(|open| {
             (
-                slots.open.xml_text_keeping_unfinished(),
-                slots.open.fpath().map(Path::to_path_buf),
+                open.xml_text_keeping_unfinished(),
+                open.fpath().map(Path::to_path_buf),
             )
-        };
+        });
         let mut copy = ProfileModel::load_python(&text, fpath, &self.load_context())
             .map_err(|(class, text)| LoadIssue { class, text })?;
         copy.prune_for_save();
@@ -805,9 +832,9 @@ impl ProfileHost {
     /// the id. The stored step is `held` (the name the profile holding the binding stored for
     /// the device; "" when there is none or the caller has no holding profile, as the live
     /// screens), else the open profile's. The open profile's names are read as
-    /// [`Self::profile_devices`] reads them (this thread's lend when it has one, so a name
-    /// asked while the profile is lent, e.g. by the search index, takes no lock again,
-    /// F-EXPORTHANG); no lock is held while the program's owners are asked.
+    /// [`Self::profile_devices`] reads them (a copy: a name asked while the profile is lent,
+    /// by the search index or on the input thread, doesn't wait for it, F-EXPORTHANG); no lock
+    /// is held while the program's owners are asked.
     pub fn device_name(&self, guid: &str, held: &str) -> String {
         let stored = self.profile_devices();
         let names = RuleNames {
@@ -861,9 +888,7 @@ impl ProfileHost {
         reuse: bool,
     ) -> Option<String> {
         let env = self.create_env_for(tag, behavior);
-        lock(&self.slots)
-            .open
-            .create_action(tag, behavior, item, reuse, &env)
+        self.with_open(|open| open.create_action(tag, behavior, item, reuse, &env))
     }
 
     // ---- recovery copies (04 S94) ---------------------------------------------------
@@ -897,20 +922,20 @@ impl ProfileHost {
     }
 
     fn keep_recovery_copy_steps(&self) {
-        let mut slots = lock(&self.slots);
-        let open = &mut slots.open;
-        let (id, count) = (open.id(), open.edit_count());
-        let fpath = open.fpath().map(|p| p.to_string_lossy().into_owned());
-        let snapshot = open.saved_snapshot().map(str::to_owned);
-        let model: &ProfileModel = open;
-        lock(&self.recovery).tick_copy(
-            id,
-            count,
-            fpath.as_deref(),
-            &|| model.xml_text(),
-            &|| model.xml_text_keeping_unfinished(),
-            snapshot.as_deref(),
-        );
+        self.with_open(|open| {
+            let (id, count) = (open.id(), open.edit_count());
+            let fpath = open.fpath().map(|p| p.to_string_lossy().into_owned());
+            let snapshot = open.saved_snapshot().map(str::to_owned);
+            let model: &ProfileModel = open;
+            lock(&self.recovery).tick_copy(
+                id,
+                count,
+                fpath.as_deref(),
+                &|| model.xml_text(),
+                &|| model.xml_text_keeping_unfinished(),
+                snapshot.as_deref(),
+            );
+        });
     }
 
     /// `self._recovery.saved(path)`: after a Save.
@@ -946,58 +971,60 @@ impl ProfileHost {
     /// unsaved against the open one's saved text when it is the same profile.
     pub fn read_recovery(&self, fpath: &str) -> RestoreOutcome {
         let path = Some(fpath).filter(|p| !p.is_empty());
-        let mut slots = lock(&self.slots);
-        let current = slots.open.fpath().map(|p| p.to_string_lossy().into_owned());
-        let key = |p: Option<&str>| profile_recovery_key(p.unwrap_or(""), &self.cwd);
-        if key(current.as_deref()) != key(path)
-            && (path.is_some() || slots.open.has_unsaved_changes())
-        {
-            return RestoreOutcome::Refused;
-        }
-        let snapshot = slots.open.saved_snapshot().map(str::to_owned);
-        let restored = lock(&self.recovery).restore_with(
-            path,
-            current.as_deref(),
-            snapshot.as_deref(),
-            |copy, scratch| {
-                let fpath = copy.path.as_ref().map(PathBuf::from);
-                self.outside.note();
-                match self.read_text(&copy.xml, scratch, None) {
-                    Ok(mut model) => {
-                        model.set_fpath(fpath);
-                        model.set_saved_base(copy.saved_base.clone());
-                        model.note_edit();
-                        Some(model)
-                    }
-                    Err(_) => {
-                        let target = scratch.with_extension("").with_extension("json");
-                        ::log::error!(
-                            target: "system",
-                            "The recovery copy {} could not be read.",
-                            target.display()
-                        );
-                        None
-                    }
-                }
-            },
-        );
-        match restored {
-            None => RestoreOutcome::Unreadable,
-            Some(model) => {
-                slots.restored = Some(model);
-                RestoreOutcome::Restored
+        self.with_slots(|slots| {
+            let current = slots.open.fpath().map(|p| p.to_string_lossy().into_owned());
+            let key = |p: Option<&str>| profile_recovery_key(p.unwrap_or(""), &self.cwd);
+            if key(current.as_deref()) != key(path)
+                && (path.is_some() || slots.open.has_unsaved_changes())
+            {
+                return RestoreOutcome::Refused;
             }
-        }
+            let snapshot = slots.open.saved_snapshot().map(str::to_owned);
+            let restored = lock(&self.recovery).restore_with(
+                path,
+                current.as_deref(),
+                snapshot.as_deref(),
+                |copy, scratch| {
+                    let fpath = copy.path.as_ref().map(PathBuf::from);
+                    self.outside.note();
+                    match self.read_text(&copy.xml, scratch, None) {
+                        Ok(mut model) => {
+                            model.set_fpath(fpath);
+                            model.set_saved_base(copy.saved_base.clone());
+                            model.note_edit();
+                            Some(model)
+                        }
+                        Err(_) => {
+                            let target = scratch.with_extension("").with_extension("json");
+                            ::log::error!(
+                                target: "system",
+                                "The recovery copy {} could not be read.",
+                                target.display()
+                            );
+                            None
+                        }
+                    }
+                },
+            );
+            match restored {
+                None => RestoreOutcome::Unreadable,
+                Some(model) => {
+                    slots.restored = Some(model);
+                    RestoreOutcome::Restored
+                }
+            }
+        })
     }
 
     /// `self.profile = restored`: the copy [`ProfileHost::read_recovery`] read becomes the open
     /// profile (nothing when there is none).
     pub fn adopt_restored(&self) {
-        let mut slots = lock(&self.slots);
-        if let Some(model) = slots.restored.take() {
-            slots.open = model;
-            self.serial.fetch_add(1, Ordering::SeqCst);
-        }
+        self.with_slots(|slots| {
+            if let Some(model) = slots.restored.take() {
+                slots.open = model;
+                self.serial.fetch_add(1, Ordering::SeqCst);
+            }
+        });
     }
 
     // ---- notices ---------------------------------------------------------------------
@@ -1047,8 +1074,7 @@ impl ProfileHost {
 }
 
 /// The one naming rule's questions ([`ProfileHost::device_name`]) put to the owner's env.
-/// The rule reads its "stored in the profile" step from a model; the open model may be lent
-/// on this thread, so that step is answered here, in the rule's own place: after the module's
+/// The rule reads its "stored in the profile" step from a model; the open model may be lent, so that step is answered here, in the rule's own place: after the module's
 /// name and before the driver's (only the driver's step comes after it): the holding
 /// profile's name (`held`), else the open profile's. Nothing else is asked of this env.
 struct RuleNames<'a> {
@@ -1123,7 +1149,7 @@ impl OpenProfile for ProfileHost {
             Delivery::Direct,
             Arc::new(move |_| said.store(true, Ordering::SeqCst)),
         );
-        self.lend(|open| f(Some(open)));
+        self.with_open(|open| f(Some(open)));
         self.notices.unsubscribe(heard);
     }
 
@@ -1136,7 +1162,7 @@ impl OpenProfile for ProfileHost {
 /// (WIRE5-SCRIPTS): the same profile every other owner edits, never a second.
 impl gremlin_core::script_list::ScriptProfile for ProfileHost {
     fn with_profile(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
-        self.lend(|open| f(Some(open)));
+        self.with_open(|open| f(Some(open)));
     }
 }
 
@@ -1276,3 +1302,5 @@ impl ProfileFiles for AppProfileFiles {
 
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod xi_fix_x4_tests;

@@ -111,13 +111,13 @@ impl PackOwners for AppPackOwners {
     fn export_port(&self) -> &dyn ExportPort {
         &self.export
     }
+    /// The token is the profile's own number (`ProfileModel::id`): made when it is made or
+    /// read, kept by Save and Save As, never another profile's.
     fn with_profile(&self, f: &mut dyn FnMut(OpenProfile<'_>)) {
-        let token = self
-            .profile
-            .profile_path()
-            .map(|p| p.display().to_string())
-            .unwrap_or_default();
-        self.profile.with_open(|model| f(Some((&token, model))));
+        self.profile.with_open(|model| {
+            let token = model.id().to_string();
+            f(Some((&token, model)));
+        });
     }
     fn export_dir(&self) -> String {
         self.export_dir.display().to_string()
@@ -141,3 +141,5 @@ impl PackOwners for AppPackOwners {
 
 #[cfg(test)]
 mod tests;
+#[cfg(all(test, feature = "qt"))]
+mod xi_fix_x4_tests;

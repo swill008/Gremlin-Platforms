@@ -55,6 +55,8 @@ pub(crate) struct ProgramWorld {
     bus: Arc<dyn XboxOutput>,
     driver_file: PathBuf,
     owners: Arc<ProgramOwners>,
+    /// OSC's module file owner: the Send OSC targets.
+    osc_files: Arc<dyn OscFilesOwner>,
 }
 
 impl ProgramWorld {
@@ -62,12 +64,14 @@ impl ProgramWorld {
         engine: &Arc<Engine>,
         bus: Arc<dyn XboxOutput>,
         owners: Arc<ProgramOwners>,
+        osc_files: Arc<dyn OscFilesOwner>,
     ) -> Self {
         Self {
             engine: Arc::downgrade(engine),
             bus,
             driver_file: crate::xbox_wiring::AppXboxWorld::default_driver_file(),
             owners,
+            osc_files,
         }
     }
 }
@@ -87,6 +91,23 @@ fn vjoy_problem_of(installed_version: &str) -> (String, String) {
 /// An OSC input's type word and number, as the packs hold them.
 fn osc_ident(kind: InputType, id: i64) -> OscIdent {
     (kind.name().to_owned(), id)
+}
+
+/// OSC's Send OSC targets as its file holds them (none when it can't be read).
+fn osc_targets(files: &dyn OscFilesOwner) -> Vec<Doc> {
+    files.read_targets().unwrap_or_else(|error| {
+        log::error!(target: "system", "OSC's targets could not be read: {error}");
+        Vec::new()
+    })
+}
+
+/// A target's text value, trimmed ("" when it has none).
+fn target_text<'a>(target: &'a Doc, key: &str) -> &'a str {
+    target
+        .get(key)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .trim()
 }
 
 /// `osc_persist.resolve_osc_reference(uid, kind, number)`: a uid wins (one OSC's file lacks is
@@ -193,12 +214,17 @@ impl PackWorld for ProgramWorld {
             .ok()
             .and_then(|made| made.uid_text().map(str::to_owned))
     }
+    /// OSC's file after an import or a Restore Import changed its rows. The rows changed
+    /// whether or not the file took them, so OSC's page, the listening and the open profile's
+    /// OSC inputs are told either way.
     fn osc_save(&self) -> Result<(), String> {
-        self.owners.osc.save(PACK_WHO).map(|_| ()).map_err(|error| {
+        let saved = self.owners.osc.save(PACK_WHO).map(|_| ()).map_err(|error| {
             // The exact cause goes to the log; the Device Pack's note gets the plain sentence.
             log::error!(target: "system", "Device Pack: the OSC file could not be saved: {error}");
             gremlin_core::stores::last_write_failure_notice_closed()
-        })
+        });
+        self.owners.osc.emit_modified();
+        saved
     }
     fn logical_ident_of_uid(&self, uid: &str) -> Option<(InputType, i64)> {
         self.owners
@@ -219,6 +245,48 @@ impl PackWorld for ProgramWorld {
     }
     fn osc_delete(&self, uid: &str) {
         let _ = self.owners.osc.delete(uid);
+    }
+    /// The Send OSC target here with this id, else the one with this name: its id.
+    fn osc_target(&self, id: &str, name: &str) -> Option<String> {
+        let targets = osc_targets(&*self.osc_files);
+        let (id, name) = (id.trim(), name.trim().to_lowercase());
+        targets
+            .iter()
+            .find(|t| !id.is_empty() && target_text(t, "id") == id)
+            .or_else(|| {
+                targets
+                    .iter()
+                    .find(|t| !name.is_empty() && target_text(t, "name").to_lowercase() == name)
+            })
+            .map(|t| target_text(t, "id").to_owned())
+    }
+    /// Adds a Send OSC target (`id`, `name`, `host`, `port`) after the ones here: the id it
+    /// has here (its own when it is free); `None` when OSC's file could not take it.
+    fn osc_target_add(&self, row: &Doc) -> Option<String> {
+        let before = match self.osc_files.read_targets() {
+            Ok(targets) => targets,
+            Err(error) => {
+                log::error!(target: "system", "OSC's targets could not be read: {error}");
+                return None;
+            }
+        };
+        let mut all = before.clone();
+        all.push(
+            ["id", "name", "host", "port"]
+                .into_iter()
+                .filter_map(|key| Some((key.to_owned(), row.get(key)?.clone())))
+                .collect(),
+        );
+        match self.osc_files.write_targets(&all, PACK_WHO) {
+            Ok(true) => osc_targets(&*self.osc_files)
+                .get(before.len())
+                .map(|t| target_text(t, "id").to_owned()),
+            Ok(false) => None,
+            Err(error) => {
+                log::error!(target: "system", "An OSC target could not be added: {error}");
+                None
+            }
+        }
     }
     /// `output.vjoy_driver_problem` (06 S55): nothing when vJoy is installed; else what is
     /// wrong and what to do. Read from the same driver version the Drivers window reads.
@@ -319,13 +387,16 @@ impl WireEnv for ProgramWires {
     /// The name of the OSC target with this id, from OSC's file (none when unreadable or
     /// not listed).
     fn osc_target_name(&self, id: &str) -> Option<String> {
-        self.osc_files
-            .read_targets()
-            .ok()?
-            .iter()
-            .find(|target| target.get("id").and_then(Value::as_str) == Some(id))
-            .and_then(|target| target.get("name").and_then(Value::as_str))
+        self.osc_target_row(id)?
+            .get("name")
+            .and_then(Value::as_str)
             .map(str::to_owned)
+    }
+    /// The OSC target with this id, whole: what an export writes of it.
+    fn osc_target_row(&self, id: &str) -> Option<Doc> {
+        osc_targets(&*self.osc_files)
+            .into_iter()
+            .find(|target| target.get("id").and_then(Value::as_str) == Some(id))
     }
     /// The program's one keyboard layout (macro key steps, keyboard conditions).
     fn key_layout(&self) -> Option<&dyn gremlin_core::keys::KeyLayout> {
@@ -362,7 +433,12 @@ impl ProgramOutside {
             version,
             clock,
             aliases,
-            world: ProgramWorld::new(engine, engine.xbox_bus(), Arc::clone(&wires.owners)),
+            world: ProgramWorld::new(
+                engine,
+                engine.xbox_bus(),
+                Arc::clone(&wires.owners),
+                Arc::clone(&wires.osc_files),
+            ),
             wires,
         }
     }
@@ -685,17 +761,12 @@ impl PackOs for ProgramPackOs {
     }
 
     /// `configChanged` and `profileChanged` after an import; a Restore Import adds the
-    /// Logical Device's and OSC's when rows went.
+    /// Logical Device's when rows went. OSC's rows are told where they are saved
+    /// ([`ProgramWorld`]'s `osc_save`), for an import and a Restore Import alike.
     fn announce(&self, changed: Changed) {
-        if let Changed::Undone { logical, osc } = changed {
-            if logical {
-                self.notices
-                    .send(Notice::Plain(Topic::LogicalDeviceModified), Origin::Rust);
-            }
-            if osc {
-                self.notices
-                    .send(Notice::Plain(Topic::OscDeviceModified), Origin::Rust);
-            }
+        if let Changed::Undone { logical: true, .. } = changed {
+            self.notices
+                .send(Notice::Plain(Topic::LogicalDeviceModified), Origin::Rust);
         }
         for topic in [Topic::ConfigChanged, Topic::ProfileChanged] {
             self.notices.send(Notice::Plain(topic), Origin::Rust);

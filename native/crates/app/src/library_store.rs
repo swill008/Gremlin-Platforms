@@ -48,7 +48,7 @@ use gremlin_core::modules::{
     RESERVED, UUID_OSC,
 };
 use gremlin_core::owners::{Doc, ModuleStoreOwner};
-use gremlin_core::profile_model::Controls;
+use gremlin_core::profile_model::{normalize_uuid, Controls};
 use gremlin_core::store_host::StoreHost;
 use gremlin_core::sync::lock;
 use serde_json::{Map, Value};
@@ -133,6 +133,16 @@ fn row_doc(row: &KnownRow) -> Map<String, Value> {
         d.insert("label".into(), row.label.clone().into());
     }
     d
+}
+
+/// The name a connected device has in module files, lists and cards: "vJoy N" for a vJoy
+/// device (the driver calls each one "vJoy Device"), else the device's own.
+fn store_name(dev: &OutsideDevice) -> String {
+    if dev.live.is_virtual && dev.live.vjoy_id > 0 {
+        format!("vJoy {}", dev.live.vjoy_id)
+    } else {
+        dev.name.clone()
+    }
 }
 
 /// `" ".join(text.split())`.
@@ -373,6 +383,16 @@ impl LibraryStore {
             } else {
                 stored_guid_key(guid)
             };
+            // A folder a device above already uses is that device's, whatever id it holds (a
+            // stick that came back with a new id takes its old folder, 03 S109).
+            if let Some(folder) = path.as_deref().map(dir_name) {
+                if rows
+                    .iter()
+                    .any(|(_, r)| r.has_file && r.file_name == folder)
+                {
+                    return;
+                }
+            }
             let path = path.unwrap_or_else(|| {
                 module_folders::device_dir(&self.folder, &ctx, &label, guid).join(MODULE_FILE)
             });
@@ -423,13 +443,26 @@ impl LibraryStore {
                 }
             }
         };
-        for dev in self.outside.live() {
-            touch(&dev.name, &guid_text(&dev.live.guid), true, None);
+        let live = self.outside.live();
+        for dev in &live {
+            touch(&store_name(dev), &guid_text(&dev.live.guid), true, None);
         }
         for (name, guid) in self.outside.profile_devices() {
+            // A profile remembers a vJoy by the driver's name: without its number that names
+            // no module, and the plugged-in one is listed above.
+            if is_output_name(&name)
+                && modules::plain_slug(&name).starts_with("vjoy")
+                && modules::vjoy_id_from_name(&name) == 0
+            {
+                continue;
+            }
             touch(&name, &guid_text(&guid), false, None);
         }
-        for path in self.module_files() {
+        for folder in modules::read_folders(&self.folder) {
+            let path = folder.path.join(MODULE_FILE);
+            if !path.is_file() {
+                continue;
+            }
             let doc = self.read(&path);
             if doc.is_empty() || doc.get("kind").and_then(Value::as_str) != Some("control.hardware")
             {
@@ -445,7 +478,14 @@ impl LibraryStore {
             } else {
                 named
             };
-            touch(&name, "", false, Some(path));
+            // The stick's id its folder holds: a twin is its own row (08 S106a). An output
+            // module, or a folder known by its name ("name:..."), has none.
+            let id = if is_output_name(&name) || folder.id.starts_with("name:") {
+                String::new()
+            } else {
+                normalize_uuid(&folder.id)
+            };
+            touch(&name, &id, false, Some(path));
         }
         let mut out: Vec<KnownRow> = rows
             .into_iter()
@@ -483,12 +523,12 @@ impl LibraryStore {
         self.outside.live()
     }
 
-    /// `store.live_devices()` as (`device.name`, `guid_text(device.device_guid)`).
+    /// `store.live_devices()` as (its name here, `guid_text(device.device_guid)`).
     pub fn live_names(&self) -> Vec<(String, String)> {
         self.outside
             .live()
             .into_iter()
-            .map(|d| (d.name, guid_text(&d.live.guid)))
+            .map(|d| (store_name(&d), guid_text(&d.live.guid)))
             .collect()
     }
 
@@ -503,7 +543,8 @@ impl LibraryStore {
                 if stored_guid_key(&text) != key {
                     continue;
                 }
-                let own = collapsed(if dev.name.is_empty() { name } else { &dev.name });
+                let shown = store_name(&dev);
+                let own = collapsed(if shown.is_empty() { name } else { &shown });
                 let path =
                     module_folders::device_dir(&self.folder, &ctx, &own, &text).join(MODULE_FILE);
                 return Some(KnownRow {
@@ -549,9 +590,14 @@ impl LibraryStore {
         if want.is_empty() {
             return None;
         }
-        self.known_devices()
+        // Of devices of one name the connected one, else the first.
+        let mut named: Vec<KnownRow> = self
+            .known_devices()
             .into_iter()
-            .find(|r| collapsed(&r.name).to_lowercase() == want)
+            .filter(|r| collapsed(&r.name).to_lowercase() == want)
+            .collect();
+        let at = named.iter().position(|r| r.connected).unwrap_or(0);
+        (at < named.len()).then(|| named.swap_remove(at))
     }
 
     /// `store.connected_input_ids(guid)`: the buttons, axes and hats the connected device
@@ -908,6 +954,12 @@ impl PackWorld for LibraryStore {
     fn osc_delete(&self, uid: &str) {
         self.outside.world().osc_delete(uid);
     }
+    fn osc_target(&self, id: &str, name: &str) -> Option<String> {
+        self.outside.world().osc_target(id, name)
+    }
+    fn osc_target_add(&self, row: &Doc) -> Option<String> {
+        self.outside.world().osc_target_add(row)
+    }
     fn vjoy_driver_problem(&self) -> (String, String) {
         self.outside.world().vjoy_driver_problem()
     }
@@ -1133,6 +1185,9 @@ impl WireEnv for LibraryStore {
     }
     fn osc_target_name(&self, id: &str) -> Option<String> {
         self.outside.wire().osc_target_name(id)
+    }
+    fn osc_target_row(&self, id: &str) -> Option<Doc> {
+        self.outside.wire().osc_target_row(id)
     }
     fn key_layout(&self) -> Option<&dyn gremlin_core::keys::KeyLayout> {
         self.outside.wire().key_layout()
@@ -1452,3 +1507,5 @@ fn module_is_built_in(ctx: &DeviceContext, bound_guid: &str, names: &[&str]) -> 
 
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod xi_fix_x4_tests;

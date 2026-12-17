@@ -21,7 +21,7 @@ use gremlin_ui::device_pack_window::{Assembled, PackBackend};
 use serde_json::{json, Map, Value};
 
 use super::*;
-use crate::library_store::tests::{shared_store, write_layout};
+use crate::library_store::tests::{row_now, shared_store, write_layout};
 use crate::profile_host::tests::world;
 
 const GOLDEN: &str = include_str!("../../../../../test/golden_files/pack_backend_expected.json");
@@ -363,6 +363,12 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
         if method == "known_devices" || method == "match_device" {
             // `label` is on the rows of known_devices() only; compared as Python gave it.
         }
+        // The rows the store answers otherwise on purpose now (`row_now` says which and why).
+        let py = &match method {
+            "known_devices" => py.as_array().unwrap().iter().filter_map(row_now).collect(),
+            "match_device" if py.is_object() => row_now(py).unwrap(),
+            _ => py.clone(),
+        };
         let (mut mine, mut theirs) = (without_urls(&rig.norm(&rust)), without_urls(py));
         // The owner always has a profile open (Python's harness had none); and the `.gmap`
         // written here has the rig's `app` and `exportedAt` ("test", a fixed time), not
