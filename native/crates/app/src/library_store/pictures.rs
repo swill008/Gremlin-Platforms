@@ -22,98 +22,13 @@ pub const DEVICE_PHOTO_KEY: &str = "GremlinBackgroundKey";
 /// `store.RENDER_VERSION`.
 pub const RENDER_VERSION: u32 = 1;
 
-/// `store._is_outside_ref`.
-pub fn is_outside_ref(text: &str) -> bool {
-    if text.to_lowercase().starts_with("file:") {
-        return true;
-    }
-    let b = text.as_bytes();
-    if text.starts_with("\\\\") || text.starts_with("//") {
-        return true;
-    }
-    b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/')
-}
-
-/// `store._local_path`: a `file:` URL as a local path (empty: it names no local file).
-fn local_path(text: &str) -> PathBuf {
-    let text = text.trim();
-    let Some(rest) = text
-        .get(..5)
-        .filter(|h| h.eq_ignore_ascii_case("file:"))
-        .map(|_| &text[5..])
-    else {
-        return PathBuf::from(text);
-    };
-    // file:///C:/dir/a%20b.png -> C:/dir/a b.png ; file://host/share -> //host/share
-    let (host, path) = match rest.strip_prefix("//") {
-        Some(after) => match after.find('/') {
-            Some(i) => (&after[..i], &after[i..]),
-            None => (after, ""),
-        },
-        None => ("", rest),
-    };
-    let decoded = percent_decode(path);
-    if !host.is_empty() && !host.eq_ignore_ascii_case("localhost") {
-        return PathBuf::from(format!("//{host}{decoded}"));
-    }
-    // `url2pathname("/C:/dir")` is `C:\dir`.
-    let local = if decoded.len() >= 3 && decoded.starts_with('/') && decoded.as_bytes()[2] == b':' {
-        &decoded[1..]
-    } else {
-        decoded.as_str()
-    };
-    PathBuf::from(local)
-}
-
-fn percent_decode(text: &str) -> String {
-    let bytes = text.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let Ok(v) = u8::from_str_radix(&text[i + 1..i + 3], 16) {
-                out.push(v);
-                i += 3;
-                continue;
-            }
-        }
-        out.push(bytes[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
-/// `store.picture_path(path, ref)`: where a picture a device folder's module file names is
-/// (it may not exist).
-pub fn picture_path(dir: &Path, reference: &str) -> PathBuf {
-    let text = normal_ref(reference);
-    if text.is_empty() {
-        return dir.join(PICTURES);
-    }
-    if text.to_lowercase().starts_with("file:") {
-        return local_path(&text);
-    }
-    if is_outside_ref(&text) {
-        return PathBuf::from(text);
-    }
-    dir.join(text)
-}
+/// Where a picture a device folder's module file names is: core's one rule.
+pub use gremlin_core::module_pictures::picture_path;
 
 /// `store.find_picture(path, stored)` (no staged folder): the file a stored reference
 /// names, None when it isn't there.
 pub fn find_picture(dir: &Path, stored: &str) -> Option<PathBuf> {
-    let text = normal_ref(stored);
-    if text.is_empty() {
-        return None;
-    }
-    let found = picture_path(dir, &text);
-    if is_outside_ref(&text) {
-        let shown = found.to_string_lossy();
-        if shown.is_empty() || shown == "." {
-            return None;
-        }
-    }
-    found.is_file().then_some(found)
+    gremlin_core::module_pictures::find_picture(dir, stored, None)
 }
 
 /// `store._reserved`: the device's background picture's name.

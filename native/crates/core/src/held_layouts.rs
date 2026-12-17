@@ -23,7 +23,7 @@ use crate::error::Result;
 use crate::history_modules::truthy;
 use crate::module_store::HeldParts;
 use crate::modules::guid_key;
-use crate::notices::{Notice, NoticeHub, Origin};
+use crate::notices::{hub, Notice, NoticeHub, Origin};
 use crate::owners::ModuleStoreOwner;
 use crate::py_repr::value_str;
 use crate::pyjson::{dumps, Style};
@@ -243,7 +243,9 @@ impl HeldLayouts {
         self.lock().listeners.retain(|(i, _)| *i != id);
     }
 
-    /// `_tell_pending`: every listener, outside the lock (a listener reads the layouts back).
+    /// `_tell_pending`: every listener, outside the lock (a listener reads the layouts back);
+    /// while this thread has the open profile lent, right after the lend (a listener reads the
+    /// profile too).
     pub fn tell(&self, what: &str, guid: &str) {
         let listeners: Vec<PendingListener> = self
             .lock()
@@ -251,9 +253,12 @@ impl HeldLayouts {
             .iter()
             .map(|(_, l)| Arc::clone(l))
             .collect();
-        for listener in listeners {
-            listener(what, guid);
-        }
+        let (what, guid) = (what.to_owned(), guid.to_owned());
+        hub::tell_when_free(move || {
+            for listener in listeners {
+                listener(&what, &guid);
+            }
+        });
     }
 
     /// `set_pending_layout`: holds the device's layout (`None`: as it is) and friendly-name

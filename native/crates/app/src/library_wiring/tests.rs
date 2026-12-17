@@ -364,7 +364,12 @@ fn a_missing_vjoy_driver_is_named_in_the_driver_notes() {
     let w = world("lib-vjoy-missing");
     let library = w.install();
     let engine = w.runtime.engine().unwrap();
-    let world = ProgramWorld::new(engine, engine.xbox_bus(), Arc::clone(&library.owners));
+    let world = ProgramWorld::new(
+        engine,
+        engine.xbox_bus(),
+        Arc::clone(&library.owners),
+        Arc::clone(w.runtime.osc_files().unwrap()) as Arc<dyn OscFilesOwner>,
+    );
     set("vjoy", State::Missing);
     let (problem, hint) = world.vjoy_driver_problem();
     let notes = driver_notes(&world, &BTreeSet::from([1]), false);

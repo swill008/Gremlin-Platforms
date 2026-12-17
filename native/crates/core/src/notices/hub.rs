@@ -17,9 +17,12 @@
 //!   (depth first, as a nested emit);
 //! - no hub lock is held while a handler runs, and a handler's panic is logged and the
 //!   others still run (PySide printed a slot's exception and went on);
+//! - while this thread has the open profile lent ([`hold_back`]) nothing is told: a send
+//!   waits and is made, in order, right after the lend, on the same thread;
 //! - after [`Hub::close`] nothing more is sent and queued notices still waiting are dropped
 //!   (Qt dropped the posted calls when the application ended).
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -27,6 +30,62 @@ use std::sync::{Arc, Mutex, Weak};
 
 use super::{Delivery, Handler, MainThread, Notice, NoticeHub, Origin, SubscriptionId, Topic};
 use crate::sync::lock;
+
+/// What waits on this thread while it holds its notices back.
+#[derive(Default)]
+struct Held {
+    /// The [`hold_back`] calls this thread is inside.
+    depth: usize,
+    /// What to tell after the outermost one, in order.
+    waiting: Vec<Box<dyn FnOnce()>>,
+}
+
+thread_local! {
+    static HELD: RefCell<Held> = RefCell::default();
+}
+
+/// Runs `work` with this thread's notices held back: what is sent meanwhile is told, in
+/// order, once the outermost `hold_back` ends, also when `work` panics (the panic then goes
+/// on). The open profile's lend runs in it, so nothing told about a change asks for the
+/// profile while it is lent.
+pub fn hold_back<T>(work: impl FnOnce() -> T) -> T {
+    HELD.with(|held| held.borrow_mut().depth += 1);
+    let done = panic::catch_unwind(AssertUnwindSafe(work));
+    let waiting = HELD.with(|held| {
+        let mut held = held.borrow_mut();
+        held.depth -= 1;
+        if held.depth == 0 {
+            std::mem::take(&mut held.waiting)
+        } else {
+            Vec::new()
+        }
+    });
+    for tell in waiting {
+        if let Err(payload) = panic::catch_unwind(AssertUnwindSafe(tell)) {
+            log::error!(
+                "a held-back notice raised: panic: {}",
+                crate::log::panic_text(payload.as_ref())
+            );
+        }
+    }
+    match done {
+        Ok(out) => out,
+        Err(payload) => panic::resume_unwind(payload),
+    }
+}
+
+/// Runs `tell` now, or after the [`hold_back`] this thread is inside.
+pub fn tell_when_free(tell: impl FnOnce() + 'static) {
+    // `try_with`: a thread that is ending has nothing held.
+    let holding = HELD
+        .try_with(|held| held.borrow().depth > 0)
+        .unwrap_or(false);
+    if holding {
+        HELD.with(|held| held.borrow_mut().waiting.push(Box::new(tell)));
+    } else {
+        tell();
+    }
+}
 
 /// The notice hub: one per program.
 pub struct Hub {
@@ -125,6 +184,45 @@ impl Shared {
             );
         }
     }
+
+    /// Tells `notice` to its subscribers as they are now.
+    fn send(self: &Arc<Self>, notice: Notice) {
+        // A copy of the list as it is now: one subscribed during this send is not called
+        // for it (Qt's emit walked the connections that existed when it began).
+        let targets: Vec<Subscriber> = {
+            let state = lock(&self.state);
+            if state.closed {
+                return;
+            }
+            match state.topics.get(&notice.topic()) {
+                Some(list) => list.to_vec(),
+                None => return,
+            }
+        };
+        if targets.is_empty() {
+            return;
+        }
+        let notice = Arc::new(notice);
+        let mut on_main: Option<bool> = None;
+        for subscriber in targets {
+            let now = match subscriber.delivery {
+                Delivery::Direct => true,
+                Delivery::Queued => false,
+                Delivery::Auto => *on_main.get_or_insert_with(|| self.main.is_main()),
+            };
+            if now {
+                self.call(&subscriber, &notice, false);
+            } else {
+                let shared: Weak<Shared> = Arc::downgrade(self);
+                let notice = Arc::clone(&notice);
+                self.main.post(Box::new(move || {
+                    if let Some(shared) = shared.upgrade() {
+                        shared.call(&subscriber, &notice, true);
+                    }
+                }));
+            }
+        }
+    }
 }
 
 impl NoticeHub for Hub {
@@ -143,44 +241,14 @@ impl NoticeHub for Hub {
     }
 
     fn send(&self, notice: Notice, _origin: Origin) {
-        // A copy of the list as it is now: one subscribed during this send is not called
-        // for it (Qt's emit walked the connections that existed when it began).
-        let targets: Vec<Subscriber> = {
-            let state = lock(&self.shared.state);
-            if state.closed {
-                return;
-            }
-            match state.topics.get(&notice.topic()) {
-                Some(list) => list.to_vec(),
-                None => return,
-            }
-        };
-        if targets.is_empty() {
-            return;
-        }
-        let notice = Arc::new(notice);
-        let mut on_main: Option<bool> = None;
-        for subscriber in targets {
-            let now = match subscriber.delivery {
-                Delivery::Direct => true,
-                Delivery::Queued => false,
-                Delivery::Auto => *on_main.get_or_insert_with(|| self.shared.main.is_main()),
-            };
-            if now {
-                self.shared.call(&subscriber, &notice, false);
-            } else {
-                let shared: Weak<Shared> = Arc::downgrade(&self.shared);
-                let notice = Arc::clone(&notice);
-                self.shared.main.post(Box::new(move || {
-                    if let Some(shared) = shared.upgrade() {
-                        shared.call(&subscriber, &notice, true);
-                    }
-                }));
-            }
-        }
+        let shared = Arc::clone(&self.shared);
+        tell_when_free(move || shared.send(notice));
     }
 
     fn close(&self) {
         Hub::close(self);
     }
 }
+
+#[cfg(test)]
+mod xi_fix_x4_tests;
