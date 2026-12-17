@@ -1381,12 +1381,12 @@
     ],
     [
      "is_inside",
-     "C:\\Users\\Pat\\Docs\\out.gmap"
+     "C:\\Users\\Pat\\Docs\\out.txt.gmap"
     ],
     [
      "save_pack",
      7,
-     "C:\\Users\\Pat\\Docs\\out.gmap"
+     "C:\\Users\\Pat\\Docs\\out.txt.gmap"
     ]
    ],
    "result": "{\"ok\": true, \"path\": \"x\"}",
@@ -1667,7 +1667,7 @@
     }
    },
    "inside": [
-    "C:\\mods\\x.gmap"
+    "C:\\mods\\x.bin.gmap"
    ],
    "calls": [
     [
@@ -1682,7 +1682,7 @@
     ],
     [
      "is_inside",
-     "C:\\mods\\x.gmap"
+     "C:\\mods\\x.bin.gmap"
     ]
    ],
    "result": "{\"ok\": false, \"error\": \"Save the file outside the module folder.\"}",

@@ -2,7 +2,7 @@
 
 //! The path words of the Device Pack slots: `gremlin.ui.util.to_local_path` (a file URL or a
 //! path text to a Windows `Path`), the `pathlib.WindowsPath` parts the slots read (`name`,
-//! `suffix`, `with_suffix`, `stem`) and `Path.as_uri`. Pure text; nothing touches the disk.
+//! `suffix`, `stem`) and `Path.as_uri`. Pure text; nothing touches the disk.
 
 use gremlin_core::pytext;
 
@@ -102,12 +102,12 @@ pub fn stem_of(path: &str) -> String {
     name[..name.len() - suffix.len()].to_owned()
 }
 
-/// `Path.with_suffix(new)` (the name is not empty).
-pub fn with_suffix(path: &str, new: &str) -> String {
+/// The path with ".gmap" added to the file name as typed, by the core's one rule
+/// (`gmap_name`): "Throttle v2.1" becomes "Throttle v2.1.gmap". The name is not empty.
+pub fn with_gmap(path: &str) -> String {
     let name = name_of(path);
-    let stem = stem_of(path);
     let parent = &path[..path.len() - name.len()];
-    format!("{parent}{stem}{new}")
+    format!("{parent}{}", gremlin_core::device_zip::gmap_name(&name))
 }
 
 /// `dir / name`.

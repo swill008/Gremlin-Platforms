@@ -86,6 +86,8 @@ pub struct RustPackBackend {
     owners: Arc<dyn PackOwners>,
     undo: Mutex<ImportUndo>,
     held: Mutex<(u64, HashMap<u64, Held>)>,
+    /// The one background export: whether it runs, and its result until a window takes it.
+    export: Mutex<(bool, Option<String>)>,
     me: Weak<RustPackBackend>,
 }
 
@@ -132,6 +134,7 @@ impl RustPackBackend {
             owners,
             undo: Mutex::new(ImportUndo::new()),
             held: Mutex::new((1, HashMap::new())),
+            export: Mutex::new((false, None)),
             me: me.clone(),
         })
     }
@@ -173,6 +176,10 @@ impl RustPackBackend {
             d.insert("device".into(), out.device.clone().into());
             d.insert("report".into(), out.report.clone().into());
             d.insert("canUndo".into(), can.into());
+            // The files are in but the wires are not: the window shows it as a failure.
+            if out.partial {
+                d.insert("partial".into(), true.into());
+            }
         } else {
             d.insert("error".into(), out.error.clone().into());
             // A refused import (the profile runs, 04 S49) has no text: the window says nothing.
@@ -438,7 +445,12 @@ impl PackBackend for RustPackBackend {
         threads::start(
             "Export / Import Device export",
             move || {
-                let written = me.write_pack(plan, &dest);
+                // A panic in the write ends as a failure message, never as "Exporting..."
+                // for ever.
+                let written = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    me.write_pack(plan, &dest)
+                }))
+                .unwrap_or_else(|why| Err(panic_text(&*why)));
                 finish(&*me, written);
             },
             None,
@@ -464,6 +476,83 @@ impl PackBackend for RustPackBackend {
             fallback,
         ))
     }
+    fn dest_exists(&self, path: &str) -> R<bool> {
+        Ok(Path::new(path).exists())
+    }
+    fn discard_plan(&self, plan: u64) -> R<()> {
+        lock(&self.held).1.remove(&plan);
+        Ok(())
+    }
+    fn export_size(
+        &self,
+        name: &str,
+        modes: Option<&[String]>,
+        notes: &Doc,
+        guid: &str,
+    ) -> R<Result<usize, String>> {
+        let exporter = self.exporter();
+        let env = self.owners.gmap_env();
+        self.with_open(|p| {
+            exporter
+                .assemble(name, modes, notes, p.as_ref().map(|(_, m)| &**m), guid, env)
+                .map(|(data, _)| data.len())
+        })
+    }
+    fn has_profile(&self) -> R<bool> {
+        self.with_open(|p| p.is_some())
+    }
+    fn import_refusal(
+        &self,
+        path: &str,
+        target: &str,
+        chosen: &Doc,
+        guid: &str,
+        as_new: bool,
+    ) -> R<Option<String>> {
+        let selection = selection_of(chosen);
+        let importer = self.importer();
+        self.with_open(|p| {
+            importer.refusal(
+                path,
+                target,
+                &selection,
+                guid,
+                as_new,
+                p.as_ref().map(|(_, m)| &**m),
+            )
+        })
+    }
+    fn export_running(&self) -> bool {
+        lock(&self.export).0
+    }
+    fn export_begin(&self) -> bool {
+        let mut state = lock(&self.export);
+        if state.0 {
+            return false;
+        }
+        *state = (true, None);
+        true
+    }
+    fn export_end(&self, result: Option<String>) {
+        let mut state = lock(&self.export);
+        state.0 = false;
+        if result.is_some() {
+            state.1 = result;
+        }
+    }
+    fn export_take_result(&self) -> Option<String> {
+        lock(&self.export).1.take()
+    }
+}
+
+/// What a panic said, as the text the export failure gives.
+fn panic_text(why: &(dyn std::any::Any + Send)) -> String {
+    let said = why
+        .downcast_ref::<&str>()
+        .map(|t| (*t).to_owned())
+        .or_else(|| why.downcast_ref::<String>().cloned())
+        .unwrap_or_default();
+    format!("the export stopped unexpectedly ({said})")
 }
 
 /// Installs the Rust backend as the window's (replaces any earlier one); the app calls it

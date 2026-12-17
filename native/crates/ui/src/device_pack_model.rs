@@ -52,6 +52,24 @@ pub mod qobject {
             device_guid: &QString,
         ) -> QString;
 
+        /// The size of what Export would write now for the ticked modes (`options` as for
+        /// `exportPackAsync`).
+        #[qinvokable]
+        fn peek_pack_size(
+            self: Pin<&mut DevicePackModel>,
+            device_name: &QString,
+            device_guid: &QString,
+            options: &QString,
+        ) -> QString;
+
+        /// Whether a profile is open (Export with none writes no wires).
+        #[qinvokable]
+        fn pack_has_profile(self: Pin<&mut DevicePackModel>) -> bool;
+
+        /// The result of an export that ended while no window was open, once ("" when none).
+        #[qinvokable]
+        fn take_pack_export_result(self: Pin<&mut DevicePackModel>) -> QString;
+
         #[qinvokable]
         fn peek_pack_zip(self: Pin<&mut DevicePackModel>, zip_url: &QString) -> QString;
 
@@ -110,8 +128,10 @@ pub mod qobject {
 }
 
 use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 
-use cxx_qt::{CxxQtType, Threading};
+use cxx_qt::{CxxQtThread, CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
 use crate::device_pack_window::{
@@ -123,19 +143,54 @@ pub struct DevicePackModelRust {
     /// None until the app has installed the owners.
     rules: Option<DevicePackRules<dyn PackBackend>>,
     pack_exporting: bool,
+    /// The number this model is known by to [`LISTENERS`] (0: not yet).
+    listener: u64,
 }
 
 impl Default for DevicePackModelRust {
     fn default() -> Self {
+        let rules = win::backend().map(DevicePackRules::from_arc);
+        // A window opened while an export runs shows it at once.
+        let pack_exporting = rules.as_ref().is_some_and(|r| r.pack_exporting());
         Self {
-            rules: win::backend().map(DevicePackRules::from_arc),
-            pack_exporting: false,
+            rules,
+            pack_exporting,
+            listener: 0,
         }
     }
 }
 
+/// The open windows' models: an export that ends tells every one of them, also one opened
+/// after it started (the export belongs to the backend, not to the window that began it).
+static LISTENERS: Mutex<Vec<(u64, CxxQtThread<qobject::DevicePackModel>)>> = Mutex::new(Vec::new());
+static NEXT_LISTENER: AtomicU64 = AtomicU64::new(1);
+
+fn listeners() -> std::sync::MutexGuard<'static, Vec<(u64, CxxQtThread<qobject::DevicePackModel>)>>
+{
+    LISTENERS.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+impl Drop for DevicePackModelRust {
+    fn drop(&mut self) {
+        let id = self.listener;
+        listeners().retain(|(known, _)| *known != id);
+    }
+}
+
 impl cxx_qt::Initialize for qobject::DevicePackModel {
-    fn initialize(self: Pin<&mut Self>) {}
+    fn initialize(mut self: Pin<&mut Self>) {
+        let id = NEXT_LISTENER.fetch_add(1, Ordering::SeqCst);
+        self.as_mut().rust_mut().listener = id;
+        let thread = self.qt_thread();
+        listeners().push((id, thread));
+    }
+}
+
+/// An export ended: every open window takes its result on the Qt thread.
+fn tell_windows() {
+    for (_, thread) in listeners().iter() {
+        thread.queue(|model| model.finish_export()).ok();
+    }
 }
 
 /// `logging.getLogger("system").exception(text)`: the line, then the exception line `why`,
@@ -235,6 +290,30 @@ impl qobject::DevicePackModel {
         })
     }
 
+    fn peek_pack_size(
+        self: Pin<&mut Self>,
+        device_name: &QString,
+        device_guid: &QString,
+        options: &QString,
+    ) -> QString {
+        let (name, guid, options) = (
+            device_name.to_string(),
+            device_guid.to_string(),
+            options.to_string(),
+        );
+        self.text("peekPackSize", move |r| {
+            r.peek_pack_size(&name, &guid, &options)
+        })
+    }
+
+    fn pack_has_profile(self: Pin<&mut Self>) -> bool {
+        self.run("packHasProfile", false, |r| r.has_profile())
+    }
+
+    fn take_pack_export_result(self: Pin<&mut Self>) -> QString {
+        self.text("takePackExportResult", |r| Ok(r.take_export_result()))
+    }
+
     fn peek_pack_zip(self: Pin<&mut Self>, zip_url: &QString) -> QString {
         let url = zip_url.to_string();
         self.text("peekPackZip", move |r| r.peek_pack_zip(&url))
@@ -265,10 +344,9 @@ impl qobject::DevicePackModel {
             dest_url.to_string(),
             options.to_string(),
         );
-        // The worker's log lines go out from its thread; its text goes to the Qt thread
-        // (nothing when the model is gone: the window closed while it ran).
-        let thread = self.qt_thread();
-        let done: Done = Box::new(move |text, log| {
+        // The worker's log lines go out from its thread. Its result is the backend's, and
+        // every window open then (not only this one) takes it on the Qt thread.
+        let done: Done = Box::new(move |log| {
             for event in log {
                 match event {
                     Event::LogException(line, why) => log_exception(&line, &why),
@@ -276,7 +354,7 @@ impl qobject::DevicePackModel {
                     _ => {}
                 }
             }
-            thread.queue(move |model| model.finish_export(&text)).ok();
+            tell_windows();
         });
         self.text("exportPackAsync", move |r| {
             r.export_pack_async(&name, &dest, &options, done)
@@ -284,10 +362,9 @@ impl qobject::DevicePackModel {
     }
 
     /// `_pack_done`, on the Qt thread.
-    fn finish_export(self: Pin<&mut Self>, result: &str) {
-        let result = result.to_owned();
-        self.run("packDone", (), move |r| {
-            r.pack_done(&result);
+    fn finish_export(self: Pin<&mut Self>) {
+        self.run("packDone", (), |r| {
+            r.pack_done();
             Ok(())
         });
     }
