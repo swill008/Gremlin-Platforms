@@ -131,6 +131,8 @@ pub trait LibraryOwners: Send + Sync {
     ) -> OpResult;
     fn restore_to_stick(&self, key: &str) -> OpResult;
     fn undo_change(&self, change: Option<&Map<String, Value>>) -> OpResult;
+    /// The profiles of a change made at `since`, under the names they have now (10 S41).
+    fn follow_profiles(&self, paths: &[String], since: &str) -> Vec<String>;
     fn undo_last(&self) -> OpResult;
     fn plan_swap(
         &self,
@@ -563,6 +565,7 @@ impl RustLibraryBackend {
                 };
                 Self::done(&o.undo_change(change))
             }
+            "follow_profiles" => json!(o.follow_profiles(&texts(args, 0), &text(args, 1))),
             "undo_last" => Self::done(&o.undo_last()),
             "plan_swap" => {
                 let out = o.plan_swap(

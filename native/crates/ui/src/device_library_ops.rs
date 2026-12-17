@@ -274,6 +274,27 @@ fn last_change(be: &dyn Backend) -> Value {
     })
 }
 
+/// A Copy, Swap or Change vJoy Output run again (Redo, 10 S41): its profiles under the names
+/// they have now, when one was saved under another name since the change was made (`since`).
+fn followed(be: &dyn Backend, work: Work, since: &str) -> Work {
+    let Work::Call { method, mut args } = work else {
+        return work;
+    };
+    let at = match method.as_str() {
+        "copy" | "change_output" => 4,
+        "swap" => 3,
+        _ => return Work::Call { method, args },
+    };
+    if let Some(paths) = args.get(at).filter(|_| !since.is_empty()).cloned() {
+        match be.call("follow_profiles", vec![paths, json!(since)]) {
+            Ok(now @ Value::Array(_)) => args[at] = now,
+            Ok(_) => {}
+            Err(f) => f.log("Device Library: the profiles' new names"),
+        }
+    }
+    Work::Call { method, args }
+}
+
 /// The reads the list rules make ([`Reads`]), through the backend.
 pub struct BackendReads<'a>(pub &'a dyn Backend);
 
@@ -1191,7 +1212,13 @@ impl Ops {
         let (mut undo, mut redo): (Option<Own>, Option<Own>) = (None, None);
         let title = action.as_ref().map(|a| a.title.clone()).unwrap_or_default();
         if let Some(action) = action {
-            let kept = Arc::new(Mutex::new(last_change(be)));
+            let change = last_change(be);
+            // When the change was first made: a Redo follows every rename after it.
+            let made_at = get(&change, "at")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let kept = Arc::new(Mutex::new(change));
             let undo_title = format!("Undid {}", action.title);
             let held = Arc::clone(&kept);
             undo = Some(Arc::new(move |be: &dyn Backend| {
@@ -1205,7 +1232,8 @@ impl Ops {
             }));
             let (redo_title, work) = (action.title.clone(), action.work.clone());
             redo = Some(Arc::new(move |be: &dyn Backend| {
-                let out = grouped(be, &redo_title, work.clone()).run(be)?;
+                let again = followed(be, work.clone(), &made_at);
+                let out = grouped(be, &redo_title, again).run(be)?;
                 if out.is_object() && truthy(get(&out, "ok")) {
                     let change = last_change(be);
                     *kept.lock().unwrap_or_else(|e| e.into_inner()) = change;

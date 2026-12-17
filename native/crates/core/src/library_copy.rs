@@ -1346,7 +1346,7 @@ impl Copier<'_> {
         };
         let mut narrowed = setup.clone();
         narrowed.profiles = here.iter().map(|r| (*r).clone()).collect();
-        let mut out = self.restore_one(dev, &narrowed, true, true);
+        let mut out = self.restore_one(dev, &narrowed, true, true, None);
         out.autosaves = keys.clone();
         if !out.ok {
             return out;
@@ -2122,6 +2122,12 @@ impl Copier<'_> {
             None => OpResult::fail("This saved setup isn't in the Device Library."),
             Some((dev, setup)) => self.restore_one(&dev, &setup, true, true, None),
         }
+    }
+
+    /// [`follow`](Self::follow) for a Redo, which runs the change again: the profiles it was
+    /// made in, under the names they have now.
+    pub fn follow_profiles(&self, paths: &[String], since: &str) -> Vec<String> {
+        self.follow(paths.to_vec(), Some(since))
     }
 
     /// Undo and Redo go where the profiles went (10 S41): a profile saved under another

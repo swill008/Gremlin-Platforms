@@ -325,7 +325,8 @@ fn restore_import_knows_the_profile_after_save_as_and_no_other() {
         let file = PackStore::ensure_device_dir(&*rig.library.store, &name, &guid)
             .unwrap()
             .join("module.json");
-        let doc = json!({"kind": "control.hardware", "device": name, "direction": "source"});
+        let doc = json!({"kind": "control.hardware", "device": name, "direction": "source",
+                         "claim": {"buttons": [1, 2]}});
         std::fs::write(&file, doc.to_string()).unwrap();
         rig.load("wired.xml", &profile_xml(&guid, Some((2, ""))));
         assert!(rig.has_button(&guid, 2));

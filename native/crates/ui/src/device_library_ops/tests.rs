@@ -654,6 +654,61 @@ fn an_action_undoes_from_its_autosaves_and_redoes_by_running_again() {
     assert_eq!(host.be.called("undo_change")[1], vec![json!({"change": 2})]);
 }
 
+/// LIB-UNDO-SAVE-AS (10 S41): a Redo goes to the profile's new name, also on the second round
+/// (the time asked about stays the first change's). Fails on the old code: it ran again on the
+/// names the window started with.
+#[test]
+fn redo_runs_again_on_the_names_the_profiles_have_now() {
+    let be = Fake::default();
+    be.answers
+        .lock()
+        .unwrap()
+        .insert("follow_profiles".to_owned(), json!(["a.xml", "b.xml"]));
+    let old = json!(["a.xml"]);
+    let now = json!(["a.xml", "b.xml"]);
+    let (n, e) = (json!("x"), json!([]));
+    for (method, args, at) in [
+        (
+            "copy",
+            vec![
+                n.clone(),
+                n.clone(),
+                n.clone(),
+                e.clone(),
+                old.clone(),
+                e.clone(),
+            ],
+            4,
+        ),
+        (
+            "change_output",
+            vec![n.clone(), n.clone(), e.clone(), json!(false), old.clone()],
+            4,
+        ),
+        (
+            "swap",
+            vec![e.clone(), e.clone(), e.clone(), old.clone()],
+            3,
+        ),
+    ] {
+        let Work::Call { args: got, .. } =
+            followed(&be, call(method, args.clone()), "2026-12-17T14:00:00")
+        else {
+            panic!("{method} is one call");
+        };
+        assert_eq!(got[at], now, "{method}");
+        assert_eq!(
+            be.called("follow_profiles").last().unwrap(),
+            &vec![old.clone(), json!("2026-12-17T14:00:00")]
+        );
+        // A change with no time follows nothing.
+        let Work::Call { args: same, .. } = followed(&be, call(method, args.clone()), "") else {
+            panic!("{method} is one call");
+        };
+        assert_eq!(same, args);
+    }
+}
+
 #[test]
 fn without_undo_change_the_copy_owner_undoes_its_last() {
     let _serial = serial();
