@@ -1098,8 +1098,9 @@ ApplicationWindow {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Style.dp(16)
-        // A low window gives its rows the room the gap at the bottom takes.
-        anchors.bottomMargin: _win.height < Style.dp(760) ? Style.dp(16) : Style.dp(62)
+        // A low window, or one with a message, gives its rows the room of the gap below.
+        anchors.bottomMargin: _win.height < Style.dp(760) || _message.visible
+                              ? Style.dp(16) : Style.dp(62)
         spacing: Style.dp(10)
 
         Label {
@@ -1353,7 +1354,7 @@ ApplicationWindow {
                     Rectangle {
                         // Smaller in a low window, so Import below stays in view.
                         readonly property real side: Math.max(Style.dp(96), Math.min(Style.dp(200),
-                                                         _win.height - Style.dp(540)))
+                                                         _win.height - Style.dp(600)))
                         Layout.preferredWidth: side
                         Layout.preferredHeight: side
                         Layout.alignment: Qt.AlignTop

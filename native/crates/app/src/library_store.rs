@@ -506,6 +506,14 @@ impl LibraryStore {
                 row
             })
             .collect();
+        // Sticks of one name that aren't plugged in have no number of their own yet: each is
+        // named by its folder ("Stick (2)"), so the rows can be told apart (08 S106a).
+        let labels: Vec<String> = out.iter().map(|row| row.label.clone()).collect();
+        for row in &mut out {
+            if row.has_file && labels.iter().filter(|l| **l == row.label).count() > 1 {
+                row.label.clone_from(&row.file_name);
+            }
+        }
         out.sort_by(|a, b| {
             (a.label.to_lowercase(), &a.guid).cmp(&(b.label.to_lowercase(), &b.guid))
         });

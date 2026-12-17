@@ -381,7 +381,7 @@ function topics() {
             + "<ul>"
             + "<li>Another stick may already send to the vJoy device you picked. A tick box then offers to swap them, for example \"Also move Right stick from vJoy 2 to vJoy 1 (swap them)\".</li>"
             + "<li>The <b>Check these</b> box lists bindings to an output the new vJoy device doesn't have turned on. They would send nothing.</li>"
-            + "<li>It also lists macros and user scripts that name a vJoy number. Those are not changed, so check them yourself.</li>"
+            + "<li>Macro steps and Conditions that name the vJoy move with it. User scripts that name a vJoy number are listed but not changed, so check them yourself.</li>"
             + "<li>An autosave of each stick that changes is kept first, and <b>Edit › Undo</b> puts them back.</li>"
             + "</ul>",
             ["device-library-swap", "device-library-profiles"]),

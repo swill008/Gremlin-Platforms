@@ -138,6 +138,8 @@ fn an_unplugged_twin_with_its_own_folder_is_listed() {
     let own = twins.iter().find(|r| r.guid == TWIN_C).expect("its row");
     assert!(own.has_file && !own.connected);
     assert_eq!(own.file_name, "Twin stick (3)");
+    // Told apart from the others, which have their own numbers.
+    assert_eq!(own.label, "Twin stick (3)", "{rows:?}");
     let named = PackStore::match_known_device(&rig.store, "Twin stick", "").unwrap();
     assert!(named.connected, "{named:?}");
 }

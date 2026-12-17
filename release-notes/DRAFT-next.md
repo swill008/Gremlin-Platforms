@@ -18,6 +18,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 - **Moved Outputs Take Every Action**: when an output is moved to another vJoy or Xbox pad, every action follows, also inside Macro steps and Conditions. Two outputs moved onto the same vJoy are refused.
 - **More Travels in the File**: Send OSC targets, keyboard keys you chose, images kept outside the device's folder, and the Logical Device and OSC inputs that Conditions and Macro steps use now go into the file and come back on import.
 - **Import Ignored Wording**: the popup now reads "Importing "name.gmap" would change nothing on the device", and it also appears for a module file that was only saved in a different order by another window.
+- **Change vJoy Output Moves Everything**: in the Device Library it now also moves Macro steps and Conditions that name the old vJoy. Only your own scripts still need a look by hand, and the window says which.
 - **vJoy Names**: a connected vJoy is always called "vJoy 1", "vJoy 2" and so on in Export / Import Device, and its Home card exports its own file.
 
 ### 🐛 Fixes
@@ -30,5 +31,6 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 - **Imports Reported as Successes**: an import whose files were written but whose actions weren't is now shown in red and says which part is missing. Inputs added to OSC or the Logical Device are taken back if the import fails.
 - **Double Click on Replace**: a double click imported twice, so Restore Import only went back to the first import. It now imports once.
 - **Name Box and Lists**: the name box now starts with the file's device name for a device this PC doesn't have, a new twin appears in the lists, and the chosen device stays after an import.
+- **Freezes in the Trace**: Response Times now records a freeze while it lasts, so one that never ends is in trace.log too.
 - **Raw Error Text**: messages such as "(os error 32)" no longer show in the window; the plain reason does.
 - **Help**: the Export / Import Device topics now describe what happens during a Run, why a file can't be opened, that the profile must be saved to keep the actions, and the output name box.
