@@ -2861,3 +2861,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-16 | Lead: exit, backup (341 MB), silent install of 2.0.2 over 2.0.3 (exit 0), start from the Start menu entry, check | lead install | ~3 min | 2 min | 19:40-19:42 |
 | 2026-12-16 | Lead: 2.0.3 release prep: version, notes, full map check by script, Python tests (1834 passed) and lint in a clean checkout | lead release prep + map check | ~25 min (2.0.2 prep) | ~8 min | 20:46-20:54 |
 | 2026-12-16 | CI run 49963252178 (2.0.3): rust job failed at Clippy, seen_tests compiled without qt_base; fixed; all CI Rust steps run locally | CI failure + lead fix | no data | 13 min | 20:55-21:08 |
+| 2026-12-16 | CI run 49965036324 (2.0.3, after the fix): check, rust, package all green | CI | 28-36 min | 33 min | 21:08-21:41 |
+| 2026-12-16 | Release workflow 49969671907 (publish): 2.0.3 published, Setup 65.5 MB + zip 51.1 MB, tag on e52da965a | release workflow | 18 min (2.0.2) | 18 min | 21:41-21:59 |
