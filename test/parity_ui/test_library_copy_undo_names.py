@@ -63,6 +63,12 @@ def _save_as(program: Program, path: Path) -> Path:
     return path
 
 
+def _says(items: list[Item]) -> str:
+    """The Device Library's message line; "" while there is none."""
+    found = wtools.named_all(items, "messageText")
+    return str(found[0]["text"]) if found else ""
+
+
 def _open_copy(ui: Ui) -> list[Item]:
     """The Test Stick's Copy to Another Stick window."""
     ui.open("tools.deviceLibrary", LIBRARY)
@@ -121,7 +127,7 @@ def test_undo_follows_the_profile_to_its_new_name(program: Program, ui: Ui) -> N
     wtools.wait(
         ui,
         LIBRARY,
-        lambda r: wtools.first(r, "messageText")["text"].startswith("Copied."),
+        lambda r: _says(r).startswith("Copied."),
         "the copy's message",
     )
     new = _save_as(program, program.home / "profiles" / "undo new name.xml")
@@ -130,10 +136,10 @@ def test_undo_follows_the_profile_to_its_new_name(program: Program, ui: Ui) -> N
     items = wtools.wait(
         ui,
         LIBRARY,
-        lambda r: wtools.first(r, "messageText")["text"].startswith("Undone."),
+        lambda r: _says(r).startswith("Undone."),
         "the undo's message",
     )
-    assert "undo new name" in wtools.first(items, "messageText")["text"]
+    assert "undo new name" in _says(items)
     program.call("profile.save")
     assert _inputs(new, other) == 0, "the copied bindings are still there"
     assert _inputs(new, STICK_ID) == 2
@@ -151,6 +157,7 @@ def test_a_second_stick_imported_as_new_gets_its_own_card(
     first = "7e57aaaa-000a-7e57-7e57-00000000000a"
     second = "7e57bbbb-000b-7e57-7e57-00000000000b"
     folder = ph.write_device(program, "Pilot", "Pilot", first, [1, 2]).parent
+    ph.load_profile(program, [(1, "Default", "vjoy", 1, first)])
     ph.open_window(ui)
     ph.choose_device(ui, "Pilot")
     files = program.home / "b3files"
