@@ -135,7 +135,20 @@ const STUBS: &str = r##"
             result = "exception: " + e
         }
     }
-    QtObject { id: _hostBackend; property bool gremlinActive: false }
+    QtObject {
+        id: _hostBackend
+        property bool gremlinActive: false
+        signal profileChanged()
+    }
+    // The program's own notices the window follows; a test sends them by hand.
+    component ViewerDeviceModel: QtObject { signal modelReset() }
+    component ModuleFileWatch: QtObject { signal changed() }
+    component NamesStub: QtObject { signal changed() }
+    NamesStub { id: _namesStub }
+    QtObject {
+        id: _factory
+        function create(type, owner, options) { return _namesStub }
+    }
     QtObject {
         id: _st
         property int fontSize: 14
@@ -227,6 +240,10 @@ RUNNING
         function exportFolderUrl() { return "" }
         function exportPackAsync(name, dest, opts) { calls.push("exportPackAsync"); return JSON.stringify({ ok: true }) }
         function showFolder(path) {}
+        function setDeviceGuid(guid) {}
+        function packHasProfile() { return true }
+        function takePackExportResult() { return "" }
+        function peekPackSize(name, guid, opts) { return JSON.stringify({ ok: true, bytes: 12288, sizeText: "12 KB" }) }
     }
     function xKids(o) {
         var r = []
@@ -317,6 +334,8 @@ fn window_qml(overrides: &str, script: &str) -> String {
         .replace("Style.", "_st.")
         .replace("Helpers.", "_helpers.")
         .replace("property DevicePackModel ", "property var ")
+        .replace("property DeviceNames ", "property var ")
+        .replace("ModelFactory.", "_factory.")
         .replace(
             "RunningNote {",
             "RunningNote { running: !!(backend && backend.gremlinActive);",
@@ -452,9 +471,9 @@ fn the_name_box_takes_the_files_device_name_when_nothing_else_is_suggested() {
 /// device plugged in) the window still shows the old modes and devices, and Export writes a
 /// file without wires and says it worked.
 ///
-/// The way the window learns is for the window's maker (X5) to name; the test brings the window
-/// back the ways a window can be told: its `active` signal and the tab round trip. If the
-/// maker chooses a different trigger, it is the one line `learn()` below that changes.
+/// The window is told by `backend.profileChanged` (and the device, name, module file and mode
+/// notices), each of which calls `refreshAll` on the next turn; the script has no turns, so it
+/// calls `refreshAll` itself and the connection is pinned in the source.
 #[test]
 fn the_mode_list_follows_another_profile_opened_meanwhile() {
     let Some(got) = scenario(
@@ -468,8 +487,7 @@ fn the_mode_list_follows_another_profile_opened_meanwhile() {
             return names.join(",")
         }
         function learn() {
-            // The profile changed meanwhile: the window is brought forward again.
-            _win.activeChanged()
+            _win.refreshAll()
         }
         var first = modes()
         _hw.answers.peek = { ok: true, device: "Test Stick", sizeText: "30 KB", photoUrl: "", modes: [{ name: "Space", count: 4 }] }
@@ -484,6 +502,15 @@ fn the_mode_list_follows_another_profile_opened_meanwhile() {
         return;
     };
     assert_eq!(got, "Default,Combat|Space|2");
+    let window = src(include_str!("../../../../qml/DialogDevicePack.qml"));
+    for notice in [
+        "function onProfileChanged()",
+        "function onModelReset()",
+        "function onConfigChanged()",
+    ] {
+        let line = format!("{notice} {{ Qt.callLater(_win.refreshAll) }}");
+        assert!(window.contains(&line), "{line}");
+    }
 }
 
 // ---- one click, one import -------------------------------------------------------------------
@@ -533,7 +560,10 @@ fn an_output_name_box_shows_what_the_import_will_use_after_the_file_is_opened_tw
         "({})",
         r#"
         function box() {
-            var found = xWhere(function(o) { return o.placeholderText === "Output name on this machine" })
+            // Only in a row that is still shown: a replaced row goes a turn later.
+            var found = xWhere(function(o) {
+                return o.placeholderText === "Output name on this machine" && o.parent && o.parent.parent
+            })
             return found.length ? found[found.length - 1] : null
         }
         openFile("file:///C:/files/stick.gmap")

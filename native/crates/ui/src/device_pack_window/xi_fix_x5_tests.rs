@@ -185,20 +185,21 @@ const QML: &str = include_str!(concat!(
 /// Source pins where the QML can't be run here (X6 drives the window).
 #[test]
 fn the_window_source_keeps_the_fixed_shapes() {
+    let window = QML.replace("\r\n", "\n");
     // 19: the output names are set before the rows that read them.
-    let targets = QML.find("        targets = names\n").expect("targets");
-    let sections = QML.find("        sections = rows\n").expect("sections");
+    let targets = window.find("        targets = names\n").expect("targets");
+    let sections = window.find("        sections = rows\n").expect("sections");
     assert!(targets < sections);
     // 18: the question closes at once and Import waits for the import.
-    assert!(QML.contains("exit: null"));
-    assert!(QML.contains("enabled: !_win._importing"));
+    assert!(window.contains("exit: null"));
+    assert!(window.contains("enabled: !_win._importing"));
     // 9: grey during a Run with its reason, and only "The profile is running."
-    assert!(QML.contains("RunningNote { onlyRunning: true }"));
-    assert!(QML.contains("DisabledReason { target: _importButton"));
+    assert!(window.contains("RunningNote { onlyRunning: true }"));
+    assert!(window.contains("DisabledReason { target: _importButton"));
     // G10: buttons can be reached with Tab.
-    assert!(!QML.contains("Qt.NoFocus"));
+    assert!(!window.contains("Qt.NoFocus"));
     // G11: the new-device page does not say "choose below".
-    assert!(QML.contains(
+    assert!(window.contains(
         "importTarget === \"existing\"\n                                  ? \"Windows name"
     ));
 }

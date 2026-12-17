@@ -423,7 +423,13 @@ fn write_pack_saves_reads_back_and_traces_as_python_does() {
         junk_read: false,
     };
     let plan_ok = plan_of(&fx, &golden["left"]["args"]).0.unwrap();
-    let (result, traces) = written(&fx, &good, &plan_ok, "left.gmap");
+    let (mut result, traces) = written(&fx, &good, &plan_ok, "left.gmap");
+    // Not in Python: an image that can't be read is said (D-XI-FIXES 9).
+    let left_out = result.as_object_mut().unwrap().remove("leftOut").unwrap();
+    assert!(
+        left_out[0].as_str().unwrap().contains("skip.png"),
+        "{left_out}"
+    );
     assert_eq!(result, golden["write_ok"]["result"]);
     assert_eq!(
         Value::Array(traces),

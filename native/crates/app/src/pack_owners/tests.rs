@@ -261,6 +261,16 @@ fn sorted(value: &Value) -> Value {
     Value::Array(items)
 }
 
+/// The files a golden names without the copies of images an import would have replaced: an
+/// import never replaces one now (the same image is kept, another gets a free name).
+fn without_kept_images(tree: &Value) -> Value {
+    let mut tree = tree.clone();
+    if let Some(files) = tree.as_object_mut() {
+        files.retain(|path, _| !path.contains("/imported/pictures/"));
+    }
+    tree
+}
+
 #[test]
 fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_files() {
     let rig = Rig::new();
@@ -380,6 +390,18 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
                 // Gripe 11 (08 S116): Python's answers have no "unchanged"; none of these
                 // imports is one that changes nothing (checked below).
                 map.remove("unchanged");
+                // Not in Python's answers: what the window asks before and after (D-XI-FIXES).
+                for key in [
+                    "refused",
+                    "missingOsc",
+                    "oscTargets",
+                    "otherDevices",
+                    "wrongModes",
+                    "brings",
+                    "wireLines",
+                ] {
+                    map.remove(key);
+                }
                 if matches!(method, "save_pack" | "write_pack") {
                     map.remove("sizeText");
                 }
@@ -395,7 +417,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
             ));
         }
         if !call["tree"].is_null() {
-            let (mine, theirs) = (rig.tree(), call["tree"].clone());
+            let (mine, theirs) = (rig.tree(), without_kept_images(&call["tree"]));
             if mine != theirs {
                 bad.push(format!(
                     "{method} {args:?}: files differ\n  Python {theirs}\n  Rust   {mine}"

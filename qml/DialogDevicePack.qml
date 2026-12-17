@@ -180,7 +180,7 @@ ApplicationWindow {
                 : (info.error || "Export failed.")
         var left = info.ok ? (info.leftOut || []) : []
         if (left.length)
-            text += " " + left.join(" ")
+            text += " Left out: " + left.join("; ") + "."
         sayResult(text, !info.ok)
         exportFolder = info.ok ? (info.folderUrl || "") : ""
     }

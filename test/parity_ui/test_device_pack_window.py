@@ -9,7 +9,8 @@ test_handson_G3_pack_window.py, which drove the PySide6 window and its QML
 functions in a child process; these see only what a person sees
 (window.read with details) and do only what a person does (window.click,
 press, type, the test mode's file-dialog answer), so they run on the hybrid
-program today (the Rust program, GREMLIN_BEHAVIOUR_PROGRAM empty). The Test Stick (the test
+program today (the Rust program, GREMLIN_BEHAVIOUR_PROGRAM empty).
+The Test Stick (the test
 mode's own stick) is the device; the files the program writes (the .gmap,
 the device folders, the saved profile) are read from the temporary user
 folder.

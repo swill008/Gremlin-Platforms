@@ -428,6 +428,16 @@ fn skipped(method: &str) -> bool {
     matches!(method, "recorded_since" | "begin_group" | "track")
 }
 
+/// The files a golden names without the copies of images an import would have replaced: an
+/// import never replaces one now (the same image is kept, another gets a free name).
+fn without_kept_images(tree: &Value) -> Value {
+    let mut tree = tree.clone();
+    if let Some(files) = tree.as_object_mut() {
+        files.retain(|path, _| !path.contains("/imported/pictures/"));
+    }
+    tree
+}
+
 #[test]
 fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_files() {
     let rig = Rig::new();
@@ -462,7 +472,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
             same_files(&files, &want_files, &format!("{label}: the Library folder"));
             assert_eq!(
                 rig.modules_tree(),
-                call["modules"],
+                without_kept_images(&call["modules"]),
                 "{label}: the modules folder"
             );
         }

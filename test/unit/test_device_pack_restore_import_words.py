@@ -55,8 +55,9 @@ def test_a_failed_open_empties_the_window_and_names_the_file() -> None:
     fail = fail[: fail.index("mode = \"import\"")]
     assert 'fileUrl = ""' in fail
     assert "loadPack({})" in fail
-    assert "can't be read. Nothing is open." in fail
-    assert "info.error" not in fail
+    # D-XI-FIXES 1: with the reason the core gives.
+    assert "info.error" in fail
+    assert "Nothing is open." in fail
 
 
 def test_an_import_that_changes_nothing_opens_import_ignored() -> None:
@@ -67,7 +68,7 @@ def test_an_import_that_changes_nothing_opens_import_ignored() -> None:
     assert "p.unchanged === true" in ask
     assert "_ignored.open()" in ask
     assert 'title: "Import Ignored"' in text
-    assert "is already on this device. Nothing was changed." in text
+    assert "would change nothing on " in text
 
 def test_choosing_the_imported_file_again_keeps_restore_import() -> None:
     # Gripe 11: the same file isn't another file (08 S82); only another one ends it.

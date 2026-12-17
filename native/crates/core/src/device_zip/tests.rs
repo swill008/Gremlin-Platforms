@@ -798,7 +798,8 @@ fn an_action_the_hook_drops_is_left_out_of_the_actions_and_its_wire_with_it() {
     model.set_rules(Some(rules_with(|_, _| None)));
     let after = collect_wires_report(&model, LEFT_ID, None, &Env::new());
     assert!(vjoy_blocks(&after.wires).is_empty());
-    assert!(after.wires["outputs"].as_array().unwrap().is_empty());
+    // Still named by the Macro's vJoy step, which is written (D-XI-FIXES 5).
+    assert_eq!(after.wires["outputs"], json!(["vJoy 1"]));
     assert!(!after.left_out.is_empty());
 }
 

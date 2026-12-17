@@ -178,7 +178,8 @@ fn every_owner_reads_the_same_open_profile_before_during_and_after_a_run() {
     assert!(before.library_is_the_window);
     assert_eq!(
         before.pack.as_ref().map(|p| p.0.as_str()),
-        Some(rig.path.to_str().unwrap())
+        Some(rig.host().with_open(|m| m.id().to_string()).as_str()),
+        "the profile by its own number, not its path (08 S129)"
     );
     assert!(!before.reset_inputs.is_empty(), "the profile has inputs");
     assert!(!before.unsaved);
@@ -239,7 +240,7 @@ fn the_pack_owner_reads_the_open_profile_with_its_edits_during_the_run() {
         seen = open.map(|(token, model)| (token.to_owned(), model.xml_text()));
     });
     let (token, text) = seen.unwrap();
-    assert_eq!(token, rig.path.to_str().unwrap());
+    assert_eq!(token, rig.host().with_open(|m| m.id().to_string()));
     assert!(
         text.contains("0.5"),
         "the unsaved edit is in the pack's read"

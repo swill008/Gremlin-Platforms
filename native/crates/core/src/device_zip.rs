@@ -1633,6 +1633,9 @@ fn output_module_of(title: &str, env: &dyn GmapEnv) -> Option<OutputEntry> {
     })
 }
 
+/// [`carry_pictures`]' answer: the document, the files to pack, the names not read.
+type Carried = (Value, Vec<(String, Vec<u8>)>, Vec<String>);
+
 /// A module document with every picture it names as `pictures/<file>`, the picture files to
 /// pack, and what could not be read (D-XI-FIXES 9). `fetch(normal, stored)`: the bytes of a
 /// picture; `normal` is its `pictures/<file>` name ("" for one outside the folder), `stored`
@@ -1641,7 +1644,7 @@ fn carry_pictures(
     doc: &Value,
     makes_photo: &dyn Fn(&Value) -> bool,
     fetch: &dyn Fn(&str, &str) -> Option<Vec<u8>>,
-) -> (Value, Vec<(String, Vec<u8>)>, Vec<String>) {
+) -> Carried {
     let stored = named_refs_with(doc, makes_photo);
     let mut mapping: HashMap<String, String> = HashMap::new();
     let mut files: Vec<(String, Vec<u8>)> = Vec::new();
