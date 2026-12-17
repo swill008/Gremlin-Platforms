@@ -209,6 +209,11 @@ pub trait ProfilePort {
     /// `_exists`: a profile a saved setup came from is still there (the open one, or
     /// a file).
     fn exists(&self, stored: &str) -> bool;
+    /// `path` is the open profile (so "" is the open profile while it was never saved).
+    /// A port with no open profile says yes: it never renames a path away.
+    fn is_the_open_profile(&self, _path: &str) -> bool {
+        true
+    }
 }
 
 /// What a pack holds (`device_pack.pack_item_ids`).
@@ -1995,6 +2000,7 @@ impl Copier<'_> {
         setup: &SetupRow,
         module: bool,
         bindings: bool,
+        since: Option<&str>,
     ) -> OpResult {
         let guid = dev.guid.clone();
         let own = self.lib.own_name(&dev.name, &guid);
@@ -2058,7 +2064,7 @@ impl Copier<'_> {
             }
             out.notes.push(format!("Restored {name}'s module file."));
         }
-        let paths: Vec<String> = setup.profiles.iter().filter_map(row_path).collect();
+        let paths = self.follow(setup.profiles.iter().filter_map(row_path).collect(), since);
         let uid = uid(&guid);
         let wanted = is_setup_part(&holds, "bindings") || is_setup_part(&covers, "bindings");
         if let (true, true, false, Some(uid)) = (bindings, wanted, paths.is_empty(), uid) {
@@ -2114,7 +2120,65 @@ impl Copier<'_> {
     pub fn restore(&self, setup_key: &str) -> OpResult {
         match self.find_setup(setup_key) {
             None => OpResult::fail("This saved setup isn't in the Device Library."),
-            Some((dev, setup)) => self.restore_one(&dev, &setup, true, true),
+            Some((dev, setup)) => self.restore_one(&dev, &setup, true, true, None),
+        }
+    }
+
+    /// Undo and Redo go where the profiles went (10 S41): a profile saved under another
+    /// name since the change (Save Profile As, also a first save from "") is changed under
+    /// the new name too, through every rename that followed. A name that isn't the open
+    /// profile any more ("" after its first save) is left out; a file that is no longer there
+    /// is skipped, not a failure. `since` None follows nothing (a Restore by hand).
+    fn follow(&self, paths: Vec<String>, since: Option<&str>) -> Vec<String> {
+        let Some(since) = since else {
+            return paths;
+        };
+        let renames = self.lib.profile_renames_since(since);
+        if renames.is_empty() {
+            return paths;
+        }
+        let key = |p: &str| p.to_lowercase();
+        let mut all = paths;
+        let mut added: Vec<String> = Vec::new();
+        let mut left_blank = false;
+        for (from, to) in &renames {
+            if !all.iter().any(|p| key(p) == key(from)) {
+                continue;
+            }
+            left_blank |= from.is_empty();
+            if !all.iter().any(|p| key(p) == key(to)) {
+                all.push(to.clone());
+                added.push(to.clone());
+            }
+        }
+        all.into_iter()
+            .filter(|p| {
+                if p.is_empty() && left_blank {
+                    return self.profiles.is_the_open_profile("");
+                }
+                !added.contains(p) || self.profiles.exists(p)
+            })
+            .collect()
+    }
+
+    /// The words about the bindings after an Undo: the profiles they were put back in, or,
+    /// when profiles had to be changed and none could be, that. One builder for every Undo
+    /// (a Copy, a Swap, Change vJoy Output, a Restore).
+    fn say_bindings(out: &mut OpResult) {
+        let mut names: Vec<String> = Vec::new();
+        for path in &out.changed {
+            push_new(&mut names, profile_name(path));
+        }
+        if let Some((last, first)) = names.split_last() {
+            let list = if first.is_empty() {
+                last.clone()
+            } else {
+                format!("{} and {last}", first.join(", "))
+            };
+            out.notes.push(format!("Bindings put back in {list}."));
+        } else if !out.failed.is_empty() {
+            out.warnings
+                .push("No profile's bindings could be put back.".to_owned());
         }
     }
 
@@ -2193,10 +2257,16 @@ impl Copier<'_> {
         let undone = last
             .get("undone")
             .is_some_and(|v| v.as_bool().unwrap_or(false));
+        // The profiles saved under another name since this change are changed there too.
+        let since: Option<String> = last
+            .get("at")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
         if op == "swap" {
             if let Some(detail) = last.get("detail").and_then(Value::as_object) {
                 if !detail.is_empty() {
-                    return self.undo_swap(detail, &found, &label, undone);
+                    return self.undo_swap(detail, &found, &label, undone, since.as_deref());
                 }
             }
         }
@@ -2223,6 +2293,8 @@ impl Copier<'_> {
                     }
                 }
             }
+            // Undo's own autosave covers the followed profiles too, so Redo reaches them.
+            let paths = self.follow(paths, since.as_deref());
             match self.autosave(
                 &dev.name,
                 &dev.guid,
@@ -2238,13 +2310,14 @@ impl Copier<'_> {
         for (_, pairs) in &by_device {
             for (index, (dev, setup)) in pairs.iter().enumerate() {
                 // The module file once per stick; the bindings per autosave.
-                let answer = self.restore_one(dev, setup, index == 0, true);
+                let answer = self.restore_one(dev, setup, index == 0, true, since.as_deref());
                 out.merge(&answer);
             }
         }
         if out.notes.is_empty() && out.changed.is_empty() {
             return nothing_put_back(out);
         }
+        Self::say_bindings(&mut out);
         let rec = self.lib.set_last_change(&op, &keys, &label, None, !undone);
         if !rec.ok {
             out.warnings.push(format!(
@@ -2263,6 +2336,7 @@ impl Copier<'_> {
         found: &[(DeviceRow, SetupRow)],
         label: &str,
         undone: bool,
+        since: Option<&str>,
     ) -> OpResult {
         let broken =
             || OpResult::fail("The swap to undo isn't recorded fully, so nothing was put back.");
@@ -2285,15 +2359,18 @@ impl Copier<'_> {
                     .collect()
             })
             .unwrap_or_default();
-        let paths: Vec<String> = detail
-            .get("profiles")
-            .and_then(Value::as_array)
-            .map(|a| {
-                a.iter()
-                    .filter_map(|v| v.as_str().map(str::to_owned))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let paths: Vec<String> = self.follow(
+            detail
+                .get("profiles")
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default(),
+            since,
+        );
         let Some(has) = detail.get("has").and_then(Value::as_array) else {
             return broken();
         };
@@ -2326,7 +2403,7 @@ impl Copier<'_> {
                         self.lib.shown(&here.0, &here.1)
                     )),
                     Some((dev, setup)) => {
-                        let answer = self.restore_one(dev, setup, true, false);
+                        let answer = self.restore_one(dev, setup, true, false, since);
                         out.merge(&answer);
                     }
                 }
@@ -2363,6 +2440,7 @@ impl Copier<'_> {
         if out.notes.is_empty() && out.changed.is_empty() {
             return nothing_put_back(out);
         }
+        Self::say_bindings(&mut out);
         let rec = self.lib.set_last_change(
             "swap",
             &keys,
@@ -2594,20 +2672,28 @@ pub(crate) mod support {
     }
 
     pub fn library(dir: &Dir, built_in: &[&str]) -> Library {
-        let clock = Arc::new(VirtualClock::new(
+        library_clocked(dir, built_in).0
+    }
+
+    /// The same, with the clock it runs on (a test steps it to order its records).
+    pub fn library_clocked(dir: &Dir, built_in: &[&str]) -> (Library, VirtualClock) {
+        let clock = VirtualClock::new(
             UNIX_EPOCH + Duration::from_secs(1_796_985_000),
             Duration::ZERO,
-        ));
+        );
         let counter = Arc::new(AtomicU32::new(1));
-        Library::new(
+        let lib = Library::new(
             Box::new(DiskFs::new(dir.0.join("library"))),
             Box::new(FakeEnv {
                 built_in: built_in.iter().map(|s| (*s).to_owned()).collect(),
             }),
-            clock,
+            Arc::new(clock.clone()),
         )
         .with_offset(time::UtcOffset::UTC)
-        .with_keys(move |prefix| format!("{prefix}-{:08x}", counter.fetch_add(1, Ordering::SeqCst)))
+        .with_keys(move |prefix| {
+            format!("{prefix}-{:08x}", counter.fetch_add(1, Ordering::SeqCst))
+        });
+        (lib, clock)
     }
 
     /// Keeps a saved setup of a stick (the golden pack), as the user's or an autosave.
@@ -2984,6 +3070,16 @@ mod tests {
                 packs: FakePacks::new(),
                 build: FakeBuild::new(lib),
                 sticks: FakeSticks::new(),
+            }
+        }
+        /// A Copier over other profiles than the files (a port that records its batches).
+        fn copier_over<'b>(&'b self, profiles: &'b dyn ProfilePort) -> Copier<'b> {
+            Copier {
+                lib: self.lib,
+                profiles,
+                packs: &self.packs,
+                build: &self.build,
+                sticks: &self.sticks,
             }
         }
         fn copier(&self) -> Copier<'_> {
@@ -3937,6 +4033,359 @@ mod tests {
         assert_eq!(last["op"], "swap");
         assert_eq!(last["undone"], true);
         assert_eq!(last["detail"]["profiles"], serde_json::json!([path]));
+    }
+
+    // ---- Undo and Redo after Save Profile As (10 S41, LIB-UNDO-SAVE-AS) ----
+
+    /// Files as `DiskProfiles` has them, with the batches asked of it written down; "" is the
+    /// open, never-saved profile only when `blank_is_open` (it was saved since when not).
+    struct Spy {
+        inner: DiskProfiles,
+        batches: std::sync::Mutex<Vec<Vec<String>>>,
+        blank_is_open: bool,
+    }
+
+    impl Spy {
+        fn new(blank_is_open: bool) -> Spy {
+            Spy {
+                inner: DiskProfiles::default(),
+                batches: std::sync::Mutex::new(Vec::new()),
+                blank_is_open,
+            }
+        }
+        fn batches(&self) -> Vec<Vec<String>> {
+            lock(&self.batches).clone()
+        }
+    }
+
+    impl ProfilePort for Spy {
+        fn read(&self, path: &str, f: &mut dyn FnMut(&ProfileModel)) -> Result<(), String> {
+            self.inner.read(path, f)
+        }
+        fn batch(&self, paths: &[String], label: &str, change: &mut ChangeFn<'_>) -> BatchResult {
+            lock(&self.batches).push(paths.to_vec());
+            self.inner.batch(paths, label, change)
+        }
+        fn exists(&self, stored: &str) -> bool {
+            self.inner.exists(stored)
+        }
+        fn is_the_open_profile(&self, path: &str) -> bool {
+            !path.is_empty() || self.blank_is_open
+        }
+    }
+
+    /// A Copy or Change vJoy Output (`op`) of Stick A over `profiles`, as the last change.
+    fn kept_change(lib: &Library, op: &str, profiles: &[String]) -> String {
+        let key = keep(
+            lib,
+            "Stick A",
+            A,
+            "Autosave: before X",
+            true,
+            &["setup", "bindings"],
+            Some(&["setup", "bindings"]),
+            "module.json",
+            profiles,
+        );
+        lib.set_last_change(op, std::slice::from_ref(&key), "X to Stick A", None, false);
+        key
+    }
+
+    /// A Swap of Left and Right as it stands after it ran over `files` (swapped here the
+    /// way the Swap code does); the change records only the first file, as the profile that
+    /// was open. Returns the bindings before the swap.
+    fn swapped_change(lib: &Library, rig: &Rig, files: &[String]) -> Vec<(String, String)> {
+        let has_a: Controls = Controls::from([
+            ("button".to_owned(), [1, 2, 3, 4, 5].into()),
+            ("axis".to_owned(), [1, 2, 3].into()),
+            ("hat".to_owned(), [1].into()),
+        ]);
+        let has_b: Controls = Controls::from([
+            ("button".to_owned(), [1, 2, 3, 4, 5, 6].into()),
+            ("axis".to_owned(), [1, 2].into()),
+            ("hat".to_owned(), [1].into()),
+        ]);
+        let swapped = rig.profiles.batch(files, "swap", &mut |p, _| {
+            p.swap_devices(LEFT_ID, RIGHT_ID, Some((&has_a, &has_b)))
+                .unwrap();
+            BatchAnswer::done()
+        });
+        assert_eq!(swapped.changed.len(), files.len());
+        let mut keys = Vec::new();
+        for (name, guid, other) in [
+            ("Left stick", LEFT_ID, "Right stick"),
+            ("Right stick", RIGHT_ID, "Left stick"),
+        ] {
+            keys.push(keep(
+                lib,
+                name,
+                guid,
+                &format!("Autosave: before Swap with {other}"),
+                true,
+                &["setup"],
+                Some(&["setup"]),
+                "",
+                &[],
+            ));
+        }
+        let detail = serde_json::json!({
+            "first": ["Left stick", LEFT_ID], "second": ["Right stick", RIGHT_ID],
+            "parts": ["bindings"], "profiles": [files[0]],
+            "has": [{"button": [1,2,3,4,5], "axis": [1,2,3], "hat": [1]},
+                    {"button": [1,2,3,4,5,6], "axis": [1,2], "hat": [1]}],
+        });
+        lib.set_last_change(
+            "swap",
+            &keys,
+            "Swap Left stick with Right stick",
+            Some(detail),
+            false,
+        );
+        where_of(XML.as_bytes(), LEFT_ID)
+    }
+
+    fn left_of(path: &str) -> Vec<(String, String)> {
+        where_of(&fs::read(path).unwrap(), LEFT_ID)
+    }
+
+    #[test]
+    fn undo_of_a_swap_follows_the_profile_saved_under_another_name() {
+        // Old code: Undo changed only the file the swap recorded; the open profile (saved
+        // as another file since) kept the swap while the window said it was undone.
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = Rig::new(&lib);
+        let (pa, pb) = (
+            write(&dir, "sw.xml", XML.as_bytes()),
+            write(&dir, "sw-after.xml", XML.as_bytes()),
+        );
+        let before = swapped_change(&lib, &rig, &[pa.clone(), pb.clone()]);
+        let swapped = left_of(&pb);
+        assert_ne!(swapped, before);
+        // Save Profile As: the open profile is sw-after.xml now.
+        assert!(lib.note_profile_renamed(&pa, &pb).ok);
+        let r = rig.copier().undo_last();
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(left_of(&pa), before);
+        assert_eq!(left_of(&pb), before, "the renamed profile is put back too");
+        assert_eq!(r.changed, vec![pa.clone(), pb.clone()]);
+        assert!(r.failed.is_empty() && r.warnings.is_empty(), "{r:?}");
+        // The message names the profiles, as one builder says it.
+        assert!(
+            r.notes
+                .contains(&"Bindings put back in sw and sw-after.".to_owned()),
+            "{:?}",
+            r.notes
+        );
+        // Undo's own autosave covers both, so Redo reaches both.
+        for call in rig.build.calls() {
+            assert_eq!(call.profiles, vec![pa.clone(), pb.clone()]);
+        }
+        // Redo (Undo of the Undo) swaps both again, each once.
+        let again = rig.copier().undo_last();
+        assert!(again.ok, "{}", again.error);
+        assert_eq!(left_of(&pa), swapped);
+        assert_eq!(left_of(&pb), swapped);
+    }
+
+    #[test]
+    fn undo_follows_a_chain_of_renames_and_skips_a_file_that_is_gone() {
+        // Old code: only the first name was put back. b was never kept as a file.
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = Rig::new(&lib);
+        let (pa, pb, pc) = (
+            dir.path("sw.xml"),
+            dir.path("sw-b.xml"),
+            write(&dir, "sw-c.xml", XML.as_bytes()),
+        );
+        write(&dir, "sw.xml", XML.as_bytes());
+        let before = swapped_change(&lib, &rig, &[pa.clone(), pc.clone()]);
+        lib.note_profile_renamed(&pa, &pb);
+        lib.note_profile_renamed(&pb, &pc);
+        let r = rig.copier().undo_last();
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(left_of(&pa), before);
+        assert_eq!(left_of(&pc), before);
+        assert!(r.failed.is_empty() && r.warnings.is_empty(), "{r:?}");
+        assert_eq!(r.changed, vec![pa, pc]);
+        assert!(r
+            .notes
+            .contains(&"Bindings put back in sw and sw-c.".to_owned()));
+    }
+
+    #[test]
+    fn undo_follows_three_names_in_words_and_never_lists_a_name_twice() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = Rig::new(&lib);
+        let files: Vec<String> = ["sw.xml", "sw-b.xml", "sw-c.xml"]
+            .iter()
+            .map(|n| write(&dir, n, XML.as_bytes()))
+            .collect();
+        let before = swapped_change(&lib, &rig, &files);
+        lib.note_profile_renamed(&files[0], &files[1]);
+        lib.note_profile_renamed(&files[1], &files[2]);
+        // A second record of the same rename adds nothing.
+        lib.note_profile_renamed(&files[0], &files[1]);
+        let r = rig.copier().undo_last();
+        assert!(r.ok, "{}", r.error);
+        for f in &files {
+            assert_eq!(left_of(f), before);
+        }
+        assert_eq!(r.changed, files);
+        assert!(r
+            .notes
+            .contains(&"Bindings put back in sw, sw-b and sw-c.".to_owned()));
+    }
+
+    #[test]
+    fn undo_of_a_copy_and_of_change_output_follows_a_save_as() {
+        // Old code: the batch and Undo's autosave listed only the path the autosave kept.
+        for op in ["copy", "output"] {
+            let dir = Dir::new();
+            let lib = library(&dir, &[]);
+            let rig = Rig::new(&lib);
+            let (pa, pb) = (
+                write(&dir, "a.xml", XML.as_bytes()),
+                write(&dir, "b.xml", XML.as_bytes()),
+            );
+            kept_change(&lib, op, std::slice::from_ref(&pa));
+            lib.note_profile_renamed(&pa, &pb);
+            let spy = Spy::new(true);
+            let r = rig.copier_over(&spy).undo_last();
+            assert!(r.ok, "{op}: {}", r.error);
+            assert_eq!(spy.batches(), vec![vec![pa.clone(), pb.clone()]], "{op}");
+            assert_eq!(rig.build.calls()[0].profiles, vec![pa, pb], "{op}");
+        }
+    }
+
+    #[test]
+    fn undo_after_a_first_save_goes_to_the_new_file_and_leaves_the_blank_name() {
+        // Old code: "" was asked for, a file that never existed: a failure, the profile unchanged.
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = Rig::new(&lib);
+        let pb = write(&dir, "first.xml", XML.as_bytes());
+        kept_change(&lib, "copy", &[String::new()]);
+        lib.note_profile_renamed("", &pb);
+        let spy = Spy::new(false);
+        let r = rig.copier_over(&spy).undo_last();
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(spy.batches(), vec![vec![pb.clone()]]);
+        assert_eq!(rig.build.calls()[0].profiles, vec![pb]);
+        // While "" is still the open, never-saved profile, it stays.
+        let dir2 = Dir::new();
+        let lib2 = library(&dir2, &[]);
+        let rig2 = Rig::new(&lib2);
+        let pb2 = write(&dir2, "first.xml", XML.as_bytes());
+        kept_change(&lib2, "copy", &[String::new()]);
+        lib2.note_profile_renamed("", &pb2);
+        let spy2 = Spy::new(true);
+        rig2.copier_over(&spy2).undo_last();
+        assert_eq!(spy2.batches(), vec![vec![String::new(), pb2]]);
+    }
+
+    #[test]
+    fn only_renames_made_after_the_change_are_followed() {
+        // Old code: none were. A rename before the change is another profile's history.
+        let dir = Dir::new();
+        let (lib, clock) = library_clocked(&dir, &[]);
+        let rig = Rig::new(&lib);
+        let (pa, py, pz) = (
+            write(&dir, "a.xml", XML.as_bytes()),
+            write(&dir, "y.xml", XML.as_bytes()),
+            write(&dir, "z.xml", XML.as_bytes()),
+        );
+        lib.note_profile_renamed(&pa, &py);
+        clock.step(std::time::Duration::from_secs(10));
+        kept_change(&lib, "copy", std::slice::from_ref(&pa));
+        clock.step(std::time::Duration::from_secs(10));
+        lib.note_profile_renamed(&pa, &pz);
+        let spy = Spy::new(true);
+        let r = rig.copier_over(&spy).undo_last();
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(spy.batches(), vec![vec![pa, pz]]);
+    }
+
+    #[test]
+    fn the_history_windows_copy_of_a_change_follows_the_records_too() {
+        // The History window hands undo_change the change it kept; its "at" decides.
+        let dir = Dir::new();
+        let (lib, clock) = library_clocked(&dir, &[]);
+        let rig = Rig::new(&lib);
+        let (pa, pb) = (
+            write(&dir, "a.xml", XML.as_bytes()),
+            write(&dir, "b.xml", XML.as_bytes()),
+        );
+        kept_change(&lib, "copy", std::slice::from_ref(&pa));
+        let kept = lib.last_change().unwrap();
+        clock.step(std::time::Duration::from_secs(5));
+        lib.note_profile_renamed(&pa, &pb);
+        lib.set_last_change("copy", &["set-other".to_owned()], "newer", None, false);
+        let spy = Spy::new(true);
+        let r = rig.copier_over(&spy).undo_change(Some(&kept));
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(spy.batches(), vec![vec![pa, pb]]);
+    }
+
+    #[test]
+    fn restore_by_hand_does_not_follow_a_rename() {
+        // Not a change to undo: the autosave goes back onto the profiles it names.
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = Rig::new(&lib);
+        let (pa, pb) = (
+            write(&dir, "a.xml", XML.as_bytes()),
+            write(&dir, "b.xml", XML.as_bytes()),
+        );
+        let key = kept_change(&lib, "copy", std::slice::from_ref(&pa));
+        lib.note_profile_renamed(&pa, &pb);
+        let spy = Spy::new(true);
+        let r = rig.copier_over(&spy).restore(&key);
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(spy.batches(), vec![vec![pa]]);
+    }
+
+    #[test]
+    fn the_words_after_an_undo_name_the_profiles_or_say_none_could_be_changed() {
+        let mut out = OpResult::good();
+        out.changed = vec![
+            String::new(),
+            "C:\\p\\v2.xml".to_owned(),
+            "C:\\q\\v2-after.xml".to_owned(),
+        ];
+        Copier::say_bindings(&mut out);
+        assert_eq!(
+            out.notes,
+            vec!["Bindings put back in Untitled, v2 and v2-after."]
+        );
+        let mut one = OpResult::good();
+        one.changed = vec!["C:\\p\\v2.xml".to_owned()];
+        Copier::say_bindings(&mut one);
+        assert_eq!(one.notes, vec!["Bindings put back in v2."]);
+        let mut none = OpResult::good();
+        none.failed = vec!["C:\\p\\v2.xml".to_owned()];
+        Copier::say_bindings(&mut none);
+        assert!(none.notes.is_empty());
+        assert_eq!(
+            none.warnings,
+            vec!["No profile's bindings could be put back."]
+        );
+    }
+
+    #[test]
+    fn a_rename_survives_a_restart_and_the_same_path_leaves_no_record() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        assert!(lib.note_profile_renamed("C:\\p\\a.xml", "C:\\p\\a.xml").ok);
+        assert!(lib.profile_renames_since("").is_empty());
+        assert!(lib.note_profile_renamed("", "C:\\p\\a.xml").ok);
+        let again = library(&dir, &[]);
+        assert_eq!(
+            again.profile_renames_since(""),
+            vec![(String::new(), "C:\\p\\a.xml".to_owned())]
+        );
     }
 
     #[test]

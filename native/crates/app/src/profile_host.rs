@@ -435,7 +435,13 @@ pub struct ProfileHost {
     /// Counts the profiles that have been the open one: another is open when it changes
     /// (Search's Undo lasts for one profile).
     serial: AtomicU64,
+    /// Told (old path, "" when it never had one; new path) after a Save Profile As changed
+    /// the open profile's path: the Device Library's Undo follows the profile (10 S41).
+    renamed: Mutex<Option<PathRenamed>>,
 }
+
+/// What a path change of the open profile is told to.
+type PathRenamed = Arc<dyn Fn(&str, &str) + Send + Sync>;
 
 impl ProfileHost {
     /// The owner with a new, untouched profile open (Python `Backend.__init__`:
@@ -470,6 +476,7 @@ impl ProfileHost {
             timer: Mutex::new(None),
             said: Arc::new(AtomicBool::new(false)),
             serial: AtomicU64::new(1),
+            renamed: Mutex::new(None),
         };
         let model = host.new_model();
         host.with_slots(|slots| slots.open = model);
@@ -778,7 +785,31 @@ impl ProfileHost {
 
     /// `self.profile.fpath = path`.
     pub fn set_profile_path(&self, path: Option<PathBuf>) {
-        self.with_open(|open| open.set_fpath(path));
+        let old = self.with_open(|open| {
+            let old = open.fpath().map(|p| p.to_string_lossy().into_owned());
+            open.set_fpath(path.clone());
+            old
+        });
+        // Told after the profile's lock is let go: the hook takes no profile lock, and
+        // a Save As never waits for it or fails with it.
+        let (Some(new), old) = (path.map(|p| p.to_string_lossy().into_owned()), old) else {
+            return;
+        };
+        let old = old.unwrap_or_default();
+        let same = !old.is_empty() && self.files.key(&old) == self.files.key(&new);
+        if new.is_empty() || old == new || same {
+            return;
+        }
+        let hook = lock(&self.renamed).clone();
+        if let Some(hook) = hook {
+            hook(&old, &new);
+        }
+    }
+
+    /// Who is told when the open profile is saved under another path
+    /// ([`ProfileHost::set_profile_path`]); the Device Library's.
+    pub fn on_path_renamed(&self, hook: impl Fn(&str, &str) + Send + Sync + 'static) {
+        *lock(&self.renamed) = Some(Arc::new(hook));
     }
 
     /// `self.profile.has_unsaved_changes()` (exact: the Save / Discard questions).

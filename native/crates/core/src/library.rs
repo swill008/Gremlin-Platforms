@@ -73,6 +73,9 @@ pub const DEFAULT_PARTS: [&str; 4] = ["setup", "device_map", "appearance", "bind
 pub const TRIGGERS: [&str; 6] = ["deleted", "module_file", "copy", "swap", "output", "pack"];
 /// Autosaves kept per stick by default (S19).
 pub const DEFAULT_KEEP: i64 = 10;
+
+/// How many profile renames the Library keeps (`note_profile_renamed`).
+pub const MAX_PROFILE_RENAMES: usize = 50;
 /// The list's file name.
 pub const LIST_NAME: &str = "library.json";
 /// A saved setup's file extension.
@@ -1733,6 +1736,46 @@ impl Library {
             Ok(())
         });
         r.map_or_else(LibResult::bad, |()| LibResult::good())
+    }
+
+    /// The open profile was saved under another path (Save Profile As, also a first save:
+    /// `from` is "" then). Undo and Redo of a change made before this follow the profile to
+    /// its new path (10 S41). Kept in `library.json` next to `lastChange`; the newest
+    /// [`MAX_PROFILE_RENAMES`] stay, older ones are dropped as a new one is written
+    /// (a change that old can't be undone by then: the autosaves it needs are gone too).
+    /// Nothing is written when the path stayed the same, and no History entry is made.
+    pub fn note_profile_renamed(&self, from: &str, to: &str) -> LibResult {
+        if from == to {
+            return LibResult::good();
+        }
+        let _quiet = self.fs.action("", true);
+        let r = self.editing(|doc| {
+            let mut list: Vec<Value> = match doc.get("profileRenames") {
+                Some(Value::Array(a)) => a.clone(),
+                _ => Vec::new(),
+            };
+            list.push(json!({"from": from, "to": to, "at": self.iso()}));
+            if list.len() > MAX_PROFILE_RENAMES {
+                let over = list.len() - MAX_PROFILE_RENAMES;
+                list.drain(..over);
+            }
+            doc.insert("profileRenames".into(), Value::Array(list));
+            Ok(())
+        });
+        r.map_or_else(LibResult::bad, |()| LibResult::good())
+    }
+
+    /// The profile renames (`from`, `to`) made at or after `since` (a change's "at"), oldest
+    /// first. An empty `since` is every record.
+    pub fn profile_renames_since(&self, since: &str) -> Vec<(String, String)> {
+        let doc = self.read();
+        let Some(Value::Array(list)) = doc.get("profileRenames") else {
+            return Vec::new();
+        };
+        list.iter()
+            .filter(|r| st(r, "at").as_str() >= since)
+            .map(|r| (st(r, "from"), st(r, "to")))
+            .collect()
     }
 
     /// `last_change`.
@@ -5002,6 +5045,40 @@ mod tests {
         assert_eq!(change["at"], "2026-12-11T10:30:00");
         assert_eq!(change["undone"], false);
         assert_eq!(change["detail"], json!({"a": [1, 2]}));
+    }
+
+    #[test]
+    fn profile_renames_keep_the_newest_fifty_and_can_be_read_from_a_time() {
+        // 10 S41: Undo follows a profile saved under another path.
+        let f = fx();
+        f.lib.note_profile_renamed("a", "a");
+        assert!(
+            f.lib.profile_renames_since("").is_empty(),
+            "same path: no record"
+        );
+        for n in 0..MAX_PROFILE_RENAMES + 5 {
+            f.lib
+                .note_profile_renamed(&format!("a{n}"), &format!("a{}", n + 1));
+        }
+        let all = f.lib.profile_renames_since("");
+        assert_eq!(all.len(), MAX_PROFILE_RENAMES);
+        assert_eq!(all[0].0, "a5", "the oldest were dropped");
+        f.clock.step(Duration::from_secs(60));
+        f.lib.note_profile_renamed("x", "y");
+        assert_eq!(
+            f.lib.profile_renames_since("2026-12-11T10:30:30"),
+            vec![("x".to_owned(), "y".to_owned())]
+        );
+        let doc: Value =
+            serde_json::from_slice(&f.lib.fs.read(LIST_NAME).unwrap().unwrap()).unwrap();
+        assert_eq!(
+            doc["profileRenames"].as_array().unwrap().len(),
+            MAX_PROFILE_RENAMES
+        );
+        assert_eq!(
+            doc["profileRenames"][MAX_PROFILE_RENAMES - 1]["at"],
+            "2026-12-11T10:31:00"
+        );
     }
 
     #[test]

@@ -853,6 +853,10 @@ impl ProfilePort for Profiles {
         }
         stored != "." && self.files.is_file(stored)
     }
+
+    fn is_the_open_profile(&self, path: &str) -> bool {
+        Profiles::is_open_path(self, path)
+    }
 }
 
 #[cfg(test)]

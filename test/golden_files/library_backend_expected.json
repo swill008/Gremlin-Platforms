@@ -4687,7 +4687,8 @@
     "warnings": [],
     "notes": [
      "Restored Left stick's module file.",
-     "Restored Right stick's module file."
+     "Restored Right stick's module file.",
+     "Bindings put back in e2e."
     ],
     "autosaves": [
      "set-0000000f",
@@ -5010,7 +5011,8 @@
     "error": "",
     "warnings": [],
     "notes": [
-     "Restored Left stick's module file."
+     "Restored Left stick's module file.",
+     "Bindings put back in e2e."
     ],
     "autosaves": [
      "set-00000014"
