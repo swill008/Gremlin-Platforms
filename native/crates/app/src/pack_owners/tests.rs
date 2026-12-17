@@ -377,6 +377,10 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
         let py = &match method {
             "known_devices" => py.as_array().unwrap().iter().filter_map(row_now).collect(),
             "match_device" if py.is_object() => row_now(py).unwrap(),
+            // A file that is no zip: "This isn't a device file." (08 S79a).
+            "describe_zip" if s(0).ends_with("module.json") => {
+                json!("This isn't a device file.")
+            }
             _ => py.clone(),
         };
         let (mut mine, mut theirs) = (without_urls(&rig.norm(&rust)), without_urls(py));

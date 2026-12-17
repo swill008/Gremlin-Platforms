@@ -239,7 +239,7 @@ impl LibraryStore {
         }
     }
 
-    #[cfg(any(feature = "qt", test))]
+    #[cfg(feature = "qt")]
     pub fn set_install_root(&self, root: PathBuf) {
         let _ = self.install_root.set(root);
     }
@@ -1204,7 +1204,7 @@ impl WireEnv for LibraryStore {
         self.outside
             .live()
             .iter()
-            .find(|dev| dev.live.is_virtual && i64::from(dev.live.vjoy_id) == vjoy)
+            .find(|dev| dev.live.is_virtual && dev.live.vjoy_id == vjoy)
             .map(|dev| guid_text(&dev.live.guid))
             .unwrap_or_default()
     }

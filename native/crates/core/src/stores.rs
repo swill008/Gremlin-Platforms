@@ -2155,7 +2155,7 @@ mod tests {
         );
         assert_eq!(
             DevicePack::read(b"nope").unwrap_err().to_string(),
-            "This file can't be read."
+            "This isn't a device file."
         );
         assert_eq!(msg(vec![("x", "")]), "This isn't a device file.");
         assert_eq!(

@@ -680,7 +680,7 @@ const LABEL: &str = r#"{"format":"gremlin-device","version":1,"device":"Left sti
 fn a_file_that_is_not_a_pack_is_refused() {
     assert_eq!(
         read_zip(b"not a zip").unwrap_err(),
-        "This file can't be read."
+        "This isn't a device file."
     );
     assert_eq!(
         read_zip(&pack_bytes(&[("x.txt", "1")])).unwrap_err(),
@@ -997,7 +997,7 @@ fn the_refusals_say_what_is_wrong() {
     );
     assert_eq!(
         go("Right stick", &["in.checks"], b"junk").error,
-        "This file can't be read."
+        "This isn't a device file."
     );
     // A stick file onto a vJoy and back (08 S72).
     assert_eq!(
@@ -2324,7 +2324,7 @@ fn a_pack_that_cannot_be_described_says_why() {
     let (_d2, junk) = write_pack_file(b"not a zip");
     assert_eq!(
         importer.describe(&junk).unwrap_err(),
-        "This file can't be read."
+        "This isn't a device file."
     );
     let missing = importer.describe("no/such/file.gmap").unwrap_err();
     assert_eq!(missing, "This file can't be read.");
@@ -2596,7 +2596,7 @@ fn preview_fails_where_python_raises_and_answers_where_python_answers() {
         .preview_import(&junk, "Right stick", &selection(&["in.checks"]), "", None)
         .unwrap();
     assert_eq!(answer["ok"], Value::Bool(false));
-    assert_eq!(answer["error"], Value::from("This file can't be read."));
+    assert_eq!(answer["error"], Value::from("This isn't a device file."));
     assert_eq!(
         needs(&["<a></b>".to_owned()]).unwrap_err(),
         "mismatched tag: line 1, column 5"
