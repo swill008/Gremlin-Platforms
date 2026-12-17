@@ -544,5 +544,6 @@ def import_question(ui: Ui) -> list[Item]:
 
 
 def warning(items: list[Item]) -> str:
-    row = named(items, "packWarningText")
-    return str(row["text"]) if row else ""
+    """The question as the user reads it: the list and the lines kept in view under it."""
+    found = (named(items, name) for name in ("packWarningText", "packWarningFoot"))
+    return "\n".join(str(row["text"]) for row in found if row)
