@@ -3757,7 +3757,10 @@ impl<'a> PackImport<'a> {
                 });
             }
             if let Some(m) = &found {
-                if !m.name.is_empty() {
+                // "<name> (N)" of a stick just given that folder stays (02 S13): the device
+                // list may still hold the plain name.
+                let numbered = crate::modules::numbered_name_of_folder(&target, &m.name);
+                if !m.name.is_empty() && numbered.is_none() {
                     target = m.name.clone();
                 }
             }

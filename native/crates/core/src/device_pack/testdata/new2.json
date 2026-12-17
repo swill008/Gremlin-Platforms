@@ -187,14 +187,14 @@
  "answer": {
   "ok": true,
   "error": null,
-  "report": "Saved Left stick (2)\\module.json for Left stick.\nA new file was created.\n\nReplaced the wires of Left stick in Default (9 controls had actions here). Save the profile to keep them.\nDefault: 6 wires from the file.",
-  "device": "Left stick",
+  "report": "Saved Left stick (2)\\module.json for Left stick (2).\nA new file was created.\n\nReplaced the wires of Left stick (2) in Default (9 controls had actions here). Save the profile to keep them.\nDefault: 6 wires from the file.",
+  "device": "Left stick (2)",
   "folder": "Left stick (2)",
   "target": "new"
  },
  "files_before": {},
  "files_after": {
-  "Left stick (2)/module.json": "ewogICJraW5kIjogImNvbnRyb2wuaGFyZHdhcmUiLAogICJkZXZpY2UiOiAiTGVmdCBzdGljayIsCiAgImRpcmVjdGlvbiI6ICJzb3VyY2UiLAogICJjbGFpbSI6IHsKICAgICJidXR0b25zIjogWwogICAgICAxLAogICAgICAyLAogICAgICAzLAogICAgICA0LAogICAgICA1CiAgICBdLAogICAgImF4ZXMiOiBbCiAgICAgIDEsCiAgICAgIDIsCiAgICAgIDMKICAgIF0sCiAgICAiaGF0cyI6IFsKICAgICAgMQogICAgXSwKICAgICJrZXlzIjogW10sCiAgICAiZnJpZW5kbHkiOiB7fQogIH0sCiAgIm5vZGVzIjogW10sCiAgImJvdW5kTmFtZSI6ICJMZWZ0IHN0aWNrIiwKICAiYm91bmRHdWlkTG9jYWwiOiAiezk3Qjc3QjQwLTA3RDgtMTFGMC04MDI4LTQ0NDU1MzU0MDAwMH0iCn0K"
+  "Left stick (2)/module.json": "ewogICJraW5kIjogImNvbnRyb2wuaGFyZHdhcmUiLAogICJkZXZpY2UiOiAiTGVmdCBzdGljayAoMikiLAogICJkaXJlY3Rpb24iOiAic291cmNlIiwKICAiY2xhaW0iOiB7CiAgICAiYnV0dG9ucyI6IFsKICAgICAgMSwKICAgICAgMiwKICAgICAgMywKICAgICAgNCwKICAgICAgNQogICAgXSwKICAgICJheGVzIjogWwogICAgICAxLAogICAgICAyLAogICAgICAzCiAgICBdLAogICAgImhhdHMiOiBbCiAgICAgIDEKICAgIF0sCiAgICAia2V5cyI6IFtdLAogICAgImZyaWVuZGx5Ijoge30KICB9LAogICJub2RlcyI6IFtdLAogICJib3VuZE5hbWUiOiAiTGVmdCBzdGljayAoMikiLAogICJib3VuZEd1aWRMb2NhbCI6ICJ7OTdCNzdCNDAtMDdEOC0xMUYwLTgwMjgtNDQ0NTUzNTQwMDAwfSIKfQo="
  },
  "folders_after": [
   "Left stick",

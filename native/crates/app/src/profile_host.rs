@@ -710,6 +710,7 @@ impl ProfileHost {
     /// unsaved and is named in `SaveIssue::Incomplete`).
     pub fn save(&self, path: &Path) -> Result<(), SaveIssue> {
         let shown = path.to_string_lossy().into_owned();
+        let old = self.profile_path();
         let saved = self.with_open(|open| {
             let env = Arc::clone(&self.env);
             let files = Arc::clone(&self.files);
@@ -746,6 +747,8 @@ impl ProfileHost {
             }
         });
         self.env.trace("SAVE", "Profile", "to_xml", path, "ok");
+        // The save gives the open profile this path (Save Profile As, a first save).
+        self.tell_renamed(old.as_deref(), Some(path));
         let mut failed = Vec::new();
         for file in OtherFile::ALL {
             let written = gremlin_core::trace_response::timed("profile.save_other", || {
@@ -786,16 +789,18 @@ impl ProfileHost {
     /// `self.profile.fpath = path`.
     pub fn set_profile_path(&self, path: Option<PathBuf>) {
         let old = self.with_open(|open| {
-            let old = open.fpath().map(|p| p.to_string_lossy().into_owned());
+            let old = open.fpath().map(Path::to_path_buf);
             open.set_fpath(path.clone());
             old
         });
-        // Told after the profile's lock is let go: the hook takes no profile lock, and
-        // a Save As never waits for it or fails with it.
-        let (Some(new), old) = (path.map(|p| p.to_string_lossy().into_owned()), old) else {
-            return;
-        };
-        let old = old.unwrap_or_default();
+        self.tell_renamed(old.as_deref(), path.as_deref());
+    }
+
+    /// Told after the profile's lock is let go: the hook takes no profile lock, and a Save
+    /// As never waits for it or fails with it. The same file is no new name.
+    fn tell_renamed(&self, old: Option<&Path>, new: Option<&Path>) {
+        let text = |p: Option<&Path>| p.map(|p| p.to_string_lossy().into_owned());
+        let (old, new) = (text(old).unwrap_or_default(), text(new).unwrap_or_default());
         let same = !old.is_empty() && self.files.key(&old) == self.files.key(&new);
         if new.is_empty() || old == new || same {
             return;
@@ -807,7 +812,7 @@ impl ProfileHost {
     }
 
     /// Who is told when the open profile is saved under another path
-    /// ([`ProfileHost::set_profile_path`]); the Device Library's.
+    /// ([`ProfileHost::save`], [`ProfileHost::set_profile_path`]); the Device Library's.
     pub fn on_path_renamed(&self, hook: impl Fn(&str, &str) + Send + Sync + 'static) {
         *lock(&self.renamed) = Some(Arc::new(hook));
     }
