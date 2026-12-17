@@ -1,0 +1,330 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Export fixes of D-XI-FIXES (08 S117-S133) in the `.gmap` build: images, unfinished
+//! actions, outputs and OSC rows named by any action, Send OSC targets, key names, a locked
+//! module file, the reader's guards. Each test says why the old code fails it.
+
+use std::sync::Arc;
+
+use serde_json::{json, Value};
+
+use super::tests::{Env, BRACED, LEFT};
+use super::*;
+use crate::profile_model::{ActionRules, LoadContext, ProfileModel};
+
+const STICK: &str = "22222222-3333-4444-5555-666666666666";
+const ROOT: &str = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+const SECOND_ROOT: &str = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+const CHILD: &str = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+const SECOND_CHILD: &str = "dddddddd-dddd-dddd-dddd-dddddddddddd";
+
+/// A profile with these inputs and library actions (XML text of each).
+fn small(inputs: &[(&str, &str, &str)], library: &[String]) -> ProfileModel {
+    let inputs: String = inputs
+        .iter()
+        .map(|(kind, number, root)| {
+            format!(
+                "<input><device-id>{STICK}</device-id><input-type>{kind}</input-type>\
+                 <mode>Default</mode><input-id>{number}</input-id><action-configuration>\
+                 <root-action>{root}</root-action><behavior>button</behavior>\
+                 </action-configuration></input>"
+            )
+        })
+        .collect();
+    let text = format!(
+        "<?xml version=\"1.0\" ?><profile version=\"14\"><inputs>{inputs}</inputs>\
+         <settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>\
+         <library>{}</library><modes><mode>Default</mode></modes><devices/></profile>",
+        library.concat()
+    );
+    ProfileModel::load(&text, None, &LoadContext::default()).unwrap()
+}
+
+fn root_of(id: &str, child: Option<&str>) -> String {
+    let child = child
+        .map(|c| format!("<action-id>{c}</action-id>"))
+        .unwrap_or_default();
+    format!("<action id=\"{id}\" type=\"root\"><actions>{child}</actions></action>")
+}
+
+/// What the wires read outside the profile: every vJoy has a module, one OSC row and one Send
+/// OSC target exist.
+struct Outside;
+
+impl WireEnv for Outside {
+    fn vjoy_module_name(&self, vjoy: i64) -> String {
+        format!("vJoy {vjoy}")
+    }
+    fn vjoy_allows(&self, _vjoy: i64, _kind: &str, _number: i64) -> bool {
+        true
+    }
+    fn logical_uid_of(&self, _kind: &str, _number: i64) -> Option<String> {
+        None
+    }
+    fn osc_resolve(&self, _uid: Option<&str>, _kind: &str, _number: i64) -> OscResolved {
+        OscResolved::default()
+    }
+    fn osc_rows(&self) -> Vec<Value> {
+        vec![
+            json!({"uid": "osc-row-9", "type": "button", "id": 2, "label": "fire"}),
+            json!({"uid": "osc-row-1", "type": "button", "id": 1, "label": "other"}),
+        ]
+    }
+    fn osc_target(&self, id: &str) -> Option<OscTargetInfo> {
+        (id == "t-1").then(|| OscTargetInfo {
+            id: "t-1".into(),
+            name: "Lighting PC".into(),
+            host: "192.168.1.5".into(),
+            port: 9000,
+        })
+    }
+}
+
+fn members_text(members: &Members, name: &str) -> String {
+    let (_, bytes) = members.iter().find(|(n, _)| n == name).unwrap();
+    String::from_utf8(bytes.clone()).unwrap()
+}
+
+// ---- images (23, 24 of the report: A2-3, A2-4) ----
+
+#[test]
+fn an_image_outside_the_devices_folder_is_copied_into_the_file() {
+    // Old code left the module's own path in the file and packed nothing: the image was gone
+    // on the other PC and Export said "Wrote".
+    let env = Env::new();
+    *env.outside.borrow_mut() = Some(("C:/outside/skip.png".to_owned(), b"OUTSIDE".to_vec()));
+    let (members, left_out) =
+        gmap_members_report(&env, LEFT, BRACED, None, &GmapOptions::default()).unwrap();
+    let packed = members
+        .iter()
+        .find(|(n, _)| n == "pictures/skip.png")
+        .expect("the image is in the file");
+    assert_eq!(packed.1, b"OUTSIDE");
+    let module = members_text(&members, MODULE_JSON);
+    assert!(module.contains("\"pictures/skip.png\""), "{module}");
+    assert!(!module.contains("C:/outside"), "{module}");
+    assert!(left_out.is_empty(), "{left_out:?}");
+}
+
+#[test]
+fn an_image_that_cannot_be_read_is_said() {
+    // Old code skipped it without a word (and had no way to report one).
+    let (_, left_out) =
+        gmap_members_report(&Env::new(), LEFT, BRACED, None, &GmapOptions::default()).unwrap();
+    assert_eq!(left_out.len(), 1, "{left_out:?}");
+    assert!(left_out[0].contains("skip.png"), "{left_out:?}");
+    assert!(left_out[0].contains("could not be read"), "{left_out:?}");
+    assert!(!left_out[0].contains("photo.png"), "{left_out:?}");
+}
+
+#[test]
+fn picture_names_are_free_and_never_a_windows_device() {
+    // A2-7: old code let "NUL.png" through.
+    let taken = vec![("a.png".to_owned(), Vec::new())];
+    assert_eq!(free_picture_name("b.png", &taken), "b.png");
+    assert_eq!(free_picture_name("A.png", &taken), "A (2).png");
+    assert_eq!(safe_picture_file("NUL.png"), "_NUL.png");
+    assert_eq!(safe_picture_file("a:b.png"), "a_b.png");
+    assert_eq!(crate::stores::pack_safe_member("pictures/NUL.png"), "");
+    assert_eq!(crate::stores::pack_safe_member("pictures/com1.png"), "");
+    assert_eq!(
+        crate::stores::pack_safe_member("pictures/map.png"),
+        "map.png"
+    );
+}
+
+// ---- unfinished actions (22: A5-6) ----
+
+fn drop_vjoy_rules() -> Arc<ActionRules> {
+    let mut rules = ActionRules::new();
+    rules.register("map-to-vjoy", "Map to vJoy", |_| Vec::new());
+    rules.register_writer("map-to-vjoy", |_, _| None);
+    Arc::new(rules)
+}
+
+#[test]
+fn unfinished_actions_are_said_and_an_input_with_none_written_is_left_out() {
+    // Old code kept the input (so an import replaced a working wire with an empty one) and
+    // said nothing.
+    let library = [
+        root_of(ROOT, Some(CHILD)),
+        format!("<action id=\"{CHILD}\" type=\"map-to-vjoy\"></action>"),
+        root_of(SECOND_ROOT, Some(SECOND_CHILD)),
+        format!("<action id=\"{SECOND_CHILD}\" type=\"play-sound\"></action>"),
+    ];
+    let mut model = small(
+        &[("button", "1", ROOT), ("button", "2", SECOND_ROOT)],
+        &library,
+    );
+    model.set_rules(Some(drop_vjoy_rules()));
+    let got = collect_wires_report(&model, STICK, None, &Outside);
+    let lines = got.wires["modes"][0]["lines"].as_array().unwrap().clone();
+    assert_eq!(lines, vec![json!("Button 2")]);
+    assert_eq!(got.left_out.len(), 2, "{:?}", got.left_out);
+    assert_eq!(
+        got.left_out[0],
+        "1 unfinished action (Map to vJoy on Button 1)"
+    );
+    assert_eq!(
+        got.left_out[1],
+        "1 control with no finished action (Button 1)"
+    );
+}
+
+// ---- named controls (G11) ----
+
+#[test]
+fn a_key_and_a_mouse_input_are_named_never_control_n() {
+    // Old code wrote "Control 30" and "Control 1".
+    let library = [root_of(ROOT, None), root_of(SECOND_ROOT, None)];
+    let model = small(
+        &[("key", "30", ROOT), ("mouse", "1", SECOND_ROOT)],
+        &library,
+    );
+    let wires = collect_wires(&model, STICK, None, &Outside);
+    let lines = wires["modes"][0]["lines"].as_array().unwrap().clone();
+    assert_eq!(lines, vec![json!("Key 30"), json!("Mouse Left")]);
+}
+
+// ---- outputs, OSC rows and Send OSC targets named by any action (17, 20, 21) ----
+
+fn macro_with(step: &str) -> Vec<String> {
+    vec![
+        root_of(ROOT, Some(CHILD)),
+        format!("<action id=\"{CHILD}\" type=\"macro\">{step}</action>"),
+    ]
+}
+
+#[test]
+fn a_macro_vjoy_step_puts_its_output_in_the_list() {
+    // Old code listed outputs from Map to vJoy only: vJoy 3 had no module in the file.
+    // (Needs `pack_refs::refs_of` from the merge.)
+    let step = "<macro-action type=\"vjoy\"><property type=\"int\"><name>vjoy-id</name>\
+                <value>3</value></property><property type=\"input_type\"><name>input-type</name>\
+                <value>button</value></property><property type=\"int\"><name>input-id</name>\
+                <value>7</value></property><property type=\"bool\"><name>value</name>\
+                <value>True</value></property></macro-action>";
+    let model = small(&[("button", "1", ROOT)], &macro_with(step));
+    let wires = collect_wires(&model, STICK, None, &Outside);
+    assert_eq!(wires["outputs"], json!(["vJoy 3"]));
+}
+
+#[test]
+fn an_osc_step_of_a_macro_brings_its_osc_row() {
+    // Old code looked at the input blocks only: the row was not in the file.
+    // (Needs `pack_refs::refs_of` from the merge.)
+    let step = "<macro-action type=\"osc\" uid=\"osc-row-9\"><property type=\"input_type\">\
+                <name>input-type</name><value>button</value></property><property type=\"bool\">\
+                <name>value</name><value>True</value></property></macro-action>";
+    let model = small(&[("button", "1", ROOT)], &macro_with(step));
+    let wires = collect_wires(&model, STICK, None, &Outside);
+    let rows = wires["osc"].as_array().unwrap();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["uid"], "osc-row-9");
+}
+
+fn send_osc(target: &str, name: &str) -> Vec<String> {
+    vec![
+        root_of(ROOT, Some(CHILD)),
+        format!(
+            "<action id=\"{CHILD}\" type=\"send-osc\"><property type=\"string\"><name>target</name>\
+             <value>{target}</value></property><property type=\"string\"><name>target-name</name>\
+             <value>{name}</value></property></action>"
+        ),
+    ]
+}
+
+#[test]
+fn a_send_osc_target_travels_with_its_name_host_and_port() {
+    // Old code carried the target's id only, which means nothing on another PC.
+    // (Needs `pack_refs::refs_of` from the merge.)
+    let model = small(&[("button", "1", ROOT)], &send_osc("t-1", "Lighting PC"));
+    let wires = collect_wires(&model, STICK, None, &Outside);
+    assert_eq!(
+        wires["oscTargets"],
+        json!([{"id": "t-1", "name": "Lighting PC", "host": "192.168.1.5", "port": 9000}])
+    );
+}
+
+#[test]
+fn a_send_osc_target_osc_does_not_have_is_said() {
+    let model = small(&[("button", "1", ROOT)], &send_osc("t-gone", "Old PC"));
+    let got = collect_wires_report(&model, STICK, None, &Outside);
+    assert!(got.wires.get("oscTargets").is_none());
+    assert_eq!(
+        got.left_out,
+        vec!["1 Send OSC target that OSC doesn't have (Old PC)".to_owned()]
+    );
+}
+
+#[test]
+fn the_chosen_modes_keep_the_osc_rows_and_targets_their_actions_use() {
+    // Old code looked at the input blocks only, so a row a Macro uses was dropped, and the
+    // targets were never filtered.
+    let block = format!(
+        "<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>A</mode>\
+         <input-id>1</input-id><action-configuration><root-action>{ROOT}</root-action>\
+         </action-configuration></input>"
+    );
+    let wires = json!({
+        "modes": [{"name": "A", "lines": ["Button 1"], "inputs": [block]}],
+        "actions": [
+            root_of(ROOT, Some(CHILD)),
+            format!("<action id=\"{CHILD}\" type=\"macro\"><macro-action type=\"osc\" uid=\"osc-row-9\"></macro-action>\
+                     <property type=\"string\"><name>target</name><value>t-1</value></property></action>"),
+        ],
+        "outputs": [],
+        "tree": {"A": ""},
+        "osc": [{"uid": "osc-row-9"}, {"uid": "osc-row-1"}],
+        "oscTargets": [{"id": "t-1", "name": "a"}, {"id": "t-2", "name": "b"}],
+    });
+    let kept = only_modes(&wires, Some(&["A".to_owned()]));
+    assert_eq!(kept["osc"], json!([{"uid": "osc-row-9"}]));
+    assert_eq!(kept["oscTargets"], json!([{"id": "t-1", "name": "a"}]));
+}
+
+// ---- a locked module file (G14) ----
+
+#[test]
+fn a_module_file_that_is_only_locked_is_not_called_damaged() {
+    // Old code said "damaged" and pointed to Start Fresh, which would replace a healthy file.
+    let env = Env::new();
+    *env.damage.borrow_mut() =
+        Some("it can't be read ([Errno 13] Permission denied: 'module.json')".to_owned());
+    let why = gmap_members(&env, LEFT, BRACED, None, &GmapOptions::default()).unwrap_err();
+    assert!(why.contains("can't be read right now"), "{why}");
+    assert!(!why.contains("Start Fresh"), "{why}");
+    // A file that really is damaged still says so.
+    *env.damage.borrow_mut() = Some("it is not valid JSON (line 1)".to_owned());
+    let why = gmap_members(&env, LEFT, BRACED, None, &GmapOptions::default()).unwrap_err();
+    assert!(why.contains("Start Fresh"), "{why}");
+}
+
+// ---- the readers' guards (G16: A2-6, A2-14) ----
+
+#[test]
+fn a_percent_before_a_multibyte_letter_does_not_end_the_program() {
+    // Old code sliced the text inside the letter and panicked.
+    let path = crate::module_pictures::local_path("file:///C:/a%1\u{e9}.png");
+    assert!(path.to_string_lossy().contains("a%1\u{e9}.png"), "{path:?}");
+    // "%+1" is not a byte.
+    let plus = crate::module_pictures::local_path("file:///C:/a%+1.png");
+    assert!(plus.to_string_lossy().contains("a%+1.png"), "{plus:?}");
+}
+
+#[test]
+fn a_file_nested_too_deeply_is_refused_with_a_reason() {
+    // Old code parsed it (Python's limit is 2998 levels) and everything that walks it after
+    // could end the program.
+    let deep = format!("{{\"nodes\": {}{}}}", "[".repeat(150), "]".repeat(150));
+    let zip = crate::stores::PackMembers {
+        members: vec![
+            (GMAP_JSON.to_owned(), b"{}".to_vec()),
+            (MODULE_JSON.to_owned(), deep.into_bytes()),
+        ],
+    }
+    .write()
+    .unwrap();
+    let why = crate::stores::read_pack_problem(&zip).expect("refused");
+    assert!(why.contains("nested too deeply"), "{why}");
+}

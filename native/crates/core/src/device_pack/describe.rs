@@ -81,8 +81,9 @@ fn control_name(kind: &str, number: i64, names: &Doc, numbered: bool) -> String 
     }
 }
 
-/// `_control_lines`.
-fn control_lines(doc: &Doc) -> Vec<String> {
+/// `_control_lines`, with the Keyboard's keys by name in the order they were chosen
+/// (D-XI-FIXES 10).
+pub(super) fn control_lines(doc: &Doc, key_label: &dyn Fn(&str) -> String) -> Vec<String> {
     let claim = dict_of(doc.get("claim"));
     let names = friendly(doc);
     let mut lines = Vec::new();
@@ -90,6 +91,23 @@ fn control_lines(doc: &Doc) -> Vec<String> {
         for number in claim_ids(&claim, bucket) {
             lines.push(control_name(kind, number, &names, has_numbered_axes(doc)));
         }
+    }
+    let mut keys: Vec<i64> = Vec::new();
+    for key in claim
+        .get("keys")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(py_int)
+        .filter(|n| *n > 0)
+    {
+        if !keys.contains(&key) {
+            keys.push(key);
+            lines.push(key_label(&key.to_string()));
+        }
+    }
+    if keys.is_empty() && claim.get("keysChosen").is_some_and(truthy) {
+        lines.push("No keyboard keys".to_owned());
     }
     lines
 }
@@ -276,6 +294,15 @@ fn ui_of(doc: &Doc) -> Doc {
     dict_of(doc.get("ui"))
 }
 
+/// The zoom the way the editor shows it: `viewPct` is a fraction of the fitted size, 2.43 is
+/// "243%" (G11).
+pub(super) fn zoom_text(value: &Value) -> String {
+    match value.as_f64().filter(|f| f.is_finite()) {
+        Some(fraction) => format!("{}%", (fraction * 100.0 + 0.5).floor() as i64),
+        None => format!("{}%", py_str(value)),
+    }
+}
+
 /// `_map_view_lines`.
 fn map_view_lines(doc: &Doc) -> Vec<String> {
     let ui = ui_of(doc);
@@ -284,7 +311,7 @@ fn map_view_lines(doc: &Doc) -> Vec<String> {
     }
     let mut lines = vec!["Pan, zoom, grid and guides: how the map was last viewed.".to_owned()];
     if let Some(v) = ui.get("viewPct") {
-        lines.push(format!("Zoom: {}%", py_str(v)));
+        lines.push(format!("Zoom: {}", zoom_text(v)));
     }
     if let Some(v) = ui.get("gridSize") {
         lines.push(format!("Grid size: {}", py_str(v)));
@@ -323,9 +350,31 @@ fn layout_input(key: &str, names: &Doc, numbered: bool) -> String {
     }
 }
 
-/// A mode's wires as the import window lists them. The file stores "Axis 1 → vJoy 1 X", one
-/// line per input; the axis gets its shown name from the input beside it (02 S150).
-fn wire_lines(mode: &Doc) -> Vec<String> {
+/// A mouse input by name ("Mouse Left").
+fn mouse_word(number: u128) -> String {
+    let word = match number {
+        1 => "Left",
+        2 => "Right",
+        3 => "Middle",
+        4 => "Forward",
+        5 => "Back",
+        10 => "Wheel Up",
+        11 => "Wheel Down",
+        other => return format!("Mouse {other}"),
+    };
+    format!("Mouse {word}")
+}
+
+/// A mode's wires as the import window lists them, one sentence per input. The sentence is
+/// worked out here, on the importing PC, from the input and the actions it reaches (`library`:
+/// the file's actions after any moves), not read from the line the exporting PC stored, which
+/// stays only as the fallback (08 S120). The control gets its shown name (02 S150): an axis from
+/// the device beside it, a key by name.
+pub(super) fn wire_lines(
+    mode: &Doc,
+    library: &HashMap<String, Element>,
+    world: &dyn PackWorld,
+) -> Vec<String> {
     let blocks = mode.get("inputs").and_then(Value::as_array);
     mode.get("lines")
         .and_then(Value::as_array)
@@ -334,20 +383,29 @@ fn wire_lines(mode: &Doc) -> Vec<String> {
         .enumerate()
         .map(|(at, line)| {
             let line = py_str(line);
-            let Some(node) = blocks
-                .and_then(|b| b.get(at))
-                .and_then(|b| parse_element(&py_str(b)).ok())
-            else {
+            let Some(block) = blocks.and_then(|b| b.get(at)).map(py_str) else {
                 return line;
             };
-            let Some((InputType::JoystickAxis, number)) = input_ref(&node) else {
+            let Ok(node) = parse_element(&block) else {
+                return line;
+            };
+            let Some((kind, number)) = input_ref(&node) else {
                 return line;
             };
             let device = find_text(&node, "device-id").unwrap_or_default();
-            let shown = control_word(&device, "axis", &number.to_string());
-            match line.strip_prefix(&format!("Axis {number}")) {
-                Some(rest) if rest.is_empty() || rest.starts_with(' ') => format!("{shown}{rest}"),
-                _ => line,
+            let control = match kind {
+                InputType::JoystickAxis => control_word(&device, "axis", &number.to_string()),
+                InputType::JoystickButton => format!("Button {number}"),
+                InputType::JoystickHat => format!("Hat {number}"),
+                InputType::Keyboard => world.key_label(&number.to_string()),
+                InputType::Mouse => mouse_word(number),
+                _ => return line,
+            };
+            let dests = crate::device_zip::wire_dests(&block, library);
+            if dests.is_empty() {
+                control
+            } else {
+                format!("{control} \u{2192} {}", dests.join(" + "))
             }
         })
         .filter(|l| !l.trim().is_empty())
@@ -578,7 +636,7 @@ pub fn history_module_text(
     let has = |key: &str| wanted.contains(key);
     let mut sections: Vec<(&str, Vec<String>)> = Vec::new();
     if has("claim") {
-        sections.push(("Checked controls", control_lines(doc)));
+        sections.push(("Checked controls", control_lines(doc, key_label)));
         let names = name_lines(doc, key_label);
         if !names.is_empty() {
             sections.push(("Friendly names", names));
@@ -684,7 +742,12 @@ fn module_items(
             ));
         }
     };
-    add("checks", "Checked controls", control_lines(doc), true);
+    add(
+        "checks",
+        "Checked controls",
+        control_lines(doc, &|ident| world.key_label(ident)),
+        true,
+    );
     add(
         "names",
         "Friendly names",
@@ -828,31 +891,49 @@ fn section(id: &str, title: &str, items: Vec<Doc>) -> Doc {
     s
 }
 
-/// `_needs`: the vJoy devices these actions send to, and whether one sends to Xbox.
-/// `Err`: an action block that is not XML (Python raises).
+/// The action blocks a file's wires hold.
+fn action_blocks(wires: &Doc) -> Vec<String> {
+    wires
+        .get("actions")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().map(py_str).collect())
+        .unwrap_or_default()
+}
+
+/// `_needs`: the vJoy devices these actions send to, and whether one sends to Xbox: every
+/// action that names a vJoy or a pad counts, not only Map to vJoy (08 S117). `Err`: an action
+/// block that is not XML (Python raises).
 pub fn needs(action_xml: &[String]) -> Result<(BTreeSet<i64>, bool), String> {
     let mut vjoys = BTreeSet::new();
     let mut xbox = false;
     for block in action_xml {
-        let node = parse_element(block).map_err(|e| {
+        parse_element(block).map_err(|e| {
             super::xml_error::parse_error_text(block).unwrap_or_else(|| e.to_string())
         })?;
-        match node.attribute("type") {
-            Some("map-to-xbox") => xbox = true,
-            Some("map-to-vjoy") => {
-                for prop in node.elements().filter(|p| p.tag == "property") {
-                    if find_text(prop, "name").as_deref() == Some("vjoy-device-id") {
-                        let text = find_text(prop, "value").unwrap_or_default();
-                        if let Some(n) = crate::pyfloat::python_int(&text) {
-                            vjoys.insert(n);
-                        }
-                    }
+        for named in crate::pack_refs::refs_of(block) {
+            match named {
+                crate::pack_refs::PackRef::Vjoy(n) => {
+                    vjoys.insert(n);
                 }
+                crate::pack_refs::PackRef::Xbox(_) => xbox = true,
+                _ => {}
             }
-            _ => {}
         }
     }
     Ok((vjoys, xbox))
+}
+
+/// The file's actions as they will be after the outputs move: each vJoy an action names
+/// follows its output, Macro steps and Conditions too (08 S118).
+pub(super) fn moved_actions(actions: &[String], moves: &BTreeMap<i64, i64>) -> Vec<String> {
+    let moved = crate::pack_refs::RefMoves {
+        vjoys: moves.clone(),
+        ..crate::pack_refs::RefMoves::default()
+    };
+    actions
+        .iter()
+        .map(|block| crate::pack_refs::rewrite(block, &moved))
+        .collect()
 }
 
 /// `driver_notes`: what is missing for these outputs to work: the vJoy driver, a vJoy
@@ -923,7 +1004,141 @@ fn has_visible_background(doc: &Doc) -> bool {
         })
 }
 
+/// The shown names of rows ("label", else "uid").
+fn row_labels(rows: &[Doc], keys: &[&str]) -> Vec<String> {
+    rows.iter()
+        .map(|row| {
+            let wanted: Vec<Option<&Value>> = keys.iter().map(|k| row.get(*k)).collect();
+            first_text(&wanted)
+        })
+        .collect()
+}
+
+/// What a file brings that works on another PC only when the same thing is there: a program
+/// it runs, a sound it plays, a profile it loads (G13). `actions`: the file's actions after the
+/// moves.
+pub(super) fn brings(actions: &[String]) -> Vec<String> {
+    use crate::pack_refs::{refs_of, PackRef};
+    let mut said: Vec<String> = Vec::new();
+    for block in actions {
+        for named in refs_of(block) {
+            let text = match named {
+                PackRef::Program(path) if !path.trim().is_empty() => {
+                    format!("Runs a program: {path}")
+                }
+                PackRef::Sound(path) if !path.trim().is_empty() => {
+                    let there = if Path::new(&path).exists() {
+                        ""
+                    } else {
+                        " (not on this PC)"
+                    };
+                    format!("Plays a sound: {path}{there}")
+                }
+                PackRef::Profile(path) if !path.trim().is_empty() => {
+                    let there = if Path::new(&path).exists() {
+                        ""
+                    } else {
+                        " (not on this PC)"
+                    };
+                    format!("Loads a profile: {path}{there}")
+                }
+                _ => continue,
+            };
+            if !said.contains(&text) {
+                said.push(text);
+            }
+        }
+    }
+    said
+}
+
 impl<'a> PackImport<'a> {
+    /// Why the import of these pieces can't be done, in words ("" when it can): the same
+    /// refusals `apply_zip` makes, asked before the question (G1).
+    fn refusal(
+        &self,
+        loaded: &Loaded,
+        target: &str,
+        selection: &Selection,
+        chosen: &HashSet<String>,
+    ) -> String {
+        if target.is_empty() {
+            return "Choose the device this file is for.".to_owned();
+        }
+        let exported = first_text(&[
+            pack_label(&loaded.doc).get("exportedName"),
+            loaded.doc.get("device"),
+        ])
+        .trim()
+        .to_owned();
+        let doc_dir = doc_direction(&loaded.doc, &exported);
+        if !exported.is_empty() && doc_dir != self.direction_for(target) {
+            return if doc_dir == "dest" {
+                "A vJoy file cannot be copied onto a stick."
+            } else {
+                "A stick file cannot be copied onto a vJoy."
+            }
+            .to_owned();
+        }
+        // Two outputs of the file can't both be put on one vJoy.
+        let mut taken: Vec<i64> = Vec::new();
+        for output in &loaded.outputs {
+            let label = pack_label(output);
+            let slug = first_text(&[label.get("slug")]);
+            let slug = if slug.is_empty() {
+                self.store
+                    .folder_name_for(&output.get("device").map(py_str).unwrap_or_default())
+            } else {
+                slug
+            };
+            if !chosen
+                .iter()
+                .any(|i| i.starts_with(&format!("out:{slug}.")))
+            {
+                continue;
+            }
+            let name = selection.outputs.get(&slug).cloned().unwrap_or_default();
+            let name = if name.trim().is_empty() {
+                first_text(&[label.get("exportedName")])
+            } else {
+                name
+            };
+            let number = vjoy_number(&name);
+            if number == 0 {
+                continue;
+            }
+            if taken.contains(&number) {
+                return format!(
+                    "Two outputs would be put on vJoy {number}. Put one of them on another vJoy."
+                );
+            }
+            taken.push(number);
+        }
+        String::new()
+    }
+
+    /// The refusal `import_device` makes for a new device whose id already has a folder, said
+    /// before the question ("" when a new folder can be made). `preview_new` adds it as
+    /// `refused`.
+    pub(super) fn refusal_as_new(&self, name: &str, guid: &str) -> String {
+        let key = self.store.id_key(name, guid);
+        let Some(found) = self.store.existing_device_folder(name, guid, &key) else {
+            return String::new();
+        };
+        if !found.join("module.json").is_file() {
+            return String::new();
+        }
+        let shown = self.store.shown_name_of(name, guid);
+        let folder_name = found
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        format!(
+            "Nothing was imported: {shown} already has a device folder, {folder_name}. \
+             Delete it first, or import the file onto another device."
+        )
+    }
+
     /// `store.shown_photo_ref(doc, exists)`.
     pub fn shown_photo_ref(&self, doc: &Doc, exists: &dyn Fn(&str) -> bool) -> String {
         if self.store.makes_device_photo(doc) {
@@ -979,7 +1194,7 @@ impl<'a> PackImport<'a> {
             .and_then(Value::as_array)
             .map(|a| a.iter().map(py_str).collect())
             .unwrap_or_default();
-        let (mut vjoys, mut xbox) = needs(&retarget_vjoy(&actions, &BTreeMap::new()))?;
+        let (mut vjoys, mut xbox) = needs(&actions)?;
         for output in &loaded.outputs {
             let label = pack_label(output);
             let name = first_text(&[label.get("exportedName"), output.get("device")]);
@@ -1028,6 +1243,7 @@ impl<'a> PackImport<'a> {
             sections.push(section("mapset", "Map settings", setting_rows));
         }
         let tree = dict_of(loaded.wires.get("tree"));
+        let library = crate::device_zip::action_library(&action_blocks(&loaded.wires));
         let mut wire_items: Vec<Doc> = Vec::new();
         for mode in loaded
             .wires
@@ -1045,7 +1261,7 @@ impl<'a> PackImport<'a> {
                     n
                 }
             };
-            let lines = wire_lines(mode);
+            let lines = wire_lines(mode, &library, self.world);
             if lines.is_empty() {
                 continue;
             }
@@ -1171,7 +1387,12 @@ impl<'a> PackImport<'a> {
     }
 
     /// `_titles`: the pieces' names for the warning, per section.
-    fn titles(&self, pack: &str, chosen: &HashSet<String>) -> Vec<String> {
+    fn titles(
+        &self,
+        pack: &str,
+        chosen: &HashSet<String>,
+        outputs: &BTreeMap<String, String>,
+    ) -> Vec<String> {
         let Ok(described) = self.describe(pack) else {
             return Vec::new();
         };
@@ -1201,9 +1422,17 @@ impl<'a> PackImport<'a> {
                 .map(|it| it.get("title").map(py_str).unwrap_or_default())
                 .collect();
             if !names.is_empty() {
+                // An output put on another vJoy is listed under the name it goes to (G3).
+                let slug = section
+                    .get("id")
+                    .map(py_str)
+                    .and_then(|id| id.strip_prefix("out:").map(str::to_owned));
+                let moved = slug
+                    .and_then(|slug| outputs.get(&slug).cloned())
+                    .filter(|target| !target.trim().is_empty());
                 out.push(format!(
                     "{}: {}",
-                    section.get("title").map(py_str).unwrap_or_default(),
+                    moved.unwrap_or_else(|| section.get("title").map(py_str).unwrap_or_default()),
                     names.join(", ")
                 ));
             }
@@ -1296,7 +1525,8 @@ impl<'a> PackImport<'a> {
             self.store.folder_name_for(n)
         });
         let driver_text = (|| -> Result<Vec<String>, String> {
-            let (mut vjoys, mut xbox) = needs(&retarget_vjoy(&plan.actions, &moves))?;
+            let moved = moved_actions(&plan.actions, &moves);
+            let (mut vjoys, mut xbox) = needs(&moved)?;
             for output in &loaded.outputs {
                 let label = pack_label(output);
                 let slug = {
@@ -1336,7 +1566,10 @@ impl<'a> PackImport<'a> {
         out.insert("drivers".into(), strings_value(&drivers));
         out.insert("ok".into(), true.into());
         out.insert("device".into(), target.clone().into());
-        out.insert("pieces".into(), strings_value(&self.titles(pack, &chosen)));
+        out.insert(
+            "pieces".into(),
+            strings_value(&self.titles(pack, &chosen, &selection.outputs)),
+        );
         // Checked controls are added to the ones checked here (08 Q3).
         out.insert(
             "addsChecks".into(),
@@ -1398,6 +1631,55 @@ impl<'a> PackImport<'a> {
             ),
         );
         out.insert("deviceKnown".into(), limits.is_some().into());
+        // What the importer needs to know before it presses Import (D-XI-FIXES 6, 7, 4, 16).
+        out.insert(
+            "refused".into(),
+            self.refusal(&loaded, &target, selection, &chosen).into(),
+        );
+        out.insert(
+            "missingOsc".into(),
+            strings_value(&row_labels(&plan.missing_osc, &["label", "uid"])),
+        );
+        out.insert(
+            "oscTargets".into(),
+            strings_value(&row_labels(&plan.osc_targets, &["name", "id"])),
+        );
+        out.insert("otherDevices".into(), strings_value(&plan.other_devices));
+        out.insert("wrongModes".into(), strings_value(&plan.wrong_modes));
+        let moved = moved_actions(&action_blocks(&loaded.wires), &moves);
+        out.insert(
+            "brings".into(),
+            strings_value(&brings(&moved_actions(&plan.actions, &moves))),
+        );
+        // The wire sentences after the outputs move.
+        let library = crate::device_zip::action_library(&moved);
+        let wires: Vec<Value> = loaded
+            .wires
+            .get("modes")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_object)
+            .map(|mode| {
+                let mut row = Doc::new();
+                let name = first_text(&[mode.get("name")]);
+                row.insert(
+                    "name".into(),
+                    if name.is_empty() {
+                        "Default".to_owned()
+                    } else {
+                        name
+                    }
+                    .into(),
+                );
+                row.insert(
+                    "lines".into(),
+                    strings_value(&wire_lines(mode, &library, self.world)),
+                );
+                Value::Object(row)
+            })
+            .collect();
+        out.insert("wireLines".into(), Value::Array(wires));
         // Import would change nothing on the device: the window says so (08 S116).
         let unchanged = self.changes_nothing(
             &loaded,

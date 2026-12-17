@@ -642,11 +642,15 @@ impl ExportPort for Garbled {
     fn is_inside_modules(&self, dest: &Path) -> bool {
         self.0.is_inside_modules(dest)
     }
-    fn write_file(&self, dest: &Path, data: &[u8]) -> io::Result<()> {
-        self.0.write_file(dest, data)
-    }
-    fn read_file(&self, _dest: &Path) -> Option<Vec<u8>> {
-        Some(b"not a zip".to_vec())
+    fn write_checked(
+        &self,
+        dest: &Path,
+        data: &[u8],
+        check: &dyn Fn(&[u8]) -> Result<(), String>,
+    ) -> Result<(), SaveFailure> {
+        // What the temporary file reads back as is something else.
+        check(b"not a zip").map_err(SaveFailure::Unreadable)?;
+        self.0.write_checked(dest, data, check)
     }
     fn write_problem(&self, dest: &Path, fallback: &str) -> String {
         self.0.write_problem(dest, fallback)
@@ -703,7 +707,7 @@ fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
         inside.error,
         "A device file can't be saved inside the modules folder."
     );
-    // A file that does not read back is said so.
+    // A file that does not read back is said so (the old file is not replaced).
     let out = build.export_current(
         &key,
         &dir.0.join("out").join("bad"),
@@ -716,7 +720,7 @@ fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
             .starts_with("Export failed. bad.gmap could not be written to ")
             && out
                 .error
-                .ends_with(": it was written but could not be read back."),
+                .ends_with(": the new file could not be read back, so nothing was saved."),
         "{}",
         out.error
     );

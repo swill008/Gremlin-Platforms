@@ -62,6 +62,10 @@ pub(crate) fn profile() -> ProfileModel {
 /// The module store and the program, as the Python run had them.
 pub(crate) struct Env {
     broken_device_json: String,
+    /// An image outside the device's folder this PC can read: (how the module names it, bytes).
+    pub(crate) outside: std::cell::RefCell<Option<(String, Vec<u8>)>>,
+    /// Why Left stick's module file can't be read (None: it can).
+    pub(crate) damage: std::cell::RefCell<Option<String>>,
 }
 
 impl Env {
@@ -71,6 +75,8 @@ impl Env {
                 .as_str()
                 .unwrap()
                 .to_owned(),
+            outside: std::cell::RefCell::new(None),
+            damage: std::cell::RefCell::new(None),
         }
     }
 
@@ -104,6 +110,13 @@ impl WireEnv for Env {
     }
     fn osc_rows(&self) -> Vec<Value> {
         Vec::new()
+    }
+    fn vjoy_guid(&self, vjoy: i64) -> String {
+        if vjoy == 1 {
+            LEFT_ID.to_owned()
+        } else {
+            String::new()
+        }
     }
 }
 
@@ -143,7 +156,7 @@ impl GmapEnv for Env {
                 Some(ModuleSource {
                     bytes,
                     doc,
-                    damaged: String::new(),
+                    damaged: self.damage.borrow().clone().unwrap_or_default(),
                 })
             }
             BROKEN => Some(ModuleSource {
@@ -170,6 +183,13 @@ impl GmapEnv for Env {
             }
             _ => return None,
         })
+    }
+    fn source_picture(&self, _name: &str, _guid: &str, stored: &str) -> Option<Vec<u8>> {
+        self.outside
+            .borrow()
+            .as_ref()
+            .filter(|(named, _)| named == stored)
+            .map(|(_, bytes)| bytes.clone())
     }
     fn folder_files(&self, name: &str, _guid: &str) -> Result<Members, String> {
         match name {
@@ -769,15 +789,17 @@ fn rules_with(
 }
 
 #[test]
-fn an_action_the_hook_drops_is_left_out_of_the_actions_but_stays_in_the_lines() {
+fn an_action_the_hook_drops_is_left_out_of_the_actions_and_its_wire_with_it() {
+    // D-XI-FIXES 8: not kept as a wire with an empty action, so an import never replaces a
+    // working wire by it; it is said instead.
     let mut model = profile();
     let before = collect_wires(&model, LEFT_ID, None, &Env::new());
     assert!(!vjoy_blocks(&before).is_empty());
     model.set_rules(Some(rules_with(|_, _| None)));
-    let after = collect_wires(&model, LEFT_ID, None, &Env::new());
-    assert!(vjoy_blocks(&after).is_empty());
-    assert_eq!(after["modes"], before["modes"]);
-    assert_eq!(after["outputs"], before["outputs"]);
+    let after = collect_wires_report(&model, LEFT_ID, None, &Env::new());
+    assert!(vjoy_blocks(&after.wires).is_empty());
+    assert!(after.wires["outputs"].as_array().unwrap().is_empty());
+    assert!(!after.left_out.is_empty());
 }
 
 #[test]

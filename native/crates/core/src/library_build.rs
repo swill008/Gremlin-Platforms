@@ -180,13 +180,57 @@ impl BuildPort for LibraryBuild<'_> {
 pub trait ExportPort {
     /// `store.is_inside(dest)`: `dest` is in the modules folder (or below it).
     fn is_inside_modules(&self, dest: &Path) -> bool;
-    /// `store.write_file(dest, data)`: written whole through a temporary file.
-    fn write_file(&self, dest: &Path, data: &[u8]) -> io::Result<()>;
-    /// What is at `dest` now (None: nothing, or it can't be read).
-    fn read_file(&self, dest: &Path) -> Option<Vec<u8>>;
+    /// Writes `data` to `dest` through a temporary file that has its own name, reads the
+    /// temporary file back and gives it to `check`, and only then renames it over `dest`:
+    /// a file `check` refuses never replaces the old one (08 S110, D-XI-FIXES 3).
+    fn write_checked(
+        &self,
+        dest: &Path,
+        data: &[u8],
+        check: &dyn Fn(&[u8]) -> Result<(), String>,
+    ) -> Result<(), SaveFailure>;
     /// `write_failure._write_problem(dest, fallback)`: why a file can't be written
     /// there, in a few words (probes the folder; `fallback` when nothing is wrong).
     fn write_problem(&self, dest: &Path, fallback: &str) -> String;
+}
+
+/// Why [`ExportPort::write_checked`] kept nothing.
+#[derive(Debug)]
+pub enum SaveFailure {
+    /// The file could not be written, read back or renamed.
+    NotWritten(io::Error),
+    /// The file was written, but `check` refused what was read back (its reason).
+    Unreadable(String),
+}
+
+/// What `check` of [`ExportPort::write_checked`] is for a device file: the program's own reader
+/// must take it.
+pub fn readable_pack(bytes: &[u8]) -> Result<(), String> {
+    crate::device_pack::read_zip(bytes).map(|_| ())
+}
+
+/// An OS error in plain words: no "(os error N)" tail (D-XI-FIXES, G11).
+pub fn plain_os_text(error: &io::Error) -> String {
+    let text = error.to_string();
+    match text.rfind(" (os error ") {
+        Some(at) if text.ends_with(')') => text[..at].trim_end_matches('.').to_owned(),
+        _ => text.trim_end_matches('.').to_owned(),
+    }
+}
+
+/// The words for a failed save: which file, which folder and why (07 Q19).
+pub fn save_failure_text(port: &dyn ExportPort, dest: &Path, failure: &SaveFailure) -> String {
+    match failure {
+        SaveFailure::NotWritten(_) => {
+            export_failure(port, dest, "", "the file could not be written there")
+        }
+        SaveFailure::Unreadable(_) => export_failure(
+            port,
+            dest,
+            "the new file could not be read back, so nothing was saved",
+            "",
+        ),
+    }
 }
 
 /// `export_*`'s answer: `_result(ok, error)` plus what `save_pack` adds.
@@ -204,20 +248,32 @@ pub struct Exported {
     pub size_text: String,
 }
 
-/// `_export_name` (S60): `dest` ending in ".gmap"; added when it has another extension.
+/// `_export_name` (S60) for a name as typed: ".gmap" is added to it, never in place of what
+/// follows a dot ("Throttle v2.1" is "Throttle v2.1.gmap"); a name that ends in ".gmap" in any
+/// case stays. The one rule Export in the window and in the Library both use.
+pub fn gmap_name(typed: &str) -> String {
+    let at = typed.len().saturating_sub(GMAP_EXT.len());
+    let has = typed.len() > GMAP_EXT.len()
+        && typed.is_char_boundary(at)
+        && typed[at..].eq_ignore_ascii_case(GMAP_EXT);
+    if has {
+        typed.to_owned()
+    } else {
+        format!("{typed}{GMAP_EXT}")
+    }
+}
+
+/// `_export_name` (S60): `dest` ending in ".gmap"; added when it is missing.
 pub fn export_name(dest: &Path) -> PathBuf {
     let name = dest
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let has = Path::new(&name)
-        .extension()
-        .is_some_and(|e| e.to_string_lossy().eq_ignore_ascii_case("gmap"))
-        && name.len() > ".gmap".len();
-    if has {
+    let named = gmap_name(&name);
+    if named == name {
         dest.to_path_buf()
     } else {
-        dest.with_file_name(format!("{name}{GMAP_EXT}"))
+        dest.with_file_name(named)
     }
 }
 
@@ -288,7 +344,7 @@ pub fn as_uri(path: &Path) -> String {
 }
 
 /// `_bg("export device file", device_pack.save_pack, data, info, dest)`: writes a built
-/// `.gmap` to `dest` through the port, then reads it back (the Device Pack's checks). Inside
+/// `.gmap` to `dest` through the port, read back before it replaces the old file. Inside
 /// the Device Library's changes the write and the read back run on a program thread while
 /// the window keeps going (10 section 6); callers hold no lock here (LIB-BG-PACKS).
 fn save_pack<P: ExportPort + Clone + Send + 'static>(
@@ -299,25 +355,19 @@ fn save_pack<P: ExportPort + Clone + Send + 'static>(
     dest: &Path,
 ) -> Exported {
     let (step, bytes, to) = (port.clone(), data.to_vec(), dest.to_path_buf());
-    // Some(true): written and read back; Some(false): written, not read back; None: not written.
     let saved = background("export device file", move || {
-        if step.write_file(&to, &bytes).is_err() {
-            return None;
-        }
-        Some(
-            step.read_file(&to)
-                .is_some_and(|back| crate::device_pack::read_zip(&back).is_ok()),
-        )
+        step.write_checked(&to, &bytes, &readable_pack)
     });
-    let failed = |reason: &str, fallback: &str| Exported {
-        error: export_failure(port, dest, reason, fallback),
-        ..Exported::default()
-    };
     match saved {
-        Err(why) => failed("", &why),
-        Ok(None) => failed("", "the file could not be written there"),
-        Ok(Some(false)) => failed("it was written but could not be read back", ""),
-        Ok(Some(true)) => Exported {
+        Err(why) => Exported {
+            error: export_failure(port, dest, "", &why),
+            ..Exported::default()
+        },
+        Ok(Err(failure)) => Exported {
+            error: save_failure_text(port, dest, &failure),
+            ..Exported::default()
+        },
+        Ok(Ok(())) => Exported {
             ok: true,
             path: dest.display().to_string(),
             folder_url: dest.parent().map(as_uri).unwrap_or_default(),
@@ -442,22 +492,33 @@ impl ExportPort for DiskExport {
         resolved(dest).starts_with(resolved(&self.modules))
     }
 
-    fn write_file(&self, dest: &Path, data: &[u8]) -> io::Result<()> {
-        if let Some(folder) = dest.parent() {
-            std::fs::create_dir_all(folder)?;
-        }
-        let mut tmp = dest.as_os_str().to_os_string();
-        tmp.push(format!(".{}.tmp", std::process::id()));
-        let tmp = PathBuf::from(tmp);
-        let done = std::fs::write(&tmp, data).and_then(|()| std::fs::rename(&tmp, dest));
+    fn write_checked(
+        &self,
+        dest: &Path,
+        data: &[u8],
+        check: &dyn Fn(&[u8]) -> Result<(), String>,
+    ) -> Result<(), SaveFailure> {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static COUNT: AtomicU64 = AtomicU64::new(0);
+        let folder = dest.parent().unwrap_or(Path::new(""));
+        std::fs::create_dir_all(folder).map_err(SaveFailure::NotWritten)?;
+        // A short name of its own beside the file: a long file name can't make it too long,
+        // and two exports at once never share it.
+        let tmp = folder.join(format!(
+            ".gremlin-export-{}-{}.tmp",
+            std::process::id(),
+            COUNT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let done = (|| {
+            std::fs::write(&tmp, data).map_err(SaveFailure::NotWritten)?;
+            let back = std::fs::read(&tmp).map_err(SaveFailure::NotWritten)?;
+            check(&back).map_err(SaveFailure::Unreadable)?;
+            std::fs::rename(&tmp, dest).map_err(SaveFailure::NotWritten)
+        })();
         if done.is_err() {
             let _ = std::fs::remove_file(&tmp);
         }
         done
-    }
-
-    fn read_file(&self, dest: &Path) -> Option<Vec<u8>> {
-        std::fs::read(dest).ok()
     }
 
     /// `_write_problem`.
@@ -478,7 +539,7 @@ impl ExportPort for DiskExport {
                 Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
                     return "the file is read-only or open in another program".to_owned();
                 }
-                Err(e) => return e.to_string(),
+                Err(e) => return plain_os_text(&e),
                 Ok(_) => {}
             }
         } else {
@@ -489,7 +550,7 @@ impl ExportPort for DiskExport {
                 Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
                     return "the folder is read-only".to_owned();
                 }
-                Err(e) => return e.to_string(),
+                Err(e) => return plain_os_text(&e),
                 Ok(_) => {}
             }
         }
