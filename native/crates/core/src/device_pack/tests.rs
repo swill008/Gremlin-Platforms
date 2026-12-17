@@ -353,6 +353,13 @@ impl PackWorld for FakeWorld {
         None
     }
     fn osc_delete(&self, _uid: &str) {}
+    fn osc_targets(&self) -> Vec<Doc> {
+        Vec::new()
+    }
+    fn osc_target_add(&self, _: &Doc) -> Result<(), String> {
+        Err("no".into())
+    }
+    fn osc_target_remove(&self, _: &str) {}
     fn vjoy_driver_problem(&self) -> (String, String) {
         self.vjoy_problem.clone()
     }
@@ -2158,6 +2165,13 @@ fn undo_import_keeps_a_logical_input_that_has_actions() {
             None
         }
         fn osc_delete(&self, _: &str) {}
+        fn osc_targets(&self) -> Vec<Doc> {
+            Vec::new()
+        }
+        fn osc_target_add(&self, _: &Doc) -> Result<(), String> {
+            Err("no".into())
+        }
+        fn osc_target_remove(&self, _: &str) {}
         fn vjoy_driver_problem(&self) -> (String, String) {
             (String::new(), String::new())
         }
@@ -2923,3 +2937,6 @@ fn file_problems_are_said_in_plain_words_gripe_92() {
         assert!(!text.contains("line ") && !text.contains("zip"));
     }
 }
+
+#[path = "xi_fix_x2_tests.rs"]
+mod xi_fix_x2_tests;

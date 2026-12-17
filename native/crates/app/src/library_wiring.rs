@@ -60,6 +60,15 @@ pub(crate) struct ProgramWorld {
 }
 
 impl ProgramWorld {
+    /// Writes OSC's targets; `Err`: why not, in the words shown.
+    fn write_osc_targets(&self, all: &[Doc]) -> Result<(), String> {
+        match self.osc_files.write_targets(all, PACK_WHO) {
+            Ok(true) => Ok(()),
+            Ok(false) => Err("OSC's file could not be saved.".into()),
+            Err(error) => Err(format!("OSC's file could not be saved: {error}")),
+        }
+    }
+
     pub(crate) fn new(
         engine: &Arc<Engine>,
         bus: Arc<dyn XboxOutput>,
@@ -246,45 +255,28 @@ impl PackWorld for ProgramWorld {
     fn osc_delete(&self, uid: &str) {
         let _ = self.owners.osc.delete(uid);
     }
-    /// The Send OSC target here with this id, else the one with this name: its id.
-    fn osc_target(&self, id: &str, name: &str) -> Option<String> {
-        let targets = osc_targets(&*self.osc_files);
-        let (id, name) = (id.trim(), name.trim().to_lowercase());
-        targets
-            .iter()
-            .find(|t| !id.is_empty() && target_text(t, "id") == id)
-            .or_else(|| {
-                targets
-                    .iter()
-                    .find(|t| !name.is_empty() && target_text(t, "name").to_lowercase() == name)
-            })
-            .map(|t| target_text(t, "id").to_owned())
+    fn osc_targets(&self) -> Vec<Doc> {
+        osc_targets(&*self.osc_files)
     }
-    /// Adds a Send OSC target (`id`, `name`, `host`, `port`) after the ones here: the id it
-    /// has here (its own when it is free); `None` when OSC's file could not take it.
-    fn osc_target_add(&self, row: &Doc) -> Option<String> {
-        let before = match self.osc_files.read_targets() {
-            Ok(targets) => targets,
-            Err(error) => {
-                log::error!(target: "system", "OSC's targets could not be read: {error}");
-                return None;
-            }
-        };
-        let mut all = before.clone();
+    /// Adds a Send OSC target (`id`, `name`, `host`, `port`) after the ones here and saves
+    /// OSC's file.
+    fn osc_target_add(&self, target: &Doc) -> Result<(), String> {
+        let mut all = self.osc_files.read_targets().map_err(|e| e.to_string())?;
         all.push(
             ["id", "name", "host", "port"]
                 .into_iter()
-                .filter_map(|key| Some((key.to_owned(), row.get(key)?.clone())))
+                .filter_map(|key| Some((key.to_owned(), target.get(key)?.clone())))
                 .collect(),
         );
-        match self.osc_files.write_targets(&all, PACK_WHO) {
-            Ok(true) => osc_targets(&*self.osc_files)
-                .get(before.len())
-                .map(|t| target_text(t, "id").to_owned()),
-            Ok(false) => None,
-            Err(error) => {
-                log::error!(target: "system", "An OSC target could not be added: {error}");
-                None
+        self.write_osc_targets(&all)
+    }
+    fn osc_target_remove(&self, id: &str) {
+        let mut all = osc_targets(&*self.osc_files);
+        let before = all.len();
+        all.retain(|t| target_text(t, "id") != id.trim());
+        if all.len() != before {
+            if let Err(error) = self.write_osc_targets(&all) {
+                log::error!(target: "system", "{error}");
             }
         }
     }

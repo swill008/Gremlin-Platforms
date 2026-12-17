@@ -391,28 +391,23 @@ fn osc_inputs_an_import_makes_are_heard_at_once() {
     });
 }
 
-/// A Send OSC target is found by its id, else by its name, and added when neither is here; an
-/// export reads it whole. New: the old code had no such question, so a target was never made.
+/// A Send OSC target a file brings is added to OSC's file and taken out again; an export reads
+/// it whole. New: the old code had no such question, so a target was never made.
 #[test]
-fn osc_targets_are_found_or_added() {
+fn osc_targets_are_added_and_removed() {
     within(|| {
         let rig = Rig::new("x4-targets");
         let store = &*rig.library.store;
+        let ids = || -> Vec<String> {
+            PackWorld::osc_targets(store)
+                .iter()
+                .map(|t| t["id"].as_str().unwrap().to_owned())
+                .collect()
+        };
+        let before = ids();
         let desk = json!({"id": "0123abcd", "name": "Desk", "host": "10.0.0.9", "port": 9001});
-        let desk = desk.as_object().unwrap();
-        assert_eq!(PackWorld::osc_target(store, "0123abcd", "Desk"), None);
-        assert_eq!(
-            PackWorld::osc_target_add(store, desk).as_deref(),
-            Some("0123abcd")
-        );
-        for (id, name) in [("0123abcd", "another name"), ("other id", " desk ")] {
-            assert_eq!(
-                PackWorld::osc_target(store, id, name).as_deref(),
-                Some("0123abcd"),
-                "{id} / {name}"
-            );
-        }
-        assert_eq!(PackWorld::osc_target(store, "", ""), None);
+        PackWorld::osc_target_add(store, desk.as_object().unwrap()).unwrap();
+        assert_eq!(ids().last().map(String::as_str), Some("0123abcd"));
         let row = WireEnv::osc_target_row(store, "0123abcd").unwrap();
         assert_eq!(
             (&row["host"], &row["port"]),
@@ -421,6 +416,8 @@ fn osc_targets_are_found_or_added() {
         // The targets that were here stay.
         let files = rig.w.runtime.osc_files().unwrap();
         assert_eq!(OscFilesOwner::read_targets(&**files).unwrap().len(), 2);
+        PackWorld::osc_target_remove(store, "0123abcd");
+        assert_eq!(ids(), before);
         rig.w.finish();
     });
 }

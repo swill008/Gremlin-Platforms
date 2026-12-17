@@ -346,8 +346,8 @@ fn two_outputs_on_one_vjoy_are_refused_and_nothing_is_written() {
     sel.outputs.insert("vJoy 1".into(), "vJoy 2".into());
     sel.outputs.insert("vJoy 3".into(), "vJoy 2".into());
     let imp = PackImport::new(&store, &NoWorld);
-    let text = "Two outputs in this file would be put on vJoy 2. Put them on different vJoys. \
-                Nothing was written.";
+    let text =
+        "vJoy 1 and vJoy 3 can't both go onto vJoy 2. Choose another output for one of them.";
     assert_eq!(imp.refusal(&pack, "Right stick", RIGHT, &sel, None), text);
     let out = imp.apply_zip(&pack, "Right stick", &sel, None, false, RIGHT);
     assert!(!out.ok);

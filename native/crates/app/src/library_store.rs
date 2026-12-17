@@ -954,11 +954,14 @@ impl PackWorld for LibraryStore {
     fn osc_delete(&self, uid: &str) {
         self.outside.world().osc_delete(uid);
     }
-    fn osc_target(&self, id: &str, name: &str) -> Option<String> {
-        self.outside.world().osc_target(id, name)
+    fn osc_targets(&self) -> Vec<Doc> {
+        self.outside.world().osc_targets()
     }
-    fn osc_target_add(&self, row: &Doc) -> Option<String> {
-        self.outside.world().osc_target_add(row)
+    fn osc_target_add(&self, target: &Doc) -> Result<(), String> {
+        self.outside.world().osc_target_add(target)
+    }
+    fn osc_target_remove(&self, id: &str) {
+        self.outside.world().osc_target_remove(id);
     }
     fn vjoy_driver_problem(&self) -> (String, String) {
         self.outside.world().vjoy_driver_problem()

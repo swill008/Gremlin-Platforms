@@ -1121,7 +1121,7 @@
                 <input>
                     <property type="uuid">
                         <name>device-guid</name>
-                        <value>97b77b40-07d8-11f0-8028-444553540000</value>
+                        <value>22222222-2222-2222-2222-222222222222</value>
                     </property>
                     <property type="input_type">
                         <name>input-type</name>

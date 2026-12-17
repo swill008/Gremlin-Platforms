@@ -415,6 +415,17 @@ impl ImportUndo {
                         world.osc_delete(made);
                         osc_changed = true;
                     }
+                    // A target the import added goes too, unless an action sends to it.
+                    for id in &wires.osc_targets {
+                        let used = profile.library().iter().any(|action| {
+                            refs_of(&et_tostring(action))
+                                .iter()
+                                .any(|r| matches!(r, PackRef::OscTarget { id: to, .. } if to == id))
+                        });
+                        if !used {
+                            world.osc_target_remove(id);
+                        }
+                    }
                     if !osc_kept.is_empty() {
                         notes.push(format!(
                             "Kept on OSC, because they have actions now: {}.",

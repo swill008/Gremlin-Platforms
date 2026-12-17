@@ -1107,7 +1107,7 @@
                 <input>
                     <property type="uuid">
                         <name>device-guid</name>
-                        <value>97b77b40-07d8-11f0-8028-444553540000</value>
+                        <value>12345678-1234-1234-1234-1234567890ab</value>
                     </property>
                     <property type="input_type">
                         <name>input-type</name>
@@ -1279,7 +1279,7 @@
             <macro-action type="vjoy">
                 <property type="int">
                     <name>vjoy-id</name>
-                    <value>1</value>
+                    <value>2</value>
                 </property>
                 <property type="input_type">
                     <name>input-type</name>
@@ -1303,7 +1303,7 @@
             <macro-action type="vjoy">
                 <property type="int">
                     <name>vjoy-id</name>
-                    <value>1</value>
+                    <value>2</value>
                 </property>
                 <property type="input_type">
                     <name>input-type</name>
