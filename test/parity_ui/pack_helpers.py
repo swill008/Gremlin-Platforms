@@ -33,6 +33,8 @@ from .harness import POLL_S, WAIT_S, Item, Ui, named, texts
 
 TITLE = "Export / Import Device"
 NOTICE = "Open Profile"
+# The seeded vJoy device 1 has this many buttons.
+VJOY_BUTTONS = 128
 # The wires every test starts from: Default has two (a vJoy button and a
 # Logical Device button), Combat one.
 BASE = [
@@ -128,9 +130,9 @@ def profile_xml(
 
 
 def load_profile(program: Program, wires: list[tuple[Any, ...]]) -> Path:
-    """Loads a profile with these wires; the notice about a Logical Device
-    input the program doesn't have (the wires to Logical Device 9) is
-    answered with OK."""
+    """Loads a profile with these wires; the load notice (01 S195: a Logical
+    Device input the program doesn't have, or a vJoy button the vJoy device
+    doesn't have, naming the device) is answered with OK."""
     path = program.home / "profiles" / "pack.xml"
     path.parent.mkdir(exist_ok=True)
     if program.call("state").get("unsaved"):
@@ -138,17 +140,21 @@ def load_profile(program: Program, wires: list[tuple[Any, ...]]) -> Path:
         program.call("profile.save")
     path.write_text(profile_xml(wires), encoding="utf-8")
     program.call("profile.load", path=str(path))
-    if any(w[2] == "logical" for w in wires):
-        # The program says so while Logical Device has no button 9.
+    if any(w[2] == "logical" or (w[2] == "vjoy" and w[3] > VJOY_BUTTONS) for w in wires):
+        # The program says so while Logical Device has no button 9, or the
+        # vJoy device has fewer buttons than the wire names.
         deadline = time.monotonic() + 3.0
         while time.monotonic() < deadline:
+            # The notice is a window of its own titled NOTICE, or a popup
+            # of the main window (then pressed through its owner).
             shown = [
                 w
                 for w in program.call("window.list")
-                if w["title"] == NOTICE and w["visible"]
+                if w["visible"] and (w["title"] == NOTICE or w.get("popup"))
             ]
             if shown:
-                program.call("window.press", window=NOTICE, button="OK")
+                owner = shown[0].get("window") or shown[0]["title"]
+                program.call("window.press", window=owner, button="OK")
                 break
             time.sleep(POLL_S)
     return path

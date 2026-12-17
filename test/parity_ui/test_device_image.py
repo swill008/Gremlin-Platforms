@@ -4,7 +4,7 @@
 
 """The Device Image through the program's own window calls (03 S52, S88,
 D-03-DEVICE-IMAGE; D-RUST-J-WINDOW-TESTS, family C): the Home card menu's
-Add Image… / Change Image… / Remove Image with the picker answered by the
+Add Device Image… / Change Device Image… / Remove Device Image (03 S52, S137, D-GG4-IMAGE-NAMES) with the picker answered by the
 test mode's dialog answer (`test.answer_dialog`), Home Undo / Redo, and
 Module Setup's Add Image… / Remove Image that wait for Save Module. The same
 checks as test/unit/test_device_image_e2e.py and the Module Setup window
@@ -34,10 +34,9 @@ from . import card_helpers as ch
 from . import pack_helpers as ph
 from . import wtools
 from .harness import POLL_S, WAIT_S, Ui, named
-from .j3_pending import HOME_CARDS
 
 SETUP = "Input Module Setup"
-PICKER = "Choose Image"
+PICKER = "Choose Device Image"
 # The window's own buttons (the answers' sizes tell the pictures apart).
 RED, BLUE, YELLOW, WHITE = ((64, 32), (48, 24), (40, 20), (32, 16))
 # A background rectangle (the generated picture is made of it) and a chip.
@@ -50,7 +49,6 @@ BG = {
 CHIP = {"kind": "btn", "id": "b1", "label": "Button 1", "chipFx": 0.8, "chipFy": 0.2}
 
 
-pytestmark = HOME_CARDS
 
 
 class Stick:
@@ -115,8 +113,8 @@ def stick(program: Program, ui: Ui) -> Iterator[Stick]:
         """Back to no image through the card's own menu (the program does
         not read an image dropped from the file by hand)."""
         entries = card_entries(ui, program)
-        if "Remove Image" in entries:
-            ch.choose(ui, program, "Remove Image")
+        if "Remove Device Image" in entries:
+            ch.choose(ui, program, "Remove Device Image")
             until("the image removed", lambda: made.ref() == "")
         else:
             close_menu(ui, program)
@@ -193,23 +191,23 @@ def test_home_add_image_names_the_image_and_the_card_menu_offers_change(
     program: Program, ui: Ui, stick: Stick
 ) -> None:
     entries = card_entries(ui, program)
-    assert "Add Image…" in entries and "Remove Image" not in entries, entries
+    assert "Add Device Image…" in entries and "Remove Device Image" not in entries, entries
     close_menu(ui, program)
-    picked(ui, program, stick, "Add Image…", RED)
+    picked(ui, program, stick, "Add Device Image…", RED)
     until("the image named", lambda: stick.ref() != "")
     assert stick.ref() == "pictures/device-image.png"
     assert stick.which() == "red"
     assert stick.files() == ["device-image.png"]
     entries = card_entries(ui, program)
-    assert "Change Image…" in entries and "Remove Image" in entries, entries
-    assert "Add Image…" not in entries
+    assert "Change Device Image…" in entries and "Remove Device Image" in entries, entries
+    assert "Add Device Image…" not in entries
     close_menu(ui, program)
 
 
 def test_home_change_image_replaces_it(program: Program, ui: Ui, stick: Stick) -> None:
-    picked(ui, program, stick, "Add Image…", RED)
+    picked(ui, program, stick, "Add Device Image…", RED)
     until("the first image", lambda: stick.which() == "red")
-    picked(ui, program, stick, "Change Image…", BLUE)
+    picked(ui, program, stick, "Change Device Image…", BLUE)
     until("the changed image", lambda: stick.which() == "blue")
     # The new one has its own name and the old file is gone.
     assert stick.ref() == "pictures/device-image_1.png"
@@ -219,9 +217,9 @@ def test_home_change_image_replaces_it(program: Program, ui: Ui, stick: Stick) -
 def test_home_remove_image_drops_the_key_and_the_file(
     program: Program, ui: Ui, stick: Stick
 ) -> None:
-    picked(ui, program, stick, "Add Image…", RED)
+    picked(ui, program, stick, "Add Device Image…", RED)
     until("the image", lambda: stick.which() == "red")
-    home_item(ui, program, "Remove Image")
+    home_item(ui, program, "Remove Device Image")
     until("the image removed", lambda: stick.ref() == "")
     assert stick.files() == []
     assert "deviceImage" not in stick.doc()
@@ -233,9 +231,9 @@ def test_setting_the_image_makes_no_generated_picture_again(
     photo = stick.pictures / "device-photo.png"
     until("the generated picture", photo.is_file, 30)
     made = photo.stat().st_mtime_ns
-    picked(ui, program, stick, "Add Image…", RED)
+    picked(ui, program, stick, "Add Device Image…", RED)
     until("the image", lambda: stick.which() == "red")
-    home_item(ui, program, "Remove Image")
+    home_item(ui, program, "Remove Device Image")
     until("the image removed", lambda: stick.ref() == "")
     # Give a wrongly started render time to write.
     time.sleep(2)
@@ -245,11 +243,11 @@ def test_setting_the_image_makes_no_generated_picture_again(
 def test_home_undo_and_redo_step_through_each_change(
     program: Program, ui: Ui, stick: Stick
 ) -> None:
-    picked(ui, program, stick, "Add Image…", RED)
+    picked(ui, program, stick, "Add Device Image…", RED)
     until("the image", lambda: stick.which() == "red")
-    picked(ui, program, stick, "Change Image…", BLUE)
+    picked(ui, program, stick, "Change Device Image…", BLUE)
     until("the changed image", lambda: stick.which() == "blue")
-    home_item(ui, program, "Remove Image")
+    home_item(ui, program, "Remove Device Image")
     until("the image removed", lambda: stick.ref() == "")
 
     def step(entry: str, ready: Callable[[], object], what: str) -> None:
@@ -297,7 +295,7 @@ def test_module_setup_add_image_waits_for_save_then_names_it(
     program: Program, ui: Ui, stick: Stick
 ) -> None:
     items = open_setup(ui, program)
-    assert named(items, "moduleSetupImage")["text"] == "Add Image…"  # type: ignore[index]
+    assert named(items, "moduleSetupImage")["text"] == "Add Device Image…"  # type: ignore[index]
     assert named(items, "moduleSetupRemoveImage") is None
     before = stick.snapshot()
     answer(program, stick.pick(YELLOW))
@@ -309,7 +307,7 @@ def test_module_setup_add_image_waits_for_save_then_names_it(
     )  # fmt: skip
     # Nothing in the device folder changes before Save (03 S52, 07 S107).
     assert stick.snapshot() == before and stick.ref() == ""
-    assert named(items, "moduleSetupImage")["text"] == "Change Image…"  # type: ignore[index]
+    assert named(items, "moduleSetupImage")["text"] == "Change Device Image…"  # type: ignore[index]
     ui.press(SETUP, "Save Module")
     until("the image named", lambda: stick.ref() != "")
     assert stick.ref() == "pictures/device-image.png"
@@ -322,10 +320,10 @@ def test_module_setup_add_image_waits_for_save_then_names_it(
 def test_module_setup_remove_image_waits_for_save_then_drops_it(
     program: Program, ui: Ui, stick: Stick
 ) -> None:
-    picked(ui, program, stick, "Add Image…", RED)
+    picked(ui, program, stick, "Add Device Image…", RED)
     until("the image", lambda: stick.which() == "red")
     items = open_setup(ui, program)
-    assert named(items, "moduleSetupImage")["text"] == "Change Image…"  # type: ignore[index]
+    assert named(items, "moduleSetupImage")["text"] == "Change Device Image…"  # type: ignore[index]
     assert named(items, "moduleSetupRemoveImage") is not None
     ui.press(SETUP, "moduleSetupRemoveImage")
     wtools.wait(

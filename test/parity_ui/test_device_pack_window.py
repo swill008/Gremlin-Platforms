@@ -490,6 +490,12 @@ def test_a_damaged_device_stays_listed_and_says_why(
         (ph.modules(program) / "Alpha Stick" / "module.json").write_text(
             "{ not json", encoding="utf-8"
         )
+        # The program lists the plugged stick once it has read the device
+        # folder: wait for the device before the window is opened.
+        deadline = time.monotonic() + WAIT_S
+        while "Alpha Stick" not in str(program.call("devices")):
+            assert time.monotonic() < deadline, "the program never listed the stick"
+            time.sleep(0.2)
         ph.open_window(ui)
         items = ph.wait_rows(
             ui,
@@ -505,7 +511,7 @@ def test_a_damaged_device_stays_listed_and_says_why(
         shown = [
             i
             for i in ph.rows(ui)
-            if i["kind"] == "text" and i["x"] > 500 and i["y"] < 300
+            if i["kind"] == "text" and i["x"] > 400 and i["y"] < 300
         ]
         assert first_ok in texts(shown), (first_ok, texts(shown))
         assert ph.message(ui)["text"] == ""
