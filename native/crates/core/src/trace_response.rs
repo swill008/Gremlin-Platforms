@@ -34,6 +34,10 @@
 //! to the "Not responding" dump ([`pending_freeze_text`]) and a quit during a freeze writes
 //! them ([`exit_freeze`]).
 //!
+//! A freeze that goes on is not kept for its end: once it has lasted [`FIRST_REPORT_MS`] the
+//! poster writes it to trace.log with the samples so far ([`Response::report_going_on`]), then
+//! a short line as the silence doubles; the normal entry still comes when the window answers.
+//!
 //! Off, a step costs one atomic load. On, two clock reads and one small thread-local list: only a step of
 //! [`NOTE_MS`] or more on the main thread takes the lock to be noted for the freeze report;
 //! the short hot calls take none and still add up under their parent step.
@@ -68,6 +72,12 @@ pub const FAST_SAMPLES: usize = 12;
 pub const SLOW_GAP_MS: u64 = 2000;
 /// No sample once the window has been silent this long (ms).
 pub const SAMPLE_UNTIL_MS: u64 = 60_000;
+/// A freeze that has lasted this long (ms) and still goes on is written once, with its samples
+/// so far, without waiting for the window thread to answer (which it may never do).
+pub const FIRST_REPORT_MS: u64 = 3_000;
+/// After that a short line follows each time the silence has grown by as much again as at the
+/// last line (so 6 s, 12 s, 24 s ...), but never by more than this (ms).
+pub const REPORT_GAP_MAX_MS: u64 = 600_000;
 /// Frames kept per sample, innermost first.
 pub const SAMPLE_FRAMES: usize = 25;
 
@@ -92,6 +102,19 @@ struct Freeze {
     beat: Duration,
     program: Option<String>,
     samples: Vec<Sample>,
+    /// The silence (ms) when the last line was written while it lasted (none: not yet).
+    reported: Option<u64>,
+}
+
+impl Freeze {
+    fn new(beat: Duration) -> Self {
+        Self {
+            beat,
+            program: None,
+            samples: Vec::new(),
+            reported: None,
+        }
+    }
 }
 
 /// The lines under a freeze's line: equal samples once.
@@ -609,7 +632,58 @@ impl Response {
     /// The beat poster's sample of a frozen window thread (after [`Self::poster_tick`], every
     /// tick). Nothing while the window answers (a gap under [`FREEZE_MS`]), when the poster
     /// itself was late, or past [`SAMPLE_UNTIL_MS`]. The sampler runs with no lock held.
-    pub(crate) fn poster_sample(&self, sampler: &dyn Sampler) {
+    pub(crate) fn poster_sample(&self, tracer: &Tracer, sampler: &dyn Sampler) {
+        self.take_sample(sampler);
+        self.report_going_on(tracer);
+    }
+
+    /// A freeze that goes on is written while it lasts, on the beat poster's thread: the first
+    /// time once it has lasted [`FIRST_REPORT_MS`] (with the samples so far), then a short line
+    /// each time the silence has doubled. The window thread, which may be stuck holding any
+    /// lock, is never needed: the tracer is only tried, and a line that could not be written
+    /// is tried again on the next tick. The normal entry still comes when the window answers.
+    fn report_going_on(&self, tracer: &Tracer) {
+        if self.off() {
+            return;
+        }
+        let now = self.clock.monotonic();
+        let (texts, places, beat, silent) = {
+            let shared = lock(&self.shared);
+            let Some(beat) = shared.beat else { return };
+            if shared.poster_late.is_some_and(|late| late > beat) {
+                return;
+            }
+            let Some(freeze) = shared.freeze.as_ref().filter(|f| f.beat == beat) else {
+                return;
+            };
+            let silent = ms(now.saturating_sub(beat));
+            let due = match freeze.reported {
+                None => silent >= FIRST_REPORT_MS,
+                Some(last) => silent >= last.saturating_add(last.min(REPORT_GAP_MAX_MS)),
+            };
+            if !due {
+                return;
+            }
+            if freeze.reported.is_none() {
+                let text = format!(
+                    "Not responding for {silent} ms so far, and it has not answered yet. {}",
+                    cause_text(&shared.done, beat)
+                );
+                (vec![text], sample_lines(freeze), beat, silent)
+            } else {
+                let text = format!("Still not responding after {silent} ms.");
+                (vec![text], Vec::new(), beat, silent)
+            }
+        };
+        if tracer.try_response_entry(None, &texts, &places, true) {
+            let mut shared = lock(&self.shared);
+            if let Some(freeze) = shared.freeze.as_mut().filter(|f| f.beat == beat) {
+                freeze.reported = Some(silent);
+            }
+        }
+    }
+
+    fn take_sample(&self, sampler: &dyn Sampler) {
         if self.off() {
             return;
         }
@@ -628,17 +702,9 @@ impl Response {
             if silent > SAMPLE_UNTIL_MS {
                 return;
             }
-            let freeze = shared.freeze.get_or_insert_with(|| Freeze {
-                beat,
-                program: None,
-                samples: Vec::new(),
-            });
+            let freeze = shared.freeze.get_or_insert_with(|| Freeze::new(beat));
             if freeze.beat != beat {
-                *freeze = Freeze {
-                    beat,
-                    program: None,
-                    samples: Vec::new(),
-                };
+                *freeze = Freeze::new(beat);
             }
             if freeze.samples.len() >= FAST_SAMPLES
                 && freeze
@@ -731,26 +797,7 @@ impl Response {
             if shared.poster_late.is_some_and(|late| late > before) {
                 return;
             }
-            let mut mine = shared.done.iter();
-            let inside = mine
-                .clone()
-                .filter(|d| d.end > before)
-                .max_by_key(|d| d.end.saturating_sub(d.start.max(before)));
-            let cause = match inside {
-                Some(d) => format!(
-                    "The step in it: {} ({} ms).",
-                    label(d.id),
-                    ms(d.end.saturating_sub(d.start))
-                ),
-                None => match mine.rfind(|d| d.end <= before) {
-                    Some(d) => format!(
-                        "No timed step ran in it. The last step before it: {} ({} ms earlier).",
-                        label(d.id),
-                        ms(before.saturating_sub(d.end))
-                    ),
-                    None => "No timed step ran in it, and none came before.".to_owned(),
-                },
-            };
+            let cause = cause_text(&shared.done, before);
             let samples = freeze.as_ref().map(sample_lines).unwrap_or_default();
             (
                 format!("Not responding for {} ms. {cause}", ms(gap)),
@@ -759,6 +806,30 @@ impl Response {
         };
         // One entry: the freeze's line, then where the window thread was.
         tracer.response_entry(None, &[text], &samples, true);
+    }
+}
+
+/// The step in a freeze that began after the beat at `before`, or the last one before it.
+fn cause_text(done: &VecDeque<Done>, before: Duration) -> String {
+    let mut mine = done.iter();
+    let inside = mine
+        .clone()
+        .filter(|d| d.end > before)
+        .max_by_key(|d| d.end.saturating_sub(d.start.max(before)));
+    match inside {
+        Some(d) => format!(
+            "The step in it: {} ({} ms).",
+            label(d.id),
+            ms(d.end.saturating_sub(d.start))
+        ),
+        None => match mine.rfind(|d| d.end <= before) {
+            Some(d) => format!(
+                "No timed step ran in it. The last step before it: {} ({} ms earlier).",
+                label(d.id),
+                ms(before.saturating_sub(d.end))
+            ),
+            None => "No timed step ran in it, and none came before.".to_owned(),
+        },
     }
 }
 
@@ -903,7 +974,8 @@ pub fn main_beat() {
 
 /// The beat poster takes a sample of the frozen window thread (see [`Response::poster_sample`]).
 pub fn poster_sample(sampler: &dyn Sampler) {
-    trace::global().response().poster_sample(sampler);
+    let tracer = trace::global();
+    tracer.response().poster_sample(tracer, sampler);
 }
 
 /// The samples of the freeze that is going on, as text for the "Not responding" dump (empty
@@ -961,7 +1033,7 @@ impl Tracer {
 
     /// [`Response::poster_sample`] on this tracer.
     pub fn response_poster_sample(&self, sampler: &dyn Sampler) {
-        self.response().poster_sample(sampler);
+        self.response().poster_sample(self, sampler);
     }
 
     /// [`Response::exit_freeze`] on this tracer.

@@ -955,3 +955,5 @@ fn no_other_code_makes_a_tool_window_by_itself() {
     let main = qml("Main.qml");
     assert_eq!(main.matches("Qt.createComponent(\"Dialog").count(), 1);
 }
+
+mod going_on;
