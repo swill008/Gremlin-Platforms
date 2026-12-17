@@ -2878,3 +2878,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-17 | C (Sonnet): a second stick takes its folder's "(2)" name, 8 tests | agent fix | 3-8 min | 7 min | 14:22-14:29 |
 | 2026-12-17 | Lead: Copy window, Redo, joins, 4 + 4 failing tests, build, all suites, screen checks | lead fix + checks | ~35 min after the agents | 45 min | 14:21-15:06 |
 | 2026-12-17 | Lead: audit of which files Undo changes, the fix for Undo of a Swap with tests, all suites, every case on screen, papers | lead audit + fix + checks | 3-8 min + ~35 min | 45 min | 15:06-15:52 |
+| 2026-12-17 | Lead: package and installer from the merged code (70.9 MB, ISCC 36 s), backup (342 MB), silent install over 2.0.3 (exit 0, 8 s), start from the Start menu, check | lead package + installer + install | ~5 min (timings: 2.5 + 2 min) | 6 min | 16:09-16:15 |
