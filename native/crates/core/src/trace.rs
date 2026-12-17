@@ -431,6 +431,37 @@ impl State {
         });
     }
 
+    /// The lines of a RESPONSE entry (the caller holds the state).
+    fn response_texts(
+        &mut self,
+        part: Option<ResponsePart>,
+        texts: &[String],
+        places: &[String],
+        warning: bool,
+    ) {
+        if part.map_or(!self.response_parts.is_empty(), |p| {
+            self.response_parts.contains(&p)
+        }) {
+            for text in texts {
+                self.add(RESPONSE, "Response Times", text, warning, None);
+            }
+            if !places.is_empty() {
+                let stamp = self.stamp(self.clock.now());
+                for place in places {
+                    self.write_file(&format!("{stamp}  Response Times  {RESPONSE}  {place}"));
+                }
+                self.push_line(Line {
+                    stamp,
+                    control: "Response Times".to_owned(),
+                    point: RESPONSE.to_owned(),
+                    detail: "    Where it was stuck is in trace.log and in Save Diagnostics."
+                        .to_owned(),
+                    warning,
+                });
+            }
+        }
+    }
+
     fn event(&mut self, text: &str) {
         self.add(EVENT, "", text, false, None);
     }
@@ -1280,28 +1311,36 @@ impl Tracer {
         if !self.enabled() {
             return;
         }
-        let mut s = self.state();
-        if part.map_or(!s.response_parts.is_empty(), |p| {
-            s.response_parts.contains(&p)
-        }) {
-            for text in texts {
-                s.add(RESPONSE, "Response Times", text, warning, None);
-            }
-            if !places.is_empty() {
-                let stamp = s.stamp(s.clock.now());
-                for place in places {
-                    s.write_file(&format!("{stamp}  Response Times  {RESPONSE}  {place}"));
-                }
-                s.push_line(Line {
-                    stamp,
-                    control: "Response Times".to_owned(),
-                    point: RESPONSE.to_owned(),
-                    detail: "    Where it was stuck is in trace.log and in Save Diagnostics."
-                        .to_owned(),
-                    warning,
-                });
-            }
+        self.state().response_texts(part, texts, places, warning);
+    }
+
+    /// Runs `f` while this thread holds the state, as a stuck window thread might.
+    #[cfg(test)]
+    pub(crate) fn with_state_held<R>(&self, f: impl FnOnce() -> R) -> R {
+        let _held = self.state();
+        f()
+    }
+
+    /// [`Self::response_entry`] for a thread that must never wait on the window thread (the beat
+    /// poster, 01 S205): the state is only tried. False: it was busy, nothing is written, try
+    /// again later. True: written, or nothing to write (Tracing off, part not ticked).
+    pub(crate) fn try_response_entry(
+        &self,
+        part: Option<ResponsePart>,
+        texts: &[String],
+        places: &[String],
+        warning: bool,
+    ) -> bool {
+        if !self.enabled() {
+            return true;
         }
+        let mut s = match self.inner.state.try_lock() {
+            Ok(guard) => guard,
+            Err(std::sync::TryLockError::Poisoned(p)) => p.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => return false,
+        };
+        s.response_texts(part, texts, places, warning);
+        true
     }
 
     /// The ticked OSC areas, in order.
