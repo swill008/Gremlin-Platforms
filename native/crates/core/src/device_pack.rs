@@ -2375,7 +2375,7 @@ fn skeleton(name: &str, direction: &str, guid: &str) -> Doc {
     doc.insert("direction".into(), direction.into());
     doc.insert("claim".into(), Value::Object(claim));
     doc.insert("nodes".into(), Value::Array(Vec::new()));
-    if !guid.is_empty() {
+    if !guid.is_empty() && !is_output_name(name) {
         doc.insert("boundName".into(), name.into());
         doc.insert("boundGuidLocal".into(), guid.into());
     }
@@ -2480,7 +2480,7 @@ impl<'a> PackImport<'a> {
             }
             .into(),
         );
-        if !guid.is_empty() {
+        if !guid.is_empty() && !is_output_name(name) {
             base.insert("boundName".into(), name.into());
             base.insert("boundGuidLocal".into(), guid.into());
         }
@@ -3492,7 +3492,7 @@ impl<'a> PackImport<'a> {
         }
         let (target, target_guid, guid) = self.resolve_target(target_name, target_guid, selection);
         let doc_dir = doc_direction(doc, &exported);
-        if doc_dir != self.direction_for(&target) {
+        if doc_dir != self.direction_of(&target, &target_guid) {
             return ApplyOutcome::fail(if doc_dir == "dest" {
                 "A vJoy file cannot be copied onto a stick."
             } else {

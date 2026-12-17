@@ -849,9 +849,9 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
         let target_guid = target_guid_of(&chosen);
         let as_new = chosen.get("target") == Some(&Value::String("new".into()));
         // The core's refusal comes before anything is written, the autosave too.
-        if let Some(why) =
-            self.backend
-                .import_refusal(src, target_name, &chosen, &target_guid)?
+        if let Some(why) = self
+            .backend
+            .import_refusal(src, target_name, &chosen, &target_guid)?
         {
             return Ok(fail(why));
         }

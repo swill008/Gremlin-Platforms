@@ -289,8 +289,9 @@ impl PackBackend for RustPackBackend {
             Err(e) => return Ok(json!({"ok": false, "error": e})),
         };
         let importer = self.importer();
-        let mut undo = lock(&self.undo);
-        let (out, can) = self.with_open(|p| match p {
+        let mut undo = std::mem::take(&mut *lock(&self.undo));
+        // Put back before anything is returned: a failed ask keeps the import before it.
+        let done = self.with_open(|p| match p {
             Some((token, profile)) => importer.apply_recorded(
                 &mut undo,
                 token,
@@ -303,8 +304,9 @@ impl PackBackend for RustPackBackend {
             ),
             None => importer
                 .apply_recorded(&mut undo, "", &bytes, target, &selection, None, false, guid),
-        })?;
-        drop(undo);
+        });
+        *lock(&self.undo) = undo;
+        let (out, can) = done?;
         if out.ok {
             self.owners.announce(Changed::Imported);
         }
@@ -313,14 +315,16 @@ impl PackBackend for RustPackBackend {
     fn import_as_new(&self, path: &str, target: &str, chosen: &Doc) -> Result<Value, String> {
         let selection = selection_of(chosen);
         let importer = self.importer();
-        let mut undo = lock(&self.undo);
-        let (out, folder) = self.with_open(|p| match p {
+        let mut undo = std::mem::take(&mut *lock(&self.undo));
+        // Put back before anything is returned: a failed ask keeps the import before it.
+        let done = self.with_open(|p| match p {
             Some((token, profile)) => {
                 importer.import_as_new(&mut undo, token, path, target, &selection, Some(profile))
             }
             None => importer.import_as_new(&mut undo, "", path, target, &selection, None),
-        })?;
-        drop(undo);
+        });
+        *lock(&self.undo) = undo;
+        let (out, folder) = done?;
         let mut result = Self::applied(&out, out.ok);
         if out.ok {
             result.insert("folder".into(), folder.into());
@@ -364,10 +368,11 @@ impl PackBackend for RustPackBackend {
         Ok(self.owners.autosave(name, guid, label))
     }
     fn undo_import(&self, force: bool) -> Result<Value, String> {
-        let mut undo = lock(&self.undo);
-        let out = self
-            .with_open(|p| undo.undo_import(force, self.owners.store(), self.owners.world(), p))?;
-        drop(undo);
+        let mut undo = std::mem::take(&mut *lock(&self.undo));
+        let done = self
+            .with_open(|p| undo.undo_import(force, self.owners.store(), self.owners.world(), p));
+        *lock(&self.undo) = undo;
+        let out = done?;
         let mut d = Doc::new();
         d.insert("ok".into(), out.ok.into());
         if out.ok {
@@ -515,7 +520,13 @@ impl PackBackend for RustPackBackend {
         let selection = selection_of(chosen);
         let importer = self.importer();
         let why = self.with_open(|p| {
-            importer.refusal(&bytes, target, guid, &selection, p.as_ref().map(|(_, m)| &**m))
+            importer.refusal(
+                &bytes,
+                target,
+                guid,
+                &selection,
+                p.as_ref().map(|(_, m)| &**m),
+            )
         })?;
         Ok((!why.is_empty()).then_some(why))
     }

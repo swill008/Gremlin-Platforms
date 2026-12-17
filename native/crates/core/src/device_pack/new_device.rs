@@ -218,7 +218,7 @@ impl<'a> PackImport<'a> {
                         .map_err(|e| e.to_string())?,
                     Some(mut d) => {
                         d.insert("device".into(), name.clone().into());
-                        if !guid.is_empty() {
+                        if !guid.is_empty() && !is_output_name(&name) {
                             d.insert("boundGuidLocal".into(), guid.clone().into());
                         }
                         self.store
