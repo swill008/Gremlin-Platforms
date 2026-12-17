@@ -2046,6 +2046,10 @@
     "delete",
     "<root>/Stick A/module.json",
     "removed"
+   ],
+   [
+    "reload_internal",
+    "<root>/Stick A/module.json"
    ]
   ],
   "tree": {
