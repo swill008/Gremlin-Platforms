@@ -267,7 +267,7 @@ impl Rig {
     fn text_sha(&self, text: &Value) -> Value {
         match text {
             Value::String(s) => {
-                let normed = self.norm(&Value::String(s.clone()));
+                let normed = self.norm(&Value::String(super::tests::without_open_note(s)));
                 json!(sha1_hex(normed.as_str().unwrap().as_bytes(), 40))
             }
             _ => Value::Null,

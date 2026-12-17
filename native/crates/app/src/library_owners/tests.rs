@@ -251,7 +251,8 @@ impl Rig {
                 .replace('\\', "/");
             let value = if p.file_name().is_some_and(|n| n == "library.json") {
                 // The list's text, normalised, as its sha1.
-                let text = self.norm(&Value::String(std::fs::read_to_string(&p).unwrap()));
+                let text = without_open_note(&std::fs::read_to_string(&p).unwrap());
+                let text = self.norm(&Value::String(text));
                 json!(sha1_hex(text.as_str().unwrap().as_bytes(), 40))
             } else if p.extension().is_some_and(|e| e == "gmap") {
                 json!("pack")
@@ -374,6 +375,12 @@ fn steady(method: &str, value: &mut Value) {
     if method == "size_bytes" {
         *value = json!(0);
     }
+    // The note of the open profile a change keeps (10 S41): not in the Python program.
+    if method == "last_change" {
+        if let Some(change) = value.as_object_mut() {
+            change.remove("open");
+        }
+    }
     // The Python run's clock gave a whole number of seconds; the program's gives a float.
     if method == "started" {
         *value = json!(value.as_f64().unwrap());
@@ -390,6 +397,18 @@ fn unhex(text: &str) -> Vec<u8> {
     (0..text.len() / 2)
         .map(|i| u8::from_str_radix(&text[2 * i..2 * i + 2], 16).unwrap())
         .collect()
+}
+
+/// The Library's list without the note of the open profile a change keeps (10 S41), which the
+/// Python program never wrote; everything else is compared as it stands.
+pub(super) fn without_open_note(text: &str) -> String {
+    let mut text = text.to_owned();
+    while let Some(at) = text.find("\"open\": {") {
+        let from = text[..at].rfind(',').unwrap();
+        let to = at + text[at..].find('}').unwrap() + 1;
+        text.replace_range(from..to, "");
+    }
+    text
 }
 
 /// Equal, or the first file that differs and its first differing line.
