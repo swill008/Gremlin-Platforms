@@ -290,3 +290,18 @@ fn an_unplugged_stick_gets_its_stored_name_when_its_folder_is_made() {
     assert!(list.note_folder_made("Pilot", &format!("{{{HIGH}}}")));
     assert_eq!(lock(&rig.twins)[HIGH], "Pilot (2)");
 }
+
+/// Two sticks plugged in together were named apart before the import: undoing the import takes
+/// the folder away, not the name.
+#[test]
+fn an_undone_import_leaves_two_plugged_sticks_named_apart() {
+    let rig = Rig::new("undone-plugged");
+    rig.plug(LOW, "Pilot");
+    rig.plug(HIGH, "Pilot");
+    let list = rig.list();
+    list.initialize().unwrap();
+    assert_eq!(Rig::names(&list)[HIGH], "Pilot (2)");
+    assert!(!list.note_folder_gone(HIGH));
+    assert_eq!(Rig::names(&list)[HIGH], "Pilot (2)");
+    assert_eq!(lock(&rig.twins)[HIGH], "Pilot (2)");
+}

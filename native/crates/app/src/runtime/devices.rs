@@ -822,10 +822,26 @@ impl DeviceList {
         else {
             return false;
         };
+        // Two sticks plugged in together stay named apart, with or without a folder.
+        let base = base_name(&twin);
+        let needed = lock(&self.state)
+            .devices
+            .iter()
+            .any(|d| !d.is_virtual() && guid_key(&d.guid) != plain && d.name == base);
+        if needed && self.is_plugged(&plain) {
+            return false;
+        }
         stored.remove(&key);
-        self.rename_plugged(&key, base_name(&twin));
+        self.rename_plugged(&key, base);
         self.save_twins(stored);
         true
+    }
+
+    fn is_plugged(&self, plain: &str) -> bool {
+        lock(&self.state)
+            .devices
+            .iter()
+            .any(|d| !d.is_virtual() && guid_key(&d.guid) == plain)
     }
 
     /// A plugged-in stick's shown name changes without a scan; the list keeps its order
