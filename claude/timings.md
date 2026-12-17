@@ -2866,3 +2866,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-17 | Lead: full check of Export / Import Device on the published 2.0.3: automatic tests (5 min), every step on screen, report | lead live check | no timing data | 30 min | 10:22-10:52 |
 | 2026-12-17 | Export / Import code audit A1-A6, read only, in parallel (A4 Opus, the rest Sonnet): 5 to 8 min each | audit agents | 5-10 min | 8 min | 10:51-10:59 |
 | 2026-12-17 | Lead: auditors' findings tried in the test copy (two further freezes proven, one crash not), merged report | lead live check + report | ~15 min (guess) | 8 min | 10:56-11:04 |
+| 2026-12-17 | Export / Import fixes part 1, X1-X7 (7 agents side by side, code and tests without cargo) | agent feature/fix | 8-20 min | 3 to 17 min each | 11:31-11:48 |
+| 2026-12-17 | Lead: part 1 merged, join fixes, build, all suites, stored answers, window audit, screen checks | lead join + checks | no timing data | 55 min | 11:48-12:43 |
+| 2026-12-17 | Export / Import fixes part 2, Y1-Y3 (3 agents side by side) | agent fix | 3-8 min | 2 to 4 min each | 13:24-13:28 |
+| 2026-12-17 | Y5: 51 switched-off window tests revived (47 pass, 4 stay off) | agent tests | no timing data | 7 min | 13:24-13:31 |
