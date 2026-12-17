@@ -39,3 +39,12 @@ User, 2026-12-17: "Approved as recommended" (answers 1a, 2a, 3a, and start the f
 | X6 | NEW tests only: `test/parity_ui/test_device_pack_window.py` (the outdated marks), new ui QML tests `ui/src/export_import_fix_tests.rs` |
 | X7 | claude/program-map (08, 01, 03, 04, 09, README), glossary, decisions.md, Help text, release-notes/DRAFT-next.md |
 New tests go in a NEW file per agent (`.../xi_fix_x1_tests.rs` and so on), so merges don't meet.
+
+## Second part (user, 2026-12-17: "Approved as recommended": 1a, 2a, 3a; "we need to do them in batches")
+18. Change vJoy Output moves every action that names the vJoy (Map to vJoy, Macro steps, Conditions) through `pack_refs::rewrite`; user scripts keep the warning. Changes 10 S30 and S31.
+19. A control on the file's map that the target stick doesn't have stays on the map (no wire).
+20. Search and the recovery copy still wait while an import writes (accepted).
+21. The yellow note of History and the Auto Mapping Tool reads only "The profile is running." (04 S49).
+22. A file that can't be opened keeps Restore Import for the import before it (08 S82 changed).
+23. A long import report leaves the list its room.
+24. Response Times records a freeze also when it never ends.
