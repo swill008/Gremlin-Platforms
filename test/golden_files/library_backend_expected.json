@@ -1136,17 +1136,17 @@
      "Button 1 (Default) would send to vJoy 2 Button 1, which vJoy 2's output module doesn't claim, so it would send nothing.",
      "Button 2 (Default) would send to vJoy 2 Button 11, which vJoy 2's output module doesn't claim, so it would send nothing.",
      "Button 3 (Default) would send to vJoy 2 Button 15, which vJoy 2's output module doesn't claim, so it would send nothing.",
+     "Button 4 (Default) would send to vJoy 2 Button 16, which vJoy 2's output module doesn't claim, so it would send nothing.",
      "Hat 1 (Default) would send to vJoy 2 Hat 1, which vJoy 2's output module doesn't claim, so it would send nothing.",
      "Hat 1 (Default) would send to vJoy 2 Hat 2, which vJoy 2's output module doesn't claim, so it would send nothing.",
      "Button 5 (Default) would send to vJoy 2 Button 5, which vJoy 2's output module doesn't claim, so it would send nothing.",
-     "Button 5 (Default) would send to vJoy 2 Button 6, which vJoy 2's output module doesn't claim, so it would send nothing.",
-     "The macro on Button 4 (Default) sends to vJoy 1; it isn't changed, check it yourself."
+     "Button 5 (Default) would send to vJoy 2 Button 6, which vJoy 2's output module doesn't claim, so it would send nothing."
     ],
     "notes": [],
     "rows": [
      {
       "vjoy": 1,
-      "inputs": 8,
+      "inputs": 9,
       "to": 2,
       "changes": true,
       "text": "changes"
@@ -4861,19 +4861,19 @@
      "Button 1 (Default) would send to vJoy 3 Button 1, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 2 (Default) would send to vJoy 3 Button 11, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 3 (Default) would send to vJoy 3 Button 15, which vJoy 3's output module doesn't claim, so it would send nothing.",
+     "Button 4 (Default) would send to vJoy 3 Button 16, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Hat 1 (Default) would send to vJoy 3 Hat 1, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Hat 1 (Default) would send to vJoy 3 Hat 2, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 5 (Default) would send to vJoy 3 Button 5, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 5 (Default) would send to vJoy 3 Button 6, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Z Axis (Default) would send to vJoy 3 X Rotation, which vJoy 3's output module doesn't claim, so it would send nothing.",
-     "Z Axis (Default) would send to vJoy 3 Y Rotation, which vJoy 3's output module doesn't claim, so it would send nothing.",
-     "The macro on Button 4 (Default) sends to vJoy 1; it isn't changed, check it yourself."
+     "Z Axis (Default) would send to vJoy 3 Y Rotation, which vJoy 3's output module doesn't claim, so it would send nothing."
     ],
     "notes": [],
     "rows": [
      {
       "vjoy": 1,
-      "inputs": 8,
+      "inputs": 9,
       "to": 3,
       "changes": true,
       "text": "changes"
@@ -4922,16 +4922,16 @@
      "Button 1 (Default) would send to vJoy 3 Button 1, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 2 (Default) would send to vJoy 3 Button 11, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 3 (Default) would send to vJoy 3 Button 15, which vJoy 3's output module doesn't claim, so it would send nothing.",
+     "Button 4 (Default) would send to vJoy 3 Button 16, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Hat 1 (Default) would send to vJoy 3 Hat 1, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Hat 1 (Default) would send to vJoy 3 Hat 2, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 5 (Default) would send to vJoy 3 Button 5, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Button 5 (Default) would send to vJoy 3 Button 6, which vJoy 3's output module doesn't claim, so it would send nothing.",
      "Z Axis (Default) would send to vJoy 3 X Rotation, which vJoy 3's output module doesn't claim, so it would send nothing.",
-     "Z Axis (Default) would send to vJoy 3 Y Rotation, which vJoy 3's output module doesn't claim, so it would send nothing.",
-     "The macro on Button 4 (Default) sends to vJoy 1; it isn't changed, check it yourself."
+     "Z Axis (Default) would send to vJoy 3 Y Rotation, which vJoy 3's output module doesn't claim, so it would send nothing."
     ],
     "notes": [
-     "e2e: 8 inputs of Left stick changed."
+     "e2e: 9 inputs of Left stick changed."
     ],
     "autosaves": [
      "set-00000013"
