@@ -575,7 +575,7 @@ function topics() {
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>A card's <b>Import Device…</b> opens the Import tab with that device suggested. You can still pick another file and another target.</li>"
-                + "<li>As a new device makes a new device folder from the file. A name already taken gets \"(2)\". If the file's device already has a folder here, As a new device can't be used: Import stays grey and says why. Use Onto an existing device.</li>"
+                + "<li>As a new device makes a new device folder from the file. A name already taken gets \"(2)\". The second stick keeps that name and has its own card on Home. If the file's device already has a folder here, As a new device can't be used: Import stays grey and says why. Use Onto an existing device.</li>"
                 + "<li>If the file's device isn't here yet, As a new device is already selected, and the name box starts with the file's device name.</li>"
                 + "<li>Import stays grey, with the reason beside it, when it can't be done: no name for a new device, a stick's file onto a vJoy or the other way round, or two outputs that would land on the same vJoy.</li>"
                 + "<li>While a profile runs, <b>Import</b> and <b>Restore Import</b> are grey, and resting the pointer on them says \"Stop the profile to import.\" The note says only \"The profile is running.\" A refused import writes nothing: no backup in the Device Library and no History entry.</li>"

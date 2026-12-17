@@ -32,5 +32,8 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 - **Double Click on Replace**: a double click imported twice, so Restore Import only went back to the first import. It now imports once.
 - **Name Box and Lists**: the name box now starts with the file's device name for a device this PC doesn't have, a new twin appears in the lists, and the chosen device stays after an import.
 - **Freezes in the Trace**: Response Times now records a freeze while it lasts, so one that never ends is in trace.log too.
+- **Copy to Another Stick With Many Modes**: the modes were all in one row, so most of them, Tick All and the arrow of the To list were cut off. The modes now go onto new lines, and a long list scrolls.
+- **Undo After Save Profile As**: in the Device Library, Undo of a Copy, Swap or Change vJoy Output said "Undone" but left the open profile changed if you had saved it under a new name. It now puts the bindings back and names the profiles.
+- **Two Sticks With the Same Name**: a second stick that was imported or set up while the first was unplugged shared its Home card. It now gets its own card, with "(2)" after its name.
 - **Raw Error Text**: messages such as "(os error 32)" no longer show in the window; the plain reason does.
 - **Help**: the Export / Import Device topics now describe what happens during a Run, why a file can't be opened, that the profile must be saved to keep the actions, and the output name box.

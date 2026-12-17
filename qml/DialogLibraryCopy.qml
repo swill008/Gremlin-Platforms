@@ -136,6 +136,12 @@ Dialog {
         replan()
         return true
     }
+    // The rows are made again after a tick: the list stays where it was scrolled.
+    function keepModeScroll(at) {
+        Qt.callLater(function() {
+            _modeScroll.contentY = Math.max(0, Math.min(at, _modeScroll.contentHeight - _modeScroll.height))
+        })
+    }
     function replan() {
         if (!visible || !target || !lib)
             return
@@ -264,22 +270,65 @@ Dialog {
                     font.pixelSize: Style.dp(12)
                     color: Style.fgMuted
                 }
-                RowLayout {
+                Label {
                     visible: _dlg.modes.length > 0
-                    spacing: Style.dp(12)
-                    Label { text: "Modes"; color: Style.fgSoft }
-                    Repeater {
-                        model: _dlg.modes
-                        delegate: CheckBox {
-                            required property var modelData
-                            required property int index
-                            text: modelData.name
-                            checked: modelData.checked
-                            onToggled: {
-                                var list = _dlg.modes.slice()
-                                list[index] = Object.assign({}, list[index], { checked: checked })
-                                _dlg.modes = list
-                                _dlg.replan()
+                    text: "Modes"
+                    color: Style.fgSoft
+                }
+                // The modes wrap; above about four lines they scroll in a box of their
+                // own (10 S23), so the window keeps its width and Copy stays in view.
+                Rectangle {
+                    objectName: "libraryCopyModeBox"
+                    readonly property bool scrolls: _modeFlow.implicitHeight > Style.dp(132)
+                    visible: _dlg.modes.length > 0
+                    Layout.fillWidth: true
+                    implicitHeight: Math.min(_modeFlow.implicitHeight, Style.dp(132)) + Style.dp(4)
+                    color: "transparent"
+                    border.width: scrolls ? 1 : 0
+                    border.color: Style.line
+                    Flickable {
+                        id: _modeScroll
+                        objectName: "libraryCopyModeScroll"
+                        anchors.fill: parent
+                        anchors.margins: Style.dp(2)
+                        contentWidth: width
+                        contentHeight: _modeFlow.implicitHeight
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: ScrollBar {
+                            policy: _modeScroll.contentHeight > _modeScroll.height + 1
+                                    ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                        }
+                        Flow {
+                            id: _modeFlow
+                            width: _modeScroll.width - Style.dp(14)
+                            spacing: Style.dp(12)
+                            Repeater {
+                                model: _dlg.modes
+                                delegate: CheckBox {
+                                    required property var modelData
+                                    required property int index
+                                    objectName: "libraryCopyMode:" + modelData.name
+                                    text: modelData.name
+                                    checked: modelData.checked
+                                    // A mode reached with Tab scrolls into view.
+                                    onActiveFocusChanged: {
+                                        if (!activeFocus)
+                                            return
+                                        if (y < _modeScroll.contentY)
+                                            _modeScroll.contentY = y
+                                        else if (y + height > _modeScroll.contentY + _modeScroll.height)
+                                            _modeScroll.contentY = y + height - _modeScroll.height
+                                    }
+                                    onToggled: {
+                                        var at = _modeScroll.contentY
+                                        var list = _dlg.modes.slice()
+                                        list[index] = Object.assign({}, list[index], { checked: checked })
+                                        _dlg.modes = list
+                                        _dlg.keepModeScroll(at)
+                                        _dlg.replan()
+                                    }
+                                }
                             }
                         }
                     }

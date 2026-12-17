@@ -390,6 +390,47 @@ STYLE
     tpl.replace("STYLE", STYLE_STUB).replace("DIALOG", &dialog)
 }
 
+/// The real Copy to Another Stick dialog with `modes` modes: the width its contents ask for,
+/// and the height of the box the modes are in.
+fn library_copy_qml(modes: u32) -> String {
+    let src = include_str!("../../../../qml/DialogLibraryCopy.qml");
+    let dialog = block(src, "objectName: \"libraryCopyDialog\"", "Dialog {");
+    let tpl = r#"
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+Item {
+    id: host
+    width: 700
+    height: 700
+    property string result: ""
+    Component.onCompleted: result = run()
+STYLE
+    component SectionHeading: Label { font.bold: true }
+    DIALOG
+    function run() {
+        try {
+            var list = []
+            for (var i = 0; i < MODES; ++i)
+                list.push({ name: "A mode with a long name " + i, checked: true })
+            _dlg.parts = { bindings: true }
+            _dlg.modes = list
+            var box = _modeScroll.parent
+            var column = box.parent.parent
+            return [column.implicitWidth, box.implicitHeight, _modeFlow.children.length]
+                .map((v) => Math.round(v)).join(",")
+        } catch (e) {
+            return "exception: " + e
+        }
+    }
+}
+"#;
+    tpl.replace("STYLE", STYLE_STUB)
+        .replace("DIALOG", &dialog)
+        .replace("MODES", &modes.to_string())
+}
+
 /// The real History right pane in a split view `width` wide: its content width and the width it
 /// has to show it in.
 fn history_pane_qml(width: u32) -> String {
@@ -530,6 +571,16 @@ fn library_gripes() {
     let high = numbers(&qml_check(&library_settings_qml(), &[]))[0];
     // (The stub holds no part tick boxes, so the content is its shortest: 167 here, 143 on the old source.)
     assert!(high >= 160.0, "the settings dialog is {high} high");
+
+    // LIB-COPY-MODES-CUT (10 S23): 40 modes ask for no more width than the dialog has and
+    // their box stops at about four lines (old source: one row, over 8,000 px wide).
+    for modes in [2, 40] {
+        let got = qml_check(&library_copy_qml(modes), &[]);
+        let v = numbers(&got);
+        assert!(v[0] <= 612.0, "{modes} modes: the contents ask for {got}");
+        assert!(v[1] <= 137.0, "{modes} modes: the box is too high ({got})");
+        assert!(v[2] >= f64::from(modes), "{modes} modes: one is missing ({got})");
+    }
 
     // 55: History's right pane is never wider than its window: its buttons go under each other
     // when they don't fit in one row.
