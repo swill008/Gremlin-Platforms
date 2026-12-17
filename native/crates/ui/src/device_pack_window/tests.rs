@@ -341,7 +341,6 @@ impl PackBackend for Fake {
         _target: &str,
         _chosen: &Doc,
         _guid: &str,
-        _as_new: bool,
     ) -> R<Option<String>> {
         let answer = self.ans("refusal", Value::Null, None)?;
         Ok(answer.as_str().map(str::to_owned))

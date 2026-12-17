@@ -507,20 +507,17 @@ impl PackBackend for RustPackBackend {
         target: &str,
         chosen: &Doc,
         guid: &str,
-        as_new: bool,
     ) -> R<Option<String>> {
+        // A file that can't be read is the import's own answer.
+        let Ok(bytes) = Self::pack_bytes(path) else {
+            return Ok(None);
+        };
         let selection = selection_of(chosen);
         let importer = self.importer();
-        self.with_open(|p| {
-            importer.refusal(
-                path,
-                target,
-                &selection,
-                guid,
-                as_new,
-                p.as_ref().map(|(_, m)| &**m),
-            )
-        })
+        let why = self.with_open(|p| {
+            importer.refusal(&bytes, target, guid, &selection, p.as_ref().map(|(_, m)| &**m))
+        })?;
+        Ok((!why.is_empty()).then_some(why))
     }
     fn export_running(&self) -> bool {
         lock(&self.export).0

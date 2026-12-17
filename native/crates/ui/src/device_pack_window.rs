@@ -226,7 +226,6 @@ pub trait PackBackend: Send + Sync {
         target: &str,
         chosen: &Doc,
         guid: &str,
-        as_new: bool,
     ) -> R<Option<String>>;
     /// Whether an export is being written. The state is the backend's, not the window's:
     /// a window closed and opened again still shows it.
@@ -852,7 +851,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
         // The core's refusal comes before anything is written, the autosave too.
         if let Some(why) =
             self.backend
-                .import_refusal(src, target_name, &chosen, &target_guid, as_new)?
+                .import_refusal(src, target_name, &chosen, &target_guid)?
         {
             return Ok(fail(why));
         }
