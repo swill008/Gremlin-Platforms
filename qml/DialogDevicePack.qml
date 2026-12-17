@@ -688,7 +688,15 @@ ApplicationWindow {
         if (missing.length)
             lines.push("The map uses an image that is not ticked (" + missing.join(", ")
                        + "): those chips will have no image.")
-        lines.push("")
+        return lines.join("\n")
+    }
+
+    // What always stays in view under the question's list: saving and taking it back.
+    function warningFoot(p) {
+        if (importTarget === "new")
+            return "You can remove the new device with Restore Import until an import changes something, you open another file or you close this window."
+        var lines = []
+        var modes = p.modes || []
         if (p.hasModuleFile)
             lines.push("The previous module file is kept in the imported folder inside the device's folder.")
         if (modes.length)
@@ -714,8 +722,6 @@ ApplicationWindow {
         if (missing.length)
             lines.push("The map uses an image that is not ticked (" + missing.join(", ")
                        + "): those chips will have no image.")
-        lines.push("")
-        lines.push("You can remove the new device with Restore Import until an import changes something, you open another file or you close this window.")
         return lines.join("\n")
     }
 
@@ -770,6 +776,7 @@ ApplicationWindow {
         }
         preview = p
         _warnText.text = warningText(p)
+        _warnFoot.text = warningFoot(p)
         _createLogical.checked = true
         _warn.open()
     }
@@ -1008,13 +1015,39 @@ ApplicationWindow {
         }
         contentItem: ColumnLayout {
             spacing: Style.dp(12)
+            // A long list scrolls (one line per mode); what follows it stays in view.
+            Flickable {
+                id: _warnScroll
+                objectName: "packWarningScroll"
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(_warnText.implicitHeight, _win.height * 0.45)
+                contentWidth: width
+                contentHeight: _warnText.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar {
+                    policy: _warnScroll.contentHeight > _warnScroll.height + 1
+                            ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                }
+                Label {
+                    id: _warnText
+                    objectName: "packWarningText"
+                    // Room for the scroll bar, also when it isn't shown.
+                    width: _warnScroll.width - Style.dp(14)
+                    wrapMode: Text.WordWrap
+                    color: Style.fg
+                }
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: Style.line
+            }
             Label {
-                id: _warnText
-                objectName: "packWarningText"
+                id: _warnFoot
+                objectName: "packWarningFoot"
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
-                Layout.maximumHeight: _win.height * 0.6
-                elide: Text.ElideRight
                 color: Style.fg
             }
             CheckBox {
@@ -1127,6 +1160,9 @@ ApplicationWindow {
                             _exportPage.height - _exportDevice.height - _exportPage.spacing,
                             Style.dp(560)))
                         Layout.maximumWidth: Style.dp(560)
+                        // Narrower in a small window, so the page beside it is never cut off.
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: Style.dp(160)
                         color: Style.bgCard
                         border.color: Style.line
                         radius: Style.dp(6)
@@ -1154,6 +1190,8 @@ ApplicationWindow {
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        Layout.preferredWidth: Style.dp(300)
+                        Layout.minimumWidth: Style.dp(280)
                         spacing: Style.dp(16)
                         Item { Layout.fillHeight: true; Layout.maximumHeight: Style.dp(40) }
                         Label {
@@ -1168,6 +1206,8 @@ ApplicationWindow {
                             text: exportSize.length ? ("File size: " + exportSize) : ""
                             color: Style.fg
                             font.pixelSize: Style.dp(24)
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
                         }
                         // The modes whose wires go in the pack.
                         Label {
@@ -1175,26 +1215,54 @@ ApplicationWindow {
                             text: "Wires in these modes"
                             color: Style.fg
                         }
-                        Flow {
+                        // Many modes scroll in a box of their own, so Export stays in view.
+                        Rectangle {
+                            objectName: "packModeBox"
+                            readonly property bool scrolls: _modeFlow.implicitHeight > _modeScroll.height + 1
                             visible: exportModes.length > 0
+                            color: "transparent"
+                            border.width: scrolls ? 1 : 0
+                            border.color: Style.line
                             Layout.fillWidth: true
-                            spacing: Style.dp(8)
-                            Repeater {
-                                model: exportModes
-                                delegate: CheckBox {
-                                    required property var modelData
-                                    objectName: "exportMode:" + modelData.name
-                                    text: modelData.name + " (" + modelData.count + ")"
-                                    checked: {
-                                        var rev = _win.exportRev
-                                        return _win.exportTicks[modelData.name] === true
-                                    }
-                                    onToggled: {
-                                        _win.exportTicks[modelData.name] = checked
-                                        _win.exportRev = _win.exportRev + 1
-                                        // The size is of what the ticked modes write.
-                                        _win.refreshSize()
-                                        _win.showExportState(false)
+                            Layout.fillHeight: true
+                            Layout.minimumHeight: Style.dp(44)
+                            Layout.preferredHeight: _modeFlow.implicitHeight + Style.dp(4)
+                            Layout.maximumHeight: _modeFlow.implicitHeight + Style.dp(4)
+                            Flickable {
+                                id: _modeScroll
+                                objectName: "packModeScroll"
+                                anchors.fill: parent
+                                anchors.margins: Style.dp(2)
+                                contentWidth: width
+                                contentHeight: _modeFlow.implicitHeight
+                                clip: true
+                                boundsBehavior: Flickable.StopAtBounds
+                                ScrollBar.vertical: ScrollBar {
+                                    policy: _modeScroll.contentHeight > _modeScroll.height + 1
+                                            ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                                }
+                                Flow {
+                                    id: _modeFlow
+                                    width: _modeScroll.width - Style.dp(14)
+                                    spacing: Style.dp(8)
+                                    Repeater {
+                                        model: exportModes
+                                        delegate: CheckBox {
+                                            required property var modelData
+                                            objectName: "exportMode:" + modelData.name
+                                            text: modelData.name + " (" + modelData.count + ")"
+                                            checked: {
+                                                var rev = _win.exportRev
+                                                return _win.exportTicks[modelData.name] === true
+                                            }
+                                            onToggled: {
+                                                _win.exportTicks[modelData.name] = checked
+                                                _win.exportRev = _win.exportRev + 1
+                                                // The size is of what the ticked modes write.
+                                                _win.refreshSize()
+                                                _win.showExportState(false)
+                                            }
+                                        }
                                     }
                                 }
                             }

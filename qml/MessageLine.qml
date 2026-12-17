@@ -76,7 +76,8 @@ Rectangle {
             Label {
                 id: _label
                 objectName: "messageText"
-                width: _flick.width
+                // Room for the scroll bar, so it never covers the text.
+                width: _flick.width - Style.dp(14)
                 wrapMode: Text.Wrap
                 text: _state.text
                 color: _state.failed ? Style.dangerText : Style.fg

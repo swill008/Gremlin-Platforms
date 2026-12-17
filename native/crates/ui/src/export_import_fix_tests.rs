@@ -633,12 +633,9 @@ fn an_export_says_what_it_left_out() {
 
 // ---- 43 modes --------------------------------------------------------------------------------
 
-/// WAITING FOR THE LAYOUT CHANGE (report numbers 7, 36, 37: window layout changes wait for the
-/// user's OK of the pictures). Not a silent skip: remove the `ignore` when the layout change is
-/// approved and built. Fails on the old code: the mode ticks sit in a flow that pushes Export
-/// beyond the window (43 modes: y 2123 of 780) with no scroll bar.
+/// Report 7. Fails on the old code: the mode ticks sit in a flow that pushes Export beyond the
+/// window (43 modes: y 2123 of 780) with no scroll bar.
 #[test]
-#[ignore = "waiting for the window layout change (report 7, 36, 37), which needs the user's OK of the pictures first"]
 fn with_43_modes_the_export_button_is_inside_the_window() {
     let mut modes = String::from("[");
     for i in 1..=43 {
