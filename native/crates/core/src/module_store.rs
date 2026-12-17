@@ -66,6 +66,13 @@ pub trait ModuleStoreHooks: Send + Sync {
     /// next lookup.
     fn dirs_changed(&self) {}
 
+    /// A device's folder was made for a stick (02 S13, 03 S132): its name may now be
+    /// "<name> (N)" (the stick's id is `guid`).
+    fn folder_made(&self, _name: &str, _guid: &str) {}
+
+    /// A device's folder an undone import made was removed (the stick's id key).
+    fn folder_gone(&self, _key: &str) {}
+
     /// `notify_module_files()`: a module file was renamed, saved, deleted or moved aside;
     /// `moduleFilesChanged` goes out once for a burst, on the main thread.
     fn notify_module_files(&self) {}

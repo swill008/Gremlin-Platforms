@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Value;
-use gremlin_core::modules::{folder_name_for, guid_key};
+use gremlin_core::modules::{folder_name_for, guid_key, numbered_folder_name, read_folders};
 use gremlin_core::owners::ConfigOwner;
 use gremlin_core::sync::lock;
 use gremlin_core::trace;
@@ -173,6 +173,10 @@ impl DeviceEnv for AppDeviceEnv {
 
     fn file_bound_guid(&self, name: &str) -> String {
         file_bound_guid(&self.modules_folder, name)
+    }
+
+    fn numbered_name(&self, name: &str, guid: &str) -> Option<String> {
+        numbered_folder_name(&read_folders(&self.modules_folder), guid, name)
     }
 
     fn has_module_file(&self, name: &str, guid: &str) -> bool {

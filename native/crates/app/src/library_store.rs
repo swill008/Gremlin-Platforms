@@ -909,6 +909,8 @@ impl PackStore for LibraryStore {
             .store()
             .write_id(&base, key, name)
             .map_err(io_of)?;
+        // The stick may now be "<name> (N)" (02 S13, 03 S132): the device list owner is told.
+        self.host.store().hooks().folder_made(name, guid);
         Ok((base.clone(), Some(base)))
     }
 
@@ -918,6 +920,10 @@ impl PackStore for LibraryStore {
 
     fn dirs_changed(&self) {
         self.host.store().hooks().dirs_changed();
+    }
+
+    fn folder_gone(&self, key: &str) {
+        self.host.store().hooks().folder_gone(key);
     }
 }
 

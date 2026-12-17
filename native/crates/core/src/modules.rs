@@ -1064,6 +1064,44 @@ fn strip_twin_number(twin: &str) -> &str {
     twin
 }
 
+/// The number of a twin name: `2` of "Pilot (2)"; none when the text has no " (n)" at the end.
+fn twin_number(text: &str) -> Option<u32> {
+    let head = text.strip_suffix(')')?;
+    let open = head.rfind(" (")?;
+    let digits = &head[open + 2..];
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse().ok()
+}
+
+/// The name a stick takes from its own folder (02 S13, S15, 03 S5, S132): its folder, found
+/// by its id, is "<its name> (N)" because ANOTHER device's folder has the plain name, so the
+/// stick is "<its name> (N)", as the twin of two sticks plugged in together is. None when
+/// its folder is not numbered that way: a driver name that itself ends in "(2)", an alias,
+/// a folder of the plain name, or no other device with the plain name. `name` is the
+/// driver's name.
+pub fn numbered_folder_name(folders: &[FolderEntry], guid: &str, name: &str) -> Option<String> {
+    let own = dir_of_id(folders, guid)?;
+    let numbered = numbered_name_of_folder(&own.name, name)?;
+    let plain = folder_name_for(name).to_lowercase();
+    let own_id = norm_id(&own.id);
+    let taken = folders
+        .iter()
+        .any(|f| f.name.to_lowercase() == plain && norm_id(&f.id) != own_id);
+    taken.then_some(numbered)
+}
+
+/// [`numbered_folder_name`] from the folder's name alone (no other folder is looked at):
+/// "<name> (N)" when `folder` is `<name>`'s folder name with " (N)", N 2 or more.
+pub fn numbered_name_of_folder(folder: &str, name: &str) -> Option<String> {
+    let number = twin_number(folder).filter(|n| *n >= 2)?;
+    if strip_twin_number(folder).to_lowercase() != folder_name_for(name).to_lowercase() {
+        return None;
+    }
+    Some(format!("{name} ({number})"))
+}
+
 static TOLD_NAME_ONLY: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// `store._note_name_only`: a connected stick looked up by its name alone (twins share a
@@ -3184,6 +3222,47 @@ mod tests {
         assert!(!claim_allows_key(Some(&chosen), 31, false));
         let bare = Claim::read(&doc(json!({"claim": {"keys": [30]}})));
         assert!(claim_allows_key(Some(&bare), 30, true));
+    }
+
+    fn entry(name: &str, id: &str) -> FolderEntry {
+        FolderEntry {
+            path: PathBuf::from(name),
+            name: name.to_owned(),
+            id: id.to_owned(),
+            shown: String::new(),
+        }
+    }
+
+    /// Fails on the old code: `numbered_folder_name` did not exist, so a stick whose folder is
+    /// "Pilot (2)" because another device has "Pilot" kept the plain name (02 S13).
+    #[test]
+    fn a_numbered_folder_names_its_stick_only_when_another_device_has_the_plain_name() {
+        let one = "7E570001-0001-7E57-7E57-000000000001";
+        let two = "7E570002-0002-7E57-7E57-000000000002";
+        let both = [entry("Pilot", one), entry("Pilot (2)", two)];
+        assert_eq!(
+            numbered_folder_name(&both, two, "Pilot").as_deref(),
+            Some("Pilot (2)")
+        );
+        // The first stick, and a stick with no folder, keep their names.
+        assert_eq!(numbered_folder_name(&both, one, "Pilot"), None);
+        assert_eq!(
+            numbered_folder_name(&both, "7E57FFFF-0000-0000-0000-000000000000", "Pilot"),
+            None
+        );
+        // Alone (02 S15): nothing else has the plain name, so the stick is not renamed here
+        // (its stored twin name stays, 02 S16).
+        assert_eq!(numbered_folder_name(&both[1..], two, "Pilot"), None);
+        // A driver name that itself ends in "(2)", and an alias: not numbered again.
+        let own = [entry("Gadget", one), entry("Gadget (2)", two)];
+        assert_eq!(numbered_folder_name(&own, two, "Gadget (2)"), None);
+        assert_eq!(numbered_folder_name(&both, two, "Throttle"), None);
+        // Two folders already numbered keep their numbers.
+        let three = [entry("Pilot", one), entry("Pilot (3)", two)];
+        assert_eq!(
+            numbered_folder_name(&three, two, "Pilot").as_deref(),
+            Some("Pilot (3)")
+        );
     }
 
     #[test]

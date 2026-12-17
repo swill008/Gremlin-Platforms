@@ -2658,6 +2658,22 @@ impl Engine {
         }
     }
 
+    /// A device's folder was made (02 S13): the stick takes its numbered name, if it has one.
+    pub(crate) fn folder_made(&self, name: &str, guid: &str) {
+        let hot_plug = lock(&self.hot_plug).clone();
+        if let Some(hot_plug) = hot_plug {
+            hot_plug.folder_made(name, guid);
+        }
+    }
+
+    /// The folder an undone import made is gone (02 S13): its numbered name goes.
+    pub(crate) fn folder_gone(&self, id_key: &str) {
+        let hot_plug = lock(&self.hot_plug).clone();
+        if let Some(hot_plug) = hot_plug {
+            hot_plug.folder_gone(id_key);
+        }
+    }
+
     /// The event listener's hot-plug: the driver's device events reach it.
     pub(crate) fn set_hot_plug(&self, hot_plug: Arc<HotPlug>) {
         *lock(&self.hot_plug) = Some(hot_plug);

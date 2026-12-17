@@ -27,6 +27,10 @@ pub(crate) type Devices = Arc<dyn Fn() -> DeviceContext + Send + Sync>;
 /// `Output.refresh()` and its failure, as the store's `_saved` calls it.
 pub(crate) type Refresh = Arc<dyn Fn() -> Result<(), String> + Send + Sync>;
 
+/// What the device list does when a device's folder is made (name, id) or gone (id key).
+pub(crate) type FolderMade = Arc<dyn Fn(&str, &str) + Send + Sync>;
+pub(crate) type FolderGone = Arc<dyn Fn(&str) + Send + Sync>;
+
 /// The store's environment in the program.
 pub(crate) struct AppStoreEnv {
     devices: Devices,
@@ -38,6 +42,8 @@ pub(crate) struct AppStoreEnv {
     pending: Arc<AtomicBool>,
     /// The Device Bindings page's unsaved layouts (`held_parts_of`, `drop_replaced`).
     held: crate::layout_pages::HeldSlot,
+    /// The device list's steps for a folder made or gone (02 S13); none until it is built.
+    folders: Option<(FolderMade, FolderGone)>,
 }
 
 impl AppStoreEnv {
@@ -56,7 +62,14 @@ impl AppStoreEnv {
             refresh,
             pending: Arc::new(AtomicBool::new(false)),
             held: crate::layout_pages::HeldSlot::default(),
+            folders: None,
         }
+    }
+
+    /// The device list's steps for a folder made or gone (run on the main thread).
+    pub(crate) fn with_folders(mut self, made: FolderMade, gone: FolderGone) -> Self {
+        self.folders = Some((made, gone));
+        self
     }
 
     /// The slot the binding pages' `HeldLayouts` is set in when they are installed.
@@ -109,6 +122,22 @@ impl StoreEnv for AppStoreEnv {
             pending.store(false, Ordering::SeqCst);
             hub.send(Notice::Plain(Topic::ModuleFilesChanged), Origin::Rust);
         }));
+    }
+
+    /// A stick's numbered name follows its new folder (02 S13), on the main thread: a write
+    /// may hold locks the device list's notices need.
+    fn folder_made(&self, name: &str, guid: &str) {
+        if let Some((made, _)) = &self.folders {
+            let (made, name, guid) = (Arc::clone(made), name.to_owned(), guid.to_owned());
+            self.main.post(Box::new(move || made(&name, &guid)));
+        }
+    }
+
+    fn folder_gone(&self, key: &str) {
+        if let Some((_, gone)) = &self.folders {
+            let (gone, key) = (Arc::clone(gone), key.to_owned());
+            self.main.post(Box::new(move || gone(&key)));
+        }
     }
 
     fn warn(&self, message: &str) {

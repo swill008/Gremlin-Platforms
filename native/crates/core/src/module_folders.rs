@@ -121,6 +121,7 @@ pub fn ensure_device_dir(
             ));
         }
     }
+    let existed = path.is_dir();
     let held = read_json_quiet(&path.join(ID_FILE));
     let held_id = held_text(&held, "id").trim().to_owned();
     let mut new_id = held_id.clone();
@@ -145,6 +146,9 @@ pub fn ensure_device_dir(
             error,
         })?;
         store.write_id(&path, &new_id, &shown)?;
+        if !existed {
+            store.hooks().folder_made(name, guid);
+        }
     }
     note_controls(store, &path, ctx, name, guid);
     Ok(path)

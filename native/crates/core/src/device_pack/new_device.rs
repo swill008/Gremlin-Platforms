@@ -354,11 +354,19 @@ impl<'a> PackImport<'a> {
         if !made.error.is_empty() {
             return fail(made.error);
         }
+        // A stick whose new folder is "<name> (N)" is named so in its module file too
+        // (02 S13): the same name its twin setting holds.
+        let device_name = made
+            .folder
+            .as_deref()
+            .and_then(Path::file_name)
+            .and_then(|f| crate::modules::numbered_name_of_folder(&f.to_string_lossy(), &name))
+            .unwrap_or_else(|| name.clone());
         let (result, _can) = self.apply_recorded(
             undo,
             profile_token,
             &bytes,
-            &name,
+            &device_name,
             selection,
             profile,
             true,

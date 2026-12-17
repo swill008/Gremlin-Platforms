@@ -1025,7 +1025,21 @@ impl Cards for RustModulesBackend {
                 .map(|d| modules::norm_id(&d.guid)),
         );
         let mut found = Vec::new();
-        for (key, dir) in self.store.device_dirs() {
+        let dirs = self.store.device_dirs();
+        // The folders by id, to tell a stick whose folder is "<name> (N)" (02 S13).
+        let entries: Vec<modules::FolderEntry> = dirs
+            .iter()
+            .map(|(key, dir)| modules::FolderEntry {
+                path: dir.clone(),
+                name: dir
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+                id: key.clone(),
+                shown: String::new(),
+            })
+            .collect();
+        for (key, dir) in dirs {
             // A folder known by name only was made before its stick was ever plugged in.
             if key.starts_with("name:") || skip.contains(&key) {
                 continue;
@@ -1053,6 +1067,9 @@ impl Cards for RustModulesBackend {
             {
                 continue;
             }
+            // A module file that still holds the plain name of a stick whose folder is
+            // "<name> (N)" is that stick's card, not the other device's (02 S13, 03 S96).
+            let name = modules::numbered_folder_name(&entries, &key, &name).unwrap_or(name);
             let bound = text("boundGuidLocal");
             let guid = if bound.is_empty() {
                 key.to_uppercase()

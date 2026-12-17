@@ -145,8 +145,12 @@ pub fn remove_made_dir(store: &dyn PackStore, folder: &Path) {
     if has_other_file(folder, &folder.join("device.json")) {
         return;
     }
+    let key = crate::module_folders::dir_id(folder);
     let _ = std::fs::remove_dir_all(folder);
     store.dirs_changed();
+    if !key.is_empty() && !folder.is_dir() {
+        store.folder_gone(&key);
+    }
 }
 
 fn has_other_file(folder: &Path, keep: &Path) -> bool {
