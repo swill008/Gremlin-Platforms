@@ -98,3 +98,4 @@
 | `gui-gripes-batch1-contract.md` | Rules and contract for the agents of gripe batch 1 (2026-12-15) |
 | `gui-gripes-batches2-4-contract.md` | Rules and contract for the agents of gripe batches 2 to 4 (2026-12-15) |
 - `export-import-fixes-contract.md` — decisions, data shapes and file owners for the Export / Import Device fixes of 2026-12-17
+- `handover-2026-12-17-export-import.md` — where the Export / Import Device fixes stand and what is left
