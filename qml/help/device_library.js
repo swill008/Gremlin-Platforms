@@ -249,7 +249,7 @@ function topics() {
             + "<li>Before <b>Copy</b> changes the target stick: \"Autosave: before Copy from Old Warthog stick\".</li>"
             + "<li>Before <b>Swap</b>, one of each stick: \"Autosave: before Swap with Right stick\".</li>"
             + "<li>Before <b>Change vJoy Output</b>: \"Autosave: before Change vJoy Output (vJoy 1 → 2)\".</li>"
-            + "<li>Before an import onto the stick in <b>Export / Import Device</b>: \"Autosave: before Import Device My F-16\", with the file's name.</li>"
+            + "<li>Before an import onto the stick in <b>Export / Import Device</b>, once the import can go ahead (a refused import keeps none): \"Autosave: before Import Device My F-16\", with the file's name.</li>"
             + "<li>Before <b>Restore to This Stick…</b>: \"Autosave: before Restore of DCS F-16\".</li>"
             + "<li>Before <b>Undo</b> puts back a Copy, Swap, Change vJoy Output or Restore: \"Autosave: before Undo\".</li>"
             + "</ul>"
