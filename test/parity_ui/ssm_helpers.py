@@ -58,8 +58,15 @@ def open_window(ui: Ui) -> list[Item]:
 
 
 def close_window(ui: Ui) -> None:
-    """Escape closes it; waits (bounded) until it is gone."""
+    """Escape closes it; waits (bounded) until it is gone. In a text box the
+    first Escape only leaves the box and keeps its text (01 S134), so a
+    second one closes the window."""
     wtools.key(ui, TITLE, "Escape")
+    leave_by = time.monotonic() + 1.5
+    while TITLE in ui.titles() and time.monotonic() < leave_by:
+        time.sleep(POLL_S)
+    if TITLE in ui.titles():
+        wtools.key(ui, TITLE, "Escape")
     deadline = time.monotonic() + WAIT_S
     while TITLE in ui.titles():
         assert time.monotonic() < deadline, "the window did not close"

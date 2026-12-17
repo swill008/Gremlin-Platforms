@@ -26,15 +26,12 @@ from PySide6 import QtGui
 
 from . import wtools
 from .harness import WAIT_S, Item, Ui, has_text, named
-from .j3_pending import WINDOW_CALLS
 
 TITLE = "Live Log Reader"
 SIZE = (1200, 800)
 LONG = 400
 SHORT = 4
 
-
-pytestmark = WINDOW_CALLS
 
 
 def _write_logs(program: Program) -> None:

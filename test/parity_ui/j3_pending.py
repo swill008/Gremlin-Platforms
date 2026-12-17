@@ -16,17 +16,12 @@ def _pending(reason: str) -> pytest.MarkDecorator:
     return pytest.mark.xfail(reason=f"J3: {reason}", strict=True)
 
 
-# window_calls.rs: `not_built` (TMP-81).
+# Used by test_options_window.py, test_leave_text.py, test_one_help_window.py and
+# test_trace_tab.py; goes with them once their marks are removed (2026-12-17: the
+# window calls are built, TMP-81 is closed; the marks are outdated).
 WINDOW_CALLS = _pending(
     "window.open / window.close / window.press / window.type / "
     "window.screenshot are not built (TMP-81)"
-)
-# Option calls and the main window's command list have no owner in Rust yet.
-OPTION_CALLS = _pending(
-    "option.get / option.set and window.open are not built (TMP-81)"
-)
-COMMAND_CALLS = _pending(
-    "window.open and the 'commands' / 'command.run' calls are not built (TMP-81)"
 )
 # main_window.rs: Home's status cards need `ModulesBackend` (TMP-83).
 HOME_CARDS = _pending(
