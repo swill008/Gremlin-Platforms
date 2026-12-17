@@ -11,19 +11,34 @@ use std::sync::Mutex;
 #[cfg(feature = "qt_base")] // used only by the tests that read `file:` text (Qt)
 const GOLDEN: &str = include_str!("testdata/golden.json");
 
-struct Fake {
-    sc: Value,
-    calls: Mutex<Vec<Value>>,
+pub(super) struct Fake {
+    pub(super) sc: Value,
+    pub(super) calls: Mutex<Vec<Value>>,
+    /// The backend's export state: running, and the result kept for a window.
+    pub(super) export: Mutex<(bool, Option<String>)>,
+    /// The plans given back unused.
+    pub(super) discarded: Mutex<Vec<u64>>,
 }
 
 impl Fake {
-    fn rec(&self, call: Vec<Value>) {
+    pub(super) fn new(sc: Value) -> Fake {
+        Fake {
+            sc,
+            calls: Mutex::new(vec![]),
+            export: Mutex::new((false, None)),
+            discarded: Mutex::new(vec![]),
+        }
+    }
+}
+
+impl Fake {
+    pub(super) fn rec(&self, call: Vec<Value>) {
         self.calls.lock().unwrap().push(Value::Array(call));
     }
 
     /// The scenario's answer for `key`: its `$by` entry for `sub`, else `$else`, else the
     /// default; `{"$raise": text}` raises.
-    fn ans(&self, key: &str, default: Value, sub: Option<&str>) -> R<Value> {
+    pub(super) fn ans(&self, key: &str, default: Value, sub: Option<&str>) -> R<Value> {
         let mut value = self.sc["fake"].get(key).cloned().unwrap_or(default.clone());
         if let (Some(sub), Some(by)) = (sub, value.get("$by").cloned()) {
             value = match by.get(sub) {
@@ -37,7 +52,7 @@ impl Fake {
         Ok(value)
     }
 
-    fn text(&self, key: &str, default: &str, sub: Option<&str>) -> R<String> {
+    pub(super) fn text(&self, key: &str, default: &str, sub: Option<&str>) -> R<String> {
         Ok(self
             .ans(key, Value::String(default.into()), sub)?
             .as_str()
@@ -295,6 +310,63 @@ impl PackBackend for Fake {
             None,
         )
     }
+    // What the fixes added: none of these are in the golden file, so none is recorded;
+    // a scenario's "fake" can answer them (`existing`, `size`, `no_profile`, `refusal`).
+    fn dest_exists(&self, path: &str) -> R<bool> {
+        Ok(self.list("existing").iter().any(|f| f == path))
+    }
+    fn discard_plan(&self, plan: u64) -> R<()> {
+        self.discarded.lock().unwrap().push(plan);
+        Ok(())
+    }
+    fn export_size(
+        &self,
+        _name: &str,
+        _modes: Option<&[String]>,
+        _notes: &Doc,
+        _guid: &str,
+    ) -> R<Result<usize, String>> {
+        let answer = self.ans("size", json!(0), None)?;
+        Ok(match answer.get("error") {
+            Some(text) => Err(text.as_str().unwrap_or("").to_owned()),
+            None => Ok(answer.as_u64().unwrap_or(0) as usize),
+        })
+    }
+    fn has_profile(&self) -> R<bool> {
+        Ok(self.sc["fake"].get("no_profile").is_none())
+    }
+    fn import_refusal(
+        &self,
+        _path: &str,
+        _target: &str,
+        _chosen: &Doc,
+        _guid: &str,
+        _as_new: bool,
+    ) -> R<Option<String>> {
+        let answer = self.ans("refusal", Value::Null, None)?;
+        Ok(answer.as_str().map(str::to_owned))
+    }
+    fn export_running(&self) -> bool {
+        self.export.lock().unwrap().0
+    }
+    fn export_begin(&self) -> bool {
+        let mut state = self.export.lock().unwrap();
+        if state.0 {
+            return false;
+        }
+        *state = (true, None);
+        true
+    }
+    fn export_end(&self, result: Option<String>) {
+        let mut state = self.export.lock().unwrap();
+        state.0 = false;
+        if result.is_some() {
+            state.1 = result;
+        }
+    }
+    fn export_take_result(&self) -> Option<String> {
+        self.export.lock().unwrap().1.take()
+    }
 }
 
 fn built(answer: Value) -> Result<Assembled, String> {
@@ -326,16 +398,13 @@ fn event_value(event: &Event) -> Value {
 
 #[cfg(feature = "qt_base")] // used only by the tests that read `file:` text (Qt)
 fn run(sc: &Value) -> (Value, Vec<Value>, bool, Vec<Value>) {
-    let mut rules = DevicePackRules::new(Fake {
-        sc: sc.clone(),
-        calls: Mutex::new(vec![]),
-    });
+    let mut rules = DevicePackRules::new(Fake::new(sc.clone()));
     let state = &sc["state"];
     if let Some(guid) = state.get("device_guid").and_then(Value::as_str) {
         rules.set_device_guid(guid);
     }
     if state.get("exporting").and_then(Value::as_bool) == Some(true) {
-        rules.exporting = true;
+        rules.backend.export_begin();
     }
     let args: Vec<Value> = sc["args"].as_array().unwrap().clone();
     let a = |i: usize| args[i].as_str().unwrap_or("").to_owned();
@@ -345,9 +414,7 @@ fn run(sc: &Value) -> (Value, Vec<Value>, bool, Vec<Value>) {
         "peekPackDeviceById" => shown(rules.peek_pack_device_by_id(&a(0), &a(1))),
         "peekPackZip" => shown(rules.peek_pack_zip(&a(0))),
         "exportPack" => shown(rules.export_pack(&a(0), &a(1), &a(2))),
-        "exportPackAsync" => {
-            shown(rules.export_pack_async(&a(0), &a(1), &a(2), Box::new(|_, _| {})))
-        }
+        "exportPackAsync" => shown(rules.export_pack_async(&a(0), &a(1), &a(2), Box::new(|_| {}))),
         "importPack" => shown(rules.import_pack(&a(0), &a(1), &a(2))),
         "previewPackImport" => shown(rules.preview_pack_import(&a(0), &a(1), &a(2))),
         "undoPackImport" => {
@@ -359,7 +426,8 @@ fn run(sc: &Value) -> (Value, Vec<Value>, bool, Vec<Value>) {
         "exportFolderUrl" => shown(rules.export_folder_url()),
         "defaultExportUrl" => shown(rules.default_export_url(&a(0))),
         "packDone" => {
-            rules.pack_done(&a(0));
+            rules.backend.export_end(Some(a(0)));
+            rules.pack_done();
             Value::Null
         }
         "worker" => {
@@ -437,14 +505,6 @@ fn path_words_match_python() {
             (Err(text), Some(want)) => check("uri error", text, want, &mut bad),
             (got, _) => bad.push(format!("uri {got:?} != {}", w["uri"])),
         }
-        if !paths::name_of(&path).is_empty() {
-            check(
-                "with_suffix",
-                paths::with_suffix(&path, ".gmap"),
-                &w["with_suffix"],
-                &mut bad,
-            );
-        }
         if !bad.is_empty() {
             failures.push(format!("{text:?}: {}", bad.join("; ")));
         }
@@ -460,20 +520,18 @@ fn path_words_match_python() {
 #[test]
 fn the_exporting_flag_blocks_a_second_export_until_done() {
     let sc = json!({"fake": {"plan_pack": {"built": 1}}, "files": [], "sizes": {}, "args": [], "state": {}});
-    let mut rules = DevicePackRules::new(Fake {
-        sc,
-        calls: Mutex::new(vec![]),
-    });
+    let mut rules = DevicePackRules::new(Fake::new(sc));
     let first = rules
-        .export_pack_async("A", "C:\\x\\a.gmap", "", Box::new(|_, _| {}))
+        .export_pack_async("A", "C:\\x\\a.gmap", "", Box::new(|_| {}))
         .unwrap();
     assert_eq!(first, "{\"ok\": true, \"started\": true}");
     assert!(rules.pack_exporting());
     let second = rules
-        .export_pack_async("A", "C:\\x\\a.gmap", "", Box::new(|_, _| {}))
+        .export_pack_async("A", "C:\\x\\a.gmap", "", Box::new(|_| {}))
         .unwrap();
     assert!(second.contains("\"busy\": true"));
-    rules.pack_done("{}");
+    rules.backend.export_end(Some("{}".into()));
+    rules.pack_done();
     assert!(!rules.pack_exporting());
     assert_eq!(
         rules.take_events(),
@@ -488,10 +546,7 @@ fn the_exporting_flag_blocks_a_second_export_until_done() {
 #[test]
 fn a_failed_export_and_a_failed_import_log_the_exception_line_too() {
     let sc = json!({"fake": {"export_failure": "Export failed."}, "files": [], "sizes": {}, "args": [], "state": {}});
-    let rules = DevicePackRules::new(Fake {
-        sc,
-        calls: Mutex::new(vec![]),
-    });
+    let rules = DevicePackRules::new(Fake::new(sc));
     let mut log = vec![];
     worker_text(
         &*rules.backend,

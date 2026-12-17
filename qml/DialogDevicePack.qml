@@ -80,19 +80,74 @@ ApplicationWindow {
     property string _importedUrl: ""
     // What the warning before Import showed (preview from the program).
     property var preview: null
+    // Why the chosen device can't be exported ("" when it can), and the shown
+    // state of Export: no profile open, the key of the device the page shows.
+    property string exportProblem: ""
+    property bool noProfile: false
+    property string _exportKey: ""
+    // What the size and the modes were when the size was last asked.
+    property string _sizeSig: ""
+    // True while reloadDevices rebuilds the list: the combos change on their own then.
+    property bool _reloading: false
+    // One click, one import: set from the click until the import is done.
+    property bool _importing: false
+    property bool _importStarted: false
+    // Whether the message line shows the result of an action (Wrote..., imported,
+    // restored): changing tab or refreshing keeps it.
+    property bool _statusIsResult: false
+    readonly property string noProfileText: "No profile is open, so the file will have no wires."
+    readonly property bool running: !!(backend && backend.gremlinActive)
 
     ListModel { id: _deviceModel }
     // The Rust DevicePackModel (Gremlin.Backend); it lives as long as this window.
     readonly property DevicePackModel _hw: DevicePackModel {}
     Connections {
         target: _hw
-        function onPackExported(raw) {
-            var info = _win._parse(raw)
-            _win.say(info.ok
-                    ? ("Wrote " + info.path + (info.sizeText ? " (" + info.sizeText + ")." : "."))
-                    : (info.error || "Export failed."), !info.ok)
-            _win.exportFolder = info.ok ? (info.folderUrl || "") : ""
-        }
+        function onPackExported(raw) { _win.showExportResult(raw) }
+    }
+
+    // The open window follows the world: another profile, a device plugged in,
+    // unplugged, renamed or deleted, a module file changed (the audit's 2, A3-4).
+    // Each tells the window to read again; the choices made here stay.
+    readonly property ViewerDeviceModel _devices: ViewerDeviceModel {}
+    readonly property ModuleFileWatch _fileWatch: ModuleFileWatch {}
+    readonly property DeviceNames _names: ModelFactory.create("DeviceNames", _win, {})
+    Connections {
+        target: _win._devices
+        ignoreUnknownSignals: true
+        function onModelReset() { Qt.callLater(_win.refreshAll) }
+    }
+    Connections {
+        target: _win._fileWatch
+        ignoreUnknownSignals: true
+        function onChanged() { Qt.callLater(_win.refreshAll) }
+    }
+    Connections {
+        target: _win._names
+        ignoreUnknownSignals: true
+        function onChanged() { Qt.callLater(_win.refreshAll) }
+    }
+    Connections {
+        target: backend
+        ignoreUnknownSignals: true
+        function onProfileChanged() { Qt.callLater(_win.refreshAll) }
+    }
+    Connections {
+        target: typeof signal !== "undefined" ? signal : null
+        ignoreUnknownSignals: true
+        function onConfigChanged() { Qt.callLater(_win.refreshAll) }
+        function onModeRenamed(oldName, newName) { Qt.callLater(_win.refreshAll) }
+        function onModeDeleted(name) { Qt.callLater(_win.refreshAll) }
+    }
+    // Coming back to the window reads everything again (a mode added, wires
+    // changed in the main window). A cancelled "Unsaved Changes" ends the
+    // import that was waiting for it.
+    onActiveChanged: {
+        if (!active)
+            return
+        if (_importing && !_importStarted)
+            _importing = false
+        reloadDevices()
     }
 
     // 01 S142: what just happened, on the shared message line; after an
@@ -103,6 +158,31 @@ ApplicationWindow {
             _message.show(text, !!failed, "Restore Import", _win.undoImport)
         else
             _message.show(text, !!failed)
+    }
+
+    // A line of information, not a result: the page may replace it.
+    function inform(text) {
+        say(text, false)
+        _statusIsResult = false
+    }
+
+    // The result of an action stays on the line when the tab changes.
+    function sayResult(text, failed, undoable) {
+        say(text, failed, undoable)
+        _statusIsResult = true
+    }
+
+    // 08 S107: how a background export ended, and what it left out.
+    function showExportResult(raw) {
+        var info = _parse(raw)
+        var text = info.ok
+                ? ("Wrote " + info.path + (info.sizeText ? " (" + info.sizeText + ")." : "."))
+                : (info.error || "Export failed.")
+        var left = info.ok ? (info.leftOut || []) : []
+        if (left.length)
+            text += " " + left.join(" ")
+        sayResult(text, !info.ok)
+        exportFolder = info.ok ? (info.folderUrl || "") : ""
     }
 
     function _parse(raw) {
@@ -120,12 +200,14 @@ ApplicationWindow {
         return String(row.guid || "").length ? "id:" + row.guid : "name:" + (row.name || "")
     }
 
+    // Reads the devices again; the chosen device, the Put it on row, the ticked
+    // modes and the typed text stay (found by their keys and names).
     function reloadDevices() {
-        // The chosen device stays chosen, found by its key.
         var i0 = _exportDevice.currentIndex
         var kept = (i0 >= 0 && i0 < _deviceModel.count) ? rowKey(_deviceModel.get(i0)) : ""
         var info = _parse(_hw.packDevices())
         var rows = (info && info.devices) ? info.devices : []
+        _reloading = true
         _deviceModel.clear()
         for (var i = 0; i < rows.length; ++i)
             _deviceModel.append(rows[i])
@@ -149,7 +231,17 @@ ApplicationWindow {
         }
         if (_exportDevice.currentIndex !== pick)
             _exportDevice.currentIndex = pick
+        // The Put it on row keeps its device (the one model is cleared above).
+        _importDevice.currentIndex = importTarget === "existing"
+                ? rowFor(_saveAs.text.trim(), importGuid) : -1
+        _reloading = false
         refreshExport()
+    }
+
+    // Reads everything again, also what the size depends on (a signal said something changed).
+    function refreshAll() {
+        _sizeSig = ""
+        reloadDevices()
     }
 
     // The chosen device's name, from the list's row: currentText is the
@@ -162,6 +254,16 @@ ApplicationWindow {
         return _deviceModel.get(i).name || ""
     }
 
+    // The name as the list shows it ("Gladiator (2)" for a twin): the header and
+    // the file name keep a twin apart.
+    function exportDeviceLabel() {
+        var i = _exportDevice.currentIndex
+        if (i < 0 || i >= _deviceModel.count)
+            return ""
+        var row = _deviceModel.get(i)
+        return (row.damaged ? row.name : (row.label || row.name)) || ""
+    }
+
     // The chosen device's Windows id ("" when it has none): Export exports
     // that device, not the first of its name (08 S106a).
     function exportDeviceGuid() {
@@ -171,53 +273,124 @@ ApplicationWindow {
         return String(_deviceModel.get(i).guid || "")
     }
 
+    // Why Export is grey ("" when it isn't).
+    function exportReason() {
+        if (_hw.packExporting)
+            return "An export is still being written."
+        if (!exportName.length)
+            return "Choose a device."
+        if (!exportSize.length)
+            return exportProblem.length ? exportProblem : "This device has no module file yet."
+        return ""
+    }
+
     // Export in the background (08 S107): the window stays usable, Export is
     // disabled and "Exporting…" shows until packExported says how it went.
-    function startExport(dest) {
+    // It exports what is there now: everything is read again first.
+    function startExport(dest, replace) {
         if (_hw.packExporting)
             return
-        var info = _parse(_hw.exportPackAsync(exportDeviceName(), dest, exportOptions()))
+        refreshAll()
+        var why = exportReason()
+        if (why.length) {
+            say(why, true)
+            return
+        }
+        var info = _parse(_hw.exportPackAsync(exportDeviceName(), dest, exportOptions(replace === true)))
+        if (info.ask) {
+            // The name got ".gmap" and that file is there: the Save dialog didn't ask.
+            _undoGate.confirmThen("Replace File?", info.error || "", "Replace",
+                                  function() { startExport(dest, true) }, null, true)
+            return
+        }
         if (!info.ok) {
             say(info.error || "Export failed.", true)
             return
         }
-        say("", false)
+        inform("")
         exportFolder = ""
     }
 
+    // The size of what would be written now, for the ticked modes.
+    function refreshSize() {
+        var size = _parse(_hw.peekPackSize(exportDeviceName(), exportDeviceGuid(), exportOptions(false)))
+        if (size.ok) {
+            exportSize = size.sizeText || ""
+            exportProblem = ""
+        } else {
+            exportSize = ""
+            exportProblem = size.error || "This device can't be exported."
+        }
+    }
+
+    // The line under the page: a problem always, else the no-profile note; a
+    // result of an earlier action stays while the device stays.
+    function showExportState(changed) {
+        if (exportProblem.length) {
+            inform(exportProblem)
+            return
+        }
+        if (!changed && _statusIsResult)
+            return
+        inform(noProfile ? noProfileText : "")
+    }
+
     function refreshExport() {
-        if (mode !== "export")
+        if (mode !== "export" || _reloading)
             return
         var name = exportDeviceName()
-        exportName = name
+        var key = name.length ? rowKey(_deviceModel.get(_exportDevice.currentIndex)) : ""
+        // Another device: its own note, folder and ticks. The same one read again
+        // keeps them (08 S107; the Note belongs to the device, Made by to the user).
+        var changed = key !== _exportKey
+        _exportKey = key
+        if (changed) {
+            exportFolder = ""
+            _note.text = ""
+            _sizeSig = ""
+        }
+        var oldTicks = exportTicks || {}
+        exportName = exportDeviceLabel()
         exportPhoto = ""
-        exportSize = ""
         exportModes = []
         exportTicks = {}
-        exportFolder = ""
+        exportProblem = ""
+        noProfile = false
         if (!name.length) {
-            say("Choose a device.", false)
+            exportSize = ""
+            exportProblem = "Choose a device."
+            inform(exportProblem)
             return
         }
         // By the row's id: a twin's own file, not the first one's (08 S106a).
         var info = _parse(_hw.peekPackDeviceById(name, exportDeviceGuid()))
         if (!info.ok) {
-            say(info.error || "This device has no module file yet.", false)
+            exportSize = ""
+            exportProblem = info.error || "This device has no module file yet."
+            _sizeSig = ""
+            inform(exportProblem)
             return
         }
-        exportName = info.device || name
         exportPhoto = info.photoUrl || ""
-        exportSize = info.sizeText || ""
         exportModes = info.modes || []
         var ticks = {}
-        for (var m = 0; m < exportModes.length; ++m)
-            ticks[exportModes[m].name] = true
+        for (var m = 0; m < exportModes.length; ++m) {
+            var modeName = exportModes[m].name
+            ticks[modeName] = changed ? true : oldTicks[modeName] !== false
+        }
         exportTicks = ticks
+        noProfile = !_hw.packHasProfile()
+        // The size is asked again when something it depends on changed.
+        var sig = JSON.stringify([key, info.bytes, exportModes, ticks, noProfile])
+        if (sig !== _sizeSig) {
+            _sizeSig = sig
+            refreshSize()
+        }
         exportRev = exportRev + 1
-        say("", false)
+        showExportState(changed)
     }
 
-    function exportOptions() {
+    function exportOptions(replace) {
         var modes = []
         for (var m = 0; m < exportModes.length; ++m) {
             if (exportTicks[exportModes[m].name] === true)
@@ -227,14 +400,25 @@ ApplicationWindow {
             modes: modes,
             author: _author.text,
             note: _note.text,
-            guid: exportDeviceGuid()
+            guid: exportDeviceGuid(),
+            replace: replace === true
         })
+    }
+
+    // A name with its white space folded and its case dropped: the program finds a
+    // device by it ("osc" and "OSC" are one).
+    function foldName(text) {
+        return String(text || "").split(/\s+/).filter(function(part) { return part.length > 0 })
+                                 .join(" ").toLowerCase()
     }
 
     // The first row with this device name (the list shows labels).
     function importRowOf(name) {
+        var want = foldName(name)
+        if (!want.length)
+            return -1
         for (var i = 0; i < _deviceModel.count; ++i) {
-            if ((_deviceModel.get(i).name || "") === name)
+            if (foldName(_deviceModel.get(i).name) === want)
                 return i
         }
         return -1
@@ -259,9 +443,10 @@ ApplicationWindow {
                 next[items[i].id] = items[i].checked !== false
             }
         }
-        sections = rows
+        // The ticks and output names first: the rows' boxes read them when they are made.
         checks = next
         targets = names
+        sections = rows
         folded = {}
         tickRev = tickRev + 1
         openRev = openRev + 1
@@ -369,7 +554,13 @@ ApplicationWindow {
                                 target: importTarget })
     }
 
+    // One click, one import: the flag is set at the click and cleared when the
+    // import is done (or the "Unsaved Changes" question was answered No).
     function runImport() {
+        if (_importing)
+            return
+        _importing = true
+        _importStarted = false
         var chosen = JSON.parse(selectionJson())
         // Read from the preview: the warning has closed by now.
         chosen.createLogical = (preview.missingLogical || []).length > 0 && _createLogical.checked
@@ -378,14 +569,26 @@ ApplicationWindow {
         // The action panes close first (asking when one has changes), or a
         // later OK would write a pane's old copy back (05 Q8, GL-098).
         Helpers.closeActionPanes(function() {
+            _importStarted = true
             var info = _parse(_hw.importPack(url, target, JSON.stringify(chosen)))
             // An import that wrote nothing keeps the one before it undoable.
             canUndo = _hw.canUndoPackImport()
-            // The profile runs (04 S49): nothing was done and nothing is said.
-            if (info.silent)
+            _importing = false
+            // The profile runs (04 S49): nothing was done; say why.
+            if (info.silent) {
+                sayResult("The profile is running. Stop the profile to import.", true)
                 return
-            say(info.ok ? (info.report || "Imported.") : (info.error || "Import failed."),
-                !info.ok, info.ok && canUndo)
+            }
+            if (info.ok && info.partial) {
+                // The files are in and the wires are not: a failure, with the way back.
+                _importedUrl = String(url)
+                sayResult(info.report || "The files were imported, but the wires were not.",
+                          true, canUndo)
+                reloadDevices()
+                return
+            }
+            sayResult(info.ok ? (info.report || "Imported.") : (info.error || "Import failed."),
+                      !info.ok, info.ok && canUndo)
             if (info.ok) {
                 _importedUrl = String(url)
                 reloadDevices()
@@ -408,12 +611,44 @@ ApplicationWindow {
     }
 
     function _showUndo(info) {
-        // The profile runs (04 S49): nothing was done and nothing is said.
-        if (info.silent)
+        // The profile runs (04 S49): nothing was done; say why.
+        if (info.silent) {
+            sayResult("The profile is running. Stop the profile first.", true)
             return
-        say(info.ok ? (info.report || "Restored the device as it was before the import.") : (info.error || "Restore Import failed."), !info.ok)
+        }
+        sayResult(info.ok ? (info.report || "Restored the device as it was before the import.") : (info.error || "Restore Import failed."), !info.ok)
         canUndo = _hw.canUndoPackImport()
         reloadDevices()
+    }
+
+    // The device the question names: the row's label (a twin has "(2)") while the
+    // typed text still names it, else the name.
+    function deviceShown(p) {
+        if (importGuid.length) {
+            var row = rowFor("", importGuid)
+            if (row >= 0 && foldName(_deviceModel.get(row).name) === foldName(_saveAs.text))
+                return _deviceModel.get(row).label || _deviceModel.get(row).name
+        }
+        return p.device || _saveAs.text
+    }
+
+    // What else the file brings or needs (the preview's lists), for both questions.
+    function extraLines(p) {
+        var lines = []
+        var other = p.otherDevices || []
+        for (var o = 0; o < other.length; ++o)
+            lines.push("Uses another device: " + other[o] + ".")
+        if ((p.missingOsc || []).length)
+            lines.push("Will be added to OSC: " + p.missingOsc.join(", ") + ".")
+        if ((p.oscTargets || []).length)
+            lines.push("Send OSC targets that will be added: " + p.oscTargets.join(", ") + ".")
+        var wrong = p.wrongModes || []
+        if (wrong.length)
+            lines.push("A Change Mode goes to a mode that isn't here: " + wrong.join(", ") + ".")
+        var brings = p.brings || []
+        for (var b = 0; b < brings.length; ++b)
+            lines.push(brings[b])
+        return lines
     }
 
     // The warning before Import: what will be replaced, and what is kept.
@@ -421,7 +656,7 @@ ApplicationWindow {
         if (importTarget === "new")
             return newDeviceText(p)
         var lines = []
-        var device = p.device || _saveAs.text
+        var device = deviceShown(p)
         var pieces = p.pieces || []
         var modes = p.modes || []
         // Checked controls are added, not replaced (08 Q3).
@@ -448,6 +683,7 @@ ApplicationWindow {
         var drivers = p.drivers || []
         for (var d = 0; d < drivers.length; ++d)
             lines.push(drivers[d])
+        lines = lines.concat(extraLines(p))
         var missing = missingPictures()
         if (missing.length)
             lines.push("The map uses an image that is not ticked (" + missing.join(", ")
@@ -473,6 +709,7 @@ ApplicationWindow {
         var drivers = p.drivers || []
         for (var d = 0; d < drivers.length; ++d)
             lines.push(drivers[d])
+        lines = lines.concat(extraLines(p))
         var missing = missingPictures()
         if (missing.length)
             lines.push("The map uses an image that is not ticked (" + missing.join(", ")
@@ -480,6 +717,25 @@ ApplicationWindow {
         lines.push("")
         lines.push("You can remove the new device with Restore Import until an import changes something, you open another file or you close this window.")
         return lines.join("\n")
+    }
+
+    // Why Import is grey ("" when it isn't): the first thing missing.
+    function importReason() {
+        var rev = tickRev
+        if (running)
+            return "Stop the profile to import."
+        if (_importing)
+            return "An import is being done."
+        if (!fileUrl.length)
+            return "Choose a file first."
+        if ((packInfo || {}).ok !== true)
+            return "The file could not be read."
+        if (!_saveAs.text.trim().length)
+            return importTarget === "new" ? "Type a name for the new device."
+                                          : "Type the device's name or pick it above."
+        if (!anyChecked())
+            return "Tick at least one row."
+        return ""
     }
 
     // The file's own name, as the chooser gave it ("left stick.gmap").
@@ -499,10 +755,16 @@ ApplicationWindow {
             say(p.error || "This file can't be read.", true)
             return
         }
+        // An import that can't be done is refused here, before the question.
+        if (String(p.refused || "").length) {
+            say(p.refused, true)
+            return
+        }
         if (p.unchanged === true) {
             // Nothing ticked would change the device: no question, no backup,
             // and the earlier Restore Import stays (08 S84c).
-            _ignoredText.text = "\"" + fileNameOf(fileUrl) + "\" is already on this device. Nothing was changed."
+            _ignoredText.text = "Importing \"" + fileNameOf(fileUrl) + "\" would change nothing on "
+                                + deviceShown(p) + ". Nothing was changed."
             _ignored.open()
             return
         }
@@ -567,7 +829,7 @@ ApplicationWindow {
 
     // Opens a .gmap on the Import tab: As a new device when its device has
     // no folder here, else Onto an existing device (D-FIXLIST-B2 3a); a
-    // device suggested by openFor wins.
+    // device suggested by openFor wins for the first file only.
     function openFile(url) {
         fileUrl = String(url)
         // Another file: the last import stays (08 S82).
@@ -577,17 +839,22 @@ ApplicationWindow {
         var info = _parse(_hw.peekPackZip(fileUrl))
         if (!info.ok) {
             // Nothing stays open: the list empties, Import is off and the
-            // message names the file (08 S115).
+            // message names the file and the reason (08 S115, D-XI-FIXES 1).
             var failedName = fileNameOf(fileUrl)
             fileUrl = ""
             loadPack({})
-            say(failedName + " can't be read. Nothing is open.", true)
+            var why = String(info.error || "This file can't be read.")
+            if (!/[.!?]$/.test(why))
+                why += "."
+            say(failedName + ": " + why + " Nothing is open.", true)
             return
         }
         mode = "import"
         _pages.currentIndex = 1
         loadPack(info)
         var hint = suggestedTarget
+        // The card's device is a suggestion for the first file only.
+        suggestedTarget = null
         if (hint && String(hint.name || "").length) {
             importTarget = "existing"
             _saveAs.text = hint.name
@@ -595,7 +862,8 @@ ApplicationWindow {
             _importDevice.currentIndex = rowFor(hint.name, hint.guid)
             return
         }
-        var suggested = info.suggestedName || ""
+        // The name box holds the file's device name also when this PC has no such device.
+        var suggested = info.suggestedName || info.exportedName || ""
         importTarget = hasFolderFor(info, suggested) ? "existing" : "new"
         _saveAs.text = suggested
         importGuid = ""
@@ -603,11 +871,30 @@ ApplicationWindow {
                 ? importRowOf(suggested) : -1
     }
 
+    // The chosen device isn't in the list (a card whose file is gone): say so
+    // instead of keeping the device that was open before.
+    function showNoDevice(name) {
+        _reloading = true
+        _exportDevice.currentIndex = -1
+        _reloading = false
+        _exportKey = ""
+        exportName = ""
+        exportPhoto = ""
+        exportSize = ""
+        exportModes = []
+        exportTicks = {}
+        noProfile = false
+        exportProblem = (name.length ? name : "This device") + " has no module file yet."
+        inform(exportProblem)
+    }
+
     // Home's Export Device... / Import Device... (D-FIXLIST-B2 5a): open on
-    // that tab with that device chosen (Export) or suggested (Import).
+    // that tab with that device chosen (Export) or suggested (Import). The list
+    // is read again first: a stale one would keep the device that was open before.
     function openFor(tab, deviceName, guid) {
         var name = String(deviceName || "")
         var id = String(guid || "")
+        reloadDevices()
         if (tab === "import") {
             suggestedTarget = name.length ? { name: name, guid: id } : null
             _pages.currentIndex = 1
@@ -623,8 +910,14 @@ ApplicationWindow {
         _pages.currentIndex = 0
         if (name.length || id.length) {
             var row = rowFor(name, id)
-            if (row >= 0 && _exportDevice.currentIndex !== row)
+            if (row < 0) {
+                showNoDevice(name)
+                return
+            }
+            if (_exportDevice.currentIndex !== row) {
                 _exportDevice.currentIndex = row
+                return
+            }
         }
         refreshExport()
     }
@@ -641,6 +934,10 @@ ApplicationWindow {
         if (mode === "import")
             _pages.currentIndex = 1
         reloadDevices()
+        // An export that ended while the window was closed (it belongs to the program).
+        var late = _hw.takePackExportResult()
+        if (String(late).length)
+            showExportResult(late)
     }
     // Closing keeps the last import: Restore Import is no longer offered.
     onClosing: {
@@ -658,7 +955,7 @@ ApplicationWindow {
         defaultSuffix: "gmap"
         nameFilters: ["Device files (*.gmap)"]
         folder: _hw.exportFolderUrl()
-        onPicked: (selected) => startExport(String(selected))
+        onPicked: (selected) => startExport(String(selected), false)
     }
 
     FilePicker {
@@ -699,6 +996,8 @@ ApplicationWindow {
         objectName: "packWarning"
         title: _win.importTarget === "new" ? "Import as a New Device?" : "Replace with This File?"
         modal: true
+        // Closes at once: the button must not stay under the pointer for a second click.
+        exit: null
         anchors.centerIn: Overlay.overlay
         width: Math.min(Style.dp(560), _win.width - Style.dp(32))
         standardButtons: Dialog.NoButton
@@ -734,6 +1033,7 @@ ApplicationWindow {
                 Button {
                     objectName: "packReplace"
                     text: _win.importTarget === "new" ? "Import" : "Replace"
+                    enabled: !_win._importing
                     highlighted: true
                     U.Universal.accent: _win.importTarget === "new" ? Style.accent : Style.danger
                     onClicked: {
@@ -772,10 +1072,10 @@ ApplicationWindow {
             color: Style.foreground
         }
         // 08 Q4: the import changes the profile and files while it runs.
-        RunningNote {}
+        RunningNote { onlyRunning: true }
         Label {
             text: mode === "export"
-                  ? "Export sends the whole device. Nothing on the device is changed."
+                  ? "Export saves the device, its map and images, and the wires in the ticked modes. Nothing on the device is changed."
                   : "Tick a section to include every row in it. A partial tick means only some rows are included. Nothing is written until you import."
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
@@ -809,7 +1109,10 @@ ApplicationWindow {
                     // The name, marked "(file damaged)" when its module file
                     // can't be read (08 S106).
                     textRole: "label"
-                    onCurrentIndexChanged: refreshExport()
+                    onCurrentIndexChanged: {
+                        if (!_win._reloading)
+                            refreshExport()
+                    }
                 }
                 RowLayout {
                     id: _exportRow
@@ -889,6 +1192,9 @@ ApplicationWindow {
                                     onToggled: {
                                         _win.exportTicks[modelData.name] = checked
                                         _win.exportRev = _win.exportRev + 1
+                                        // The size is of what the ticked modes write.
+                                        _win.refreshSize()
+                                        _win.showExportState(false)
                                     }
                                 }
                             }
@@ -914,20 +1220,29 @@ ApplicationWindow {
                             }
                         }
                         Button {
+                            id: _exportButton
                             objectName: "packExportButton"
                             text: "Export…"
-                            focusPolicy: Qt.NoFocus
                             font.pixelSize: Style.dp(18)
                             implicitHeight: Style.dp(44)
                             implicitWidth: Style.dp(160)
                             // One at a time (08 S107).
-                            enabled: exportName.length > 0 && exportSize.length > 0
-                                     && !_hw.packExporting
+                            enabled: _win.exportReason().length === 0
                             onClicked: {
+                                // What is there now: read again before the name is asked.
+                                _win.refreshAll()
+                                var why = _win.exportReason()
+                                if (why.length) {
+                                    _win.say(why, true)
+                                    return
+                                }
+                                // The twin's own name (and the Home name) in the file name.
+                                _hw.setDeviceGuid(_win.exportDeviceGuid())
                                 _save.currentFile = _win.exportHint(_win.exportDeviceName())
                                 _save.open()
                             }
                         }
+                        DisabledReason { target: _exportButton; reason: _win.exportReason() }
                         Label {
                             objectName: "packExportBusy"
                             visible: _hw.packExporting
@@ -939,7 +1254,6 @@ ApplicationWindow {
                         Button {
                             objectName: "packShowFolder"
                             text: "Show Folder"
-                            focusPolicy: Qt.NoFocus
                             visible: exportFolder.length > 0
                             onClicked: _hw.showFolder(exportFolder)
                         }
@@ -955,7 +1269,6 @@ ApplicationWindow {
                     Button {
                         objectName: "packChooseFile"
                         text: "Choose File…"
-                        focusPolicy: Qt.NoFocus
                         onClicked: {
                             _pick.open()
                         }
@@ -994,7 +1307,9 @@ ApplicationWindow {
                             Layout.fillWidth: true
                         }
                         Label {
-                            text: "Windows name in the file. The device you choose below is the one that is written."
+                            text: importTarget === "existing"
+                                  ? "Windows name in the file. The device you choose below is the one that is written."
+                                  : "Windows name in the file."
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                             color: Style.fgMuted
@@ -1084,9 +1399,19 @@ ApplicationWindow {
                                      ? "Name of the new device"
                                      : "Device name on this machine (or pick one above)"
                     onTextEdited: {
-                        _win.importGuid = ""
+                        // The typed name beats the row (08 S62), but a text that still
+                        // names the chosen row's device keeps its id (a twin stays itself).
+                        var keep = false
+                        if (_win.importGuid.length) {
+                            var chosenRow = _win.rowFor("", _win.importGuid)
+                            keep = chosenRow >= 0 && _win.foldName(_deviceModel.get(chosenRow).name)
+                                   === _win.foldName(text)
+                        }
+                        if (!keep)
+                            _win.importGuid = ""
                         if (_win.importTarget === "existing")
-                            _importDevice.currentIndex = _win.importRowOf(text.trim())
+                            _importDevice.currentIndex = keep ? _win.rowFor("", _win.importGuid)
+                                                              : _win.importRowOf(text)
                     }
                 }
                 RowLayout {
@@ -1094,17 +1419,19 @@ ApplicationWindow {
                     Layout.leftMargin: 0
                     spacing: Style.dp(8)
                     Button {
+                        id: _openAll
                         text: "Open All"
-                        focusPolicy: Qt.NoFocus
                         enabled: sections.length > 0
                         onClicked: setAll(true)
                     }
                     Button {
+                        id: _closeAll
                         text: "Close All"
-                        focusPolicy: Qt.NoFocus
                         enabled: sections.length > 0
                         onClicked: setAll(false)
                     }
+                    DisabledReason { target: _openAll; reason: "Open a file first." }
+                    DisabledReason { target: _closeAll; reason: "Open a file first." }
                     Item { Layout.fillWidth: true }
                 }
                 ScrollView {
@@ -1282,21 +1609,25 @@ ApplicationWindow {
                 }
                 RowLayout {
                     Button {
+                        id: _importButton
                         objectName: "packImport"
                         text: "Import"
-                        focusPolicy: Qt.NoFocus
-                        enabled: {
-                            var rev = tickRev
-                            return fileUrl.length > 0 && (packInfo || {}).ok === true && _saveAs.text.length > 0 && anyChecked()
-                        }
+                        enabled: _win.importReason().length === 0
                         onClicked: askImport()
                     }
+                    DisabledReason { target: _importButton; reason: _win.importReason() }
                     Button {
+                        id: _undoButton
                         objectName: "packUndo"
                         text: "Restore Import"
-                        focusPolicy: Qt.NoFocus
                         visible: canUndo
+                        // The profile is not edited while it runs (04 S49).
+                        enabled: !_win.running && !_win._importing
                         onClicked: undoImport()
+                    }
+                    DisabledReason {
+                        target: _undoButton
+                        reason: _win.running ? "Stop the profile to import." : ""
                     }
                 }
             }

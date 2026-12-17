@@ -112,9 +112,9 @@ pub enum Assembled {
 /// the backend calls it on its program thread with itself and the answer or the exception.
 pub type Finish = Box<dyn FnOnce(&dyn PackBackend, Result<Value, String>) + Send>;
 
-/// What the model does with the worker's text and log lines: on the Qt thread it calls
-/// [`DevicePackRules::pack_done`] and sends the events.
-pub type Done = Box<dyn FnOnce(String, Vec<Event>) + Send>;
+/// What the model does with the worker's log lines, after the backend holds its result:
+/// every open window is told on the Qt thread and calls [`DevicePackRules::pack_done`].
+pub type Done = Box<dyn FnOnce(Vec<Event>) + Send>;
 
 pub trait PackBackend: Send + Sync {
     /// `Path.is_file()`.
@@ -203,6 +203,40 @@ pub trait PackBackend: Send + Sync {
     fn write_pack(&self, plan: u64, dest: &str) -> Result<Value, String>;
     /// `write_failure.export_failure(dest, fallback=...)`.
     fn export_failure(&self, dest: &str, fallback: &str) -> Result<String, String>;
+    /// Whether a file is already at `path` (Export asks before replacing one the Save
+    /// dialog did not show).
+    fn dest_exists(&self, path: &str) -> R<bool>;
+    /// Gives back a plan Export held and will not use (the destination was refused).
+    fn discard_plan(&self, plan: u64) -> R<()>;
+    /// The size of what Export would write now for these modes, or why it can't.
+    fn export_size(
+        &self,
+        name: &str,
+        modes: Option<&[String]>,
+        notes: &Doc,
+        guid: &str,
+    ) -> R<Result<usize, String>>;
+    /// Whether a profile is open (Export without one writes no wires).
+    fn has_profile(&self) -> R<bool>;
+    /// The core's refusal of an import, asked before anything is written (not even the
+    /// autosave): the plain text, or `None` when the import can go on.
+    fn import_refusal(
+        &self,
+        path: &str,
+        target: &str,
+        chosen: &Doc,
+        guid: &str,
+        as_new: bool,
+    ) -> R<Option<String>>;
+    /// Whether an export is being written. The state is the backend's, not the window's:
+    /// a window closed and opened again still shows it.
+    fn export_running(&self) -> bool;
+    /// Starts the one export at a time: `false` when one is already running.
+    fn export_begin(&self) -> bool;
+    /// Ends the running export; `Some(text)` keeps its result for a window to take.
+    fn export_end(&self, result: Option<String>);
+    /// The result of the last export, once (`None` when it was taken or there is none).
+    fn export_take_result(&self) -> Option<String>;
 }
 
 /// `repr(value)` of a parsed JSON value, held values included (a big integer is its digits,
@@ -262,6 +296,42 @@ fn dumps(value: &Value) -> String {
 
 fn fail(error: impl Into<String>) -> String {
     dumps(&json!({"ok": false, "error": error.into()}))
+}
+
+/// Where Export writes (`pack_dest`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Dest {
+    Path(String),
+    Refused(String),
+    /// Asks first: the file named is already there.
+    Ask(String),
+}
+
+impl Dest {
+    /// The answer for a destination that is not a path.
+    fn failure(&self) -> String {
+        match self {
+            Dest::Path(_) => String::new(),
+            Dest::Refused(error) => fail(error.clone()),
+            Dest::Ask(question) => dumps(&json!({"ok": false, "ask": true, "error": question})),
+        }
+    }
+}
+
+fn busy_text() -> String {
+    dumps(&json!({
+        "ok": false,
+        "busy": true,
+        "error": "An export is still being written.",
+    }))
+}
+
+/// `replace` of the options text: the user said yes to "Replace <file>?".
+fn replace_of(options: &str) -> bool {
+    match pyjson::parse(options) {
+        Ok(Value::Object(map)) => map.get("replace") == Some(&Value::Bool(true)),
+        _ => false,
+    }
 }
 
 /// `(modes, {author, note}, guid)` from the options text (`_pack_options`).
@@ -401,8 +471,6 @@ pub fn default_selection(described: &Value) -> Result<Doc, String> {
 /// The Device Pack window model's state and slots.
 pub struct DevicePackRules<B: PackBackend + ?Sized> {
     pub backend: std::sync::Arc<B>,
-    /// `_pack_exporting`.
-    exporting: bool,
     /// `_device_guid` (`setDeviceGuid`).
     device_guid: String,
     events: Vec<Event>,
@@ -412,7 +480,6 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
     pub fn from_arc(backend: std::sync::Arc<B>) -> Self {
         DevicePackRules {
             backend,
-            exporting: false,
             device_guid: String::new(),
             events: Vec::new(),
         }
@@ -431,9 +498,19 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
         std::mem::take(&mut self.events)
     }
 
-    /// `packExporting`.
+    /// `packExporting`: the backend's state.
     pub fn pack_exporting(&self) -> bool {
-        self.exporting
+        self.backend.export_running()
+    }
+
+    /// The result of an export that ended while no window was open, once ("" when none).
+    pub fn take_export_result(&self) -> String {
+        self.backend.export_take_result().unwrap_or_default()
+    }
+
+    /// `hasOpenProfile`: Export with none writes no wires.
+    pub fn has_profile(&self) -> Result<bool, SlotRaise> {
+        Ok(self.backend.has_profile()?)
     }
 
     /// `setDeviceGuid`.
@@ -583,20 +660,25 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
         }
     }
 
-    /// `_pack_dest`: the path Export writes, or why it can't (`Ok(Err(text))`).
-    pub fn pack_dest(&self, dest_url: &str) -> R<Result<String, String>> {
-        let mut dest = paths::to_local_path(dest_url);
-        let name = paths::name_of(&dest);
-        if pytext::strip(&dest).is_empty() || name.is_empty() || name == ".gmap" {
-            return Ok(Err("Cannot write that path.".to_owned()));
+    /// `_pack_dest`: where Export writes, why it can't, or a question to ask first. ".gmap"
+    /// is added to the name as typed; when that names a file the Save dialog did not ask
+    /// about, the user is asked (`replace`: they said yes).
+    pub fn pack_dest(&self, dest_url: &str, replace: bool) -> R<Dest> {
+        let typed = paths::to_local_path(dest_url);
+        let name = paths::name_of(&typed);
+        if pytext::strip(&typed).is_empty() || name.is_empty() || name == ".gmap" {
+            return Ok(Dest::Refused("Cannot write that path.".to_owned()));
         }
-        if pytext::lower(&paths::suffix_of(&dest)) != ".gmap" {
-            dest = paths::with_suffix(&dest, ".gmap");
-        }
+        let dest = paths::with_gmap(&typed);
         if self.backend.is_inside(&dest)? {
-            return Ok(Err("Save the file outside the module folder.".to_owned()));
+            return Ok(Dest::Refused(
+                "Save the file outside the module folder.".to_owned(),
+            ));
         }
-        Ok(Ok(dest))
+        if !replace && dest != typed && self.backend.dest_exists(&dest)? {
+            return Ok(Dest::Ask(format!("Replace {}?", paths::name_of(&dest))));
+        }
+        Ok(Dest::Path(dest))
     }
 
     /// `exportPack` (the calling thread).
@@ -614,15 +696,19 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
             Assembled::Refused(error) => return Ok(fail(error)),
             Assembled::Built(handle) => handle,
         };
-        let dest = match self.pack_dest(dest_url)? {
-            Ok(dest) => dest,
-            Err(error) => return Ok(fail(error)),
+        let dest = match self.pack_dest(dest_url, replace_of(options))? {
+            Dest::Path(dest) => dest,
+            other => {
+                self.backend.discard_plan(handle)?;
+                return Ok(other.failure());
+            }
         };
         let result = self.backend.save_pack(handle, &dest)?;
         Ok(dumps(&result))
     }
 
-    /// `exportPackAsync`: starts the export, `{ok, started}` at once.
+    /// `exportPackAsync`: starts the export, `{ok, started}` at once. One export at a time,
+    /// in the backend: a second asks again when the first is done.
     pub fn export_pack_async(
         &mut self,
         device_name: &str,
@@ -630,12 +716,8 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
         options: &str,
         done: Done,
     ) -> Result<String, SlotRaise> {
-        if self.exporting {
-            return Ok(dumps(&json!({
-                "ok": false,
-                "busy": true,
-                "error": "An export is still being written.",
-            })));
+        if self.backend.export_running() {
+            return Ok(busy_text());
         }
         let (modes, notes, guid) = pack_options(options);
         let handle = match self
@@ -645,34 +727,78 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
             Assembled::Refused(error) => return Ok(fail(error)),
             Assembled::Built(handle) => handle,
         };
-        let dest = match self.pack_dest(dest_url)? {
-            Ok(dest) => dest,
-            Err(error) => return Ok(fail(error)),
+        let dest = match self.pack_dest(dest_url, replace_of(options))? {
+            Dest::Path(dest) => dest,
+            other => {
+                self.backend.discard_plan(handle)?;
+                return Ok(other.failure());
+            }
         };
-        self.exporting = true;
+        if !self.backend.export_begin() {
+            self.backend.discard_plan(handle)?;
+            return Ok(busy_text());
+        }
         let worker_dest = dest.clone();
         let finish: Finish = Box::new(move |backend, written| {
             let mut log = Vec::new();
             let text = worker_text(backend, written, &worker_dest, &mut log);
-            done(text, log);
+            // The result is the backend's first: a window opened again takes it.
+            backend.export_end(Some(text));
+            done(log);
         });
         if let Err(why) = self.backend.start_export(handle, &dest, finish) {
             self.events.push(Event::LogStartFailed(
                 "Could not start the export".to_owned(),
                 why,
             ));
-            self.exporting = false;
+            self.backend.export_end(None);
+            self.backend.discard_plan(handle)?;
             return Ok(fail("Export failed: it could not be started."));
         }
         self.events.push(Event::PackExportingChanged);
         Ok(dumps(&json!({"ok": true, "started": true})))
     }
 
-    /// `_pack_done`: the worker's result on the main thread.
-    pub fn pack_done(&mut self, result: &str) {
-        self.exporting = false;
+    /// `peekPackSize`: the size of what Export would write now for the ticked modes.
+    pub fn peek_pack_size(
+        &self,
+        device_name: &str,
+        device_guid: &str,
+        options: &str,
+    ) -> Result<String, SlotRaise> {
+        let name = paths::fold_spaces(device_name);
+        if name.is_empty() {
+            return Ok(fail("Choose a device."));
+        }
+        let (modes, notes, option_guid) = pack_options(options);
+        let guid = if device_guid.is_empty() {
+            option_guid
+        } else {
+            device_guid.to_owned()
+        };
+        Ok(
+            match self
+                .backend
+                .export_size(&name, modes.as_deref(), &notes, &guid)?
+            {
+                Ok(bytes) => dumps(&json!({
+                    "ok": true,
+                    "bytes": bytes,
+                    "sizeText": size_text(bytes),
+                })),
+                Err(why) => fail(why),
+            },
+        )
+    }
+
+    /// `_pack_done`: an export ended; its result (kept by the backend) is told once, on the
+    /// main thread.
+    pub fn pack_done(&mut self) {
+        let result = self.backend.export_take_result();
         self.events.push(Event::PackExportingChanged);
-        self.events.push(Event::PackExported(result.to_owned()));
+        if let Some(text) = result {
+            self.events.push(Event::PackExported(text));
+        }
     }
 
     /// `importPack`.
@@ -721,11 +847,19 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
             Value::Object(map) => map,
             _ => Doc::new(),
         };
-        if chosen.get("target") == Some(&Value::String("new".into())) {
+        let target_guid = target_guid_of(&chosen);
+        let as_new = chosen.get("target") == Some(&Value::String("new".into()));
+        // The core's refusal comes before anything is written, the autosave too.
+        if let Some(why) =
+            self.backend
+                .import_refusal(src, target_name, &chosen, &target_guid, as_new)?
+        {
+            return Ok(fail(why));
+        }
+        if as_new {
             let result = self.backend.import_as_new(src, target_name, &chosen)?;
             return Ok(dumps(&result));
         }
-        let target_guid = target_guid_of(&chosen);
         let failed = self.autosave_before_pack(src, target_name, &target_guid)?;
         if !failed.is_empty() {
             return Ok(fail(format!("Nothing was imported. {failed}")));
@@ -890,3 +1024,5 @@ fn text_or_empty(value: &Value) -> String {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod xi_fix_x5_tests;
