@@ -97,3 +97,4 @@
 | `reset-name-menu.png` | Picture 2026-12-16 (to-do 195): Reset Name under Rename… in the Device Library's right-click menu. Waits for the user's OK |
 | `gui-gripes-batch1-contract.md` | Rules and contract for the agents of gripe batch 1 (2026-12-15) |
 | `gui-gripes-batches2-4-contract.md` | Rules and contract for the agents of gripe batches 2 to 4 (2026-12-15) |
+- `export-import-fixes-contract.md` — decisions, data shapes and file owners for the Export / Import Device fixes of 2026-12-17
