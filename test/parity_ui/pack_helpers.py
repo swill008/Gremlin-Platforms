@@ -140,7 +140,9 @@ def load_profile(program: Program, wires: list[tuple[Any, ...]]) -> Path:
         program.call("profile.save")
     path.write_text(profile_xml(wires), encoding="utf-8")
     program.call("profile.load", path=str(path))
-    if any(w[2] == "logical" or (w[2] == "vjoy" and w[3] > VJOY_BUTTONS) for w in wires):
+    if any(
+        w[2] == "logical" or (w[2] == "vjoy" and w[3] > VJOY_BUTTONS) for w in wires
+    ):
         # The program says so while Logical Device has no button 9, or the
         # vJoy device has fewer buttons than the wire names.
         deadline = time.monotonic() + 3.0

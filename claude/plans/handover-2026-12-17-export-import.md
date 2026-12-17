@@ -1,5 +1,7 @@
 # Handover: Export / Import Device fixes (2026-12-17, about 13:45)
 
+**DONE 2026-12-17 14:02: everything below is finished and merged into rust-port (local). Open: push, install and release on the user's word; the new findings in FIXED.md "Still open".**
+
 ## Where things stand
 - **2.0.3 is released** (2026-12-16, tag on e52da965a). The user's PC runs the installed 2.0.3; it still has the import freeze. Don't touch it or `C:\Users\Stacie\Gremlin Platforms`.
 - Main checkout `E:\Users\Stacie\Documents\GitHub\Gremlin-Platforms`, branch `rust-port`: has the audit and the contract, local commits only, NOT pushed since e52da965a.

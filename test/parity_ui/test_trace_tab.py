@@ -150,7 +150,7 @@ def test_trace_tab_opens_and_a_device_is_ticked_by_a_click(ui: Ui) -> None:
     # The device opens to its controls by a click on its name.
     row = device.replace("traceTick_", "traceRow_")
     if not wtools.named_all(items, "traceTick_control_X Axis"):
-        wtools.click(ui, LOG, row)
+        wtools.click_when_still(ui, LOG, row)
     items = wtools.wait(
         ui,
         LOG,

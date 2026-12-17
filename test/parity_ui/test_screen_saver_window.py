@@ -331,7 +331,7 @@ def _wake_on_a_keyboard(ui: Ui) -> None:
     ss.open_window(ui)
     ss.open_tab(ui, "ssmTabWake")
     wtools.wait(ui, ss.TITLE, lambda r: ss.has(r, "ssmWakeTick"), "the keyboard row")
-    ss.click(ui, "ssmWakeTick")
+    wtools.click_when_still(ui, ss.TITLE, "ssmWakeTick")
     ss.open_tab(ui, "ssmTabSettings")
 
 

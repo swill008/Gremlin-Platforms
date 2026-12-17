@@ -109,6 +109,21 @@ def click(
     assert answer is not None
 
 
+def click_when_still(ui: Ui, title: str, name: str) -> None:
+    """Clicks a row that has only just appeared: waits until three reads in a
+    row find it in the same place, as a person would see it, then clicks."""
+    places: list[tuple[Any, Any]] = []
+
+    def still(items: list[Item]) -> bool:
+        found = named_all(items, name)
+        places.append((found[0]["x"], found[0]["y"]) if found else (None, None))
+        time.sleep(0.1)
+        return bool(found) and len(places) > 2 and len(set(places[-3:])) == 1
+
+    wait(ui, title, still, f"'{name}' to stay in its place")
+    click(ui, title, name)
+
+
 def drag(ui: Ui, title: str, start: str | Point, end: str | Point) -> None:
     ui.program.call("window.drag", window=title, **{"from": start, "to": end})
     _log(ui, {"drag": title})

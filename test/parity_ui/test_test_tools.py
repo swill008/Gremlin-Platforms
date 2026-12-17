@@ -22,7 +22,6 @@ from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp/)
 
 from .harness import WAIT_S, Ui
-from .j3_pending import TEST_TOOLS
 
 _PROFILES = pathlib.Path(__file__).resolve().parents[1] / "behaviour" / "profiles"
 _NO_ANSWER = "Test mode: a file dialog was cancelled; no answer was waiting."
@@ -37,7 +36,6 @@ def _log_has(program: Program, text: str) -> bool:
     return any(text in str(line) for line in lines)
 
 
-@TEST_TOOLS
 def test_the_tray_reads_as_shown_with_its_tool_tip(program: Program) -> None:
     tray = program.call("test.read_tray")
     assert tray["shown"] is True, tray
@@ -54,7 +52,6 @@ def test_timers_fire_on_request(program: Program) -> None:
     assert info.value.code == "not_found"
 
 
-@TEST_TOOLS
 def test_a_file_dialog_takes_the_queued_answer_or_is_cancelled(
     program: Program, ui: Ui, tmp_path: pathlib.Path
 ) -> None:
@@ -76,7 +73,6 @@ def test_a_file_dialog_takes_the_queued_answer_or_is_cancelled(
         time.sleep(0.1)
 
 
-@TEST_TOOLS
 def test_answer_dialog_refuses_a_short_path_or_both(program: Program) -> None:
     for args in ({"path": "short.xml"}, {"path": "C:/x.xml", "cancel": True}, {}):
         with pytest.raises(ctl.CallError) as info:

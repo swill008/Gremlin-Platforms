@@ -2870,3 +2870,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-17 | Lead: part 1 merged, join fixes, build, all suites, stored answers, window audit, screen checks | lead join + checks | no timing data | 55 min | 11:48-12:43 |
 | 2026-12-17 | Export / Import fixes part 2, Y1-Y3 (3 agents side by side) | agent fix | 3-8 min | 2 to 4 min each | 13:24-13:28 |
 | 2026-12-17 | Y5: 51 switched-off window tests revived (47 pass, 4 stay off) | agent tests | no timing data | 7 min | 13:24-13:31 |
+| 2026-12-17 | Y4: five files of switched-off window tests revived (45 pass, no program fault) | agent tests | no timing data | 15 min | 13:24-13:39 |
+| 2026-12-17 | Lead: part 2 merged, all Rust tests (4,432) | lead checks | ~8 min | 8 min | 13:30-13:38 |
+| 2026-12-17 | Lead: last marks, stored answers, build, deploy, Python tests, window tests, screen checks of part 2 | lead join + checks | no timing data | ~25 min | 13:34-13:58 |

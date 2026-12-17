@@ -28,7 +28,6 @@ from . import wtools
 from .harness import POLL_S, WAIT_S, Ui
 
 
-
 @pytest.fixture
 def base(program: Program, ui: Ui) -> Iterator[None]:
     before = set(ph.folders(program))

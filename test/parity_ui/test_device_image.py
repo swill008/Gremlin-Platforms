@@ -3,14 +3,15 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 """The Device Image through the program's own window calls (03 S52, S88,
-D-03-DEVICE-IMAGE; D-RUST-J-WINDOW-TESTS, family C): the Home card menu's
-Add Device Image… / Change Device Image… / Remove Device Image (03 S52, S137, D-GG4-IMAGE-NAMES) with the picker answered by the
-test mode's dialog answer (`test.answer_dialog`), Home Undo / Redo, and
-Module Setup's Add Image… / Remove Image that wait for Save Module. The same
-checks as test/unit/test_device_image_e2e.py and the Module Setup window
-cases of test/unit/test_device_image_setup.py, which drove the PySide6
-windows in a child process; these see what a person sees (window.read) and
-read the files the program writes in its temporary user folder.
+D-03-DEVICE-IMAGE; D-RUST-J-WINDOW-TESTS, family C): the Home card menu's Add
+Device Image… / Change Device Image… / Remove Device Image (03 S52, S137,
+D-GG4-IMAGE-NAMES) with the picker answered by the test mode's dialog answer
+(`test.answer_dialog`), Home Undo / Redo, and Module Setup's Add Image… /
+Remove Image that wait for Save Module. The same checks as
+test/unit/test_device_image_e2e.py and the Module Setup window cases of
+test/unit/test_device_image_setup.py, which drove the PySide6 windows in a
+child process; these see what a person sees (window.read) and read the files
+the program writes in its temporary user folder.
 
 What could not move (the Device Mapping Editor's Save keeping the image, a
 card's picture source) is listed in claude/plans/rust-port-window-tests.md,
@@ -191,7 +192,8 @@ def test_home_add_image_names_the_image_and_the_card_menu_offers_change(
     program: Program, ui: Ui, stick: Stick
 ) -> None:
     entries = card_entries(ui, program)
-    assert "Add Device Image…" in entries and "Remove Device Image" not in entries, entries
+    assert "Add Device Image…" in entries, entries
+    assert "Remove Device Image" not in entries, entries
     close_menu(ui, program)
     picked(ui, program, stick, "Add Device Image…", RED)
     until("the image named", lambda: stick.ref() != "")
@@ -199,7 +201,8 @@ def test_home_add_image_names_the_image_and_the_card_menu_offers_change(
     assert stick.which() == "red"
     assert stick.files() == ["device-image.png"]
     entries = card_entries(ui, program)
-    assert "Change Device Image…" in entries and "Remove Device Image" in entries, entries
+    assert "Change Device Image…" in entries, entries
+    assert "Remove Device Image" in entries, entries
     assert "Add Device Image…" not in entries
     close_menu(ui, program)
 
