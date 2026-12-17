@@ -304,6 +304,10 @@ impl<'a> PackImport<'a> {
             // The import makes a new folder, so a file the existing device already holds is
             // still a change (gripe 11): never "Import Ignored" here.
             result.insert("unchanged".into(), false.into());
+            let refused = self.refusal_as_new(&name, &guid);
+            if !refused.is_empty() {
+                result.insert("refused".into(), refused.into());
+            }
         }
         Ok(result)
     }

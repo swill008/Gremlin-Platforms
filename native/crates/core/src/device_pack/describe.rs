@@ -925,14 +925,10 @@ pub fn needs(action_xml: &[String]) -> Result<(BTreeSet<i64>, bool), String> {
 
 /// The file's actions as they will be after the outputs move: each vJoy an action names
 /// follows its output, Macro steps and Conditions too (08 S118).
-pub(super) fn moved_actions(actions: &[String], moves: &BTreeMap<i64, i64>) -> Vec<String> {
-    let moved = crate::pack_refs::RefMoves {
-        vjoys: moves.clone(),
-        ..crate::pack_refs::RefMoves::default()
-    };
+pub(super) fn moved_actions(actions: &[String], moves: &RefMoves) -> Vec<String> {
     actions
         .iter()
-        .map(|block| crate::pack_refs::rewrite(block, &moved))
+        .map(|block| crate::pack_refs::rewrite(block, moves))
         .collect()
 }
 
@@ -1055,13 +1051,7 @@ pub(super) fn brings(actions: &[String]) -> Vec<String> {
 impl<'a> PackImport<'a> {
     /// Why the import of these pieces can't be done, in words ("" when it can): the same
     /// refusals `apply_zip` makes, asked before the question (G1).
-    fn refusal(
-        &self,
-        loaded: &Loaded,
-        target: &str,
-        selection: &Selection,
-        chosen: &HashSet<String>,
-    ) -> String {
+    fn preview_refusal(&self, loaded: &Loaded, target: &str, selection: &Selection) -> String {
         if target.is_empty() {
             return "Choose the device this file is for.".to_owned();
         }
@@ -1080,41 +1070,9 @@ impl<'a> PackImport<'a> {
             }
             .to_owned();
         }
-        // Two outputs of the file can't both be put on one vJoy.
-        let mut taken: Vec<i64> = Vec::new();
-        for output in &loaded.outputs {
-            let label = pack_label(output);
-            let slug = first_text(&[label.get("slug")]);
-            let slug = if slug.is_empty() {
-                self.store
-                    .folder_name_for(&output.get("device").map(py_str).unwrap_or_default())
-            } else {
-                slug
-            };
-            if !chosen
-                .iter()
-                .any(|i| i.starts_with(&format!("out:{slug}.")))
-            {
-                continue;
-            }
-            let name = selection.outputs.get(&slug).cloned().unwrap_or_default();
-            let name = if name.trim().is_empty() {
-                first_text(&[label.get("exportedName")])
-            } else {
-                name
-            };
-            let number = vjoy_number(&name);
-            if number == 0 {
-                continue;
-            }
-            if taken.contains(&number) {
-                return format!(
-                    "Two outputs would be put on vJoy {number}. Put one of them on another vJoy."
-                );
-            }
-            taken.push(number);
-        }
-        String::new()
+        output_clash(&loaded.outputs, selection, &|n| {
+            self.store.folder_name_for(n)
+        })
     }
 
     /// The refusal `import_device` makes for a new device whose id already has a folder, said
@@ -1521,7 +1479,7 @@ impl<'a> PackImport<'a> {
                 }
             }
         }
-        let moves = vjoy_moves(&loaded.outputs, &selection.outputs, &|n| {
+        let moves = output_moves(&loaded.outputs, &selection.outputs, &|n| {
             self.store.folder_name_for(n)
         });
         let driver_text = (|| -> Result<Vec<String>, String> {
@@ -1619,12 +1577,13 @@ impl<'a> PackImport<'a> {
         out.insert(
             "moves".into(),
             Value::Array(
-                moves
-                    .iter()
-                    .map(|(a, b)| {
+                [("vJoy", &moves.vjoys), ("Xbox 360", &moves.xboxes)]
+                    .into_iter()
+                    .flat_map(|(what, list)| list.iter().map(move |(a, b)| (what, a, b)))
+                    .map(|(what, a, b)| {
                         let mut m = Doc::new();
-                        m.insert("from".into(), format!("vJoy {a}").into());
-                        m.insert("to".into(), format!("vJoy {b}").into());
+                        m.insert("from".into(), format!("{what} {a}").into());
+                        m.insert("to".into(), format!("{what} {b}").into());
                         Value::Object(m)
                     })
                     .collect(),
@@ -1634,7 +1593,7 @@ impl<'a> PackImport<'a> {
         // What the importer needs to know before it presses Import (D-XI-FIXES 6, 7, 4, 16).
         out.insert(
             "refused".into(),
-            self.refusal(&loaded, &target, selection, &chosen).into(),
+            self.preview_refusal(&loaded, &target, selection).into(),
         );
         out.insert(
             "missingOsc".into(),
@@ -1644,8 +1603,16 @@ impl<'a> PackImport<'a> {
             "oscTargets".into(),
             strings_value(&row_labels(&plan.osc_targets, &["name", "id"])),
         );
-        out.insert("otherDevices".into(), strings_value(&plan.other_devices));
-        out.insert("wrongModes".into(), strings_value(&plan.wrong_modes));
+        out.insert(
+            "otherDevices".into(),
+            strings_value(&self.other_device_names(&plan, &guid)),
+        );
+        let wrong_modes = profile.map_or_else(Vec::new, |open| {
+            match_modes(open, &plan, &tree_of(&loaded.wires))
+                .0
+                .wrong_modes
+        });
+        out.insert("wrongModes".into(), strings_value(&wrong_modes));
         let moved = moved_actions(&action_blocks(&loaded.wires), &moves);
         out.insert(
             "brings".into(),

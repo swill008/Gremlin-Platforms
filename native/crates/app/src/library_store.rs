@@ -31,7 +31,7 @@ use gremlin_core::device_pack::{
     self, KnownDevice, LiveDevice, OscIdent, PackStore, PackWorld, Pictures, WHO,
 };
 use gremlin_core::device_zip::{
-    self, GmapEnv, Members, ModuleSource, OscResolved, OutputModule, WireEnv,
+    self, GmapEnv, Members, ModuleSource, OscResolved, OscTargetInfo, OutputModule, WireEnv,
 };
 use gremlin_core::event::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_VIRTUAL};
 use gremlin_core::fingerprint;
@@ -216,6 +216,8 @@ pub struct LibraryStore {
     outside: Arc<dyn Outside>,
     /// `device_pack._preview_dir`: the folder the last import window's pictures went to.
     preview: Mutex<Option<PathBuf>>,
+    /// The program's folder, for the images it ships (set once at the start).
+    install_root: std::sync::OnceLock<PathBuf>,
 }
 
 impl Drop for LibraryStore {
@@ -233,7 +235,13 @@ impl LibraryStore {
             host,
             outside,
             preview: Mutex::new(None),
+            install_root: std::sync::OnceLock::new(),
         }
+    }
+
+    #[cfg(any(feature = "qt", test))]
+    pub fn set_install_root(&self, root: PathBuf) {
+        let _ = self.install_root.set(root);
     }
 
     /// `device_pack.drop_preview`.
@@ -1189,8 +1197,16 @@ impl WireEnv for LibraryStore {
     fn osc_target_name(&self, id: &str) -> Option<String> {
         self.outside.wire().osc_target_name(id)
     }
-    fn osc_target_row(&self, id: &str) -> Option<Doc> {
-        self.outside.wire().osc_target_row(id)
+    fn osc_target(&self, id: &str) -> Option<OscTargetInfo> {
+        self.outside.wire().osc_target(id)
+    }
+    fn vjoy_guid(&self, vjoy: i64) -> String {
+        self.outside
+            .live()
+            .iter()
+            .find(|dev| dev.live.is_virtual && i64::from(dev.live.vjoy_id) == vjoy)
+            .map(|dev| guid_text(&dev.live.guid))
+            .unwrap_or_default()
     }
     fn key_layout(&self) -> Option<&dyn gremlin_core::keys::KeyLayout> {
         self.outside.wire().key_layout()
@@ -1249,6 +1265,20 @@ impl GmapEnv for LibraryStore {
 
     fn picture(&self, name: &str, guid: &str, rel: &str) -> Option<Vec<u8>> {
         let path = pictures::picture_path(&self.dir_for(name, guid), rel);
+        path.is_file().then(|| fs::read(path).ok()).flatten()
+    }
+
+    /// An image outside the device's folder: a full path, a `file:` address, or one the
+    /// program ships.
+    fn source_picture(&self, _name: &str, _guid: &str, stored: &str) -> Option<Vec<u8>> {
+        let text = stored.trim();
+        let path = if text.to_lowercase().starts_with("file:") {
+            gremlin_core::module_pictures::local_path(text)
+        } else if Path::new(text).is_absolute() {
+            PathBuf::from(text)
+        } else {
+            self.install_root.get()?.join(text.replace('\\', "/"))
+        };
         path.is_file().then(|| fs::read(path).ok()).flatten()
     }
 

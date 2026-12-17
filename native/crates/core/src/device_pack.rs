@@ -1632,18 +1632,6 @@ fn moved_blocks(blocks: &[String], moves: &RefMoves) -> Vec<String> {
     blocks.iter().map(|block| rewrite(block, moves)).collect()
 }
 
-/// `_retarget_vjoy`: the actions with each moved vJoy device number replaced, whatever kind
-/// of action names it.
-fn retarget_vjoy(action_xml: &[String], moves: &BTreeMap<i64, i64>) -> Vec<String> {
-    moved_blocks(
-        action_xml,
-        &RefMoves {
-            vjoys: moves.clone(),
-            ..RefMoves::default()
-        },
-    )
-}
-
 /// An output module's name in the window's answers (`Selection::outputs`).
 fn slug_of(output: &Doc, folder_name: &dyn Fn(&str) -> String) -> String {
     let slug = first_text(&[dict_of(output.get("pack")).get("slug")]);

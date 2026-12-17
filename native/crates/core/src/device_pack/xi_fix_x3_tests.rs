@@ -259,7 +259,10 @@ fn a_wire_sentence_is_worked_out_here_not_read_from_the_exporting_pc() {
 fn a_wire_sentence_follows_the_output_when_it_moves() {
     // Old code kept the stored "vJoy 2". (Needs `pack_refs::rewrite` from the merge.)
     let (mode, actions) = vjoy_wire("Button 1 \u{2192} vJoy 2 B3", 2);
-    let moves = BTreeMap::from([(2_i64, 4_i64)]);
+    let moves = crate::pack_refs::RefMoves {
+        vjoys: BTreeMap::from([(2_i64, 4_i64)]),
+        ..crate::pack_refs::RefMoves::default()
+    };
     let library = crate::device_zip::action_library(&moved_actions(&actions, &moves));
     assert_eq!(
         wire_lines(&mode, &library, &NoWorld),

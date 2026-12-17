@@ -17,7 +17,7 @@ use gremlin_core::config::Config;
 use gremlin_core::device_aliases::DeviceAliases;
 use gremlin_core::device_forget::{self, ForgetPort, Key};
 use gremlin_core::device_pack::{LiveDevice, OscIdent, PackImport, PackWorld};
-use gremlin_core::device_zip::{OscResolved, WireEnv};
+use gremlin_core::device_zip::{OscResolved, OscTargetInfo, WireEnv};
 use gremlin_core::event::InputType;
 use gremlin_core::fingerprint::plain_slug;
 use gremlin_core::history::{History, HistoryHost};
@@ -379,16 +379,22 @@ impl WireEnv for ProgramWires {
     /// The name of the OSC target with this id, from OSC's file (none when unreadable or
     /// not listed).
     fn osc_target_name(&self, id: &str) -> Option<String> {
-        self.osc_target_row(id)?
-            .get("name")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
+        self.osc_target(id).map(|target| target.name)
     }
     /// The OSC target with this id, whole: what an export writes of it.
-    fn osc_target_row(&self, id: &str) -> Option<Doc> {
-        osc_targets(&*self.osc_files)
+    fn osc_target(&self, id: &str) -> Option<OscTargetInfo> {
+        let found = osc_targets(&*self.osc_files)
             .into_iter()
-            .find(|target| target.get("id").and_then(Value::as_str) == Some(id))
+            .find(|target| target_text(target, "id") == id)?;
+        Some(OscTargetInfo {
+            id: id.to_owned(),
+            name: target_text(&found, "name").to_owned(),
+            host: target_text(&found, "host").to_owned(),
+            port: found
+                .get("port")
+                .and_then(Value::as_i64)
+                .unwrap_or_default(),
+        })
     }
     /// The program's one keyboard layout (macro key steps, keyboard conditions).
     fn key_layout(&self) -> Option<&dyn gremlin_core::keys::KeyLayout> {
@@ -887,6 +893,7 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
         )
         .sharing_root(root),
     );
+    store.set_install_root(parts.install_root.clone());
     let pack_owners = Arc::new(AppPackOwners::new(
         Arc::clone(&store),
         parts.profile,

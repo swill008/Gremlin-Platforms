@@ -870,7 +870,11 @@ fn vjoy_names_and_moves() {
         "<action id=\"x\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property></action>"
             .to_owned(),
     ];
-    let out = retarget_vjoy(&xml, &moves);
+    let moves = RefMoves {
+        vjoys: moves,
+        ..RefMoves::default()
+    };
+    let out = moved_blocks(&xml, &moves);
     assert!(out[0].contains("<value>3</value>"), "{}", out[0]);
 }
 
@@ -1466,6 +1470,7 @@ fn a_calibration_that_cannot_be_used_is_left_out() {
     assert_eq!(
         notes,
         [
+            "Calibration for axes that are not checked was left out: Axis 9.",
             "Calibration that can't be used was left out: X Axis.",
             "The Output View Appearance points at Slider 1, Slider 2, and those axes are not checked.",
         ]

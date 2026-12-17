@@ -17,7 +17,7 @@ use gremlin_core::device_zip::WireEnv;
 use gremlin_core::event::{InputType, UUID_LOGICAL_DEVICE};
 use gremlin_core::held_layouts::HeldLayouts;
 use gremlin_core::modules::UUID_OSC;
-use gremlin_core::notices::{Delivery, NoticeHub, Topic};
+use gremlin_core::notices::{Delivery, Topic};
 use gremlin_core::owners::{ModuleStoreOwner, OscFilesOwner};
 use gremlin_core::profile_model::InputKey;
 use gremlin_ui::backends::device_pack::RustPackBackend;
@@ -408,11 +408,8 @@ fn osc_targets_are_added_and_removed() {
         let desk = json!({"id": "0123abcd", "name": "Desk", "host": "10.0.0.9", "port": 9001});
         PackWorld::osc_target_add(store, desk.as_object().unwrap()).unwrap();
         assert_eq!(ids().last().map(String::as_str), Some("0123abcd"));
-        let row = WireEnv::osc_target_row(store, "0123abcd").unwrap();
-        assert_eq!(
-            (&row["host"], &row["port"]),
-            (&json!("10.0.0.9"), &json!(9001))
-        );
+        let row = WireEnv::osc_target(store, "0123abcd").unwrap();
+        assert_eq!((row.host.as_str(), row.port), ("10.0.0.9", 9001));
         // The targets that were here stay.
         let files = rig.w.runtime.osc_files().unwrap();
         assert_eq!(OscFilesOwner::read_targets(&**files).unwrap().len(), 2);

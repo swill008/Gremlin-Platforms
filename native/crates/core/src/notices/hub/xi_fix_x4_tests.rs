@@ -79,7 +79,7 @@ fn another_thread_is_not_held_back() {
     let (hub, seen) = hub();
     hold_back(|| {
         let other = Arc::clone(&hub);
-        let sent = std::thread::spawn(move || send(&other, Topic::ConfigChanged)).join();
+        let sent = std::thread::scope(|s| s.spawn(|| send(&other, Topic::ConfigChanged)).join());
         assert!(sent.is_ok());
         assert_eq!(*lock(&seen), names(&[Topic::ConfigChanged]));
     });

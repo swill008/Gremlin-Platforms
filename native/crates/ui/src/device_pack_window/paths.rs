@@ -107,7 +107,7 @@ pub fn stem_of(path: &str) -> String {
 pub fn with_gmap(path: &str) -> String {
     let name = name_of(path);
     let parent = &path[..path.len() - name.len()];
-    format!("{parent}{}", gremlin_core::device_zip::gmap_name(&name))
+    format!("{parent}{}", gremlin_core::library_build::gmap_name(&name))
 }
 
 /// `dir / name`.

@@ -325,7 +325,7 @@
  "answer": {
   "ok": true,
   "error": null,
-  "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module 2026-01-JAN_00_00_00.json.\nLeft out controls Right stick doesn't have: Button 5, Throttle.\nNames for controls that are not checked were left out.\nThe Output View Appearance points at Throttle, and that axis is not checked.\n\nReplaced the wires of Right stick in Combat, Default (0 controls had actions here). Save the profile to keep them.\nCombat: 2 wires from the file.\nDefault: 5 wires from the file.\nCreated Combat.\nLeft out wires for controls Right stick doesn't have: Throttle, Button 5.",
+  "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module 2026-01-JAN_00_00_00.json.\nLeft out controls Right stick doesn't have: Button 5, Throttle.\nNames for controls that are not checked were left out.\nCalibration for axes that are not checked was left out: Throttle.\nThe Output View Appearance points at Throttle, and that axis is not checked.\n\nReplaced the wires of Right stick in Combat, Default (0 controls had actions here). Save the profile to keep them.\nCombat: 2 wires from the file.\nDefault: 5 wires from the file.\nCreated Combat.\nLeft out wires for controls Right stick doesn't have: Throttle, Button 5.",
   "device": "Right stick"
  },
  "files_before": {
