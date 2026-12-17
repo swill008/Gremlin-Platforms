@@ -535,8 +535,8 @@ impl LibraryOwners for AppLibraryOwners {
         self.with_world(|world| self.host.undo_change(world, change))
     }
 
-    fn follow_profiles(&self, paths: &[String], since: &str) -> Vec<String> {
-        self.with_world(|world| self.host.follow_profiles(world, paths, since))
+    fn follow_profiles(&self, paths: &[String], last: &Map<String, Value>) -> Vec<String> {
+        self.with_world(|world| self.host.follow_profiles(world, paths, last))
     }
 
     fn undo_last(&self) -> OpResult {

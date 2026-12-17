@@ -1721,6 +1721,20 @@ impl Library {
         detail: Option<Value>,
         undone: bool,
     ) -> LibResult {
+        self.set_last_change_open(op, autosave_keys, label, detail, undone, None)
+    }
+
+    /// [`set_last_change`](Self::set_last_change) with `open`: the open profile as the change
+    /// left it (its path, what its file held, which loaded profile it is; 10 S41).
+    pub fn set_last_change_open(
+        &self,
+        op: &str,
+        autosave_keys: &[String],
+        label: &str,
+        detail: Option<Value>,
+        undone: bool,
+        open: Option<Value>,
+    ) -> LibResult {
         let _quiet = self.fs.action("", true);
         let r = self.editing(|doc| {
             let mut last = Map::new();
@@ -1731,6 +1745,9 @@ impl Library {
             last.insert("undone".into(), json!(undone));
             if let Some(d) = detail.filter(|d| truthy(Some(d))) {
                 last.insert("detail".into(), d);
+            }
+            if let Some(open) = open.clone() {
+                last.insert("open".into(), open);
             }
             doc.insert("lastChange".into(), Value::Object(last));
             Ok(())

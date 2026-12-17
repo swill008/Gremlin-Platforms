@@ -145,6 +145,76 @@ def test_undo_follows_the_profile_to_its_new_name(program: Program, ui: Ui) -> N
     assert _inputs(new, STICK_ID) == 2
 
 
+def _copy_stick(program: Program) -> str:
+    plugged = [d for d in program.call("devices") if d["name"] == "Copy Stick"]
+    if plugged:
+        return str(plugged[0]["guid"])
+    answer = program.call("test.plug", name="Copy Stick", axes=6, buttons=64, hats=2)
+    return str(answer["device"])
+
+
+def _swap(program: Program, ui: Ui, name: str) -> tuple[Path, str]:
+    """The Test Stick swapped with the Copy Stick in the open profile, not saved."""
+    other = _copy_stick(program)
+    path = _open_profile(program, name, ph.MODES)
+    _open_copy(ui)
+    ui.press(LIBRARY, "Cancel")
+    ui.press(LIBRARY, "librarySwapButton")
+    ui.press(LIBRARY, "librarySwapGo")
+    wtools.wait(
+        ui, LIBRARY, lambda r: _says(r).startswith("Swapped."), "the swap's message"
+    )
+    return path, other
+
+
+def _undo(ui: Ui) -> str:
+    ui.press(LIBRARY, "undoBarUndo")
+    items = wtools.wait(
+        ui, LIBRARY, lambda r: _says(r).startswith("Undone."), "the undo's message"
+    )
+    return _says(items)
+
+
+def test_undo_of_a_swap_leaves_a_file_it_was_never_saved_in(
+    program: Program, ui: Ui
+) -> None:
+    old, other = _swap(program, ui, "swap old")
+    before = old.read_bytes()
+    new = _save_as(program, program.home / "profiles" / "swap new.xml")
+    assert (_inputs(new, STICK_ID), _inputs(new, other)) == (0, 2)
+    _undo(ui)
+    program.call("profile.save")
+    assert (_inputs(new, STICK_ID), _inputs(new, other)) == (2, 0)
+    assert old.read_bytes() == before, "the old file never had the swap"
+    # Redo swaps only the profile that Undo changed.
+    ui.press(LIBRARY, "undoBarRedo")
+    wtools.wait(
+        ui, LIBRARY, lambda r: not _says(r).startswith("Undone."), "the redo's message"
+    )
+    program.call("profile.save")
+    assert (_inputs(new, STICK_ID), _inputs(new, other)) == (0, 2)
+    assert old.read_bytes() == before
+
+
+def test_undo_of_a_discarded_swap_changes_no_file(program: Program, ui: Ui) -> None:
+    old, _other = _swap(program, ui, "swap discarded")
+    before = old.read_bytes()
+    program.call("test.answer_dialog", path=str(old))
+    program.call("command.run", id="file.load")
+    main = _main(program)
+    ui.wait(
+        main, lambda r: any(i["text"] == "Discard" for i in r), "the question to save"
+    )
+    ui.press(main, "Discard")
+    deadline = time.monotonic() + WAIT_S
+    while program.call("state").get("unsaved"):
+        assert time.monotonic() < deadline, "the swap was not discarded"
+        time.sleep(0.1)
+    assert "never saved in swap discarded" in _undo(ui)
+    assert not program.call("state").get("unsaved"), "the open profile was changed"
+    assert old.read_bytes() == before
+
+
 def _cards(program: Program, ui: Ui) -> list[str]:
     program.call("command.run", id="view.home")
     items = wtools.read(ui, _main(program))

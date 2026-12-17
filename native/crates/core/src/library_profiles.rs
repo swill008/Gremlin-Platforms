@@ -45,6 +45,7 @@ use crate::profile_model::actions::reachable;
 use crate::profile_model::{InputKey, InputSnapshot, LoadContext, ProfileModel};
 use crate::sync::{lock, Event};
 use crate::{clock, threads};
+use serde_json::Value;
 
 // ---- responsive() and background() (10 section 6) ----------------------------------
 
@@ -793,7 +794,66 @@ fn put_back(
     );
 }
 
+/// Which run of the program this is: a loaded profile's number counts only in its own run.
+fn run_mark() -> &'static str {
+    static RUN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    RUN.get_or_init(|| {
+        let started = clock::program()
+            .now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        format!("{}-{started}", std::process::id())
+    })
+}
+
+impl Profiles {
+    fn open_model(&self) -> Option<String> {
+        let mut found = None;
+        self.open.with(&mut |current| {
+            found = current.map(|c| format!("{}-{}", run_mark(), c.id()));
+        });
+        found
+    }
+
+    /// What a profile's file holds now, as a short mark; "" when there is no file.
+    fn disk_mark(&self, path: &str) -> String {
+        self.files
+            .read(path)
+            .map(|bytes| crate::fingerprint::sha1_hex(&bytes, 40))
+            .unwrap_or_default()
+    }
+}
+
 impl ProfilePort for Profiles {
+    fn open_mark(&self) -> Option<Value> {
+        let model = self.open_model()?;
+        let mut path = String::new();
+        self.open.with(&mut |current| {
+            if let Some(file) = current.and_then(|c| c.fpath().map(Path::to_path_buf)) {
+                path = file.to_string_lossy().into_owned();
+            }
+        });
+        let disk = if path.is_empty() {
+            String::new()
+        } else {
+            self.disk_mark(&path)
+        };
+        Some(serde_json::json!({"path": path, "disk": disk, "model": model}))
+    }
+
+    fn got_change(&self, path: &str, mark: &Value) -> bool {
+        let text = |key: &str| mark.get(key).and_then(Value::as_str).unwrap_or_default();
+        let same_profile = || self.open_model().as_deref() == Some(text("model"));
+        if path.is_empty() {
+            // No file to look in: only the never-saved profile the change was made in.
+            return !text("path").is_empty() || same_profile();
+        }
+        if self.files.key(path) != self.files.key(text("path")) {
+            return true;
+        }
+        (self.is_open_path(path) && same_profile()) || self.disk_mark(path) != text("disk")
+    }
+
     fn read(&self, path: &str, f: &mut dyn FnMut(&ProfileModel)) -> Result<(), String> {
         if self.is_open_path(path) {
             let mut seen = false;
@@ -987,6 +1047,42 @@ mod tests {
 
     fn guids(ids: &[&str]) -> Vec<String> {
         ids.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    /// UNDO-SWAP-NEVER-SAVED (10 S41): whether a profile got a change is told from what was
+    /// open and what its file held when the change was made. Fails on the old code: nothing
+    /// asked, so Undo of a Swap swapped a file the swap was never in.
+    #[test]
+    fn a_change_is_only_in_the_open_profile_until_it_is_saved() {
+        let files = FakeFiles::default();
+        files.put("profiles/a.xml", XML);
+        files.put("profiles/b.xml", XML);
+        let r = rig(files, Some(model(Some("profiles/a.xml"))));
+        let mark = r.profiles.open_mark().unwrap();
+        let got = |path: &str| r.profiles.got_change(path, &mark);
+        // Still open with the change; another profile got it on disk.
+        assert!(got("profiles/a.xml") && got("PROFILES\\A.xml") && got("profiles/b.xml"));
+        // The same file opened again, or another profile opened: the change is gone.
+        *lock(&r.open.profile) = Some(model(Some("profiles/a.xml")));
+        assert!(!got("profiles/a.xml"));
+        *lock(&r.open.profile) = Some(model(Some("profiles/b.xml")));
+        assert!(!got("profiles/a.xml"));
+        assert!(got("profiles/b.xml"));
+        // Saved with the change before it was closed: it has it.
+        r.files.put("profiles/a.xml", "<profile changed='1'/>");
+        assert!(got("profiles/a.xml"));
+    }
+
+    /// The same for a profile that was never saved: only that one, never the next new one.
+    #[test]
+    fn a_change_in_a_never_saved_profile_is_not_looked_for_in_the_next_one() {
+        let r = rig(FakeFiles::default(), Some(model(None)));
+        let mark = r.profiles.open_mark().unwrap();
+        assert!(r.profiles.got_change("", &mark));
+        *lock(&r.open.profile) = Some(model(None));
+        assert!(!r.profiles.got_change("", &mark));
+        *lock(&r.open.profile) = None;
+        assert!(!r.profiles.got_change("", &mark));
     }
 
     // Mirrors test_device_library_LP_profiles.py::test_profiles_using_lists_open_saved_and_recent

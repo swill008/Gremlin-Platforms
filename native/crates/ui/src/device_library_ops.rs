@@ -274,9 +274,12 @@ fn last_change(be: &dyn Backend) -> Value {
     })
 }
 
-/// A Copy, Swap or Change vJoy Output run again (Redo, 10 S41): its profiles under the names
-/// they have now, when one was saved under another name since the change was made (`since`).
-fn followed(be: &dyn Backend, work: Work, since: &str) -> Work {
+/// What an Undo put back: the profiles it changed, and the change as it recorded itself.
+type PutBack = Option<(Value, Value)>;
+
+/// A Copy, Swap or Change vJoy Output run again (Redo, 10 S41): in the profiles its Undo
+/// changed, under the names they have now. A file the change was never in stays as it is.
+fn followed(be: &dyn Backend, work: Work, undone: &PutBack) -> Work {
     let Work::Call { method, mut args } = work else {
         return work;
     };
@@ -285,12 +288,15 @@ fn followed(be: &dyn Backend, work: Work, since: &str) -> Work {
         "swap" => 3,
         _ => return Work::Call { method, args },
     };
-    if let Some(paths) = args.get(at).filter(|_| !since.is_empty()).cloned() {
-        match be.call("follow_profiles", vec![paths, json!(since)]) {
-            Ok(now @ Value::Array(_)) => args[at] = now,
-            Ok(_) => {}
-            Err(f) => f.log("Device Library: the profiles' new names"),
-        }
+    if let (Some((changed, last)), true) = (undone, args.len() > at) {
+        args[at] = match be.call("follow_profiles", vec![changed.clone(), last.clone()]) {
+            Ok(now @ Value::Array(_)) => now,
+            Ok(_) => changed.clone(),
+            Err(f) => {
+                f.log("Device Library: the profiles' new names");
+                changed.clone()
+            }
+        };
     }
     Work::Call { method, args }
 }
@@ -1212,13 +1218,10 @@ impl Ops {
         let (mut undo, mut redo): (Option<Own>, Option<Own>) = (None, None);
         let title = action.as_ref().map(|a| a.title.clone()).unwrap_or_default();
         if let Some(action) = action {
-            let change = last_change(be);
-            // When the change was first made: a Redo follows every rename after it.
-            let made_at = get(&change, "at")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_owned();
-            let kept = Arc::new(Mutex::new(change));
+            let kept = Arc::new(Mutex::new(last_change(be)));
+            // What the last Undo changed, for the Redo after it.
+            let put_back: Arc<Mutex<PutBack>> = Arc::default();
+            let told = Arc::clone(&put_back);
             let undo_title = format!("Undid {}", action.title);
             let held = Arc::clone(&kept);
             undo = Some(Arc::new(move |be: &dyn Backend| {
@@ -1228,11 +1231,18 @@ impl Ops {
                 } else {
                     call("undo_last", vec![])
                 };
-                grouped(be, &undo_title, work).run(be)
+                let out = grouped(be, &undo_title, work).run(be)?;
+                if truthy(get(&out, "ok")) {
+                    let changed = get(&out, "changed").filter(|c| c.is_array()).cloned();
+                    *told.lock().unwrap_or_else(|e| e.into_inner()) =
+                        changed.map(|c| (c, last_change(be)));
+                }
+                Ok(out)
             }));
             let (redo_title, work) = (action.title.clone(), action.work.clone());
             redo = Some(Arc::new(move |be: &dyn Backend| {
-                let again = followed(be, work.clone(), &made_at);
+                let undone = put_back.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                let again = followed(be, work.clone(), &undone);
                 let out = grouped(be, &redo_title, again).run(be)?;
                 if out.is_object() && truthy(get(&out, "ok")) {
                     let change = last_change(be);

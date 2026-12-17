@@ -895,9 +895,14 @@ impl Swapper<'_> {
             "profiles": changed,
             "has": [listed(&has_a), listed(&has_b)],
         });
-        let rec = self
-            .lib
-            .set_last_change("swap", &autosaves, &label, Some(detail), false);
+        let rec = self.lib.set_last_change_open(
+            "swap",
+            &autosaves,
+            &label,
+            Some(detail),
+            false,
+            self.profiles.open_mark(),
+        );
         if !rec.ok {
             out.warnings.push(format!(
                 "The Library couldn't record the swap ({}).",

@@ -388,15 +388,15 @@ impl LibraryHost {
         self.copier(world, &build).undo_change(last)
     }
 
-    /// The profiles of a change made at `since`, under the names they have now (S41, Redo).
+    /// The profiles of the change `last`, under the names they have now (S41, Redo).
     pub fn follow_profiles(
         &self,
         world: &StoreWorld<'_>,
         paths: &[String],
-        since: &str,
+        last: &Map<String, Value>,
     ) -> Vec<String> {
         let build = self.build(world);
-        self.copier(world, &build).follow_profiles(paths, since)
+        self.copier(world, &build).follow_profiles(paths, last)
     }
 
     /// `library_swap.plan_swap` (S27).

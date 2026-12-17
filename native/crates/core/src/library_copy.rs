@@ -214,6 +214,16 @@ pub trait ProfilePort {
     fn is_the_open_profile(&self, _path: &str) -> bool {
         true
     }
+    /// The open profile as a change just left it (10 S41): its path, what its file holds
+    /// (the change is only in memory until it is saved) and which loaded profile it is.
+    fn open_mark(&self) -> Option<Value> {
+        None
+    }
+    /// The profile `path` got the change made when `mark` was taken: a profile that wasn't
+    /// open got it on disk; the open one while it stays open, or once it was saved.
+    fn got_change(&self, _path: &str, _mark: &Value) -> bool {
+        true
+    }
 }
 
 /// What a pack holds (`device_pack.pack_item_ids`).
@@ -1361,7 +1371,7 @@ impl Copier<'_> {
         let history = self
             .lib
             .add_history(setup_key, &format!("Restored to {shown}"));
-        let last = self.lib.set_last_change("copy", &keys, &label, None, false);
+        let last = self.record_change("copy", &keys, &label, None, false);
         for r in [history, last] {
             if !r.ok {
                 out.warnings.push(format!(
@@ -1511,7 +1521,7 @@ impl Copier<'_> {
                 ),
             ));
         }
-        recorded.push(self.lib.set_last_change("copy", &keys, &label, None, false));
+        recorded.push(self.record_change("copy", &keys, &label, None, false));
         for r in recorded {
             if !r.ok {
                 out.warnings.push(format!(
@@ -1901,7 +1911,7 @@ impl Copier<'_> {
             };
             return out;
         }
-        let rec = self.lib.set_last_change(
+        let rec = self.record_change(
             "output",
             &keys,
             &format!("Change vJoy Output of {shown} ({})", moves_text(&clean)),
@@ -2000,7 +2010,7 @@ impl Copier<'_> {
         setup: &SetupRow,
         module: bool,
         bindings: bool,
-        since: Option<&str>,
+        last: Option<&Map<String, Value>>,
     ) -> OpResult {
         let guid = dev.guid.clone();
         let own = self.lib.own_name(&dev.name, &guid);
@@ -2064,7 +2074,7 @@ impl Copier<'_> {
             }
             out.notes.push(format!("Restored {name}'s module file."));
         }
-        let paths = self.follow(setup.profiles.iter().filter_map(row_path).collect(), since);
+        let paths = self.follow(setup.profiles.iter().filter_map(row_path).collect(), last);
         let uid = uid(&guid);
         let wanted = is_setup_part(&holds, "bindings") || is_setup_part(&covers, "bindings");
         if let (true, true, false, Some(uid)) = (bindings, wanted, paths.is_empty(), uid) {
@@ -2126,23 +2136,27 @@ impl Copier<'_> {
 
     /// [`follow`](Self::follow) for a Redo, which runs the change again: the profiles it was
     /// made in, under the names they have now.
-    pub fn follow_profiles(&self, paths: &[String], since: &str) -> Vec<String> {
-        self.follow(paths.to_vec(), Some(since))
+    pub fn follow_profiles(&self, paths: &[String], last: &Map<String, Value>) -> Vec<String> {
+        self.follow(paths.to_vec(), Some(last))
     }
 
     /// Undo and Redo go where the profiles went (10 S41): a profile saved under another
     /// name since the change (Save Profile As, also a first save from "") is changed under
     /// the new name too, through every rename that followed. A name that isn't the open
     /// profile any more ("" after its first save) is left out; a file that is no longer there
-    /// is skipped, not a failure. `since` None follows nothing (a Restore by hand).
-    fn follow(&self, paths: Vec<String>, since: Option<&str>) -> Vec<String> {
-        let Some(since) = since else {
+    /// is skipped, not a failure. A profile the change was made
+    /// in but never saved in, and that is no longer open with it, is left alone: it never got
+    /// the change. `last` None follows nothing (a Restore by hand).
+    fn follow(&self, paths: Vec<String>, last: Option<&Map<String, Value>>) -> Vec<String> {
+        let Some(last) = last else {
             return paths;
         };
-        let renames = self.lib.profile_renames_since(since);
-        if renames.is_empty() {
-            return paths;
-        }
+        let since = last.get("at").and_then(Value::as_str).unwrap_or_default();
+        let renames = if since.is_empty() {
+            Vec::new()
+        } else {
+            self.lib.profile_renames_since(since)
+        };
         let key = |p: &str| p.to_lowercase();
         let mut all = paths;
         let mut added: Vec<String> = Vec::new();
@@ -2159,12 +2173,51 @@ impl Copier<'_> {
         }
         all.into_iter()
             .filter(|p| {
-                if p.is_empty() && left_blank {
-                    return self.profiles.is_the_open_profile("");
+                if p.is_empty() && left_blank && !self.profiles.is_the_open_profile("") {
+                    return false;
                 }
-                !added.contains(p) || self.profiles.exists(p)
+                if added.contains(p) {
+                    return self.profiles.exists(p);
+                }
+                last.get("open")
+                    .is_none_or(|mark| self.profiles.got_change(p, mark))
             })
             .collect()
+    }
+
+    /// Nothing was put back because the change was never saved in the profiles it was made
+    /// in, and they aren't open any more: says so, by name.
+    fn say_never_saved(&self, out: &mut OpResult, asked: &[String], last: &Map<String, Value>) {
+        if !out.changed.is_empty() || !out.failed.is_empty() {
+            return;
+        }
+        let Some(mark) = last.get("open") else { return };
+        let mut names: Vec<String> = Vec::new();
+        for path in asked {
+            if !self.profiles.got_change(path, mark) {
+                push_new(&mut names, profile_name(path));
+            }
+        }
+        if !names.is_empty() {
+            out.notes.push(format!(
+                "No bindings had to be put back: the change was never saved in {}.",
+                names.join(", ")
+            ));
+        }
+    }
+
+    /// `set_last_change` with the open profile as this change left it, for its Undo.
+    fn record_change(
+        &self,
+        op: &str,
+        keys: &[String],
+        label: &str,
+        detail: Option<Value>,
+        undone: bool,
+    ) -> LibResult {
+        let open = self.profiles.open_mark();
+        self.lib
+            .set_last_change_open(op, keys, label, detail, undone, open)
     }
 
     /// The words about the bindings after an Undo: the profiles they were put back in, or,
@@ -2263,16 +2316,10 @@ impl Copier<'_> {
         let undone = last
             .get("undone")
             .is_some_and(|v| v.as_bool().unwrap_or(false));
-        // The profiles saved under another name since this change are changed there too.
-        let since: Option<String> = last
-            .get("at")
-            .and_then(Value::as_str)
-            .filter(|s| !s.is_empty())
-            .map(str::to_owned);
         if op == "swap" {
             if let Some(detail) = last.get("detail").and_then(Value::as_object) {
                 if !detail.is_empty() {
-                    return self.undo_swap(detail, &found, &label, undone, since.as_deref());
+                    return self.undo_swap(detail, &found, &label, undone, Some(&last));
                 }
             }
         }
@@ -2289,6 +2336,7 @@ impl Copier<'_> {
             }
         }
         let mut keys: Vec<String> = Vec::new();
+        let mut asked: Vec<String> = Vec::new();
         for (_, pairs) in &by_device {
             let dev = &pairs[0].0;
             let mut paths: Vec<String> = Vec::new();
@@ -2299,8 +2347,11 @@ impl Copier<'_> {
                     }
                 }
             }
+            for path in &paths {
+                push_new(&mut asked, path.clone());
+            }
             // Undo's own autosave covers the followed profiles too, so Redo reaches them.
-            let paths = self.follow(paths, since.as_deref());
+            let paths = self.follow(paths, Some(&last));
             match self.autosave(
                 &dev.name,
                 &dev.guid,
@@ -2316,15 +2367,16 @@ impl Copier<'_> {
         for (_, pairs) in &by_device {
             for (index, (dev, setup)) in pairs.iter().enumerate() {
                 // The module file once per stick; the bindings per autosave.
-                let answer = self.restore_one(dev, setup, index == 0, true, since.as_deref());
+                let answer = self.restore_one(dev, setup, index == 0, true, Some(&last));
                 out.merge(&answer);
             }
         }
+        self.say_never_saved(&mut out, &asked, &last);
         if out.notes.is_empty() && out.changed.is_empty() {
             return nothing_put_back(out);
         }
         Self::say_bindings(&mut out);
-        let rec = self.lib.set_last_change(&op, &keys, &label, None, !undone);
+        let rec = self.record_change(&op, &keys, &label, None, !undone);
         if !rec.ok {
             out.warnings.push(format!(
                 "The Library couldn't record the undo ({}).",
@@ -2342,7 +2394,7 @@ impl Copier<'_> {
         found: &[(DeviceRow, SetupRow)],
         label: &str,
         undone: bool,
-        since: Option<&str>,
+        last: Option<&Map<String, Value>>,
     ) -> OpResult {
         let broken =
             || OpResult::fail("The swap to undo isn't recorded fully, so nothing was put back.");
@@ -2365,18 +2417,16 @@ impl Copier<'_> {
                     .collect()
             })
             .unwrap_or_default();
-        let paths: Vec<String> = self.follow(
-            detail
-                .get("profiles")
-                .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .filter_map(|v| v.as_str().map(str::to_owned))
-                        .collect()
-                })
-                .unwrap_or_default(),
-            since,
-        );
+        let asked: Vec<String> = detail
+            .get("profiles")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(str::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let paths = self.follow(asked.clone(), last);
         let Some(has) = detail.get("has").and_then(Value::as_array) else {
             return broken();
         };
@@ -2409,7 +2459,7 @@ impl Copier<'_> {
                         self.lib.shown(&here.0, &here.1)
                     )),
                     Some((dev, setup)) => {
-                        let answer = self.restore_one(dev, setup, true, false, since);
+                        let answer = self.restore_one(dev, setup, true, false, last);
                         out.merge(&answer);
                     }
                 }
@@ -2443,11 +2493,14 @@ impl Copier<'_> {
             // Redo swaps again only the profiles this put back (S41).
             detail_out.insert("profiles".into(), Value::from(done.changed.clone()));
         }
+        if let Some(last) = last {
+            self.say_never_saved(&mut out, &asked, last);
+        }
         if out.notes.is_empty() && out.changed.is_empty() {
             return nothing_put_back(out);
         }
         Self::say_bindings(&mut out);
-        let rec = self.lib.set_last_change(
+        let rec = self.record_change(
             "swap",
             &keys,
             label,

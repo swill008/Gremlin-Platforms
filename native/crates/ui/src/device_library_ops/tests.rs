@@ -654,55 +654,39 @@ fn an_action_undoes_from_its_autosaves_and_redoes_by_running_again() {
     assert_eq!(host.be.called("undo_change")[1], vec![json!({"change": 2})]);
 }
 
-/// LIB-UNDO-SAVE-AS (10 S41): a Redo goes to the profile's new name, also on the second round
-/// (the time asked about stays the first change's). Fails on the old code: it ran again on the
-/// names the window started with.
+/// LIB-UNDO-SAVE-AS (10 S41): a Redo runs again in the profiles its Undo changed, under the
+/// names they have now. Fails on the old code: it ran again on the names the window started
+/// with, so a profile saved under another name was missed and a file the change was never in
+/// was changed.
 #[test]
-fn redo_runs_again_on_the_names_the_profiles_have_now() {
+fn redo_runs_again_on_the_profiles_the_undo_changed() {
     let be = Fake::default();
     be.answers
         .lock()
         .unwrap()
-        .insert("follow_profiles".to_owned(), json!(["a.xml", "b.xml"]));
-    let old = json!(["a.xml"]);
-    let now = json!(["a.xml", "b.xml"]);
-    let (n, e) = (json!("x"), json!([]));
+        .insert("follow_profiles".to_owned(), json!(["b.xml", "c.xml"]));
+    let (n, e, old) = (json!("x"), json!([]), json!(["a.xml"]));
+    let undone = Some((json!(["b.xml"]), json!({"at": "t"})));
+    let copy = [&n, &n, &n, &e, &old, &e];
+    let output = [&n, &n, &e, &n, &old];
+    let swap = [&e, &e, &e, &old];
     for (method, args, at) in [
-        (
-            "copy",
-            vec![
-                n.clone(),
-                n.clone(),
-                n.clone(),
-                e.clone(),
-                old.clone(),
-                e.clone(),
-            ],
-            4,
-        ),
-        (
-            "change_output",
-            vec![n.clone(), n.clone(), e.clone(), json!(false), old.clone()],
-            4,
-        ),
-        (
-            "swap",
-            vec![e.clone(), e.clone(), e.clone(), old.clone()],
-            3,
-        ),
+        ("copy", &copy[..], 4),
+        ("change_output", &output[..], 4),
+        ("swap", &swap[..], 3),
     ] {
-        let Work::Call { args: got, .. } =
-            followed(&be, call(method, args.clone()), "2026-12-17T14:00:00")
+        let args: Vec<Value> = args.iter().map(|v| (*v).clone()).collect();
+        let Work::Call { args: got, .. } = followed(&be, call(method, args.clone()), &undone)
         else {
             panic!("{method} is one call");
         };
-        assert_eq!(got[at], now, "{method}");
+        assert_eq!(got[at], json!(["b.xml", "c.xml"]), "{method}");
         assert_eq!(
             be.called("follow_profiles").last().unwrap(),
-            &vec![old.clone(), json!("2026-12-17T14:00:00")]
+            &vec![json!(["b.xml"]), json!({"at": "t"})]
         );
-        // A change with no time follows nothing.
-        let Work::Call { args: same, .. } = followed(&be, call(method, args.clone()), "") else {
+        // An Undo that named no profiles: as the window asked.
+        let Work::Call { args: same, .. } = followed(&be, call(method, args.clone()), &None) else {
             panic!("{method} is one call");
         };
         assert_eq!(same, args);
