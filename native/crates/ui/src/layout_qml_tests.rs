@@ -390,8 +390,8 @@ STYLE
     tpl.replace("STYLE", STYLE_STUB).replace("DIALOG", &dialog)
 }
 
-/// The real Copy to Another Stick dialog with `modes` modes: the width its contents ask for,
-/// and the height of the box the modes are in.
+/// The real Copy to Another Stick dialog with `modes` modes: the width its contents ask for
+/// and the number of rows made for the modes.
 fn library_copy_qml(modes: u32) -> String {
     let src = include_str!("../../../../qml/DialogLibraryCopy.qml");
     let dialog = block(src, "objectName: \"libraryCopyDialog\"", "Dialog {");
@@ -418,7 +418,7 @@ STYLE
             _dlg.modes = list
             var box = _modeScroll.parent
             var column = box.parent.parent
-            return [column.implicitWidth, box.implicitHeight, _modeFlow.children.length]
+            return [column.implicitWidth, _modeFlow.children.length]
                 .map((v) => Math.round(v)).join(",")
         } catch (e) {
             return "exception: " + e
@@ -572,15 +572,16 @@ fn library_gripes() {
     // (The stub holds no part tick boxes, so the content is its shortest: 167 here, 143 on the old source.)
     assert!(high >= 160.0, "the settings dialog is {high} high");
 
-    // LIB-COPY-MODES-CUT (10 S23): 40 modes ask for no more width than the dialog has and
-    // their box stops at about four lines (old source: one row, over 8,000 px wide).
-    for modes in [2, 40] {
-        let got = qml_check(&library_copy_qml(modes), &[]);
-        let v = numbers(&got);
-        assert!(v[0] <= 612.0, "{modes} modes: the contents ask for {got}");
-        assert!(v[1] <= 137.0, "{modes} modes: the box is too high ({got})");
-        assert!(v[2] >= f64::from(modes), "{modes} modes: one is missing ({got})");
-    }
+    // LIB-COPY-MODES-CUT (10 S23): 40 modes ask for no more width than 2 do, and all are
+    // there (old source: one row, over 8,000 px wide). How they wrap and scroll in the real
+    // window: test/parity_ui/test_library_copy_undo_names.py.
+    let few = numbers(&qml_check(&library_copy_qml(2), &[]));
+    let many = numbers(&qml_check(&library_copy_qml(40), &[]));
+    assert!(
+        many[0] <= few[0] + 0.5,
+        "40 modes {many:?}, 2 modes {few:?}"
+    );
+    assert!(few[1] >= 2.0 && many[1] >= 40.0, "a mode is missing");
 
     // 55: History's right pane is never wider than its window: its buttons go under each other
     // when they don't fit in one row.
