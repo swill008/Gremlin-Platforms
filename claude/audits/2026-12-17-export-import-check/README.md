@@ -1,4 +1,6 @@
 # Export / Import Device: full function check of 2.0.3 (2026-12-17)
+
+**The merged list with the code audit is REPORT.md.**
 The published 2.0.3 zip, off-screen test mode, a copy of the user's data (real devices, maps and images; pretend vJoy 1 and Test Stick), driven through the real window; files compared by content. User's data unchanged (87 files hashed before and after). Automatic tests run too, all passing. Nothing was fixed here.
 
 ## Faults

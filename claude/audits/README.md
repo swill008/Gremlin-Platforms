@@ -65,4 +65,4 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - `2026-12-15-gui-evaluation/` — Full function test and screen evaluation of 2.0.2 (21 testers + the real PC): README is the merged gripe list for the walk-through with the user; one file per tester
 - `2026-12-14-prerelease-map-check.md` — Full program-map check before the release (REL-MAPCHECK): counts recounted (S 1616, Q 182, gaps 113), the 2026-12-14 gaps checked for fixed + tests, stale built marks fixed, items left for the user
 - `2026-12-15-rust-size-speed.md` — Size, memory and speed of the Rust program 2.0.2, beside the recorded Python figures
-- `2026-12-17-export-import-check/` — Export / Import Device of 2.0.3, every step in the real window with pictures: 10 faults (OSC import freezes the program), smaller points, what works, what was not tested
+- `2026-12-17-export-import-check/` — Export / Import Device of 2.0.3, every step in the real window with pictures: start with REPORT.md: 37 failures and 17 gripes from the screen test and a six-part code audit, nothing fixed yet
