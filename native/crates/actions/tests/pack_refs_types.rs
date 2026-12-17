@@ -4,6 +4,8 @@
 //! type fails here until it is listed, and one that names something until
 //! `gremlin_core::pack_refs` finds it in what its write hook writes.
 
+#![allow(clippy::unwrap_used)] // a test: a failed read must fail it
+
 use std::fs;
 use std::path::Path;
 

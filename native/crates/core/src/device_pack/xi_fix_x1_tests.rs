@@ -597,3 +597,21 @@ fn a_deleted_or_moved_aside_module_file_is_told_to_the_reload_listeners() {
     store.move_aside_path(&two, "20260101-000000").unwrap();
     assert_eq!(*hooks.0.lock().unwrap(), vec![one, two]);
 }
+
+/// Fails on the first form of the fix: a device id in capitals and a name with extra spaces
+/// (as the driver gives it) counted as a change, so "Import Ignored" missed the user's own files.
+#[test]
+fn this_pcs_binding_is_not_a_difference() {
+    let doc = |text: &str| {
+        crate::pyjson::parse(text)
+            .unwrap()
+            .as_object()
+            .unwrap()
+            .clone()
+    };
+    let here =
+        doc(r#"{"device":" Stick  A ","boundName":" Stick  A ","boundGuidLocal":"87FDB100"}"#);
+    let merged = doc(r#"{"device":"Stick A","boundName":"Stick A","boundGuidLocal":"87fdb100"}"#);
+    assert!(same_document(&here, &merged));
+    assert!(!same_document(&here, &doc(r#"{"device":"Stick B"}"#)));
+}

@@ -318,7 +318,11 @@ pub fn plain_read_reason(kind: FileKind, reason: &str) -> String {
             }
         }
         FileKind::DeviceFile => {
-            if reason.contains("no gmap.json") || reason.contains("gmap.json is not one") {
+            // Bytes that aren't a zip are no device file either (08 S79a).
+            if reason.contains("no gmap.json")
+                || reason.contains("gmap.json is not one")
+                || reason.contains("Not a valid zip")
+            {
                 return "This isn't a device file.".to_owned();
             }
         }

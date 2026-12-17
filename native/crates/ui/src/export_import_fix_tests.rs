@@ -559,12 +559,20 @@ fn an_output_name_box_shows_what_the_import_will_use_after_the_file_is_opened_tw
         "an_output_name_box_shows_what_the_import_will_use_after_the_file_is_opened_twice",
         "({})",
         r#"
+        var _seen = null
         function box() {
             // Only in a row that is still shown: a replaced row goes a turn later.
             var found = xWhere(function(o) {
-                return o.placeholderText === "Output name on this machine" && o.parent && o.parent.parent
+                return o.placeholderText === "Output name on this machine"
             })
-            return found.length ? found[found.length - 1] : null
+            // The row made last: the replaced one goes a turn later, and the script has no turns.
+            var made = null
+            for (var i = 0; i < found.length; ++i) {
+                if (!_seen || found[i] !== _seen)
+                    made = found[i]
+            }
+            _seen = made
+            return made
         }
         openFile("file:///C:/files/stick.gmap")
         var first = box()

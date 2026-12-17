@@ -1002,6 +1002,9 @@ pub(crate) fn plain_pack_problem(cause: &str) -> String {
 
 /// `_read_zip(path)` over the file's bytes: `Err` is the reason it can't be read.
 pub fn read_zip(bytes: &[u8]) -> Result<Loaded, String> {
+    if bytes.is_empty() {
+        return Err(plain_pack_problem("no element found"));
+    }
     let pack = DevicePack::read(bytes).map_err(error_text)?;
     if let Some(wires) = &pack.wires {
         let problem = wires_problem(wires);
@@ -3542,16 +3545,18 @@ impl<'a> PackImport<'a> {
 }
 
 /// Whether the module file `existing` already holds what an import would write (`merged`):
-/// the two documents are compared, not their text. What the merge only fills in when the
-/// file lacks it (the binding's name and id, empty claim lists and names, empty calibration)
-/// and the order of the claim's lists and of the keys are not a difference.
+/// the two documents are compared, not their text. The binding (this PC's own name and id of
+/// the device, which no file carries), spaces in the device's name, what the merge only fills
+/// in when the file lacks it (empty claim lists and names, empty calibration) and the order of
+/// the claim's lists and of the keys are not a difference.
 fn same_document(existing: &Doc, merged: &Doc) -> bool {
     fn tidy(doc: &Doc, like: &Doc) -> Doc {
         let mut out = doc.clone();
         for key in ["boundName", "boundGuidLocal"] {
-            if !like.contains_key(key) {
-                out.shift_remove(key);
-            }
+            out.shift_remove(key);
+        }
+        if let Some(Value::String(name)) = out.get_mut("device") {
+            *name = collapse(name);
         }
         let empty_object =
             |v: Option<&Value>| v.and_then(Value::as_object).is_some_and(Map::is_empty);

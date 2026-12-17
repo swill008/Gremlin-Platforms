@@ -2973,7 +2973,7 @@ fn file_problems_are_said_in_plain_words_gripe_92() {
     );
     assert_eq!(
         plain_read_reason(DeviceFile, "Not a valid zip."),
-        "This file can't be read."
+        "This isn't a device file."
     );
     for text in [
         "The file is empty.",
