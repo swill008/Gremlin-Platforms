@@ -2863,3 +2863,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-16 | CI run 49963252178 (2.0.3): rust job failed at Clippy, seen_tests compiled without qt_base; fixed; all CI Rust steps run locally | CI failure + lead fix | no data | 13 min | 20:55-21:08 |
 | 2026-12-16 | CI run 49965036324 (2.0.3, after the fix): check, rust, package all green | CI | 28-36 min | 33 min | 21:08-21:41 |
 | 2026-12-16 | Release workflow 49969671907 (publish): 2.0.3 published, Setup 65.5 MB + zip 51.1 MB, tag on e52da965a | release workflow | 18 min (2.0.2) | 18 min | 21:41-21:59 |
+| 2026-12-17 | Lead: full check of Export / Import Device on the published 2.0.3: automatic tests (5 min), every step on screen, report | lead live check | no timing data | 30 min | 10:22-10:52 |
