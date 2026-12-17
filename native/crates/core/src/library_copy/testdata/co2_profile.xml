@@ -3,16 +3,6 @@
     <inputs>
         <input>
             <device-id>97b77b40-07d8-11f0-8028-444553540000</device-id>
-            <input-type>button</input-type>
-            <mode>Default</mode>
-            <input-id>4</input-id>
-            <action-configuration>
-                <root-action>2b0d6c19-f271-4648-b8b2-ed91308322f4</root-action>
-                <behavior>button</behavior>
-            </action-configuration>
-        </input>
-        <input>
-            <device-id>97b77b40-07d8-11f0-8028-444553540000</device-id>
             <input-type>axis</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
@@ -58,6 +48,16 @@
             <input-id>3</input-id>
             <action-configuration>
                 <root-action>8a7f0307-3577-4861-a769-8d31063270fa</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>97b77b40-07d8-11f0-8028-444553540000</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>4</input-id>
+            <action-configuration>
+                <root-action>2b0d6c19-f271-4648-b8b2-ed91308322f4</root-action>
                 <behavior>button</behavior>
             </action-configuration>
         </input>
@@ -109,91 +109,6 @@
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library>
-        <action id="2b0d6c19-f271-4648-b8b2-ed91308322f4" type="root">
-            <actions>
-                <action-id>461a20a6-dcbb-4edd-aeb5-928c308e525f</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
-        <action id="461a20a6-dcbb-4edd-aeb5-928c308e525f" type="macro">
-            <property type="bool">
-                <name>is-exclusive</name>
-                <value>False</value>
-            </property>
-            <property type="bool">
-                <name>is-preemptive</name>
-                <value>False</value>
-            </property>
-            <property type="string">
-                <name>repeat-mode</name>
-                <value>Single</value>
-            </property>
-            <property type="int">
-                <name>repeat-count</name>
-                <value>1</value>
-            </property>
-            <property type="float">
-                <name>repeat-delay</name>
-                <value>0.1</value>
-            </property>
-            <macro-action type="vjoy">
-                <property type="int">
-                    <name>vjoy-id</name>
-                    <value>1</value>
-                </property>
-                <property type="input_type">
-                    <name>input-type</name>
-                    <value>button</value>
-                </property>
-                <property type="int">
-                    <name>input-id</name>
-                    <value>16</value>
-                </property>
-                <property type="bool">
-                    <name>value</name>
-                    <value>True</value>
-                </property>
-            </macro-action>
-            <macro-action type="pause">
-                <property type="float">
-                    <name>duration</name>
-                    <value>0.0</value>
-                </property>
-            </macro-action>
-            <macro-action type="vjoy">
-                <property type="int">
-                    <name>vjoy-id</name>
-                    <value>1</value>
-                </property>
-                <property type="input_type">
-                    <name>input-type</name>
-                    <value>button</value>
-                </property>
-                <property type="int">
-                    <name>input-id</name>
-                    <value>16</value>
-                </property>
-                <property type="bool">
-                    <name>value</name>
-                    <value>False</value>
-                </property>
-            </macro-action>
-            <property type="string">
-                <name>action-label</name>
-                <value>Macro</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>press</value>
-            </property>
-        </action>
         <action id="80117ee9-6113-4d79-95a9-3e9ff5112d89" type="root">
             <actions>
                 <action-id>bdeb1f23-a8e5-4adf-aacc-8fb0372d748b</action-id>
@@ -576,6 +491,91 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>both</value>
+            </property>
+        </action>
+        <action id="2b0d6c19-f271-4648-b8b2-ed91308322f4" type="root">
+            <actions>
+                <action-id>461a20a6-dcbb-4edd-aeb5-928c308e525f</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value>Root</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="461a20a6-dcbb-4edd-aeb5-928c308e525f" type="macro">
+            <property type="bool">
+                <name>is-exclusive</name>
+                <value>False</value>
+            </property>
+            <property type="bool">
+                <name>is-preemptive</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>repeat-mode</name>
+                <value>Single</value>
+            </property>
+            <property type="int">
+                <name>repeat-count</name>
+                <value>1</value>
+            </property>
+            <property type="float">
+                <name>repeat-delay</name>
+                <value>0.1</value>
+            </property>
+            <macro-action type="vjoy">
+                <property type="int">
+                    <name>vjoy-id</name>
+                    <value>2</value>
+                </property>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>16</value>
+                </property>
+                <property type="bool">
+                    <name>value</name>
+                    <value>True</value>
+                </property>
+            </macro-action>
+            <macro-action type="pause">
+                <property type="float">
+                    <name>duration</name>
+                    <value>0.0</value>
+                </property>
+            </macro-action>
+            <macro-action type="vjoy">
+                <property type="int">
+                    <name>vjoy-id</name>
+                    <value>2</value>
+                </property>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>16</value>
+                </property>
+                <property type="bool">
+                    <name>value</name>
+                    <value>False</value>
+                </property>
+            </macro-action>
+            <property type="string">
+                <name>action-label</name>
+                <value>Macro</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>press</value>
             </property>
         </action>
         <action id="f937e754-2dea-4e84-9be0-0b1a8d382712" type="root">

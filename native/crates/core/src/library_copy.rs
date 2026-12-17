@@ -14,8 +14,8 @@
 //!   `_build`, `_gmap_parts`, `_contents`, `_with_folder`, `current_pack`).
 //! - [`StickPort`]: the device class, the live device list and the module store.
 //!
-//! `device_pack._retarget_vjoy` (Change vJoy Output) and `library.module_bytes` /
-//! `folder_files` (Undo) are ported here.
+//! `library.module_bytes` / `folder_files` (Undo) are ported here. Change vJoy Output moves
+//! what an action names through `pack_refs::rewrite` (10 S30).
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -28,10 +28,12 @@ use serde_json::{Map, Value};
 use crate::event::InputType;
 use crate::fingerprint::stored_guid_key;
 use crate::library::{built_in_refusal, DeviceRow, LibResult, Library, SetupRow, PARTS, TRIGGERS};
+use crate::pack_refs::{refs_of, rewrite, PackRef, RefMoves};
 use crate::profile_model::{
     actions, normalize_uuid, Controls, InputKey, LoadContext, ProfileModel,
 };
 use crate::profile_xml::{parse_element, Element, Input};
+use crate::pyfloat::python_int;
 use crate::stores::PackMembers;
 
 /// The pack pieces each part of a saved setup is (10 S11).
@@ -561,12 +563,6 @@ fn prop_text(element: &Element, name: &str) -> Option<String> {
         .and_then(Element::text)
 }
 
-fn prop_int(element: &Element, name: &str) -> i64 {
-    prop_text(element, name)
-        .and_then(|t| t.trim().parse().ok())
-        .unwrap_or(0)
-}
-
 /// `_vjoy_number_ids`: the `vjoy-id` properties anywhere inside an element.
 fn vjoy_number_ids(node: &Element, found: &mut Vec<i64>) {
     for child in node.elements() {
@@ -585,25 +581,87 @@ fn vjoy_number_ids(node: &Element, found: &mut Vec<i64>) {
     }
 }
 
-/// One Map to vJoy action on an input (`_vjoy_actions`).
+/// One use of a vJoy by an action on an input (`_vjoy_actions`, widened by 10 S30): a Map to
+/// vJoy action, a Macro vJoy step or a vJoy Condition, at any depth.
 struct VjoyUse {
     item: Input,
     vjoy: i64,
     kind: String,
     number: i64,
+    /// Map to vJoy and Macro steps send to the control; a Condition only reads it, so it needs
+    /// no claim.
+    sends: bool,
 }
 
+fn prop_vjoy(element: &Element, name: &str) -> i64 {
+    prop_text(element, name)
+        .and_then(|t| python_int(&t))
+        .unwrap_or(0)
+}
+
+/// What an action sends to a vJoy: (vjoy, kind word, control number) of a Map to vJoy action
+/// and of each Macro vJoy step.
+fn vjoy_sends(action: &Element) -> Vec<(i64, String, i64)> {
+    let mut sends = Vec::new();
+    match action.attribute("type") {
+        Some("map-to-vjoy") => sends.push((
+            prop_vjoy(action, "vjoy-device-id"),
+            prop_text(action, "vjoy-input-type").unwrap_or_default(),
+            prop_vjoy(action, "vjoy-input-id"),
+        )),
+        Some("macro") => macro_vjoy_steps(action, &mut sends),
+        _ => {}
+    }
+    sends
+}
+
+fn macro_vjoy_steps(node: &Element, sends: &mut Vec<(i64, String, i64)>) {
+    for child in node.elements() {
+        if child.tag == "macro-action" && child.attribute("type") == Some("vjoy") {
+            sends.push((
+                prop_vjoy(child, "vjoy-id"),
+                prop_text(child, "input-type").unwrap_or_default(),
+                prop_vjoy(child, "input-id"),
+            ));
+        }
+        macro_vjoy_steps(child, sends);
+    }
+}
+
+/// Every use of a vJoy by the device's inputs. What an action names comes from
+/// `pack_refs::refs_of`, the list Import moves by, so what is counted is what is moved.
 fn vjoy_actions(profile: &ProfileModel, uid: &str) -> Vec<VjoyUse> {
     let mut found = Vec::new();
     for item in inputs_of(profile, uid) {
         for action in tree_of(profile, &item) {
-            if action.attribute("type") == Some("map-to-vjoy") {
-                found.push(VjoyUse {
-                    item: item.clone(),
-                    vjoy: prop_int(action, "vjoy-device-id"),
-                    kind: prop_text(action, "vjoy-input-type").unwrap_or_default(),
-                    number: prop_int(action, "vjoy-input-id"),
-                });
+            let sends = vjoy_sends(action);
+            let mut named = Vec::new();
+            for r in refs_of(&actions::et_tostring(action)) {
+                if let PackRef::Vjoy(n) = r {
+                    named.push(n);
+                }
+            }
+            for (vjoy, kind, number) in &sends {
+                if *vjoy > 0 {
+                    found.push(VjoyUse {
+                        item: item.clone(),
+                        vjoy: *vjoy,
+                        kind: kind.trim().to_owned(),
+                        number: *number,
+                        sends: true,
+                    });
+                }
+            }
+            for n in named {
+                if !sends.iter().any(|(v, _, _)| *v == n) {
+                    found.push(VjoyUse {
+                        item: item.clone(),
+                        vjoy: n,
+                        kind: String::new(),
+                        number: 0,
+                        sends: false,
+                    });
+                }
             }
         }
     }
@@ -702,49 +760,6 @@ fn script_vjoy_numbers(code: &str) -> Vec<i64> {
         i += 1;
     }
     found
-}
-
-/// `device_pack._retarget_vjoy`: Map to vJoy blocks sent to another vJoy.
-pub fn retarget_vjoy(action_xml: &[String], moves: &BTreeMap<i64, i64>) -> Vec<String> {
-    if moves.is_empty() {
-        return action_xml.to_vec();
-    }
-    action_xml
-        .iter()
-        .map(|block| {
-            let Ok(mut node) = parse_element(block) else {
-                return block.clone();
-            };
-            if node.attribute("type") != Some("map-to-vjoy") {
-                return block.clone();
-            }
-            for child in &mut node.children {
-                let crate::profile_xml::Node::Element(prop) = child else {
-                    continue;
-                };
-                if prop.tag != "property"
-                    || prop.child("name").and_then(Element::text).as_deref()
-                        != Some("vjoy-device-id")
-                {
-                    continue;
-                }
-                for inner in &mut prop.children {
-                    let crate::profile_xml::Node::Element(value) = inner else {
-                        continue;
-                    };
-                    if value.tag != "value" {
-                        continue;
-                    }
-                    if let Some(old) = value.text().and_then(|t| crate::pyfloat::python_int(&t)) {
-                        if let Some(new) = moves.get(&old) {
-                            value.set_text(&new.to_string());
-                        }
-                    }
-                }
-            }
-            actions::et_tostring(&node)
-        })
-        .collect()
 }
 
 fn clean_moves(moves: &BTreeMap<i64, i64>) -> BTreeMap<i64, i64> {
@@ -1519,6 +1534,9 @@ impl Copier<'_> {
             let Some(&new) = moves.get(&u.vjoy) else {
                 continue;
             };
+            if !u.sends {
+                continue;
+            }
             let kind = kind_word(&u.kind);
             if kind.is_empty() || self.sticks.vjoy_allows(new, kind, u.number) {
                 continue;
@@ -1528,34 +1546,6 @@ impl Copier<'_> {
                 input_label(&u.item),
                 crate::references::control_word("", kind, &u.number.to_string())
             ));
-        }
-        lines
-    }
-
-    /// `_macros`: macros on the device's inputs that name one of these vJoys.
-    fn macros(&self, profile: &ProfileModel, uid: &str, numbers: &[i64]) -> Vec<String> {
-        let mut lines = Vec::new();
-        for item in inputs_of(profile, uid) {
-            for action in tree_of(profile, &item) {
-                if action.attribute("type") != Some("macro") {
-                    continue;
-                }
-                let mut ids = Vec::new();
-                vjoy_number_ids(action, &mut ids);
-                let mut hit: Vec<i64> = ids.into_iter().filter(|n| numbers.contains(n)).collect();
-                hit.sort_unstable();
-                hit.dedup();
-                if !hit.is_empty() {
-                    lines.push(format!(
-                        "The macro on {} sends to {}; it isn't changed, check it yourself.",
-                        input_label(&item),
-                        hit.iter()
-                            .map(|n| format!("vJoy {n}"))
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    ));
-                }
-            }
         }
         lines
     }
@@ -1700,13 +1690,9 @@ impl Copier<'_> {
                     for other in profile.device_order() {
                         if other != uid && !self.sticks.is_special(other) {
                             warnings.extend(self.unclaimed(profile, other, &back));
-                            let back_numbers: Vec<i64> = back.keys().copied().collect();
-                            warnings.extend(self.macros(profile, other, &back_numbers));
                         }
                     }
                 }
-                let clean_numbers: Vec<i64> = clean.keys().copied().collect();
-                warnings.extend(self.macros(profile, &uid, &clean_numbers));
                 warnings.extend(self.scripts(profile, &numbers));
             });
             if let Err(why) = read {
@@ -1750,7 +1736,8 @@ impl Copier<'_> {
     }
 
     /// `_retarget_inputs`: the device's inputs that send to a moved vJoy are put back
-    /// with their Map to vJoy actions renumbered (nested ones too). Returns how many.
+    /// with every action that names a moved vJoy renumbered (Map to vJoy, Macro steps, vJoy
+    /// Conditions, nested ones too). Returns how many.
     fn retarget_inputs(
         &self,
         profile: &mut ProfileModel,
@@ -1790,13 +1777,11 @@ impl Copier<'_> {
             }
             snaps.push((key, snap));
         }
-        let blocks = retarget_vjoy(
-            &action_map
-                .iter()
-                .map(|(_, b)| b.clone())
-                .collect::<Vec<_>>(),
-            moves,
-        );
+        let by = RefMoves {
+            vjoys: moves.clone(),
+            ..RefMoves::default()
+        };
+        let blocks: Vec<String> = action_map.iter().map(|(_, b)| rewrite(b, &by)).collect();
         let keys: Vec<InputKey> = items.iter().map(key_of).collect();
         profile.drop_inputs(uid, &keys);
         if let Err(e) = profile.add_inputs(uid, &input_xml, &blocks, true) {
@@ -3161,7 +3146,7 @@ mod tests {
             ),
             (OTHER_ID, "Other Stick", 2, 1, 3)
         );
-        assert_eq!(plan.rows[0].inputs, 5);
+        assert_eq!(plan.rows[0].inputs, 6);
         assert_eq!(plan.warnings, strings(&want["plan"]["warnings"]));
         let result = rig.copier().change_output(
             "Left stick",
@@ -3318,19 +3303,6 @@ mod tests {
                 == "The user script mine.py (Instance 1) names vJoy 1; it isn't changed, check it yourself."),
             "{:?}",
             plan.warnings
-        );
-    }
-
-    #[test]
-    fn retarget_vjoy_changes_only_map_to_vjoy_blocks() {
-        let block = "<action id=\"a\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property></action>";
-        let other = "<action id=\"b\" type=\"tempo\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property></action>";
-        let out = retarget_vjoy(&[block.to_owned(), other.to_owned()], &moves(&[(1, 3)]));
-        assert!(out[0].contains("<value>3</value>"));
-        assert_eq!(out[1], other);
-        assert_eq!(
-            retarget_vjoy(&[block.to_owned()], &moves(&[])),
-            vec![block.to_owned()]
         );
     }
 
@@ -4070,5 +4042,225 @@ mod tests {
         assert_eq!(profile_name(""), "Untitled");
         assert!(uid("{97B77B40-07D8-11F0-8028-444553540000}").is_some());
         assert!(uid("nope").is_none());
+    }
+
+    // ---- Change vJoy Output moves every action that names the vJoy (10 S30, decision 18) ----
+
+    fn model_of(path: &str) -> ProfileModel {
+        let bytes = fs::read(path).unwrap();
+        let text = String::from_utf8_lossy(&bytes).into_owned();
+        ProfileModel::load(
+            text.trim_start_matches('\u{feff}'),
+            None,
+            &LoadContext::default(),
+        )
+        .unwrap()
+    }
+
+    /// The macro action of Button 4 in the test profiles, as text.
+    fn macro_block(text: &str) -> (usize, usize) {
+        let start = text
+            .find("<action id=\"461a20a6-dcbb-4edd-aeb5-928c308e525f\" type=\"macro\">")
+            .unwrap();
+        let end = start + text[start..].find("</action>").unwrap() + "</action>".len();
+        (start, end)
+    }
+
+    /// CO1_IN where Button 4's only use of vJoy 1 is a vJoy Condition (button 3).
+    fn condition_only_profile() -> String {
+        let text = String::from_utf8(CO1_IN.to_vec()).unwrap();
+        let (start, end) = macro_block(&text);
+        let condition = concat!(
+            "<action id=\"461a20a6-dcbb-4edd-aeb5-928c308e525f\" type=\"condition\">",
+            "<property type=\"string\"><name>logical-operator</name><value>all</value></property>",
+            "<condition>",
+            "<property type=\"string\"><name>condition-type</name><value>vjoy</value></property>",
+            "<comparator>",
+            "<property type=\"string\"><name>comparator-type</name><value>pressed</value></property>",
+            "<property type=\"bool\"><name>is-pressed</name><value>True</value></property>",
+            "<property type=\"string\"><name>test</name><value>pressed</value></property>",
+            "</comparator>",
+            "<property type=\"int\"><name>vjoy-id</name><value>1</value></property>",
+            "<property type=\"input_type\"><name>input-type</name><value>button</value></property>",
+            "<property type=\"int\"><name>input-id</name><value>3</value></property>",
+            "</condition>",
+            "<property type=\"string\"><name>action-label</name><value>Condition</value></property>",
+            "<property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property>",
+            "</action>"
+        );
+        format!("{}{condition}{}", &text[..start], &text[end..])
+    }
+
+    /// What the stick's inputs use of each vJoy: (vjoy, sends).
+    fn vjoy_uses(model: &ProfileModel, uid: &str) -> Vec<(i64, bool)> {
+        let mut uses: Vec<(i64, bool)> = vjoy_actions(model, uid)
+            .iter()
+            .map(|u| (u.vjoy, u.sends))
+            .collect();
+        uses.sort_unstable();
+        uses.dedup();
+        uses
+    }
+
+    /// Old code: Button 4's macro stayed on vJoy 1, was not counted ("8 inputs") and was only
+    /// warned about. Now its steps move and it is counted.
+    #[test]
+    fn change_output_moves_the_macro_steps_and_counts_the_input() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = Rig::new(&lib);
+        let path = write(&dir, "m1.xml", CO1_IN);
+        let plan = rig.copier().plan_output(
+            "Left stick",
+            LEFT_ID,
+            &moves(&[(1, 2)]),
+            false,
+            std::slice::from_ref(&path),
+        );
+        assert_eq!(plan.rows[0].inputs, 9);
+        assert!(
+            !plan.warnings.iter().any(|w| w.starts_with("The macro on")),
+            "{:?}",
+            plan.warnings
+        );
+        let result = rig.copier().change_output(
+            "Left stick",
+            LEFT_ID,
+            &moves(&[(1, 2)]),
+            false,
+            std::slice::from_ref(&path),
+        );
+        assert!(result.ok, "{}", result.error);
+        assert_eq!(result.notes, vec!["m1: 9 inputs of Left stick changed."]);
+        let after = vjoy_uses(&model_of(&path), LEFT_ID);
+        assert!(after.iter().all(|(v, _)| *v == 2), "{after:?}");
+    }
+
+    /// Old code: an input whose only use of the vJoy was a Condition was never found.
+    #[test]
+    fn change_output_moves_a_vjoy_condition_and_counts_its_input() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let mut rig = Rig::new(&lib);
+        // A Condition reads the control, so it needs no claim.
+        rig.sticks.unclaimed = Some((2, 3));
+        let path = write(&dir, "c1.xml", condition_only_profile().as_bytes());
+        assert!(vjoy_uses(&model_of(&path), LEFT_ID).contains(&(1, false)));
+        let plan = rig.copier().plan_output(
+            "Left stick",
+            LEFT_ID,
+            &moves(&[(1, 2)]),
+            false,
+            std::slice::from_ref(&path),
+        );
+        assert_eq!(plan.rows[0].inputs, 9);
+        assert!(
+            !plan.warnings.iter().any(|w| w.contains("Button 3")),
+            "{:?}",
+            plan.warnings
+        );
+        let result = rig.copier().change_output(
+            "Left stick",
+            LEFT_ID,
+            &moves(&[(1, 2)]),
+            false,
+            std::slice::from_ref(&path),
+        );
+        assert!(result.ok, "{}", result.error);
+        assert_eq!(result.notes, vec!["c1: 9 inputs of Left stick changed."]);
+        let after = vjoy_uses(&model_of(&path), LEFT_ID);
+        assert!(after.contains(&(2, false)), "{after:?}");
+        assert!(after.iter().all(|(v, _)| *v == 2), "{after:?}");
+    }
+
+    /// Old code: what a Macro step sends was never checked against the output module's claim.
+    #[test]
+    fn plan_output_warns_when_a_macro_step_sends_to_an_unclaimed_control() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let mut rig = Rig::new(&lib);
+        rig.sticks.unclaimed = Some((2, 16));
+        let path = write(&dir, "m2.xml", CO1_IN);
+        let plan = rig.copier().plan_output(
+            "Left stick",
+            LEFT_ID,
+            &moves(&[(1, 2)]),
+            false,
+            std::slice::from_ref(&path),
+        );
+        let want = "Button 4 (Default) would send to vJoy 2 Button 16, which vJoy 2's output module doesn't claim, so it would send nothing.";
+        assert!(
+            plan.warnings.iter().any(|w| w == want),
+            "{:?}",
+            plan.warnings
+        );
+    }
+
+    /// Old code: with the swap, the other stick's macro was only warned about and not counted
+    /// ("3 inputs"); now it is counted and moved back.
+    #[test]
+    fn change_output_swap_moves_the_other_sticks_macro_back() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = Rig::new(&lib);
+        let text = String::from_utf8(CO2_IN.to_vec()).unwrap();
+        let (start, end) = macro_block(&text);
+        let to_two = replace_after(
+            &text[start..end],
+            "<name>vjoy-id</name>",
+            "<value>1</value>",
+            "<value>2</value>",
+        );
+        // Button 4 of the left stick becomes a macro-only input of the other stick on vJoy 2.
+        let text = format!("{}{to_two}{}", &text[..start], &text[end..]);
+        let at = text.find("<input-id>4</input-id>").unwrap();
+        let from = text[..at].rfind(LEFT_ID).unwrap();
+        let text = format!(
+            "{}{OTHER_ID}{}",
+            &text[..from],
+            &text[from + LEFT_ID.len()..]
+        );
+        let path = write(&dir, "m3.xml", text.as_bytes());
+        let plan = rig.copier().plan_output(
+            "Left stick",
+            LEFT_ID,
+            &moves(&[(1, 2)]),
+            true,
+            std::slice::from_ref(&path),
+        );
+        assert_eq!(plan.others.len(), 1);
+        assert_eq!(plan.others[0].inputs, 4);
+        assert!(
+            !plan.warnings.iter().any(|w| w.starts_with("The macro on")),
+            "{:?}",
+            plan.warnings
+        );
+        let result = rig.copier().change_output(
+            "Left stick",
+            LEFT_ID,
+            &moves(&[(1, 2)]),
+            true,
+            std::slice::from_ref(&path),
+        );
+        assert!(result.ok, "{}", result.error);
+        let other = vjoy_uses(&model_of(&path), OTHER_ID);
+        assert!(other.iter().all(|(v, _)| *v == 1), "{other:?}");
+    }
+
+    /// In every `<name>{name}</name>` property of the block, `from` becomes `to`.
+    fn replace_after(block: &str, name: &str, from: &str, to: &str) -> String {
+        let mut out = String::new();
+        let mut rest = block;
+        while let Some(at) = rest.find(name) {
+            let after = at + name.len();
+            let Some(v) = rest[after..].find(from) else {
+                break;
+            };
+            out.push_str(&rest[..after + v]);
+            out.push_str(to);
+            rest = &rest[after + v + from.len()..];
+        }
+        out.push_str(rest);
+        out
     }
 }

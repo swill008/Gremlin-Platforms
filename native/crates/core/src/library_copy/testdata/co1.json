@@ -3,14 +3,13 @@
   "ok": true,
   "error": "",
   "warnings": [
-   "Z Axis (Default) would send to vJoy 2 X Rotation, which vJoy 2's output module doesn't claim, so it would send nothing.",
-   "The macro on Button 4 (Default) sends to vJoy 1; it isn't changed, check it yourself."
+   "Z Axis (Default) would send to vJoy 2 X Rotation, which vJoy 2's output module doesn't claim, so it would send nothing."
   ],
   "notes": [],
   "rows": [
    {
     "vjoy": 1,
-    "inputs": 8,
+    "inputs": 9,
     "to": 2,
     "changes": true,
     "text": "changes"
@@ -32,11 +31,10 @@
   "ok": true,
   "error": "",
   "warnings": [
-   "Z Axis (Default) would send to vJoy 2 X Rotation, which vJoy 2's output module doesn't claim, so it would send nothing.",
-   "The macro on Button 4 (Default) sends to vJoy 1; it isn't changed, check it yourself."
+   "Z Axis (Default) would send to vJoy 2 X Rotation, which vJoy 2's output module doesn't claim, so it would send nothing."
   ],
   "notes": [
-   "co1: 8 inputs of Left stick changed."
+   "co1: 9 inputs of Left stick changed."
   ],
   "autosaves": [
    "set-1"
