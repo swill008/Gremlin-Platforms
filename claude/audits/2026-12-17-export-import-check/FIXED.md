@@ -60,4 +60,5 @@ Gripes: G1 refusals come first (seen); G2 no profile open is said; G3 moved outp
 - New, seen: Copy to Another Stick shows all modes in one row. With many modes most of them, "Tick All" and the arrow of "To" are cut off (same kind as 7). Not changed.
 - New, seen: Change vJoy Output, then Save Profile As under a new name, then Undo: the Device Library says "Undone", but the open profile keeps the new vJoy (same kind as 10). Copy and Swap do the same (seen). Without the new name Undo puts everything back. Not changed.
 - Wording: the report says "an image that was not ticked" also when the image isn't in the file; Copy says nothing when only the bindings were refused.
-- New, seen: two sticks with the same name that are both unplugged share one Home card, also after a restart; the second one is reached through the Device Library and the Export list. Not changed.
+- New, seen: a second stick with a name already in use, set up or imported while the first is unplugged, shares its Home card. Sticks plugged in together are fine. Cause and fix: audit-same-name-sticks.md; waits for the user.
+- The first two new points are approved (10 S23, S41), not built: claude/plans/2026-12-17-copy-undo-names-plan.md.

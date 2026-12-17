@@ -2873,3 +2873,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-17 | Y4: five files of switched-off window tests revived (45 pass, no program fault) | agent tests | no timing data | 15 min | 13:24-13:39 |
 | 2026-12-17 | Lead: part 2 merged, all Rust tests (4,432) | lead checks | ~8 min | 8 min | 13:30-13:38 |
 | 2026-12-17 | Lead: last marks, stored answers, build, deploy, Python tests, window tests, screen checks of part 2 | lead join + checks | no timing data | ~25 min | 13:34-13:58 |
+| 2026-12-17 | Lead: plan for three faults, code audit of same-name sticks (five states on screen), program map, decisions, glossary, indexes | lead audit + docs | 5-10 min (review) | not clocked at the start | ended 14:18 |
