@@ -2857,3 +2857,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-16 | RESET (Sonnet): Reset Name written with tests and docs | agent feature | 3-8 min | 3 min | 17:10-17:13 |
 | 2026-12-16 | Lead: live updates stop for hidden windows (measure, build, a C++ name clash found by measuring, measure again), Reset Name checked live + folder fix, commit | lead feature | ~40 min (rough guess) | 58 min (with a break for the stuck Alt key) | 17:10-18:07 |
 | 2026-12-16 | Lead: full run with the Python tests alongside | lead checks | ~10 min | 7.5 min | 17:59-18:07 |
+| 2026-12-16 | Lead: build from the committed code, package, installer 2.0.2 (70.9 MB, ISCC 22 s) | lead package + installer | rough guess 10 min with the install | 2.5 min | 19:38-19:41 |
+| 2026-12-16 | Lead: exit, backup (341 MB), silent install of 2.0.2 over 2.0.3 (exit 0), start from the Start menu entry, check | lead install | ~3 min | 2 min | 19:40-19:42 |
