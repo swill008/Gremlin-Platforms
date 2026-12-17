@@ -279,10 +279,10 @@ Dialog {
                 // own (10 S23), so the window keeps its width and Copy stays in view.
                 Rectangle {
                     objectName: "libraryCopyModeBox"
-                    readonly property bool scrolls: _modeFlow.implicitHeight > Style.dp(132)
+                    readonly property bool scrolls: _modeFlow.implicitHeight > Style.dp(122)
                     visible: _dlg.modes.length > 0
                     Layout.fillWidth: true
-                    implicitHeight: Math.min(_modeFlow.implicitHeight, Style.dp(132)) + Style.dp(4)
+                    implicitHeight: Math.min(_modeFlow.implicitHeight, Style.dp(122)) + Style.dp(12)
                     color: "transparent"
                     border.width: scrolls ? 1 : 0
                     border.color: Style.line
@@ -290,7 +290,7 @@ Dialog {
                         id: _modeScroll
                         objectName: "libraryCopyModeScroll"
                         anchors.fill: parent
-                        anchors.margins: Style.dp(2)
+                        anchors.margins: Style.dp(6)
                         contentWidth: width
                         contentHeight: _modeFlow.implicitHeight
                         clip: true
@@ -310,6 +310,10 @@ Dialog {
                                     required property int index
                                     objectName: "libraryCopyMode:" + modelData.name
                                     text: modelData.name
+                                    // The spacing is the room between the lines.
+                                    topPadding: 0
+                                    bottomPadding: 0
+                                    implicitHeight: Style.dp(20)
                                     checked: modelData.checked
                                     // A mode reached with Tab scrolls into view.
                                     onActiveFocusChanged: {

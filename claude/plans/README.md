@@ -99,4 +99,4 @@
 | `gui-gripes-batches2-4-contract.md` | Rules and contract for the agents of gripe batches 2 to 4 (2026-12-15) |
 - `export-import-fixes-contract.md` — decisions, data shapes and file owners for the Export / Import Device fixes of 2026-12-17
 - `handover-2026-12-17-export-import.md` — how the Export / Import Device fixes were finished (done 2026-12-17)
-- `2026-12-17-copy-undo-names-plan.md` — the three faults left: the modes of Copy to Another Stick, Undo after Save Profile As, two sticks with one name; not built
+- `2026-12-17-copy-undo-names-plan.md` — the three faults left: the modes of Copy to Another Stick, Undo after Save Profile As, two sticks with one name; done 2026-12-17

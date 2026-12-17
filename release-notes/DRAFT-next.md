@@ -34,6 +34,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 - **Freezes in the Trace**: Response Times now records a freeze while it lasts, so one that never ends is in trace.log too.
 - **Copy to Another Stick With Many Modes**: the modes were all in one row, so most of them, Tick All and the arrow of the To list were cut off. The modes now go onto new lines, and a long list scrolls.
 - **Undo After Save Profile As**: in the Device Library, Undo of a Copy, Swap or Change vJoy Output said "Undone" but left the open profile changed if you had saved it under a new name. It now puts the bindings back and names the profiles.
+- **Undo of a Swap**: Undo could swap the sticks in a profile file the swap was never saved in, for example after you discarded it. It now leaves such a file alone and says so.
 - **Two Sticks With the Same Name**: a second stick that was imported or set up while the first was unplugged shared its Home card. It now gets its own card, with "(2)" after its name.
 - **Raw Error Text**: messages such as "(os error 32)" no longer show in the window; the plain reason does.
 - **Help**: the Export / Import Device topics now describe what happens during a Run, why a file can't be opened, that the profile must be saved to keep the actions, and the output name box.

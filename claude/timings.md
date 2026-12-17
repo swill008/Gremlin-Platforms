@@ -2874,3 +2874,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-17 | Lead: part 2 merged, all Rust tests (4,432) | lead checks | ~8 min | 8 min | 13:30-13:38 |
 | 2026-12-17 | Lead: last marks, stored answers, build, deploy, Python tests, window tests, screen checks of part 2 | lead join + checks | no timing data | ~25 min | 13:34-13:58 |
 | 2026-12-17 | Lead: plan for three faults, code audit of same-name sticks (five states on screen), program map, decisions, glossary, indexes | lead audit + docs | 5-10 min (review) | not clocked at the start | ended 14:18 |
+| 2026-12-17 | B (Sonnet): Undo follows Save Profile As, 13 tests | agent fix | 3-8 min | 8 min | 14:22-14:30 |
+| 2026-12-17 | C (Sonnet): a second stick takes its folder's "(2)" name, 8 tests | agent fix | 3-8 min | 7 min | 14:22-14:29 |
+| 2026-12-17 | Lead: Copy window, Redo, joins, 4 + 4 failing tests, build, all suites, screen checks | lead fix + checks | ~35 min after the agents | 45 min | 14:21-15:06 |
+| 2026-12-17 | Lead: audit of which files Undo changes, the fix for Undo of a Swap with tests, all suites, every case on screen, papers | lead audit + fix + checks | 3-8 min + ~35 min | 45 min | 15:06-15:52 |

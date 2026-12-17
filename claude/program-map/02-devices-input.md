@@ -286,7 +286,7 @@ This part finds the controllers Windows reports (sticks, throttles, pedals, vJoy
 
 - **S11** It should name the second of two identical devices "<name> (2)", a third "(3)", so each has its own module file, card, device map and calibration. [tracker: DEV8] [test-plan: TWIN-DEVICES] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - **S12** It should give the plain name to the device the existing "<name>" module file is bound to. [test: none (Python test removed at the J3 gate; Rust tests cover it)]
-- **S13** It should keep each twin's name by device id, the same every session and port. [test-plan: TWIN-DEVICES]
+- **S13** It should keep each twin's name by device id, the same every session and port. [test-plan: TWIN-DEVICES] [finer point 2026-12-17, user: "Build all three", D-TWIN-FOLDER-NAME] (built 2026-12-17) A stick that gets its own folder "<name> (2)" (03 S132) while the other stick isn't plugged in takes that name too, at once.
 - **S14** It should not rename a device that has no twin. [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - **S15** It should keep a stored twin name even when that device is later the only one plugged in (the "(2)" stick alone is still "(2)"). [user confirmed 2026-10-06; was code only]
 - **S16** It should use a stored twin name only while the driver's name for that device id still matches the twin's base name; entries for names no longer used are dropped. [user confirmed 2026-10-06; was code only] [changed 2026-10-07 to follow decision Q3, which wins over the earlier wording "keep a stored twin name even if the driver later reports a different name"]

@@ -57,8 +57,12 @@ Gripes: G1 refusals come first (seen); G2 no profile open is said; G3 moved outp
 
 ## Still open
 - 13: Search and the recovery copy wait for a moment during an import (accepted by the user).
-- New, seen: Copy to Another Stick shows all modes in one row. With many modes most of them, "Tick All" and the arrow of "To" are cut off (same kind as 7). Not changed.
-- New, seen: Change vJoy Output, then Save Profile As under a new name, then Undo: the Device Library says "Undone", but the open profile keeps the new vJoy (same kind as 10). Copy and Swap do the same (seen). Without the new name Undo puts everything back. Not changed.
 - Wording: the report says "an image that was not ticked" also when the image isn't in the file; Copy says nothing when only the bindings were refused.
-- New, seen: a second stick with a name already in use, set up or imported while the first is unplugged, shares its Home card. Sticks plugged in together are fine. Cause and fix: audit-same-name-sticks.md; waits for the user.
-- The first two new points are approved (10 S23, S41), not built: claude/plans/2026-12-17-copy-undo-names-plan.md.
+
+## Found at the end, fixed the same day
+| Issue | Fix | Proof |
+|---|---|---|
+| Copy to Another Stick cut off its modes, Tick All and the arrow of To | The modes wrap; above four lines they scroll | Seen with 3 and 42 modes |
+| Undo after Save Profile As missed the open profile | Undo and Redo follow the new name; the message names the profiles | Seen for Copy, Swap and Change vJoy Output |
+| A second stick set up or imported while the first was unplugged shared its Home card | It takes the "(2)" of its folder as its name | Seen in every state; a stick with a new Windows ID keeps its one card |
+| Undo of a Swap swapped a file the swap was never saved in (also in 2.0.3) | Such a file is left alone and the message says so; Redo changes what Undo changed | Seen: saved only under a new name, discarded by opening another profile or the same one again |

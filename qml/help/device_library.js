@@ -432,6 +432,7 @@ function topics() {
             + "<ul>"
             + "<li>Undo again to go further back through this session's Library changes, newest first. Redo goes forward again.</li>"
             + "<li>If you saved the open profile under a new name after a Copy, Swap or Change vJoy Output, <b>Undo</b> puts the bindings back in both files. The message names the profiles.</li>"
+            + "<li>A profile the change was never saved in stays as it is, for example when you chose <b>Discard</b>. The message says so.</li>"
             + "<li>A new change clears Redo.</li>"
             + "<li>While you type in a box, <b>Ctrl+Z</b> and <b>Ctrl+Y</b> undo the typing instead.</li>"
             + "<li>Clear History in <b>Tools › History</b> <a href=\"show:menu/Tools/History\">Show me ›</a> also empties Undo and Redo here.</li>"
