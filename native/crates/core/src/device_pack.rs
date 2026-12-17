@@ -28,7 +28,10 @@ use serde_json::{Map, Value};
 
 use crate::event::InputType;
 use crate::library_copy::{ApplyAnswer, MissingLogical, PackIds, PackPort, WirePlan};
-use crate::modules::{guid_key, is_output_name, Curve, UUID_OSC};
+use crate::modules::{
+    guid_key, is_gremlin_xbox_name, is_output_name, xbox_pad_of, Curve, UUID_OSC,
+};
+use crate::pack_refs::{refs_of, rewrite, PackRef, RefMoves};
 use crate::profile_model::actions::{et_tostring, reachable};
 use crate::profile_model::{
     normalize_uuid, random_uuid, Controls, InputKey, InputSnapshot, ProfileModel,
@@ -226,6 +229,12 @@ pub trait PackWorld {
     fn osc_row_of_uid(&self, uid: &str) -> Option<(OscIdent, String)>;
     /// `osc_rows().delete(uid)`.
     fn osc_delete(&self, uid: &str);
+    /// OSC's targets, {id, name, host, port} each (none when its file can't be read).
+    fn osc_targets(&self) -> Vec<Doc>;
+    /// Adds a target with the id it has, and saves OSC's file.
+    fn osc_target_add(&self, target: &Doc) -> Result<(), String>;
+    /// Takes an added target out again, and saves OSC's file.
+    fn osc_target_remove(&self, id: &str);
     /// `output.vjoy_driver_problem()`: (problem, hint), "" when the driver is fine.
     fn vjoy_driver_problem(&self) -> (String, String);
     /// `output.vjoy_exists(n)`.
@@ -280,6 +289,13 @@ impl PackWorld for NoWorld {
         None
     }
     fn osc_delete(&self, _uid: &str) {}
+    fn osc_targets(&self) -> Vec<Doc> {
+        Vec::new()
+    }
+    fn osc_target_add(&self, _target: &Doc) -> Result<(), String> {
+        Err("There is no OSC file here.".to_owned())
+    }
+    fn osc_target_remove(&self, _id: &str) {}
     fn vjoy_driver_problem(&self) -> (String, String) {
         (String::new(), String::new())
     }
@@ -1320,8 +1336,22 @@ pub struct Plan {
     pub inputs: Vec<String>,
     pub actions: Vec<String>,
     pub left_out: Vec<String>,
+    /// The Logical Device inputs any action names that aren't here.
     pub missing_logical: Vec<MissingLogical>,
+    /// The OSC inputs a wire is on or any action names that aren't here.
     pub missing_osc: Vec<Doc>,
+    /// The id of the device the file was made from ("": the file doesn't say).
+    pub exported_guid: String,
+    /// The ids of the other sticks the actions name (see `other_device_names`).
+    pub other_devices: Vec<String>,
+    /// The modes a Change Mode goes to that won't be in the profile (`match_modes` fills it).
+    pub wrong_modes: Vec<String>,
+    /// The Send OSC targets the import adds to OSC, as the file has them.
+    pub osc_targets: Vec<Doc>,
+    /// Each Send OSC target that is here under another id: the file's id, the id here.
+    pub osc_target_moves: BTreeMap<String, String>,
+    /// The Send OSC targets neither here nor in the file, by name.
+    pub lost_osc_targets: Vec<String>,
 }
 
 impl Plan {
@@ -1415,7 +1445,8 @@ fn mode_here(profile: &ProfileModel, name: &str) -> String {
 }
 
 /// `_match_modes`: the plan and mode tree with each pack mode under the name of the
-/// look-alike mode this profile has (`add_mode` refuses look-alikes).
+/// look-alike mode this profile has (`add_mode` refuses look-alikes). A Change Mode goes to
+/// the same names, and the modes it can't reach are in `wrong_modes`.
 fn match_modes(profile: &ProfileModel, plan: &Plan, tree: &Tree) -> (Plan, Tree) {
     let mut wanted: Vec<String> = plan.modes.clone();
     wanted.extend(tree.iter().map(|(n, _)| n.clone()));
@@ -1428,8 +1459,25 @@ fn match_modes(profile: &ProfileModel, plan: &Plan, tree: &Tree) -> (Plan, Tree)
             names.insert(parent.clone(), mode_here(profile, parent));
         }
     }
+    let mut moves = RefMoves::default();
+    let mut wrong: Vec<String> = Vec::new();
+    let coming = modes_to_come(&plan.modes, tree);
+    for found in plan.actions.iter().flat_map(|block| refs_of(block)) {
+        let PackRef::Mode(name) = found else {
+            continue;
+        };
+        let here = mode_here(profile, &name);
+        if here != name {
+            moves.modes.insert(name, here);
+        } else if !profile.mode_exists(&name) && !coming.contains(&name) && !wrong.contains(&name) {
+            wrong.push(name);
+        }
+    }
+    let mut matched = plan.clone();
+    matched.wrong_modes = wrong;
+    matched.actions = moved_blocks(&plan.actions, &moves);
     if names.iter().all(|(old, new)| old == new) {
-        return (plan.clone(), tree.clone());
+        return (matched, tree.clone());
     }
     let map = |m: &str| names.get(m).cloned().unwrap_or_else(|| m.to_owned());
     let mut inputs = Vec::new();
@@ -1446,7 +1494,6 @@ fn match_modes(profile: &ProfileModel, plan: &Plan, tree: &Tree) -> (Plan, Tree)
         }
         inputs.push(et_tostring(&node));
     }
-    let mut matched = plan.clone();
     let mut modes: Vec<String> = Vec::new();
     for m in &plan.modes {
         let new = map(m);
@@ -1478,6 +1525,19 @@ fn match_modes(profile: &ProfileModel, plan: &Plan, tree: &Tree) -> (Plan, Tree)
     (matched, new_tree)
 }
 
+/// The ticked modes and the parents made with them (`ensure_modes`).
+fn modes_to_come(modes: &[String], tree: &Tree) -> HashSet<String> {
+    let mut coming: HashSet<String> = HashSet::new();
+    let mut pending: Vec<String> = modes.to_vec();
+    while let Some(name) = pending.pop() {
+        let parent = tree_get(tree, &name).unwrap_or_default().to_owned();
+        if coming.insert(name) && (modes.contains(&parent) || tree_get(tree, &parent).is_some()) {
+            pending.push(parent);
+        }
+    }
+    coming
+}
+
 /// What a wires import changed, for Restore Import (`_apply_wires`'s second answer).
 #[derive(Debug, Clone, Default)]
 pub struct WiresUndo {
@@ -1489,6 +1549,8 @@ pub struct WiresUndo {
     pub modes: Vec<String>,
     pub logical: Vec<String>,
     pub osc: Vec<String>,
+    /// The ids of the Send OSC targets the import added.
+    pub osc_targets: Vec<String>,
 }
 
 /// What Restore Import needs to put a replaced input back (`_input_back`).
@@ -1543,41 +1605,72 @@ pub fn parse_guid(text: &str) -> Option<String> {
     ok.then_some(n)
 }
 
-/// `_retarget_vjoy`: the actions with each moved vJoy device number replaced.
+/// The actions with everything they name moved.
+fn moved_blocks(blocks: &[String], moves: &RefMoves) -> Vec<String> {
+    blocks.iter().map(|block| rewrite(block, moves)).collect()
+}
+
+/// `_retarget_vjoy`: the actions with each moved vJoy device number replaced, whatever kind
+/// of action names it.
 fn retarget_vjoy(action_xml: &[String], moves: &BTreeMap<i64, i64>) -> Vec<String> {
-    if moves.is_empty() {
-        return action_xml.to_vec();
+    moved_blocks(
+        action_xml,
+        &RefMoves {
+            vjoys: moves.clone(),
+            ..RefMoves::default()
+        },
+    )
+}
+
+/// An output module's name in the window's answers (`Selection::outputs`).
+fn slug_of(output: &Doc, folder_name: &dyn Fn(&str) -> String) -> String {
+    let slug = first_text(&[dict_of(output.get("pack")).get("slug")]);
+    if slug.is_empty() {
+        folder_name(&output.get("device").map(py_str).unwrap_or_default())
+    } else {
+        slug
     }
-    action_xml
-        .iter()
-        .map(|block| {
-            let Ok(mut node) = parse_element(block) else {
-                return block.clone();
-            };
-            if node.attribute("type") != Some("map-to-vjoy") {
-                return block.clone();
-            }
-            for child in &mut node.children {
-                let Node::Element(prop) = child else { continue };
-                if prop.tag != "property" {
-                    continue;
-                }
-                if find_text(prop, "name").as_deref() != Some("vjoy-device-id") {
-                    continue;
-                }
-                let Some(value) = find_child_mut(prop, "value") else {
-                    continue;
-                };
-                let Some(text) = value.text() else { continue };
-                if let Some(old) = crate::pyfloat::python_int(&text) {
-                    if let Some(new) = moves.get(&old) {
-                        value.set_text(&new.to_string());
-                    }
-                }
-            }
-            et_tostring(&node)
-        })
-        .collect()
+}
+
+/// The device an output module was exported from.
+fn exported_name_of(output: &Doc) -> String {
+    first_text(&[
+        dict_of(output.get("pack")).get("exportedName"),
+        output.get("device"),
+    ])
+}
+
+/// The pad of an Xbox output's name (0: not one): "Xbox 360 2", "Xbox 2".
+fn xbox_number(name: &str) -> i64 {
+    if is_gremlin_xbox_name(name) {
+        return i64::from(xbox_pad_of(name));
+    }
+    name.trim()
+        .to_lowercase()
+        .strip_prefix("xbox ")
+        .and_then(|rest| rest.trim().parse::<i64>().ok())
+        .filter(|pad| (1..=4).contains(pad))
+        .unwrap_or(0)
+}
+
+/// The numbers the wires follow when an output is put on another one, as `number` reads
+/// them from its name.
+fn number_moves(
+    outputs: &[Doc],
+    targets: &BTreeMap<String, String>,
+    folder_name: &dyn Fn(&str) -> String,
+    number: fn(&str) -> i64,
+) -> BTreeMap<i64, i64> {
+    let mut moves = BTreeMap::new();
+    for output in outputs {
+        let target = targets.get(&slug_of(output, folder_name));
+        let old = number(&exported_name_of(output));
+        let new = number(target.map_or("", String::as_str));
+        if old != 0 && new != 0 && old != new {
+            moves.insert(old, new);
+        }
+    }
+    moves
 }
 
 /// `_vjoy_moves`: the vJoy device numbers the wires follow when an output is put on
@@ -1587,28 +1680,63 @@ fn vjoy_moves(
     targets: &BTreeMap<String, String>,
     folder_name: &dyn Fn(&str) -> String,
 ) -> BTreeMap<i64, i64> {
-    let mut moves = BTreeMap::new();
-    for output in outputs {
-        let label = dict_of(output.get("pack"));
-        let device = output.get("device").map(py_str).unwrap_or_default();
-        let slug = {
-            let s = first_text(&[label.get("slug")]);
-            if s.is_empty() {
-                folder_name(&device)
-            } else {
-                s
-            }
-        };
-        let old = vjoy_number(&first_text(&[
-            label.get("exportedName"),
-            output.get("device"),
-        ]));
-        let new = vjoy_number(targets.get(&slug).map_or("", String::as_str));
-        if old != 0 && new != 0 && old != new {
-            moves.insert(old, new);
-        }
+    number_moves(outputs, targets, folder_name, vjoy_number)
+}
+
+/// What the wires follow when outputs are put on another vJoy or Xbox pad (08 S118).
+fn output_moves(
+    outputs: &[Doc],
+    targets: &BTreeMap<String, String>,
+    folder_name: &dyn Fn(&str) -> String,
+) -> RefMoves {
+    RefMoves {
+        vjoys: vjoy_moves(outputs, targets, folder_name),
+        xboxes: number_moves(outputs, targets, folder_name, xbox_number),
+        ..RefMoves::default()
     }
-    moves
+}
+
+/// Why the outputs can't go where they are put: two of them on one vJoy or pad (08 S118).
+/// "" when they can. An output counts when a piece of it is ticked, and every one does when
+/// wires are ticked, as the wires follow them all.
+fn output_clash(
+    outputs: &[Doc],
+    selection: &Selection,
+    folder_name: &dyn Fn(&str) -> String,
+) -> String {
+    let key = |name: &str| match (vjoy_number(name), xbox_number(name)) {
+        (0, 0) => collapse(name).to_lowercase(),
+        (0, pad) => format!("xbox {pad}"),
+        (vjoy, _) => format!("vjoy {vjoy}"),
+    };
+    let wires = selection.items.iter().any(|i| i.starts_with("wire:"));
+    // (the name in the file, the name it goes onto, whether that is another one)
+    let mut put: Vec<(String, String, bool)> = Vec::new();
+    for output in outputs {
+        let slug = slug_of(output, folder_name);
+        let prefix = format!("out:{slug}.");
+        if !wires && !selection.items.iter().any(|i| i.starts_with(&prefix)) {
+            continue;
+        }
+        let from = exported_name_of(output);
+        let onto = selection
+            .outputs
+            .get(&slug)
+            .filter(|n| !n.trim().is_empty())
+            .map_or_else(|| from.clone(), |n| collapse(n));
+        let moved = key(&from) != key(&onto);
+        let clash = put
+            .iter()
+            .find(|(_, other, was_moved)| key(other) == key(&onto) && (moved || *was_moved));
+        if let Some((other, _, _)) = clash {
+            return format!(
+                "{other} and {from} can't both go onto {onto}. Choose another output for one \
+                 of them."
+            );
+        }
+        put.push((from, onto, moved));
+    }
+    String::new()
 }
 
 /// A pack that could not be opened: "This file can't be read." (gripe 92); Python's own
@@ -1742,63 +1870,61 @@ impl<'a> PackImport<'a> {
             .unwrap_or_default()
     }
 
-    /// `_missing_logical`.
+    /// The Logical Device inputs the actions name that aren't here, each once. One named
+    /// without a number (an axis of a Merge Axis, by its permanent id) gets a free number.
     fn missing_logical(&self, action_xml: &[String]) -> Vec<MissingLogical> {
-        let mut found: Vec<MissingLogical> = Vec::new();
-        for block in action_xml {
-            let Ok(node) = parse_element(block) else {
+        let here = |kind: &str, number: i64| {
+            InputType::from_name(kind).is_ok_and(|t| self.world.logical_exists(t, number))
+        };
+        let mut missing: Vec<MissingLogical> = Vec::new();
+        for found in action_xml.iter().flat_map(|block| refs_of(block)) {
+            let PackRef::Logical { uid, kind, number } = found else {
                 continue;
             };
-            if node.attribute("type") != Some("map-to-logical-device") {
+            let is_here = if uid.is_empty() {
+                number == 0 || here(&kind, number)
+            } else {
+                self.world.logical_by_uid(&uid)
+            };
+            if is_here || InputType::from_name(&kind).is_err() {
                 continue;
             }
-            let prop = |name: &str| {
-                node.elements()
-                    .filter(|p| p.tag == "property")
-                    .filter(|p| find_text(p, "name").as_deref() == Some(name))
-                    .last()
-                    .and_then(|p| find_text(p, "value"))
-                    .unwrap_or_default()
-            };
-            let kind = prop("logical-input-type").trim().to_lowercase();
-            let uid = prop("logical-input-uid").trim().to_lowercase();
-            let Some(number) = crate::pyfloat::python_int(&prop("logical-input-id")) else {
-                continue;
-            };
-            let entry = (kind.clone(), number, uid);
-            if !kind.is_empty() && !found.contains(&entry) {
-                found.push(entry);
+            let same = missing.iter().position(|(k, n, u)| {
+                (!uid.is_empty() && *u == uid)
+                    || (*k == kind && *n == number && (uid.is_empty() || u.is_empty()))
+            });
+            match same {
+                Some(at) => {
+                    if missing[at].1 == 0 {
+                        missing[at].1 = number;
+                    }
+                    if missing[at].2.is_empty() {
+                        missing[at].2 = uid;
+                    }
+                }
+                None => missing.push((kind, number, uid)),
             }
         }
-        let mut missing = Vec::new();
-        for (kind, number, uid) in found {
-            if !uid.is_empty() && self.world.logical_by_uid(&uid) {
-                continue;
+        for at in 0..missing.len() {
+            if missing[at].1 == 0 {
+                let kind = missing[at].0.clone();
+                let taken = |n: i64| missing.iter().any(|(k, m, _)| *k == kind && *m == n);
+                let free = (1..=999_i64).find(|n| !taken(*n) && !here(&kind, *n));
+                missing[at].1 = free.unwrap_or(1);
             }
-            let Ok(input_type) = InputType::from_name(&kind) else {
-                continue;
-            };
-            if uid.is_empty() && self.world.logical_exists(input_type, number) {
-                continue;
-            }
-            missing.push((kind, number, uid));
         }
         missing
     }
 
-    /// `_missing_osc`: the OSC rows the input blocks are on that OSC's file lacks.
-    fn missing_osc(&self, inputs: &[String], pack_rows: Option<&Value>) -> Vec<Doc> {
-        let by_uid: Vec<(String, Doc)> = pack_rows
-            .and_then(Value::as_array)
-            .map(|rows| {
-                rows.iter()
-                    .filter_map(Value::as_object)
-                    .filter(|r| r.get("uid").is_some_and(truthy))
-                    .map(|r| (py_str(&r["uid"]), r.clone()))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let mut missing: Vec<Doc> = Vec::new();
+    /// `_missing_osc`: the OSC rows the input blocks are on or the actions name that OSC's
+    /// file lacks.
+    fn missing_osc(
+        &self,
+        inputs: &[String],
+        action_xml: &[String],
+        pack_rows: Option<&Value>,
+    ) -> Vec<Doc> {
+        let mut wanted: Vec<(String, String, i64)> = Vec::new();
         for block in inputs {
             let Ok(node) = parse_element(block) else {
                 continue;
@@ -1806,36 +1932,124 @@ impl<'a> PackImport<'a> {
             if !is_osc_block(&node) {
                 continue;
             }
-            let uid = osc_uid_of_block(&node);
-            let Some((kind, number)) = input_ref(&node) else {
+            let Some((_, number)) = input_ref(&node) else {
                 continue;
             };
-            let number_i = i64::try_from(number).unwrap_or(i64::MAX);
-            let (ident, _found) = self.world.osc_resolve(uid.as_deref(), kind, number_i);
+            wanted.push((
+                osc_uid_of_block(&node).unwrap_or_default(),
+                find_text(&node, "input-type").unwrap_or_default(),
+                i64::try_from(number).unwrap_or(i64::MAX),
+            ));
+        }
+        for found in action_xml.iter().flat_map(|block| refs_of(block)) {
+            if let PackRef::Osc { uid, kind, number } = found {
+                if !uid.is_empty() || number != 0 {
+                    wanted.push((uid, kind, number));
+                }
+            }
+        }
+        let rows: Vec<&Doc> = pack_rows
+            .and_then(Value::as_array)
+            .map(|rows| rows.iter().filter_map(Value::as_object).collect())
+            .unwrap_or_default();
+        let mut missing: Vec<Doc> = Vec::new();
+        for (uid, kind, number) in wanted {
+            let Ok(input_type) = InputType::from_name(&kind) else {
+                continue;
+            };
+            let by_uid = (!uid.is_empty()).then_some(uid.as_str());
+            let (ident, _) = self.world.osc_resolve(by_uid, input_type, number);
             if ident.is_some() {
                 continue;
             }
-            let row = by_uid
-                .iter()
-                .rev()
-                .find(|(u, _)| Some(u.as_str()) == uid.as_deref())
-                .map(|(_, r)| r.clone())
-                .unwrap_or_else(|| {
-                    let mut r = Doc::new();
-                    r.insert("uid".into(), uid.clone().map_or(Value::Null, Value::String));
-                    r.insert(
-                        "type".into(),
-                        find_text(&node, "input-type").unwrap_or_default().into(),
-                    );
-                    r.insert("id".into(), number_i.into());
-                    r.insert("label".into(), "".into());
-                    r
-                });
-            if !missing.contains(&row) {
+            let is_it = |row: &Doc| {
+                let held = row.get("uid").map(py_str);
+                by_uid.is_some() && held.as_deref() == by_uid
+            };
+            let row = match rows.iter().rev().copied().find(|row| is_it(row)) {
+                Some(row) => row.clone(),
+                None => {
+                    let mut row = Doc::new();
+                    row.insert("uid".into(), by_uid.map_or(Value::Null, Value::from));
+                    row.insert("type".into(), kind.into());
+                    row.insert("id".into(), number.into());
+                    row.insert("label".into(), "".into());
+                    row
+                }
+            };
+            if !missing.iter().any(|held| *held == row || is_it(held)) {
                 missing.push(row);
             }
         }
         missing
+    }
+
+    /// The Send OSC targets the actions name that aren't here (08 S120): the ones to add, the
+    /// ones here under another id (the same name), and the names the file can't bring.
+    fn plan_osc_targets(&self, plan: &mut Plan, pack_targets: Option<&Value>) {
+        let wanted: Vec<(String, String)> = plan
+            .actions
+            .iter()
+            .flat_map(|block| refs_of(block))
+            .filter_map(|found| match found {
+                PackRef::OscTarget { id, name } => Some((id, name)),
+                _ => None,
+            })
+            .collect();
+        if wanted.is_empty() {
+            return;
+        }
+        let text = |row: &Doc, key: &str| row.get(key).map(py_str).unwrap_or_default();
+        let plain = |name: &str| crate::pytext::casefold(&collapse(name));
+        let here = self.world.osc_targets();
+        for (id, stored_name) in wanted {
+            if here.iter().any(|t| text(t, "id") == id)
+                || plan.osc_target_moves.contains_key(&id)
+                || plan.osc_targets.iter().any(|t| text(t, "id") == id)
+            {
+                continue;
+            }
+            let row = pack_targets
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_object)
+                .find(|t| text(t, "id") == id);
+            let name = first_text(&[
+                row.and_then(|r| r.get("name")),
+                Some(&Value::from(stored_name)),
+            ]);
+            let same = here
+                .iter()
+                .find(|t| !plain(&name).is_empty() && plain(&text(t, "name")) == plain(&name));
+            if let Some(same) = same {
+                plan.osc_target_moves.insert(id, text(same, "id"));
+            } else if let Some(row) = row {
+                plan.osc_targets.push(row.clone());
+            } else {
+                let shown = if name.is_empty() { id } else { name };
+                if !plan.lost_osc_targets.contains(&shown) {
+                    plan.lost_osc_targets.push(shown);
+                }
+            }
+        }
+    }
+
+    /// The other devices the file's actions use (08 S117), by name, or by id when this PC
+    /// doesn't know them. The device the import goes onto is not another one.
+    fn other_device_names(&self, plan: &Plan, target_guid: &str) -> Vec<String> {
+        let target = parse_guid(target_guid).unwrap_or_default();
+        plan.other_devices
+            .iter()
+            .filter(|id| **id != target)
+            .map(|id| {
+                self.store
+                    .match_known_device("", id)
+                    .map(|known| known.name)
+                    .filter(|name| !name.trim().is_empty())
+                    .unwrap_or_else(|| id.clone())
+            })
+            .collect()
     }
 
     /// `_resolve_osc_inputs`: OSC input blocks on their inputs' current type and number
@@ -1972,19 +2186,34 @@ impl<'a> PackImport<'a> {
             .map(|(_, block)| block)
             .collect();
         plan.missing_logical = self.missing_logical(&plan.actions);
-        plan.missing_osc = self.missing_osc(&plan.inputs, wires.get("osc"));
+        plan.missing_osc = self.missing_osc(&plan.inputs, &plan.actions, wires.get("osc"));
+        self.plan_osc_targets(&mut plan, wires.get("oscTargets"));
+        let exported = first_text(&[pack_label(&loaded.doc).get("exportedGuid")]);
+        plan.exported_guid = parse_guid(&exported).unwrap_or_default();
+        let mut others: Vec<String> = Vec::new();
+        for found in plan.actions.iter().flat_map(|block| refs_of(block)) {
+            if let PackRef::Stick(id) = found {
+                if id != plan.exported_guid && !others.contains(&id) {
+                    others.push(id);
+                }
+            }
+        }
+        plan.other_devices = others;
         plan
     }
 
     /// `_action_id_moves`: the pack's action ids the profile still holds once the ticked
-    /// modes' wires are gone, each with the new id the import gives it. `draft_held()`
-    /// (actions an open editor holds) is not known here, so none are kept for it.
+    /// modes' wires are gone, each with the new id the import gives it. An action the same
+    /// device's other modes still use, unchanged, keeps its id: it stays shared (08 S69).
+    /// `draft_held()` (actions an open editor holds) is not known here, so none are kept for
+    /// it. `moves`: what the outputs follow.
     fn action_id_moves(
         &self,
         plan: &Plan,
         tree: &Tree,
         target_guid: &str,
         profile: Option<&ProfileModel>,
+        moves: &RefMoves,
     ) -> Vec<(String, String)> {
         if plan.modes.is_empty() || target_guid.is_empty() {
             return Vec::new();
@@ -1993,14 +2222,8 @@ impl<'a> PackImport<'a> {
             return Vec::new();
         };
         let (plan, _tree) = match_modes(profile, plan, tree);
-        let removed: Vec<&Input> = profile
-            .inputs()
-            .filter(|i| i.device_id == uid && plan.modes.iter().any(|m| m == mode_or_default(i)))
-            .collect();
-        let kept: Vec<&Input> = profile
-            .inputs()
-            .filter(|i| !removed.iter().any(|r| std::ptr::eq(*r, *i)))
-            .collect();
+        let (removed, kept) = split_inputs(profile, &uid, &plan.modes);
+        let shared = shared_actions(profile, &moved_actions(&plan, &uid, moves), &uid, &kept);
         let keep: HashSet<&str> = reachable(profile.library(), &roots_of(kept.iter().copied()))
             .into_iter()
             .collect();
@@ -2021,7 +2244,8 @@ impl<'a> PackImport<'a> {
                     a.attribute("id")
                         .is_some_and(|id| normalize_uuid(id) == normalize_uuid(found))
                 });
-                if has && !gone.contains(&normalize_uuid(found)) {
+                let id = normalize_uuid(found);
+                if has && !gone.contains(&id) && !shared.contains(&id) {
                     moves.push((key, (self.new_id)()));
                 }
             }
@@ -2030,14 +2254,16 @@ impl<'a> PackImport<'a> {
     }
 
     /// `_ensure_modes`: creates the modes that aren't in the profile, under their parent
-    /// from the pack (a parent that isn't here: under Default).
+    /// from the pack (a parent that isn't here: under Default). `created` has each mode made,
+    /// also when a later one fails.
     fn ensure_modes(
         &self,
         profile: &mut ProfileModel,
         names: &[String],
         tree: &Tree,
         notes: &mut Vec<String>,
-    ) -> Result<Vec<String>, String> {
+        created: &mut Vec<String>,
+    ) -> Result<(), String> {
         fn ensure(
             profile: &mut ProfileModel,
             name: &str,
@@ -2076,27 +2302,26 @@ impl<'a> PackImport<'a> {
                 parent = fallback.to_owned();
             }
             profile.add_mode(name).map_err(|e| e.to_string())?;
+            created.push(name.to_owned());
             if !parent.is_empty() {
                 profile
                     .set_parent(name, Some(&parent))
                     .map_err(|e| e.to_string())?;
             }
-            created.push(name.to_owned());
             Ok(())
         }
-        let mut created = Vec::new();
         for name in names {
-            ensure(profile, name, &[], names, tree, notes, &mut created)?;
+            ensure(profile, name, &[], names, tree, notes, created)?;
         }
         if !created.is_empty() {
             notes.push(format!("Created {}.", created.join(", ")));
         }
-        Ok(created)
+        Ok(())
     }
 
     /// `_apply_wires`: replaces the device's wires and actions in each ticked mode with
     /// the pack's. Returns the notes and what Restore Import needs. All or nothing: when a
-    /// step fails the inputs, modes and Logical Device inputs are put back as they were.
+    /// step fails, everything it made or replaced is put back as it was (08 S79).
     #[allow(clippy::too_many_arguments)]
     fn apply_wires(
         &self,
@@ -2104,7 +2329,7 @@ impl<'a> PackImport<'a> {
         tree: &Tree,
         target_guid: &str,
         target_name: &str,
-        moves: &BTreeMap<i64, i64>,
+        moves: &RefMoves,
         create_logical: bool,
         profile: Option<&mut ProfileModel>,
         id_moves: &[(String, String)],
@@ -2130,37 +2355,74 @@ impl<'a> PackImport<'a> {
                 None,
             );
         };
-        let mut notes: Vec<String> = Vec::new();
         let (plan, tree) = match_modes(profile, plan, tree);
-        let action_xml = swap_ids(&retarget_vjoy(&plan.actions, moves), id_moves);
-        let mut created_logical: Vec<String> = Vec::new();
-        let mut made_names: Vec<String> = Vec::new();
-        let mut failure: Option<String> = None;
-        if !plan.missing_logical.is_empty() && create_logical {
+        let mut undo = WiresUndo {
+            uid,
+            ..WiresUndo::default()
+        };
+        let steps = WireSteps {
+            plan: &plan,
+            tree: &tree,
+            target_name,
+            moves,
+            create_logical,
+            id_moves,
+        };
+        match self.wire_steps(&steps, profile, &mut undo) {
+            Ok(notes) => (notes, Some(undo)),
+            Err(why) => {
+                self.undo_wire_steps(profile, &undo);
+                (vec![not_written(&why)], None)
+            }
+        }
+    }
+
+    /// The one way back for every step of [`Self::wire_steps`] that fails.
+    fn undo_wire_steps(&self, profile: &mut ProfileModel, undo: &WiresUndo) {
+        let _ = put_inputs_back(profile, &undo.uid, &undo.restore, &undo.added);
+        for mode in undo.modes.iter().rev() {
+            let _ = profile.delete_mode(mode);
+        }
+        for target in &undo.osc_targets {
+            self.world.osc_target_remove(target);
+        }
+        for made in &undo.osc {
+            self.world.osc_delete(made);
+        }
+        for made in &undo.logical {
+            self.world.logical_remove(made);
+        }
+    }
+
+    /// The steps of [`Self::apply_wires`]; `undo` has what each one made or replaced as soon
+    /// as it did. Returns the notes.
+    fn wire_steps(
+        &self,
+        steps: &WireSteps<'_>,
+        profile: &mut ProfileModel,
+        undo: &mut WiresUndo,
+    ) -> Result<Vec<String>, String> {
+        let plan = steps.plan;
+        let target_name = steps.target_name;
+        let uid = undo.uid.clone();
+        let moved = moved_actions(plan, &uid, steps.moves);
+        let mut later: Vec<String> = Vec::new();
+        if !plan.missing_logical.is_empty() && steps.create_logical {
+            let mut made_names: Vec<String> = Vec::new();
             for (kind, number, pack_uid) in &plan.missing_logical {
                 let uid_arg = (!pack_uid.is_empty()).then_some(pack_uid.as_str());
-                let made = InputType::from_name(kind)
-                    .map_err(|e| e.to_string())
-                    .and_then(|t| self.world.logical_create(t, *number, uid_arg));
-                match made {
-                    Ok((made_uid, made_id)) => {
-                        created_logical.push(made_uid);
-                        made_names.push(format!("{} {made_id}", capitalize(kind)));
-                    }
-                    Err(e) => {
-                        failure = Some(e);
-                        break;
-                    }
-                }
+                let input_type = InputType::from_name(kind).map_err(|e| e.to_string())?;
+                let (made_uid, made_id) =
+                    self.world.logical_create(input_type, *number, uid_arg)?;
+                undo.logical.push(made_uid);
+                made_names.push(format!("{} {made_id}", capitalize(kind)));
             }
-            if failure.is_none() {
-                notes.push(format!(
-                    "Created on the Logical Device: {}.",
-                    made_names.join(", ")
-                ));
-            }
+            later.push(format!(
+                "Created on the Logical Device: {}.",
+                made_names.join(", ")
+            ));
         } else if !plan.missing_logical.is_empty() {
-            notes.push(format!(
+            later.push(format!(
                 "These wires send to Logical Device inputs that don't exist here, so they do \
                  nothing until you add them: {}.",
                 plan.missing_logical
@@ -2170,61 +2432,55 @@ impl<'a> PackImport<'a> {
                     .join(", ")
             ));
         }
-        if let Some(e) = failure {
-            for made in &created_logical {
-                self.world.logical_remove(made);
-            }
-            return (vec![not_written(&e)], None);
-        }
-        let mut created_osc: Vec<String> = Vec::new();
+        let mut added_osc: Vec<String> = Vec::new();
         for row in &plan.missing_osc {
             if let Some(made) = self.world.osc_create(row) {
-                created_osc.push(made);
+                added_osc.push(first_text(&[
+                    row.get("label"),
+                    Some(&Value::from(made.as_str())),
+                ]));
+                undo.osc.push(made);
             }
         }
-        if !created_osc.is_empty() {
-            let shown: Vec<String> = plan
-                .missing_osc
-                .iter()
-                .filter(|r| {
-                    r.get("uid")
-                        .is_some_and(|u| created_osc.contains(&py_str(u)))
-                })
-                .map(|r| first_text(&[r.get("label"), r.get("uid")]))
-                .collect();
-            notes.push(format!("Added to OSC: {}.", shown.join(", ")));
+        if !added_osc.is_empty() {
+            later.push(format!("Added to OSC: {}.", added_osc.join(", ")));
         }
-        let (osc_inputs, osc_left) = self.resolve_osc_inputs(&swap_ids(&plan.inputs, id_moves));
+        let mut added_targets: Vec<String> = Vec::new();
+        for target in &plan.osc_targets {
+            self.world.osc_target_add(target)?;
+            undo.osc_targets.push(first_text(&[target.get("id")]));
+            added_targets.push(first_text(&[target.get("name"), target.get("id")]));
+        }
+        if !added_targets.is_empty() {
+            later.push(format!(
+                "Added to OSC's targets: {}.",
+                added_targets.join(", ")
+            ));
+        }
+        let (osc_inputs, osc_left) =
+            self.resolve_osc_inputs(&swap_ids(&plan.inputs, steps.id_moves));
         if !osc_left.is_empty() {
-            notes.push(format!(
+            later.push(format!(
                 "These wires are on OSC inputs that aren't here, so they were left out: {}.",
                 osc_left.join(", ")
             ));
         }
-        // From here the profile changes; every step after is undone together.
-        let mut probe = notes.clone();
-        let created_modes = match self.ensure_modes(profile, &plan.modes, &tree, &mut probe) {
-            Ok(created) => {
-                notes = probe;
-                created
-            }
-            Err(e) => {
-                for made in &created_logical {
-                    self.world.logical_remove(made);
-                }
-                return (vec![not_written(&e)], None);
-            }
-        };
-        let removed_keys: Vec<InputKey> = profile
-            .inputs()
-            .filter(|i| i.device_id == uid && plan.modes.iter().any(|m| m == mode_or_default(i)))
-            .map(key_of)
-            .collect();
+        // From here the profile changes.
+        self.ensure_modes(
+            profile,
+            &plan.modes,
+            steps.tree,
+            &mut later,
+            &mut undo.modes,
+        )?;
+        let (removed, kept) = split_inputs(profile, &uid, &plan.modes);
+        let shared = shared_actions(profile, &moved, &uid, &kept);
+        let removed_keys: Vec<InputKey> = removed.into_iter().map(key_of).collect();
         let had = removed_keys
             .iter()
             .filter(|k| profile.input(k).is_some_and(|i| !i.bindings.is_empty()))
             .count();
-        let restore: Vec<InputBack> = removed_keys
+        undo.restore = removed_keys
             .iter()
             .filter_map(|key| {
                 profile
@@ -2236,19 +2492,15 @@ impl<'a> PackImport<'a> {
             })
             .collect();
         profile.drop_inputs(&uid, &removed_keys);
-        let added = match profile.add_inputs(&uid, &osc_inputs, &action_xml, true) {
-            Ok(added) => added,
-            Err(e) => {
-                let _ = put_inputs_back(profile, &uid, &restore, &[]);
-                for mode in created_modes.iter().rev() {
-                    let _ = profile.delete_mode(mode);
-                }
-                for made in &created_logical {
-                    self.world.logical_remove(made);
-                }
-                return (vec![not_written(&e.to_string())], None);
-            }
-        };
+        // The shared ones are in the profile as they are: only the others are added.
+        let fresh: Vec<String> = moved
+            .into_iter()
+            .filter(|block| block_id(block).is_none_or(|id| !shared.contains(&id)))
+            .collect();
+        let fresh = swap_ids(&fresh, steps.id_moves);
+        undo.added = profile
+            .add_inputs(&uid, &osc_inputs, &fresh, shared.is_empty())
+            .map_err(|e| e.to_string())?;
         if !profile
             .document()
             .devices
@@ -2257,47 +2509,172 @@ impl<'a> PackImport<'a> {
         {
             profile.remember_device(&uid, target_name);
         }
+        let mut notes = vec![format!(
+            "Replaced the wires of {target_name} in {} ({had} {} had actions here). Save the \
+             profile to keep them.",
+            plan.modes.join(", "),
+            if had == 1 { "control" } else { "controls" }
+        )];
         for mode in &plan.modes {
             let count = plan.count(mode);
             let noun = if count == 1 { "wire" } else { "wires" };
-            notes.insert(0, format!("{mode}: {count} {noun} from the file."));
+            notes.push(format!("{mode}: {count} {noun} from the file."));
         }
-        notes.insert(
-            0,
-            format!(
-                "Replaced the wires of {target_name} in {} ({had} {} had actions here). Save the \
-                 profile to keep them.",
-                plan.modes.join(", "),
-                if had == 1 { "control" } else { "controls" }
-            ),
-        );
+        notes.extend(later);
         if !plan.left_out.is_empty() {
             notes.push(format!(
                 "Left out wires for controls {target_name} doesn't have: {}.",
                 plan.left_out.join(", ")
             ));
         }
-        if !created_logical.is_empty() {
+        notes.extend(self.not_here_notes(plan, &uid));
+        if !undo.logical.is_empty() {
             if let Err(e) = self.world.logical_save() {
                 notes.push(e);
             }
         }
-        if !created_osc.is_empty() {
+        if !undo.osc.is_empty() {
             if let Err(e) = self.world.osc_save() {
                 notes.push(e);
             }
         }
-        (
-            notes,
-            Some(WiresUndo {
-                uid,
-                restore,
-                added,
-                modes: created_modes,
-                logical: created_logical,
-                osc: created_osc,
-            }),
-        )
+        Ok(notes)
+    }
+
+    /// What the imported actions use that isn't on this PC or in this profile.
+    fn not_here_notes(&self, plan: &Plan, uid: &str) -> Vec<String> {
+        let mut notes = Vec::new();
+        let others = self.other_device_names(plan, uid);
+        if !others.is_empty() {
+            notes.push(format!("Uses another device: {}.", others.join(", ")));
+        }
+        // OSC inputs the file has no row for, or whose row OSC refused.
+        let osc: Vec<String> = self
+            .missing_osc(&[], &plan.actions, None)
+            .iter()
+            .map(|row| {
+                let kind = capitalize(&row.get("type").map(py_str).unwrap_or_default());
+                match row.get("id").and_then(py_int).unwrap_or(0) {
+                    0 => format!("{kind} {}", first_text(&[row.get("uid")])),
+                    number => format!("{kind} {number}"),
+                }
+            })
+            .collect();
+        if !osc.is_empty() {
+            notes.push(format!(
+                "These actions use OSC inputs that aren't here, so they do nothing until you \
+                 add them: {}.",
+                osc.join(", ")
+            ));
+        }
+        if !plan.lost_osc_targets.is_empty() {
+            notes.push(format!(
+                "Send OSC goes to a target that isn't here, so it does nothing until you \
+                 choose another: {}.",
+                plan.lost_osc_targets.join(", ")
+            ));
+        }
+        if !plan.wrong_modes.is_empty() {
+            notes.push(format!(
+                "Change Mode goes to a mode that isn't in this profile: {}.",
+                plan.wrong_modes.join(", ")
+            ));
+        }
+        notes
+    }
+}
+
+/// What [`PackImport::wire_steps`] works from.
+struct WireSteps<'p> {
+    plan: &'p Plan,
+    tree: &'p Tree,
+    target_name: &'p str,
+    moves: &'p RefMoves,
+    create_logical: bool,
+    id_moves: &'p [(String, String)],
+}
+
+/// The plan's actions as they go onto device `uid`: the file's own device is that one now,
+/// the outputs are where they were put, and the Send OSC targets are the ones here.
+fn moved_actions(plan: &Plan, uid: &str, moves: &RefMoves) -> Vec<String> {
+    let mut moves = moves.clone();
+    if !plan.exported_guid.is_empty() {
+        moves
+            .sticks
+            .insert(plan.exported_guid.clone(), uid.to_owned());
+    }
+    moves.osc_targets.clone_from(&plan.osc_target_moves);
+    moved_blocks(&plan.actions, &moves)
+}
+
+/// The inputs an import of these modes onto device `uid` replaces, and all the others.
+fn split_inputs<'p>(
+    profile: &'p ProfileModel,
+    uid: &str,
+    modes: &[String],
+) -> (Vec<&'p Input>, Vec<&'p Input>) {
+    profile
+        .inputs()
+        .partition(|i| i.device_id == uid && modes.iter().any(|m| m == mode_or_default(i)))
+}
+
+/// The id of an action block, as the profile spells it.
+fn block_id(block: &str) -> Option<String> {
+    let node = parse_element(block).ok()?;
+    node.attribute("id").map(normalize_uuid)
+}
+
+/// The file's actions that the device's `kept` inputs already use and that are the same in
+/// the profile, with everything below them: the import shares them, as the file does. One
+/// another device uses too is never shared: a change for one would change the other.
+fn shared_actions(
+    profile: &ProfileModel,
+    blocks: &[String],
+    uid: &str,
+    kept: &[&Input],
+) -> HashSet<String> {
+    let used_by = |own: bool| -> HashSet<String> {
+        let inputs = kept.iter().copied().filter(|i| (i.device_id == uid) == own);
+        reachable(profile.library(), &roots_of(inputs))
+            .into_iter()
+            .map(normalize_uuid)
+            .collect()
+    };
+    let (own, others) = (used_by(true), used_by(false));
+    let mut in_file: HashSet<String> = HashSet::new();
+    let mut shared: Vec<(String, &String)> = Vec::new();
+    for block in blocks {
+        let Ok(node) = parse_element(block) else {
+            continue;
+        };
+        let Some(id) = node.attribute("id").map(normalize_uuid) else {
+            continue;
+        };
+        let same = own.contains(&id)
+            && !others.contains(&id)
+            && profile.library().iter().any(|a| {
+                a.attribute("id")
+                    .is_some_and(|held| normalize_uuid(held) == id)
+                    && *a == node
+            });
+        if same {
+            shared.push((id.clone(), block));
+        }
+        in_file.insert(id);
+    }
+    loop {
+        let ids: HashSet<String> = shared.iter().map(|(id, _)| id.clone()).collect();
+        let before = shared.len();
+        // An action with one below it that is not shared is not the same action.
+        shared.retain(|(_, block)| {
+            uuid_spans(block).into_iter().all(|(_, found)| {
+                let id = normalize_uuid(found);
+                !in_file.contains(&id) || ids.contains(&id)
+            })
+        });
+        if shared.len() == before {
+            return ids;
+        }
     }
 }
 
@@ -2911,10 +3288,17 @@ impl<'a> PackImport<'a> {
             };
             // The window names the device by its name alone when it wasn't opened from a card:
             // `guid` is then the one the store found, as for the import itself.
-            if guid.is_empty() || !plan.missing_logical.is_empty() || !plan.missing_osc.is_empty() {
+            if guid.is_empty()
+                || !plan.missing_logical.is_empty()
+                || !plan.missing_osc.is_empty()
+                || !plan.osc_targets.is_empty()
+            {
                 return false;
             }
-            id_moves = self.action_id_moves(plan, &tree, guid, Some(profile));
+            let moves = output_moves(&loaded.outputs, &selection.outputs, &|n| {
+                self.store.folder_name_for(n)
+            });
+            id_moves = self.action_id_moves(plan, &tree, guid, Some(profile), &moves);
             if !id_moves.is_empty() {
                 // An action id here is taken by an action that stays: a new id each time.
                 return false;
@@ -2930,9 +3314,6 @@ impl<'a> PackImport<'a> {
             let Some(before) = profile_parts(&copy) else {
                 return false;
             };
-            let moves = vjoy_moves(&loaded.outputs, &selection.outputs, &|n| {
-                self.store.folder_name_for(n)
-            });
             let (_, undo) = self.apply_wires(
                 plan,
                 &tree,
@@ -3306,6 +3687,12 @@ impl<'a> PackImport<'a> {
         if chosen.is_empty() {
             return ApplyOutcome::fail("Choose at least one piece to import.");
         }
+        let folder_name = |n: &str| self.store.folder_name_for(n);
+        let clash = output_clash(&loaded.outputs, selection, &folder_name);
+        if !clash.is_empty() {
+            return ApplyOutcome::fail(clash);
+        }
+        let moves = output_moves(&loaded.outputs, &selection.outputs, &folder_name);
         let mut found = self.store.match_known_device(&target, &target_guid);
         if !target_guid.is_empty() {
             if found.is_none() {
@@ -3334,7 +3721,7 @@ impl<'a> PackImport<'a> {
                     return ApplyOutcome::default();
                 }
             }
-            self.action_id_moves(&plan, &tree, &guid, profile.as_deref())
+            self.action_id_moves(&plan, &tree, &guid, profile.as_deref(), &moves)
         };
         let mut notes: Vec<String> = Vec::new();
         let mut files: Vec<Written> = Vec::new();
@@ -3516,9 +3903,6 @@ impl<'a> PackImport<'a> {
             }
         }
         let plan = self.plan_wires(&loaded, &chosen, limits.as_ref());
-        let moves = vjoy_moves(&loaded.outputs, &selection.outputs, &|n| {
-            self.store.folder_name_for(n)
-        });
         let (wire_notes, wires_undo) = self.apply_wires(
             &plan,
             &tree,
