@@ -63,7 +63,7 @@ Run turns the open profile into live behaviour: claimed inputs fire their action
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): changed `core/src/output.rs` (the hold counter per vJoy button and source, clearing at pause, Stop, Run start and vJoy reset), `core/src/wiring.rs` (the error sink for a failing driver), `actions/src/map_to_vjoy.rs`, `actions/src/tempo.rs`, `actions/src/double_tap.rs`, `actions/src/condition.rs`, `drivers/src/fakes.rs`, `app/src/outputs.rs` (`vjoy_failure`), `app/src/scripts.rs` (a script that can't load stops the Run), `app/src/module_sources.rs` (`wiring_error_sink`: the error box), `app/src/main_window.rs`, `app/src/test_mode.rs`.
 
-- Gripe batch 1 (2026-12-15, GG1-S2; code merged into gg1-int; tests written, not built or run): `core/src/wiring.rs` (the unplug works out only the readers; forgets the vJoy holds when a pressed axis button of that stick is unplugged; a missing child action is left out at Run with a log line), `core/src/modules.rs`, `actions/src/map_to_vjoy.rs` (the holds forgotten at an unplug).
+- Gripe batch 1 (2026-12-15, GG1-S2; code merged into gg1-int; built and run 2026-12-15, all passing): `core/src/wiring.rs` (the unplug works out only the readers; forgets the vJoy holds when a pressed axis button of that stick is unplugged; a missing child action is left out at Run with a log line), `core/src/modules.rs`, `actions/src/map_to_vjoy.rs` (the holds forgotten at an unplug).
 
 ## 3. What it owns
 
@@ -110,7 +110,7 @@ Run turns the open profile into live behaviour: claimed inputs fire their action
 
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): owns who holds a vJoy button (S191, `output.rs`) and the pause on a failing vJoy driver (S192, `wiring.rs` and `outputs.rs`).
-- Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; the new tests are written, not built or run by this agent): owns the status bar's Running / Stopped words and the yellow Paused tag (S2, gripe 109, drawn in `qml/Main.qml`) and the Run start and stop log lines (`app/src/test_mode/run_log.rs`, `START_STOP_LEVEL`, gripe 51).
+- Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): owns the status bar's Running / Stopped words and the yellow Paused tag (S2, gripe 109, drawn in `qml/Main.qml`) and the Run start and stop log lines (`app/src/test_mode/run_log.rs`, `START_STOP_LEVEL`, gripe 51).
 
 ## 4. Entry points
 
@@ -583,7 +583,7 @@ Not tested (seen in code, no test found):
 - F-SOURCES (2026-12-13, S52, S94): `rs:app::module_sources::tests::*` (the in-use error box and the Loop notification go through the hub); `rs:app::test_mode::tests::the_module_layers_notices_and_the_programs_triggers_go_through_the_hub`.
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): tests inside `core/src/output.rs`, `core/src/wiring.rs`, `actions/src/map_to_vjoy.rs`, `tempo.rs`, `double_tap.rs` (held buttons; a pause, Tempo and Double Tap timers, Condition around them), `ui/src/backends/scripts/tests.rs` (2), `test_mode/main_run/tests/gripes1.rs` (15, real Run with fake devices: D1, D3, 1, 5, 6, 22, 24, 25, 112).
-- Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; the new tests are written, not built or run by this agent): new `ui/src/gripes_batch2a_tests.rs` (Paused tag, Run start and stop lines), changed `app/src/test_mode/main_run/tests/e2e.rs`.
+- Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): new `ui/src/gripes_batch2a_tests.rs` (Paused tag, Run start and stop lines), changed `app/src/test_mode/main_run/tests/e2e.rs`.
 
 ## 12. Review (user, 2026-10-06)
 
