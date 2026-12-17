@@ -38,14 +38,11 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 from . import help_view as hv
 from . import wtools
 from .harness import Item, Ui
-from .j3_pending import WINDOW_CALLS
 
 DEFAULT_LIST = 290  # Style.dp(290) at the test mode's UI scale of 100 %
 LEAST_LIST = 180  # Style.dp(180)
 TOPIC_ROW_MAX = 26  # Style.dp(26)
 
-
-pytestmark = WINDOW_CALLS
 
 
 @pytest.fixture(scope="module")

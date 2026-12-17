@@ -28,15 +28,12 @@ import re
 from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from .harness import Item, Ui, has_text, named, texts
-from .j3_pending import OPTION_CALLS
 
 TITLE = "History"
 OPTION = "global/general/check-for-updates"
 _TIME_LINE = re.compile(r"^\d{2}:\d{2} · ")
 _PICK = "Pick a change to see what restoring it does."
 
-
-pytestmark = OPTION_CALLS
 
 
 def make_changes(program: Program, count: int) -> None:

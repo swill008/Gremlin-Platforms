@@ -25,14 +25,11 @@ from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from . import wtools
 from .harness import Item, Ui, has_text, named
-from .j3_pending import COMMAND_CALLS
 
 TITLE = "Save Diagnostics"
 LOG = "Live Log Reader"
 SAVED = "Diagnostics saved to "
 
-
-pytestmark = COMMAND_CALLS
 
 
 def _commands(program: Program) -> list[dict[str, object]]:
@@ -73,7 +70,6 @@ def test_the_command_is_in_the_help_menu_list(program: Program) -> None:
     )
 
 
-@COMMAND_CALLS
 def test_the_debug_tab_has_the_button(ui: Ui) -> None:
     ui.open("debug.liveLog", LOG)
     ui.press(LOG, "Debug")
@@ -88,7 +84,6 @@ def test_the_debug_tab_has_the_button(ui: Ui) -> None:
     )
 
 
-@COMMAND_CALLS
 def test_help_command_opens_the_window_with_the_profile_box_off(
     program: Program, ui: Ui
 ) -> None:
@@ -100,7 +95,6 @@ def test_help_command_opens_the_window_with_the_profile_box_off(
     assert named(items, "does not exist") is None
 
 
-@COMMAND_CALLS
 def test_debug_button_opens_it_and_saves_the_zip(
     program: Program, ui: Ui, tmp_path: pathlib.Path
 ) -> None:
@@ -122,7 +116,6 @@ def test_debug_button_opens_it_and_saves_the_zip(
     assert [f for f in files if f.startswith("profile/")]
 
 
-@COMMAND_CALLS
 def test_a_failure_is_shown_with_file_folder_and_reason(
     program: Program, ui: Ui, tmp_path: pathlib.Path
 ) -> None:
