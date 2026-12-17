@@ -418,3 +418,40 @@ fn osc_targets_are_added_and_removed() {
         rig.w.finish();
     });
 }
+
+/// A stick imported "As a new device" while another device's folder has its plain name gets
+/// the folder "<name> (2)" and the name "<name> (2)" in its module file; Restore Import
+/// removes the folder (02 S13, 03 S132). Fails on the old code: its module file said the
+/// plain name, so both sticks were one card on Home.
+#[test]
+fn an_import_as_new_names_the_stick_after_its_numbered_folder() {
+    within(|| {
+        let rig = Rig::new("x4-numbered");
+        let (name, guid) = rig.library.store.live_names().remove(0);
+        let file = PackStore::ensure_device_dir(&*rig.library.store, &name, &guid)
+            .unwrap()
+            .join("module.json");
+        let doc = json!({"kind": "control.hardware", "device": name, "direction": "source"});
+        std::fs::write(&file, doc.to_string()).unwrap();
+        let pack = rig.export(&name, &guid);
+        let chosen = selection(&pack, false);
+        // The folder of the plain name now belongs to another stick: this one has none.
+        let plain = file.parent().unwrap().to_path_buf();
+        std::fs::write(
+            plain.join("device.json"),
+            json!({"format": 1, "id": "7E570000000000007E57000000000009", "name": name})
+                .to_string(),
+        )
+        .unwrap();
+        ok(&rig.backend.import_as_new(&pack, "", &chosen).unwrap());
+        let numbered = rig.modules().join(format!("{name} (2)"));
+        let held: Value =
+            serde_json::from_str(&std::fs::read_to_string(numbered.join("module.json")).unwrap())
+                .unwrap();
+        assert_eq!(held["device"], json!(format!("{name} (2)")));
+        ok(&rig.backend.undo_import(false).unwrap());
+        assert!(!numbered.is_dir(), "Restore Import removed the folder");
+        assert!(plain.is_dir());
+        rig.w.finish();
+    });
+}

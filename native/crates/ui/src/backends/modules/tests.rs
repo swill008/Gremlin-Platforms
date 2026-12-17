@@ -1358,3 +1358,38 @@ fn devices_seen_before_are_the_input_modules_no_stick_is_plugged_in_as() {
     });
     assert_eq!(names(&rig), ["Beta Pedals"]);
 }
+
+/// Fails on the old code: a module file that still held the plain name "Pilot" for the stick
+/// whose folder is "Pilot (2)" gave both sticks the name "Pilot", so one card key and one
+/// card on Home (02 S13, 03 S96). The unplugged stick takes the number of its own folder; a
+/// folder numbered for another reason keeps its name.
+#[test]
+fn two_unplugged_sticks_of_one_name_have_two_cards() {
+    let rig = Rig::new("twin-cards");
+    let first = "{AAAAAAAA-0000-4000-8000-000000000001}";
+    let second = "{BBBBBBBB-0000-4000-8000-000000000002}";
+    seen_before(&rig, "Pilot", first, "Pilot", json!({}));
+    seen_before(&rig, "Pilot (2)", second, "Pilot", json!({}));
+    // A driver that is itself called "Gadget (2)": its folder is no twin's.
+    seen_before(
+        &rig,
+        "Gadget (2)",
+        "{CCCCCCCC-0000-4000-8000-000000000003}",
+        "Gadget (2)",
+        json!({}),
+    );
+    let found = rig.backend.disconnected_devices();
+    let mut names: Vec<String> = found.iter().map(|d| d.name.clone()).collect();
+    names.sort();
+    assert_eq!(names, ["Gadget (2)", "Pilot", "Pilot (2)"]);
+    let keys: Vec<String> = found
+        .iter()
+        .map(|d| rig.backend.card_key(&d.name))
+        .collect();
+    let mut once = keys.clone();
+    once.sort();
+    once.dedup();
+    assert_eq!(once.len(), 3, "{keys:?}");
+    let twin = found.iter().find(|d| d.name == "Pilot (2)").unwrap();
+    assert_eq!(twin.guid, second);
+}

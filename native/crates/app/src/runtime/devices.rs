@@ -148,6 +148,12 @@ pub(crate) trait DeviceEnv: Send + Sync {
     fn save_twins(&self, twins: &BTreeMap<String, String>);
     /// `_file_bound_guid`: the id (`ids.guid_key` form) the folder named `name` holds; "".
     fn file_bound_guid(&self, name: &str) -> String;
+    /// The name a stick takes from its own folder (02 S13, 03 S132): "<name> (N)" when its
+    /// folder, found by its id, is numbered because another device's folder has the plain
+    /// name; `name` is the driver's name. None otherwise.
+    fn numbered_name(&self, _name: &str, _guid: &str) -> Option<String> {
+        None
+    }
     /// `_has_module_file` (true when it can't be told).
     fn has_module_file(&self, name: &str, guid: &str) -> bool;
     /// `_profile_names`: device id (upper case) -> name, of the open profile.
@@ -701,13 +707,19 @@ impl DeviceList {
         let mut changed = false;
         for dev in devices.iter_mut().filter(|d| !d.is_virtual()) {
             let key = dev.guid.to_uppercase();
-            let Some(name) = stored.get(&key).cloned() else {
-                continue;
-            };
-            if base_name(&name) == dev.name {
-                dev.name = name;
-            } else {
+            if let Some(name) = stored.get(&key).cloned() {
+                if base_name(&name) == dev.name {
+                    dev.name = name;
+                    continue;
+                }
                 stored.remove(&key);
+                changed = true;
+            }
+            // A stick whose folder is "<name> (N)" because another device has the plain
+            // name takes that name, also alone and before the sticks are grouped (02 S13).
+            if let Some(numbered) = self.env.numbered_name(&dev.name, &dev.guid) {
+                stored.insert(key, numbered.clone());
+                dev.name = numbered;
                 changed = true;
             }
         }
@@ -752,6 +764,85 @@ impl DeviceList {
         if changed {
             self.save_twins(stored);
         }
+    }
+
+    /// A device's folder was made (02 S13): a stick, plugged in or not, whose folder is
+    /// "<name> (N)" because another device has the plain name takes that name now, stored
+    /// by its id like any twin. True when a name changed.
+    pub(crate) fn note_folder_made(&self, name: &str, guid: &str) -> bool {
+        let plain = guid_key(guid);
+        if plain.len() != 32 || !plain.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return false;
+        }
+        let mut stored = self.stored_twins();
+        if stored.keys().any(|k| guid_key(k) == plain) {
+            return false;
+        }
+        // A stick plugged in has no stored twin name, so its shown name is the driver's.
+        let plugged = lock(&self.state)
+            .devices
+            .iter()
+            .find(|d| !d.is_virtual() && guid_key(&d.guid) == plain)
+            .map(|d| (d.guid.to_uppercase(), d.name.clone()));
+        let driver_name = plugged.as_ref().map_or(name, |(_, n)| n.as_str());
+        let Some(numbered) = self.env.numbered_name(driver_name, guid) else {
+            return false;
+        };
+        let key = plugged.as_ref().map_or_else(
+            || {
+                let up = plain.to_uppercase();
+                format!(
+                    "{}-{}-{}-{}-{}",
+                    &up[..8],
+                    &up[8..12],
+                    &up[12..16],
+                    &up[16..20],
+                    &up[20..]
+                )
+            },
+            |(k, _)| k.clone(),
+        );
+        stored.insert(key.clone(), numbered.clone());
+        if plugged.is_some() {
+            self.rename_plugged(&key, &numbered);
+        }
+        self.save_twins(stored);
+        true
+    }
+
+    /// The folder an undone import made is gone (02 S13): the stick's numbered name goes
+    /// with it. True when a name changed.
+    pub(crate) fn note_folder_gone(&self, id_key: &str) -> bool {
+        let plain = guid_key(id_key);
+        let mut stored = self.stored_twins();
+        let Some((key, twin)) = stored
+            .iter()
+            .find(|(k, _)| guid_key(k) == plain)
+            .map(|(k, v)| (k.clone(), v.clone()))
+        else {
+            return false;
+        };
+        stored.remove(&key);
+        self.rename_plugged(&key, base_name(&twin));
+        self.save_twins(stored);
+        true
+    }
+
+    /// A plugged-in stick's shown name changes without a scan; the list keeps its order
+    /// (by name, the vJoy devices last).
+    fn rename_plugged(&self, key: &str, name: &str) {
+        {
+            let mut state = lock(&self.state);
+            let (mut physical, virtual_devices): (Vec<DeviceInfo>, Vec<DeviceInfo>) =
+                state.devices.iter().cloned().partition(|d| !d.is_virtual());
+            for dev in physical.iter_mut().filter(|d| d.guid.to_uppercase() == key) {
+                dev.name = name.to_owned();
+            }
+            physical.sort_by(|a, b| a.name.cmp(&b.name));
+            physical.extend(virtual_devices);
+            state.devices = physical;
+        }
+        self.sync_folder_names();
     }
 
     /// `_save_twins`: kept as unsaved until the main thread writes them.
@@ -1013,6 +1104,21 @@ impl HotPlug {
                 (None, None) => String::new(),
             };
             self.sink.changed_by(&what);
+            self.sink.device_change();
+        }
+    }
+
+    /// A device's folder was made (02 S13): the stick takes its numbered name now and the
+    /// listeners are told.
+    pub(crate) fn folder_made(&self, name: &str, guid: &str) {
+        if !self.closed.load(Ordering::SeqCst) && self.list.note_folder_made(name, guid) {
+            self.sink.device_change();
+        }
+    }
+
+    /// The folder an undone import made is gone (02 S13): its numbered name goes.
+    pub(crate) fn folder_gone(&self, id_key: &str) {
+        if !self.closed.load(Ordering::SeqCst) && self.list.note_folder_gone(id_key) {
             self.sink.device_change();
         }
     }

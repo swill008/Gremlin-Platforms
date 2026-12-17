@@ -61,6 +61,10 @@ pub trait StoreEnv: Send + Sync {
     fn devices(&self) -> DeviceContext;
     /// `_dirs_changed()`.
     fn dirs_changed(&self) {}
+    /// A device's folder was made (02 S13): the stick may take a numbered name.
+    fn folder_made(&self, _name: &str, _guid: &str) {}
+    /// A device's folder an undone import made was removed: its numbered name goes.
+    fn folder_gone(&self, _key: &str) {}
     /// `syslog.warning`.
     fn warn(&self, _message: &str) {}
     /// `_reload_internal(path)`: the Logical Device and OSC read their own module file again
@@ -133,6 +137,14 @@ impl ModuleStoreHooks for HostHooks {
 
     fn notify_module_files(&self) {
         self.env.notify_module_files();
+    }
+
+    fn folder_made(&self, name: &str, guid: &str) {
+        self.env.folder_made(name, guid);
+    }
+
+    fn folder_gone(&self, key: &str) {
+        self.env.folder_gone(key);
     }
 
     fn warn(&self, message: &str) {

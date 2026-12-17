@@ -187,6 +187,9 @@ pub trait PackStore {
     fn write_file(&self, path: &Path, data: &[u8]) -> io::Result<()>;
     /// `store._dirs_changed()`: the folder index is built again at the next lookup.
     fn dirs_changed(&self);
+    /// A device folder an undone import made was removed (`key`: the id it held): the stick's
+    /// numbered name goes with it (02 S13).
+    fn folder_gone(&self, _key: &str) {}
 }
 
 /// An OSC input a reference resolved to: (type name, number).

@@ -27,6 +27,8 @@ pub(crate) mod hosts;
 pub(crate) mod main_jobs;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod twin_folder_tests;
 
 use std::collections::BTreeMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -324,6 +326,7 @@ fn program_store(
         })
     };
     let devices_of = Arc::clone(&devices);
+    let (made_of, gone_of) = (weak.clone(), weak.clone());
     let refresh: Refresh = Arc::new(move || {
         if let Some(engine) = weak.upgrade() {
             engine.refresh_output();
@@ -337,7 +340,19 @@ fn program_store(
         engine.main_thread(),
         refresh,
     )
-    .with_held(held.clone());
+    .with_held(held.clone())
+    .with_folders(
+        Arc::new(move |name: &str, guid: &str| {
+            if let Some(engine) = made_of.upgrade() {
+                engine.folder_made(name, guid);
+            }
+        }),
+        Arc::new(move |key: &str| {
+            if let Some(engine) = gone_of.upgrade() {
+                engine.folder_gone(key);
+            }
+        }),
+    );
     let modules = options.user_folder.join("modules");
     // The module files' History (08 S12): every write and delete of a module file is kept.
     let module_history = ModuleHistory::new(Arc::new(AppModuleHistoryEnv::new(
