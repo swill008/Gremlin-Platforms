@@ -611,7 +611,7 @@ function topics() {
                 + "<li>It follows the open profile, also after Save As. With another profile open, only the files are restored.</li>"
                 + "<li>If it can't put something back, the message names it. It never says Restored over an error.</li>"
                 + "<li>If a mode was renamed since the import, the inputs go back under its new name. Inputs of a mode that is no longer in the profile are left out, and the message says so, for example \"Left out, because the mode isn't in the profile: A, B.\"</li>"
-                + "<li>It lasts until an import changes something, you open another file, or you close the window.</li>"
+                + "<li>It lasts until an import changes something, you open another file that can be opened, or you close the window. A file that can't be opened leaves it as it was.</li>"
                 + "<li>If an import would change nothing, a popup, <b>Import Ignored</b>, says so: \"left stick.gmap\" would change nothing on that device. Nothing is changed, and the earlier Restore Import stays. Importing as a new device is never ignored.</li>"
                 + "</ul></li>"
                 + "</ul>",

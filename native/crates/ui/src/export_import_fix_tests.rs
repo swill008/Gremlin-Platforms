@@ -123,6 +123,24 @@ fn running_note_stub() -> String {
     format!("    component RunningNote: Label {{\n        property bool running: false\n{body}\n    }}\n")
 }
 
+/// The real `MessageLine.qml` as an inline component (its own layout and text height rules),
+/// over the `_st` stand-in for `Style`.
+fn message_line_stub() -> String {
+    let text = src(include_str!("../../../../qml/MessageLine.qml"));
+    let at = text
+        .find("\nRectangle {\n")
+        .expect("MessageLine's Rectangle")
+        + "\nRectangle {\n".len();
+    let end = text.rfind('}').expect("MessageLine's end");
+    let body: String = text[at..end]
+        .lines()
+        .filter(|l| !l.trim_start().starts_with("import "))
+        .map(|l| format!("{l}\n"))
+        .collect::<String>()
+        .replace("Style.", "_st.");
+    format!("    component MessageLine: Rectangle {{\n{body}\n    }}\n")
+}
+
 /// The stand-ins and helpers put into the window's root. `ANSWERS` is the backend's script.
 const STUBS: &str = r##"
     property string result: ""
@@ -162,6 +180,9 @@ const STUBS: &str = r##"
         property color foreground: "#ffffff"
         property color line: "#404040"
         property color warn: "#e0a000"
+        property color dangerText: "#ff8080"
+        property string iconFont: ""
+        function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
         function dp(x) { return x }
         function fitWidth(w, screen) { return w }
         function fitHeight(h, screen) { return h }
@@ -209,18 +230,7 @@ const STUBS: &str = r##"
         property var target
         property string reason
     }
-    component MessageLine: Item {
-        property string text: ""
-        property bool failed: false
-        property string undoText: ""
-        property bool busy: false
-        function show(t, f, u, cb) {
-            text = t
-            failed = !!f
-            undoText = u || ""
-        }
-        function clear() { show("") }
-    }
+MESSAGELINE
 RUNNING
     component DevicePackModel: QtObject {
         property bool packExporting: false
@@ -363,6 +373,7 @@ fn window_qml(overrides: &str, script: &str) -> String {
     let stubs = STUBS
         .replace("ANSWERS", &answers)
         .replace("RUNNING", &running_note_stub())
+        .replace("MESSAGELINE", &message_line_stub())
         .replace("SCRIPT", script);
     let mut out = String::from("import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Layouts\nimport QtQuick.Window\n\n");
     out.push_str(&kept[..root]);
@@ -428,7 +439,7 @@ fn import_and_restore_import_are_grey_while_the_profile_runs() {
             })
             reasons.push(found.length ? found[0].reason : "(none)")
         }
-        var notes = xWhere(function(o) { return o.running === true && o.onlyRunning !== undefined })
+        var notes = xWhere(function(o) { return o.running === true && o.appliesAtOnce !== undefined })
         var texts = []
         for (var n = 0; n < notes.length; ++n)
             texts.push(notes[n].text)
@@ -701,4 +712,106 @@ fn with_43_modes_the_export_button_is_inside_the_window() {
         return;
     };
     assert!(got.starts_with("true,"), "{got}");
+}
+
+// ---- decision 22: a file that can't be opened keeps Restore Import ---------------------------
+
+/// Fails on the old code: `openFile` calls `keepPackImport` before it looks into the file, so
+/// choosing a file that can't be opened ends Restore Import for the import before it. Only a
+/// file that opens may end it (08 S82); the button and the failed file's name stay shown.
+#[test]
+fn a_file_that_cannot_be_opened_keeps_restore_import() {
+    let Some(got) = scenario(
+        "a_file_that_cannot_be_opened_keeps_restore_import",
+        "({})",
+        r#"
+        _hw.answers.canUndo = true
+        openFile("file:///C:/files/a.gmap")
+        runImport()
+        var good = _hw.answers.zip
+        _hw.calls = []
+        _hw.answers.zip = { ok: false, error: "The file is empty." }
+        openFile("file:///C:/files/b.gmap")
+        var keptAfterBad = _hw.calls.indexOf("keepPackImport") >= 0
+        var buttonAfterBad = _win.canUndo
+        var message = _message.text
+        _hw.answers.zip = good
+        openFile("file:///C:/files/c.gmap")
+        var keptAfterGood = _hw.calls.indexOf("keepPackImport") >= 0
+        return [keptAfterBad, buttonAfterBad, keptAfterGood, message].join("|")
+        "#,
+    ) else {
+        return;
+    };
+    assert_eq!(
+        got,
+        "false|true|true|b.gmap: The file is empty. Nothing is open."
+    );
+}
+
+// ---- decision 23: a long import report leaves the list its room ------------------------------
+
+/// Fails on the old code: the message line allows 120 px of text (about 7 lines), so a report
+/// with a line per mode makes the bar about 136 px tall and takes the list's room. It must be
+/// no taller than about 3 lines of text plus its padding, the text scrolling in it, and the list
+/// must stay at least about 3 rows (96 px) high at the default size 860x780.
+#[test]
+fn a_long_import_report_scrolls_in_three_lines_and_the_list_keeps_its_room() {
+    let Some(got) = scenario(
+        "a_long_import_report_scrolls_in_three_lines_and_the_list_keeps_its_room",
+        "({})",
+        r#"
+        openFile("file:///C:/files/a.gmap")
+        var lines = []
+        for (var i = 1; i <= 20; ++i)
+            lines.push("Mode " + i + ": 3 actions were imported.")
+        _hw.answers.imp = { ok: true, report: lines.join("\n") }
+        runImport()
+        _win.visible = true
+        var bar = _message.height
+        var list = xNamed("packList").height
+        var scrolls = xNamed("messageScroll").contentHeight > xNamed("messageScroll").height
+        return [bar <= 80, list >= 90, scrolls, _win.width, _win.height].join("|") + "|" + Math.round(bar) + "|" + Math.round(list)
+        "#,
+    ) else {
+        return;
+    };
+    assert!(got.starts_with("true|true|true|860|780|"), "{got}");
+}
+
+/// The window sets the smaller text height, MessageLine keeps 120 px for every other window,
+/// and the list keeps a 3-row minimum.
+#[test]
+fn the_message_line_height_is_settable_and_the_window_sets_it() {
+    let line = src(include_str!("../../../../qml/MessageLine.qml"));
+    assert!(line.contains("    property real maxTextHeight: Style.dp(120)"));
+    assert!(!line.contains("readonly property real maxTextHeight"));
+    let window = src(include_str!("../../../../qml/DialogDevicePack.qml"));
+    assert!(window.contains("maxTextHeight: Style.dp(60)"));
+    assert!(window.contains("Layout.minimumHeight: Style.dp(96)"));
+}
+
+// ---- decision 21: the yellow note says only that the profile is running ----------------------
+
+/// Fails on the old code: History and the Auto Mapping Tool show `RunningNote {}`, which read
+/// "The profile is running. Changes here take effect the next time it starts."; the note now
+/// has one sentence, and Module Setup's own.
+#[test]
+fn the_running_note_has_two_sentences_and_no_unused_options() {
+    let note = src(include_str!("../../../../qml/RunningNote.qml"));
+    assert!(note.contains("\"The profile is running.\""));
+    assert!(note.contains("\"The profile is running. Saved changes work at once.\""));
+    assert!(!note.contains("next time it starts"));
+    assert!(!note.contains("whenApplies"));
+    assert!(!note.contains("onlyRunning"));
+    for file in [
+        src(include_str!("../../../../qml/DialogHistory.qml")),
+        src(include_str!("../../../../qml/DialogAutoMappingTool.qml")),
+        src(include_str!("../../../../qml/DialogDevicePack.qml")),
+        src(include_str!("../../../../qml/DialogManageModes.qml")),
+    ] {
+        assert!(file.contains("RunningNote {"));
+        assert!(!file.contains("onlyRunning"));
+        assert!(!file.contains("whenApplies"));
+    }
 }

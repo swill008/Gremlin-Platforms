@@ -125,7 +125,6 @@ ApplicationWindow {
         // D-04-NO-PROFILE-EDITS-RUNNING): the editing controls are greyed out.
         RunningNote {
             Layout.leftMargin: Style.dp(12)
-            onlyRunning: true
         }
 
         Label {

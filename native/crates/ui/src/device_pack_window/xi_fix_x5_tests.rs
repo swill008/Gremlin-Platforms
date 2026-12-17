@@ -194,7 +194,7 @@ fn the_window_source_keeps_the_fixed_shapes() {
     assert!(window.contains("exit: null"));
     assert!(window.contains("enabled: !_win._importing"));
     // 9: grey during a Run with its reason, and only "The profile is running."
-    assert!(window.contains("RunningNote { onlyRunning: true }"));
+    assert!(window.contains("RunningNote {}"));
     assert!(window.contains("DisabledReason { target: _importButton"));
     // G10: buttons can be reached with Tab.
     assert!(!window.contains("Qt.NoFocus"));

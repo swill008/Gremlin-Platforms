@@ -839,11 +839,14 @@ ApplicationWindow {
     // device suggested by openFor wins for the first file only.
     function openFile(url) {
         fileUrl = String(url)
-        // Another file: the last import stays (08 S82).
-        if (fileUrl !== _importedUrl)
-            _hw.keepPackImport()
-        canUndo = _hw.canUndoPackImport()
         var info = _parse(_hw.peekPackZip(fileUrl))
+        if (info.ok) {
+            // Another file that opens ends Restore Import for the import before it
+            // (08 S82); one that can't be opened leaves it as it was (D-XI-FIXES 22).
+            if (fileUrl !== _importedUrl)
+                _hw.keepPackImport()
+        }
+        canUndo = _hw.canUndoPackImport()
         if (!info.ok) {
             // Nothing stays open: the list empties, Import is off and the
             // message names the file and the reason (08 S115, D-XI-FIXES 1).
@@ -1106,7 +1109,7 @@ ApplicationWindow {
             color: Style.foreground
         }
         // 08 Q4: the import changes the profile and files while it runs.
-        RunningNote { onlyRunning: true }
+        RunningNote {}
         Label {
             text: mode === "export"
                   ? "Export saves the device, its map and images, and the wires in the ticked modes. Nothing on the device is changed."
@@ -1514,7 +1517,8 @@ ApplicationWindow {
                     // The list takes the room left and scrolls: its content's
                     // height must not push it up over the buttons above.
                     Layout.preferredHeight: Style.dp(120)
-                    Layout.minimumHeight: Style.dp(60)
+                    // About 3 rows, also after a long import report (D-XI-FIXES 23).
+                    Layout.minimumHeight: Style.dp(96)
                     clip: true
                     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                     ColumnLayout {
@@ -1710,6 +1714,9 @@ ApplicationWindow {
             objectName: "packMessage"
             Layout.fillWidth: true
             busy: _hw.packExporting === true
+            // About 3 lines: a long import report (a line per mode) scrolls here, so the
+            // list above keeps its room (D-XI-FIXES 23).
+            maxTextHeight: Style.dp(60)
         }
     }
 }

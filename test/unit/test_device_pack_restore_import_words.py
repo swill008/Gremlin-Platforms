@@ -78,3 +78,18 @@ def test_choosing_the_imported_file_again_keeps_restore_import() -> None:
     assert "if (fileUrl !== _importedUrl)" in opened
     assert "_hw.keepPackImport()" in opened
     assert "_importedUrl = String(url)" in text
+
+
+def test_a_file_that_cannot_be_opened_does_not_end_restore_import() -> None:
+    # D-XI-FIXES 22: peek first; only a file that opens ends the import before it.
+    # Fails on the old code, which called keepPackImport before the peek.
+    text = _QML.read_text(encoding="utf-8").replace("\r\n", "\n")
+    opened = text[text.index("function openFile(url)"):]
+    opened = opened[: opened.index('mode = "import"')]
+    peek = opened.index("var info = _parse(_hw.peekPackZip(fileUrl))")
+    keep = opened.index("_hw.keepPackImport()")
+    assert peek < keep
+    assert "if (info.ok) {" in opened[peek:keep]
+    # The failed branch (after the peek) never calls it.
+    failed = opened[opened.index("if (!info.ok) {"):]
+    assert "keepPackImport" not in failed

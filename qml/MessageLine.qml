@@ -47,7 +47,8 @@ Rectangle {
 
     // The text shows up to this height; a longer one (a report listing every missing
     // control) scrolls inside the bar, so the buttons below it stay in view (10 S2, gripe 67).
-    readonly property real maxTextHeight: Style.dp(120)
+    // A window that needs more room for its other parts sets a smaller one.
+    property real maxTextHeight: Style.dp(120)
 
     visible: _state.text.length > 0
     // The text and the close button both fit inside the bar (gripe 111: a 32 px bar cut the
