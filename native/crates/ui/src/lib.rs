@@ -303,6 +303,8 @@ mod device_map_gg3a_qml_tests; // GG3-A: gripes 30, 31, 65, 71, 73, 74 of the ma
 #[cfg(feature = "qt_base")]
 pub mod device_names_model;
 #[cfg(all(test, feature = "qt_base"))]
+mod export_import_fix_tests; // D-XI-FIXES: the Export / Import Device window loaded whole, off-screen, over a pretend backend
+#[cfg(all(test, feature = "qt_base"))]
 mod find_pool_qml_tests; // FIND-POOL: Press to find for a control with no chip, as QML runs it
 #[cfg(test)]
 mod gg4_x4_gripes_tests; // GRIPES 74/71/38/32/111: check-fix QML wiring

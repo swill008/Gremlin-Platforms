@@ -1,0 +1,669 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! D-XI-FIXES (claude/plans/export-import-fixes-contract.md): the Export / Import Device window
+//! as a person meets it. The real `qml/DialogDevicePack.qml` is loaded whole, off-screen, as the
+//! root of a QML test file, so an old or new source is what runs. Only what the window imports
+//! from the program is pretended:
+//!
+//! - `DevicePackModel` (the Rust backend) answers from a script of JSON texts and records its
+//!   calls (`_hw.calls`),
+//! - `Style`, `FilePicker`, `MessageLine`, `DismissibleDialog`, `ToolWindowMemory` and
+//!   `DisabledReason` are small stand-ins, `Helpers.closeActionPanes` runs its callback at once
+//!   or holds it until the test lets it go, and `RunningNote` is the real file's own text rules
+//!   with a `running` switch the window sets from `backend.gremlinActive`.
+//!
+//! The root's own `Component.onCompleted` is renamed `_realCompleted` and called first, so the
+//! window starts exactly as it does in the program, then the test's script runs in the window's
+//! own scope (its ids, functions and the stand-ins). What a script reads is returned as text.
+//!
+//! What the script needs from the window, so a change there is known to break these tests:
+//! the ids `_hw`, `_saveAs`, `_message`, `_warn`, `_warnText`, `_ignored`, `_ignoredText`; the
+//! functions `openFile`, `askImport`, `runImport`, `selectionJson`, `reloadDevices`,
+//! `refreshExport`; the object names `packImport`, `packUndo`, `packReplace`,
+//! `packExportButton`; the backend calls `packDevices`, `peekPackDeviceById`, `peekPackZip`,
+//! `previewPackImport`, `importPack`, `canUndoPackImport`, `keepPackImport`, `undoPackImport`,
+//! `dropPackPreview`, `defaultExportUrl`, `exportFolderUrl`, `exportPackAsync`, `showFolder`
+//! and the property `packExporting`. A new backend call or a new Gremlin type in the window
+//! must be added to the stand-ins here (the load error says which is missing).
+//!
+//! Each test runs alone in a child copy of the test program (the one-application-per-process
+//! guard: the platform is set inside Qt and asserted before any Qt work).
+
+#![allow(clippy::expect_used)] // tests: the real sources must hold what they cut
+
+use gremlin_ui_shim::app_ffi::app_shim;
+
+use crate::profile_qml_model::qml_check;
+
+const CHILD: &str = "GREMLIN_XIFIX_CHILD";
+
+fn src(text: &str) -> String {
+    text.replace("\r\n", "\n")
+}
+
+/// Runs the test named `name` alone in a child copy of the test program (waits at most 2 min)
+/// and returns false; in the child it starts the off-screen application and returns true.
+#[allow(clippy::expect_used)] // a test helper: a failed spawn must fail the test
+fn in_child(name: &str) -> bool {
+    if std::env::var_os(CHILD).is_some() {
+        if app_shim::app_platform_name().is_empty() {
+            let args = vec!["gremlin_ui_xifix_test.exe".to_owned()];
+            assert_ne!(app_shim::app_create(&args, false, "offscreen"), 0);
+        }
+        assert_eq!(app_shim::app_platform_name(), "offscreen");
+        return true;
+    }
+    use std::process::{Command, Stdio};
+    use std::time::Duration;
+    let exe = std::env::current_exe().expect("the test program");
+    let full = format!("export_import_fix_tests::{name}");
+    // --include-ignored: the child must run the one test it is asked for, also a marked one.
+    let mut child = Command::new(exe)
+        .args([
+            "--exact",
+            &full,
+            "--include-ignored",
+            "--test-threads=1",
+            "--nocapture",
+        ])
+        .env(CHILD, "1")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the child test starts");
+    let clock = gremlin_core::clock::program();
+    let deadline = clock.monotonic() + Duration::from_secs(120);
+    let status = loop {
+        if let Some(status) = child.try_wait().expect("the child test") {
+            break status;
+        }
+        if clock.monotonic() > deadline {
+            let _ = child.kill();
+            panic!("the child test ran over 2 minutes");
+        }
+        clock.sleep(Duration::from_millis(50));
+    };
+    let out = child.wait_with_output().expect("the child's output");
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(status.success() && text.contains("1 passed"), "{text}");
+    false
+}
+
+// ---- the window, loaded whole ---------------------------------------------------------------
+
+/// The real `RunningNote.qml` as an inline component: its own text rules, with `running`
+/// standing in for `backend.gremlinActive` (the window sets it).
+fn running_note_stub() -> String {
+    let text = src(include_str!("../../../../qml/RunningNote.qml"));
+    let at = text.find("\nLabel {\n").expect("RunningNote's Label") + "\nLabel {\n".len();
+    let end = text.rfind('}').expect("RunningNote's end");
+    let body = text[at..end]
+        .replace(
+            "visible: !!(backend && backend.gremlinActive)",
+            "visible: running",
+        )
+        .replace("color: Style.warn", "color: \"red\"")
+        .replace("Style.dp(12)", "12");
+    assert!(
+        body.contains("visible: running"),
+        "RunningNote's visible rule changed"
+    );
+    assert!(
+        !body.contains("Style."),
+        "RunningNote uses another Style value"
+    );
+    assert!(
+        !body.contains("backend"),
+        "RunningNote reads the backend another way"
+    );
+    format!("    component RunningNote: Label {{\n        property bool running: false\n{body}\n    }}\n")
+}
+
+/// The stand-ins and helpers put into the window's root. `ANSWERS` is the backend's script.
+const STUBS: &str = r##"
+    property string result: ""
+    property var backend: _hostBackend
+    Component.onCompleted: {
+        try {
+            _realCompleted()
+            result = run()
+        } catch (e) {
+            result = "exception: " + e
+        }
+    }
+    QtObject { id: _hostBackend; property bool gremlinActive: false }
+    QtObject {
+        id: _st
+        property int fontSize: 14
+        property color background: "#101010"
+        property color bgCard: "#202020"
+        property color bgRaised: "#282828"
+        property color danger: "#c00000"
+        property color accent: "#0060c0"
+        property color fg: "#e0e0e0"
+        property color fgMuted: "#a0a0a0"
+        property color foreground: "#ffffff"
+        property color line: "#404040"
+        property color warn: "#e0a000"
+        function dp(x) { return x }
+        function fitWidth(w, screen) { return w }
+        function fitHeight(h, screen) { return h }
+    }
+    // Helpers.closeActionPanes: at once, or held until release() (a pane asking first).
+    QtObject {
+        id: _helpers
+        property bool hold: false
+        property var pending: []
+        function closeActionPanes(f) {
+            if (hold)
+                pending.push(f)
+            else
+                f()
+        }
+        function release() {
+            var p = pending
+            pending = []
+            for (var i = 0; i < p.length; ++i)
+                p[i]()
+        }
+    }
+    component ToolWindowMemory: QtObject {
+        property var host
+        property string name
+        property real defaultWidth
+        property real defaultHeight
+    }
+    component FilePicker: QtObject {
+        property string kind
+        property string mode
+        property string title
+        property string defaultSuffix
+        property var nameFilters: []
+        property var folder
+        property var currentFile
+        signal picked(var selected)
+        function open() {}
+    }
+    component DismissibleDialog: QtObject {
+        function confirmThen() {}
+        function open() {}
+    }
+    component DisabledReason: QtObject {
+        property var target
+        property string reason
+    }
+    component MessageLine: Item {
+        property string text: ""
+        property bool failed: false
+        property string undoText: ""
+        property bool busy: false
+        function show(t, f, u, cb) {
+            text = t
+            failed = !!f
+            undoText = u || ""
+        }
+        function clear() { show("") }
+    }
+RUNNING
+    component DevicePackModel: QtObject {
+        property bool packExporting: false
+        signal packExported(string raw)
+        property var answers: ANSWERS
+        property var calls: []
+        function packDevices() { calls.push("packDevices"); return JSON.stringify({ devices: answers.devices }) }
+        function peekPackDeviceById(name, guid) { calls.push("peekPackDeviceById"); return JSON.stringify(answers.peek) }
+        function peekPackZip(url) { calls.push("peekPackZip"); return JSON.stringify(answers.zip) }
+        function previewPackImport(url, name, sel) { calls.push("previewPackImport"); return JSON.stringify(answers.preview) }
+        function importPack(url, target, sel) { calls.push("importPack"); return JSON.stringify(answers.imp) }
+        function canUndoPackImport() { return answers.canUndo === true }
+        function keepPackImport() { calls.push("keepPackImport") }
+        function undoPackImport(force) { calls.push("undoPackImport"); return JSON.stringify(answers.undo) }
+        function dropPackPreview() {}
+        function defaultExportUrl(name) { return "" }
+        function exportFolderUrl() { return "" }
+        function exportPackAsync(name, dest, opts) { calls.push("exportPackAsync"); return JSON.stringify({ ok: true }) }
+        function showFolder(path) {}
+    }
+    function xKids(o) {
+        var r = []
+        if (!o)
+            return r
+        var lists = [o.data, o.contentData]
+        for (var l = 0; l < lists.length; ++l) {
+            var list = lists[l]
+            if (list === undefined || list === null)
+                continue
+            for (var i = 0; i < list.length; ++i)
+                r.push(list[i])
+        }
+        if (o.contentItem)
+            r.push(o.contentItem)
+        return r
+    }
+    function xAll() {
+        var out = []
+        var todo = [_win]
+        while (todo.length) {
+            var o = todo.pop()
+            if (!o || out.indexOf(o) >= 0)
+                continue
+            out.push(o)
+            var k = xKids(o)
+            for (var i = 0; i < k.length; ++i)
+                todo.push(k[i])
+        }
+        return out
+    }
+    function xNamed(name) {
+        var all = xAll()
+        for (var i = 0; i < all.length; ++i) {
+            if (all[i].objectName === name)
+                return all[i]
+        }
+        return null
+    }
+    function xWhere(test) {
+        var all = xAll()
+        var out = []
+        for (var i = 0; i < all.length; ++i) {
+            if (test(all[i]))
+                out.push(all[i])
+        }
+        return out
+    }
+    function run() {
+        try {
+SCRIPT
+        } catch (e) {
+            return "exception: " + e
+        }
+    }
+"##;
+
+/// What the backend answers unless a test overrides a key: one stick that can be exported,
+/// and a file from it with an input module and one output.
+const DEFAULTS: &str = r#"({
+    devices: [{ name: "Test Stick", guid: "7e570001-0001-7e57-7e57-000000000001", label: "Test Stick", canExport: true, hasFile: true }],
+    peek: { ok: true, device: "Test Stick", sizeText: "12 KB", photoUrl: "", modes: [{ name: "Default", count: 2 }, { name: "Combat", count: 1 }] },
+    zip: { ok: true, suggestedName: "Test Stick", exportedName: "Test Stick", deviceHasFolder: true, notes: {}, drivers: [], photoUrl: "",
+           sections: [
+               { id: "in", kind: "input", title: "Input module", items: [{ id: "in/module", title: "Module file", checked: true }] },
+               { id: "out:vJoy 1", kind: "output", title: "vJoy 1", target: "vJoy 1", items: [{ id: "out:vJoy 1/module", title: "Module file", checked: true }] }
+           ] },
+    preview: { ok: true, device: "Test Stick", pieces: ["The input module"], modes: [], hasModuleFile: true },
+    imp: { ok: true, report: "Imported." },
+    undo: { ok: true },
+    canUndo: false
+})"#;
+
+/// The real window's source, made into a test file: the program's imports taken out, the
+/// program's types and `Style` pointed at the stand-ins, the root's own start renamed.
+fn window_qml(overrides: &str, script: &str) -> String {
+    let text = src(include_str!("../../../../qml/DialogDevicePack.qml"));
+    let mut kept = String::new();
+    for line in text.lines() {
+        let t = line.trim_start();
+        if t.starts_with("import ") || t.contains("U.Universal.") {
+            continue;
+        }
+        kept.push_str(line);
+        kept.push('\n');
+    }
+    let mut kept = kept
+        .replace("Style.", "_st.")
+        .replace("Helpers.", "_helpers.")
+        .replace("property DevicePackModel ", "property var ")
+        .replace(
+            "RunningNote {",
+            "RunningNote { running: !!(backend && backend.gremlinActive);",
+        );
+    // The root's own start (4 spaces in): renamed, so the script can run after it.
+    let at = kept
+        .find("\n    Component.onCompleted:")
+        .expect("the window's own Component.onCompleted");
+    let line_end = at + 1 + kept[at + 1..].find('\n').expect("a line end");
+    let line = kept[at + 1..line_end].to_owned();
+    let rest = line.trim_start_matches("    Component.onCompleted:").trim();
+    let renamed = if rest == "{" {
+        "    function _realCompleted() {".to_owned()
+    } else {
+        format!("    function _realCompleted() {{ {rest} }}")
+    };
+    kept.replace_range(at + 1..line_end, &renamed);
+    let root = kept
+        .find("ApplicationWindow {\n")
+        .expect("the window's root")
+        + "ApplicationWindow {\n".len();
+    let answers = format!(
+        "(function() {{ var d = {DEFAULTS}; var o = {overrides}; for (var k in o) d[k] = o[k]; return d }})()"
+    );
+    let stubs = STUBS
+        .replace("ANSWERS", &answers)
+        .replace("RUNNING", &running_note_stub())
+        .replace("SCRIPT", script);
+    let mut out = String::from("import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Layouts\nimport QtQuick.Window\n\n");
+    out.push_str(&kept[..root]);
+    out.push_str(&stubs);
+    out.push_str(&kept[root..]);
+    out
+}
+
+/// Loads the window, runs `script` (which `return`s text) and answers that text. In the parent
+/// copy of the test program it runs the test in a child and answers `None`.
+fn scenario(name: &str, overrides: &str, script: &str) -> Option<String> {
+    if !in_child(name) {
+        return None;
+    }
+    Some(qml_check(&window_qml(overrides, script), &[]))
+}
+
+// ---- decision 1: a file that can't be opened says why ----------------------------------------
+
+/// Fails on the old code: `openFile` throws away the core's reason and writes "stick.gmap can't
+/// be read. Nothing is open."; the contract's line is "<file name>: <reason> Nothing is open."
+#[test]
+fn a_file_that_cannot_be_opened_says_the_cores_reason() {
+    let Some(got) = scenario(
+        "a_file_that_cannot_be_opened_says_the_cores_reason",
+        r#"({ zip: { ok: false, error: "This file was made by a newer version of the program." } })"#,
+        r#"
+        openFile("file:///C:/files/stick.gmap")
+        return [_message.text, _message.failed].join("|")
+        "#,
+    ) else {
+        return;
+    };
+    assert_eq!(
+        got,
+        "stick.gmap: This file was made by a newer version of the program. Nothing is open.|true"
+    );
+}
+
+// ---- decision 2: no import while the profile runs --------------------------------------------
+
+/// Fails on the old code: Import and Restore Import stay enabled during a Run (the question is
+/// asked, then nothing happens), no reason is given, and the yellow note reads "The profile is
+/// running. Changes here take effect the next time it starts." instead of the one sentence.
+#[test]
+fn import_and_restore_import_are_grey_while_the_profile_runs() {
+    let Some(got) = scenario(
+        "import_and_restore_import_are_grey_while_the_profile_runs",
+        "({})",
+        r#"
+        _hw.answers.canUndo = true
+        openFile("file:///C:/files/stick.gmap")
+        var imp = xNamed("packImport")
+        var undo = xNamed("packUndo")
+        var before = [imp.enabled, undo.enabled].join(",")
+        _hostBackend.gremlinActive = true
+        var after = [imp.enabled, undo.enabled].join(",")
+        var reasons = []
+        var wanted = ["packImport", "packUndo"]
+        for (var w = 0; w < wanted.length; ++w) {
+            var found = xWhere(function(o) {
+                return o.reason !== undefined && o.target && o.target.objectName === wanted[w]
+            })
+            reasons.push(found.length ? found[0].reason : "(none)")
+        }
+        var notes = xWhere(function(o) { return o.running === true && o.onlyRunning !== undefined })
+        var texts = []
+        for (var n = 0; n < notes.length; ++n)
+            texts.push(notes[n].text)
+        return [before, after, reasons.join(","), texts.join("/")].join("|")
+        "#,
+    ) else {
+        return;
+    };
+    assert_eq!(
+        got,
+        "true,true|false,false|Stop the profile to import.,Stop the profile to import.|The profile is running."
+    );
+}
+
+// ---- the name box ----------------------------------------------------------------------------
+
+/// Fails on the old code: for a device this PC doesn't have, the file gives no suggested name
+/// and `openFile` copies only that, so "Name of the new device" stays empty and Import is grey
+/// with no reason. The file's own device name must fill the box.
+#[test]
+fn the_name_box_takes_the_files_device_name_when_nothing_else_is_suggested() {
+    let Some(got) = scenario(
+        "the_name_box_takes_the_files_device_name_when_nothing_else_is_suggested",
+        r#"({ zip: { ok: true, suggestedName: "", exportedName: "Gladiator EVO", deviceHasFolder: false, notes: {}, drivers: [], photoUrl: "",
+              sections: [{ id: "in", kind: "input", title: "Input module", items: [{ id: "in/module", title: "Module file", checked: true }] }] } })"#,
+        r#"
+        openFile("file:///C:/files/evo.gmap")
+        return [_saveAs.text, xNamed("packImport").enabled].join("|")
+        "#,
+    ) else {
+        return;
+    };
+    assert_eq!(got, "Gladiator EVO|true");
+}
+
+// ---- the lists follow the world --------------------------------------------------------------
+
+/// Fails on the old code: the window reads the device list and the modes only when it starts,
+/// when the device or tab changes and after an import, so after another profile is opened (or a
+/// device plugged in) the window still shows the old modes and devices, and Export writes a
+/// file without wires and says it worked.
+///
+/// The way the window learns is for the window's maker (X5) to name; the test brings the window
+/// back the ways a window can be told: its `active` signal and the tab round trip. If the
+/// maker chooses a different trigger, it is the one line `learn()` below that changes.
+#[test]
+fn the_mode_list_follows_another_profile_opened_meanwhile() {
+    let Some(got) = scenario(
+        "the_mode_list_follows_another_profile_opened_meanwhile",
+        "({})",
+        r#"
+        function modes() {
+            var names = []
+            for (var i = 0; i < exportModes.length; ++i)
+                names.push(exportModes[i].name)
+            return names.join(",")
+        }
+        function learn() {
+            // The profile changed meanwhile: the window is brought forward again.
+            _win.activeChanged()
+        }
+        var first = modes()
+        _hw.answers.peek = { ok: true, device: "Test Stick", sizeText: "30 KB", photoUrl: "", modes: [{ name: "Space", count: 4 }] }
+        _hw.answers.devices = [
+            { name: "Test Stick", guid: "7e570001-0001-7e57-7e57-000000000001", label: "Test Stick", canExport: true, hasFile: true },
+            { name: "Throttle", guid: "7e570002-0001-7e57-7e57-000000000002", label: "Throttle", canExport: true, hasFile: true }
+        ]
+        learn()
+        return [first, modes(), _deviceModel.count].join("|")
+        "#,
+    ) else {
+        return;
+    };
+    assert_eq!(got, "Default,Combat|Space|2");
+}
+
+// ---- one click, one import -------------------------------------------------------------------
+
+/// Fails on the old code: `runImport` has no busy flag, so a second click on Replace while the
+/// first import is still starting (a pane asking about unsaved changes, or the dialog's closing
+/// transition) imports again, and Restore Import then goes back to the first import only. The
+/// stand-in holds the panes' callback, so both clicks happen before the import runs.
+#[test]
+fn a_second_click_on_replace_does_not_import_again() {
+    let Some(got) = scenario(
+        "a_second_click_on_replace_does_not_import_again",
+        "({})",
+        r#"
+        openFile("file:///C:/files/stick.gmap")
+        _helpers.hold = true
+        askImport()
+        var replace = xNamed("packReplace")
+        for (var i = 0; i < 2; ++i) {
+            // A greyed button can't be clicked.
+            if (replace.enabled)
+                replace.clicked()
+        }
+        _helpers.release()
+        var imports = 0
+        for (var c = 0; c < _hw.calls.length; ++c) {
+            if (_hw.calls[c] === "importPack")
+                ++imports
+        }
+        return imports
+        "#,
+    ) else {
+        return;
+    };
+    assert_eq!(got, "1");
+}
+
+// ---- output names after the same file is opened twice ----------------------------------------
+
+/// Fails on the old code: `loadPack` sets `sections` before `targets`, and each output's name
+/// box reads `targets` when it is made, so the box of the file opened a second time shows the
+/// name typed for the first, while `selectionJson` (what the import uses) has the file's own.
+#[test]
+fn an_output_name_box_shows_what_the_import_will_use_after_the_file_is_opened_twice() {
+    let Some(got) = scenario(
+        "an_output_name_box_shows_what_the_import_will_use_after_the_file_is_opened_twice",
+        "({})",
+        r#"
+        function box() {
+            var found = xWhere(function(o) { return o.placeholderText === "Output name on this machine" })
+            return found.length ? found[found.length - 1] : null
+        }
+        openFile("file:///C:/files/stick.gmap")
+        var first = box()
+        first.text = "My vJoy"
+        first.textEdited()
+        openFile("file:///C:/files/stick.gmap")
+        var second = box()
+        var sent = JSON.parse(selectionJson()).outputs["vJoy 1"]
+        return [second.text === sent, second.text, sent].join("|")
+        "#,
+    ) else {
+        return;
+    };
+    assert!(got.starts_with("true|"), "{got}");
+}
+
+// ---- the refusal instead of the question -----------------------------------------------------
+
+/// Fails on the old code: `askImport` knows nothing of the preview's `refused` text, so an
+/// import that can't be done (the same device as a new one, a stick onto a vJoy, two outputs on
+/// one vJoy, no name) still opens the Replace question and refuses afterwards. The refusal must
+/// be the message, in the failed style, with no question.
+#[test]
+fn a_refused_import_shows_the_refusal_and_no_question() {
+    let Some(got) = scenario(
+        "a_refused_import_shows_the_refusal_and_no_question",
+        "({})",
+        r#"
+        openFile("file:///C:/files/stick.gmap")
+        _hw.answers.preview = { ok: true, device: "Test Stick", pieces: ["The input module"], modes: [], hasModuleFile: true,
+                                refused: "Test Stick already has a device folder here, so this file can't be imported as a new device. Nothing was changed." }
+        askImport()
+        return [_message.text, _message.failed, _warn.visible, _warnText.text.length].join("|")
+        "#,
+    ) else {
+        return;
+    };
+    assert_eq!(
+        got,
+        "Test Stick already has a device folder here, so this file can't be imported as a new device. Nothing was changed.|true|false|0"
+    );
+}
+
+// ---- what the question lists (decisions 4, 6, 7, 8, 16) --------------------------------------
+
+/// Fails on the old code: the question is made from the old preview keys only, so another
+/// device an action names, OSC inputs and targets that will be added, the sentences of what a
+/// file brings and a mode a Change Mode names that isn't here are never shown.
+#[test]
+fn the_question_lists_what_the_file_brings() {
+    let Some(got) = scenario(
+        "the_question_lists_what_the_file_brings",
+        "({})",
+        r#"
+        openFile("file:///C:/files/stick.gmap")
+        _hw.answers.preview = { ok: true, device: "Test Stick", pieces: ["The input module"], modes: [], hasModuleFile: true,
+                                otherDevices: ["Throttle"], missingOsc: ["OSC Button 4"], oscTargets: ["Lights"],
+                                brings: ["Runs a program: C:\\Tools\\go.exe"], wrongModes: ["Night Flight"] }
+        askImport()
+        var t = _warnText.text
+        var parts = ["Uses another device: Throttle.", "Will be added to OSC:", "OSC Button 4", "Lights",
+                     "Runs a program: C:\\Tools\\go.exe", "Night Flight"]
+        var seen = []
+        for (var i = 0; i < parts.length; ++i)
+            seen.push(t.indexOf(parts[i]) >= 0)
+        return seen.join(",")
+        "#,
+    ) else {
+        return;
+    };
+    assert_eq!(got, "true,true,true,true,true,true");
+}
+
+// ---- decision 8: what Export left out is said ------------------------------------------------
+
+/// Fails on the old code: the export result's `leftOut` sentences are not read, so the message
+/// says only "Wrote <file>" and a person never learns that two unfinished actions are missing.
+#[test]
+fn an_export_says_what_it_left_out() {
+    let Some(got) = scenario(
+        "an_export_says_what_it_left_out",
+        "({})",
+        r#"
+        _hw.packExported(JSON.stringify({
+            ok: true, path: "C:/files/stick.gmap", sizeText: "12 KB", folderUrl: "file:///C:/files",
+            leftOut: ["Left out: 2 unfinished actions (Play Sound on Button 3, Macro on Button 4)."]
+        }))
+        return [_message.text.indexOf("Wrote C:/files/stick.gmap") === 0,
+                _message.text.indexOf("Left out: 2 unfinished actions (Play Sound on Button 3, Macro on Button 4).") >= 0].join(",")
+        "#,
+    ) else {
+        return;
+    };
+    assert_eq!(got, "true,true");
+}
+
+// ---- 43 modes --------------------------------------------------------------------------------
+
+/// WAITING FOR THE LAYOUT CHANGE (report numbers 7, 36, 37: window layout changes wait for the
+/// user's OK of the pictures). Not a silent skip: remove the `ignore` when the layout change is
+/// approved and built. Fails on the old code: the mode ticks sit in a flow that pushes Export
+/// beyond the window (43 modes: y 2123 of 780) with no scroll bar.
+#[test]
+#[ignore = "waiting for the window layout change (report 7, 36, 37), which needs the user's OK of the pictures first"]
+fn with_43_modes_the_export_button_is_inside_the_window() {
+    let mut modes = String::from("[");
+    for i in 1..=43 {
+        if i > 1 {
+            modes.push(',');
+        }
+        modes.push_str(&format!("{{ name: \"Mode {i}\", count: 1 }}"));
+    }
+    modes.push(']');
+    let overrides = format!(
+        "({{ peek: {{ ok: true, device: \"Test Stick\", sizeText: \"12 KB\", photoUrl: \"\", modes: {modes} }} }})"
+    );
+    let Some(got) = scenario(
+        "with_43_modes_the_export_button_is_inside_the_window",
+        &overrides,
+        r#"
+        _win.visible = true
+        var b = xNamed("packExportButton")
+        if (!b)
+            return "no Export button"
+        var bottom = b.mapToItem(_win.contentItem, 0, b.height).y
+        return [bottom <= _win.height, Math.round(bottom), _win.height].join(",")
+        "#,
+    ) else {
+        return;
+    };
+    assert!(got.starts_with("true,"), "{got}");
+}

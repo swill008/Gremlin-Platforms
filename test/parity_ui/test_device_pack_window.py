@@ -9,7 +9,7 @@ test_handson_G3_pack_window.py, which drove the PySide6 window and its QML
 functions in a child process; these see only what a person sees
 (window.read with details) and do only what a person does (window.click,
 press, type, the test mode's file-dialog answer), so they run on the hybrid
-program today and on the Rust program after J3. The Test Stick (the test
+program today (the Rust program, GREMLIN_BEHAVIOUR_PROGRAM empty). The Test Stick (the test
 mode's own stick) is the device; the files the program writes (the .gmap,
 the device folders, the saved profile) are read from the temporary user
 folder.
@@ -34,13 +34,9 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 from . import pack_helpers as ph
 from . import window_tools as wt
 from .harness import WAIT_S, Ui, named, texts
-from .j3_pending import PACK_WINDOW
 
 T = ph.TITLE
 HOME_COMBO = "packImportDevice"
-
-
-pytestmark = PACK_WINDOW
 
 
 @pytest.fixture
@@ -252,6 +248,23 @@ def test_export_without_an_extension_is_a_gmap(
     assert not (files(program) / "plain.zip").exists()
 
 
+def test_export_keeps_a_dot_in_the_name_and_adds_gmap(
+    program: Program, ui: Ui, pack: Path
+) -> None:
+    """D-XI-FIXES decision 15: ".gmap" is added to the name as typed; what
+    follows a dot is not replaced ("Throttle v2.1" was saved as "Throttle
+    v2.gmap", which could overwrite another file)."""
+    ph.open_window(ui)
+    ph.choose_device(ui, STICK)
+    target = files(program) / "Throttle v2.1"
+    program.call("test.answer_dialog", path=str(target))
+    ui.press(T, "packExportButton")
+    shown = ph.wait_message(ui, "the export")
+    assert shown["text"].startswith("Wrote "), shown
+    assert (files(program) / "Throttle v2.1.gmap").is_file()
+    assert not (files(program) / "Throttle v2.gmap").exists()
+
+
 def test_export_carries_the_output_modules_pictures(
     program: Program, ui: Ui, pack: Path
 ) -> None:
@@ -350,10 +363,13 @@ def test_as_new_device_for_a_device_with_a_folder_is_refused(
     items = ph.open_file(ui, program, stick)
     assert named(items, "packTargetExisting")["checked"] is True  # type: ignore[index]
     ui.press(T, "packTargetNew")
-    if named(ph.import_question(ui), "packReplace") is not None:
-        ui.press(T, "packReplace")
+    # The refusal comes instead of the question (D-XI-FIXES, report G1): an
+    # import that can't be done is never asked about first.
+    asked = ph.import_question(ui)
+    assert named(asked, "packReplace") is None, texts(asked)
     shown = ph.wait_message(ui, "the refusal", lambda m: "device folder" in m["text"])
     assert "already has a device folder" in shown["text"], shown
+    assert named(ph.rows(ui), "packReplace") is None
     assert ph.folders(program) == before
     assert module.read_bytes() == before_bytes
 
