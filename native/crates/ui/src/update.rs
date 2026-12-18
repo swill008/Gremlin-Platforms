@@ -587,7 +587,10 @@ impl UpdateState {
         };
         let folder = backend.updates_dir();
         if let Err(e) = std::fs::create_dir_all(&folder) {
-            let text = format!("The program couldn't save the download to {}: {e}. Nothing was installed.", folder.display());
+            let text = format!(
+                "The program couldn't save the download to {}: {e}. Nothing was installed.",
+                folder.display()
+            );
             return DownloadStart::Done(self.fail(&text));
         }
         let target = folder.join(&setup.name);

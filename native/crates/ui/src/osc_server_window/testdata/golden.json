@@ -213,15 +213,15 @@
    },
    {
     "in": "-1",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "0",
-    "port": "A port is a whole number from 1 to 65535.",
+    "port": "Use a whole number from 1 to 65535 for the port.",
     "delay": 0,
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "1",
@@ -232,13 +232,13 @@
    {
     "in": "65535",
     "port": 65535,
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
     "rate": 65535
    },
    {
     "in": "65536",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
     "rate": 65536
    },
    {
@@ -249,69 +249,69 @@
    },
    {
     "in": "_1",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "1_",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "1__0",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "0x10",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "99999999999999999999",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
     "rate": 99999999999999999999
    },
    {
     "in": "-99999999999999999999",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "9223372036854775807",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
     "rate": 9223372036854775807
    },
    {
     "in": "9223372036854775808",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
     "rate": 9223372036854775808
    },
    {
     "in": "9000.0",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "abc",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "\u0669\u0660\u0660\u0660",
@@ -334,32 +334,32 @@
    {
     "in": "10001",
     "port": 10001,
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
     "rate": 10001
    },
    {
     "in": "-0",
-    "port": "A port is a whole number from 1 to 65535.",
+    "port": "Use a whole number from 1 to 65535 for the port.",
     "delay": 0,
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "1 000",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "\u00bd",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "\u2460",
-    "port": "A port is a whole number from 1 to 65535.",
-    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
-    "rate": "The rate is a whole number of messages a second (1 or more)."
+    "port": "Use a whole number from 1 to 65535 for the port.",
+    "delay": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
+    "rate": "Use a whole number of messages a second, 1 or higher, for the rate."
    },
    {
     "in": "\t12\n",
@@ -1012,7 +1012,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "A port is a whole number from 1 to 65535.",
+      "message": "Use a whole number from 1 to 65535 for the port.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -1296,7 +1296,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The delay is a whole number of milliseconds (0 to 10000).",
+      "message": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -1333,7 +1333,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The rate is a whole number of messages a second (1 or more).",
+      "message": "Use a whole number of messages a second, 1 or higher, for the rate.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -1491,7 +1491,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "An OSC address starts with /.",
+      "message": "An OSC address must start with /.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -2573,7 +2573,7 @@
       "replyToSender": true,
       "announce": true,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -2608,7 +2608,7 @@
       "replyToSender": true,
       "announce": true,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -3481,7 +3481,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [
        "192.168.1.5"
@@ -3535,7 +3535,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [
        "192.168.1.5"
@@ -3860,7 +3860,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "A port is a whole number from 1 to 65535.",
+      "message": "Use a whole number from 1 to 65535 for the port.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -4405,7 +4405,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -4453,7 +4453,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -5034,7 +5034,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -5075,7 +5075,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -5266,7 +5266,7 @@
       }
      ],
      "discovery": [],
-     "ret": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+     "ret": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
      "state": {
       "enabled": true,
       "host": "",
@@ -5278,7 +5278,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -7029,7 +7029,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -7087,7 +7087,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -7128,7 +7128,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -7169,7 +7169,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -7210,7 +7210,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -7866,7 +7866,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The rate is a whole number of messages a second (1 or more).",
+      "message": "Use a whole number of messages a second, 1 or higher, for the rate.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -8024,7 +8024,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The rate is a whole number of messages a second (1 or more).",
+      "message": "Use a whole number of messages a second, 1 or higher, for the rate.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -8061,7 +8061,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "A port is a whole number from 1 to 65535.",
+      "message": "Use a whole number from 1 to 65535 for the port.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [
@@ -8098,7 +8098,7 @@
       "replyToSender": true,
       "announce": false,
       "findDevices": false,
-      "message": "The delay is a whole number of milliseconds (0 to 10000).",
+      "message": "Use a whole number of milliseconds, 0 to 10000, for the delay.",
       "messageFailed": true,
       "allowSenders": [],
       "targets": [

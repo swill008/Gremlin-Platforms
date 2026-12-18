@@ -421,10 +421,7 @@ impl Swapper<'_> {
                 );
             };
             if !self.store.can_swap(&ident) {
-                return format!(
-                    "You can't swap {}.",
-                    self.store.refused_word(&ident)
-                );
+                return format!("You can't swap {}.", self.store.refused_word(&ident));
             }
         }
         if uid(&first.1) == uid(&second.1) {
@@ -741,7 +738,9 @@ impl Swapper<'_> {
         if let Err(failed) = written {
             put_back(self.store, before);
             before.clear();
-            return format!("The module files couldn't be written ({failed}), so nothing was swapped.");
+            return format!(
+                "The module files couldn't be written ({failed}), so nothing was swapped."
+            );
         }
         String::new()
     }
@@ -834,8 +833,11 @@ impl Swapper<'_> {
                             Some((&has_a, &has_b)),
                         ) {
                             Ok(r) => {
-                                let text = format!(
-                            swapped_text(r.input_swaps, r.action_swaps, r.user_script_swaps);
+                                let text = swapped_text(
+                                    r.input_swaps,
+                                    r.action_swaps,
+                                    r.user_script_swaps,
+                                );
                                 let where_name = profile
                                     .fpath()
                                     .map(|f| profile_name(&f.to_string_lossy()))

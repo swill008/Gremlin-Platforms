@@ -169,7 +169,7 @@ function topics() {
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>The page shows the HidHide version the installer put in, the same number as <b>Tools › Drivers</b>. If there's no installer number, it shows the driver file's version instead.</li>"
-                + "<li>If the driver is missing, the page says \"HidHide is not installed\". <b>Tools › Drivers</b> installs it. See <a href=\"topic:tools-drivers\">Install and update the drivers (Drivers)</a>.</li>"
+                + "<li>If the driver is missing, the page says \"HidHide isn't installed\". <b>Tools › Drivers</b> installs it. See <a href=\"topic:tools-drivers\">Install and update the drivers (Drivers)</a>.</li>"
                 + "<li>HidHide hides only HID devices, which are the controllers games read through DirectInput or raw input. Xbox controllers that games read through XInput aren't HID devices, so HidHide doesn't hide them. That includes this program's own Xbox pads.</li>"
                 + "<li>If you turn <b>Gremlin-Platforms controls HidHide</b> off, HidHide stays as it is. To show hidden devices again, untick them first.</li>"
                 + "<li>The window opens high enough to show <b>Programs</b> and its list. If you've resized it, it keeps your size.</li>"
@@ -409,7 +409,7 @@ function topics() {
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>If you choose <b>Skip HidHide update</b> in step 1, HidHide stays as it is.</li>"
-                + "<li>If you choose <b>Later</b> in step 2, the update waits. Until you finish, <b>Home</b> says \"HidHide didn't finish updating, so your devices aren't hidden yet.\" and shows <b>Finish update</b>.</li>"
+                + "<li>If you choose <b>Later</b> in step 2, the update waits. Until you finish, <b>Home</b> says \"HidHide didn't finish updating, so your devices aren't hidden yet.\" and shows <b>Finish Update</b>.</li>"
                 + "<li>Windows asks for the first restart even when HidHide's own uninstaller doesn't.</li>"
                 + "</ul>",
             related: ["tools-drivers", "tools-hidhide"]

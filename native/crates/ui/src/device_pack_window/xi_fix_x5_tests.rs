@@ -73,7 +73,10 @@ fn a_refused_destination_gives_the_plan_back() {
     let text = r
         .export_pack_async("Stick A", "", "", Box::new(|_| {}))
         .unwrap();
-    assert!(text.contains("Cannot write that path."), "{text}");
+    assert!(
+        text.contains("The program can't save to that location. Choose another folder."),
+        "{text}"
+    );
     assert_eq!(*r.backend.discarded.lock().unwrap(), vec![8]);
     assert!(!r.pack_exporting());
 }
@@ -200,6 +203,6 @@ fn the_window_source_keeps_the_fixed_shapes() {
     assert!(!window.contains("Qt.NoFocus"));
     // G11: the new-device page does not say "choose below".
     assert!(window.contains(
-        "importTarget === \"existing\"\n                                  ? \"Windows name"
+        "importTarget === \"existing\"\n                                  ? \"This is the Windows name"
     ));
 }

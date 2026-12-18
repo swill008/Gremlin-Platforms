@@ -59,7 +59,8 @@ pub const FILTERS: [&str; 4] = ["connected", "not_connected", "deleted", "autosa
 pub const NOTHING_SAVED: &str = "Nothing saved yet. Set it up on its page, then Save to Device \
 Library\u{2026}, or bring one in with File \u{203a} Import Device\u{2026}";
 /// The text of a change that is refused while another runs (`_BUSY_TEXT`).
-pub const BUSY_TEXT: &str = "Another change is still running. Wait for it to finish, then try again.";
+pub const BUSY_TEXT: &str =
+    "Another change is still running. Wait for it to finish, then try again.";
 /// A saved setup's file: a ".gmap" device file, nothing else.
 pub const SETUP_SUFFIX: &str = ".gmap";
 /// The list's share of the divider (S3): its default and its limits.

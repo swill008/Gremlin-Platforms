@@ -42,7 +42,7 @@ impl Window for BackendObject {
             None => Err(CallError::failed(
                 answer["error"]["message"]
                     .as_str()
-                    .unwrap_or("The main window did not answer.")
+                    .unwrap_or("The main window didn't answer.")
                     .to_owned(),
             )),
         }

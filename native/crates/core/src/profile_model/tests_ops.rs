@@ -41,14 +41,14 @@ fn mini_rules() -> Arc<ActionRules> {
     });
     rules.register("text-to-speech", "Text to Speech", |a| {
         if value_blank(a, "text") {
-            vec!["Text field must not be empty.".to_owned()]
+            vec!["The text field is empty. Type some text.".to_owned()]
         } else {
             Vec::new()
         }
     });
     rules.register("run-command", "Run Command", |a| {
         if value_blank(a, "executable") {
-            vec!["No executable specified.".to_owned()]
+            vec!["Choose the program to run.".to_owned()]
         } else {
             Vec::new()
         }
@@ -182,8 +182,8 @@ fn unfinished_actions_name_their_first_error() {
         model.unfinished_actions(),
         [
             "Play Sound: Choose a sound file.",
-            "Text to Speech: Text field must not be empty.",
-            "Run Command: No executable specified.",
+            "Text to Speech: The text field is empty. Type some text.",
+            "Run Command: Choose the program to run.",
         ]
     );
 }

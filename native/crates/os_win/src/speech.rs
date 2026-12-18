@@ -116,7 +116,7 @@ impl SpeechEngine for DeadEngine {
         false
     }
     fn can_speak(&self) -> Result<(), String> {
-        Err("the engine could not be started".to_owned())
+        Err("the engine couldn't be started".to_owned())
     }
     fn failed(&self) -> bool {
         true

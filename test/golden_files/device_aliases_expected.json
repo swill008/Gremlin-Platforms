@@ -1072,11 +1072,11 @@
    [
     "log",
     "WARNING",
-    "Rename refused: The device's folder could not be renamed to Blocked too."
+    "Rename refused: The device's folder couldn't be renamed to Blocked too."
    ],
    [
     "result",
-    "The device's folder could not be renamed to Blocked too."
+    "The device's folder couldn't be renamed to Blocked too."
    ],
    [
     "op",
@@ -1128,11 +1128,11 @@
    [
     "log",
     "WARNING",
-    "Rename refused: The device's folder could not be renamed to Raises (disk full)."
+    "Rename refused: The device's folder couldn't be renamed to Raises (disk full)."
    ],
    [
     "result",
-    "The device's folder could not be renamed to Raises (disk full)."
+    "The device's folder couldn't be renamed to Raises (disk full)."
    ],
    [
     "op",

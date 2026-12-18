@@ -140,7 +140,7 @@ fn saved_variables(script: &Element) -> Vec<Element> {
 }
 
 /// What a start that has not ended when a wait is over says.
-const START_TIMEOUT: &str = "Its start did not finish in time";
+const START_TIMEOUT: &str = "Its start didn't finish in time";
 
 /// `describe_load_error` for a thread that could not start.
 fn thread_failure() -> String {

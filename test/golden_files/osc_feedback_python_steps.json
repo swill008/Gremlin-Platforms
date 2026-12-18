@@ -63,7 +63,7 @@
      "type": "auto"
     }
    ],
-   "message": "Messages per second is a whole number, 1 or more.",
+   "message": "Use a whole number for messages per second, 1 or higher.",
    "targetChoices": [
     "Default",
     "Reply to sender"
@@ -147,7 +147,7 @@
      "type": "auto"
     }
    ],
-   "message": "An OSC address starts with / and has no spaces, e.g. /fire.",
+   "message": "An OSC address starts with / and has no spaces, for example /fire.",
    "targetChoices": [
     "Default",
     "Reply to sender"
@@ -273,7 +273,7 @@
      "type": "auto"
     }
    ],
-   "message": "An OSC address starts with / and has no spaces, e.g. /fire.",
+   "message": "An OSC address starts with / and has no spaces, for example /fire.",
    "targetChoices": [
     "Default",
     "Reply to sender"
@@ -648,7 +648,7 @@
  ],
  [
   "addTemplateRow",
-  "A color is #rrggbb, e.g. #2a7a46.",
+  "Type a color as #rrggbb, for example #2a7a46.",
   {
    "rows": [
     {
@@ -684,7 +684,7 @@
      "type": "text"
     }
    ],
-   "message": "A color is #rrggbb, e.g. #2a7a46.",
+   "message": "Type a color as #rrggbb, for example #2a7a46.",
    "targetChoices": [
     "Default",
     "Companion",
@@ -707,7 +707,7 @@
  ],
  [
   "addTemplateRow",
-  "Create the custom variable in Companion first.",
+  "Create the custom variable in Companion first, then come back here.",
   {
    "rows": [
     {

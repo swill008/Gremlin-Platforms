@@ -134,7 +134,8 @@ pub fn role_id(name: &str) -> Option<i32> {
 /// The box's title when an edit can't be made (01 S195).
 pub const REFUSED_TITLE: &str = "Can't change the binding";
 /// The text when an edit fails without a reason of its own.
-pub const REFUSED_GENERIC: &str = "The program couldn't change the binding. The log has the details.";
+pub const REFUSED_GENERIC: &str =
+    "The program couldn't change the binding. The log has the details.";
 /// The action Change target... is for (Map to vJoy).
 pub const VJOY_TAG: &str = "map-to-vjoy";
 
@@ -1339,8 +1340,8 @@ impl SearchWindow {
         };
         let text = match bad.len() {
             0 => text,
-            1 => format!("{text} \u{b7} 1 could not be read"),
-            n => format!("{text} \u{b7} {n} could not be read"),
+            1 => format!("{text} \u{b7} 1 couldn't be read"),
+            n => format!("{text} \u{b7} {n} couldn't be read"),
         };
         if text != self.status_text || bad != self.unreadable {
             self.status_text = text;
@@ -1837,7 +1838,8 @@ impl SearchWindow {
         if osc_listening {
             self.osc_hooked = true;
         } else {
-            self.listen_error = "OSC is not listening (Listen for OSC messages is off)".into();
+            self.listen_error =
+                "OSC isn't listening, because Listen for OSC messages is off".into();
         }
         (
             ListenStart {

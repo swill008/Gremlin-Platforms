@@ -44,7 +44,7 @@ pub const PING_TIMEOUT_S: f64 = 10.0;
 pub const ARRIVAL_DELAY_S: f64 = 0.5;
 pub const ARRIVAL_SECOND_TRY_S: f64 = 2.0;
 pub const REFUSED_TEXT: &str = "Administrator rights were refused.";
-pub const NO_CONNECTION_TEXT: &str = "The helper did not connect in time.";
+pub const NO_CONNECTION_TEXT: &str = "The helper didn't connect in time.";
 pub const HELPER_ENDED_TEXT: &str = "The helper ended before it connected.";
 /// `stop_helper` (quit) came while the helper was starting: it is not kept (SSM-REAL; Python
 /// kept a helper that connected after its stop, python-bug-log PYBUG-SSM-STOP-WHILE-STARTING).
@@ -451,7 +451,7 @@ impl Shared {
         if let Err(e) = threads::start("Device helper start", move || me.start(), None) {
             let mut st = lock(&self.state);
             st.starting = false;
-            st.error = format!("The helper could not start ({e}).");
+            st.error = format!("The helper couldn't start ({e}).");
             let callbacks = std::mem::take(&mut st.callbacks);
             let error = st.error.clone();
             drop(st);
@@ -470,7 +470,7 @@ impl Shared {
                     target: "system",
                     "Screen Saver Mode: device helper start failed\n{text}"
                 );
-                (false, format!("The helper could not start ({text})."))
+                (false, format!("The helper couldn't start ({text})."))
             }
         };
         let callbacks = {
@@ -506,11 +506,11 @@ impl Shared {
         // The pipe exists before the helper starts, so it can connect at once.
         let listener = match self.seams.listen(&address, &authkey) {
             Ok(listener) => listener,
-            Err(e) => return (false, format!("The helper could not start ({e}).")),
+            Err(e) => return (false, format!("The helper couldn't start ({e}).")),
         };
         if let Err(e) = self.write_key(&key, &authkey) {
             give_up(&*listener, &key, None);
-            return (false, format!("The helper could not start ({e})."));
+            return (false, format!("The helper couldn't start ({e})."));
         }
         let (file, parameters) = self.seams.helper_command(&name, &self.journal_file, &key);
         (self.trace)(&format!("Device helper: starting {file} {parameters}"));
@@ -522,7 +522,7 @@ impl Shared {
             }
             Err(LaunchError::Failed(e)) => {
                 give_up(&*listener, &key, None);
-                return (false, format!("The helper could not start ({e})."));
+                return (false, format!("The helper couldn't start ({e})."));
             }
         };
         let stop = Arc::new(AtomicBool::new(false));
@@ -570,7 +570,7 @@ impl Shared {
                 Box::new(move || stop_flag.store(true, Ordering::SeqCst));
             if let Err(e) = threads::start("Device helper accept", accept, Some(stop_fn)) {
                 give_up(&*listener, &key, Some(&*process));
-                return (false, format!("The helper could not start ({e})."));
+                return (false, format!("The helper couldn't start ({e})."));
             }
         }
         let deadline = self.clock.monotonic() + timeout;
@@ -613,7 +613,7 @@ impl Shared {
             } else {
                 error
             };
-            return (false, format!("The helper did not connect ({error})."));
+            return (false, format!("The helper didn't connect ({error})."));
         };
         {
             let mut st = lock(&self.state);
@@ -640,7 +640,7 @@ impl Shared {
             .is_some_and(truthy);
         if !ok {
             self.drop_link();
-            return (false, "The helper did not answer.".into());
+            return (false, "The helper didn't answer.".into());
         }
         (true, String::new())
     }

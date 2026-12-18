@@ -296,7 +296,7 @@ impl NeuralRuntime {
         // SAFETY: a full path to the pinned, checksum-checked sherpa-onnx DLL; loading it
         // runs only its (and onnxruntime's) DllMain.
         let library = unsafe { Library::load_with_flags(path.as_os_str(), flags) }
-            .map_err(|e| format!("the speech runtime could not be loaded: {e}"))?;
+            .map_err(|e| format!("the speech runtime couldn't be loaded: {e}"))?;
         // SAFETY: each type is the prototype from the v1.13.8 header (module comment).
         let runtime = unsafe {
             let version: VersionFn = symbol(&library, "SherpaOnnxGetVersionStr")?;
@@ -474,7 +474,7 @@ impl NeuralModel {
         drop(strings);
         if tts.is_null() {
             return Err(
-                "the voice files could not be loaded (sherpa-onnx refused them)".to_string(),
+                "the voice files couldn't be loaded (sherpa-onnx refused them)".to_string(),
             );
         }
         // SAFETY: `tts` is a live object made above.

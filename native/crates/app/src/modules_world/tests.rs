@@ -295,16 +295,16 @@ fn import_from_says_why_it_cannot() {
         "import_module_file",
         &[&name, &guid, "No such folder", "source"],
     ));
-    assert_eq!(said, "That file could not be read.");
+    assert_eq!(said, "That file couldn't be read.");
     put_module(
         &p.w.dir.join("modules").join("Not Mine").join("module.json"),
         &json!({"kind": "something else"}),
     );
     let said = text(world.store_call("import_module_file", &[&name, &guid, "Not Mine", "source"]));
-    assert_eq!(said, "That file is not a module file.");
+    assert_eq!(said, "That file isn't a module file.");
     assert_eq!(
         text(world.store_call("undo_last_import", &[&name, &guid])),
-        "Undo failed. There is nothing to undo."
+        "There's nothing to undo."
     );
     p.w.finish();
 }

@@ -30,13 +30,13 @@ use super::pynum::truthy;
 /// `hardware_profile.TEMPLATE_FILE`.
 pub const TEMPLATE_FILE: &str = "template.json";
 /// `_TEMPLATE_FILE_PROBLEM`.
-pub const TEMPLATE_FILE_PROBLEM: &str = "the file could not be written there";
+pub const TEMPLATE_FILE_PROBLEM: &str = "the file couldn't be written there";
 /// `PDF_PPI`.
 pub const PDF_PPI: u32 = 96;
 /// The device the object starts on.
 pub const DEFAULT_DEVICE: &str = "VKBsim Gladiator EVO R";
 /// `export_failure`'s default fallback.
-pub const PICTURE_FALLBACK: &str = "the image could not be written there";
+pub const PICTURE_FALLBACK: &str = "the image couldn't be written there";
 
 /// `PAGE_SIZE`: the page every position is a fraction of, stamped into a saved map.
 pub fn page_size() -> Map<String, Value> {
@@ -198,9 +198,9 @@ fn parent_text(p: &Path) -> String {
 /// `_missing_template`: a template that can't be read (gone or damaged): which, where.
 pub fn missing_template(lead: &str, path: Option<&Path>, name: &str) -> String {
     match path {
-        None => format!("{lead} {name} is not a name a template file can have."),
+        None => format!("{lead} {name} isn't a name a template file can have."),
         Some(p) => format!(
-            "{lead} {} could not be read in {}: it is missing or damaged.",
+            "{lead} {} couldn't be read in {}. It's missing or damaged.",
             file_name(p),
             parent_text(p)
         ),
@@ -321,7 +321,7 @@ pub fn write_problem(path: &Path, fallback: &str) -> String {
         _ => Path::new("."),
     };
     if !folder.is_dir() {
-        return "the folder does not exist".to_owned();
+        return "the folder doesn't exist".to_owned();
     }
     if path.is_dir() {
         return "a folder has that name".to_owned();

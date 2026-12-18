@@ -934,10 +934,9 @@ fn load_profile_of_an_unreadable_file_keeps_the_run_going() {
     let rules = BackendRules::new();
     let mut host = load_host(false, Some("error"));
     assert!(!rules.run_profile(&mut host, "C:\\p\\a.xml").unwrap());
-    assert!(host
-        .log
-        .iter()
-        .any(|l| l.starts_with("display_error:Could not load the profile C:\\p\\a.xml.")));
+    assert!(host.log.iter().any(
+        |l| l.starts_with("display_error:The program couldn't load the profile C:\\p\\a.xml.")
+    ));
     assert!(!host
         .log
         .iter()
@@ -953,7 +952,7 @@ fn a_profile_that_did_not_load_is_said_plainly_and_the_cause_is_logged() {
     let mut host = load_host(false, Some("error"));
     assert!(!rules.run_profile(&mut host, "C:\\p\\a.xml").unwrap());
     assert!(host.log.iter().any(|l| l.starts_with(
-        "display_error:Could not load the profile C:\\p\\a.xml.:This file can't be read.\n\n"
+        "display_error:The program couldn't load the profile C:\\p\\a.xml.:This file can't be read. Check that it's the right file and try again.\n\n"
     )));
     assert!(host
         .log

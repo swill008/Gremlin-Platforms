@@ -371,8 +371,8 @@ def tosc_part():
             result = {"rows": rows, "skipped": skipped}
         except GremlinError as err:
             text = str(err)
-            if text.startswith("The TouchOSC layout is not valid XML: "):
-                text = "The TouchOSC layout is not valid XML: *"
+            if text.startswith("The TouchOSC layout isn't valid XML: "):
+                text = "The TouchOSC layout isn't valid XML: *"
             result = {"refused": text}
         out[name] = {"data": base64.b64encode(data).decode("ascii"), "result": result}
     return out
@@ -484,8 +484,8 @@ def run_import_scenario(name, sc):
             if kind_ == "preview":
                 result = odm.touchosc_preview(path)
                 result["error"] = clean(result["error"])
-                if result["error"].startswith("The TouchOSC layout is not valid XML: "):
-                    result["error"] = "The TouchOSC layout is not valid XML: *"
+                if result["error"].startswith("The TouchOSC layout isn't valid XML: "):
+                    result["error"] = "The TouchOSC layout isn't valid XML: *"
                 record(op, result)
             elif kind_ == "preview_url":
                 url = "file:///" + pathlib.PurePath(path_of(op[1])).as_posix()

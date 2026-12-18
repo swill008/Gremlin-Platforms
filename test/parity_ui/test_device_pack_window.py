@@ -301,7 +301,7 @@ def test_import_shows_who_made_it_and_keeps_the_list_in_its_own_area(
     notes = str(named(items, "packNotes")["text"])  # type: ignore[index]
     assert notes.startswith("By Sam"), notes
     assert notes.endswith("My setup"), notes
-    assert ph.sections(items)[:3] == ["Input module", "Map settings", "Wires"]
+    assert ph.sections(items)[:3] == ["Input module", "Map settings", "Actions"]
     # Every section and row open: the list stays below Open All, and Import
     # below the list (it used to draw over the buttons).
     ui.press(T, "Open All")
@@ -568,7 +568,7 @@ def test_a_failed_export_names_the_file_and_the_folder(
     ui.press(T, "packExportButton")
     shown = ph.wait_message(ui, "the failure")
     assert shown["text"].startswith(
-        "Export failed. nope.gmap could not be written to "
+        "Export failed. nope.gmap couldn't be written to "
     ), shown
     assert "a file" in shown["text"], shown
     assert named(ph.rows(ui), "packExportButton")["enabled"]  # type: ignore[index]

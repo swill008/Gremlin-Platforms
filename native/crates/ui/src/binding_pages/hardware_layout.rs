@@ -447,17 +447,19 @@ impl HardwareStore {
         let old = pytext::strip(old_name).to_owned();
         let new = squash(new_name);
         if old.is_empty() || !self.groups.contains(&old) {
-            return Err(format!("No group named '{old_name}' exists"));
+            return Err(format!("There's no group named '{old_name}'."));
         }
         if new.is_empty() {
-            return Err("A group needs a name".into());
+            return Err("Give the group a name.".into());
         }
         if let Some(clash) = self
             .groups
             .iter()
             .find(|n| **n != old && same_group(n, &new))
         {
-            return Err(format!("A group named '{clash}' already exists"));
+            return Err(format!(
+                "There's already a group named '{clash}'. Choose another name."
+            ));
         }
         for g in &mut self.groups {
             if *g == old {

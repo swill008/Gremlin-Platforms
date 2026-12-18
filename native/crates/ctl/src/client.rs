@@ -301,13 +301,15 @@ impl Client {
             }
         };
         let Some(ok) = reply.get("ok") else {
-            return Err(ClientError::call(format!("The program's answer to '{name}' couldn't be read.")));
+            return Err(ClientError::call(format!(
+                "The program's answer to '{name}' couldn't be read."
+            )));
         };
         if !truthy(Some(ok)) {
-            let text = reply
-                .get("error")
-                .filter(|v| truthy(Some(v)))
-                .map_or_else(|| "The program gave no reason.".to_string(), |v| py_str(Some(v)));
+            let text = reply.get("error").filter(|v| truthy(Some(v))).map_or_else(
+                || "The program gave no reason.".to_string(),
+                |v| py_str(Some(v)),
+            );
             let code = reply
                 .get("code")
                 .filter(|v| truthy(Some(v)))

@@ -1427,7 +1427,7 @@
     "notes": [
      "Saved Right stick\\module.json for Right stick.",
      "The previous file was kept as Right stick\\imported\\module <stamp>.json.",
-     "Left out controls Right stick doesn't have: Axis 3."
+     "Left out controls that Right stick doesn't have: Axis 3."
     ],
     "autosaves": [
      "set-00000006"
@@ -1510,7 +1510,7 @@
     "notes": [
      "Saved Twin stick\\module.json for Twin stick.",
      "The previous file was kept as Twin stick\\imported\\module <stamp>.json.",
-     "Left out controls Twin stick doesn't have: Axis 3."
+     "Left out controls that Twin stick doesn't have: Axis 3."
     ],
     "autosaves": [
      "set-00000007"
@@ -2745,7 +2745,7 @@
    "at": 130,
    "out": {
     "ok": false,
-    "error": "That is no longer in the Device Library.",
+    "error": "That's no longer in the Device Library.",
     "warnings": [],
     "notes": []
    },

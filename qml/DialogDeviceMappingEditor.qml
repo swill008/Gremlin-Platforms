@@ -581,7 +581,7 @@ ApplicationWindow {
             if (report) {
                 say((backend ? backend.lastWriteFailure() : "The file couldn't be written, so nothing was saved. Your changes are still open here."), true)
                 if (backend)
-                    backend.noteSave("The module file was not written.")
+                    backend.noteSave("The module file wasn't saved.")
             }
             return false
         }
@@ -591,7 +591,7 @@ ApplicationWindow {
             if (report) {
                 say("Saved to the module file, but the program couldn't read it back to check it.", true)
                 if (backend)
-                    backend.noteSave("Saved the module file to " + _hw.path + ", but it could not be read back.")
+                    backend.noteSave("Saved the module file to " + _hw.path + ", but it couldn't be read back.")
             }
             return false
         }
@@ -3140,9 +3140,9 @@ ApplicationWindow {
         var text = ""
         var lacking = lackingChips(list)
         if (lacking === 1)
-            text += " 1 chip is for a control this device does not have."
+            text += " 1 chip is for a control this device doesn't have."
         else if (lacking > 1)
-            text += " " + lacking + " chips are for controls this device does not have."
+            text += " " + lacking + " chips are for controls this device doesn't have."
         return text
     }
 

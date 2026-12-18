@@ -785,7 +785,9 @@ impl DriversWindow {
                  HidHide {new} and asks for one more restart. Your devices aren't hidden until then."
             ));
         } else {
-            lines.push("If a driver needs a restart, you'll see a message when the steps end.".into());
+            lines.push(
+                "If a driver needs a restart, you'll see a message when the steps end.".into(),
+            );
         }
         if self.vjoy_edited() && !self.current.is_empty() {
             lines.push(VJOY_WARNING.to_owned());

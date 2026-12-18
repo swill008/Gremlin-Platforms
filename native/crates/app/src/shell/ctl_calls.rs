@@ -420,15 +420,12 @@ fn device_id(raw: &str) -> String {
 /// the built-in devices (`device_class.can("library_device")`: external devices only) are
 /// not listed; an unplugged one's counts are null.
 fn devices(p: &Parts) -> Result<Value, CallError> {
-    let source = p
-        .devices
-        .clone()
-        .ok_or_else(|| {
-            CallError::new(
-                "The program's window isn't ready yet. Wait a moment, then try again.",
-                Code::NotReady,
-            )
-        })?;
+    let source = p.devices.clone().ok_or_else(|| {
+        CallError::new(
+            "The program's window isn't ready yet. Wait a moment, then try again.",
+            Code::NotReady,
+        )
+    })?;
     let mut found: Vec<Value> = Vec::new();
     let mut plugged: HashSet<String> = HashSet::new();
     for dev in source.plugged() {
@@ -493,14 +490,12 @@ fn devices(p: &Parts) -> Result<Value, CallError> {
 // --- options ------------------------------------------------------------------------------
 
 fn options_backend(p: &Parts) -> Result<Arc<dyn OptionsBackend>, CallError> {
-    p.options
-        .clone()
-        .ok_or_else(|| {
-            CallError::new(
-                "The program's window isn't ready yet. Wait a moment, then try again.",
-                Code::NotReady,
-            )
-        })
+    p.options.clone().ok_or_else(|| {
+        CallError::new(
+            "The program's window isn't ready yet. Wait a moment, then try again.",
+            Code::NotReady,
+        )
+    })
 }
 
 fn key_text(key: &Key) -> String {

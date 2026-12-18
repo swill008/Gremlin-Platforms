@@ -265,7 +265,7 @@ def _note_missing_once(backend: _AutoLoadState, profile_path: str) -> None:
         backend._autoload_missing.add(profile_path)  # noqa: SLF001
         signal.showNotification.emit(
             "Auto-load",
-            f"{Path(profile_path).name} was not loaded: the file is missing.",
+            f"{Path(profile_path).name} wasn't loaded, because the file is missing.",
         )
 
 
@@ -854,7 +854,7 @@ class Backend(QtCore.QObject):
         restored = self._recovery.restore(path, self.profile)
         if restored is None:
             signal.showNotification.emit(
-                "Unsaved Edits Found", "The unsaved edits could not be read."
+                "Unsaved Edits Found", "The program couldn't read your unsaved edits."
             )
             return False
         self.activate_gremlin(False)
@@ -941,7 +941,7 @@ class Backend(QtCore.QObject):
         try:
             path = to_local_path(qml_url)
             if str(path) in ("", "."):
-                self._save_failure = "The profile wasn't saved: it has no file."
+                self._save_failure = "The profile wasn't saved because it has no file yet. Save it with a file name first."
                 return False
             # Written first: a save that fails leaves the profile on its file.
             incomplete: profile.SaveIncomplete | None = None
@@ -953,7 +953,7 @@ class Backend(QtCore.QObject):
             if not os.path.isfile(str(self.profile.fpath)):
                 persist_log(f"Persist profile save failed path={path!r} reason='file missing after write'")
                 self._save_failure = (
-                    f"The profile wasn't saved: '{path}' isn't there after writing."
+                    f"The profile wasn't saved: the file '{path}' isn't there after saving. Try saving again."
                 )
                 return False
             self._record_profile_use(path)
@@ -1135,10 +1135,10 @@ class Backend(QtCore.QObject):
         kept in _load_problem for the caller to show, not shown here."""
         self._load_problem = ""
         if not os.path.isfile(fpath):
-            self._load_problem = "The file isn't there any more."
+            self._load_problem = "That file isn't there anymore."
             if report:
                 display_error(
-                    f"Could not load the profile {fpath}: the file does not exist."
+                    f"The program couldn't load the profile {fpath}, because the file doesn't exist."
                 )
             return False
         self.activate_gremlin(False)
@@ -1166,7 +1166,7 @@ class Backend(QtCore.QObject):
             self._load_problem = reason
             if report:
                 display_error(
-                    f"Could not load the profile {fpath}.",
+                    f"The program couldn't load the profile {fpath}.",
                     reason + "\n\n" + (
                         f"The profile you had open ({previous}) is open again."
                         if reopened

@@ -8556,8 +8556,8 @@
      {}
     ],
     "result": {
-     "error": "'An OSC address starts with /. (no-slash)'",
-     "value": "An OSC address starts with /. (no-slash)"
+     "error": "'An OSC address must start with /. (no-slash)'",
+     "value": "An OSC address must start with /. (no-slash)"
     },
     "state": {
      "inputs": [],
@@ -8568,7 +8568,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: An OSC address starts with /. (no-slash)"
+     "ERROR: An OSC address must start with /. (no-slash)"
     ]
    },
    {
@@ -17356,8 +17356,8 @@
      "nope"
     ],
     "result": {
-     "error": "'An OSC address starts with /. (nope)'",
-     "value": "An OSC address starts with /. (nope)"
+     "error": "'An OSC address must start with /. (nope)'",
+     "value": "An OSC address must start with /. (nope)"
     },
     "state": {
      "inputs": [
@@ -17465,7 +17465,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: An OSC address starts with /. (nope)"
+     "ERROR: An OSC address must start with /. (nope)"
     ]
    },
    {
@@ -20268,15 +20268,15 @@
       "OSC input 6 skipped ([1]): 'list' object has no attribute 'get'. It is kept in the file as it is.",
       "OSC input 7 skipped ([]): 'list' object has no attribute 'get'. It is kept in the file as it is.",
       "OSC input 8 skipped ({}): 'Enter an address.'. It is kept in the file as it is.",
-      "OSC input 10 skipped ({'label': 5}): 'An OSC address starts with /. (5)'. It is kept in the file as it is.",
+      "OSC input 10 skipped ({'label': 5}): 'An OSC address must start with /. (5)'. It is kept in the file as it is.",
       "OSC input 11 skipped ({'label': None}): 'Enter an address.'. It is kept in the file as it is.",
-      "OSC input 12 skipped ({'label': ['/a']}): \"An OSC address starts with /. (['/a'])\". It is kept in the file as it is.",
-      "OSC input 13 skipped ({'label': {'a': 1}}): \"An OSC address starts with /. ({'a': 1})\". It is kept in the file as it is.",
-      "OSC input 14 skipped ({'label': True}): 'An OSC address starts with /. (True)'. It is kept in the file as it is.",
-      "OSC input 15 skipped ({'label': 1.5}): 'An OSC address starts with /. (1.5)'. It is kept in the file as it is.",
+      "OSC input 12 skipped ({'label': ['/a']}): \"An OSC address must start with /. (['/a'])\". It is kept in the file as it is.",
+      "OSC input 13 skipped ({'label': {'a': 1}}): \"An OSC address must start with /. ({'a': 1})\". It is kept in the file as it is.",
+      "OSC input 14 skipped ({'label': True}): 'An OSC address must start with /. (True)'. It is kept in the file as it is.",
+      "OSC input 15 skipped ({'label': 1.5}): 'An OSC address must start with /. (1.5)'. It is kept in the file as it is.",
       "OSC input 16 skipped ({'label': ''}): 'Enter an address.'. It is kept in the file as it is.",
       "OSC input 17 skipped ({'label': '  '}): 'Enter an address.'. It is kept in the file as it is.",
-      "OSC input 18 skipped ({'label': 'nope'}): 'An OSC address starts with /. (nope)'. It is kept in the file as it is.",
+      "OSC input 18 skipped ({'label': 'nope'}): 'An OSC address must start with /. (nope)'. It is kept in the file as it is.",
       "OSC input 19 skipped ({'label': '/has space'}): \"An OSC address can't contain a space. (/has space)\". It is kept in the file as it is.",
       "OSC input 22 skipped ({'uid': 5.0, 'label': '/n5b'}): 'OSC input id 5.0 already exists'. It is kept in the file as it is.",
       "OSC input 26 skipped ({'uid': 1, 'label': '/one'}): 'OSC input id 1 already exists'. It is kept in the file as it is.",
@@ -20289,15 +20289,15 @@
     },
     "logs": [
      "ERROR: Enter an address.",
-     "ERROR: An OSC address starts with /. (5)",
+     "ERROR: An OSC address must start with /. (5)",
      "ERROR: Enter an address.",
-     "ERROR: An OSC address starts with /. (['/a'])",
-     "ERROR: An OSC address starts with /. ({'a': 1})",
-     "ERROR: An OSC address starts with /. (True)",
-     "ERROR: An OSC address starts with /. (1.5)",
+     "ERROR: An OSC address must start with /. (['/a'])",
+     "ERROR: An OSC address must start with /. ({'a': 1})",
+     "ERROR: An OSC address must start with /. (True)",
+     "ERROR: An OSC address must start with /. (1.5)",
      "ERROR: Enter an address.",
      "ERROR: Enter an address.",
-     "ERROR: An OSC address starts with /. (nope)",
+     "ERROR: An OSC address must start with /. (nope)",
      "ERROR: An OSC address can't contain a space. (/has space)",
      "ERROR: OSC input id 5.0 already exists",
      "ERROR: OSC input id 1 already exists",
@@ -20700,11 +20700,11 @@
       ]
      ],
      "warnings": [
-      "OSC input 2 skipped ({'label': 'bad'}): 'An OSC address starts with /. (bad)'. It is kept in the file as it is."
+      "OSC input 2 skipped ({'label': 'bad'}): 'An OSC address must start with /. (bad)'. It is kept in the file as it is."
      ]
     },
     "logs": [
-     "ERROR: An OSC address starts with /. (bad)"
+     "ERROR: An OSC address must start with /. (bad)"
     ]
    },
    {
@@ -20761,11 +20761,11 @@
       ]
      ],
      "warnings": [
-      "OSC input 2 skipped ({'label': 'bad2'}): 'An OSC address starts with /. (bad2)'. It is kept in the file as it is."
+      "OSC input 2 skipped ({'label': 'bad2'}): 'An OSC address must start with /. (bad2)'. It is kept in the file as it is."
      ]
     },
     "logs": [
-     "ERROR: An OSC address starts with /. (bad2)"
+     "ERROR: An OSC address must start with /. (bad2)"
     ]
    },
    {
@@ -22225,77 +22225,77 @@
      -1,
      0
     ],
-    "Deadzone low must be from -0.99 to 0."
+    "Deadzone low must be a number from -0.99 to 0."
    ],
    [
     [
      0,
      1
     ],
-    "Deadzone high must be from 0 to 0.99."
+    "Deadzone high must be a number from 0 to 0.99."
    ],
    [
     [
      0.1,
      0.5
     ],
-    "Deadzone low must be from -0.99 to 0."
+    "Deadzone low must be a number from -0.99 to 0."
    ],
    [
     [
      -0.5,
      -0.1
     ],
-    "Deadzone high must be from 0 to 0.99."
+    "Deadzone high must be a number from 0 to 0.99."
    ],
    [
     [
      -0.99,
      1
     ],
-    "Deadzone high must be from 0 to 0.99."
+    "Deadzone high must be a number from 0 to 0.99."
    ],
    [
     [
      -1.5,
      0.5
     ],
-    "Deadzone low must be from -0.99 to 0."
+    "Deadzone low must be a number from -0.99 to 0."
    ],
    [
     [
      NaN,
      0
     ],
-    "Deadzone low must be from -0.99 to 0."
+    "Deadzone low must be a number from -0.99 to 0."
    ],
    [
     [
      0,
      NaN
     ],
-    "Deadzone high must be from 0 to 0.99."
+    "Deadzone high must be a number from 0 to 0.99."
    ],
    [
     [
      -0.2,
      0.995
     ],
-    "Deadzone high must be from 0 to 0.99."
+    "Deadzone high must be a number from 0 to 0.99."
    ],
    [
     [
      -0.9900001,
      0
     ],
-    "Deadzone low must be from -0.99 to 0."
+    "Deadzone low must be a number from -0.99 to 0."
    ],
    [
     [
      0,
      0.9900001
     ],
-    "Deadzone high must be from 0 to 0.99."
+    "Deadzone high must be a number from 0 to 0.99."
    ]
   ],
   "row_fields": [
@@ -23710,7 +23710,7 @@
      ],
      "result": {
       "row": null,
-      "error": "Deadzone low must be from -0.99 to 0."
+      "error": "Deadzone low must be a number from -0.99 to 0."
      },
      "state": {
       "inputs": [
@@ -23786,7 +23786,7 @@
      ],
      "result": {
       "row": null,
-      "error": "Deadzone high must be from 0 to 0.99."
+      "error": "Deadzone high must be a number from 0 to 0.99."
      },
      "state": {
       "inputs": [
@@ -24982,7 +24982,7 @@
      ],
      "result": {
       "row": null,
-      "error": "An OSC address starts with /."
+      "error": "An OSC address must start with /."
      },
      "state": {
       "inputs": [
@@ -32698,7 +32698,7 @@
       }
      ],
      "result": {
-      "error": "An OSC address starts with /."
+      "error": "An OSC address must start with /."
      },
      "state": {
       "inputs": [
@@ -33555,7 +33555,7 @@
       }
      ],
      "result": {
-      "error": "Deadzone low must be from -0.99 to 0."
+      "error": "Deadzone low must be a number from -0.99 to 0."
      },
      "state": {
       "inputs": [
@@ -33677,7 +33677,7 @@
       }
      ],
      "result": {
-      "error": "Deadzone high must be from 0 to 0.99."
+      "error": "Deadzone high must be a number from 0 to 0.99."
      },
      "state": {
       "inputs": [
@@ -35042,7 +35042,7 @@
       }
      ],
      "result": {
-      "error": "That input no longer exists."
+      "error": "That input isn't there anymore."
      },
      "state": {
       "inputs": [
@@ -35875,7 +35875,7 @@
       [
        "showError",
        "Could not add the OSC input.",
-       "An OSC address starts with /."
+       "An OSC address must start with /."
       ]
      ],
      "edit": [
@@ -43210,7 +43210,7 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address starts with /. (bad address)'. It is kept in the file as it is.",
+       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
        "OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
        "OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
       ]
@@ -43272,7 +43272,7 @@
      "traces": [
       [
        "setup",
-       "row 2 unreadable: 'An OSC address starts with /. (bad address)' (kept in the file)",
+       "row 2 unreadable: 'An OSC address must start with /. (bad address)' (kept in the file)",
        true
       ],
       [
@@ -43287,7 +43287,7 @@
       ]
      ],
      "logs": [
-      "WARNING: OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address starts with /. (bad address)'. It is kept in the file as it is.",
+      "WARNING: OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
       "WARNING: OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
       "WARNING: OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
      ]
@@ -43413,7 +43413,7 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address starts with /. (bad address)'. It is kept in the file as it is.",
+       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
        "OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
        "OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
       ]
@@ -43569,7 +43569,7 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address starts with /. (bad address)'. It is kept in the file as it is.",
+       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
        "OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
        "OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
       ]
@@ -43727,7 +43727,7 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address starts with /. (bad address)'. It is kept in the file as it is.",
+       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
        "OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
        "OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
       ]
@@ -43948,7 +43948,7 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address starts with /. (bad address)'. It is kept in the file as it is.",
+       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
        "OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
        "OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
       ]
@@ -44047,7 +44047,7 @@
      "traces": [
       [
        "setup",
-       "row 2 unreadable: 'An OSC address starts with /. (bad address)' (kept in the file)",
+       "row 2 unreadable: 'An OSC address must start with /. (bad address)' (kept in the file)",
        true
       ],
       [
@@ -44062,7 +44062,7 @@
       ]
      ],
      "logs": [
-      "WARNING: OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address starts with /. (bad address)'. It is kept in the file as it is.",
+      "WARNING: OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
       "WARNING: OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
       "WARNING: OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
      ]
@@ -44183,7 +44183,7 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address starts with /. (bad address)'. It is kept in the file as it is.",
+       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
        "OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
        "OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
       ]
@@ -44282,7 +44282,7 @@
      "traces": [
       [
        "setup",
-       "row 2 unreadable: 'An OSC address starts with /. (bad address)' (kept in the file)",
+       "row 2 unreadable: 'An OSC address must start with /. (bad address)' (kept in the file)",
        true
       ],
       [
@@ -44297,7 +44297,7 @@
       ]
      ],
      "logs": [
-      "WARNING: OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address starts with /. (bad address)'. It is kept in the file as it is.",
+      "WARNING: OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
       "WARNING: OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
       "WARNING: OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
      ]
@@ -44573,7 +44573,7 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'label': 'no'}): 'An OSC address starts with /. (no)'. It is kept in the file as it is."
+       "OSC input 2 skipped ({'label': 'no'}): 'An OSC address must start with /. (no)'. It is kept in the file as it is."
       ]
      },
      "file": {
@@ -44594,7 +44594,7 @@
       [
        "showNotification",
        "OSC",
-       "OSC input 2 skipped ({'label': 'no'}): 'An OSC address starts with /. (no)'. It is kept in the file as it is."
+       "OSC input 2 skipped ({'label': 'no'}): 'An OSC address must start with /. (no)'. It is kept in the file as it is."
       ],
       [
        "oscDeviceReloaded"
@@ -44612,12 +44612,12 @@
      "traces": [
       [
        "setup",
-       "row 2 unreadable: 'An OSC address starts with /. (no)' (kept in the file)",
+       "row 2 unreadable: 'An OSC address must start with /. (no)' (kept in the file)",
        true
       ]
      ],
      "logs": [
-      "WARNING: OSC input 2 skipped ({'label': 'no'}): 'An OSC address starts with /. (no)'. It is kept in the file as it is."
+      "WARNING: OSC input 2 skipped ({'label': 'no'}): 'An OSC address must start with /. (no)'. It is kept in the file as it is."
      ]
     },
     {

@@ -16,8 +16,6 @@ import html
 import re
 from pathlib import Path
 
-import pytest
-
 _ROOT = Path(__file__).resolve().parents[2]
 
 MAX_WORDS = 25
@@ -25,8 +23,8 @@ MAX_SENTENCES = 3
 
 # Filler words (writing guide): whole words only.
 _FILLER = re.compile(
-    r"\b(please|simply|just|easily|basically|note that|in order to)\b",
-    re.IGNORECASE)
+    r"\b(please|simply|just|easily|basically|note that|in order to)\b", re.IGNORECASE
+)
 
 # Spec and decision numbers: S123, S39a, D-01-NAME, D-FIXLIST-B4.
 _SPEC_REF = re.compile(r"\b(S\d{2,4}[a-z]?|D-[A-Z0-9]+(?:-[A-Z0-9]+)+)\b")
@@ -34,7 +32,10 @@ _SPEC_REF = re.compile(r"\b(S\d{2,4}[a-z]?|D-[A-Z0-9]+(?:-[A-Z0-9]+)+)\b")
 # Glossary "Instead of" words that must not appear in reader text. Kept
 # explicit on purpose; extend by hand when the glossary retires another word.
 _BANNED = [
-    (re.compile(r"\bButton Map(s|ping)?\b"), "Button Map (now Device Mapping Editor / device map)"),
+    (
+        re.compile(r"\bButton Map(s|ping)?\b"),
+        "Button Map (now Device Mapping Editor / device map)",
+    ),
     (re.compile(r"\bAuto Mapper\b"), "Auto Mapper"),
     (re.compile(r"\bUnmapped\b"), "Unmapped (now: No actions)"),
     (re.compile(r"\bNot bound\b"), "Not bound (now: No actions)"),
@@ -42,14 +43,16 @@ _BANNED = [
     (re.compile(r"\bwires?\b", re.IGNORECASE), "wire/Wires (now: actions)"),
     (re.compile(r"\bToggle Active\b"), "Toggle Active (now: Run / Stop)"),
     (re.compile(r"\bActivate Gremlin\b"), "Activate Gremlin (now: Run)"),
-    (re.compile(r"\bRelease notes window\b", re.IGNORECASE), "Release notes window (now: What's New)"),
+    (
+        re.compile(r"\bRelease notes window\b", re.IGNORECASE),
+        "Release notes window (now: What's New)",
+    ),
     (re.compile(r"\bChangelog\b", re.IGNORECASE), "Changelog (now: What's New)"),
 ]
 
 # Genuine exceptions: (area, substring of the sentence) -> reason. Keep empty
 # unless a sentence truly must break a rule; give the reason.
-ALLOW: dict[tuple[str, str], str] = {
-}
+ALLOW: dict[tuple[str, str], str] = {}
 
 # Release notes before 2.0.0 describe the old names when they were current
 # (and the entry that renames them), so the banned-word check skips them.
@@ -64,8 +67,8 @@ def _allowed(area: str, sentence: str) -> bool:
 
 def _sentences(text: str) -> list[str]:
     text = _ABBREV.sub(lambda m: m.group(0).replace(".", "\x00"), text)
-    text = re.sub(r"(?<=\d)\.(?=\d)", "\x00", text)       # 2.0.4, 1.5
-    text = re.sub(r"(?<=\w)\.(?=\w)", "\x00", text)       # .gmap, file.txt
+    text = re.sub(r"(?<=\d)\.(?=\d)", "\x00", text)  # 2.0.4, 1.5
+    text = re.sub(r"(?<=\w)\.(?=\w)", "\x00", text)  # .gmap, file.txt
     parts = re.split(r"(?<=[.!?])\s+(?=[A-Z\"'(\[<])|(?<=[.!?])$", text)
     return [p.replace("\x00", ".").strip() for p in parts if p.strip()]
 
@@ -80,12 +83,14 @@ def _prose(text: str) -> str:
 
 def _check(area: str, where: str, block: str, check_count: bool) -> list[str]:
     """Return failure lines for one paragraph or bullet."""
-    raw = block
     block = _prose(block)
     out: list[str] = []
     sents = _sentences(block)
     if check_count and len(sents) > MAX_SENTENCES:
-        out.append(f"{where}: {len(sents)} sentences (max {MAX_SENTENCES}) [sentence-count]: {block[:140]}")
+        out.append(
+            f"{where}: {len(sents)} sentences (max {MAX_SENTENCES}) "
+            f"[sentence-count]: {block[:140]}"
+        )
     for s in sents:
         if _allowed(area, s):
             continue
@@ -95,7 +100,9 @@ def _check(area: str, where: str, block: str, check_count: bool) -> list[str]:
         if _SPEC_REF.search(s):
             out.append(f"{where}: spec/decision number [spec-ref]: {s}")
         # "just" as a place or time ("just above", "just before") is meant.
-        m = _FILLER.search(re.sub(r"\bjust (before|above|below|after|now)\b", "", s, flags=re.I))
+        m = _FILLER.search(
+            re.sub(r"\bjust (before|above|below|after|now)\b", "", s, flags=re.I)
+        )
         if m:
             out.append(f"{where}: filler word '{m.group(0)}' [filler]: {s}")
         if "!" in s:
@@ -117,7 +124,7 @@ def _join_literals(code: str) -> str:
     out: list[str] = []
     last_end = None
     for m in _STR.finditer(code):
-        if last_end is not None and re.search(r"[,)]", code[last_end:m.start()]):
+        if last_end is not None and re.search(r"[,)]", code[last_end : m.start()]):
             out.append("\n")
         s = m.group(1).replace('\\"', '"').replace("\\n", " ").replace("\\\\", "\\")
         s = re.sub(r"\\u([0-9a-fA-F]{4})", lambda u: chr(int(u.group(1), 16)), s)
@@ -133,7 +140,9 @@ def _help_blocks() -> list[tuple[str, str]]:
         if path.name == "index.js":
             continue
         src = path.read_text(encoding="utf-8")
-        for m in re.finditer(r'\bid:\s*"([^"]+)"(.*?)(?=\brelated:|\bid:\s*"|\Z)', src, re.S):
+        for m in re.finditer(
+            r'\bid:\s*"([^"]+)"(.*?)(?=\brelated:|\bid:\s*"|\Z)', src, re.S
+        ):
             topic, rest = m.group(1), m.group(2)
             bm = re.search(r"\bbody:(.*)", rest, re.S)
             if not bm:
@@ -141,7 +150,11 @@ def _help_blocks() -> list[tuple[str, str]]:
             # Concatenated string literals; JS names (_good, _manageModes)
             # stand for fragments of HTML and are skipped.
             body = _join_literals(bm.group(1))
-            body = re.sub(r"</?(p|li|ul|ol|h\d|table|tr|td|th|thead|tbody|div|br)\b[^>]*>", "\n", body)
+            body = re.sub(
+                r"</?(p|li|ul|ol|h\d|table|tr|td|th|thead|tbody|div|br)\b[^>]*>",
+                "\n",
+                body,
+            )
             for piece in body.split("\n"):
                 text = html.unescape(re.sub(r"<[^>]+>", "", piece)).strip()
                 if text and len(text.split()) > 1:
@@ -158,6 +171,7 @@ def test_help_text_follows_guide() -> None:
 
 # ---- What's New -------------------------------------------------------------
 
+
 def _news_blocks() -> list[tuple[str, str]]:
     blocks: list[tuple[str, str]] = []
     for path in sorted((_ROOT / "release-notes").glob("*.md")):
@@ -165,7 +179,12 @@ def _news_blocks() -> list[tuple[str, str]]:
             continue
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             s = line.strip()
-            if not s or s.startswith("#") or s.startswith("Released") or s.startswith("<!--"):
+            if (
+                not s
+                or s.startswith("#")
+                or s.startswith("Released")
+                or s.startswith("<!--")
+            ):
                 continue
             s = re.sub(r"^[-*]\s+", "", s)
             s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
@@ -184,7 +203,9 @@ def test_whats_new_follows_guide() -> None:
 # ---- Window text ------------------------------------------------------------
 
 _QML_STR = re.compile(r'"((?:[^"\\]|\\.)*)"')
-_QML_SKIP = re.compile(r"^\s*(import |//|id:|objectName:|source:|color:|font\.|property (url|color))")
+_QML_SKIP = re.compile(
+    r"^\s*(import |//|id:|objectName:|source:|color:|font\.|property (url|color))"
+)
 
 
 def _qml_sentences() -> list[tuple[str, str]]:
@@ -198,8 +219,12 @@ def _qml_sentences() -> list[tuple[str, str]]:
                 continue
             for lit in _QML_STR.findall(line):
                 lit = lit.replace('\\"', '"')
-                if (re.match(r"[A-Z]", lit) and " " in lit and lit[-1] in ".!?"
-                        and not re.search(r"[<>{}\\/_]|://", lit)):
+                if (
+                    re.match(r"[A-Z]", lit)
+                    and " " in lit
+                    and lit[-1] in ".!?"
+                    and not re.search(r"[<>{}\\/_]|://", lit)
+                ):
                     found.append((f"{rel}:{n}", lit))
     return found
 

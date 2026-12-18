@@ -472,7 +472,7 @@ fn every_program_call_of_the_python_model_leaves_the_same_calls_in_the_same_orde
                 if label == json!("ok") {
                     done(true, "");
                 } else {
-                    done(false, "Administrator rights were refused.");
+                    done(false, "Windows didn't get administrator permission. Try again and choose Yes when Windows asks.");
                 }
                 Json::Null
             }

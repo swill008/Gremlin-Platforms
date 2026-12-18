@@ -866,7 +866,7 @@ fn the_view_text_matches_python() {
 
 // ---- Show disconnected (03 S81, S88, S90a, S96, Q10; the Home band's tick box) ---------------
 
-/// One plugged-in stick, and a pedal set seen before that is not plugged in.
+/// One plugged-in stick, and a pedal set seen before that isn't plugged in.
 fn gone_tables() -> Value {
     json!({
         "physical": [{"name": "Alpha Stick", "guid": "G1", "vendor_id": 1, "product_id": 2,

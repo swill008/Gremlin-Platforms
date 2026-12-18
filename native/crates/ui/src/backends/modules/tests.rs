@@ -78,7 +78,7 @@ impl StoreEnv for Env {
     fn report_refused(&self, title: &str, text: &str) {
         // The message keeps the technical reason to the log (D-GG6-WORDS).
         assert!(
-            title.contains("is damaged and can't be read. Its device's"),
+            title.contains("is damaged and can't be read, so the inputs of its device are blocked"),
             "{title}"
         );
         push(&self.events, json!(["refused", self.shown.text(text)]));

@@ -130,7 +130,9 @@ fn step_of(spec: &Value, world: &Fake) -> Step {
                 Mode::from_text(text(5)).unwrap(),
             )
         }
-        "raw" => Step::raw("Unknown step type 'weird'. The program kept it as it was, and it does nothing."),
+        "raw" => Step::raw(
+            "Unknown step type 'weird'. The program kept it as it was, and it does nothing.",
+        ),
         other => panic!("unknown step {other}"),
     }
 }

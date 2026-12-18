@@ -255,7 +255,7 @@ def odm() -> types.SimpleNamespace:
             return why
         row = S["rows"].by_uid(uid)
         if row is None:
-            return "That input no longer exists."
+            return "That input isn't there anymore."
         for key, value in src.items():
             if key == "address":
                 row.label = str(value)
@@ -319,7 +319,7 @@ def fb() -> types.SimpleNamespace:
     def check_address(text):
         address = str(text).strip()
         if not address.startswith("/") or " " in address:
-            return "An OSC address starts with / and has no spaces, e.g. /fire."
+            return "An OSC address starts with / and has no spaces, for example /fire."
         return pattern_check(address, False)
 
     ns.check_address = check_address
@@ -752,7 +752,7 @@ def setup_osc() -> dict:
             "companion_text": fbrow(
                 "", "mode", "reply", "/location/1/0/0/style/text", type="text"
             ),
-            "companion_color": "A color is #rrggbb, e.g. #2a7a46.",
+            "companion_color": "Type a color as #rrggbb, for example #2a7a46.",
         },
         "update_errors": {"u5": "Address clash"},
         "vjoy_ids": [1, 2],

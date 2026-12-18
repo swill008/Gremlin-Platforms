@@ -627,19 +627,19 @@
   "not_xml": {
    "data": "eJwrycgsVgCivPwShYrcHAAs1wWX",
    "result": {
-    "refused": "The TouchOSC layout is not valid XML: *"
+    "refused": "The TouchOSC layout isn't valid XML: *"
    }
   },
   "empty_xml": {
    "data": "eJwDAAAAAAE=",
    "result": {
-    "refused": "The TouchOSC layout is not valid XML: *"
+    "refused": "The TouchOSC layout isn't valid XML: *"
    }
   },
   "empty_file": {
    "data": "",
    "result": {
-    "refused": "The TouchOSC layout is not valid XML: *"
+    "refused": "The TouchOSC layout isn't valid XML: *"
    }
   },
   "not_zlib": {
@@ -651,7 +651,7 @@
   "truncated_zlib": {
    "data": "eJxtUMFOwzAM/ZUqdzATFw6up4ptJzQk6LiH1uoqUqdKsmn9e5KMsQ==",
    "result": {
-    "refused": "The TouchOSC layout is not valid XML: *"
+    "refused": "The TouchOSC layout isn't valid XML: *"
    }
   },
   "too_big_unpacked": {
@@ -7310,7 +7310,7 @@
       [
        "showError",
        "Could not add the OSC input.",
-       "An OSC address starts with /."
+       "An OSC address must start with /."
       ]
      ],
      "edit": [

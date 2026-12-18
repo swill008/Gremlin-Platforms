@@ -302,7 +302,7 @@ fn a_device_with_no_file_yet_gets_one_and_a_vanished_file_is_said() {
     assert!(said
         .iter()
         .any(|n| matches!(n, Notice::ShowError { message, .. }
-        if message == "The layout of Pedals could not be saved: its module file is gone.")));
+        if message == "The layout of Pedals couldn't be saved, because its module file is gone.")));
 }
 
 #[test]

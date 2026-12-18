@@ -407,7 +407,7 @@ fn parse_xml(data: &[u8]) -> Result<(Vec<ToscRow>, Vec<String>), ToscRefused> {
             "The TouchOSC layout holds a DOCTYPE or ENTITY; refused.".to_owned(),
         ));
     }
-    let not_xml = |why: &str| ToscRefused(format!("The TouchOSC layout is not valid XML: {why}"));
+    let not_xml = |why: &str| ToscRefused(format!("The TouchOSC layout isn't valid XML: {why}"));
     let bytes = data.strip_prefix(&[0xef, 0xbb, 0xbf][..]).unwrap_or(data);
     let text = std::str::from_utf8(bytes).map_err(|e| not_xml(&e.to_string()))?;
     let doc = roxmltree::Document::parse(text).map_err(|e| not_xml(&e.to_string()))?;

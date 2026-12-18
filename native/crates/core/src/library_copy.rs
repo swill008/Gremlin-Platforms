@@ -2479,13 +2479,10 @@ impl Copier<'_> {
                             &ident_b,
                             Some((&limit_a, &limit_b)),
                         ) {
-                            Ok(r) => BatchAnswer::notes(vec![format!(
-                                "{}",
-                                crate::library_swap::swapped_text(
-                                    r.input_swaps,
-                                    r.action_swaps,
-                                    r.user_script_swaps
-                                )
+                            Ok(r) => BatchAnswer::notes(vec![crate::library_swap::swapped_text(
+                                r.input_swaps,
+                                r.action_swaps,
+                                r.user_script_swaps,
                             )]),
                             Err(e) => BatchAnswer::fail(e.to_string()),
                         },

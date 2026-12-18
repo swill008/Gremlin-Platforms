@@ -567,7 +567,7 @@
   "ok": true,
   "error": "",
   "notes": [
-   "e2e: Swapped 8 input(s), 2 actions, and 0 user script variables."
+   "e2e: Swapped 8 inputs, 2 actions and 0 user script variables."
   ],
   "autosaves": 2,
   "left": {
@@ -655,7 +655,7 @@
   "notes": [
    "Saved Right stick\\module.json for Right stick.",
    "The previous file was kept as Right stick\\imported\\module 2026-12-DEC_12_14_38.json.",
-   "Left out controls Right stick doesn't have: Z Axis."
+   "Left out controls that Right stick doesn't have: Z Axis."
   ],
   "warnings": [],
   "right": {

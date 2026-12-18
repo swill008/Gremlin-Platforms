@@ -937,19 +937,19 @@ fn error_text(e: crate::error::GremlinError) -> String {
 pub fn wires_problem(wires: &Value) -> String {
     let is_block = |v: &Value| v.as_str().is_some_and(|t| parse_element(t).is_ok());
     let Some(wires) = wires.as_object() else {
-        return "Its wires.json is not a document.".into();
+        return "Its wires.json isn't a document.".into();
     };
     match wires.get("modes") {
         None | Some(Value::Null) => {}
         Some(Value::Array(modes)) => {
             for mode in modes {
                 let Some(mode) = mode.as_object() else {
-                    return "Its wires.json has a mode that is not a document.".into();
+                    return "Its wires.json has a mode that isn't a document.".into();
                 };
                 let name = mode.get("name");
                 if let Some(n) = name {
                     if !n.is_null() && !n.is_string() {
-                        return "Its wires.json has a mode whose name is not text.".into();
+                        return "Its wires.json has a mode whose name isn't text.".into();
                     }
                 }
                 let shown = name
@@ -962,7 +962,7 @@ pub fn wires_problem(wires: &Value) -> String {
                     Some(Value::Array(l)) if l.iter().all(Value::is_string) => {}
                     _ => {
                         return format!(
-                            "Its wires.json has lines in {label} that are not a list of text."
+                            "Its wires.json has lines in {label} that aren't a list of text."
                         )
                     }
                 }
@@ -975,7 +975,7 @@ pub fn wires_problem(wires: &Value) -> String {
                 }
             }
         }
-        Some(_) => return "Its wires.json has modes that are not a list.".into(),
+        Some(_) => return "Its wires.json has modes that aren't a list.".into(),
     }
     match wires.get("actions") {
         None | Some(Value::Null) => {}
@@ -985,11 +985,11 @@ pub fn wires_problem(wires: &Value) -> String {
     match wires.get("tree") {
         None | Some(Value::Null) => {}
         Some(Value::Object(t)) if t.values().all(|v| v.is_string() || v.is_null()) => {}
-        _ => return "Its wires.json has a mode tree that is not a document.".into(),
+        _ => return "Its wires.json has a mode tree that isn't a document.".into(),
     }
     match wires.get("osc") {
         None | Some(Value::Null) | Some(Value::Array(_)) => {}
-        Some(_) => return "Its wires.json has OSC rows that are not a list.".into(),
+        Some(_) => return "Its wires.json has OSC rows that aren't a list.".into(),
     }
     String::new()
 }

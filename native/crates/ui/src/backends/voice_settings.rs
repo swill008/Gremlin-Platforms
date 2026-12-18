@@ -512,7 +512,7 @@ impl RustVoiceSettingsBackend {
         if let Some((engine, voice)) = self.target() {
             if engine.needs_files() && voice.needs_download {
                 lock(&self.state).error = Some(format!(
-                    "{} needs a download first ({}); Test voice does not download.",
+                    "{} needs a download first ({}). Test voice doesn't download it.",
                     voice.name,
                     size_text(voice.download_bytes)
                 ));

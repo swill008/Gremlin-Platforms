@@ -176,7 +176,7 @@ ApplicationWindow {
                             color: Style.fg
                             text: _hh.installed ? "HidHide driver found"
                                 : _hh.inUse ? "HidHide is in use by another program (its window is open)."
-                                : "HidHide is not installed"
+                                : "HidHide isn't installed"
                         }
                         Label {
                             visible: _hh.driverVersion.length > 0

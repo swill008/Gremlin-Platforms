@@ -442,11 +442,14 @@ fn a_failed_download_shows_the_reason_in_the_note_line_until_the_next_try() {
     r.backend.download();
     let events = r.panel.events.lock().unwrap().clone().unwrap();
     events(DownloadEvent::Failed(
-        "model.tar.bz2: checksum does not match; refused".into(),
+        "model.tar.bz2: the checksum doesn't match, so it was refused".into(),
     ));
     let v = r.backend.view();
     assert!(!v.downloading && v.note_warn);
-    assert_eq!(v.note, "model.tar.bz2: checksum does not match; refused");
+    assert_eq!(
+        v.note,
+        "model.tar.bz2: the checksum doesn't match, so it was refused"
+    );
     r.backend.download();
     assert!(r.backend.view().downloading);
     assert!(!r.backend.view().note_warn);

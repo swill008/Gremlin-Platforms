@@ -417,7 +417,10 @@ pub(crate) fn register_settings(
     folders: &DataFolders,
 ) -> Result<(), StartupError> {
     gremlin_core::settings_registry::register_all(config, folders).map_err(|error| {
-        StartupError::new("The program couldn't set up its settings.", error.to_string())
+        StartupError::new(
+            "The program couldn't set up its settings.",
+            error.to_string(),
+        )
     })?;
     folders.ensure_data_folders();
     Ok(())
@@ -433,7 +436,10 @@ pub(crate) fn tidy_settings(
     tracer.attach_config(Arc::clone(config));
     // Python let an error here end the start (it raised inside the app's construction).
     config.purge_unused(version).map_err(|error| {
-        StartupError::new("The program couldn't tidy up its settings.", error.to_string())
+        StartupError::new(
+            "The program couldn't tidy up its settings.",
+            error.to_string(),
+        )
     })?;
     update_action_priorities(config);
     Ok(())

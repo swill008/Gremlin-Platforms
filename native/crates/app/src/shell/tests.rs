@@ -450,7 +450,7 @@ impl ShellOs for FakeProgram {
 
     fn log(&self, _level: Level, text: &str) {
         let mut trace = lock(&self.trace);
-        if text.starts_with("The program couldn't start:") {
+        if !text.starts_with("Could not start ") && text.contains('\n') {
             trace.steps.push("log start failure".to_owned());
         }
         trace.messages.push(text.to_owned());

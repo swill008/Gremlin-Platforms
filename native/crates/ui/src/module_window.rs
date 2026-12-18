@@ -847,7 +847,7 @@ pub fn show_stubs(st: &dyn Status) -> bool {
     truthy(&st.value(CFG_SHOW_STUBS))
 }
 
-/// Whether Home also shows a card for each device seen before that is not plugged in. On
+/// Whether Home also shows a card for each device seen before that isn't plugged in. On
 /// unless the user turned it off: a setting never written reads on (03 S96).
 pub fn show_disconnected(st: &dyn Status) -> bool {
     match st.value(CFG_SHOW_DISCONNECTED) {

@@ -661,7 +661,7 @@ impl Config {
                 Notice {
                     title: "Settings Reset".to_owned(),
                     message: format!(
-                        "Your settings file could not be read, so Gremlin-Platforms started \
+                        "Your settings file couldn't be read, so Gremlin-Platforms started \
                          with default settings. The old file was kept as:\n{copy}"
                     ),
                 },

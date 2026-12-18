@@ -480,8 +480,8 @@ fn write_pack_saves_reads_back_and_traces_as_python_does() {
     // The new file is read back before it is saved, and the words say so (D-XI-FIXES 3).
     let mut want = golden["write_unreadable"]["result"].clone();
     want["error"] = json!(want["error"].as_str().unwrap().replace(
-        "it was written but could not be read back.",
-        "the new file could not be read back, so nothing was saved."
+        "it was written but couldn't be read back.",
+        "the new file couldn't be read back, so nothing was saved."
     ));
     assert_eq!(result, want);
     assert_eq!(

@@ -89,7 +89,7 @@ pub const CONDITION_LABEL: &str = "Precision";
 pub const NORMAL_COLOR: &str = "#3e65ff";
 pub const PRECISION_COLOR: &str = "#ff7f0e";
 
-pub const RUNNING: &str = "Profile running: stop it to edit";
+pub const RUNNING: &str = "Stop the profile to edit.";
 /// The three reasons below name an axis: the window puts "<axis name>: " in front
 /// (`axis_problem`; 05 S155, D-SENS-CLEANUP 2a). `RUNNING` is about the profile, not an axis.
 pub const NO_BUTTON: &str = "bind a precision button to save.";

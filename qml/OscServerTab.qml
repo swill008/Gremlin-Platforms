@@ -286,7 +286,7 @@ Flickable {
                                         title: "Remove " + entry + "?",
                                         text: last
                                             ? "The list will be empty, so OSC from every sender will be accepted."
-                                            : "The program won't accept OSC from " + entry + " any more.",
+                                            : "The program won't accept OSC from " + entry + " anymore.",
                                         undoable: true,
                                         action: "Remove Sender",
                                         onAccept: function() { server.removeSender(entry) }

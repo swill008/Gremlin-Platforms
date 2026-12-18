@@ -224,7 +224,7 @@ for sc in SCENARIOS:
         if kind == "cancel":
             raise dr.Cancelled()
         if kind == "timeout":
-            raise TimeoutError("pnputil did not finish in time")
+            raise TimeoutError("pnputil didn't finish in time")
         if kind == "none":
             return None
         if kind == "error":

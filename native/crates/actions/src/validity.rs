@@ -90,7 +90,10 @@ pub(crate) fn dual_axis_deadzone(action: &Element) -> Vec<String> {
             .unwrap_or(fallback)
     };
     if (limit("outer-deadzone", 1.0) - limit("inner-deadzone", 0.0)).abs() < 0.01 {
-        errors.push("The outer and inner deadzones are too close together. Move them further apart.".to_owned());
+        errors.push(
+            "The outer and inner deadzones are too close together. Move them further apart."
+                .to_owned(),
+        );
     }
     errors
 }

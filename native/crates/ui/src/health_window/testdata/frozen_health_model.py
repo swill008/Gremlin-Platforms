@@ -760,7 +760,7 @@ class HealthModel(QtCore.QAbstractListModel):
         if isinstance(err, binding_edit.EditError) and str(err):
             text = str(err)
         else:
-            text = "The binding could not be changed. The log has the details."
+            text = "The program couldn't change the binding. The log has the details."
         log.warning("Health: %s", text, exc_info=err)
         self.editRefused.emit(REFUSED_TITLE, text)
 

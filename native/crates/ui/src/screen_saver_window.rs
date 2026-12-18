@@ -2046,7 +2046,7 @@ pub const TRACE_HELPER_STARTING: &str = "device helper: starting";
 pub const TRACE_TRY_AGAIN: &str = "Try again pressed";
 pub const TRACE_HELPER_NOT_RUNNING: &str = "devices not disabled: the helper isn't running";
 pub const TRACE_DEVICES_UNREADABLE: &str =
-    "devices not disabled: the connected devices could not be read";
+    "devices not disabled: the connected devices couldn't be read";
 pub const TRACE_NO_AUTOMATIC_CONNECTED: &str =
     "devices not disabled: no Automatic device is connected";
 pub const TRACE_SWITCHED_OFF_REENABLE: &str = "mode or power off switched off: re-enabling devices";

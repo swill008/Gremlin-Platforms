@@ -40,7 +40,7 @@ pub const NOTES_WAIT: Duration = Duration::from_millis(5_000);
 
 /// Shown when GREMLIN_OFFLINE is set (update_model.py:202).
 pub const OFFLINE_TEXT: &str = "Offline: the update check is turned off here.";
-const NO_VERSION_TEXT: &str = "GitHub did not report a release version.";
+const NO_VERSION_TEXT: &str = "GitHub didn't report a release version.";
 
 /// How this copy was installed. Python also has SOURCE; not ported.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1437,7 +1437,7 @@ mod tests {
         )]);
         assert_eq!(
             check(&net, &input("1.0.1", "", true)),
-            CheckOutcome::Failed("GitHub did not report a release version.".into())
+            CheckOutcome::Failed("GitHub didn't report a release version.".into())
         );
         let net = FakeNet::new(vec![(LATEST_RELEASE_URL, Ok(b"nope".to_vec()))]);
         assert!(matches!(

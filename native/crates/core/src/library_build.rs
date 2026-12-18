@@ -222,12 +222,12 @@ pub fn plain_os_text(error: &io::Error) -> String {
 pub fn save_failure_text(port: &dyn ExportPort, dest: &Path, failure: &SaveFailure) -> String {
     match failure {
         SaveFailure::NotWritten(_) => {
-            export_failure(port, dest, "", "the file could not be written there")
+            export_failure(port, dest, "", "the file couldn't be written there")
         }
         SaveFailure::Unreadable(_) => export_failure(
             port,
             dest,
-            "the new file could not be read back, so nothing was saved",
+            "the new file couldn't be read back, so nothing was saved",
             "",
         ),
     }
@@ -526,7 +526,7 @@ impl ExportPort for DiskExport {
     fn write_problem(&self, dest: &Path, fallback: &str) -> String {
         let folder = dest.parent().unwrap_or(Path::new(""));
         if dest.as_os_str().is_empty() || !folder.is_dir() {
-            return "the folder does not exist".to_owned();
+            return "the folder doesn't exist".to_owned();
         }
         if dest.is_dir() {
             return "a folder has that name".to_owned();

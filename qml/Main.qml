@@ -1282,7 +1282,7 @@ ApplicationWindow {
     function unfinishedMessage(list) {
         var shown = list.slice(0, 6).map(function(t) { return "• " + t }).join("\n")
         var more = list.length > 6 ? "\n…and " + (list.length - 6) + " more." : ""
-        var head = list.length === 1 ? "1 action is not finished. It" : list.length + " actions are not finished. They"
+        var head = list.length === 1 ? "1 action isn't finished. It" : list.length + " actions aren't finished. They"
         return head + " will be left out of the saved profile:\n\n" + shown + more
             + "\n\nCancel to go back and finish them."
     }
@@ -1581,7 +1581,7 @@ ApplicationWindow {
             _saveResultDialog.announce(false, problem !== ""
                 ? problem : "This isn't saved yet. It's only on this screen until you save.")
             if (backend)
-                backend.noteSave(problem !== "" ? problem : "The profile was not written.")
+                backend.noteSave(problem !== "" ? problem : "The profile wasn't saved.")
         }
     }
 

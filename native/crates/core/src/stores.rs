@@ -1094,9 +1094,9 @@ impl PackMembers {
     fn json(&self, name: &str) -> Result<Value> {
         let raw = self.get(name).unwrap_or_default();
         let text = std::str::from_utf8(raw)
-            .map_err(|e| bad("pack", &format!("Its {name} could not be read ({e}).")))?;
+            .map_err(|e| bad("pack", &format!("Its {name} couldn't be read ({e}).")))?;
         crate::pyjson::parse(text)
-            .map_err(|e| bad("pack", &format!("Its {name} could not be read ({e}).")))
+            .map_err(|e| bad("pack", &format!("Its {name} couldn't be read ({e}).")))
     }
 }
 
@@ -1252,7 +1252,7 @@ impl DevicePack {
             if !damaged {
                 let doc = pack.json(MODULE_JSON).map_err(|e| cant(&strip_pack(e)))?;
                 if !doc.is_object() {
-                    return Err(cant("Its module.json is not a document."));
+                    return Err(cant("Its module.json isn't a document."));
                 }
                 module = Some(doc);
             }
@@ -1270,7 +1270,7 @@ impl DevicePack {
                 if !rest.contains('/') && rest.to_lowercase().ends_with(".json") {
                     let doc = pack.json(name).map_err(|e| cant(&strip_pack(e)))?;
                     if !doc.is_object() {
-                        return Err(cant(&format!("Its {name} is not a document.")));
+                        return Err(cant(&format!("Its {name} isn't a document.")));
                     }
                     outputs.insert(rest[..rest.len() - ".json".len()].to_string(), doc);
                     continue;
@@ -1387,7 +1387,10 @@ pub fn plain_save_failure_closed(path: &str, class: &str, text: &str) -> String 
 pub fn last_write_failure_notice() -> String {
     match crate::module_file_io::last_write_failure() {
         Some(f) => plain_save_failure(&f.path, f.class, &f.text),
-        None => "The file couldn't be written, so nothing was saved. Your changes are still open here.".to_owned(),
+        None => {
+            "The file couldn't be written, so nothing was saved. Your changes are still open here."
+                .to_owned()
+        }
     }
 }
 
@@ -1442,7 +1445,7 @@ pub fn is_reserved_file_name(name: &str) -> bool {
 /// it reads (module, wires, outputs), and last `testzip` for a member nothing read.
 pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
     use std::io::Read;
-    let could_not = |why: &str| Some(format!("It could not be read ({why})."));
+    let could_not = |why: &str| Some(format!("It couldn't be read ({why})."));
     // `zipfile._EndRecData`: the end record is looked for in the last 64 KB.
     let tail = &bytes[bytes.len().saturating_sub(65_535 + 22)..];
     if !tail.windows(4).any(|w| w == b"PK\x05\x06") {
@@ -1480,12 +1483,12 @@ pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
     let mut read = |name: &str| -> std::result::Result<Vec<u8>, String> {
         let mut file = zip
             .by_name(name)
-            .map_err(|e| format!("It could not be read ({e})."))?;
+            .map_err(|e| format!("It couldn't be read ({e})."))?;
         let mut data = Vec::new();
         match file.read_to_end(&mut data) {
             Ok(_) => Ok(data),
             Err(e) if e.to_string().to_lowercase().contains("checksum") => Err(format!(
-                "It could not be read (Bad CRC-32 for file '{name}')."
+                "It couldn't be read (Bad CRC-32 for file '{name}')."
             )),
             Err(_) => Err("It is damaged.".to_owned()),
         }
@@ -1495,15 +1498,15 @@ pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
         let data = read(name)?;
         let text = std::str::from_utf8(&data).map_err(|e| {
             format!(
-                "It could not be read (its {name}: {}).",
+                "It couldn't be read (its {name}: {}).",
                 py_utf8_error(&data, &e)
             )
         })?;
         let value = crate::pyjson::parse(text)
-            .map_err(|why| format!("It could not be read (its {name}: {why})."))?;
+            .map_err(|why| format!("It couldn't be read (its {name}: {why})."))?;
         if nested_too_deep(&value) {
             return Err(format!(
-                "It could not be read (its {name} is nested too deeply)."
+                "It couldn't be read (its {name} is nested too deeply)."
             ));
         }
         Ok(value)
@@ -1513,7 +1516,7 @@ pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
         Err(text) => return Some(text),
     };
     let Some(head) = head.as_object() else {
-        return Some("Its gmap.json is not a document.".to_owned());
+        return Some("Its gmap.json isn't a document.".to_owned());
     };
     let damaged = match head.get("damaged") {
         None | Some(Value::Null) | Some(Value::Bool(false)) => false,
@@ -1526,7 +1529,7 @@ pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
     if names.iter().any(|n| n == MODULE_JSON) && !damaged {
         match json(MODULE_JSON) {
             Ok(doc) if doc.is_object() => {}
-            Ok(_) => return Some("Its module.json is not a document.".to_owned()),
+            Ok(_) => return Some("Its module.json isn't a document.".to_owned()),
             Err(text) => return Some(text),
         }
     }
@@ -1545,7 +1548,7 @@ pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
         if name.starts_with(PACK_OUTPUTS) && name.to_lowercase().ends_with(".json") {
             match json(name) {
                 Ok(doc) if doc.is_object() => {}
-                Ok(_) => return Some(format!("Its {name} is not a JSON object.")),
+                Ok(_) => return Some(format!("Its {name} isn't a JSON object.")),
                 Err(text) => return Some(text),
             }
         }
@@ -2371,7 +2374,8 @@ mod save_notice_belongs_to_its_save_tests {
 
         // The next save starts and fails without writing: no file from before is named.
         begin_save();
-        assert!(last_write_failure_notice().starts_with("The file couldn't be written, so nothing was saved."));
+        assert!(last_write_failure_notice()
+            .starts_with("The file couldn't be written, so nothing was saved."));
         let _ = std::fs::remove_dir_all(dir);
         let _ = std::fs::remove_dir_all(dir2);
     }

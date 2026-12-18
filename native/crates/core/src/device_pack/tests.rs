@@ -717,19 +717,19 @@ fn bad_wires_are_named_with_their_path() {
     );
     assert_eq!(
         wires_problem(&serde_json::json!({"modes": 3})),
-        "Its wires.json has modes that are not a list."
+        "Its wires.json has modes that aren't a list."
     );
     assert_eq!(
         wires_problem(&serde_json::json!({"tree": {"A": 1}})),
-        "Its wires.json has a mode tree that is not a document."
+        "Its wires.json has a mode tree that isn't a document."
     );
     assert_eq!(
         wires_problem(&serde_json::json!([])),
-        "Its wires.json is not a document."
+        "Its wires.json isn't a document."
     );
     assert_eq!(
         wires_problem(&serde_json::json!({"osc": {}})),
-        "Its wires.json has OSC rows that are not a list."
+        "Its wires.json has OSC rows that aren't a list."
     );
     assert_eq!(
         wires_problem(&serde_json::json!({"modes": [{"name": "A"}], "actions": []})),
@@ -2274,7 +2274,7 @@ fn undo_import_keeps_a_logical_input_that_has_actions() {
 fn driver_notes_use_the_output_modules_words() {
     // test_the_xbox_driver_is_checked_when_wires_send_to_xbox.
     let world = FakeWorld {
-        xbox_problem: ("ViGEmBus is not installed".into(), "Install it.".into()),
+        xbox_problem: ("ViGEmBus isn't installed.".into(), "Install it.".into()),
         ..FakeWorld::default()
     };
     let xbox = r#"<action id="a" type="map-to-xbox"></action>"#.to_owned();
@@ -2284,7 +2284,7 @@ fn driver_notes_use_the_output_modules_words() {
     assert!(uses_xbox);
     assert_eq!(
         driver_notes(&world, &devices, true),
-        vec!["ViGEmBus is not installed: actions that send to Xbox won't work. Install it."]
+        vec!["ViGEmBus isn't installed. Actions that send to Xbox won't work. Install it."]
     );
     assert!(driver_notes(&world, &BTreeSet::new(), false).is_empty());
     // Several vJoy devices missing: plural verb, names in order.

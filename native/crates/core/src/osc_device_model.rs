@@ -561,7 +561,7 @@ impl OscDevice {
         src: &Map<String, Value>,
     ) -> String {
         let Some(row) = rows.by_uid(uid).cloned() else {
-            return "That input no longer exists.".to_owned();
+            return "That input isn't there anymore.".to_owned();
         };
         let fields = normalize_settings(src);
         let address = match src.get("address") {

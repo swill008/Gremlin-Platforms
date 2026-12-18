@@ -269,15 +269,15 @@ class KeyboardLayoutStore:
         old = (old_name or "").strip()
         new = " ".join((new_name or "").split())
         if not old or old not in self._groups:
-            raise GremlinError(f"No group named '{old_name}' exists")
+            raise GremlinError(f"There's no group named '{old_name}'.")
         if not new:
-            raise GremlinError("A group needs a name")
+            raise GremlinError("Give the group a name.")
         clash = next(
             (n for n in self._groups if n != old and n.casefold() == new.casefold()),
             None,
         )
         if clash is not None:
-            raise GremlinError(f"A group named '{clash}' already exists")
+            raise GremlinError(f"There's already a group named '{clash}'. Choose another name.")
         self._groups = [new if n == old else n for n in self._groups]
         self._group_of = {
             i: (new if n == old else n) for i, n in self._group_of.items()

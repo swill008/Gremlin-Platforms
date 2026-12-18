@@ -1252,7 +1252,7 @@
      "report_refused",
      "<MODULES>\\Stick B\\module.json",
      "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))",
-     "Nothing was saved: the module file Stick B\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+     "Nothing was saved. The module file Stick B\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
     ]
    ],
    "entries": [],
@@ -1457,7 +1457,7 @@
      "report_refused",
      "<MODULES>\\Stick B\\module.json",
      "it is not a module file",
-     "Nothing was saved: the module file Stick B\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+     "Nothing was saved. The module file Stick B\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
     ]
    ],
    "entries": [],

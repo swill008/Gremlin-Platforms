@@ -41,7 +41,8 @@ pub const RUN_TIMEOUT_S: f64 = 60.0;
 /// Characters of each raw output put in the trace.
 pub const TRACE_OUTPUT_LIMIT: usize = 4096;
 
-pub const REFUSED_TEXT: &str = "Windows didn't get administrator permission. Try again and choose Yes when Windows asks.";
+pub const REFUSED_TEXT: &str =
+    "Windows didn't get administrator permission. Try again and choose Yes when Windows asks.";
 pub const TIMEOUT_TEXT: &str = "Windows didn't answer in time. Try again.";
 pub const NOT_CHANGED_TEXT: &str = "Windows didn't change the setting. Try again.";
 

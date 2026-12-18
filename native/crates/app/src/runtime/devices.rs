@@ -693,7 +693,10 @@ impl DeviceList {
         self.notices.send(
             Notice::ShowError {
                 message: format!("Gremlin-Platforms is running without {names}."),
-                details: format!("{}\n\nRestart the program after you fix this.", texts.join("\n\n")),
+                details: format!(
+                    "{}\n\nRestart the program after you fix this.",
+                    texts.join("\n\n")
+                ),
             },
             Origin::Rust,
         );

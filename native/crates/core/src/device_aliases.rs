@@ -472,12 +472,12 @@ impl DeviceAliases {
                     &format!("Device folder of {shown} not renamed"),
                 );
                 Ok(format!(
-                    "The device's folder could not be renamed to {shown} ({why})."
+                    "The device's folder couldn't be renamed to {shown} ({why})."
                 ))
             }
             Ok((true, _)) => Ok(String::new()),
             Ok((false, reason)) => Ok(if reason.is_empty() {
-                format!("The device's folder could not be renamed to {shown}.")
+                format!("The device's folder couldn't be renamed to {shown}.")
             } else {
                 reason
             }),

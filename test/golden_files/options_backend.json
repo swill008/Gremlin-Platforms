@@ -37,7 +37,7 @@
    ],
    "type": "float",
    "value": 0.05,
-   "description": "The time (in seconds) macros wait between actions when no pauses are present. Used by every profile that does not set its own delay (Profile settings).",
+   "description": "The time (in seconds) macros wait between actions when no pauses are present. Used by every profile that doesn't set its own delay (Profile settings).",
    "properties": {
     "min": 0.0,
     "max": 10.0
@@ -313,7 +313,7 @@
    ],
    "type": "bool",
    "value": false,
-   "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+   "description": "Press to find, for a control that isn't on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
    "properties": {},
    "expose": true
   },
@@ -1118,7 +1118,7 @@
    ],
    "type": "bool",
    "value": false,
-   "description": "Gremlin-Platforms opens minimized when you sign in to Windows; Run is not started.",
+   "description": "Gremlin-Platforms opens minimized when you sign in to Windows. It doesn't start Run.",
    "properties": {},
    "expose": true
   },
@@ -1786,7 +1786,7 @@
    ],
    "type": "bool",
    "value": false,
-   "description": "Ignore Windows display scaling and use the UI scale slider instead. Takes effect on the next start.",
+   "description": "Ignores Windows display scaling and uses the UI scale slider instead. This takes effect the next time the program starts.",
    "properties": {},
    "expose": true
   },
@@ -1828,7 +1828,7 @@
    ],
    "type": "bool",
    "value": true,
-   "description": "Select the input in the UI by using an input on the physical device. Selects only inputs if the active tab matches the device.",
+   "description": "Press a control on your device to select that input in the program. Selects only inputs if the active tab matches the device.",
    "properties": {},
    "expose": true
   },
@@ -1840,7 +1840,7 @@
    ],
    "type": "int",
    "value": 100,
-   "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
+   "description": "Scales the program when Windows scaling is off. The size changes when you let go of the slider.",
    "properties": {
     "min": 70,
     "max": 200
@@ -1928,7 +1928,7 @@
     "general",
     "action-list"
    ],
-   "description": "Choose which actions the Add Action menu offers. Drag one by its handle to change its place among its kind.",
+   "description": "Choose which actions the Add Action menu offers. Drag an action by its handle to move it within its group.",
    "qml": "file:///qml:OptionActionSequenceOrdering.qml"
   },
   {
@@ -1937,7 +1937,7 @@
     "text-to-speech",
     "voice-settings-pointer"
    ],
-   "description": "Voice settings are in Voice Settings.",
+   "description": "You'll find the voice settings in Voice Settings.",
    "qml": "file:///qml:OptionVoiceSettingsPointer.qml"
   },
   {
@@ -1946,7 +1946,7 @@
     "library",
     "saved-styles-and-templates"
    ],
-   "description": "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File › Templates). Rename or delete them here.",
+   "description": "This lists the styles you saved from the Device Mapping Editor's right-click menus and your layout templates (File › Templates). Rename or delete them here.",
    "qml": "file:///qml:OptionDeviceMapLibrary.qml"
   },
   {
@@ -1955,7 +1955,7 @@
     "status",
     "reset-card-sizes"
    ],
-   "description": "Restore every Home card to its default size. Stacks, order, and hidden cards stay as they are. Right-click a card for Reset Size, or Reset Card Layout (size and stacking).",
+   "description": "Puts every Home card back to its default size. Stacks, order and hidden cards stay as they are. To reset one card, right-click it and choose Reset Size or Reset Card Layout (size and stacking).",
    "qml": "file:///qml:OptionStatusCards.qml"
   },
   {
@@ -1964,7 +1964,7 @@
     "general",
     "debug"
    ],
-   "description": "Write diagnostic logs to the logs folder (Options › Folders).",
+   "description": "Writes diagnostic logs to the logs folder (Options › Folders).",
    "qml": "file:///qml:OptionLogLevel.qml"
   },
   {
@@ -1973,7 +1973,7 @@
     "general",
     "hidhide-start"
    ],
-   "description": "To turn HidHide on each time the program starts, use Automatically Start in Tools › Device Setup › HidHide.",
+   "description": "To turn HidHide on each time the program starts, use Start Automatically in Tools › Device Setup › HidHide.",
    "qml": ""
   },
   {
@@ -1982,7 +1982,7 @@
     "automation",
     "auto-loading"
    ],
-   "description": "Each program and the profile it loads. A program's path can be typed by hand, or written as a regular expression to match several.",
+   "description": "Lists each program and the profile it loads. You can type a program's path, or write a regular expression that matches several programs.",
    "qml": "file:///qml:OptionProfileAutoLoading.qml"
   },
   {
@@ -1991,7 +1991,7 @@
     "general",
     "disable-windows-scaling"
    ],
-   "description": "Ignore Windows display scaling and use the UI scale slider instead. Takes effect on the next start.",
+   "description": "Ignores Windows display scaling and uses the UI scale slider instead. This takes effect the next time the program starts.",
    "qml": "file:///qml:OptionWindowsScale.qml"
   },
   {
@@ -2000,7 +2000,7 @@
     "general",
     "ui-scale"
    ],
-   "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
+   "description": "Scales the program when Windows scaling is off. The size changes when you let go of the slider.",
    "qml": "file:///qml:OptionUiScale.qml"
   },
   {
@@ -4263,12 +4263,12 @@
    "roles": {
     "name": "Actions offered",
     "enabled": true,
-    "description": "Choose which actions the Add Action menu offers. Drag one by its handle to change its place among its kind.",
+    "description": "Choose which actions the Add Action menu offers. Drag an action by its handle to move it within its group.",
     "value": "file:///qml:OptionActionSequenceOrdering.qml",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "Choose which actions the Add Action menu offers. Drag one by its handle to change its place among its kind.",
+   "description": "Choose which actions the Add Action menu offers. Drag an action by its handle to move it within its group.",
    "full_title": "Actions offered",
    "title": "Actions offered"
   },
@@ -4299,7 +4299,7 @@
    "roles": {
     "name": "Default delay",
     "enabled": true,
-    "description": "The time (in seconds) macros wait between actions when no pauses are present. Used by every profile that does not set its own delay (Profile settings).",
+    "description": "The time (in seconds) macros wait between actions when no pauses are present. Used by every profile that doesn't set its own delay (Profile settings).",
     "value": 0.05,
     "data_type": "float",
     "properties": {
@@ -4307,7 +4307,7 @@
      "max": 10.0
     }
    },
-   "description": "The time (in seconds) macros wait between actions when no pauses are present. Used by every profile that does not set its own delay (Profile settings).",
+   "description": "The time (in seconds) macros wait between actions when no pauses are present. Used by every profile that doesn't set its own delay (Profile settings).",
    "full_title": "Default delay",
    "title": "Default delay"
   },
@@ -4344,12 +4344,12 @@
    "roles": {
     "name": "Voice",
     "enabled": true,
-    "description": "Voice settings are in Voice Settings.",
+    "description": "You'll find the voice settings in Voice Settings.",
     "value": "file:///qml:OptionVoiceSettingsPointer.qml",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "Voice settings are in Voice Settings.",
+   "description": "You'll find the voice settings in Voice Settings.",
    "full_title": "Voice",
    "title": "Voice"
   },
@@ -4515,12 +4515,12 @@
    "roles": {
     "name": "Filter the pool to a control that isn't on the map",
     "enabled": true,
-    "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+    "description": "Press to find, for a control that isn't on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
     "value": false,
     "data_type": "bool",
     "properties": {}
    },
-   "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+   "description": "Press to find, for a control that isn't on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
    "full_title": "Filter the pool to a control that isn't on the map",
    "title": "Filter the pool to a control that isn't on the map"
   },
@@ -4622,12 +4622,12 @@
    "roles": {
     "name": "Saved styles and templates",
     "enabled": true,
-    "description": "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File › Templates). Rename or delete them here.",
+    "description": "This lists the styles you saved from the Device Mapping Editor's right-click menus and your layout templates (File › Templates). Rename or delete them here.",
     "value": "file:///qml:OptionDeviceMapLibrary.qml",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File › Templates). Rename or delete them here.",
+   "description": "This lists the styles you saved from the Device Mapping Editor's right-click menus and your layout templates (File › Templates). Rename or delete them here.",
    "full_title": "Saved styles and templates",
    "title": "Saved styles and templates"
   },
@@ -4757,12 +4757,12 @@
    "roles": {
     "name": "Reset card sizes",
     "enabled": true,
-    "description": "Restore every Home card to its default size. Stacks, order, and hidden cards stay as they are. Right-click a card for Reset Size, or Reset Card Layout (size and stacking).",
+    "description": "Puts every Home card back to its default size. Stacks, order and hidden cards stay as they are. To reset one card, right-click it and choose Reset Size or Reset Card Layout (size and stacking).",
     "value": "file:///qml:OptionStatusCards.qml",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "Restore every Home card to its default size. Stacks, order, and hidden cards stay as they are. Right-click a card for Reset Size, or Reset Card Layout (size and stacking).",
+   "description": "Puts every Home card back to its default size. Stacks, order and hidden cards stay as they are. To reset one card, right-click it and choose Reset Size or Reset Card Layout (size and stacking).",
    "full_title": "Reset card sizes",
    "title": "Reset card sizes"
   },
@@ -5023,12 +5023,12 @@
    "roles": {
     "name": "Diagnostic logs",
     "enabled": true,
-    "description": "Write diagnostic logs to the logs folder (Options › Folders).",
+    "description": "Writes diagnostic logs to the logs folder (Options › Folders).",
     "value": "file:///qml:OptionLogLevel.qml",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "Write diagnostic logs to the logs folder (Options › Folders).",
+   "description": "Writes diagnostic logs to the logs folder (Options › Folders).",
    "full_title": "Diagnostic logs",
    "title": "Diagnostic logs"
   },
@@ -5063,7 +5063,7 @@
     "hidhide-on-start"
    ],
    "roles": {
-    "name": "HidHide Automatically Start",
+    "name": "HidHide Start Automatically",
     "enabled": true,
     "description": "Turn HidHide on when the program starts.",
     "value": false,
@@ -5071,8 +5071,8 @@
     "properties": {}
    },
    "description": "Turn HidHide on when the program starts.",
-   "full_title": "HidHide Automatically Start",
-   "title": "HidHide Automatically Start"
+   "full_title": "HidHide Start Automatically",
+   "title": "HidHide Start Automatically"
   },
   {
    "key": [
@@ -5083,12 +5083,12 @@
    "roles": {
     "name": "HidHide",
     "enabled": true,
-    "description": "To turn HidHide on each time the program starts, use Automatically Start in Tools › Device Setup › HidHide.",
+    "description": "To turn HidHide on each time the program starts, use Start Automatically in Tools › Device Setup › HidHide.",
     "value": "",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "To turn HidHide on each time the program starts, use Automatically Start in Tools › Device Setup › HidHide.",
+   "description": "To turn HidHide on each time the program starts, use Start Automatically in Tools › Device Setup › HidHide.",
    "full_title": "HidHide",
    "title": "HidHide"
   },
@@ -5173,12 +5173,12 @@
    "roles": {
     "name": "Start Gremlin-Platforms when Windows starts",
     "enabled": true,
-    "description": "Gremlin-Platforms opens minimized when you sign in to Windows; Run is not started.",
+    "description": "Gremlin-Platforms opens minimized when you sign in to Windows. It doesn't start Run.",
     "value": false,
     "data_type": "bool",
     "properties": {}
    },
-   "description": "Gremlin-Platforms opens minimized when you sign in to Windows; Run is not started.",
+   "description": "Gremlin-Platforms opens minimized when you sign in to Windows. It doesn't start Run.",
    "full_title": "Start Gremlin-Platforms when Windows starts",
    "title": "Start Gremlin-Platforms when Windows starts"
   },
@@ -5500,12 +5500,12 @@
    "roles": {
     "name": "Programs and their profiles",
     "enabled": true,
-    "description": "Each program and the profile it loads. A program's path can be typed by hand, or written as a regular expression to match several.",
+    "description": "Lists each program and the profile it loads. You can type a program's path, or write a regular expression that matches several programs.",
     "value": "file:///qml:OptionProfileAutoLoading.qml",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "Each program and the profile it loads. A program's path can be typed by hand, or written as a regular expression to match several.",
+   "description": "Lists each program and the profile it loads. You can type a program's path, or write a regular expression that matches several programs.",
    "full_title": "Programs and their profiles",
    "title": "Programs and their profiles"
   },
@@ -5599,12 +5599,12 @@
    "roles": {
     "name": "Ignore Windows display scaling",
     "enabled": true,
-    "description": "Ignore Windows display scaling and use the UI scale slider instead. Takes effect on the next start.",
+    "description": "Ignores Windows display scaling and uses the UI scale slider instead. This takes effect the next time the program starts.",
     "value": "file:///qml:OptionWindowsScale.qml",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "Ignore Windows display scaling and use the UI scale slider instead. Takes effect on the next start.",
+   "description": "Ignores Windows display scaling and uses the UI scale slider instead. This takes effect the next time the program starts.",
    "full_title": "Ignore Windows display scaling",
    "title": "Ignore Windows display scaling"
   },
@@ -5641,12 +5641,12 @@
    "roles": {
     "name": "Input highlighting",
     "enabled": true,
-    "description": "Select the input in the UI by using an input on the physical device. Selects only inputs if the active tab matches the device.",
+    "description": "Press a control on your device to select that input in the program. Selects only inputs if the active tab matches the device.",
     "value": true,
     "data_type": "bool",
     "properties": {}
    },
-   "description": "Select the input in the UI by using an input on the physical device. Selects only inputs if the active tab matches the device.",
+   "description": "Press a control on your device to select that input in the program. Selects only inputs if the active tab matches the device.",
    "full_title": "Input highlighting",
    "title": "Input highlighting"
   },
@@ -5659,12 +5659,12 @@
    "roles": {
     "name": "UI scale",
     "enabled": true,
-    "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
+    "description": "Scales the program when Windows scaling is off. The size changes when you let go of the slider.",
     "value": "file:///qml:OptionUiScale.qml",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
+   "description": "Scales the program when Windows scaling is off. The size changes when you let go of the slider.",
    "full_title": "UI scale",
    "title": "UI scale"
   },

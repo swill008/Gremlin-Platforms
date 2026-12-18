@@ -31,7 +31,7 @@ Item {
             return s.substring(Math.max(s.lastIndexOf("/"), s.lastIndexOf("\\")) + 1)
         }
         var what = profile && program
-            ? "Profile " + name(profile) + " won't load for " + name(program) + " any more."
+            ? "Profile " + name(profile) + " won't load for " + name(program) + " anymore."
             : profile ? "Profile " + name(profile) + " is removed from the list."
             : "Program " + name(program) + " is removed from the list."
         Confirm.ask(_root, {

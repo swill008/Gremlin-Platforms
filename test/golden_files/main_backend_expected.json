@@ -312,7 +312,7 @@
    "answer": false,
    "events": [
     "recovery.restore:C:\\GremlinGoldenMissing\\p.xml",
-    "notify:Unsaved Edits Found|The unsaved edits could not be read."
+    "notify:Unsaved Edits Found|The program couldn't read your unsaved edits."
    ]
   },
   "restore_done": {

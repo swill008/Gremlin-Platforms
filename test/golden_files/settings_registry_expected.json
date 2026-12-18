@@ -46,7 +46,7 @@
   "name": "default-delay",
   "type": "float",
   "default": 0.05,
-  "description": "The time (in seconds) macros wait between actions when no pauses are present. Used by every profile that does not set its own delay (Profile settings).",
+  "description": "The time (in seconds) macros wait between actions when no pauses are present. Used by every profile that doesn't set its own delay (Profile settings).",
   "properties": {
    "min": 0.0,
    "max": 10.0
@@ -548,7 +548,7 @@
   "name": "ui-scale",
   "type": "int",
   "default": 100,
-  "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
+  "description": "Scales the program when Windows scaling is off. The size changes when you let go of the slider.",
   "properties": {
    "min": 70,
    "max": 200
@@ -561,7 +561,7 @@
   "name": "disable-windows-scaling",
   "type": "bool",
   "default": false,
-  "description": "Ignore Windows display scaling and use the UI scale slider instead. Takes effect on the next start.",
+  "description": "Ignores Windows display scaling and uses the UI scale slider instead. This takes effect the next time the program starts.",
   "properties": {},
   "expose": true
  },
@@ -581,7 +581,7 @@
   "name": "start-with-windows",
   "type": "bool",
   "default": false,
-  "description": "Gremlin-Platforms opens minimized when you sign in to Windows; Run is not started.",
+  "description": "Gremlin-Platforms opens minimized when you sign in to Windows. It doesn't start Run.",
   "properties": {},
   "expose": true
  },
@@ -667,7 +667,7 @@
   "name": "input-highlighting",
   "type": "bool",
   "default": true,
-  "description": "Select the input in the UI by using an input on the physical device. Selects only inputs if the active tab matches the device.",
+  "description": "Press a control on your device to select that input in the program. Selects only inputs if the active tab matches the device.",
   "properties": {},
   "expose": true
  },
@@ -765,7 +765,7 @@
   "name": "show-disconnected",
   "type": "bool",
   "default": true,
-  "description": "Show a card for each device seen before that is not plugged in.",
+  "description": "Show a card for each device seen before that isn't plugged in.",
   "properties": {},
   "expose": true
  },
@@ -1446,7 +1446,7 @@
   "name": "07-find-filters-pool",
   "type": "bool",
   "default": false,
-  "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+  "description": "Press to find, for a control that isn't on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
   "properties": {},
   "expose": true
  },

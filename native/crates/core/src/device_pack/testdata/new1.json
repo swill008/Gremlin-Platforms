@@ -149,7 +149,7 @@
     },
     {
      "id": "wires",
-     "title": "Wires",
+     "title": "Actions",
      "items": [
       {
        "id": "wire:Combat",
@@ -189,7 +189,7 @@
  "answer": {
   "ok": true,
   "error": null,
-  "report": "Saved Left stick\\module.json for Left stick.\nA new file was created.\nCalibration that can't be used was left out: Throttle.\n\nReplaced the wires of Left stick in Default (9 controls had actions here). Save the profile to keep them.\nDefault: 6 wires from the file.",
+  "report": "Saved Left stick\\module.json for Left stick.\nA new file was created.\nCalibration that can't be used was left out: Throttle.\n\nReplaced the actions of Left stick in Default. 9 controls had actions there before. Save the profile to keep the new ones.\nDefault: 6 actions from the file.",
   "device": "Left stick",
   "folder": "Left stick",
   "target": "new"

@@ -764,7 +764,7 @@ class SearchModel(QtCore.QAbstractListModel):
             text += (
                 f" · {len(bad)} could not be read"
                 if len(bad) != 1
-                else " · 1 could not be read"
+                else " · 1 couldn't be read"
             )
         if text != self._status_text or bad != self._unreadable:
             self._status_text = text
@@ -1074,7 +1074,7 @@ class SearchModel(QtCore.QAbstractListModel):
         if isinstance(err, binding_edit.EditError) and str(err):
             text = str(err)
         else:
-            text = "The binding could not be changed. The log has the details."
+            text = "The program couldn't change the binding. The log has the details."
         log.warning("Search: %s", text, exc_info=err)
         self.editRefused.emit(REFUSED_TITLE, text)
 
@@ -1249,7 +1249,7 @@ class SearchModel(QtCore.QAbstractListModel):
             runtime.incoming.connect(self._on_osc)
             self._osc_hooked = True
         else:
-            self._listen_error = "OSC is not listening (Listen for OSC messages is off)"
+            self._listen_error = "OSC isn't listening, because Listen for OSC messages is off"
         self.listenChanged.emit()
 
     @QtCore.Slot()

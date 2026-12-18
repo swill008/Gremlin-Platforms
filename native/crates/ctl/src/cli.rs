@@ -44,9 +44,15 @@ pub const COMMANDS: [(&str, &str); 14] = [
     ("trace", "turns tracing on or off, or shows it"),
     ("log", "shows the last lines of the system or trace log"),
     ("windows", "lists the program's windows"),
-    ("window", "opens, closes, reads or screenshots a window, or acts in it"),
+    (
+        "window",
+        "opens, closes, reads or screenshots a window, or acts in it",
+    ),
     ("call", "makes any call by name, with args as a JSON object"),
-    ("help", "shows this help, which lists the commands and what they do"),
+    (
+        "help",
+        "shows this help, which lists the commands and what they do",
+    ),
 ];
 
 const TOP_USAGE: &str = "usage: gremlin-ctl [-h] [--json] [--timeout TIMEOUT] COMMAND ...\n";

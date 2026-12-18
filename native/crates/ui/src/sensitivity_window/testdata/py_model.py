@@ -77,7 +77,7 @@ NORMAL_COLOR = "#3e65ff"
 PRECISION_COLOR = "#ff7f0e"
 CURVE_COLORS = {"normal": NORMAL_COLOR, "precision": PRECISION_COLOR}
 
-RUNNING = "Profile running: stop it to edit"
+RUNNING = "Stop the profile to edit."
 NO_BUTTON = "Press… to set the precision button."
 PANE_OPEN = "Close the action editor on this axis first."
 NO_AXIS = "This axis is not found."

@@ -631,7 +631,10 @@ fn a_declined_prompt_a_failed_start_and_no_app_say_so() {
     assert!(!w.busy());
     *fake.launch_error.lock().unwrap() = Some(LaunchError::Failed("boom".into()));
     assert!(!w.apply(&fake));
-    assert_eq!(w.progress(), "Gremlin Device Helper didn't start: boom. Try again.");
+    assert_eq!(
+        w.progress(),
+        "Gremlin Device Helper didn't start: boom. Try again."
+    );
     let mut none = Fake::new(&[("vjoy", "")]);
     none.has_app = false;
     let (mut w, _) = window(&none);

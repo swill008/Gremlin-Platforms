@@ -66,14 +66,14 @@ def _whole(text: object) -> int | None:
     return int(number)
 
 
-ACTION_MISSING = "This action is not in the current profile"
+ACTION_MISSING = "This action isn't in the current profile"
 
 
 def check_address(text: object) -> str:
     """Why text can't be an outgoing OSC address ("" when it can)."""
     address = str(text or "").strip()
     if not address.startswith("/") or " " in address:
-        return "An OSC address starts with / and has no spaces, e.g. /fire."
+        return "An OSC address starts with / and has no spaces, for example /fire."
     from gremlin import osc_pattern
 
     # Outgoing addresses are exact (S149).
@@ -184,7 +184,7 @@ def new_row() -> dict:
 COMPANION_VARIABLE = "gremlin_mode"
 COLOR_OFF = "#333333"
 COLOR_ON = "#2a7a46"
-VARIABLE_NOTE = "Create the custom variable in Companion first."
+VARIABLE_NOTE = "Create the custom variable in Companion first, then come back here."
 KEY_NOTE = "Turn on Companion's OSC Listener (Settings › OSC) first."
 
 
@@ -212,7 +212,7 @@ def template_row(kind: str, params: dict, target_id: str) -> dict | str:
     if kind == "companion_variable":
         name = str(params.get("name") or "").strip()
         if not name or any(c in name for c in " /$():"):
-            return "A variable name has no spaces, e.g. gremlin_mode."
+            return "A variable name can't have spaces, for example gremlin_mode."
         row["address"] = f"/custom-variable/{name}/value"
         row["type"] = "text"
         return row
@@ -220,9 +220,9 @@ def template_row(kind: str, params: dict, target_id: str) -> dict | str:
     key_row = _whole(params.get("row", 0))
     column = _whole(params.get("column", 0))
     if page is None or page < 1:
-        return "Page is a whole number, 1 or more."
+        return "Use a whole number for the page, 1 or higher."
     if key_row is None or key_row < 0 or column is None or column < 0:
-        return "Row and column are whole numbers, 0 or more."
+        return "Use whole numbers for the row and column, 0 or higher."
     where = f"/location/{page}/{key_row}/{column}/style"
     if kind == "companion_text":
         row["address"] = f"{where}/text"
@@ -237,7 +237,7 @@ def template_row(kind: str, params: dict, target_id: str) -> dict | str:
             digits = text[1:]
             hex_digits = "0123456789abcdefABCDEF"
             if len(digits) != 6 or any(c not in hex_digits for c in digits):
-                return "A color is #rrggbb, e.g. #2a7a46."
+                return "Type a color as #rrggbb, for example #2a7a46."
             colors.append(text.lower())
         row["address"] = f"{where}/bgcolor"
         row["type"] = "auto"
@@ -321,7 +321,7 @@ class OscFeedbackModel(QtCore.QObject):
         elif key == "feedback_rate":
             value = _whole(value)
             if value is None or value < 1:
-                self._say("Messages per second is a whole number, 1 or more.")
+                self._say("Use a whole number for messages per second, 1 or higher.")
                 return False
         else:
             return False
@@ -534,7 +534,7 @@ class OscFeedbackModel(QtCore.QObject):
             if source["kind"] in ("vjoy_button", "vjoy_axis"):
                 number = _whole(value)
                 if number is None or number < 1:
-                    self._say("The number is a whole number, 1 or more.")
+                    self._say("Use a whole number, 1 or higher.")
                     return False
                 source["input"] = number
             else:
@@ -562,7 +562,7 @@ class OscFeedbackModel(QtCore.QObject):
         elif key in ("min", "max"):
             number = _number(value)
             if number is None:
-                self._say("Min and Max are numbers, e.g. 0 or 1.5.")
+                self._say("Use numbers for Min and Max, for example 0 or 1.5.")
                 return False
             row[key] = number
         elif key in ("off_value", "on_value"):

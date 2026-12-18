@@ -250,14 +250,14 @@ fn delete_file_runs_its_autosave_and_delete_as_one_library_change() {
     let env = Env {
         root: PathBuf::from(dir.to_string_lossy().trim_start_matches(r"\\?\")),
         state: RefCell::new(
-            json!({"running": false, "autosave": "ok", "delete_error": "The module file could not be deleted. In use.", "listed": false, "unsaved": false, "left": true}),
+            json!({"running": false, "autosave": "ok", "delete_error": "The module file couldn't be deleted. In use.", "listed": false, "unsaved": false, "left": true}),
         ),
         log: RefCell::new(vec![]),
         profile: RefCell::new(None),
     };
     let text = delete_module_file(&env, "Has File", "G");
     assert!(
-        text.starts_with("The module file could not be deleted"),
+        text.starts_with("The module file couldn't be deleted"),
         "{text}"
     );
     let log = env.log.borrow();

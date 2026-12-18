@@ -22,7 +22,8 @@ use crate::py_value::{
 
 pub const WHO: &str = "OSC Module Setup";
 pub const REPLY: &str = "reply";
-pub const VARIABLE_NOTE: &str = "Create the custom variable in Companion first, then come back here.";
+pub const VARIABLE_NOTE: &str =
+    "Create the custom variable in Companion first, then come back here.";
 pub const KEY_NOTE: &str = "Turn on Companion's OSC Listener (Settings \u{203a} OSC) first.";
 const COLOR_OFF: &str = "#333333";
 const COLOR_ON: &str = "#2a7a46";
@@ -785,7 +786,10 @@ impl Feedback {
                     row.insert(key.to_owned(), float_value(n));
                 }
                 None => {
-                    self.say("Use numbers for Min and Max, for example 0 or 1.5.", &mut out);
+                    self.say(
+                        "Use numbers for Min and Max, for example 0 or 1.5.",
+                        &mut out,
+                    );
                     return Ok((false, out));
                 }
             },

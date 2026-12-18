@@ -483,7 +483,7 @@ fn a_damaged_settings_file_and_an_unreachable_folder_are_told_once_at_start() {
             Notice::ShowNotification { title: second, .. },
         ) => {
             assert_eq!(first, "Settings Reset");
-            assert!(text.starts_with("Your settings file could not be read"));
+            assert!(text.starts_with("Your settings file couldn't be read"));
             assert_eq!(second, "Folder Not Found");
         }
         other => panic!("{other:?}"),

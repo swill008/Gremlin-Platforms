@@ -2026,9 +2026,11 @@ mod tests {
             format!("The program couldn't use 127.0.0.1:{port} for OSC.")
         );
         assert!(errors[0].1.contains(&format!("Port {port} is in use")));
-        assert!(details(&tr, "Receive").iter().any(|d| d
-            .starts_with(&format!("The program couldn't use 127.0.0.1:{port} for OSC."))
-            && d.ends_with("(always listening)")));
+        assert!(details(&tr, "Receive")
+            .iter()
+            .any(|d| d.starts_with(&format!(
+                "The program couldn't use 127.0.0.1:{port} for OSC."
+            )) && d.ends_with("(always listening)")));
     }
 
     #[test]

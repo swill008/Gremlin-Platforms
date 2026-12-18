@@ -54,7 +54,7 @@ pub const DEVICE_PHOTO_KEY: &str = "GremlinBackgroundKey";
 pub const RENDER_VERSION: u32 = 1;
 
 /// What a file that is not a picture is refused with (32), wherever a picture is added.
-pub const NOT_A_PICTURE: &str = "That file is not an image.";
+pub const NOT_A_PICTURE: &str = "That file isn't an image.";
 
 /// Where a picture's bytes come from (`Path | bytes`).
 #[derive(Debug, Clone)]
@@ -1106,7 +1106,7 @@ impl<'a> PictureWorld<'a> {
         }
         let base = match self.ensure_device_dir(name, guid) {
             Ok(base) => base,
-            Err(e) => return Ok(format!("The images could not be saved. {}", e.text)),
+            Err(e) => return Ok(format!("The images couldn't be saved. {}", e.text)),
         };
         let path = module_file_in(&base);
         if !module_file_io::damage_reason(&path).is_empty() {
@@ -1114,7 +1114,7 @@ impl<'a> PictureWorld<'a> {
             // reports the refusal and writes nothing; the edit stays.
             let _ = self.store.update_path(&path, |doc| change(doc), who, true);
             self.back_to_editing(&temp);
-            return Ok("The module file is damaged, so the change was not saved.".to_owned());
+            return Ok("The module file is damaged, so the change wasn't saved.".to_owned());
         }
         let moved = (|| -> Result<(), WriteError> {
             self.set_state(&temp, "committing")?;
@@ -1140,12 +1140,12 @@ impl<'a> PictureWorld<'a> {
         })();
         if let Err(e) = moved {
             self.back_to_editing(&temp);
-            return Ok(format!("The images could not be saved. {}", e.text));
+            return Ok(format!("The images couldn't be saved. {}", e.text));
         }
         if let Err(e) = self.store.update_path(&path, |doc| change(doc), who, true) {
             self.back_to_editing(&temp);
             self.remove_unused_pictures(name, guid, None);
-            return Ok(format!("The module file could not be saved. {}", e.text));
+            return Ok(format!("The module file couldn't be saved. {}", e.text));
         }
         // The Save is done: drop state.json first, so a folder that can't be removed (a
         // picture still open) is a finished edit, never a Save to undo or an edit to add to

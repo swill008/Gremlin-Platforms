@@ -173,6 +173,6 @@ MetaConfigOption().register(
     SECTION_DISPLAY,
     "status",
     "reset-card-sizes",
-    "Restore every Home card to its default size. Stacks, order, and hidden cards stay as they are. Right-click a card for Reset Size, or Reset Card Layout (size and stacking).",
+    "Puts every Home card back to its default size. Stacks, order and hidden cards stay as they are. To reset one card, right-click it and choose Reset Size or Reset Card Layout (size and stacking).",
     StatusResetModel,
 )

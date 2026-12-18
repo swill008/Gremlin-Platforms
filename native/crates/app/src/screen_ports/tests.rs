@@ -335,9 +335,10 @@ fn the_install_registers_the_osc_step_and_osc_errors_reach_the_hub() {
     runtime.start_step(Step::OscAlwaysListen).unwrap();
     assert_eq!(engine.osc_host().settings().port, 9123);
 
-    engine
-        .osc_host()
-        .show_error("The program couldn't start the OSC listener.", "Port 9123 is in use.");
+    engine.osc_host().show_error(
+        "The program couldn't start the OSC listener.",
+        "Port 9123 is in use.",
+    );
     assert_eq!(
         *lock(&shown),
         vec![(

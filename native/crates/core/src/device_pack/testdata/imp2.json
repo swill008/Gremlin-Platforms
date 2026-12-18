@@ -124,7 +124,7 @@
     },
     {
      "id": "wires",
-     "title": "Wires",
+     "title": "Actions",
      "items": [
       {
        "id": "wire:Combat",
@@ -246,18 +246,18 @@
     "devices": [],
     "xbox": false,
     "vjoy_problem": [
-     "vJoy is not installed or not running",
+     "vJoy isn't installed or isn't running.",
      "Open Tools \u203a Drivers to install vJoy, then restart the program."
     ],
     "xbox_problem": [
-     "ViGEmBus is not installed",
-     "Install ViGEmBus 1.22 from the Nefarius releases page, then restart the program. This program does not download or bundle that installer."
+     "ViGEmBus isn't installed.",
+     "Install ViGEmBus 1.22 from the Nefarius releases page, then restart the program. This program doesn't download or bundle that installer."
     ],
     "describe": [
-     "vJoy is not installed or not running: wires to vJoy won't do anything. Open Tools \u203a Drivers to install vJoy, then restart the program."
+     "vJoy isn't installed or isn't running. Actions that send to vJoy won't work. Open Tools \u203a Drivers to install vJoy, then restart the program."
     ],
     "preview": [
-     "vJoy is not installed or not running: wires to vJoy won't do anything. Open Tools \u203a Drivers to install vJoy, then restart the program."
+     "vJoy isn't installed or isn't running. Actions that send to vJoy won't work. Open Tools \u203a Drivers to install vJoy, then restart the program."
     ]
    },
    {
@@ -271,14 +271,14 @@
      ""
     ],
     "xbox_problem": [
-     "ViGEmBus is not installed",
-     "Install ViGEmBus 1.22 from the Nefarius releases page, then restart the program. This program does not download or bundle that installer."
+     "ViGEmBus isn't installed.",
+     "Install ViGEmBus 1.22 from the Nefarius releases page, then restart the program. This program doesn't download or bundle that installer."
     ],
     "describe": [
-     "vJoy 2 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+     "vJoy 2 isn't set up in the vJoy driver, so actions that send to it won't work. Add it in Tools › Drivers."
     ],
     "preview": [
-     "vJoy 2 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+     "vJoy 2 isn't set up in the vJoy driver, so actions that send to it won't work. Add it in Tools › Drivers."
     ]
    },
    {
@@ -296,10 +296,10 @@
      ""
     ],
     "describe": [
-     "vJoy 1 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+     "vJoy 1 isn't set up in the vJoy driver, so actions that send to it won't work. Add it in Tools › Drivers."
     ],
     "preview": [
-     "vJoy 1 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+     "vJoy 1 isn't set up in the vJoy driver, so actions that send to it won't work. Add it in Tools › Drivers."
     ]
    }
   ]
@@ -308,7 +308,7 @@
  "answer": {
   "ok": true,
   "error": null,
-  "report": "Saved Third stick\\module.json for Third stick.\nA new file was created.\n\nReplaced the wires of Third stick in Default (0 controls had actions here). Save the profile to keep them.\nDefault: 6 wires from the file.",
+  "report": "Saved Third stick\\module.json for Third stick.\nA new file was created.\n\nReplaced the actions of Third stick in Default. 0 controls had actions there before. Save the profile to keep the new ones.\nDefault: 6 actions from the file.",
   "device": "Third stick"
  },
  "files_before": {},

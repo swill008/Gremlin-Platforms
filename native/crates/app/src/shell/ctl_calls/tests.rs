@@ -299,7 +299,10 @@ fn the_window_calls_wait_for_the_window() {
     ] {
         let got = api.dispatch(name, Some(&args));
         assert_eq!(got["code"], json!("not_ready"), "{name}");
-        assert_eq!(got["error"], json!("The program's window isn't ready yet. Wait a moment, then try again."));
+        assert_eq!(
+            got["error"],
+            json!("The program's window isn't ready yet. Wait a moment, then try again.")
+        );
     }
     // command.run's id is checked before it runs.
     assert_eq!(

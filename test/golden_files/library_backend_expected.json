@@ -647,7 +647,7 @@
    "at": 10,
    "out": {
     "ok": false,
-    "error": "That is no longer in the Device Library.",
+    "error": "That's no longer in the Device Library.",
     "warnings": [],
     "notes": []
    },
@@ -681,7 +681,7 @@
    "at": 10,
    "out": {
     "ok": false,
-    "error": "That is no longer in the Device Library.",
+    "error": "That's no longer in the Device Library.",
     "warnings": [],
     "notes": []
    },
@@ -697,7 +697,7 @@
    "at": 10,
    "out": {
     "ok": false,
-    "error": "That is no longer in the Device Library.",
+    "error": "That's no longer in the Device Library.",
     "warnings": [],
     "notes": []
    },
@@ -729,7 +729,7 @@
    "at": 10,
    "out": {
     "ok": false,
-    "error": "Keyboard is a built-in input: Remove from Library isn't offered for it.",
+    "error": "Keyboard is an internal input, so Remove from Library isn't available for it.",
     "warnings": [],
     "notes": []
    },
@@ -766,7 +766,7 @@
    "at": 10,
    "out": {
     "ok": false,
-    "error": "Left stick is plugged in: use Clear Setup\u2026 or Delete Saved Setups\u2026 instead.",
+    "error": "Left stick is plugged in, so use Clear Setup\u2026 or Delete Saved Setups\u2026 instead.",
     "warnings": [],
     "notes": []
    },
@@ -798,7 +798,7 @@
    "at": 10,
    "out": {
     "ok": false,
-    "error": "That is no longer in the Device Library.",
+    "error": "That's no longer in the Device Library.",
     "warnings": [],
     "notes": []
    },
@@ -814,7 +814,7 @@
    "at": 10,
    "out": {
     "ok": false,
-    "error": "Keyboard is a built-in input: Delete Saved Setups isn't offered for it.",
+    "error": "Keyboard is an internal input, so Delete Saved Setups isn't available for it.",
     "warnings": [],
     "notes": []
    },
@@ -867,7 +867,7 @@
    "at": 10,
    "out": {
     "ok": false,
-    "error": "That device is no longer in the Device Library. Keyboard is a built-in input: Remove from Library isn't offered for it.",
+    "error": "That device is no longer in the Device Library. Keyboard is an internal input, so Remove from Library isn't available for it.",
     "warnings": [],
     "notes": [],
     "removed": [],
@@ -878,7 +878,7 @@
      },
      {
       "key": "dev-74c6be3b",
-      "error": "Keyboard is a built-in input: Remove from Library isn't offered for it."
+      "error": "Keyboard is an internal input, so Remove from Library isn't available for it."
      }
     ]
    },
@@ -988,7 +988,7 @@
    "at": 10,
    "out": {
     "ok": false,
-    "error": "There is nothing to undo.",
+    "error": "There's nothing to undo.",
     "warnings": [],
     "notes": []
    },
@@ -1004,7 +1004,7 @@
    "at": 10,
    "out": {
     "ok": false,
-    "error": "There is nothing to undo.",
+    "error": "There's nothing to undo.",
     "warnings": [],
     "notes": []
    },
@@ -1031,7 +1031,7 @@
    "at": 10,
    "out": {
     "ok": false,
-    "error": "A stick can't be swapped with itself.",
+    "error": "Pick two different sticks to swap.",
     "warnings": [],
     "notes": []
    },
@@ -1183,7 +1183,7 @@
     "error": "",
     "warnings": [],
     "notes": [
-     "Nothing changes: every vJoy stays where it is."
+     "Nothing changes, because every vJoy stays where it is."
     ],
     "rows": [],
     "others": [],
@@ -2315,7 +2315,7 @@
    "at": 62,
    "out": {
     "ok": false,
-    "error": "A device file can't be saved inside the modules folder.",
+    "error": "A device file can't be saved inside the modules folder. Choose a different folder.",
     "warnings": [],
     "notes": []
    },
@@ -2457,7 +2457,7 @@
    "at": 71,
    "out": {
     "ok": false,
-    "error": "This file can't be read.",
+    "error": "This file can't be read. Check that it's the right file and try again.",
     "warnings": [],
     "notes": []
    },
@@ -2473,7 +2473,7 @@
    "at": 72,
    "out": {
     "ok": false,
-    "error": "This file can't be read.",
+    "error": "This file can't be read. Check that it's the right file and try again.",
     "warnings": [],
     "notes": []
    },
@@ -3031,7 +3031,7 @@
    "at": 85,
    "out": {
     "ok": false,
-    "error": "Only an autosave can be kept this way.",
+    "error": "Only an autosave can use Keep This Autosave.",
     "warnings": [],
     "notes": []
    },
@@ -3569,7 +3569,7 @@
     "error": "",
     "warnings": [
      "Right stick doesn't have these controls, so they won't copy: Z Axis.",
-     "Bindings on controls Right stick doesn't have won't copy: Z Axis."
+     "Bindings for controls that Right stick doesn't have won't be copied: Z Axis."
     ],
     "notes": [],
     "target": "Right stick",
@@ -3650,7 +3650,7 @@
    "at": 100,
    "out": {
     "ok": false,
-    "error": "Choose at least one part to copy.",
+    "error": "Tick at least one part to copy.",
     "warnings": [],
     "notes": []
    },
@@ -3673,7 +3673,7 @@
    "at": 100,
    "out": {
     "ok": false,
-    "error": "Nobody isn't plugged in. A setup can only be copied to a stick plugged in now.",
+    "error": "Nobody isn't plugged in. You can only copy a setup to a stick that's plugged in right now.",
     "warnings": [],
     "notes": []
    },
@@ -3705,7 +3705,7 @@
     "notes": [
      "Saved Right stick\\module.json for Right stick.",
      "The previous file was kept as Right stick\\imported\\module <stamp>.json.",
-     "Left out controls Right stick doesn't have: Z Axis."
+     "Left out controls that Right stick doesn't have: Z Axis."
     ],
     "autosaves": [
      "set-00000008"
@@ -4269,7 +4269,7 @@
     "notes": [
      "Saved Right stick\\module.json for Right stick.",
      "The previous file was kept as Right stick\\imported\\module <stamp>_3.json.",
-     "Left out controls Right stick doesn't have: Z Axis."
+     "Left out controls that Right stick doesn't have: Z Axis."
     ],
     "autosaves": [
      "set-0000000b"
@@ -4328,7 +4328,7 @@
     "notes": [
      "Saved Twin stick\\module.json for Twin stick.",
      "The previous file was kept as Twin stick\\imported\\module <stamp>.json.",
-     "Left out controls Twin stick doesn't have: Z Axis."
+     "Left out controls that Twin stick doesn't have: Z Axis."
     ],
     "autosaves": [
      "set-0000000c"
@@ -4386,7 +4386,7 @@
    "at": 131,
    "out": {
     "ok": false,
-    "error": "The saved setup has nothing of what was ticked.",
+    "error": "The saved setup has none of the parts you ticked.",
     "warnings": [],
     "notes": []
    },
@@ -4494,7 +4494,7 @@
      "Condition in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
     ],
     "notes": [
-     "e2e: Swapped 8 input(s), 2 actions, and 0 user script variables."
+     "e2e: Swapped 8 inputs, 2 actions and 0 user script variables."
     ],
     "autosaves": [
      "set-0000000d",
@@ -4827,7 +4827,7 @@
    "at": 166,
    "out": {
     "ok": false,
-    "error": "Nobody has no device id: only a stick plugged in now can be swapped.",
+    "error": "Nobody has no device id, so only a stick that's plugged in right now can be swapped.",
     "warnings": [],
     "notes": []
    },
@@ -6286,7 +6286,7 @@
    "at": 211,
    "out": {
     "ok": false,
-    "error": "That is no longer in the Device Library.",
+    "error": "That's no longer in the Device Library.",
     "warnings": [],
     "notes": []
    },
@@ -6356,7 +6356,7 @@
    "at": 212,
    "out": {
     "ok": false,
-    "error": "Keyboard is a built-in input: Delete Saved Setups isn't offered for it.",
+    "error": "Keyboard is an internal input, so Delete Saved Setups isn't available for it.",
     "warnings": [],
     "notes": []
    },
@@ -6460,7 +6460,7 @@
    "at": 220,
    "out": {
     "ok": false,
-    "error": "Right stick is plugged in: use Clear Setup\u2026 or Delete Saved Setups\u2026 instead.",
+    "error": "Right stick is plugged in, so use Clear Setup\u2026 or Delete Saved Setups\u2026 instead.",
     "warnings": [],
     "notes": []
    },
@@ -6565,7 +6565,7 @@
    "at": 222,
    "out": {
     "ok": false,
-    "error": "Left stick is plugged in: use Clear Setup\u2026 or Delete Saved Setups\u2026 instead.",
+    "error": "Left stick is plugged in, so use Clear Setup\u2026 or Delete Saved Setups\u2026 instead.",
     "warnings": [],
     "notes": []
    },

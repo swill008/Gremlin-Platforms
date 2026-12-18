@@ -187,7 +187,7 @@
    "feedback": [
     [
      2,
-     "Profile file 'C:\\Profiles\\other & more.xml' does not exist or is not accessible."
+     "The profile file 'C:\\Profiles\\other & more.xml' doesn't exist, or the program can't open it. Choose another file."
     ]
    ]
   },
@@ -203,7 +203,7 @@
    "feedback": [
     [
      2,
-     "File 'C:\\Sounds\\alert.wav' not found. Pressing it plays nothing until the file is back or another is chosen."
+     "The sound file 'C:\\Sounds\\alert.wav' wasn't found, so pressing the input plays nothing. Put the file back or choose another one."
     ]
    ]
   },
@@ -406,7 +406,7 @@
    "feedback": [
     [
      2,
-     "Mode 'Gone' no longer exists. Pick the mode again."
+     "Mode 'Gone' no longer exists. Pick another mode."
     ]
    ]
   },
@@ -422,7 +422,7 @@
    "feedback": [
     [
      2,
-     "Mode 'Gone', 'Lost & found' no longer exists. Pick the mode again."
+     "Mode 'Gone', 'Lost & found' no longer exists. Pick another mode."
     ]
    ]
   },
@@ -438,7 +438,7 @@
    "feedback": [
     [
      2,
-     "No mode chosen: this action does nothing yet."
+     "You haven't chosen a mode yet, so this action does nothing."
     ]
    ]
   },
@@ -454,7 +454,7 @@
    "feedback": [
     [
      2,
-     "No mode chosen: this action does nothing yet."
+     "You haven't chosen a mode yet, so this action does nothing."
     ]
    ]
   },
@@ -470,7 +470,7 @@
    "feedback": [
     [
      2,
-     "No mode chosen: this action does nothing yet."
+     "You haven't chosen a mode yet, so this action does nothing."
     ]
    ]
   },
@@ -508,7 +508,7 @@
    "feedback": [
     [
      2,
-     "No mode chosen: this action does nothing yet."
+     "You haven't chosen a mode yet, so this action does nothing."
     ]
    ]
   },
@@ -535,7 +535,7 @@
    "feedback": [
     [
      3,
-     "Both axes must be assigned."
+     "Choose both axes."
     ]
    ]
   },
@@ -551,7 +551,7 @@
    "feedback": [
     [
      3,
-     "Both axes must be assigned."
+     "Choose both axes."
     ]
    ]
   },
@@ -567,7 +567,7 @@
    "feedback": [
     [
      3,
-     "Both axes have to be assigned."
+     "Choose both axes."
     ]
    ]
   },
@@ -583,7 +583,7 @@
    "feedback": [
     [
      3,
-     "Both axes have to be assigned."
+     "Choose both axes."
     ]
    ]
   },
@@ -599,7 +599,7 @@
    "feedback": [
     [
      3,
-     "Outer and inner deadzone are too close to each other."
+     "The outer and inner deadzones are too close together. Move them further apart."
     ]
    ]
   },
@@ -626,11 +626,11 @@
    "feedback": [
     [
      3,
-     "Both axes must be assigned."
+     "Choose both axes."
     ],
     [
      3,
-     "Outer and inner deadzone are too close to each other."
+     "The outer and inner deadzones are too close together. Move them further apart."
     ]
    ]
   },
@@ -675,7 +675,7 @@
    "feedback": [
     [
      2,
-     "Profile file 'C:\\Profiles\\other & more.xml' does not exist or is not accessible."
+     "The profile file 'C:\\Profiles\\other & more.xml' doesn't exist, or the program can't open it. Choose another file."
     ]
    ]
   },
@@ -691,7 +691,7 @@
    "feedback": [
     [
      2,
-     "No steps yet: record or add keys, or this does nothing."
+     "There are no steps yet. Record or add keys, or this does nothing."
     ]
    ]
   },
@@ -718,7 +718,7 @@
    "feedback": [
     [
      2,
-     "Unknown step type 'teleport': kept as it was, does nothing."
+     "Unknown step type 'teleport'. The program kept it as it was, and it does nothing."
     ]
    ]
   },
@@ -734,7 +734,7 @@
    "feedback": [
     [
      2,
-     "This vjoy step can't be read (\"Failed parsing property value 'Maybe' which should be of type 'PropertyType.Bool\"): kept as it was, does nothing."
+     "This vjoy step can't be read (\"Failed parsing property value 'Maybe' which should be of type 'PropertyType.Bool\"). The program kept it as it was, and it does nothing."
     ]
    ]
   },
@@ -750,11 +750,11 @@
    "feedback": [
     [
      2,
-     "Unknown step type 'teleport': kept as it was, does nothing."
+     "Unknown step type 'teleport'. The program kept it as it was, and it does nothing."
     ],
     [
      2,
-     "This vjoy step can't be read (\"Failed parsing property value 'Maybe' which should be of type 'PropertyType.Bool\"): kept as it was, does nothing."
+     "This vjoy step can't be read (\"Failed parsing property value 'Maybe' which should be of type 'PropertyType.Bool\"). The program kept it as it was, and it does nothing."
     ]
    ]
   },
@@ -770,7 +770,7 @@
    "feedback": [
     [
      2,
-     "Unknown step type 'teleport': kept as it was, does nothing."
+     "Unknown step type 'teleport'. The program kept it as it was, and it does nothing."
     ]
    ]
   },
@@ -786,7 +786,7 @@
    "feedback": [
     [
      3,
-     "No keys chosen: this action does nothing yet."
+     "You haven't chosen any keys yet, so this action does nothing."
     ]
    ]
   },
@@ -802,7 +802,7 @@
    "feedback": [
     [
      2,
-     "ViGEmBus / ViGEmClient.dll not available. Install ViGEmBus 1.22.0 and place ViGEmClient.dll in vigem/."
+     "ViGEmBus or ViGEmClient.dll isn't available. Install ViGEmBus 1.22.0, then put ViGEmClient.dll in the vigem folder."
     ]
    ]
   },
@@ -863,7 +863,7 @@
    "feedback": [
     [
      2,
-     "File 'C:\\Sounds\\alert.wav' not found. Pressing it plays nothing until the file is back or another is chosen."
+     "The sound file 'C:\\Sounds\\alert.wav' wasn't found, so pressing the input plays nothing. Put the file back or choose another one."
     ]
    ]
   },
@@ -879,7 +879,7 @@
    "feedback": [
     [
      3,
-     "No executable specified."
+     "Choose the program to run."
     ]
    ]
   },
@@ -895,7 +895,7 @@
    "feedback": [
     [
      3,
-     "No executable specified."
+     "Choose the program to run."
     ]
    ]
   },
@@ -943,7 +943,7 @@
    "feedback": [
     [
      3,
-     "An OSC address starts with /."
+     "An OSC address must start with /."
     ]
    ]
   },
@@ -991,7 +991,7 @@
    "feedback": [
     [
      3,
-     "An address sent out can't be a pattern (* ? [ ] { })."
+     "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
     ]
    ]
   },
@@ -1007,7 +1007,7 @@
    "feedback": [
     [
      3,
-     "An address sent out can't be a pattern (* ? [ ] { })."
+     "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
     ]
    ]
   },
@@ -1023,7 +1023,7 @@
    "feedback": [
     [
      3,
-     "An address sent out can't be a pattern (* ? [ ] { })."
+     "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
     ]
    ]
   },
@@ -1039,7 +1039,7 @@
    "feedback": [
     [
      3,
-     "An address sent out can't be a pattern (* ? [ ] { })."
+     "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
     ]
    ]
   },
@@ -1066,7 +1066,7 @@
    "feedback": [
     [
      3,
-     "Text field must not be empty."
+     "The text field is empty. Type some text."
     ]
    ]
   },
@@ -1082,7 +1082,7 @@
    "feedback": [
     [
      3,
-     "Text field must not be empty."
+     "The text field is empty. Type some text."
     ]
    ]
   },
@@ -1098,7 +1098,7 @@
    "feedback": [
     [
      2,
-     "Windows speech is not available, so nothing is said."
+     "Windows speech isn't available, so nothing is said."
     ]
    ]
   },
@@ -1114,7 +1114,7 @@
    "feedback": [
     [
      2,
-     "Nothing inside yet: add an action, or this does nothing."
+     "There's nothing inside yet. Add an action, or this does nothing."
     ]
    ]
   },
@@ -1130,7 +1130,7 @@
    "feedback": [
     [
      2,
-     "Nothing inside yet: add an action, or this does nothing."
+     "There's nothing inside yet. Add an action, or this does nothing."
     ]
    ]
   },
@@ -1146,7 +1146,7 @@
    "feedback": [
     [
      2,
-     "Nothing inside yet: add an action, or this does nothing."
+     "There's nothing inside yet. Add an action, or this does nothing."
     ]
    ]
   },
@@ -1162,7 +1162,7 @@
    "feedback": [
     [
      2,
-     "Nothing inside yet: add an action, or this does nothing."
+     "There's nothing inside yet. Add an action, or this does nothing."
     ]
    ]
   },
@@ -1178,7 +1178,7 @@
    "feedback": [
     [
      2,
-     "Nothing inside yet: add an action, or this does nothing."
+     "There's nothing inside yet. Add an action, or this does nothing."
     ]
    ]
   },
@@ -1194,7 +1194,7 @@
    "feedback": [
     [
      2,
-     "Nothing inside yet: add an action, or this does nothing."
+     "There's nothing inside yet. Add an action, or this does nothing."
     ]
    ]
   },

@@ -1283,7 +1283,7 @@ fn ssl_reason(flags: u32, host: &str, chain: Option<Chain>) -> String {
     } else if flags & wh::WINHTTP_CALLBACK_STATUS_FLAG_CERT_DATE_INVALID != 0 {
         "certificate has expired".to_owned()
     } else if flags & wh::WINHTTP_CALLBACK_STATUS_FLAG_CERT_CN_INVALID != 0 {
-        format!("Hostname mismatch, certificate is not valid for '{host}'.")
+        format!("Hostname mismatch, certificate isn't valid for '{host}'.")
     } else if flags & wh::WINHTTP_CALLBACK_STATUS_FLAG_CERT_REVOKED != 0 {
         "certificate revoked".to_owned()
     } else {

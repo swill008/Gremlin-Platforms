@@ -1213,7 +1213,9 @@ mod tests {
         set(&mut list, 0, Role::Low, 500);
         set(&mut list, 0, Role::High, 100);
         let above = list.save_refused_reason(0);
-        assert!(above.starts_with("This isn't saved because the lowest value is above the highest."));
+        assert!(
+            above.starts_with("This isn't saved because the lowest value is above the highest.")
+        );
         set(&mut list, 0, Role::High, 500);
         assert!(list
             .save_refused_reason(0)

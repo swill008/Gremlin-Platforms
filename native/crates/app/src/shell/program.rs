@@ -1087,7 +1087,10 @@ impl Program for AppProgram {
         };
         set_qt_environment();
         let qt = QtApplication::create(&self.argv, self.scaling_off, None).ok_or_else(|| {
-            StartupError::new("The program couldn't start its window system.", "an application exists already")
+            StartupError::new(
+                "The program couldn't start its window system.",
+                "an application exists already",
+            )
         })?;
         ::log::info!(target: "system", "Qt platform: {}", qt.platform_name());
         let config = self
@@ -1155,7 +1158,10 @@ impl Program for AppProgram {
         let mut app = App { qt, limit: None };
         let engine = self.make_engine();
         if engine == 0 {
-            return Err(StartupError::new("The program couldn't start its window system.", "no QML engine"));
+            return Err(StartupError::new(
+                "The program couldn't start its window system.",
+                "no QML engine",
+            ));
         }
         app.qt.set_engine(engine);
         let mut errors = String::new();
@@ -1213,10 +1219,7 @@ impl Program for AppProgram {
             }
             if roots <= 0 {
                 self.runtime = Some(runtime);
-                return Err(StartupError::new(
-                    "The main window couldn't load.",
-                    errors,
-                ));
+                return Err(StartupError::new("The main window couldn't load.", errors));
             }
         }
         if let Some(api) = runtime.control_api() {

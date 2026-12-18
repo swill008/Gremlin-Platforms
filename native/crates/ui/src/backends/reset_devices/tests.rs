@@ -121,7 +121,7 @@ impl Runner for Scripted {
         *lock(&self.ran_at) = Some(self.clock.get());
         match self.spec[0].as_str().expect("kind") {
             "cancel" => Err(RunError::Cancelled),
-            "timeout" => Err(RunError::Timeout("pnputil did not finish in time".into())),
+            "timeout" => Err(RunError::Timeout("pnputil didn't finish in time".into())),
             "none" => Ok(None),
             "error" => Err(RunError::Os(s(&self.spec[1]))),
             _ => Ok(Some(

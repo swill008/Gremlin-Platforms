@@ -800,7 +800,7 @@ function topics() {
             + "<li>Click the <b>eye</b> to hide an item. It isn't drawn, even on the live map, and exports leave it out.</li>"
             + "<li>Click the <b>lock</b> to keep an item in place. Clicks pass through it, and you can't move, nudge or delete it.</li>"
             + "<li>Click the arrow on a chip's row to open it, so you can hide or lock its hotspot or each leader on its own.</li>"
-            + "<li><b>Show all</b> and <b>Unlock all</b> undo every hide and every lock. <b>Arrange › Unlock All</b> (<b>Ctrl+Shift+L</b>) unlocks everything too.</li>"
+            + "<li><b>Show All</b> and <b>Unlock All</b> undo every hide and every lock. <b>Arrange › Unlock All</b> (<b>Ctrl+Shift+L</b>) unlocks everything too.</li>"
             + "<li>In the foreground, the list ends with a folded <b>Background</b> row (see <a href=\"topic:device-mapping-editor-background\">Background and foreground</a>).</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"

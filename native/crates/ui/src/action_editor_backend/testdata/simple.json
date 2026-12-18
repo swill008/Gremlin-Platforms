@@ -241,13 +241,13 @@
    "1af9631e-011a-5fe7-9558-a63d7914f9e0": [
     {
      "type": 2,
-     "message": "Profile file 'C:\\Profiles\\other & more.xml' does not exist or is not accessible."
+     "message": "The profile file 'C:\\Profiles\\other & more.xml' doesn't exist, or the program can't open it. Choose another file."
     }
    ],
    "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8": [
     {
      "type": 2,
-     "message": "File 'C:\\Sounds\\alert.wav' not found. Pressing it plays nothing until the file is back or another is chosen."
+     "message": "The sound file 'C:\\Sounds\\alert.wav' wasn't found, so pressing the input plays nothing. Put the file back or choose another one."
     }
    ],
    "86cd9940-b309-5436-b5c5-47318b728c33": [],
@@ -5308,7 +5308,7 @@
      "answer": [
       {
        "type": 2,
-       "message": "File 'C:\\Sounds\\alert.wav' not found. Pressing it plays nothing until the file is back or another is chosen."
+       "message": "The sound file 'C:\\Sounds\\alert.wav' wasn't found, so pressing the input plays nothing. Put the file back or choose another one."
       }
      ],
      "log": []
@@ -7298,7 +7298,7 @@
      "answer": [
       {
        "type": 2,
-       "message": "Profile file 'C:\\Profiles\\other & more.xml' does not exist or is not accessible."
+       "message": "The profile file 'C:\\Profiles\\other & more.xml' doesn't exist, or the program can't open it. Choose another file."
       }
      ],
      "log": []

@@ -650,7 +650,7 @@ fn listen_starts_hooks_and_stops() {
     assert!(start.started && !start.hook_osc && changes.listen);
     assert_eq!(
         win.listen_error(),
-        "OSC is not listening (Listen for OSC messages is off)"
+        "OSC isn't listening, because Listen for OSC messages is off"
     );
     assert!(!win.listen(true).0.started);
     assert_eq!(

@@ -406,7 +406,7 @@ def fake_autosave(name, guid, trigger, reason, profiles):
     if mode == "fail":
         return {"ok": False, "error": "disk full"}
     if mode == "fail_prefixed":
-        return {"ok": False, "error": "The autosave could not be kept: locked"}
+        return {"ok": False, "error": "The autosave couldn't be kept: locked"}
     if mode == "fail_empty":
         return {"ok": False}
     if mode == "raise":

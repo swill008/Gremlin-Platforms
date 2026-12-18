@@ -1746,8 +1746,8 @@ fn free_picture_name(name: &str, files: &[(String, Vec<u8>)]) -> String {
 fn unread_text(files: &[String]) -> String {
     left_out_text(
         files,
-        "image that could not be read, so it is not in the file",
-        "images that could not be read, so they are not in the file",
+        "image that couldn't be read, so it isn't in the file",
+        "images that couldn't be read, so they aren't in the file",
     )
 }
 

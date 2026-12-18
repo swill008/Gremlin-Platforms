@@ -1144,12 +1144,12 @@
   {
    "text": "a",
    "allow_pattern": true,
-   "result": "An OSC address starts with /."
+   "result": "An OSC address must start with /."
   },
   {
    "text": "a",
    "allow_pattern": false,
-   "result": "An OSC address starts with /."
+   "result": "An OSC address must start with /."
   },
   {
    "text": "/",
@@ -1199,7 +1199,7 @@
   {
    "text": "/a*",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "/a?",
@@ -1209,7 +1209,7 @@
   {
    "text": "/a?",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "/a[b",
@@ -1219,7 +1219,7 @@
   {
    "text": "/a[b",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "/a[b]",
@@ -1229,7 +1229,7 @@
   {
    "text": "/a[b]",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "/a{b,c}",
@@ -1239,7 +1239,7 @@
   {
    "text": "/a{b,c}",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "/a{b",
@@ -1249,7 +1249,7 @@
   {
    "text": "/a{b",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "/a]",
@@ -1259,7 +1259,7 @@
   {
    "text": "/a]",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "/a}",
@@ -1269,7 +1269,7 @@
   {
    "text": "/a}",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "/a[]",
@@ -1279,7 +1279,7 @@
   {
    "text": "/a[]",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "/a[d-b]",
@@ -1289,7 +1289,7 @@
   {
    "text": "/a[d-b]",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "/a/b/c",
@@ -1309,17 +1309,17 @@
   {
    "text": "/A*",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": " /a",
    "allow_pattern": true,
-   "result": "An OSC address starts with /."
+   "result": "An OSC address must start with /."
   },
   {
    "text": " /a",
    "allow_pattern": false,
-   "result": "An OSC address starts with /."
+   "result": "An OSC address must start with /."
   },
   {
    "text": "/a ",
@@ -1349,7 +1349,7 @@
   {
    "text": "/a{}",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "/a{b/c}",
@@ -1359,7 +1359,7 @@
   {
    "text": "/a{b/c}",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "/a[b/c]",
@@ -1369,7 +1369,7 @@
   {
    "text": "/a[b/c]",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "/é?",
@@ -1379,17 +1379,17 @@
   {
    "text": "/é?",
    "allow_pattern": false,
-   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+   "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
   },
   {
    "text": "\t/a",
    "allow_pattern": true,
-   "result": "An OSC address starts with /."
+   "result": "An OSC address must start with /."
   },
   {
    "text": "\t/a",
    "allow_pattern": false,
-   "result": "An OSC address starts with /."
+   "result": "An OSC address must start with /."
   },
   {
    "text": "/a\tb",

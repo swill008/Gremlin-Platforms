@@ -625,7 +625,7 @@ impl BackendRules {
                 &[
                     "Auto-load".to_owned(),
                     format!(
-                        "{} was not loaded: the file is missing.",
+                        "{} wasn't loaded, because the file is missing.",
                         path_name(profile_path)
                     ),
                 ],
@@ -1021,7 +1021,8 @@ impl BackendRules {
                 );
                 *self.save_notice.borrow_mut() =
                     gremlin_core::stores::plain_save_failure(&path, &error.class, &error.message);
-                *self.save_failure.borrow_mut() = format!("The profile wasn't saved. {exact}. Check the folder and try again.");
+                *self.save_failure.borrow_mut() =
+                    format!("The profile wasn't saved. {exact}. Check the folder and try again.");
                 return false;
             }
         }
@@ -1222,7 +1223,7 @@ impl BackendRules {
             *self.load_problem.borrow_mut() = "That file isn't there anymore.".to_owned();
             if report {
                 host.display_error(
-                    &format!("Could not load the profile {fpath}: the file does not exist."),
+                    &format!("The program couldn't load the profile {fpath}, because the file doesn't exist."),
                     "",
                 );
             }
@@ -1253,7 +1254,7 @@ impl BackendRules {
                     "A new, empty profile is open instead.".to_owned()
                 };
                 host.display_error(
-                    &format!("Could not load the profile {fpath}."),
+                    &format!("The program couldn't load the profile {fpath}."),
                     &format!("{reason}\n\n{tail}"),
                 );
             }
@@ -1375,7 +1376,7 @@ impl BackendRules {
         if !host.isfile(&local) {
             *self.load_problem.borrow_mut() = "That file isn't there anymore.".to_owned();
             host.display_error(
-                &format!("Could not load the profile {local}: the file does not exist."),
+                &format!("The program couldn't load the profile {local}, because the file doesn't exist."),
                 "",
             );
             return Ok(false);
@@ -1384,7 +1385,7 @@ impl BackendRules {
         if let Err(error) = self.read_pending(host, &local) {
             let reason = Self::plain_load_failure(host, &local, error);
             host.display_error(
-                &format!("Could not load the profile {local}."),
+                &format!("The program couldn't load the profile {local}."),
                 &format!("{reason}\n\nThe profile you had open is still open."),
             );
             return Ok(false);

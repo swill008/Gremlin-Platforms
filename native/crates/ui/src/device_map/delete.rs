@@ -12,8 +12,7 @@ use gremlin_core::pyjson::{dumps, Style};
 use serde_json::{json, Value};
 
 /// `_STOP_FIRST`.
-pub const STOP_FIRST: &str =
-    "The profile is still running. Stop it, then delete the device.";
+pub const STOP_FIRST: &str = "The profile is still running. Stop it, then delete the device.";
 
 /// What the program owns.
 pub trait DeleteEnv {

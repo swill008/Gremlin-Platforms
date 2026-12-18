@@ -312,7 +312,10 @@ fn unreadable_macro_steps_are_a_warning() {
         ],
     );
     let say = |_: &Element| {
-        vec!["Unknown step type 'teleport'. The program kept it as it was, and it does nothing.".to_owned()]
+        vec![
+            "Unknown step type 'teleport'. The program kept it as it was, and it does nothing."
+                .to_owned(),
+        ]
     };
     let say: &'static _ = Box::leak(Box::new(say));
     let env = ProfileEnv {

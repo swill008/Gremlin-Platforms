@@ -470,7 +470,7 @@ fn a_pack_whose_module_entry_differs_from_the_one_built_is_refused_and_removed()
     assert!(!out.ok);
     assert!(
         out.error
-            .ends_with(" was written but could not be read back."),
+            .ends_with(" was written but couldn't be read back."),
         "{}",
         out.error
     );
@@ -717,7 +717,7 @@ fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
             .starts_with("Export failed. bad.gmap couldn't be written to ")
             && out
                 .error
-                .ends_with(": the new file could not be read back, so nothing was saved."),
+                .ends_with(": the new file couldn't be read back, so nothing was saved."),
         "{}",
         out.error
     );

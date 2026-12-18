@@ -337,7 +337,7 @@ ApplicationWindow {
                                               : (why || (backend ? backend.lastWriteFailure() : "The file couldn't be written, so nothing was saved. Your changes are still open here.")))
                     if (backend)
                         backend.noteSave(ok ? ("Saved the calibration to " + where)
-                                            : "The calibration was not written.")
+                                            : "The calibration wasn't saved.")
                     _calibrationDialog.refreshUnsaved()
                 }
             }
@@ -613,7 +613,7 @@ ApplicationWindow {
                             if (backend)
                                 backend.noteSave(ok
                                     ? ("Saved the calibration to " + where)
-                                    : "The calibration was not written.")
+                                    : "The calibration wasn't saved.")
                         }
 
                         // A gold ring, so the save icon stays visible.
@@ -722,7 +722,7 @@ ApplicationWindow {
             if (why || !_calib.saveAll()) {
                 _calibrationDialog.report(false, why || (backend ? backend.lastWriteFailure() : "The file couldn't be written, so nothing was saved. Your changes are still open here."))
                 if (backend)
-                    backend.noteSave("The calibration was not written.")
+                    backend.noteSave("The calibration wasn't saved.")
                 return
             }
             if (backend && _calib.moduleFilePath)

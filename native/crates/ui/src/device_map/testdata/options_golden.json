@@ -1885,7 +1885,7 @@
      "key": "find-filters-pool",
      "title": "Filter the pool to a control that isn't on the map",
      "kind": "bool",
-     "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+     "description": "Press to find, for a control that isn't on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
      "choices": [],
      "min": 0,
      "max": 100000,

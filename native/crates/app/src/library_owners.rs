@@ -429,7 +429,8 @@ impl LibraryOwners for AppLibraryOwners {
             Err(why) => {
                 log::warn!(target: "system", "{file_name} could not be read ({why}).");
                 return LibResult {
-                    error: "This file can't be read.".to_owned(),
+                    error: "This file can't be read. Check that it's the right file and try again."
+                        .to_owned(),
                     ..LibResult::default()
                 };
             }

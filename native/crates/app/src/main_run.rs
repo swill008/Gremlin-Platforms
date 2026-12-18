@@ -459,7 +459,7 @@ impl RunPort for MainRun {
             Err(PyError::new(
                 "TimeoutError",
                 format!(
-                    "The Run did not finish its command within {} s.",
+                    "The Run didn't finish its command within {} s.",
                     RUN_WAIT.as_secs()
                 ),
             ))

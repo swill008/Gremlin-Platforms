@@ -940,7 +940,7 @@ pub fn driver_notes(world: &dyn PackWorld, vjoys: &BTreeSet<i64>, xbox: bool) ->
         let (problem, hint) = world.vjoy_driver_problem();
         if !problem.is_empty() {
             notes.push(format!(
-                "{problem}: actions that send to vJoy won't work. {hint}"
+                "{problem} Actions that send to vJoy won't work. {hint}"
             ));
         } else {
             let absent: Vec<i64> = vjoys
@@ -966,7 +966,7 @@ pub fn driver_notes(world: &dyn PackWorld, vjoys: &BTreeSet<i64>, xbox: bool) ->
     };
     if !problem.is_empty() {
         notes.push(format!(
-            "{problem}: actions that send to Xbox won't work. {hint}"
+            "{problem} Actions that send to Xbox won't work. {hint}"
         ));
     }
     notes

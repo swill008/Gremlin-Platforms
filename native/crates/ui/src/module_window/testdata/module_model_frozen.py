@@ -793,7 +793,7 @@ class ModuleRow:
         self.has_image = False
 
 
-_DAMAGED_STATUS = "Module file damaged – inputs blocked"
+_DAMAGED_STATUS = "This module file is damaged, so its inputs are blocked."
 
 # A card's can't-be-sent tip lists this many bindings, then "… and n more".
 _CANT_SEND_TIP_LIMIT = 10

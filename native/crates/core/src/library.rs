@@ -885,14 +885,14 @@ impl Library {
         let bytes = match self.fs.read(LIST_NAME) {
             Ok(Some(b)) => b,
             Ok(None) => return Ok(empty_doc()),
-            Err(e) => return Err(Fail::Damaged(format!("{LIST_NAME} could not be read: {e}"))),
+            Err(e) => return Err(Fail::Damaged(format!("{LIST_NAME} couldn't be read: {e}"))),
         };
         let text = String::from_utf8(bytes)
-            .map_err(|e| Fail::Damaged(format!("{LIST_NAME} could not be read: {e}")))?;
+            .map_err(|e| Fail::Damaged(format!("{LIST_NAME} couldn't be read: {e}")))?;
         let file = LibraryFile::read(&text)
-            .map_err(|e| Fail::Damaged(format!("{LIST_NAME} could not be read: {e}")))?;
+            .map_err(|e| Fail::Damaged(format!("{LIST_NAME} couldn't be read: {e}")))?;
         if file.doc.get("devices").is_some_and(|d| !d.is_array()) {
-            return Err(Fail::Damaged(format!("{LIST_NAME} is not a library list.")));
+            return Err(Fail::Damaged(format!("{LIST_NAME} isn't a library list.")));
         }
         let mut base = empty_doc();
         for (k, v) in file.doc {
@@ -3187,7 +3187,7 @@ pub fn merged_list(
                 }
                 base
             }
-            _ => return Err(format!("{LIST_NAME} could not be read")),
+            _ => return Err(format!("{LIST_NAME} couldn't be read")),
         },
     };
     if to_text.is_none() && (now_text.is_none() || now == was) {
@@ -4326,9 +4326,9 @@ mod tests {
                 !setup_keys(&f).contains(&old),
                 "the older autosave was pruned"
             );
-            "The module file could not be deleted.".to_owned()
+            "The module file couldn't be deleted.".to_owned()
         });
-        assert_eq!(answer, "The module file could not be deleted.");
+        assert_eq!(answer, "The module file couldn't be deleted.");
         assert_eq!(list_text(&f), list);
         assert_eq!(f.gmaps(), packs);
         assert_eq!(setup_keys(&f), std::slice::from_ref(&old));
