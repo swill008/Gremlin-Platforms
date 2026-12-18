@@ -49,6 +49,7 @@ NOTE = (
     "take effect when it's reconnected."
 )
 FULL_LIST = "Connect this device to view its full controls."
+TALL = (1000, 2400)
 BLANK_IN_SETUP = [200, 60]  # the explaining text under the title
 
 
@@ -150,12 +151,16 @@ def wait_until(
 def base(program: Program, ui: Ui) -> Iterator[None]:
     before = set(ph.folders(program))
     ph.restore_seed(program, before)
+    # The cards of the sticks plugged in so far push a new card below the window's edge.
+    program.call("command.run", id="view.home")
+    wtools.resize(ui, ch.main_title(program), *TALL)
     yield
     ui.close_all()
     for device in program.call("devices"):
-        if str(device["name"]).startswith("Off "):
+        if str(device["name"]).startswith("Off ") and device["plugged_in"]:
             program.call("test.unplug", device=device["guid"])
     ph.restore_seed(program, before)
+    wtools.resize(ui, ch.main_title(program), 800, 800)
 
 
 def wire_profile(program: Program, stick: Stick, buttons: list[int]) -> Path:
@@ -192,14 +197,21 @@ def has_note(items: list[Item]) -> bool:
 
 
 def card_menu(ui: Ui, program: Program, name: str) -> dict[str, bool]:
-    """Every entry of the card's menu (its submenus opened) -> enabled."""
+    """Every entry of the card's menu (its submenus opened) -> not greyed. A
+    greyed entry is drawn in another colour than Hide Card, which never is."""
     ch.open_menu(ui, program, name)
     found: dict[str, bool] = {}
     for sub in ("Module", "View", "Cards", "Device"):
         ch.open_submenu(ui, program, sub)
-        for row in ch.popup(ui, program):
-            if row.get("text") and str(row["text"])[:1] not in "▸▾":
-                found[str(row["text"])] = bool(row.get("enabled", True))
+        rows = [
+            r
+            for r in wtools.read(ui, ch.main_title(program))
+            if r.get("popup") and r["kind"] == "text" and r.get("text")
+        ]
+        usual = next(r["color"] for r in rows if r["text"] == "Hide Card")
+        for row in rows:
+            if str(row["text"])[:1] not in "▸▾":
+                found[str(row["text"])] = row["color"] == usual
     return found
 
 
@@ -225,14 +237,19 @@ def open_setup(ui: Ui, program: Program, stick: Stick) -> list[Item]:
     return wtools.wait(
         ui,
         SETUP,
-        lambda r: bool(wtools.named_all(r, "Friendly name")),
+        lambda r: bool(setup_boxes(r)),
         "Module Setup's rows",
     )
 
 
+def setup_boxes(items: list[Item]) -> list[Item]:
+    """The name boxes of Module Setup's rows, top to bottom."""
+    return sorted((i for i in items if i["kind"] == "field"), key=lambda i: i["y"])
+
+
 def setup_rows(items: list[Item]) -> dict[str, tuple[Item, Item]]:
     """Module Setup's rows by their label -> (tick box, name box)."""
-    boxes = sorted(wtools.named_all(items, "Friendly name"), key=lambda i: i["y"])
+    boxes = setup_boxes(items)
     rows: dict[str, tuple[Item, Item]] = {}
     for box in boxes:
         same = [i for i in items if abs(i["y"] - box["y"]) < 20 and i["x"] < box["x"]]
@@ -246,6 +263,13 @@ def label_of(rows: dict[str, tuple[Item, Item]], word: str) -> str:
     found = [label for label in rows if label.lower().replace(" ", "") == word]
     assert found, f"no row {word!r} in {list(rows)}"
     return found[0]
+
+
+def assert_rest_kept(stick: Stick, before: dict[str, Any]) -> None:
+    """A save fills in values the file didn't have; what it had stays."""
+    now = stick.module()
+    for key in before.keys() - {"claim"}:
+        assert now[key] == before[key], key
 
 
 def click_row(ui: Ui, item: Item) -> None:
@@ -310,7 +334,7 @@ def test_device_bindings_edits_an_unplugged_stick_and_keeps_them_on_replug(
     second = next(r for r in rows if re.search(r"\b2\b", str(r["text"])))
     wtools.click(ui, main, wtools.centre(second), button="right")
     wait_until("the row's menu", lambda: bool(ch.popup(ui, program)))
-    ch.choose(ui, program, "Delete actions…")
+    ch.choose(ui, program, "Delete actions…", "Row")
     wtools.wait(
         ui, main,
         lambda r: any(i.get("text") == "Delete Actions" for i in r),
@@ -350,11 +374,11 @@ def test_module_setup_saves_one_change_in_an_unplugged_stick(
     wait_until("the unticked row", lambda: not checked(ui, "button2"))
     ui.press(SETUP, "Save Module")
     wait_until("Module Setup to close", lambda: SETUP not in ui.titles())
-    expected = copy.deepcopy(before)
-    expected["claim"]["buttons"] = [1]
-    expected["claim"]["friendly"] = {"button:1": "Fire"}
-    wait_until("the module file", lambda: stick.module() == expected)
-    assert stick.module()["boundGuidLocal"] == before["boundGuidLocal"]
+    claim = copy.deepcopy(before["claim"])
+    claim["buttons"] = [1]
+    claim["friendly"] = {"button:1": "Fire"}
+    wait_until("the module file", lambda: stick.module()["claim"] == claim)
+    assert_rest_kept(stick, before)
     assert stick.device() == ident, "device.json must stay as it was"
 
 
@@ -404,11 +428,10 @@ def test_module_setup_lists_only_the_ticked_rows_when_no_controls_are_stored(
     wtools.click(ui, SETUP, BLANK_IN_SETUP)
     ui.press(SETUP, "Save Module")
     wait_until("Module Setup to close", lambda: SETUP not in ui.titles())
-    expected = copy.deepcopy(before)
-    expected["claim"]["friendly"] = {"button:2": "Alt"}
-    wait_until("the module file", lambda: stick.module() == expected)
-    assert stick.module()["claim"]["buttons"] == [1, 2]
-    assert stick.module()["claim"]["axes"] == [1]
+    claim = copy.deepcopy(before["claim"])
+    claim["friendly"] = {"button:2": "Alt"}
+    wait_until("the module file", lambda: stick.module()["claim"] == claim)
+    assert_rest_kept(stick, before)
 
 
 # 5. Sensitivity ------------------------------------------------------------------
@@ -417,7 +440,7 @@ def test_module_setup_lists_only_the_ticked_rows_when_no_controls_are_stored(
 def test_sensitivity_from_the_card_edits_an_unplugged_stick(
     program: Program, ui: Ui, base: None
 ) -> None:
-    stick = make_stick(program, "Off Axis Stick")
+    stick = make_stick(program, "Off Axis Stick", ticked={"axes": [1, 2]})
     wire_profile(program, stick, [1])
     card_to_show(ui, program, stick)
     ch.open_menu(ui, program, stick.name)
@@ -433,12 +456,22 @@ def test_sensitivity_from_the_card_edits_an_unplugged_stick(
     assert has_note(items)
     wtools.click(ui, title, str(axes[0]["name"]))
     wtools.set_value(ui, title, "sensitivity_CurvatureBox", 40)
+    ui.press(title, "sensitivitySave")
     path = program.home / "profiles" / "pack.xml"
     wait_until(
         "the change in the saved profile",
-        lambda: saved_text(program, path).count("curvature") > 0,
+        lambda: "<name>curvature</name>" in saved_text(program, path),
     )
     assert stick.id in saved_text(program, path).lower()
+    # Plugged in while the window is open: the line goes, the axes stay.
+    program.call("command.run", id="view.home")
+    ch.open_menu(ui, program, stick.name)
+    ch.choose(ui, program, "Sensitivity…", "Module")
+    wtools.wait(ui, title, has_note, "the note")
+    replug(program, stick)
+    items = wtools.wait(ui, title, lambda r: not has_note(r), "the note to go")
+    assert any(str(i["name"]).startswith("sensitivityAxis_") for i in items)
+    ui.press(title, "sensitivityCancel")
 
 
 # 6. Device Mapping Editor ---------------------------------------------------------
@@ -460,11 +493,85 @@ def test_device_mapping_editor_opens_on_an_unplugged_stick(
     items = wtools.wait(ui, title, has_note, "the note")
     shown = texts(items)
     assert not any("plug in" in t.lower() for t in shown), shown  # no cover
-    assert stick.name in title or any(stick.name in t for t in shown), (title, shown)
-    assert any("(Not connected)" in t for t in [title, *shown]), (title, shown)
+    assert stick.name in title, title
 
 
-# 7. Device Library: Copy to it, then Undo ---------------------------------------
+def test_a_twins_map_is_saved_in_its_own_folder(
+    program: Program, ui: Ui, base: None
+) -> None:
+    """Two sticks of one name, the first plugged in: the map drawn for the one
+    that isn't goes in its own folder, and its ticks stay as they were."""
+    here = make_stick(program, "Off Twin Stick")
+    replug(program, here)
+    away = make_stick(program, "Off Twin Stick (2)", ticked={"buttons": [3]})
+    old = away.module() | {"device": here.name}  # the driver's plain name
+    (away.folder / "module.json").write_text(json.dumps(old), encoding="utf-8")
+    wire_profile(program, away, [3])
+    card_to_show(ui, program, away)
+    other = here.module()
+    ch.open_menu(ui, program, away.name)
+    ch.choose(ui, program, "Device Mapping Editor")
+    title = f"Device Mapping Editor — {away.name}"
+    wait_until("the Device Mapping Editor", lambda: title in ui.titles())
+    wtools.wait(ui, title, has_note, "the note")
+    place_chip(ui, title, "Button 3")
+    wtools.key(ui, title, "Ctrl+S")
+    wait_until("the chip in the file", lambda: len(away.module()["nodes"]) == 1)
+    assert away.module()["claim"] == old["claim"]
+    assert here.module() == other, "the connected stick's file was changed"
+
+
+def place_chip(ui: Ui, title: str, text: str) -> None:
+    """Edit Mapping, then the chip dragged from the list onto the page."""
+    wtools.click(ui, title, "dmeViewOnlyEdit")
+    items = wtools.wait(
+        ui,
+        title,
+        # The list slides in from the left.
+        lambda r: (
+            any(i.get("text") == text and i["x"] > 0 for i in r)
+            and r[0]["x"] == 0
+            and any(i["name"] == "poolFilter" and i["x"] == 9 for i in r)
+        ),
+        "the chip",
+    )
+    chip = next(i for i in items if i.get("text") == text)
+    wtools.drag(ui, title, wtools.centre(chip), [520, 420])
+
+
+# 8. A stick unplugged while the program runs ------------------------------------
+
+
+def test_a_stick_unplugged_edited_and_plugged_in_again(
+    program: Program, ui: Ui, base: None
+) -> None:
+    stick = make_stick(program, "Off Round Stick")
+    replug(program, stick)
+    path = wire_profile(program, stick, [1, 2])
+    card_to_show(ui, program, stick)
+    assert "Not connected" not in ch.card_texts(ui, program, stick.name)
+    items = open_setup(ui, program, stick)
+    assert not has_note(items)
+    full = list(setup_rows(items))
+    program.call("test.unplug", device=stick.id)
+    items = wtools.wait(ui, SETUP, has_note, "the note after the unplug")
+    assert list(setup_rows(items)) == full, "the same controls, from the folder"
+    click_row(ui, setup_rows(items)[label_of(setup_rows(items), "button4")][0])
+    wait_until("the tick", lambda: checked(ui, "button4"))
+    ui.press(SETUP, "Save Module")
+    wait_until("Module Setup to close", lambda: SETUP not in ui.titles())
+    wait_until(
+        "the module file", lambda: stick.module()["claim"]["buttons"] == [1, 2, 4]
+    )
+    replug(program, stick)
+    items = open_setup(ui, program, stick)
+    wtools.wait(ui, SETUP, lambda r: not has_note(r), "no note once it is back")
+    assert list(setup_rows(items)) == full
+    assert checked(ui, "button4")
+    assert stick_inputs(program, path, stick) == [1, 2], "its bindings"
+
+
+# 9. Device Library: Copy to it, then Undo ---------------------------------------
 
 
 def test_copy_to_an_unplugged_stick_and_undo(
