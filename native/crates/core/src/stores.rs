@@ -2168,14 +2168,14 @@ mod tests {
         );
         assert_eq!(
             msg(vec![("gmap.json", r#"{"format":"gremlin-device"}"#)]),
-            "This file can't be read."
+            "This file can't be read. Check that it's the right file and try again."
         );
         assert_eq!(
             msg(vec![
                 ("gmap.json", r#"{"format":"gremlin-device"}"#),
                 ("module.json", "[]")
             ]),
-            "This file can't be read."
+            "This file can't be read. Check that it's the right file and try again."
         );
     }
 

@@ -955,7 +955,7 @@ impl Copier<'_> {
         }
         let not_plugged = |t: &str| {
             OpResult::fail(format!(
-                "{t} isn't plugged in. A setup can only be copied to a stick plugged in now."
+                "{t} isn't plugged in. You can only copy a setup to a stick that's plugged in right now."
             ))
         };
         if !self.sticks.copy_target_ok(target_guid) {
@@ -975,7 +975,7 @@ impl Copier<'_> {
             target = shown;
         }
         if !parts.iter().any(|p| PARTS.contains(&p.as_str())) {
-            return Err(OpResult::fail("Choose at least one part to copy."));
+            return Err(OpResult::fail("Tick at least one part to copy."));
         }
         let (setup, pack, is_current) = if let Some(setup) = saved {
             let pack = self.lib.pack_path(source_key).unwrap_or_default();
@@ -1171,13 +1171,13 @@ impl Copier<'_> {
         }
         if !left_out.is_empty() {
             warnings.push(format!(
-                "Bindings on controls {target} doesn't have won't copy: {}.",
+                "Bindings for controls that {target} doesn't have won't be copied: {}.",
                 left_out.join(", ")
             ));
         }
         if limits.is_none() {
             warnings.push(format!(
-                "What {target} has isn't known, so nothing could be checked."
+                "The program can't tell which controls {target} has, so it couldn't check the bindings."
             ));
         }
         if damaged(&checked.setup) {
@@ -1273,7 +1273,7 @@ impl Copier<'_> {
         if !self.sticks.copy_target_ok(&guid) {
             let who = if name.is_empty() { "Its stick" } else { &name };
             return OpResult::fail(format!(
-                "{who} isn't plugged in. A saved setup can only be restored to its stick while it is plugged in."
+                "{who} isn't plugged in. You can only restore a saved setup to its stick while that stick is plugged in."
             ));
         }
         let parts: Vec<String> = PARTS
@@ -1283,7 +1283,7 @@ impl Copier<'_> {
             .collect();
         if damaged(&setup) && !is_setup_part(&parts, "bindings") {
             return OpResult::fail(
-                "This saved setup's module file is damaged and it has no bindings, so there is nothing to restore.",
+                "This saved setup's module file is damaged and it has no bindings, so there's nothing to restore.",
             );
         }
         let mut profiles: Vec<String> = Vec::new();
@@ -1306,7 +1306,7 @@ impl Copier<'_> {
         let mut out = self.copy_inner(setup_key, &name, &guid, &parts, &profiles, None, true);
         if !gone.is_empty() && is_setup_part(&parts, "bindings") {
             out.warnings.push(format!(
-                "These profiles it came from are no longer there, so their bindings weren't restored: {}.",
+                "The profiles this setup came from are no longer there, so their bindings weren't restored: {}.",
                 gone.join(", ")
             ));
         }
@@ -1363,7 +1363,7 @@ impl Copier<'_> {
         }
         if !gone.is_empty() && is_setup_part(&setup.holds, "bindings") {
             out.warnings.push(format!(
-                "These profiles it came from are no longer there, so their bindings weren't restored: {}.",
+                "The profiles this setup came from are no longer there, so their bindings weren't restored: {}.",
                 gone.join(", ")
             ));
         }
@@ -1375,7 +1375,7 @@ impl Copier<'_> {
         for r in [history, last] {
             if !r.ok {
                 out.warnings.push(format!(
-                    "The Library couldn't record the restore ({}).",
+                    "The Device Library couldn't record the restore ({}).",
                     r.error
                 ));
             }
@@ -1420,7 +1420,7 @@ impl Copier<'_> {
             !wires.is_empty()
         };
         if module.is_empty() && !(bind && !profiles.is_empty()) {
-            return OpResult::fail("The saved setup has nothing of what was ticked.");
+            return OpResult::fail("The saved setup has none of the parts you ticked.");
         }
         let reason = if restore {
             restore_reason(&checked.setup.name)
@@ -1483,7 +1483,7 @@ impl Copier<'_> {
             if module.is_empty() && !done.ok {
                 out.ok = false;
                 out.error = if done.error.is_empty() {
-                    "No profile could be changed.".to_owned()
+                    "None of the ticked profiles could be changed.".to_owned()
                 } else {
                     done.error.clone()
                 };
@@ -1525,7 +1525,7 @@ impl Copier<'_> {
         for r in recorded {
             if !r.ok {
                 out.warnings.push(format!(
-                    "The Library couldn't record the copy ({}).",
+                    "The Device Library couldn't record the copy ({}).",
                     r.error
                 ));
                 break;
@@ -1621,7 +1621,7 @@ impl Copier<'_> {
                     name
                 };
                 lines.push(format!(
-                    "The user script {label} names {}; it isn't changed, check it yourself.",
+                    "The user script {label} names {}, and the program doesn't change scripts. Check it yourself.",
                     hit.iter()
                         .map(|n| format!("vJoy {n}"))
                         .collect::<Vec<_>>()
@@ -1745,7 +1745,7 @@ impl Copier<'_> {
         };
         if clean.is_empty() {
             out.notes
-                .push("Nothing changes: every vJoy stays where it is.".to_owned());
+                .push("Nothing changes, because every vJoy stays where it is.".to_owned());
         }
         out
     }
@@ -1905,7 +1905,7 @@ impl Copier<'_> {
         if !done.ok {
             out.ok = false;
             out.error = if done.error.is_empty() {
-                "No profile could be changed.".to_owned()
+                "None of the ticked profiles could be changed.".to_owned()
             } else {
                 done.error
             };
@@ -1920,7 +1920,7 @@ impl Copier<'_> {
         );
         if !rec.ok {
             out.warnings.push(format!(
-                "The Library couldn't record the change ({}).",
+                "The Device Library couldn't record the change ({}).",
                 rec.error
             ));
         }
@@ -1946,8 +1946,9 @@ impl Copier<'_> {
                 if let Err(e) = self.sticks.delete_module_file(own, guid) {
                     return format!("{own}'s module file couldn't be removed ({e}).");
                 }
-                out.notes
-                    .push(format!("Removed {own}'s module file: it had none before."));
+                out.notes.push(format!(
+                    "Removed {own}'s module file, because it had none before."
+                ));
             }
             return String::new();
         }
@@ -2117,7 +2118,7 @@ impl Copier<'_> {
             if !done.ok && items.is_empty() {
                 out.ok = false;
                 out.error = if done.error.is_empty() {
-                    "No profile could be changed.".to_owned()
+                    "None of the ticked profiles could be changed.".to_owned()
                 } else {
                     done.error
                 };
@@ -2200,7 +2201,7 @@ impl Copier<'_> {
         }
         if !names.is_empty() {
             out.notes.push(format!(
-                "No bindings had to be put back: the change was never saved in {}.",
+                "No bindings needed putting back, because the change was never saved in {}.",
                 names.join(", ")
             ));
         }
@@ -2267,7 +2268,7 @@ impl Copier<'_> {
 
     fn undo_inner(&self, last: Option<Map<String, Value>>) -> OpResult {
         let Some(last) = last else {
-            return OpResult::fail("There is nothing to undo.");
+            return OpResult::fail("There's nothing to undo.");
         };
         let autosaves: Vec<String> = last
             .get("autosaves")
@@ -2283,7 +2284,7 @@ impl Copier<'_> {
             })
             .unwrap_or_default();
         if autosaves.is_empty() {
-            return OpResult::fail("There is nothing to undo.");
+            return OpResult::fail("There's nothing to undo.");
         }
         let mut found = Vec::new();
         for key in &autosaves {
@@ -2379,7 +2380,7 @@ impl Copier<'_> {
         let rec = self.record_change(&op, &keys, &label, None, !undone);
         if !rec.ok {
             out.warnings.push(format!(
-                "The Library couldn't record the undo ({}).",
+                "The Device Library couldn't record the undo ({}).",
                 rec.error
             ));
         }
@@ -2396,8 +2397,9 @@ impl Copier<'_> {
         undone: bool,
         last: Option<&Map<String, Value>>,
     ) -> OpResult {
-        let broken =
-            || OpResult::fail("The swap to undo isn't recorded fully, so nothing was put back.");
+        let broken = || {
+            OpResult::fail("The swap wasn't recorded completely, so it can't be undone and nothing was put back.")
+        };
         let pair_of = |key: &str| -> Option<(String, String)> {
             let a = detail.get(key)?.as_array()?;
             Some((
@@ -2478,8 +2480,12 @@ impl Copier<'_> {
                             Some((&limit_a, &limit_b)),
                         ) {
                             Ok(r) => BatchAnswer::notes(vec![format!(
-                                "Swapped {} input(s), {} actions, and {} user script variables.",
-                                r.input_swaps, r.action_swaps, r.user_script_swaps
+                                "{}",
+                                crate::library_swap::swapped_text(
+                                    r.input_swaps,
+                                    r.action_swaps,
+                                    r.user_script_swaps
+                                )
                             )]),
                             Err(e) => BatchAnswer::fail(e.to_string()),
                         },
@@ -2509,7 +2515,7 @@ impl Copier<'_> {
         );
         if !rec.ok {
             out.warnings.push(format!(
-                "The Library couldn't record the undo ({}).",
+                "The Device Library couldn't record the undo ({}).",
                 rec.error
             ));
         }
@@ -3420,7 +3426,7 @@ mod tests {
             .change_output("Keyboard", LEFT_ID, &moves(&[(1, 2)]), false, &[path]);
         assert_eq!(
             r.error,
-            "Keyboard is a built-in input: Change vJoy Output isn't offered for it."
+            "Keyboard is an internal input, so Change vJoy Output isn't available for it."
         );
     }
 
@@ -3455,7 +3461,7 @@ mod tests {
         );
         assert!(
             plan.warnings.iter().any(|w| w
-                == "The user script mine.py (Instance 1) names vJoy 1; it isn't changed, check it yourself."),
+                == "The user script mine.py (Instance 1) names vJoy 1, and the program doesn't change scripts. Check it yourself."),
             "{:?}",
             plan.warnings
         );
@@ -3551,7 +3557,7 @@ mod tests {
             .copy(&key, "Stick B", "{BUILT-IN}", &p, &[], &[]);
         assert_eq!(
             r.error,
-            "Stick B is a built-in input: Copy isn't offered for it."
+            "Stick B is an internal input, so Copy isn't available for it."
         );
         let r = rig.copier().copy(
             &key,
@@ -3563,12 +3569,12 @@ mod tests {
         );
         assert_eq!(
             r.error,
-            "Stick C isn't plugged in. A setup can only be copied to a stick plugged in now."
+            "Stick C isn't plugged in. You can only copy a setup to a stick that's plugged in right now."
         );
         let r = rig
             .copier()
             .copy(&key, "Stick B", B, &parts(&["nonsense"]), &[], &[]);
-        assert_eq!(r.error, "Choose at least one part to copy.");
+        assert_eq!(r.error, "Tick at least one part to copy.");
         // Only bindings and no profile: nothing of what was ticked.
         let r = rig.copier().copy(
             &key,
@@ -3578,7 +3584,7 @@ mod tests {
             &[],
             &parts(&["Default"]),
         );
-        assert_eq!(r.error, "The saved setup has nothing of what was ticked.");
+        assert_eq!(r.error, "The saved setup has none of the parts you ticked.");
         // The autosave fails: nothing is changed.
         lock(&rig.build.fail).push("Stick B".to_owned());
         let r = rig.copier().copy(&key, "Stick B", B, &p, &[], &[]);
@@ -3598,7 +3604,7 @@ mod tests {
         let r = rig.copier().copy(&key, "Stick B", B, &p, &[], &[]);
         assert_eq!(
             r.error,
-            "Stick B isn't plugged in. A setup can only be copied to a stick plugged in now."
+            "Stick B isn't plugged in. You can only copy a setup to a stick that's plugged in right now."
         );
     }
 
@@ -3704,7 +3710,7 @@ mod tests {
             plan.warnings,
             vec![
                 "Stick B doesn't have these controls, so they won't copy: Button 3, Y Axis, Hat 1.",
-                "Bindings on controls Stick B doesn't have won't copy: Button 9.",
+                "Bindings for controls that Stick B doesn't have won't be copied: Button 9.",
             ]
         );
         assert_eq!(
@@ -3734,7 +3740,7 @@ mod tests {
             .plan_copy(&key, "Stick B", B, &parts(&["setup"]), &[], &[]);
         assert_eq!(
             plan.warnings,
-            vec!["What Stick B has isn't known, so nothing could be checked."]
+            vec!["The program can't tell which controls Stick B has, so it couldn't check the bindings."]
         );
     }
 
@@ -3832,7 +3838,7 @@ mod tests {
         assert_eq!(applied[1].items, vec!["wire:Default", "wire:Landing"]);
         assert_eq!(
             r.warnings,
-            vec!["These profiles it came from are no longer there, so their bindings weren't restored: gone."]
+            vec!["The profiles this setup came from are no longer there, so their bindings weren't restored: gone."]
         );
         assert_eq!(
             setup_of(&lib, &key).history.last().unwrap()["text"],
@@ -3847,7 +3853,7 @@ mod tests {
         let r = rig.copier().restore_to_stick(&key);
         assert_eq!(
             r.error,
-            "Stick A isn't plugged in. A saved setup can only be restored to its stick while it is plugged in."
+            "Stick A isn't plugged in. You can only restore a saved setup to its stick while that stick is plugged in."
         );
         // A damaged module file and no bindings.
         let bad = keep(
@@ -3864,7 +3870,7 @@ mod tests {
         rig.sticks.plugged.push(A.to_owned());
         assert_eq!(
             rig.copier().restore_to_stick(&bad).error,
-            "This saved setup's module file is damaged and it has no bindings, so there is nothing to restore."
+            "This saved setup's module file is damaged and it has no bindings, so there's nothing to restore."
         );
         assert_eq!(
             rig.copier().restore_to_stick("nope").error,
@@ -3908,7 +3914,7 @@ mod tests {
         let dir = Dir::new();
         let lib = library(&dir, &[]);
         let rig = Rig::new(&lib);
-        assert_eq!(rig.copier().undo_last().error, "There is nothing to undo.");
+        assert_eq!(rig.copier().undo_last().error, "There's nothing to undo.");
         lib.set_last_change("copy", &["set-nope".to_owned()], "x", None, false);
         assert_eq!(
             rig.copier().undo_last().error,
@@ -3994,7 +4000,7 @@ mod tests {
         assert!(!lock(&rig.sticks.modules).contains_key("Stick A"));
         assert!(r
             .notes
-            .contains(&"Removed Stick A's module file: it had none before.".to_owned()));
+            .contains(&"Removed Stick A's module file, because it had none before.".to_owned()));
     }
 
     /// The (type, id) of each of a device's inputs in a saved profile.
@@ -4472,7 +4478,7 @@ mod tests {
         );
         assert_eq!(
             rig.copier().undo_last().error,
-            "The swap to undo isn't recorded fully, so nothing was put back."
+            "The swap wasn't recorded completely, so it can't be undone and nothing was put back."
         );
     }
 

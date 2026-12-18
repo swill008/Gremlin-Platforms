@@ -299,7 +299,7 @@ impl ImportUndo {
         }
         let Some(record) = self.last.take() else {
             return UndoOutcome {
-                error: "There is no import to restore.".into(),
+                error: "There's no import to restore.".into(),
                 ..UndoOutcome::default()
             };
         };
@@ -310,7 +310,7 @@ impl ImportUndo {
             let Some(now) = record.resolve(store, path) else {
                 if previous.is_some() {
                     notes.push(format!(
-                        "{} could not be restored: the device's folder is gone.",
+                        "{} couldn't be restored because the device's folder is gone.",
                         shown_path(path)
                     ));
                 }
@@ -324,7 +324,7 @@ impl ImportUndo {
                 Some(bytes) => store.replace(&now, bytes, WHO, true),
             };
             if done.is_err() {
-                notes.push(format!("{} could not be restored.", shown_path(&now)));
+                notes.push(format!("{} couldn't be restored.", shown_path(&now)));
                 failed_files.push((path.clone(), previous.clone()));
             }
         }
@@ -350,7 +350,7 @@ impl ImportUndo {
                         restore_inputs(profile, &wires.uid, &wires.restore, &wires.added);
                     if !left_out.is_empty() {
                         notes.push(format!(
-                            "Left out, because the mode isn't in the profile: {}.",
+                            "These were left out because their mode isn't in the profile: {}.",
                             left_out.join(", ")
                         ));
                     }
@@ -380,7 +380,7 @@ impl ImportUndo {
                             .collect();
                         named.extend(failed_modes.iter().map(|m| format!("mode {m}")));
                         notes.push(format!(
-                            "These could not be put back in the profile: {}.",
+                            "These couldn't be put back in the profile: {}.",
                             named.join(", ")
                         ));
                         failed_wires = Some(WiresUndo {
@@ -433,19 +433,20 @@ impl ImportUndo {
                     }
                     if !osc_kept.is_empty() {
                         notes.push(format!(
-                            "Kept on OSC, because they have actions now: {}.",
+                            "These stay on OSC because they have actions now: {}.",
                             osc_kept.join(", ")
                         ));
                     }
                     if !kept.is_empty() {
                         notes.push(format!(
-                            "Kept on the Logical Device, because they have actions now: {}.",
+                            "These stay on the Logical Device because they have actions now: {}.",
                             kept.join(", ")
                         ));
                     }
                 }
-                _ => notes
-                    .push("Another profile is open now, so the wires were not restored.".into()),
+                _ => notes.push(
+                    "A different profile is open now, so the actions weren't restored.".into(),
+                ),
             }
         }
         if osc_changed {
@@ -463,7 +464,7 @@ impl ImportUndo {
         let failed_files_kept = !failed_files.is_empty();
         let incomplete = failed_files_kept || failed_wires.is_some();
         let mut lines = vec![if incomplete {
-            "Not everything could be put back. Restore Import can be tried again.".to_owned()
+            "Not everything could be put back. You can choose Restore Import again.".to_owned()
         } else {
             "Restored the device as it was before the import.".to_owned()
         }];

@@ -940,7 +940,7 @@ pub fn driver_notes(world: &dyn PackWorld, vjoys: &BTreeSet<i64>, xbox: bool) ->
         let (problem, hint) = world.vjoy_driver_problem();
         if !problem.is_empty() {
             notes.push(format!(
-                "{problem}: wires to vJoy won't do anything. {hint}"
+                "{problem}: actions that send to vJoy won't work. {hint}"
             ));
         } else {
             let absent: Vec<i64> = vjoys
@@ -952,8 +952,8 @@ pub fn driver_notes(world: &dyn PackWorld, vjoys: &BTreeSet<i64>, xbox: bool) ->
                 let names: Vec<String> = absent.iter().map(|n| format!("vJoy {n}")).collect();
                 let verb = if absent.len() == 1 { "isn't" } else { "aren't" };
                 notes.push(format!(
-                    "{} {verb} set up in the vJoy driver, so wires to it won't do anything. \
-                     Add it in Configure vJoy.",
+                    "{} {verb} set up in the vJoy driver, so actions that send to it won't work. \
+                     Add it in Tools › Drivers.",
                     names.join(", ")
                 ));
             }
@@ -966,7 +966,7 @@ pub fn driver_notes(world: &dyn PackWorld, vjoys: &BTreeSet<i64>, xbox: bool) ->
     };
     if !problem.is_empty() {
         notes.push(format!(
-            "{problem}: wires to Xbox won't do anything. {hint}"
+            "{problem}: actions that send to Xbox won't work. {hint}"
         ));
     }
     notes
@@ -1064,9 +1064,9 @@ impl<'a> PackImport<'a> {
         let doc_dir = doc_direction(&loaded.doc, &exported);
         if !exported.is_empty() && doc_dir != self.direction_for(target) {
             return if doc_dir == "dest" {
-                "A vJoy file cannot be copied onto a stick."
+                "This file is for a vJoy, so it can't be imported onto a stick."
             } else {
-                "A stick file cannot be copied onto a vJoy."
+                "This file is for a stick, so it can't be imported onto a vJoy."
             }
             .to_owned();
         }
@@ -1180,7 +1180,7 @@ impl<'a> PackImport<'a> {
             .trim()
             .to_owned();
         if exported.is_empty() {
-            return Err("This file has no device name.".into());
+            return Err("This file has no device name, so it can't be imported.".into());
         }
         let urls = self.store.stage_images(&loaded.files);
         let pictures = zip_pictures(doc, &urls);

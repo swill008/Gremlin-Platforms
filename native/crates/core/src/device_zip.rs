@@ -50,7 +50,7 @@ pub const EXACT_ENTRY: &str = "exact/";
 /// The device's background picture the map composite makes (`store.DEVICE_PHOTO`).
 pub const DEVICE_PHOTO: &str = "device-photo.png";
 const DEVICE_IMAGE_KEY: &str = "deviceImage";
-const NO_FILE: &str = "This device has no module file yet.";
+const NO_FILE: &str = "This device has no module file yet, so there's nothing to export.";
 /// `gremlin.modules.ids.OSC`.
 const OSC_DEVICE: &str = "a7c3e91b4d2f4e189b062f8c1d5a6e70";
 
