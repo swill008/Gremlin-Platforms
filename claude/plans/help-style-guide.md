@@ -1,5 +1,13 @@
 # Help style guide and page template (APPROVED 2026-11-22, user: 1a)
 
+**Updated 2026-12-18 (D-WRITING-GUIDE):** sections 1 (Voice), 2 (Length) and
+3 (Words) are replaced by `claude/writing-guide.md`; read them there. This
+file keeps 4 (Facts), 4a (Links), 5 (Page template), 6 (Look), 7 (the
+automatic check, now with sentences over 25 words) and the Decisions.
+On-screen words are in bold every time, exactly as on screen; in a long
+topic, bolding only the first time is fine, as the writing guide says.
+The text of sections 1-3 below is the old version, kept as the record.
+
 From the Help review (claude/audits/2026-11-22-help-review/). User chose
 method 1a (2026-11-22): style guide -> template -> one sample page -> the
 other pages -> automatic check -> fresh-reader testing.
@@ -22,8 +30,7 @@ other pages -> automatic check -> fresh-reader testing.
 
 ## 3. Words
 
-- Screen names exactly as on screen (glossary), in **bold** the first time in
-  a topic only. Menus: **Tools › Drivers**. The "›" sign only for menu paths.
+- Screen names exactly as on screen (glossary), in **bold** (every time; first time only is fine in a long topic, 2026-12-18). Menus: **Tools › Drivers**. The "›" sign only for menu paths.
 - Never in Help: spec or decision numbers (S187, D-01-...), code or file
   names (unless the reader needs them, e.g. the logs folder), internal words
   (wire, fires, latches, cloak, snapshot, bus, claim, container action,
@@ -81,7 +88,7 @@ end of the step or bullet they belong to.
 
 ## 7. Automatic check (step 4, a guard test)
 
-Fails when Help has: a sentence over 30 words; a paragraph over 3 sentences;
+Fails when Help has: a sentence over 25 words (was 30 until 2026-12-18); a paragraph over 3 sentences;
 a spec or decision number; a word on the "never in Help" list or a glossary
 "words to avoid" entry; "›" outside a menu path.
 
@@ -96,5 +103,6 @@ a spec or decision number; a word on the "never in Help" list or a glossary
 5. Screen labels and glossary terms are always allowed in Help (user
    2026-11-22: "approved", 1a). The "never in Help" list (section 3) bans
    those words only as loose internal jargon: e.g. **Module File** (a box on
-   screen), "(not claimed)", **Wires**, "Autosave: module file deleted" and
+   screen), "(not claimed)", (**Wires**, changed 2026-12-18: the word is now
+   **actions**, decision 1a of D-WRITING-GUIDE), "Autosave: module file deleted" and
    the glossary term "module file" stay.
