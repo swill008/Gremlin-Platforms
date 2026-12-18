@@ -198,7 +198,7 @@ fn a_plain_start_logs_and_shows_every_device_without_a_verdict() {
     assert!(!exe_dir.join("tester").exists());
     assert_eq!(
         core.log_note(),
-        "Kept in this window only (not opened from Gremlin-Platforms)"
+        "This log is kept in this window only, because the tester wasn't opened from Gremlin-Platforms."
     );
     assert_eq!(
         core.log_status(),
@@ -312,7 +312,7 @@ fn a_missing_expected_file_is_a_warning() {
         .log
         .lines()
         .iter()
-        .any(|l| l.ends_with("⚠ Gremlin-Platforms' expected devices (expected.json) not found")));
+        .any(|l| l.ends_with("⚠ Gremlin-Platforms' expected devices file (expected.json) wasn't found, so the devices are shown without a verdict.")));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -582,7 +582,7 @@ fn the_logs_tab_switches_sources_finds_and_filters() {
     assert_eq!(core.log_lines(), json!([]));
     assert_eq!(
         core.log_note(),
-        format!("File not found: {}", logs.join("system.log").display())
+        format!("{} wasn't found.", logs.join("system.log").display())
     );
     assert_eq!(core.log_folder(), logs.display().to_string());
     assert!(core.open_log_folder() || !logs.is_dir());
@@ -641,7 +641,7 @@ fn restart_starts_the_same_program_then_quits() {
     });
     core.restart_tester();
     with(&fake, |s| assert_eq!(s.quit, 1));
-    assert!(log_texts(&core).contains(&"⚠ Restart failed: no way".to_owned()));
+    assert!(log_texts(&core).contains(&"⚠ The tester couldn't restart: no way".to_owned()));
     // From source it is the interpreter and the script.
     assert_eq!(
         restart_args(&["x.py".to_owned(), "--a".to_owned()], "python.exe", true),

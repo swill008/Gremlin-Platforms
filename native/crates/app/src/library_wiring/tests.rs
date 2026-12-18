@@ -374,11 +374,11 @@ fn a_missing_vjoy_driver_is_named_in_the_driver_notes() {
     let (problem, hint) = world.vjoy_driver_problem();
     let notes = driver_notes(&world, &BTreeSet::from([1]), false);
     set("vjoy", State::Installed);
-    assert_eq!(problem, "vJoy is not installed or not running");
+    assert_eq!(problem, "vJoy isn't installed or isn't running.");
     assert_eq!(hint, "Install vJoy, then restart the program.");
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(
-        notes[0].starts_with("vJoy is not installed or not running"),
+        notes[0].starts_with("vJoy isn't installed or isn't running."),
         "{notes:?}"
     );
     assert_eq!(world.vjoy_driver_problem().0, "");

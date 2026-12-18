@@ -417,7 +417,7 @@ impl RunEvents for ShowsFailure {
     fn on_activity_changed(&self) {}
 }
 
-/// 06 S102 / Python `signal.display_error("Could not run the profile.", error)`: a Run
+/// 06 S102 / Python `signal.display_error("The profile couldn't start.", error)`: a Run
 /// that fails to start sends one `showError` with Python's words and the engine's error as
 /// the details; a Run that starts sends nothing. Fails on the old code (no message).
 #[test]
@@ -436,7 +436,7 @@ fn a_run_that_fails_to_start_shows_pythons_error_message() {
         let (Notice::ShowError { message, details }, origin) = &sent[0] else {
             panic!("not a showError: {sent:?}");
         };
-        assert_eq!(message, "Could not run the profile.");
+        assert_eq!(message, "The profile couldn't start.");
         assert_eq!(message, START_FAILED);
         assert!(!details.is_empty(), "the error is the details");
         assert_eq!(*origin, Origin::Rust);

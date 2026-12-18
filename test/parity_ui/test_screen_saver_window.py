@@ -682,7 +682,7 @@ def test_window_refresh_programs_and_system_and_the_ignore_switch(ui: Ui) -> Non
         ui,
         ss.TITLE,
         lambda r: ss.text_of(r, "ssmProgramsMessage")
-        == "Administrator rights were refused.",
+        == "Windows didn't get administrator permission. Try again and choose Yes when Windows asks.",
         "the refusal message",
     )
     ss.fake_scans(ui, set_ignored="accepted")

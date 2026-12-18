@@ -808,7 +808,7 @@ impl HidHideWatch {
                     &mut out,
                     "saved-cloak".to_owned(),
                     format!(
-                        "Cloak is {}, but {PROGRAM} has it saved {}",
+                        "HidHide's cloak is {}, but {PROGRAM} has it saved as {}.",
                         on_off(have),
                         on_off(want)
                     ),

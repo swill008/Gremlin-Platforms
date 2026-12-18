@@ -450,7 +450,7 @@ impl ShellOs for FakeProgram {
 
     fn log(&self, _level: Level, text: &str) {
         let mut trace = lock(&self.trace);
-        if text.starts_with("Could not start:") {
+        if text.starts_with("The program couldn't start:") {
             trace.steps.push("log start failure".to_owned());
         }
         trace.messages.push(text.to_owned());
@@ -496,7 +496,7 @@ impl Program for FakeProgram {
         self.step("app built");
         match self.case.app_error {
             Some("startup") => Err(StartupError::new(
-                "The main window could not be loaded.",
+                "The main window couldn't load.",
                 "qml error",
             )),
             Some(_) => Err(StartupError::new("KeyError: 'boom'", "trace")),

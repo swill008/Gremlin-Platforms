@@ -378,7 +378,7 @@ impl MainRun {
         self.engine.as_ref().ok_or_else(|| {
             PyError::new(
                 "RuntimeError",
-                "The Run is not available: the program has no engine.",
+                "Run isn't available. Restart the program and try again.",
             )
         })
     }

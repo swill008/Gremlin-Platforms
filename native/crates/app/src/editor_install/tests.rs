@@ -166,7 +166,7 @@ fn text_to_speech_warns_when_the_speech_host_says_speech_is_unavailable() {
     assert_eq!(warnings.len(), 1, "{warnings:?}");
     assert_eq!(
         warnings[0]["message"],
-        "Windows speech is not available, so nothing is said."
+        "Windows speech isn't available, so nothing is said."
     );
 }
 

@@ -703,7 +703,7 @@ impl TesterLink {
                 self.inner
                     .host
                     .log(Level::Warning, "Input Tester could not start");
-                return format!("The Input Tester could not start: {error}");
+                return format!("The Input Tester couldn't start: {error}");
             }
         };
         lock(&self.inner.state).process = started.clone();

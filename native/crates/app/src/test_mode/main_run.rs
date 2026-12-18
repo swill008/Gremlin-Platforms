@@ -53,11 +53,11 @@ pub(crate) type HealthCount = Arc<dyn Fn() -> usize + Send + Sync>;
 
 /// The message of a failed start (Python `CodeRunner.start`'s
 /// `signal.display_error`, `gremlin/code_runner.py`).
-pub(crate) const START_FAILED: &str = "Could not run the profile.";
+pub(crate) const START_FAILED: &str = "The profile couldn't start.";
 
 /// A Run that failed to start shows its error as Python did: `showError(message, details)`
 /// through the notice hub (the one owner of `display_error`; the main window's error box
-/// listens to it), message "Could not run the profile." and the error as the details
+/// listens to it), message "The profile couldn't start." and the error as the details
 /// (`RunEvents::on_run_started`'s `error`, `CodeRunner.last_error`). Call it from
 /// `on_run_started` when `ok` is false. The wording for a missing script module (06 S12) is
 /// not here: the Rust Run has no script imports to fail.

@@ -1,6 +1,6 @@
 usage: gremlin-ctl call [-h] name [args]
 
-make any call by name (args as a JSON object)
+makes any call by name, with args as a JSON object
 
 positional arguments:
   name        the call's name, e.g. log

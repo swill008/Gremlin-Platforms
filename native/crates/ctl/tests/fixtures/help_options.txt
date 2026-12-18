@@ -1,6 +1,6 @@
 usage: gremlin-ctl options [-h] [{list}]
 
-list the Options settings
+lists the Options settings
 
 positional arguments:
   {list}

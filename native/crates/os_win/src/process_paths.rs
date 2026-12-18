@@ -406,7 +406,7 @@ pub fn tester_path_problem(apps: &[&str], current: &str) -> String {
     if old.is_empty() {
         return String::new();
     }
-    format!("The Input Tester on the list is an old copy ({old}); the current one is {current}")
+    format!("The Input Tester on the list is an old copy ({old}). The current one is {current}. Press Update path to use it.")
 }
 
 /// (path, start) of each running program on the listed paths that started before `when`; one

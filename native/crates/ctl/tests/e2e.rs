@@ -240,13 +240,13 @@ fn the_program_closing_during_a_call_exits_1() {
     assert_eq!(code, EXIT_CALL_ERROR);
     assert_eq!(
         err,
-        "gremlin-ctl: vanish: The program stopped answering; the call may have run.\n"
+        "gremlin-ctl: vanish: The program stopped answering, and the call may have run.\n"
     );
     let (code, out, _) = server.run(&["--json", "call", "vanish"]);
     assert_eq!(code, EXIT_CALL_ERROR);
     assert_eq!(
         out,
-        "{\"ok\": false, \"code\": \"stopped_answering\", \"error\": \"The program stopped answering; the call may have run.\", \"exit\": 1}\n"
+        "{\"ok\": false, \"code\": \"stopped_answering\", \"error\": \"The program stopped answering, and the call may have run.\", \"exit\": 1}\n"
     );
 }
 
@@ -384,7 +384,7 @@ fn a_wrong_key_means_the_endpoint_file_is_out_of_date() {
     let (code, _, err) = server.run(&["state"]);
     assert_eq!(code, EXIT_NOT_RUNNING);
     assert!(
-        err.contains("The endpoint file is out of date (the pipe refused the key)."),
+        err.contains("The endpoint file is out of date, so the program refused the connection."),
         "{err}"
     );
 }

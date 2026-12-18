@@ -337,11 +337,11 @@ fn the_install_registers_the_osc_step_and_osc_errors_reach_the_hub() {
 
     engine
         .osc_host()
-        .show_error("Could not start OSC listener.", "Port 9123 is in use.");
+        .show_error("The program couldn't start the OSC listener.", "Port 9123 is in use.");
     assert_eq!(
         *lock(&shown),
         vec![(
-            "Could not start OSC listener.".to_owned(),
+            "The program couldn't start the OSC listener.".to_owned(),
             "Port 9123 is in use.".to_owned()
         )]
     );

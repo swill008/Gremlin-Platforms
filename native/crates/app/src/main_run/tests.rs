@@ -216,10 +216,10 @@ fn a_run_that_fails_tells_its_error() {
     );
     let (ok, error) = w.waits.wait_started(mark, WAIT).unwrap();
     assert!(!ok && !error.is_empty());
-    // And the box Python showed: "Could not run the profile." with the error.
+    // And the box Python showed: "The profile couldn't start." with the error.
     assert_eq!(
         *lock(&w.shown),
-        [("Could not run the profile.".to_owned(), error)]
+        [("The profile couldn't start.".to_owned(), error)]
     );
     assert!(!w.run.is_running());
 }

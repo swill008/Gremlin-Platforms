@@ -1034,7 +1034,7 @@ impl ProfileHost {
                             let target = scratch.with_extension("").with_extension("json");
                             ::log::error!(
                                 target: "system",
-                                "The recovery copy {} could not be read.",
+                                "The recovery copy {} couldn't be read.",
                                 target.display()
                             );
                             None

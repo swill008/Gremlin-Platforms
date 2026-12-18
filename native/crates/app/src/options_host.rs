@@ -458,7 +458,7 @@ impl ProcessList for ProgramProcesses {
 const ROWS: &[((&str, &str, &str), &str, &str)] = &[
     (
         ("action", "general", "action-list"),
-        "Choose which actions the Add Action menu offers. Drag one by its handle to change its place among its kind.",
+        "Choose which actions the Add Action menu offers. Drag an action by its handle to move it within its group.",
         "file:///qml:OptionActionSequenceOrdering.qml",
     ),
     (
@@ -468,17 +468,17 @@ const ROWS: &[((&str, &str, &str), &str, &str)] = &[
     ),
     (
         ("device-mapping-editor", "library", "saved-styles-and-templates"),
-        "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File › Templates). Rename or delete them here.",
+        "This lists the styles you saved from the Device Mapping Editor's right-click menus and your layout templates (File › Templates). Rename or delete them here.",
         "file:///qml:OptionDeviceMapLibrary.qml",
     ),
     (
         ("display", "status", "reset-card-sizes"),
-        "Restore every Home card to its default size. Stacks, order, and hidden cards stay as they are. Right-click a card for Reset Size, or Reset Card Layout (size and stacking).",
+        "Puts every Home card back to its default size. Stacks, order and hidden cards stay as they are. To reset one card, right-click it and choose Reset Size or Reset Card Layout (size and stacking).",
         "file:///qml:OptionStatusCards.qml",
     ),
     (
         ("global", "general", "debug"),
-        "Write diagnostic logs to the logs folder (Options › Folders).",
+        "Writes diagnostic logs to the logs folder (Options › Folders).",
         "file:///qml:OptionLogLevel.qml",
     ),
     (
@@ -488,17 +488,17 @@ const ROWS: &[((&str, &str, &str), &str, &str)] = &[
     ),
     (
         ("profile", "automation", "auto-loading"),
-        "Each program and the profile it loads. A program's path can be typed by hand, or written as a regular expression to match several.",
+        "Lists each program and the profile it loads. You can type a program's path, or write a regular expression that matches several programs.",
         "file:///qml:OptionProfileAutoLoading.qml",
     ),
     (
         ("ui", "general", "disable-windows-scaling"),
-        "Ignore Windows display scaling and use the UI scale slider instead. Takes effect on the next start.",
+        "Ignores Windows display scaling and uses the UI scale slider instead. This takes effect the next time the program starts.",
         "file:///qml:OptionWindowsScale.qml",
     ),
     (
         ("ui", "general", "ui-scale"),
-        "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
+        "Scales the program when Windows scaling is off. The size changes when you let go of the slider.",
         "file:///qml:OptionUiScale.qml",
     ),
     (

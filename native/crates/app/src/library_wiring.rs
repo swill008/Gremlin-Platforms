@@ -64,8 +64,8 @@ impl ProgramWorld {
     fn write_osc_targets(&self, all: &[Doc]) -> Result<(), String> {
         match self.osc_files.write_targets(all, PACK_WHO) {
             Ok(true) => Ok(()),
-            Ok(false) => Err("OSC's file could not be saved.".into()),
-            Err(error) => Err(format!("OSC's file could not be saved: {error}")),
+            Ok(false) => Err("OSC's file couldn't be saved.".into()),
+            Err(error) => Err(format!("OSC's file couldn't be saved: {error}")),
         }
     }
 
@@ -89,7 +89,7 @@ impl ProgramWorld {
 fn vjoy_problem_of(installed_version: &str) -> (String, String) {
     if installed_version.is_empty() {
         (
-            "vJoy is not installed or not running".to_owned(),
+            "vJoy isn't installed or isn't running.".to_owned(),
             "Install vJoy, then restart the program.".to_owned(),
         )
     } else {

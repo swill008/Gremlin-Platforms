@@ -878,7 +878,7 @@ impl ScriptHost {
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {
                 let described = format!(
-                    "Its top-level code did not finish within {limit} s (it may loop or wait)",
+                    "Its top-level code didn't finish within {limit} s. It may loop or wait.",
                     limit = limit.as_secs_f64()
                 );
                 Err(LoadFailure {

@@ -46,7 +46,7 @@ pub const MAX_LOG_BYTES: u64 = 8 * 1024 * 1024;
 pub const FAILURE_LEAD: &str = "Diagnostics not saved.";
 /// The Input Tester's files in `<data>\tester` (D-02-INPUT-TESTER addendum item 5).
 pub const TESTER_FILES: [&str; 4] = ["tester.log", "tester.log.1", "expected.json", "result.json"];
-const FALLBACK: &str = "the zip could not be written there";
+const FALLBACK: &str = "the zip couldn't be written there";
 
 // ---------------------------------------------------------------- names and scrubbing
 
@@ -512,7 +512,7 @@ pub fn collect(
     };
     let window_state = source
         .window_state()
-        .unwrap_or_else(|e| format!("Window state not available: {}", e.shown()));
+        .unwrap_or_else(|e| format!("The window state isn't available: {}", e.shown()));
     let recent = source.recent_lines().unwrap_or_default();
     let recent_events = if recent.is_empty() {
         "No recent window events.".to_owned()
@@ -521,7 +521,7 @@ pub fn collect(
     };
     let state = source
         .snapshot_text()
-        .unwrap_or_else(|e| format!("State not available: {}", e.shown()));
+        .unwrap_or_else(|e| format!("The state isn't available: {}", e.shown()));
     Ok(Plan {
         logs: source.logs_dir().ok(),
         settings: source.settings_path().ok(),
@@ -586,7 +586,7 @@ fn readme(plan: &Plan, included: &[String]) -> String {
         "Gremlin-Platforms diagnostics".to_owned(),
         format!("Made: {}", plan.made),
         String::new(),
-        "The user's name in folder paths is replaced by <user> (in file names by (user))."
+        "Your user name in folder paths is replaced by <user>, and in file names by (user)."
             .to_owned(),
         String::new(),
         "Contents:".to_owned(),
@@ -594,7 +594,7 @@ fn readme(plan: &Plan, included: &[String]) -> String {
     lines.extend(included.iter().map(|n| format!("  {n}")));
     if plan.profile_text.is_none() {
         lines.push(String::new());
-        lines.push("The open profile is not included.".to_owned());
+        lines.push("The open profile isn't included.".to_owned());
     }
     format!("{}\n", lines.join("\n"))
 }
@@ -690,7 +690,7 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
     add(
         "window-state.txt",
         if plan.window_state.is_empty() {
-            "Window state not available."
+            "The window state isn't available."
         } else {
             &plan.window_state
         },
@@ -705,7 +705,7 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
     );
     // The profile's file name is in it: scrubbed as a file name.
     let state = if plan.state.is_empty() {
-        "State not available."
+        "The state isn't available."
     } else {
         &plan.state
     };
@@ -815,7 +815,7 @@ pub struct Failure {
 pub fn write_problem(path: &Path, fallback: &str) -> String {
     let folder = path.parent().filter(|p| !p.as_os_str().is_empty());
     if path.as_os_str().is_empty() || !folder.is_none_or(Path::is_dir) {
-        return "the folder does not exist".to_owned();
+        return "the folder doesn't exist".to_owned();
     }
     if path.is_dir() {
         return "a folder has that name".to_owned();
