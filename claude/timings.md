@@ -2894,3 +2894,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-18 | Release workflow 50372473525 (publish): 2.0.5 published, Setup 65.6 MB + zip 51.3 MB, tag on cd2b09dd4 | release workflow | 18 min | 19 min | 13:33-13:52 |
 | 2026-12-18 | Audit for editing unplugged devices: 4 read-only agents + lead checks + plan file | review / read-only study | 5-10 min | 3 min (agents), ~12 min with the lead | Explore agents, Sonnet |
 | 2026-12-18 | Four pictures for editing unplugged devices, on real screenshots (Device Bindings, Module Setup x2, card menu) + Sensitivity fault confirmed on screen | lead mock-up | ~5 min | ~8 min | |
+| 2026-12-18 | Editing unplugged devices: compile fixes, twin-name fix, new window tests made to pass (11) | lead fixes + targeted tests | - | ~30 min | 14:33-15:04 |
+| 2026-12-18 | Full suites for it: Rust 4557, Python 1838 (2.6 min), windows 130 + audit 5 (5 min) | full test run | ~15 min | ~14 min | 15:04-15:18, side by side |
+| 2026-12-18 | Package + 2.0.5 installer, backup, silent install, live check on the real unplugged devices | installer and install | - | ~6 min | 15:18-15:24, approximate |
