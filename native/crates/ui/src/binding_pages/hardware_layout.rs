@@ -1002,7 +1002,23 @@ impl<B: HardwareBackend> super::control_layout::ControlLayout<HardwarePage<B>> {
 
     /// `_on_devices_changed`.
     pub fn on_devices_changed(&mut self) {
-        if self.page.store.device.is_none() && !self.page.store.guid.is_empty() {
+        let guid = self.page.store.guid.clone();
+        if guid.is_empty() {
+            return;
+        }
+        if self.page.store.device.is_none() {
+            self.reload();
+            return;
+        }
+        // Plugged in or unplugged with a module (D-OFFLINE-EDIT): the owner of the controls
+        // answers with another list (the stick's own, or the ticked ones), so the rows' places
+        // follow it. A device that is gone with no module keeps its rows until reload.
+        let now = if pytext::lower(&guid) == "unknown" {
+            None
+        } else {
+            self.page.b.device_info(&guid)
+        };
+        if now.is_some() && now != self.page.store.device {
             self.reload();
         }
     }

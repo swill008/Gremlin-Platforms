@@ -306,6 +306,8 @@ struct AppDevices {
     list: Arc<DeviceList>,
     /// The open profile, for the vJoy devices it marks as inputs.
     profile: Arc<ProfileHost>,
+    /// Which devices have a module here (02 S33); `None`: no engine.
+    controls: Option<Arc<crate::known_controls::DeviceControls>>,
 }
 
 impl DeviceSource for AppDevices {
@@ -327,6 +329,12 @@ impl DeviceSource for AppDevices {
     }
     fn physical_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
         Ok(self.list.physical_devices().iter().map(row).collect())
+    }
+    fn has_module(&self, guid: &str) -> Result<bool, PyError> {
+        Ok(self
+            .controls
+            .as_ref()
+            .is_some_and(|c| c.of(guid, "").is_some()))
     }
     fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
         Ok(self.list.vjoy_devices().iter().map(row).collect())
@@ -378,21 +386,27 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
     // The program's one open profile (made with the screens' installs), its recovery timer.
     let profile = inputs.profile;
     profile.start_recovery_timer();
+    let engine = crate::listener_host::program_engine();
+    // Which controls a device has, plugged in or not (03 S151).
+    let controls = engine
+        .as_ref()
+        .zip(inputs.devices)
+        .map(|(engine, list)| engine.device_controls(Arc::clone(list)));
     let source: Arc<dyn DeviceSource + Send + Sync> = match inputs.devices {
         Some(list) => Arc::new(AppDevices {
             list: Arc::clone(list),
             profile: Arc::clone(&profile),
+            controls: controls.clone(),
         }),
         None => Arc::new(NoDevices),
     };
     let facts = Arc::new(crate::main_facts::MainFacts::over_program(
-        inputs.devices.cloned(),
+        controls,
         Arc::clone(&profile),
     ));
     let restart_on_exit = Arc::new(std::sync::atomic::AtomicBool::new(false));
     // The Run over the engine the listeners were installed over; the highlight holds are the
     // program's one set (`listener_host::install`).
-    let engine = crate::listener_host::program_engine();
     let holds = crate::listener_host::program_holds()
         .unwrap_or_else(|| Arc::new(HighlightHolds::new(Arc::clone(&inputs.clock))));
     let backend_at = Arc::new(crate::main_run::BackendAt::default());

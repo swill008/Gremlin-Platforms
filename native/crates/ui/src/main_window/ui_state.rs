@@ -48,6 +48,9 @@ pub enum CurrentInput {
 pub trait UiFacts {
     /// `device_initialization.physical_devices()`: their `str(device_guid)`.
     fn physical_devices(&self) -> Result<Vec<String>, PyError>;
+    /// The device has a module here, so it can be edited while it isn't plugged in (02 S33,
+    /// 03 S150).
+    fn has_module(&self, guid: &str) -> Result<bool, PyError>;
 }
 
 #[derive(Debug, Clone)]
@@ -100,8 +103,9 @@ impl UiStateRules {
     }
 
     /// `_device_change`: the device list or the profile changed. On a device page showing
-    /// a physical device that is gone, the page moves to the first physical device, or to
-    /// the Logical tab when there is none (02 S33).
+    /// a physical device that is gone, the page stays on it while the device has a module;
+    /// a device with none moves the page to the first physical device, or to the Logical tab
+    /// when there is none (02 S33).
     pub fn device_change(&mut self, facts: &dyn UiFacts) -> Result<(), PyError> {
         if self.room == "status" {
             return Ok(());
@@ -113,7 +117,7 @@ impl UiStateRules {
         let selection_valid = devices
             .iter()
             .any(|guid| guid_key(guid) == guid_key(&self.current_device));
-        if !selection_valid {
+        if !selection_valid && !facts.has_module(&self.current_device)? {
             match devices.first() {
                 Some(first) => self.set_current_device(first),
                 None => {

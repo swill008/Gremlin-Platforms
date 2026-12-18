@@ -39,7 +39,7 @@ use gremlin_ui::main_window::device::{
 use gremlin_ui::main_window::PyError;
 
 use crate::profile_host::ProfileHost;
-use crate::runtime::devices::DeviceList;
+use crate::known_controls::DeviceControls;
 
 // ---- what the facts read ------------------------------------------------------------------
 
@@ -108,10 +108,10 @@ impl MainFacts {
 
     /// The facts over the program's owners.
     pub(crate) fn over_program(
-        devices: Option<Arc<DeviceList>>,
+        controls: Option<Arc<DeviceControls>>,
         profile: Arc<ProfileHost>,
     ) -> Self {
-        Self::new(Arc::new(AppWorld { devices, profile }))
+        Self::new(Arc::new(AppWorld { controls, profile }))
     }
 
     /// `references.input_label(type, id, device, mapping)`: the program's one input naming.
@@ -285,20 +285,34 @@ impl health::Facts for KeyNames<'_> {
 // ---- the program's owners ---------------------------------------------------------------------
 
 struct AppWorld {
-    devices: Option<Arc<DeviceList>>,
+    controls: Option<Arc<DeviceControls>>,
     profile: Arc<ProfileHost>,
 }
 
 impl World for AppWorld {
     fn device_info(&self, guid: &str) -> Option<DeviceInfo> {
-        let device = self.devices.as_ref()?.device_by_guid(&id_upper(guid)?)?;
+        let controls = self.controls.as_ref()?;
+        let upper = id_upper(guid)?;
+        if let Some(device) = controls.connected(&upper) {
+            return Some(DeviceInfo {
+                axis_count: i64::try_from(device.axes.len()).unwrap_or(0),
+                button_count: i64::from(device.button_count),
+                hat_count: i64::from(device.hat_count),
+                axis_indices: device.axes.iter().map(|a| i64::from(*a)).collect(),
+                // `str(dill.GUID)`: upper case with dashes.
+                guid_text: device.guid,
+            });
+        }
+        // A device that isn't plugged in: what its module keeps (03 S150). Buttons and hats
+        // are counted up to their highest id, so every ticked control has an index.
+        let known = controls.of(&upper, "")?;
+        let top = |ids: &[u32]| i64::from(ids.iter().copied().max().unwrap_or(0));
         Some(DeviceInfo {
-            axis_count: i64::try_from(device.axes.len()).unwrap_or(0),
-            button_count: i64::from(device.button_count),
-            hat_count: i64::from(device.hat_count),
-            axis_indices: device.axes.iter().map(|a| i64::from(*a)).collect(),
-            // `str(dill.GUID)`: upper case with dashes.
-            guid_text: device.guid,
+            axis_count: i64::try_from(known.axes.len()).unwrap_or(0),
+            button_count: top(&known.buttons),
+            hat_count: top(&known.hats),
+            axis_indices: known.axes.iter().map(|a| i64::from(*a)).collect(),
+            guid_text: upper,
         })
     }
 

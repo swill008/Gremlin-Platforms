@@ -134,6 +134,10 @@ impl UiFacts for Facts {
             .physical_devices()
             .map(|rows| rows.into_iter().map(|r| uuid_text(&r.guid)).collect())
     }
+
+    fn has_module(&self, guid: &str) -> Result<bool, PyError> {
+        facts().source().has_module(guid)
+    }
 }
 
 /// Rust state behind `UIState`.
