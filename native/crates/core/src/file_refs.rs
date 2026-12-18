@@ -52,6 +52,16 @@ impl Places {
         replace_name(&text, self.name())
     }
 
+    /// The text of a file that can't be read as JSON (a damaged module file), where every `\\` of
+    /// a path is written twice.
+    pub fn hide_raw(&self, text: &str) -> String {
+        let twice = Places {
+            user: self.user.replace('\\', r"\\"),
+            profiles: self.profiles.replace('\\', r"\\"),
+        };
+        self.hide(&twice.hide(text))
+    }
+
     /// Where a hidden path would be on this PC: what the file chooser of Link… opens at.
     pub fn show(&self, path: &str) -> String {
         let path = path.strip_prefix(UNLINKED).unwrap_or(path);
@@ -209,6 +219,10 @@ mod tests {
             assert_eq!(p.hide(want), want, "a second time changes nothing");
         }
         assert_eq!(Places::default().hide(r"C:\x"), r"C:\x");
+        assert_eq!(
+            p.hide_raw(r#"{"src": "C:\\Users\\Sam\\a.png", "b": "E:\\Sam\\c", "#),
+            r#"{"src": "<user>\\a.png", "b": "E:\\<user>\\c", "#
+        );
     }
 
     #[test]

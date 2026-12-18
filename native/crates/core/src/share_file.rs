@@ -59,14 +59,14 @@ pub fn clean(data: &[u8], places: &Places) -> Result<Vec<u8>, String> {
     PackMembers { members }.write().map_err(|e| e.to_string())
 }
 
-/// A JSON member with every path of the user hidden. The member as it was when it can't be read
-/// as JSON, and when nothing in it needs hiding (so its bytes stay the same).
+/// A JSON member with every path of the user hidden. A damaged one is searched as
+/// text. When nothing in it needs hiding its bytes stay the same.
 fn clean_json(name: &str, bytes: &[u8], places: &Places) -> Vec<u8> {
     let Ok(text) = std::str::from_utf8(bytes) else {
         return bytes.to_vec();
     };
     let Ok(mut doc) = crate::pyjson::parse(text) else {
-        return bytes.to_vec();
+        return places.hide_raw(text).into_bytes();
     };
     let mut changed = false;
     // The actions of the wires are action blocks: `pack_refs` owns what in one names a file.
