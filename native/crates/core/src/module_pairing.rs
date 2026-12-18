@@ -39,6 +39,9 @@ pub trait ModulePairingPort: PairingPort {
     fn is_internal_kind(&self, kind: &str) -> bool;
     /// `device_class.display_name(kind)`.
     fn kind_display_name(&self, kind: &str) -> String;
+    /// Every input module that has its own folder: (id, shown name), in folder order. The ids
+    /// are the folders' own, so a device that isn't plugged in is found by them (03 S150).
+    fn module_devices(&self) -> Vec<(String, String)>;
     /// `device_class.INTERNAL_INPUTS`: (`str(guid)`, name), in the order the dict holds.
     fn internal_inputs(&self) -> Vec<(String, String)>;
     /// `store.exists(name, guid)`.
@@ -86,7 +89,13 @@ pub struct ViewerDevice {
     pub name: String,
     pub pair_label: String,
     pub mapped: bool,
+    /// Plugged in now (a built-in always is); false for a device with only its module.
+    pub connected: bool,
 }
+
+/// What the Device Mapping Editor's list adds to the name of a device that isn't plugged in
+/// (07 S5); the row's `name` stays the device's own.
+pub const NOT_CONNECTED_SUFFIX: &str = " (Not connected)";
 
 fn raised(class: &str, text: &str) -> GremlinError {
     // UNLOGGED: `class` is a Python builtin exception (TypeError, ValueError, IndexError...), not a GremlinError.
@@ -414,14 +423,14 @@ fn pair_label(port: &dyn ModulePairingPort, count: usize) -> Result<String> {
     Ok(labels.join(", "))
 }
 
-/// `viewer_devices.device_rows()`: the devices the Device Mapping Editor lists, in the order
-/// found.
-pub fn viewer_device_rows(port: &dyn ModulePairingPort) -> Result<Vec<ViewerDevice>> {
+/// The ids of every device that is there now: the driver's lists and the built-in inputs.
+fn connected_keys(port: &dyn ModulePairingPort) -> HashSet<String> {
     let mut connected: HashSet<String> = HashSet::new();
     for list in [
         port.joystick_devices(),
         port.physical_devices(),
         port.input_devices(),
+        port.internal_inputs(),
     ] {
         for (guid, _) in list {
             let key = guid_key(&guid);
@@ -430,26 +439,34 @@ pub fn viewer_device_rows(port: &dyn ModulePairingPort) -> Result<Vec<ViewerDevi
             }
         }
     }
-    let internal = port.internal_inputs();
-    for (guid, _) in &internal {
-        connected.insert(guid_key(guid));
+    connected
+}
+
+/// Whether any input of the device `guid` has a wire to an output.
+fn has_wires(port: &dyn ModulePairingPort, guid: &str) -> Result<(usize, bool)> {
+    let items = port.items(guid)?;
+    for index in 0..items.len() {
+        let refs = port.item_refs(index)?;
+        if !maps_of(&refs)
+            .map_err(|r| raised(r.class, &r.text))?
+            .is_empty()
+        {
+            return Ok((items.len(), true));
+        }
     }
+    Ok((items.len(), false))
+}
+
+/// `viewer_devices.device_rows()` for the devices that are there now (the vJoy Viewer's rule,
+/// 03 S122): the Device Mapping Editor's list adds the others through [`device_map_rows`].
+pub fn viewer_device_rows(port: &dyn ModulePairingPort) -> Result<Vec<ViewerDevice>> {
+    let connected = connected_keys(port);
+    let internal = port.internal_inputs();
     let mut rows = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
     if let Some(ids) = port.profile_devices() {
         for guid in ids {
-            let items = port.items(&guid)?;
-            let mut any = false;
-            for index in 0..items.len() {
-                let refs = port.item_refs(index)?;
-                if !maps_of(&refs)
-                    .map_err(|r| raised(r.class, &r.text))?
-                    .is_empty()
-                {
-                    any = true;
-                    break;
-                }
-            }
+            let (count, any) = has_wires(port, &guid)?;
             if !any {
                 continue;
             }
@@ -457,11 +474,12 @@ pub fn viewer_device_rows(port: &dyn ModulePairingPort) -> Result<Vec<ViewerDevi
             if !connected.contains(&key) {
                 continue;
             }
-            let label = pair_label(port, items.len())?;
+            let label = pair_label(port, count)?;
             rows.push(ViewerDevice {
                 name: port.device_name(&guid),
                 pair_label: label,
                 mapped: true,
+                connected: true,
                 guid,
             });
             seen.insert(key);
@@ -483,6 +501,7 @@ pub fn viewer_device_rows(port: &dyn ModulePairingPort) -> Result<Vec<ViewerDevi
             },
             pair_label: String::new(),
             mapped: false,
+            connected: true,
             guid,
         });
         seen.insert(key);
@@ -500,6 +519,42 @@ pub fn viewer_device_rows(port: &dyn ModulePairingPort) -> Result<Vec<ViewerDevi
             name: label,
             pair_label: String::new(),
             mapped: false,
+            connected: true,
+        });
+        seen.insert(key);
+    }
+    Ok(rows)
+}
+
+/// The Device Mapping Editor's list (07 S5): the devices that are there now, as
+/// [`viewer_device_rows`] has them, then every other device that has a module (03 S150), by
+/// the order of its folders. The vJoy Viewer keeps [`viewer_device_rows`].
+pub fn device_map_rows(port: &dyn ModulePairingPort) -> Result<Vec<ViewerDevice>> {
+    let mut rows = viewer_device_rows(port)?;
+    let mut seen: HashSet<String> = rows.iter().map(|r| guid_key(&r.guid)).collect();
+    let connected = connected_keys(port);
+    for (guid, name) in port.module_devices() {
+        let key = guid_key(&guid);
+        // A device known by its name only ("name:...") can't be told from another.
+        if key.is_empty()
+            || key.starts_with("name:")
+            || connected.contains(&key)
+            || seen.contains(&key)
+            || !port.device_kind(&guid, &name).is_empty()
+        {
+            continue;
+        }
+        let (count, mapped) = has_wires(port, &guid)?;
+        rows.push(ViewerDevice {
+            pair_label: if mapped {
+                pair_label(port, count)?
+            } else {
+                String::new()
+            },
+            mapped,
+            connected: false,
+            name,
+            guid,
         });
         seen.insert(key);
     }

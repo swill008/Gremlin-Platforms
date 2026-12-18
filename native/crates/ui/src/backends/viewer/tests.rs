@@ -204,6 +204,9 @@ impl ModulePairingPort for Owners {
             .unwrap()
             .to_owned()
     }
+    fn module_devices(&self) -> Vec<(String, String)> {
+        Vec::new()
+    }
     fn internal_inputs(&self) -> Vec<(String, String)> {
         self.pairs("internal")
     }

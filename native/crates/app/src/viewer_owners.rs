@@ -400,6 +400,21 @@ impl ModulePairingPort for AppViewerOwners {
         .to_owned()
     }
 
+    /// Each input module's folder id with the one naming rule's name for it (02 S151, the
+    /// folder's own name when the profile has none), so a device that isn't plugged in is
+    /// listed and found by its own id (03 S150).
+    fn module_devices(&self) -> Vec<(String, String)> {
+        read_modules(&self.modules)
+            .into_iter()
+            .filter(|m| !m.is_output() && !m.folder_id.is_empty())
+            .map(|m| {
+                let id = m.folder_id.to_lowercase();
+                let name = self.profile.device_name(&id, &m.name);
+                (id, name)
+            })
+            .collect()
+    }
+
     fn internal_inputs(&self) -> Vec<(String, String)> {
         [
             (UUID_KEYBOARD, "Keyboard"),

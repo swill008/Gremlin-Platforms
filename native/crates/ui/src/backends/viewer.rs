@@ -15,7 +15,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::module_pairing::{
-    claim_friendly, claim_of, device_rows, ids, module_pair_rows, viewer_device_rows,
+    claim_friendly, claim_of, device_map_rows, device_rows, ids, module_pair_rows,
     ModulePairingPort,
 };
 use gremlin_core::modules::guid_key;
@@ -170,7 +170,7 @@ impl ViewerBackend for RustViewerBackend {
     }
 
     fn viewer_device_rows(&self) -> Vec<ViewerRow> {
-        match viewer_device_rows(&*self.owners) {
+        match device_map_rows(&*self.owners) {
             Ok(rows) => rows
                 .into_iter()
                 .map(|r| ViewerRow {
@@ -178,6 +178,7 @@ impl ViewerBackend for RustViewerBackend {
                     name: r.name,
                     pair_label: r.pair_label,
                     mapped: r.mapped,
+                    connected: r.connected,
                 })
                 .collect(),
             Err(e) => self.failed("the device list", e),

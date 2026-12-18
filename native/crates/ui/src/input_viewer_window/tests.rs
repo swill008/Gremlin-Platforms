@@ -573,6 +573,7 @@ fn the_editor_device_list_is_python_s_order() {
                 name: s(&v["name"]),
                 pair_label: s(&v["pairLabel"]),
                 mapped: v["mapped"].as_bool().unwrap(),
+                connected: true,
             })
             .collect();
         let mut list = ViewerList::default();
@@ -581,6 +582,11 @@ fn the_editor_device_list_is_python_s_order() {
         assert_eq!(list.row_count(), expected.len(), "{name}");
         for (row, want) in expected.iter().enumerate() {
             for (i, role) in VIEWER_ROLES.iter().enumerate() {
+                // The golden is the old Python's: it has no "connected" or "label" (07 S5,
+                // D-OFFLINE-EDIT); `a_device_that_is_not_plugged_in_ends_the_list` covers them.
+                if want.get(*role).is_none() {
+                    continue;
+                }
                 let cell = list.data(row, USER_ROLE + 1 + i as i32).unwrap();
                 match cell {
                     Cell::Text(t) => assert_eq!(t, s(&want[*role]), "{name} {row} {role}"),
@@ -590,6 +596,36 @@ fn the_editor_device_list_is_python_s_order() {
             }
         }
     }
+}
+
+/// 07 S5 (D-OFFLINE-EDIT): a device that isn't plugged in ends the list, wired or not, and its
+/// label ends in " (Not connected)" while its name stays its own. Fails on the old code: rows
+/// had no such state and sorted by wires first.
+#[test]
+fn a_device_that_is_not_plugged_in_ends_the_list() {
+    let row = |name: &str, mapped: bool, connected: bool| ViewerRow {
+        guid: name.to_lowercase(),
+        name: name.to_owned(),
+        pair_label: String::new(),
+        mapped,
+        connected,
+    };
+    let fake = Fake::default();
+    *fake.viewer_rows.lock().unwrap() = vec![
+        row("Alpha", true, false),
+        row("Zulu", false, true),
+        row("Mike", true, true),
+    ];
+    let mut list = ViewerList::default();
+    list.set(ViewerList::read(&fake));
+    let names: Vec<String> = list.rows().iter().map(|r| r.name.clone()).collect();
+    assert_eq!(names, ["Mike", "Zulu", "Alpha"]);
+    let label = |i: usize| match list.data(i, USER_ROLE + 1 + 5).unwrap() {
+        Cell::Text(t) => t,
+        _ => panic!("the label is text"),
+    };
+    assert_eq!(label(0), "Mike");
+    assert_eq!(label(2), "Alpha (Not connected)");
 }
 
 fn claimed_word(note: claimed::Note) -> &'static str {
