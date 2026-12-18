@@ -91,7 +91,7 @@ function _lookFields(n) {
         { key: "look", label: "Look", kind: "heading" },
         _sliderField("bright", "Brightness", pct(look.bright), -100, 100),
         _sliderField("contrast", "Contrast", pct(look.contrast), -100, 100),
-        _sliderField("grey", "Greyscale", pct(look.grey), 0, 100),
+        _sliderField("grey", "Grayscale", pct(look.grey), 0, 100),
         _sliderField("opacity", "Opacity", pct(n.opacity === undefined ? 1 : n.opacity), 0, 100)
     ]
 }

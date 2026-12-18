@@ -260,7 +260,7 @@ function topics() {
             + "<li><b>Clear Background</b> removes every background layer.</li>"
             + "<li>An image the map no longer uses can still come back with <b>Undo</b> after you save, as long as you stay in Edit.</li>"
             + "<li>If an item can't go in the background, its commands are grayed out, and the tooltip says why.</li>"
-            + "<li>An image's <b>Look</b> in Properties sets <b>Brightness</b>, <b>Contrast</b>, <b>Greyscale</b> and <b>Opacity</b>, so chips stand out against a busy image.</li>"
+            + "<li>An image's <b>Look</b> in Properties sets <b>Brightness</b>, <b>Contrast</b>, <b>Grayscale</b> and <b>Opacity</b>, so chips stand out against a busy image.</li>"
             + "<li>Chips snapped to a snap point on a background image follow it when it moves.</li>"
             + "<li>Each background change is one Undo step, and <b>Cancel</b> puts back the background you started with.</li>"
             + "<li>Print &amp; Export prints both planes. Clear <b>Include background</b> to leave the background out.</li>"
