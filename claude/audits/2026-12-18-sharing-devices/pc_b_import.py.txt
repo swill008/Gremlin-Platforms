@@ -1,0 +1,119 @@
+import json, shutil, time, re, collections
+import xml.etree.ElementTree as E
+from pathlib import Path
+import pytest
+from behaviour.harness import Program
+from . import pack_helpers as ph, wtools, window_tools as wt
+from .harness import Ui, texts, named
+from .test_library_copy_undo_names import LIBRARY, _save_as
+OUT=Path(r"E:\RustBuild\share"); NAME="VKBsim Gladiator EVO R"; A_ID="03357ca0-a6e3-11f1-8001-444553540000"
+FILE=["friend1.gmap"]
+class PC:
+    def __init__(s,home,own=True,module=False):
+        s.p=Program(home); s.p.start(); s.ui=Ui(s.p); s.home=home; s.G=home/"Gremlin Platforms"; p=s.p
+        probe=p.call("test.plug",name="Other",axes=1,buttons=1,hats=0); p.call("test.unplug",device=probe["device"]); s.gid="7e570003-0003-7e57-7e57-000000000003"
+        if module: ph.write_device(p,NAME,NAME,s.gid,[1,2,3])
+        if own: s.plug()
+        s.prof=home/"b profile.xml"; s.prof.write_text(ph.profile_xml([(40,"Default","vjoy",40,s.gid),(3,"Default","vjoy",3,s.gid)] if own else [],(("Default",""),)),encoding="utf-8")
+        p.call("profile.load",path=str(s.prof)); time.sleep(1.5)
+    def plug(s):
+        got=s.p.call("test.plug",name=NAME,axes=8,buttons=128,hats=1); assert got["device"].lower()==s.gid,got
+    def shot(s,w,f): s.p.call("window.screenshot",window=w,path=str(OUT/f))
+    def summary(s,tag):
+        s.p.call("profile.save"); r=E.parse(s.prof).getroot(); lib={a.get("id"):a for a in r.iter("action")}
+        c=collections.Counter(((i.findtext("device-id") or "")[:8],i.findtext("mode")) for i in r.iter("input") if i.findtext("device-id"))
+        out=collections.Counter(q.findtext("value") for a in lib.values() if a.get("type")=="map-to-vjoy" for q in a.iter("property") if q.findtext("name")=="vjoy-device-id")
+        txt=s.prof.read_text(encoding="utf-8").lower()
+        print(tag,"INPUTS",dict(c),"| vJoy targets",dict(out),"| A's id in profile:",txt.count(A_ID),"| modes",[m.text for m in r.find("modes")])
+        for d in sorted((s.G/"modules").iterdir()):
+            if (d/"module.json").is_file(): 
+                m=json.loads((d/"module.json").read_text(encoding="utf-8-sig")); print("    ",d.name,"id",(d/"device.json").read_text(encoding="utf-8").replace("\n","")[:170] if (d/"device.json").exists() else "-","bound",m.get("boundGuidLocal"),"claim",{k:len(v) for k,v in (m.get("claim") or {}).items() if hasattr(v,"__len__")},"nodes",len(m.get("nodes",[])))
+        shutil.copy(s.prof,OUT/f"{tag}.xml")
+    def run(s,tag):
+        p=s.p; p.call("run.start"); time.sleep(1); p.call("test.read_outputs"); res=[]
+        print("  run state",p.call("state").get("run"))
+        for n in (1,2,29):
+            a=p.call("test.send_input",device=s.gid,kind="button",id=n,value=True); time.sleep(.3); o=p.call("test.read_outputs"); p.call("test.send_input",device=s.gid,kind="button",id=n,value=False); time.sleep(.2)
+            v=o["vjoy"]; print(tag,"PRESS",n,"-> vJoy buttons down",{k:x["buttons"] for k,x in v.items()})
+        
+        p.call("run.stop")
+def fileopen(pc,ui):
+    ph.open_window(ui); return ph.open_file(ui,pc.p,OUT/FILE[0])
+def dump(items): return [(i["kind"][:5],i["name"],i["text"],i.get("checked")) for i in items if i["text"] or i.get("checked") is not None]
+@pytest.fixture
+def mk(tmp_path_factory):
+    made=[]
+    def f(tag,**k): pc=PC(tmp_path_factory.mktemp(tag),**k); made.append(pc); return pc
+    yield f
+    for pc in made: pc.p.stop()
+def lib_import(pc):
+    ui,p=pc.ui,pc.p
+    ui.open("tools.deviceLibrary",LIBRARY); time.sleep(1); wtools.resize(ui,LIBRARY,1300,1000); time.sleep(.5)
+    p.call("test.answer_dialog",path=str(OUT/FILE[0])); wtools.click(ui,LIBRARY,[24,16]); time.sleep(1)
+    row=next(i for i in wtools.read(ui,LIBRARY) if i.get("popup") and i["text"]=="Import Device…" and i["kind"]=="button"); wtools.click(ui,LIBRARY,wtools.centre(row)); time.sleep(3)
+    d=json.loads((pc.G/"device library"/"library.json").read_text(encoding="utf-8"))["devices"]; print("RECORDS",[(x["key"],x["name"],x["guid"],x["kind"],[q["key"] for q in x["setups"]]) for x in d]); return d[0]
+def test_1_library_copy_unknown_stick(mk):
+    """B's stick is plugged in but was never set up: the file is a device of its own."""
+    pc=mk("b1",module=False); ui=pc.ui; rec=lib_import(pc)
+    wtools.click_when_still(ui,LIBRARY,f"libraryRowName_{rec['key']}"); time.sleep(1.2); pc.shot(LIBRARY,"b1-selected.png")
+    ui.press(LIBRARY,"libraryCopyButton"); time.sleep(1.5); it=wtools.read(ui,LIBRARY)
+    print("TO",[i["text"] for i in it if i["kind"]=="field"]); 
+    c=next(i for i in it if i["name"]=="libraryCopyTo") if any(i["name"]=="libraryCopyTo" for i in it) else None
+    for lab in (NAME,f"{NAME} [7E570003]"):
+        try: print("SET",wtools.set_value(ui,LIBRARY,"libraryCopyTo",lab)); break
+        except Exception as e: print("TO?",str(e)[:400])
+    time.sleep(1); wtools.resize(ui,LIBRARY,1300,1300); time.sleep(.6); pc.shot(LIBRARY,"b1-copy.png")
+    print("COPYWIN",[x for x in dump(wtools.read(ui,LIBRARY)) if x][-50:])
+    ui.press(LIBRARY,"libraryCopyGo"); time.sleep(4); pc.shot(LIBRARY,"b1-copied.png")
+    print("SAYS",[i["text"] for i in wtools.named_all(wtools.read(ui,LIBRARY),"messageText")]); ui.close_all()
+    pc.summary("b1"); pc.run("b1")
+def test_1b_library_restore_known_stick(mk):
+    """B's stick of the same model is set up here."""
+    pc=mk("b1b",module=True); ui=pc.ui; rec=lib_import(pc); key=rec["setups"][0]["key"]
+    it=wtools.read(ui,LIBRARY); r0=next(i for i in it if i["name"]==f"libraryRowName_{rec['key']}"); wtools.click(ui,LIBRARY,[27,r0["y"]+12]); time.sleep(1)
+    n=next(i for i in wtools.read(ui,LIBRARY) if i["text"]=="friend1" and i["x"]<400); n=wtools.centre(n); wtools.click(ui,LIBRARY,n); time.sleep(1); pc.shot(LIBRARY,"b1b-setup.png")
+    r=wtools.read(ui,LIBRARY); print("BTNS",[(i["name"],i["text"],i["enabled"]) for i in r if i["kind"]=="button" and i["name"]]); print("TEXTS",[i["text"] for i in r if i["kind"]=="text" and i["x"]>500][:40])
+    wtools.click(ui,LIBRARY,n,button="right"); time.sleep(1); m=[i for i in wtools.read(ui,LIBRARY) if i.get("popup") and i["kind"]=="text"]; print("MENU",[i["text"] for i in m])
+    row=next(i for i in m if i["text"].startswith("Restore to This Stick")); wtools.click(ui,LIBRARY,wtools.centre(row)); time.sleep(1.5); pc.shot(LIBRARY,"b1b-ask.png")
+    q=[i for i in wtools.read(ui,LIBRARY) if i.get("popup")]; print("ASK",[(i["kind"],i["text"]) for i in q if i["text"]])
+    b=next(i for i in q if i["kind"]=="button" and i["text"].startswith("Restore")); wtools.click(ui,LIBRARY,wtools.centre(b)); time.sleep(4); pc.shot(LIBRARY,"b1b-done.png")
+    print("SAYS",[i["text"] for i in wtools.named_all(wtools.read(ui,LIBRARY),"messageText")]); ui.close_all(); pc.summary("b1b"); pc.run("b1b")
+def test_2_window_own_stick(mk):
+    for module in (True,False):
+        pc=mk(f"b2{module}",module=module); ui=pc.ui
+        items=fileopen(pc,ui); f=f"b2-{'module' if module else 'nomodule'}.png"; pc.shot(ph.TITLE,f)
+        print("OWN MODULE",module,"NEW",named(items,"packTargetNew").get("checked"),"EXISTING",named(items,"packTargetExisting").get("checked"),"NAME",(named(items,"packTargetName") or {}).get("text"))
+        if module:
+            q=ph.press_import(ui); print("QUESTION",ph.warning(q)); pc.shot(ph.TITLE,"b2-question.png")
+            ui.press(ph.TITLE,"packReplace"); time.sleep(3); print("RESULT",ph.message(ui)); pc.shot(ph.TITLE,"b2-done.png"); ui.close_all(); pc.summary("b2"); pc.run("b2")
+def test_3_import_then_plug(mk):
+    pc=mk("b3",own=False); ui=pc.ui; fileopen(pc,ui); q=ph.press_import(ui); ui.press(ph.TITLE,"packReplace"); time.sleep(3); print("RESULT",ph.message(ui)); ui.close_all()
+    pc.summary("b3-before"); pc.plug(); time.sleep(2); pc.p.call("command.run",id="view.home"); time.sleep(1)
+    main=pc.p.call("window.list")[0]["title"]; wtools.resize(ui,main,1000,1100); time.sleep(.5); pc.shot(main,"b3-home.png"); pc.summary("b3-after"); pc.run("b3")
+
+def test_4_onto_existing(mk):
+    pc=mk("b4",module=True); ui=pc.ui; fileopen(pc,ui); ui.press(ph.TITLE,"packTargetExisting"); time.sleep(1)
+    it=ph.rows(ui); print("EXIST",named(it,"packTargetExisting").get("checked"),"TARGET",[i["text"] for i in it if i["kind"] in("field","text") and 360<i["y"]<420]); pc.shot(ph.TITLE,"b4-window.png")
+    q=ph.press_import(ui); print("QUESTION",ph.warning(q)[:900]); ui.press(ph.TITLE,"packReplace"); time.sleep(3); print("RESULT",ph.message(ui)["text"][-420:]); ui.close_all(); pc.summary("b4"); pc.run("b4")
+def test_5_deep(mk,tmp_path):
+    import zipfile
+    src=zipfile.ZipFile(OUT/"friend1.gmap")
+    for depth in (50,1500,2900):
+        pc=mk(f"b5{depth}"); bad=OUT/f"deep{depth}.gmap"
+        with zipfile.ZipFile(bad,"w") as z:
+            for n in src.namelist():
+                d=src.read(n)
+                if n=="module.json":
+                    m=json.loads(d.decode("utf-8-sig")); m["nodes"]=0; t=json.dumps(m).replace('"nodes": 0','"nodes": ['+'{"type":"layer","nodes":['*depth+']}'*depth+']'); d=t.encode()
+                z.writestr(n,d)
+        for route in ("window","library"):
+            try:
+                if route=="window":
+                    ph.open_window(pc.ui); pc.ui.press(ph.TITLE,"Import"); pc.p.call("test.answer_dialog",path=str(bad)); pc.ui.press(ph.TITLE,"packChooseFile"); time.sleep(4)
+                    print("DEEP",depth,route,"message:",ph.message(pc.ui)["text"][:200]); pc.ui.close_all()
+                else:
+                    FILE[0]=bad.name; lib_import(pc); print("DEEP",depth,route,"says",[i["text"] for i in wtools.named_all(wtools.read(pc.ui,LIBRARY),"messageText")])
+            except Exception as e: print("DEEP",depth,route,"->",type(e).__name__,str(e)[:160].replace("\n"," "))
+            finally: FILE[0]="friend1.gmap"
+            alive=pc.p._tree.process.poll(); print("   program exit code",alive)
+            if alive is not None: break

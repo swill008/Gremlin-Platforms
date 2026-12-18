@@ -1,0 +1,63 @@
+"""PC A: the user's real Gladiator R (unplugged) with four more modes; exports it both ways."""
+import json, shutil, time, re, zipfile
+import xml.etree.ElementTree as E
+from pathlib import Path
+from behaviour.harness import Program
+from . import pack_helpers as ph, wtools, window_tools as wt
+from .harness import Ui, texts, named
+from .test_library_copy_undo_names import LIBRARY
+BK=Path(r"E:\RustBuild\backup-2026-12-18-offline"); OUT=Path(r"E:\RustBuild\share")
+R="03357ca0-a6e3-11f1-8001-444553540000"; NAME="VKBsim Gladiator EVO R"; T="7e570001-0001-7e57-7e57-000000000001"
+MODES={"Merge":"merge_axis","Cond":"condition_axis_hat","Logic":"amore_map_to_logical_device","Keys":"map_to_keyboard","Untimed":"condition_untimed"}
+def rich(r,kind,button,props):
+    import uuid
+    ro,le=str(uuid.uuid4()),str(uuid.uuid4())
+    r.find("inputs").append(E.fromstring(f"<input><device-id>{R}</device-id><input-type>button</input-type><mode>Keys</mode><input-id>{button}</input-id><action-configuration><root-action>{ro}</root-action><behavior>button</behavior></action-configuration></input>"))
+    lib=r.find("library"); am='<property type="activation-mode"><name>activation-mode</name><value>%s</value></property>'
+    lib.append(E.fromstring(f'<action id="{ro}" type="root"><actions><action-id>{le}</action-id></actions><property type="string"><name>action-label</name><value>Root</value></property>'+am%"disallowed"+"</action>"))
+    lib.append(E.fromstring(f'<action id="{le}" type="{kind}">'+"".join(f'<property type="{t}"><name>{n}</name><value>{v}</value></property>' for t,n,v in props)+f'<property type="string"><name>action-label</name><value>{kind}</value></property>'+am%"press"+"</action>"))
+def build(path,one=False):
+    tree=E.parse(BK/"profiles"/"test profile Gremlin Platforms.xml"); r=tree.getroot()
+    for mode,f in MODES.items():
+        text=Path(f"test/behaviour/profiles/{f}.xml").read_text(encoding="utf-8-sig").replace(T,R)
+        s=E.fromstring(text)
+        for i in s.find("inputs"):
+            if i.findtext("device-id")!=R: continue
+            i.find("mode").text=mode; r.find("inputs").append(i)
+        have={a.get("id") for a in r.find("library")}
+        for a in s.find("library"):
+            assert a.get("id") not in have,(mode,a.get("id")); r.find("library").append(a)
+        m=E.SubElement(r.find("modes"),"mode"); m.set("parent","Default"); m.text=mode
+    if one:
+        for a in r.find("library"):
+            if a.get("type")=="map-to-vjoy":
+                for q in a.iter("property"):
+                    if q.findtext("name")=="vjoy-device-id": q.find("value").text="1"
+        rich(r,"run-command",20,RUN); rich(r,"play-sound",21,SND)
+    tree.write(path,encoding="utf-8",xml_declaration=True)
+RUN=[("string","executable",r"C:\Users\Sam\tools\hello.exe"),("string","arguments","--quiet --demo")]
+SND=[("path","sound-filename",r"C:\Users\Sam\Sounds\beep.wav"),("int","sound-volume","50")]
+def test_pc_a1(tmp_path_factory):
+    home=tmp_path_factory.mktemp("pc-a1"); G=home/"Gremlin Platforms"
+    shutil.copytree(BK/"modules",G/"modules",ignore=shutil.ignore_patterns("cache","hidhide_photos","vkb_evo_*"))
+    p=Program(home); p.start()
+    try:
+        ui=Ui(p); prof=home/"a profile.xml"; build(prof,True); p.call("profile.load",path=str(prof)); time.sleep(1.5)
+        for w in p.call("window.list"):
+            if w["title"]=="Open Profile" or w.get("popup"): p.call("window.press",window=w.get("window") or w["title"],button="OK"); time.sleep(.5)
+        ph.open_window(ui); ph.open_list(ui,ph.export_combo(ph.rows(ui))); time.sleep(1)
+        row=next(r for r in ph.popup_rows(ph.rows(ui)) if r["text"]==NAME); wt.click(ui,ph.TITLE,ph.centre(row)); time.sleep(1.2)
+        print("EXPORT",ph.export_to(ui,p,OUT/"friend1.gmap",author="Sam",note="<b>Bold</b> note")); ui.close_all()
+        # the Library's own Export of the current setup
+        ui.open("tools.deviceLibrary",LIBRARY); time.sleep(1.5); wtools.resize(ui,LIBRARY,1300,1300); time.sleep(.5)
+        n=next(i["name"] for i in wtools.read(ui,LIBRARY) if i["text"]==NAME and str(i["name"]).startswith("libraryRowName"))
+        wtools.click_when_still(ui,LIBRARY,n); time.sleep(1); (OUT/"lib-export.gmap").unlink(missing_ok=True); p.call("test.answer_dialog",path=str(OUT/"lib-export.gmap")); wtools.click(ui,LIBRARY,n,button="right"); time.sleep(1)
+        m=[i for i in wtools.read(ui,LIBRARY) if i.get("popup") and i["kind"]=="text"]; print("ROWMENU",[i["text"] for i in m])
+        wtools.click(ui,LIBRARY,wtools.centre(next(i for i in m if i["text"].startswith("Export Current")))); time.sleep(4)
+        print("LIBSAYS",[i["text"] for i in wtools.named_all(wtools.read(ui,LIBRARY),"messageText")])
+        for f in ("friend1.gmap","lib-export.gmap"):
+            z=zipfile.ZipFile(OUT/f); print(f,[(n,z.getinfo(n).file_size) for n in z.namelist()])
+            for n in z.namelist():
+                if n.endswith(".json"):
+                    t=z.read(n).decode("utf-8-sig"); print("   ",n,"users paths",set(re.findall(r"[A-Za-z]:(?:\\\\)+[^\"<]{0,80}",t)),"A id",t.lower().count("03357ca0"))
+    finally: p.stop()

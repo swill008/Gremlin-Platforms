@@ -2897,3 +2897,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-18 | Editing unplugged devices: compile fixes, twin-name fix, new window tests made to pass (11) | lead fixes + targeted tests | - | ~30 min | 14:33-15:04 |
 | 2026-12-18 | Full suites for it: Rust 4557, Python 1838 (2.6 min), windows 130 + audit 5 (5 min) | full test run | ~15 min | ~14 min | 15:04-15:18, side by side |
 | 2026-12-18 | Package + 2.0.5 installer, backup, silent install, live check on the real unplugged devices | installer and install | - | ~6 min | 15:18-15:24, approximate |
+| 2026-12-18 | Audit: sharing devices between people, 3 read-only agents (Sonnet) | review / read-only study | 5-10 min | 2, 2 and 3 min | 15:23-15:27 |
+| 2026-12-18 | Two-PC sharing test (6 routes, 2 scripts) + report | lead test | ~15-20 min (guess) | ~11 min | 15:23-15:34 |
