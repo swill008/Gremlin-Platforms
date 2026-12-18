@@ -1,6 +1,6 @@
 # Editing a device that isn't plugged in (audit and plan, 2026-12-18)
 
-Status: APPROVED 2026-12-18 ("Approved, build it"), D-OFFLINE-EDIT; being built. User: "be able to edit device configurations that
+Status: APPROVED 2026-12-18 ("Approved, build it"), D-OFFLINE-EDIT; BUILT 2026-12-18, not released. User: "be able to edit device configurations that
 are not connected ... you could not run them."
 
 Audit: four read-only agents at 7aac84bfa (bindings, Module Setup, mapping

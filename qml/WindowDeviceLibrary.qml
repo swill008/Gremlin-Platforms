@@ -544,8 +544,10 @@ ApplicationWindow {
             return MenuModel.menu("library-setup", d.name, [
                 ownBuiltIn ? null
                     : MenuModel.action("Copy to Another Stick…", function() { _lib.openCopy() }, free),
+                // Plugged in, or set up here (a module file): a stick that isn't plugged in
+                // can be restored to too (10 S48, D-OFFLINE-EDIT).
                 MenuModel.action("Restore to This Stick…", function() { _lib.askRestore() },
-                                 free && (d.connected === true || ownBuiltIn)),
+                                 free && (d.connected === true || ownBuiltIn || (d.module || "").length > 0)),
                 MenuModel.action("Export…", function() { _lib.exportSaved() }, free),
                 MenuModel.action("Rename…", function() { _lib.startRename() }, free, { hint: "F2" }),
                 MenuModel.action("Edit Description", function() { _lib.editDescription() }, free),

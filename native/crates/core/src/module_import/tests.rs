@@ -398,6 +398,41 @@ fn an_import_over_a_file_keeps_the_background_and_the_old_file() {
     assert_eq!(fs::read(&path).unwrap(), before);
 }
 
+/// D-OFFLINE-EDIT (03 S57, S150): a device that isn't plugged in takes an import under its own
+/// id. Its whole stored list, when known, checks the file as a live list does; with only its
+/// ticked controls known, the file keeps all of its own. (On the old code both were refused with
+/// "This device isn't connected, so the file can't be checked.")
+#[test]
+fn an_import_onto_a_device_that_isnt_plugged_in_is_not_refused() {
+    let mut env = Fake::new("unplugged");
+    env.put("Other Stick", &stick_file());
+    env.put("My Stick", &stick_file());
+    let imports = ModuleImport::new();
+    let go = |env: &Fake| {
+        imports.import_file(
+            env,
+            "My Stick",
+            "G",
+            "Other Stick",
+            "source",
+            "Configure Module",
+        )
+    };
+    env.limits = Some(limits(&[1, 2], &[1], &[]));
+    assert!(go(&env).starts_with("Imported into My Stick."));
+    let written: Value =
+        serde_json::from_slice(&fs::read(env.module_file("My Stick", "G")).unwrap()).unwrap();
+    assert_eq!(written["claim"]["buttons"], json!([1, 2]));
+    assert_eq!(written["boundGuidLocal"], "G");
+    env.limits = None;
+    assert!(go(&env).starts_with("Imported into My Stick."));
+    let written: Value =
+        serde_json::from_slice(&fs::read(env.module_file("My Stick", "G")).unwrap()).unwrap();
+    assert_eq!(written["claim"]["buttons"], json!([1, 2, 3]));
+    assert_eq!(written["claim"]["axes"], json!([1, 2]));
+    assert_eq!(written["boundGuidLocal"], "G");
+}
+
 /// The refusals, each with Python's words.
 #[test]
 fn the_import_refusals_say_why() {
@@ -437,10 +472,13 @@ fn the_import_refusals_say_why() {
         go(&env, "My Vjoy", "Other Stick", "dest"),
         "This file is for a stick, so it can't be imported onto a vJoy."
     );
+    // D-OFFLINE-EDIT: not plugged in with no whole list known is no longer a refusal while
+    // the device has a module file here (03 S57); one with none is refused in true words.
     env.limits = None;
+    assert!(go(&env, "My Stick", "Other Stick", "source").starts_with("Imported into My Stick."));
     assert_eq!(
-        go(&env, "My Stick", "Other Stick", "source"),
-        "This device isn't connected, so the file can't be checked."
+        go(&env, "Nobody", "Other Stick", "source"),
+        "This device isn't set up on this PC, so the file can't be imported onto it."
     );
     // A built-in with no hardware has no limits to check against.
     env.kind = "logical_device".into();

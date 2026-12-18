@@ -70,7 +70,8 @@ pub(crate) struct LayoutPagesParts<'a> {
 struct AppPageMakers {
     held: Arc<HeldLayouts>,
     files: Arc<dyn LayoutFiles>,
-    devices: Arc<crate::runtime::devices::DeviceList>,
+    /// Which controls a device has, plugged in or not (03 S151).
+    controls: Arc<crate::known_controls::DeviceControls>,
     names: Option<InputNamesPort>,
     hub: Arc<dyn NoticeHub>,
     profile: Arc<ProfileHost>,
@@ -143,7 +144,7 @@ impl LayoutPageMakers for AppPageMakers {
             held: Arc::clone(&self.held),
             files: Arc::clone(&self.files),
             devices: Rc::new(AppHardwareDevices::new(
-                Arc::clone(&self.devices),
+                Arc::clone(&self.controls),
                 self.names.clone(),
             )),
             hub: Arc::clone(&self.hub),
@@ -387,7 +388,7 @@ pub(crate) fn install_program(parts: LayoutPagesParts<'_>) -> bool {
     let makers = AppPageMakers {
         held: Arc::clone(&held),
         files,
-        devices: Arc::clone(devices),
+        controls: engine.device_controls(Arc::clone(devices)),
         names: input_names,
         hub: Arc::clone(&notices),
         profile: Arc::clone(&profile),

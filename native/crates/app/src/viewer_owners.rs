@@ -32,8 +32,8 @@ use gremlin_core::event::{HatDirection, InputType, UUID_KEYBOARD, UUID_LOGICAL_D
 use gremlin_core::module_folders;
 use gremlin_core::module_pairing::ModulePairingPort;
 use gremlin_core::modules::{
-    guid_key, read_modules, vjoy_id_from_name, Claim, DeviceContext, Kind, VJoyDevices,
-    MODULE_FILE, UUID_OSC,
+    guid_key, numbered_folder_name, read_folders, read_modules, vjoy_id_from_name, Claim,
+    DeviceContext, Kind, VJoyDevices, MODULE_FILE, UUID_OSC,
 };
 use gremlin_core::owners::ModuleStoreOwner;
 use gremlin_core::pairing::{guid_text, ItemRow, PairingPort, RefRow};
@@ -398,6 +398,24 @@ impl ModulePairingPort for AppViewerOwners {
             _ => "",
         }
         .to_owned()
+    }
+
+    /// Each input module's folder id with the one naming rule's name for it (02 S151, the
+    /// folder's own name when the profile has none), so a device that isn't plugged in is
+    /// listed and found by its own id (03 S150).
+    fn module_devices(&self) -> Vec<(String, String)> {
+        // The name its own folder gives, as its Home card has it: the profile's may be an old
+        // one that a connected stick has now, and a save goes by the name too (03 S150).
+        let folders = read_folders(&self.modules);
+        read_modules(&self.modules)
+            .into_iter()
+            .filter(|m| !m.is_output() && !m.folder_id.is_empty())
+            .map(|m| {
+                let id = m.folder_id.to_lowercase();
+                let name = numbered_folder_name(&folders, &id, &m.name).unwrap_or(m.name);
+                (id, name)
+            })
+            .collect()
     }
 
     fn internal_inputs(&self) -> Vec<(String, String)> {

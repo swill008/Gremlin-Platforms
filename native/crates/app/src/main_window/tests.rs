@@ -79,6 +79,7 @@ fn input_devices_follow_the_profiles_vjoy_as_input_and_unplugged_names_are_looke
     let devices = AppDevices {
         list: Arc::clone(&list),
         profile: Arc::clone(&host.host),
+        controls: None,
     };
     let vjoy_ids = |rows: &[DeviceRow]| -> Vec<i64> {
         rows.iter()

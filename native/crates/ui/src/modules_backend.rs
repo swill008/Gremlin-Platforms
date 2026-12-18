@@ -62,7 +62,9 @@ pub trait ModulesBackend: Status + Cards + Send + Sync {
     // Configure Module
     /// `_load_module_doc` and the "open module" line.
     fn open_module(&self, name: &str, guid: &str) -> Map<String, Value>;
-    fn device_info(&self, guid: &str) -> Option<DeviceInfo>;
+    /// The device's controls (03 S151): its live list when plugged in, else the folder's.
+    /// `None` for a device that is neither plugged in nor set up here.
+    fn device_info(&self, guid: &str, name: &str) -> Option<DeviceInfo>;
     fn device_connected(&self, guid: &str, name: &str) -> bool;
     fn osc_items(&self) -> Vec<OscItem>;
     fn keyboard_listed(&self) -> Vec<Key>;

@@ -31,8 +31,8 @@ impl Labels for Names {
 #[derive(Default)]
 struct Plugged(AtomicBool, Mutex<Vec<(String, String)>>);
 
-impl PluggedDevices for Plugged {
-    fn plugged(&self, guid: &str, name: &str) -> bool {
+impl OpenablePages for Plugged {
+    fn can_open(&self, guid: &str, name: &str) -> bool {
         lock(&self.1).push((guid.to_owned(), name.to_owned()));
         self.0.load(Ordering::SeqCst)
     }
@@ -203,14 +203,14 @@ fn a_saved_state_that_is_not_an_object_reads_as_empty() {
 }
 
 #[test]
-fn clipboard_and_plugged_are_passed_on() {
+fn clipboard_and_can_open_are_passed_on() {
     let m = made();
     m.backend.set_clipboard("copied");
     assert_eq!(*lock(&m.clipboard.0), ["copied"]);
     let row = open_row(&m);
-    assert!(!m.backend.plugged(&row));
+    assert!(!m.backend.can_open(&row));
     m.plugged.0.store(true, Ordering::SeqCst);
-    assert!(m.backend.plugged(&row));
+    assert!(m.backend.can_open(&row));
     assert_eq!(
         lock(&m.plugged.1)[0],
         (row.device_guid.clone(), row.device_name.clone())

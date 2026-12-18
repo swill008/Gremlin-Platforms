@@ -8,7 +8,7 @@
 //! clipboard, edits made, Undo state, refused boxes, signals).
 
 use super::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 const EXPECTED: &str = include_str!("testdata/expected.json");
 
@@ -24,6 +24,8 @@ struct FakeState {
     findings: HashMap<String, Vec<HealthFinding>>,
     raising: HashSet<String>,
     counts_fail: bool,
+    /// Devices that have a module here (D-OFFLINE-EDIT).
+    modules: HashSet<String>,
     device_names: HashMap<String, String>,
     refuse_on: i64,
     refuse_generic: bool,
@@ -111,6 +113,12 @@ impl Fake {
             drop(st);
             self.set_rows(rows);
             st = self.inner.lock().unwrap();
+        }
+        if let Some(list) = config["modules"].as_array() {
+            st.modules = list
+                .iter()
+                .filter_map(|g| g.as_str().map(str::to_owned))
+                .collect();
         }
         if let Some(v) = config["counts_fail"].as_bool() {
             st.counts_fail = v;
@@ -208,6 +216,10 @@ impl HealthBackend for Fake {
     fn device_name(&self, guid: &str) -> Option<String> {
         let st = self.inner.lock().unwrap();
         Some(st.device_names.get(guid).cloned().unwrap_or_default())
+    }
+
+    fn can_open(&self, guid: &str, _name: &str) -> bool {
+        self.inner.lock().unwrap().modules.contains(guid)
     }
 
     fn describe(&self, row: &WindowRow) -> String {
@@ -440,6 +452,48 @@ fn the_window_matches_the_python_model() {
         }
     }
     assert!(steps > 250, "{steps} steps");
+}
+
+/// D-OFFLINE-EDIT (03 S150, 01 S197). Fails on the old code: Open's message came for every
+/// "Not plugged in" row, module or not; now only a device with no module has it.
+#[test]
+fn open_works_for_an_unplugged_device_with_a_module_and_says_so_for_one_without() {
+    let expected: Value = serde_json::from_str(EXPECTED).unwrap();
+    let mut checked = 0;
+    for scenario in expected["scenarios"].as_array().unwrap() {
+        let be = Fake::new(&scenario["config"], &scenario["rows"]);
+        let mut win = HealthWindow::default();
+        let mut log = Vec::new();
+        let started = win.start(&be);
+        apply(&mut win, &started, &mut log);
+        for step in scenario["steps"].as_array().unwrap() {
+            let op = &step["op"];
+            let asks =
+                op["op"] == "open_message" && step["ret"].as_str().is_some_and(|m| !m.is_empty());
+            if asks {
+                let row = op["row"].as_i64().unwrap();
+                let guids: Vec<String> = be
+                    .inner
+                    .lock()
+                    .unwrap()
+                    .rows
+                    .iter()
+                    .map(|r| r.device_guid.clone())
+                    .collect();
+                be.set_config(&json!({ "modules": guids }));
+                assert_eq!(win.open_message(&be, row), "", "with a module here");
+                be.set_config(&json!({ "modules": [] }));
+                assert_eq!(win.open_message(&be, row), step["ret"], "with none");
+                checked += 1;
+            }
+            log.clear();
+            run_op(&mut win, &be, op, &mut log);
+        }
+    }
+    assert!(
+        checked > 0,
+        "no scenario asks Open about an unplugged device"
+    );
 }
 
 #[test]

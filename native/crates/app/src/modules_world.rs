@@ -26,6 +26,7 @@ use gremlin_ui::driver_input_window::{DeviceInfo, Key, OscItem};
 use gremlin_ui::module_window::{CantSend, PhysicalDevice, VJoyDevice, Wire};
 use serde_json::{json, Value};
 
+use crate::known_controls::DeviceControls;
 use crate::profile_host::ProfileHost;
 use crate::program_bus::Guard;
 use crate::program_owners::ProgramOwners;
@@ -57,6 +58,8 @@ pub(crate) struct ProgramModulesWorld {
     activity: Arc<ActivityLog>,
     /// The Device Mapping Editor's host: the cards' photos.
     hardware: Arc<RustHardwareHost>,
+    /// Which controls a device has, plugged in or not (03 S151).
+    controls: Arc<DeviceControls>,
     user_folder: PathBuf,
     seams: Seams,
     /// The program bus connections of the live presses (`modules_feed::follow`).
@@ -82,6 +85,7 @@ impl ProgramModulesWorld {
     ) -> Self {
         Self {
             engine: Arc::downgrade(engine),
+            controls: engine.device_controls(Arc::clone(&devices)),
             devices,
             profile,
             aliases,
@@ -221,11 +225,15 @@ impl ModulesWorld for ProgramModulesWorld {
             .unwrap_or_else(|_| raw.to_owned())
     }
 
-    fn device_info(&self, guid: &str) -> Option<DeviceInfo> {
-        self.connected(guid).map(|d| DeviceInfo {
-            axis_ids: d.axes.iter().map(|a| i64::from(*a)).collect(),
-            button_count: i64::from(d.button_count),
-            hat_count: i64::from(d.hat_count),
+    /// The one owner of a device's controls answers (03 S151): the live list, else the folder's.
+    fn device_info(&self, guid: &str, name: &str) -> Option<DeviceInfo> {
+        let known = self.controls.of(guid, name)?;
+        let ids = |ids: &[u32]| ids.iter().map(|id| i64::from(*id)).collect::<Vec<_>>();
+        Some(DeviceInfo {
+            axis_ids: ids(&known.axes),
+            button_ids: ids(&known.buttons),
+            hat_ids: ids(&known.hats),
+            complete: known.complete,
         })
     }
 

@@ -64,7 +64,9 @@ pub trait ImportEnv {
     ) -> io::Result<BTreeMap<String, String>>;
     /// `store.named_refs(doc)`.
     fn named_refs(&self, doc: &Value) -> BTreeSet<String>;
-    /// `store.connected_input_ids(guid)`: None when the device isn't connected.
+    /// `store.connected_input_ids(guid)`: the whole control list of the device: what Windows
+    /// lists while it is plugged in, else the owner's complete stored list (03 S151). None: not
+    /// plugged in and only the ticked controls are known, or nothing is.
     fn connected_limits(&self, guid: &str) -> Option<Limits>;
     /// `device_class.device_kind(guid, name)`: "keyboard", "logical_device", ... or "".
     fn device_kind(&self, guid: &str, name: &str) -> String;
@@ -272,6 +274,17 @@ fn ids_of(claim: &Value, kind: &str) -> BTreeSet<i64> {
         .into_iter()
         .filter_map(|n| i64::try_from(n).ok())
         .collect()
+}
+
+/// Every control a module file's claim names: what an import keeps when the device's own
+/// list isn't known.
+fn file_limits(doc: &Map<String, Value>) -> Limits {
+    let claim = doc.get("claim").cloned().unwrap_or(Value::Null);
+    Limits {
+        buttons: ids_of(&claim, "button"),
+        axes: ids_of(&claim, "axis"),
+        hats: ids_of(&claim, "hat"),
+    }
 }
 
 fn as_map(value: Option<&Value>) -> Map<String, Value> {
@@ -735,13 +748,17 @@ impl ModuleImport {
         let kind = env.device_kind(guid, name);
         let keep_keys = kind == "keyboard";
         let no_limits = kind == "keyboard" || kind == "logical_device";
+        // A device that isn't plugged in isn't refused (03 S57, S150): its stored list checks the
+        // file; with only the ticked controls known, the file keeps all of its controls.
         let limits = if no_limits {
             Some(Limits::default())
         } else {
             env.connected_limits(guid)
+                .or_else(|| dest.is_file().then(|| file_limits(&doc)))
         };
         let Some(limits) = limits else {
-            return "This device isn't connected, so the file can't be checked.".to_owned();
+            return "This device isn't set up on this PC, so the file can't be imported onto it."
+                .to_owned();
         };
         const CURRENT_BAD: &str = "The current file couldn't be read, so it wasn't replaced.";
         let mut previous_background: Vec<Value> = Vec::new();

@@ -611,17 +611,17 @@ ApplicationWindow {
     }
 
     // The device under the open Device Bindings page can change without a card
-    // click: an unplugged stick moves the page to the first stick left, or to
-    // the Logical Device when none is (UIState, 02 S33). The page then
+    // click: an unplugged stick with no module moves the page to the first
+    // stick left, or to the Logical Device when none is (UIState, 02 S33); one
+    // with a module keeps the page and any open action draft. The page then
     // belongs to that device: title, focused card, direction and panels
     // (05 S105).
-    Instantiator {
-        id: _cardGuids
-        model: _moduleModel
-        delegate: QtObject {
-            required property string slug
-            required property string guid
-        }
+    // Counts the card list's reloads, so a binding that asks for a card follows
+    // a device being plugged in or out.
+    property int _cardsRev: 0
+    Connections {
+        target: _moduleModel
+        function onModelReset() { ++_root._cardsRev }
     }
 
     function _plainGuid(text) {
@@ -632,12 +632,9 @@ ApplicationWindow {
         var want = _plainGuid(guid)
         if (!want.length)
             return null
-        for (var i = 0; i < _cardGuids.count; i++) {
-            var row = _cardGuids.objectAt(i)
-            if (row && _plainGuid(row.guid) === want)
-                return _moduleModel.cardMap(row.slug)
-        }
-        return null
+        var rev = _cardsRev
+        var card = _moduleModel ? _moduleModel.cardForGuid(String(guid)) : null
+        return card && card.guid ? card : null
     }
 
     function followShownDevice() {

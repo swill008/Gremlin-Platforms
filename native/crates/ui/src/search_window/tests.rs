@@ -8,7 +8,7 @@
 
 use super::*;
 use gremlin_core::search_query::NoLabels;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 const EXPECTED: &str = include_str!("testdata/expected.json");
 const INDEX_EXPECTED: &str = include_str!("../../../core/src/search_index/testdata/expected.json");
@@ -34,6 +34,8 @@ struct FakeState {
     status: Option<IndexStatus>,
     state: Value,
     plugged: HashMap<String, bool>,
+    /// Devices that aren't plugged in but have a module here (D-OFFLINE-EDIT).
+    modules: HashSet<String>,
     device_names: HashMap<String, String>,
     parents: HashMap<String, Vec<String>>,
     edit: String,
@@ -77,6 +79,12 @@ impl Fake {
             st.plugged = map
                 .iter()
                 .map(|(k, v)| (k.clone(), v.as_bool().unwrap()))
+                .collect();
+        }
+        if let Some(list) = config["modules"].as_array() {
+            st.modules = list
+                .iter()
+                .filter_map(|g| g.as_str().map(str::to_owned))
                 .collect();
         }
         if let Some(map) = config["device_names"].as_object() {
@@ -143,9 +151,10 @@ impl SearchBackend for Fake {
     fn set_clipboard(&self, text: &str) {
         self.inner.lock().unwrap().clip.push(text.to_owned());
     }
-    fn plugged(&self, row: &WindowRow) -> bool {
+    fn can_open(&self, row: &WindowRow) -> bool {
         let st = self.inner.lock().unwrap();
-        st.plugged.get(&row.device_guid).copied().unwrap_or(true)
+        st.modules.contains(&row.device_guid)
+            || st.plugged.get(&row.device_guid).copied().unwrap_or(true)
     }
     fn device_name(&self, guid: &str) -> Option<String> {
         let st = self.inner.lock().unwrap();
@@ -446,6 +455,45 @@ fn every_scenario_matches_the_python_model() {
     assert!(steps > 300, "{steps} steps");
 }
 
+/// D-OFFLINE-EDIT (03 S150, 01 S195). Fails on the old code: Open's message came for every
+/// device that isn't plugged in, module or not; now only a device with no module has it.
+#[test]
+fn open_works_for_an_unplugged_device_with_a_module_and_says_so_for_one_without() {
+    let data = expected();
+    let mut checked = 0;
+    for scenario in data["scenarios"].as_array().unwrap() {
+        let (mut win, be) = start(scenario);
+        let mut refused: Vec<Value> = Vec::new();
+        for step in scenario["steps"].as_array().unwrap() {
+            let op = &step["op"];
+            let asks =
+                op["op"] == "open_message" && step["ret"].as_str().is_some_and(|m| !m.is_empty());
+            if asks {
+                let row = op["row"].as_i64().unwrap();
+                let guids: Vec<String> = be
+                    .inner
+                    .lock()
+                    .unwrap()
+                    .rows
+                    .iter()
+                    .map(|r| r.device_guid.clone())
+                    .collect();
+                be.set_config(&json!({ "modules": guids }));
+                assert_eq!(win.open_message(&be, row), "", "with a module here");
+                be.set_config(&json!({ "modules": [] }));
+                assert_eq!(win.open_message(&be, row), step["ret"], "with none");
+                checked += 1;
+            }
+            run_op(&mut win, &be, op, &mut refused);
+            win.commit();
+        }
+    }
+    assert!(
+        checked > 0,
+        "no scenario asks Open about an unplugged device"
+    );
+}
+
 #[test]
 fn constants_match_python() {
     let data = expected();
@@ -591,7 +639,7 @@ fn undo_outcomes() {
         }
         fn save_state(&self, _: &Value) {}
         fn set_clipboard(&self, _: &str) {}
-        fn plugged(&self, _: &WindowRow) -> bool {
+        fn can_open(&self, _: &WindowRow) -> bool {
             true
         }
         fn device_name(&self, _: &str) -> Option<String> {

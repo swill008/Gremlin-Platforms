@@ -210,6 +210,8 @@ pub mod qobject {
         #[qinvokable]
         fn connected_sticks(self: &DeviceLibraryModel) -> QList_QVariant;
         #[qinvokable]
+        fn copy_targets(self: &DeviceLibraryModel) -> QList_QVariant;
+        #[qinvokable]
         fn profiles_using(
             self: Pin<&mut DeviceLibraryModel>,
             guids: &QList_QVariant,
@@ -1197,6 +1199,10 @@ impl qobject::DeviceLibraryModel {
         self.read(QList::default(), |st, _| {
             list_value(&st.lib.connected_sticks())
         })
+    }
+
+    fn copy_targets(&self) -> QList<QVariant> {
+        self.read(QList::default(), |st, _| list_value(&st.lib.copy_targets()))
     }
 
     fn profiles_using(self: Pin<&mut Self>, guids: &QList<QVariant>, always_open: bool) -> i32 {

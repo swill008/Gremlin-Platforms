@@ -1370,6 +1370,44 @@ impl Library {
         })
     }
 
+    /// `copyTargets`: the To list of Copy to Another Stick (10 S22): the sticks plugged in now
+    /// first, then the copyable ones that aren't, each with " (Not connected)" after its name
+    /// (the `label` only; `name` stays plain). A stick with no module file here, never plugged
+    /// in, is left out.
+    pub fn copy_targets(&self) -> Value {
+        let away = |d: &&Value| {
+            get(d, "state").and_then(Value::as_str) == Some("not_connected")
+                && truthy(get(d, "module"))
+                && truthy(get(d, "guid"))
+                && !truthy(get(d, "builtIn"))
+        };
+        let connected = self.connected_sticks();
+        let others: Vec<&Value> = self.devices.iter().filter(away).collect();
+        let plugged: Vec<&Value> = connected
+            .as_array()
+            .map_or_else(Vec::new, |a| a.iter().collect());
+        let names: Vec<String> = plugged
+            .iter()
+            .copied()
+            .chain(others.iter().copied())
+            .map(|d| pytext::casefold(&s(d, "name", "")))
+            .collect();
+        let mut out: Vec<Value> = plugged.into_iter().cloned().collect();
+        out.extend(others.iter().map(|dev| {
+            let mut label = format!("{} (Not connected)", twin_label(dev, &names));
+            if truthy(get(dev, "description")) {
+                label.push_str(&format!("  ({})", s(dev, "description", "")));
+            }
+            json!({
+                "key": get_or(dev, "key", json!("")),
+                "name": get_or(dev, "name", json!("")),
+                "guid": get_or(dev, "guid", json!("")),
+                "label": label,
+            })
+        }));
+        Value::Array(out)
+    }
+
     /// `connectedSticks`: the devices plugged in now, for the To lists (S22, S26).
     pub fn connected_sticks(&self) -> Value {
         let connected: Vec<&Value> = self

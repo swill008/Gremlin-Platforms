@@ -102,18 +102,28 @@ impl ImportEnv for LibraryStore {
     }
 
     /// `store.connected_input_ids(guid)`: the buttons, axes and hats the connected device
-    /// reports; None when it is not connected.
+    /// reports; else the owner's whole stored list of a device that isn't plugged in (03 S151);
+    /// None when only the ticked controls are known.
     fn connected_limits(&self, guid: &str) -> Option<Limits> {
         let key = guid_key(guid);
         if key.is_empty() {
             return None;
         }
-        let device = self
+        let Some(device) = self
             .outside
             .live()
             .into_iter()
             .map(|d| d.live)
-            .find(|d| guid_key(&d.guid) == key)?;
+            .find(|d| guid_key(&d.guid) == key)
+        else {
+            let stored = self.stored_controls(guid)?;
+            let set = |ids: &[u32]| ids.iter().map(|n| i64::from(*n)).collect::<BTreeSet<i64>>();
+            return Some(Limits {
+                buttons: set(&stored.buttons),
+                axes: set(&stored.axes),
+                hats: set(&stored.hats),
+            });
+        };
         let upto = |count: i64| (1..=count).collect::<BTreeSet<i64>>();
         let mut axes: BTreeSet<i64> = device
             .axis_indices

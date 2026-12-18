@@ -201,6 +201,9 @@ struct World {
     uid: Mutex<Option<String>>,
     /// The sticks plugged in (none unless a test plugs one in).
     plugged: Mutex<Vec<PhysicalDevice>>,
+    /// Every id with a name counts as plugged in for a Save (the Python golden saved plugged-in
+    /// sticks; an unplugged one keeps its stored id, D-OFFLINE-EDIT, and has its own test).
+    saves_plugged: AtomicBool,
 }
 
 impl ModulesWorld for World {
@@ -232,11 +235,11 @@ impl ModulesWorld for World {
             raw.into()
         }
     }
-    fn device_info(&self, _guid: &str) -> Option<DeviceInfo> {
+    fn device_info(&self, _guid: &str, _name: &str) -> Option<DeviceInfo> {
         None
     }
     fn device_connected(&self, _guid: &str, _name: &str) -> bool {
-        false
+        self.saves_plugged.load(Ordering::SeqCst)
     }
     fn wires(&self) -> Vec<Wire> {
         Vec::new()
@@ -374,6 +377,7 @@ impl Rig {
             running: AtomicBool::new(false),
             uid: Mutex::new(None),
             plugged: Mutex::default(),
+            saves_plugged: AtomicBool::new(false),
         });
         let config = FakeConfig::with(
             &status_options()
@@ -627,6 +631,14 @@ fn every_case_ends_as_the_python_page_backend_ended_it() {
                 blob => rig.write(rel, &bytes_of(blob)),
             }
         }
+        // The two cases that save a claim ran for plugged-in sticks (D-OFFLINE-EDIT).
+        rig.world.saves_plugged.store(
+            matches!(
+                name.as_str(),
+                "claim_saves" | "claim_save_through_an_open_edit"
+            ),
+            Ordering::SeqCst,
+        );
         let ops = fill(&case["ops"], &names);
         let mut kept = BTreeMap::new();
         let mut results = Vec::new();
@@ -1392,4 +1404,51 @@ fn two_unplugged_sticks_of_one_name_have_two_cards() {
     assert_eq!(once.len(), 3, "{keys:?}");
     let twin = found.iter().find(|d| d.name == "Pilot (2)").unwrap();
     assert_eq!(twin.guid, second);
+}
+
+// D-OFFLINE-EDIT (03 S46, S109, S150). Fails on the old code: a Save for a stick that isn't
+// plugged in wrote the id it was opened with over the file's own `boundGuidLocal` and
+// `boundName`.
+#[test]
+fn saving_an_unplugged_stick_goes_through_the_store_and_keeps_the_rest_of_the_file() {
+    let rig = race_rig("unplugged-save");
+    rig.write(
+        "Stick A/module.json",
+        json!({"kind": "control.hardware", "device": "Stick A", "direction": "source",
+               "boundName": "Stick A (old name)",
+               "boundGuidLocal": "AAAAAAAA-0000-4000-8000-000000000001",
+               "claim": {"buttons": [1, 2], "axes": [3], "hats": [], "keys": [],
+                         "friendly": {"button:2": "Fire", "axis:3": "Throttle"}},
+               "calibration": {"3": {"low": -1.0}}, "nodes": [{"id": 1}], "space": "pixel"})
+        .to_string()
+        .as_bytes(),
+    );
+    let mut args = claim_args(&rig, &[2, 4]);
+    args["input"]["axes"] = json!([3]);
+    args["input"]["edited"] = json!([["button:4", "Hat button"]]);
+    args["input"]["claimed_keys"] = json!(["button:2", "axis:3", "button:4"]);
+    let (written, _) = rig.backend.write_claim(&args).expect("the save is written");
+    assert_eq!(written["claim"]["buttons"], json!([2, 4]));
+    assert_eq!(written["claim"]["axes"], json!([3]));
+    assert_eq!(
+        written["claim"]["friendly"],
+        json!({"button:2": "Fire", "axis:3": "Throttle", "button:4": "Hat button"})
+    );
+    assert_eq!(written["boundName"], "Stick A (old name)");
+    assert_eq!(
+        written["boundGuidLocal"],
+        "AAAAAAAA-0000-4000-8000-000000000001"
+    );
+    assert_eq!(written["calibration"], json!({"3": {"low": -1.0}}));
+    assert_eq!(written["nodes"], json!([{"id": 1}]));
+    assert_eq!(written["space"], "pixel");
+    assert_eq!(written["direction"], "source");
+    // The same file, under the device's own folder: no other folder got a module file.
+    let with_file: Vec<String> = std::fs::read_dir(&rig.root)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.join("module.json").is_file())
+        .map(|p| file_name(&p))
+        .collect();
+    assert_eq!(with_file, vec!["Stick A".to_owned()]);
 }

@@ -793,6 +793,8 @@ pub struct DeviceContext {
     pub aliases: HashMap<String, String>,
     /// A connected stick's (guid key) buttons, axes and hats in number (03 S109, 10).
     pub counts: HashMap<String, (usize, usize, usize)>,
+    /// A connected stick's (guid key) axis ids, in the driver's order (03 S151).
+    pub axis_ids: HashMap<String, Vec<u32>>,
 }
 
 impl DeviceContext {
@@ -1298,28 +1300,107 @@ pub fn stored_controls(folder: &Path) -> Option<(usize, usize, usize)> {
     Some((count("buttons")?, count("axes")?, count("hats")?))
 }
 
-/// The highest button, axis and hat number a folder's module file claims or names (a claimed
-/// id, or a friendly name "button:3"); 0 for none.
-fn named_controls(folder: &FolderEntry) -> (usize, usize, usize) {
-    let claim = Claim::read(&read_json_quiet(&folder.path.join(MODULE_FILE)));
-    let top = |ids: &BTreeSet<u32>| ids.iter().next_back().copied().unwrap_or(0) as usize;
-    let (mut buttons, mut axes, mut hats) =
-        (top(&claim.buttons), top(&claim.axes), top(&claim.hats));
+/// How many axes a stick can have: ids 1 to 8 (X to Slider 2).
+const ALL_AXES: usize = 8;
+
+/// The controls a device has, by id, as far as the program knows them (03 S151).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct KnownControls {
+    /// Axis ids, in the driver's order.
+    pub axes: Vec<u32>,
+    pub buttons: Vec<u32>,
+    pub hats: Vec<u32>,
+    /// The whole list: false when only the ticked and named controls, and the numbers that
+    /// were stored, are known.
+    pub complete: bool,
+}
+
+impl KnownControls {
+    /// The list of a device that has `buttons` buttons, `hats` hats and these axes.
+    pub fn full(axes: Vec<u32>, buttons: u32, hats: u32) -> Self {
+        Self {
+            axes,
+            buttons: (1..=buttons).collect(),
+            hats: (1..=hats).collect(),
+            complete: true,
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.axes.is_empty() && self.buttons.is_empty() && self.hats.is_empty()
+    }
+}
+
+/// The controls of the device a folder belongs to, while it isn't plugged in (03 S151): the
+/// stored numbers and axis ids (`device.json`), else what the module file ticks and names.
+pub fn known_controls(folder: &Path) -> KnownControls {
+    let (ticked_buttons, ticked_axes, ticked_hats) = named_ids(folder);
+    let mut known = KnownControls::default();
+    if let Some((buttons, axes, hats)) = stored_controls(folder) {
+        let count = |n: usize| u32::try_from(n).unwrap_or(0);
+        let ids = match stored_axis_ids(folder) {
+            Some(ids) if ids.len() == axes => Some(ids),
+            _ if axes == ALL_AXES => Some((1..=count(ALL_AXES)).collect()),
+            _ if axes == ticked_axes.len() => Some(ticked_axes.iter().copied().collect()),
+            _ => None,
+        };
+        let complete = ids.is_some();
+        known = KnownControls::full(ids.unwrap_or_default(), count(buttons), count(hats));
+        known.complete = complete;
+    }
+    // What is ticked or named is always listed, so a save can't drop it.
+    for (list, ticked) in [
+        (&mut known.axes, ticked_axes),
+        (&mut known.buttons, ticked_buttons),
+        (&mut known.hats, ticked_hats),
+    ] {
+        for id in ticked {
+            if !list.contains(&id) {
+                list.push(id);
+            }
+        }
+    }
+    known
+}
+
+/// The axis ids stored with the numbers of [`stored_controls`]; none when they never were.
+pub fn stored_axis_ids(folder: &Path) -> Option<Vec<u32>> {
+    read_json_quiet(&folder.join(ID_FILE))
+        .get("controls")?
+        .get("axisIds")?
+        .as_array()?
+        .iter()
+        .map(|id| id.as_u64().and_then(|n| u32::try_from(n).ok()))
+        .collect()
+}
+
+/// The button, axis and hat ids a folder's module file ticks or names.
+fn named_ids(folder: &Path) -> (BTreeSet<u32>, BTreeSet<u32>, BTreeSet<u32>) {
+    let claim = Claim::read(&read_json_quiet(&folder.join(MODULE_FILE)));
+    let (mut buttons, mut axes, mut hats) = (claim.buttons, claim.axes, claim.hats);
     for key in claim.friendly.keys() {
         let Some((kind, number)) = key.split_once(':') else {
             continue;
         };
-        let Ok(number) = number.parse::<usize>() else {
+        let Some(number) = number.parse::<u32>().ok().filter(|n| *n > 0) else {
             continue;
         };
         match kind {
-            "button" => buttons = buttons.max(number),
-            "axis" => axes = axes.max(number),
-            "hat" => hats = hats.max(number),
-            _ => {}
-        }
+            "button" => buttons.insert(number),
+            "axis" => axes.insert(number),
+            "hat" => hats.insert(number),
+            _ => false,
+        };
     }
     (buttons, axes, hats)
+}
+
+/// The highest button, axis and hat number a folder's module file claims or names (a claimed
+/// id, or a friendly name "button:3"); 0 for none.
+fn named_controls(folder: &FolderEntry) -> (usize, usize, usize) {
+    let (buttons, axes, hats) = named_ids(&folder.path);
+    let top = |ids: &BTreeSet<u32>| ids.iter().next_back().copied().unwrap_or(0) as usize;
+    (top(&buttons), top(&axes), top(&hats))
 }
 
 /// A folder of the device's name may be taken by a stick with a new id (03 S109): a folder
@@ -1540,6 +1621,8 @@ pub struct GateSources {
     pub aliases: HashMap<String, String>,
     /// A connected stick's (guid key) buttons, axes and hats in number.
     pub counts: HashMap<String, (usize, usize, usize)>,
+    /// A connected stick's (guid key) axis ids, in the driver's order.
+    pub axis_ids: HashMap<String, Vec<u32>>,
 }
 
 impl GateSources {
@@ -1563,6 +1646,7 @@ impl GateSources {
             twins: self.twins.clone(),
             aliases: self.aliases.clone(),
             counts: self.counts.clone(),
+            axis_ids: self.axis_ids.clone(),
         }
     }
 }
@@ -4000,6 +4084,81 @@ mod tests {
 
     fn dir_for(base: &Path, ctx: &DeviceContext, name: &str, guid: &str) -> String {
         dir_name(find_device_dir(&read_folders(base), ctx, name, guid))
+    }
+
+    /// 03 S151: the controls of a stick that isn't plugged in, from its folder. The stored axis
+    /// ids win; without them the list is whole only when no other axes are possible; with no
+    /// numbers at all it is what the module file ticks and names, never more.
+    #[test]
+    fn an_unplugged_sticks_controls_come_from_its_folder() {
+        let base = temp_folder("known");
+        let a = stored_guid_key(STICK);
+        let doc = json!({"device": "Stick", "claim": {"buttons": [1, 4], "axes": [1, 7],
+                         "hats": [], "friendly": {"button:9": "Eject"}}});
+        put_folder(&base, "Stick", &a, "Stick", Some(doc));
+        let folder = base.join("Stick");
+        let only = known_controls(&folder);
+        assert_eq!(
+            (only.axes, only.buttons, only.hats, only.complete),
+            (vec![1, 7], vec![1, 4, 9], vec![], false)
+        );
+        // Three axes, two ticked: which the third is isn't known.
+        store_controls(&base, "Stick", &a, "Stick", (12, 3, 1));
+        let part = known_controls(&folder);
+        assert_eq!((part.axes, part.complete), (vec![1, 7], false));
+        assert_eq!((part.buttons.len(), part.hats), (12, vec![1]));
+        // As many as are ticked, or all eight: no doubt.
+        store_controls(&base, "Stick", &a, "Stick", (12, 2, 1));
+        assert_eq!(
+            known_controls(&folder),
+            KnownControls::full(vec![1, 7], 12, 1)
+        );
+        store_controls(&base, "Stick", &a, "Stick", (12, 8, 1));
+        assert_eq!(
+            known_controls(&folder),
+            KnownControls::full((1..=8).collect(), 12, 1)
+        );
+        // Stored ids.
+        fs::write(
+            folder.join(ID_FILE),
+            json!({"format": 1, "id": a, "name": "Stick", "controls":
+                   {"buttons": 12, "axes": 3, "hats": 1, "axisIds": [1, 2, 7]}})
+            .to_string(),
+        )
+        .unwrap();
+        assert_eq!(
+            known_controls(&folder),
+            KnownControls::full(vec![1, 2, 7], 12, 1)
+        );
+        // A ticked or named control the stored numbers leave out is listed all the same.
+        store_controls(&base, "Stick", &a, "Stick", (3, 8, 1));
+        assert_eq!(known_controls(&folder).buttons, vec![1, 2, 3, 4, 9]);
+    }
+
+    /// 03 S150: an edit of a stick that isn't plugged in never goes to the folder of a connected
+    /// stick of the same name: by the numbered name its windows use, and by the plain name with
+    /// its twin name kept.
+    #[test]
+    fn an_unplugged_twins_folder_is_never_the_connected_twins() {
+        let base = temp_folder("dir-off-twin");
+        let here = stored_guid_key(STICK);
+        let away = stored_guid_key(OTHER);
+        let doc = || Some(json!({"device": "Pilot", "claim": {"buttons": [1]}}));
+        put_folder(&base, "Pilot", &here, "Pilot", doc());
+        put_folder(&base, "Pilot (2)", &away, "Pilot (2)", doc());
+        let mut ctx = DeviceContext {
+            sticks: vec![connected("Pilot", &here)],
+            ..DeviceContext::default()
+        };
+        assert_eq!(dir_for(&base, &ctx, "Pilot (2)", &away), "Pilot (2)");
+        let folders = read_folders(&base);
+        assert_eq!(
+            numbered_folder_name(&folders, &away, "Pilot").as_deref(),
+            Some("Pilot (2)")
+        );
+        ctx.twins.insert(away.clone(), "Pilot (2)".into());
+        assert_eq!(dir_for(&base, &ctx, "Pilot (2)", &away), "Pilot (2)");
+        assert_eq!(dir_for(&base, &ctx, "Pilot", &away), "Pilot (2)");
     }
 
     /// GC-MODULES-2-1 (list 10, 03 S109), through `find_device_dir`: a stick with a new id takes

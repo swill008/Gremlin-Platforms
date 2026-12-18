@@ -11,6 +11,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+use gremlin_core::module_pairing::NOT_CONNECTED_SUFFIX;
+
 /// Qt's `UserRole`.
 pub const USER_ROLE: i32 = 0x0100;
 
@@ -177,7 +179,9 @@ pub fn take_dropped() -> Vec<u64> {
 }
 
 /// The roles of `ViewerDeviceModel`.
-pub const VIEWER_ROLES: [&str; 4] = ["guid", "name", "pairLabel", "mapped"];
+/// `label` is the name as the list shows it: a device that isn't plugged in ends in
+/// " (Not connected)" (07 S5).
+pub const VIEWER_ROLES: [&str; 6] = ["guid", "name", "pairLabel", "mapped", "connected", "label"];
 
 /// A device of the Device Mapping Editor's list.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -186,6 +190,8 @@ pub struct ViewerRow {
     pub name: String,
     pub pair_label: String,
     pub mapped: bool,
+    /// Plugged in now; false: only its module is here (03 S150).
+    pub connected: bool,
 }
 
 /// The Device Mapping Editor's device list (`ViewerDeviceModel`).
@@ -195,10 +201,11 @@ pub struct ViewerList {
 }
 
 impl ViewerList {
-    /// The rows of a read: the wired devices first, each group by lower-case name (stable).
+    /// The rows of a read: the devices that are there first, then the others; in each group
+    /// the wired devices first, each by lower-case name (stable).
     pub fn read(be: &dyn ViewerBackend) -> Vec<ViewerRow> {
         let mut rows = be.viewer_device_rows();
-        rows.sort_by_cached_key(|row| (!row.mapped, row.name.to_lowercase()));
+        rows.sort_by_cached_key(|row| (!row.connected, !row.mapped, row.name.to_lowercase()));
         rows
     }
 
@@ -221,8 +228,21 @@ impl ViewerList {
             "guid" => Cell::Text(r.guid.clone()),
             "name" => Cell::Text(r.name.clone()),
             "pairLabel" => Cell::Text(r.pair_label.clone()),
+            "connected" => Cell::Bool(r.connected),
+            "label" => Cell::Text(r.label()),
             _ => Cell::Bool(r.mapped),
         })
+    }
+}
+
+impl ViewerRow {
+    /// The name as the list shows it (07 S5).
+    pub fn label(&self) -> String {
+        if self.connected {
+            self.name.clone()
+        } else {
+            format!("{}{}", self.name, NOT_CONNECTED_SUFFIX)
+        }
     }
 }
 

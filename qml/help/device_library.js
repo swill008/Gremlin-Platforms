@@ -112,7 +112,7 @@ function topics() {
             + "<li>The delete items depend on the device's state. <b>Remove from Library…</b> shows when it isn't connected. <b>Clear Setup…</b> and <b>Delete Saved Setups…</b> show when it is.</li>"
             + "</ul>"
             + "<h4>A saved setup</h4>"
-            + "<p><b>Copy to Another Stick…</b>, <b>Restore to This Stick…</b> (when its stick is plugged in), <b>Export…</b>, <b>Rename…</b>, <b>Edit Description</b>, <b>Show in History</b>, <b>Keep This Autosave</b> (autosaves only) and <b>Delete…</b>.</p>"
+            + "<p><b>Copy to Another Stick…</b>, <b>Restore to This Stick…</b>, <b>Export…</b>, <b>Rename…</b>, <b>Edit Description</b>, <b>Show in History</b>, <b>Keep This Autosave</b> (autosaves only) and <b>Delete…</b>.</p>"
             + "<h4>An internal input</h4>"
             + "<p><b>Save to Device Library…</b>, <b>Restore…</b>, <b>Export…</b>, <b>Rename…</b> and <b>Edit Description</b>. See <a href=\"topic:device-library-built-in\">Internal inputs</a>.</p>"
             + "<h4>Empty space</h4>"
@@ -134,7 +134,7 @@ function topics() {
             + "<h4>What you see</h4>"
             + "<ul>"
             + "<li><b>Connected</b>: plugged in now.</li>"
-            + "<li><b>Not connected</b>: set up here but unplugged, or a device that came only from someone else's device file. You can copy from it but not to it.</li>"
+            + "<li><b>Not connected</b>: set up here but unplugged, or a device that came only from someone else's device file. You can copy to a stick that's set up here, plugged in or not. A device that was never set up here can be copied from, never to.</li>"
             + "<li><b>Deleted</b>: removed with <b>Delete Device</b> on Home or <b>Delete File</b> in Module Setup. Its autosave is listed under it.</li>"
             + "</ul>"
             + "<p>Select a device to see its name, description and state. The details also show its inputs, for example \"32 buttons, 6 axes, 1 hat\", and when it was last seen.</p>"
@@ -307,12 +307,12 @@ function topics() {
 
         // ---- Changing sticks -----------------------------------------------
         t("device-library-copy", "Changing sticks", "Copy a setup to another stick",
-            "<p>Use <b>Copy to Another Stick…</b> to put a saved setup, or a stick's current settings, on a stick that's plugged in.</p>"
+            "<p>Use <b>Copy to Another Stick…</b> to put a saved setup, or a stick's current settings, on a stick that has a setup here, plugged in or not.</p>"
             + "<h4>How to</h4>"
             + "<ol>"
             + "<li>Select a saved setup or a device, then choose <b>Copy to Another Stick…</b>. Double-clicking a saved setup does the same.</li>"
             + "<li>Check <b>From</b>. It shows a saved setup, or \"current settings\" for a stick that's set up here or plugged in. A device with neither uses its newest saved setup.</li>"
-            + "<li>Choose the <b>To</b> stick. The list shows only sticks that are plugged in.</li>"
+            + "<li>Choose the <b>To</b> stick. The list shows the plugged-in sticks first, then the others, each ending in <b>(Not connected)</b>.</li>"
             + "<li>Under <b>What to copy</b>, tick the parts. Parts the saved setup doesn't hold are grayed out.</li>"
             + "<li>Under <b>Bindings go into these profiles</b>, tick the profiles. <b>Tick All</b> ticks them all.</li>"
             + "<li>Under <b>Modes</b>, tick the modes. The ticked modes replace the target stick's bindings in those modes. A long list of modes scrolls in its own box.</li>"
@@ -330,9 +330,9 @@ function topics() {
             + "<li>The saved setup and the stick it came from never change.</li>"
             + "<li>You can copy from a stick that was never plugged in here, but not to it.</li>"
             + "</ul>",
-            ["device-library-restore", "device-library-profiles", "device-library-undo"]),
+            ["device-library-restore", "device-library-profiles", "device-library-undo", "home-devices-edit-unplugged"]),
         t("device-library-restore", "Changing sticks", "Restore a saved setup to its stick",
-            "<p><b>Restore to This Stick…</b> puts a saved setup back on the stick it belongs to, so you don't choose a To stick. That stick must be plugged in.</p>"
+            "<p><b>Restore to This Stick…</b> puts a saved setup back on the stick it belongs to, so you don't choose a To stick. The stick can be unplugged. Your settings take effect when it's reconnected.</p>"
             + "<h4>How to</h4>"
             + "<ol>"
             + "<li>Right-click the saved setup.</li>"
@@ -659,9 +659,9 @@ function topics() {
             + "<p>To share the stick's settings as they are now, right-click the device and choose <b>Export Current Setup…</b>. See <a href=\"topic:device-library-export\">Export a saved setup</a>.</p>",
             ["device-library-share-which", "device-library-export", "device-library-import"]),
         t("device-library-qa-cant-copy", "Common questions", "Why can't I copy to this stick?",
-            "<p>Copy and Swap work only onto sticks plugged in now, so the To list shows nothing else. Plug the stick in and open the dialog again.</p>"
+            "<p>The To list shows sticks that are set up here, plugged in or not. A stick that isn't plugged in ends in <b>(Not connected)</b>. Swap needs both sticks plugged in.</p>"
             + "<ul>"
-            + "<li>A device from someone else's device file has never been plugged in here. You can copy from it but not to it.</li>"
+            + "<li>A device from someone else's device file has never been set up here. You can copy from it but not to it.</li>"
             + "<li>Internal inputs can't be copied to.</li>"
             + "</ul>"
             + "<p>See <a href=\"topic:device-library-copy\">Copy a setup to another stick</a>.</p>",
@@ -680,7 +680,7 @@ function topics() {
             "<ul>"
             + "<li>The last change: choose <b>Edit › Undo</b> (<b>Ctrl+Z</b>), and again for the one before.</li>"
             + "<li>A change from an earlier session: right-click the row, choose <b>Show in History</b> and restore it there.</li>"
-            + "<li>A stick's earlier settings: right-click the autosave it kept and choose <b>Restore to This Stick…</b>. The stick must be plugged in.</li>"
+            + "<li>A stick's earlier settings: right-click the autosave it kept and choose <b>Restore to This Stick…</b>.</li>"
             + "<li>A profile that wasn't open: it was saved, so History can restore the whole profile.</li>"
             + "<li>Bindings or settings you edited and saved: no autosave is kept for those. In <b>Tools › History</b> <a href=\"show:menu/Tools/History\">Show me ›</a>, select the save and choose <b>Restore to before this change</b>.</li>"
             + "</ul>"

@@ -144,7 +144,7 @@ function topics() {
                 + "<tr><td>Logical Device</td><td>Module Setup, Auto Mapping Tool, Calibration, Device Information, the stick items</td></tr>"
                 + "</table>"
                 + "<p>The stick items are Copy Setup to Another Stick…, Swap with Another Stick… and Change vJoy Output…. Start Fresh shows only for a damaged module file.</p>"
-                + "<p>The card of a device that isn't plugged in has a shorter working menu. See <a href=\"topic:home-devices-disconnected\">Cards of devices that aren't plugged in</a>.</p>"
+                + "<p>The card of a device that isn't plugged in has the same menu. Only the items that need the device itself are grayed out. See <a href=\"topic:home-devices-disconnected\">Cards of devices that aren't plugged in</a> and <a href=\"topic:home-devices-edit-unplugged\">Edit a device that isn't connected</a>.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>To give a card an image, right-click it and choose <b>Add Device Image…</b> (under <b>Device</b>). The Keyboard card has it too, with no input module.</li>"
@@ -164,7 +164,7 @@ function topics() {
             id: "home-devices-disconnected",
             section: "Home",
             title: "Cards of devices that aren't plugged in",
-            body: "<p>Home can keep a card for every device you have set up before, even while it is unplugged. That way you can still open its Sensitivity window, look at its Module Setup or delete it, without plugging it in.</p>"
+            body: "<p>Home can keep a card for every device you have set up before, even while it is unplugged. That way you can still edit it without plugging it in (see <a href=\"topic:home-devices-edit-unplugged\">Edit a device that isn't connected</a>) or delete it.</p>"
                 + "<h4>How to</h4>"
                 + "<ul>"
                 + "<li>To show or hide these cards, tick or clear <b>Show disconnected</b> on the Home bar, right after <b>Compact view</b>.</li>"
@@ -173,20 +173,59 @@ function topics() {
                 + "<h4>What you see</h4>"
                 + "<ul>"
                 + "<li>The card is grayed out and has a <b>Not connected</b> tag in its corner.</li>"
-                + "<li>Its right-click menu keeps <b>Sensitivity…</b>, <b>Module Setup…</b>, the image items (<b>Add Device Image…</b>, <b>Change Device Image…</b>, <b>Remove Device Image</b>) and <b>Delete Device</b>.</li>"
+                + "<li>Its right-click menu is the one a plugged-in card has, so you can open <b>Device Bindings</b>, <b>Module Setup…</b>, <b>Sensitivity…</b> and the rest.</li>"
                 + "<li>The items that only arrange cards still work: <b>Hide Card</b>, everything under <b>Cards</b> (stacking, unstacking and sizes) and <b>Reset Card Layout</b>.</li>"
-                + "<li>Every other item is grayed out. Hover one to read why: the device isn't plugged in.</li>"
-                + "<li>Double-clicking the card, or pressing <b>Enter</b> on it, doesn't open <b>Device Bindings</b>. To open it, plug the device in.</li>"
+                + "<li>Only <b>Calibration</b>, <b>vJoy Viewer</b>, <b>Device Information</b> and <b>Swap with Another Stick…</b> are grayed out. Hover one to read why: the device isn't plugged in.</li>"
+                + "<li>Double-clicking the card, or pressing <b>Enter</b> on it, opens <b>Device Bindings</b>, as it does for a plugged-in device.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li><b>Show disconnected</b> is on until you turn it off, and Home remembers your choice the next time you start the program.</li>"
-                + "<li>Module Setup opens for you to look at, but it can't save a change while the device is unplugged. Plug it in first.</li>"
+                + "<li>You can change and save its Module Setup while it is unplugged. Your changes take effect when it's reconnected.</li>"
                 + "<li>The card keeps its place in the order and in its stack, whether <b>Show disconnected</b> is ticked or not. It's right where you left it when it comes back.</li>"
                 + "<li>Only devices with a module file get a card. The Keyboard, OSC, the Logical Device, vJoy and Xbox are always there, so they never show as not connected.</li>"
                 + "<li>To get all of these cards off Home at once, clear <b>Show disconnected</b>. <b>Undo</b> (<b>Ctrl+Z</b>) takes that back.</li>"
                 + "</ul>",
-            related: ["home-devices-home", "home-devices-card-menu", "home-devices-arrange-cards", "home-devices-delete-device"]
+            related: ["home-devices-home", "home-devices-card-menu", "home-devices-arrange-cards", "home-devices-delete-device", "home-devices-edit-unplugged"]
+        },
+        {
+            id: "home-devices-edit-unplugged",
+            section: "Devices",
+            title: "Edit a device that isn't connected",
+            body: "<p>You can set up a stick without plugging it in. That helps when it's on another desk, being repaired or in a drawer, and you still want to change its bindings, ticks or map. Your changes take effect when it's reconnected.</p>"
+                + "<h4>How to</h4>"
+                + "<ol>"
+                + "<li>On Home, right-click the card of the device that isn't plugged in, or double-click it. Its card is grayed out and tagged <b>Not connected</b>.</li>"
+                + "<li>Open <b>Device Bindings</b>, <b>Module Setup…</b>, <b>Sensitivity…</b>, <b>Auto Mapping Tool</b> or the <b>Device Mapping Editor</b>, as you would for a plugged-in stick.</li>"
+                + "<li>Change what you want and save, as usual.</li>"
+                + "</ol>"
+                + "<h4>What you see</h4>"
+                + "<ul>"
+                + "<li>Device Bindings, Module Setup, Sensitivity and the Device Mapping Editor show a line at the top: <b>This device isn't connected. You can edit it, and your changes will take effect when it's reconnected.</b></li>"
+                + "<li>In <b>Module Setup</b>, a stick the program has never seen plugged in lists only its ticked controls. A line says <b>Connect this device to view its full controls.</b></li>"
+                + "<li>In lists of sticks, such as the Device Library's To list, a device that isn't plugged in ends in <b>(Not connected)</b>.</li>"
+                + "</ul>"
+                + "<h4>What you can edit</h4>"
+                + "<ul>"
+                + "<li>Its actions on <b>Device Bindings</b> and its axis settings in <b>Sensitivity…</b>.</li>"
+                + "<li>Its ticks and names in <b>Module Setup…</b>, and its map in the <b>Device Mapping Editor</b>.</li>"
+                + "<li><b>Search this device</b>, <b>Export Device…</b>, <b>Import Device…</b> and <b>Change vJoy Output…</b>.</li>"
+                + "<li>In the Device Library, <b>Copy to Another Stick…</b>, from it and to it, and <b>Restore to This Stick…</b>.</li>"
+                + "</ul>"
+                + "<h4>What needs the device</h4>"
+                + "<ul>"
+                + "<li>Its inputs in a Run, live values and bars.</li>"
+                + "<li>Recording a press on it, because nothing can press a control that isn't there.</li>"
+                + "<li><b>Calibration</b>, the <b>vJoy Viewer</b>, <b>Device Information</b> and <b>Swap with Another Stick…</b>.</li>"
+                + "</ul>"
+                + "<h4>Good to know</h4>"
+                + "<ul>"
+                + "<li>Until the program has seen the device plugged in once, Module Setup shows only the controls you ticked. Plug it in once to see all of them.</li>"
+                + "<li>If you plug the device in while a window is open, the full list comes in and your unsaved changes stay.</li>"
+                + "<li>Only a device with a module file can be edited this way. A device the program has never seen has no card.</li>"
+                + "<li>Your changes belong to the device's Windows ID. If Windows gives the stick a new ID, its bindings stay under the old one.</li>"
+                + "</ul>",
+            related: ["home-devices-disconnected", "home-devices-card-menu", "home-devices-input-modules", "home-devices-unplugged", "home-devices-import-module-file", "device-mapping-editor-unplugged", "device-library-copy", "tools-search-fix", "device-bindings-actions-sensitivity-window"]
         },
         {
             id: "home-devices-hidden-cards",
@@ -280,14 +319,14 @@ function topics() {
                 + "<li>Its actions stay in the profile, and its card stays on Home.</li>"
                 + "<li>A Merge Axis or Dual Axis Deadzone that uses it recalculates its result at once, with that axis centered.</li>"
                 + "<li>If <b>Device change behavior</b> is set to stop the run, a notice names the stick that was unplugged.</li>"
-                + "<li>Module Setup keeps your changes on screen, but you can't use <b>Save Module</b> until you plug the stick in again.</li>"
+                + "<li>If you were editing it in Module Setup, your changes stay on screen. You can save them with <b>Save Module</b> even while the stick is unplugged.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
-                + "<li>When the stick is back, Save Module works, with your changes still on screen.</li>"
+                + "<li>When the stick is back, your unsaved changes are still on screen.</li>"
                 + "<li>You can save Keyboard, OSC and Xbox setups at any time.</li>"
                 + "</ul>",
-            related: ["home-devices-input-modules", "getting-started-device-missing", "getting-started-what-stop-releases"]
+            related: ["home-devices-input-modules", "getting-started-device-missing", "getting-started-what-stop-releases", "home-devices-edit-unplugged"]
         },
         {
             id: "home-devices-vjoy-left-out",
@@ -354,7 +393,7 @@ function topics() {
                 + "<li>If you have unsaved changes, Cancel or closing the window asks first. So does closing the program.</li>"
                 + "<li><b>Esc</b> and <b>Enter</b> do nothing in Module Setup, because sticks can send them.</li>"
                 + "<li>A module saved while the profile runs applies at once.</li>"
-                + "<li>You can't use Save Module while the stick is unplugged (see <a href=\"topic:home-devices-unplugged\">When a device is unplugged</a>).</li>"
+                + "<li>You can change and save a stick's module while it is unplugged (see <a href=\"topic:home-devices-edit-unplugged\">Edit a device that isn't connected</a>).</li>"
                 + "<li>A stick's calibration is kept in its input module (see <a href=\"topic:tools-calibration\">Calibrate axes</a>).</li>"
                 + "<li><b>Keyboard</b> is an input module too:<ul>"
                 + "<li>Until you save it, every key counts as ticked.</li>"
@@ -363,7 +402,7 @@ function topics() {
                 + "<li>Your typing in Windows and games is never affected.</li>"
                 + "</ul></li>"
                 + "</ul>",
-            related: ["home-devices-vjoy-output", "home-devices-module-files", "tools-calibration", "getting-started-key-does-not-fire", "home-devices-xbox-input"]
+            related: ["home-devices-vjoy-output", "home-devices-module-files", "tools-calibration", "getting-started-key-does-not-fire", "home-devices-xbox-input", "home-devices-edit-unplugged"]
         },
         {
             id: "home-devices-xbox-input",
@@ -502,11 +541,10 @@ function topics() {
                 + "<li>The program refuses an import in these cases:<ul>"
                 + "<li>The file can't be read, or isn't a module file.</li>"
                 + "<li>You import a vJoy file onto a stick, or a stick file onto a vJoy.</li>"
-                + "<li>The device isn't connected.</li>"
                 + "<li>The current file can't be read.</li>"
                 + "</ul></li>"
                 + "</ul>",
-            related: ["home-devices-module-files", "home-devices-backups"]
+            related: ["home-devices-module-files", "home-devices-backups", "home-devices-edit-unplugged"]
         },
         {
             id: "home-devices-damaged-file",
@@ -701,8 +739,8 @@ function topics() {
             id: "home-devices-q-cannot-save-module",
             section: "Common questions",
             title: "Why won't Module Setup save?",
-            body: "<p>The stick is unplugged, or its module file is damaged. See <a href=\"topic:home-devices-unplugged\">When a device is unplugged</a> and <a href=\"topic:home-devices-damaged-file\">Fix a damaged module file</a>.</p>",
-            related: ["home-devices-unplugged", "home-devices-damaged-file"]
+            body: "<p>The most likely reason is a damaged module file. See <a href=\"topic:home-devices-damaged-file\">Fix a damaged module file</a>. An unplugged stick can still be saved: see <a href=\"topic:home-devices-edit-unplugged\">Edit a device that isn't connected</a>.</p>",
+            related: ["home-devices-unplugged", "home-devices-damaged-file", "home-devices-edit-unplugged"]
         }
     ]
 }

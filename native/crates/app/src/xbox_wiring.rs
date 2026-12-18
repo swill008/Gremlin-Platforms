@@ -350,4 +350,23 @@ impl ModuleRegistry for AppModules {
     fn vjoy_modules(&self) -> Result<Vec<(u32, Module)>, String> {
         Ok((self.vjoy_modules)())
     }
+
+    /// The module's id (bound or folder) is in the live device list; no id: built in.
+    fn connected(&self, module: &Module) -> bool {
+        let keys: Vec<String> = [&module.bound_guid, &module.folder_id]
+            .into_iter()
+            .map(|id| gremlin_core::modules::guid_key(id))
+            .filter(|key| !key.is_empty())
+            .collect();
+        if keys.is_empty() {
+            return true;
+        }
+        let context = (self.context)();
+        context
+            .sticks
+            .iter()
+            .map(|d| &d.guid)
+            .chain(context.vjoys.iter().map(|d| &d.guid))
+            .any(|guid| keys.contains(&gremlin_core::modules::guid_key(guid)))
+    }
 }

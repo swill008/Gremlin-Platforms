@@ -66,7 +66,7 @@ Dialog {
             p[key] = holds.indexOf(key) >= 0 && defaults.indexOf(key) >= 0
         }
         parts = p
-        sticks = lib.connectedSticks()
+        sticks = lib.copyTargets()
         // Another stick first; the same stick last (putting an older setup back).
         var pick = 0
         for (var k = 0; k < sticks.length; k++) {
@@ -194,7 +194,7 @@ Dialog {
                 }
             }
             Label {
-                text: _dlg.sticks.length ? "Only sticks that are plugged in right now are listed." : "No stick is plugged in right now. Plug one in to copy onto it."
+                text: _dlg.sticks.length ? "Connected sticks come first. A copy onto one that isn't connected takes effect when it's reconnected." : "There's no stick to copy to yet. Plug one in and it appears here."
                 font.pixelSize: Style.dp(12)
                 color: _dlg.sticks.length ? Style.fgMuted : Style.warn
             }

@@ -101,6 +101,8 @@ impl WireEnv for FakeEnvWires {
 }
 
 struct FakeOutside {
+    /// The modules folder: the fake owner of a device's controls reads a device's folder here.
+    modules: PathBuf,
     wires: FakeEnvWires,
     world: device_pack::NoWorld,
     /// The Home cards' names (`device_aliases`), by lower-case device id.
@@ -133,6 +135,29 @@ impl Outside for FakeOutside {
     }
     fn live(&self) -> Vec<OutsideDevice> {
         devices()
+    }
+    /// 03 S151 over this fake program: the live list, else the device's own folder.
+    fn known_controls(&self, guid: &str, _name: &str) -> Option<KnownControls> {
+        let key = guid_key(guid);
+        if let Some(d) = devices()
+            .into_iter()
+            .find(|d| guid_key(&d.live.guid) == key)
+        {
+            let count = |n: i64| u32::try_from(n).unwrap_or(0);
+            let axes = d.live.axis_indices.iter().map(|n| count(*n)).collect();
+            return Some(KnownControls::full(
+                axes,
+                count(d.live.button_count),
+                count(d.live.hat_count),
+            ));
+        }
+        let folders = modules::read_folders(&self.modules);
+        let found = modules::dir_of_id(&folders, guid)?;
+        found
+            .path
+            .join(MODULE_FILE)
+            .is_file()
+            .then(|| modules::known_controls(&found.path))
     }
     fn profile_devices(&self) -> Vec<(String, String)> {
         Vec::new()
@@ -216,6 +241,7 @@ pub(crate) fn shared_store(modules: PathBuf) -> Arc<LibraryStore> {
 /// [`shared_store`] and the module files' owner under it (History's Restore needs it).
 pub(crate) fn shared_store_and_host(modules: PathBuf) -> (Arc<LibraryStore>, Arc<StoreHost>) {
     let outside = Arc::new(FakeOutside {
+        modules: modules.clone(),
         wires: FakeEnvWires,
         world: device_pack::NoWorld,
         aliases: Mutex::default(),
@@ -269,6 +295,7 @@ impl Rig {
             std::fs::write(path, unhex(file["data"].as_str().unwrap())).unwrap();
         }
         let outside = Arc::new(FakeOutside {
+            modules: modules.clone(),
             wires: FakeEnvWires,
             world: device_pack::NoWorld,
             aliases: Mutex::default(),
@@ -1233,9 +1260,180 @@ fn a_file_the_import_replaces_reaches_the_readers_of_replaced_files() {
         sink.lock().unwrap().push(path.to_path_buf());
     }));
     let file = modules.join("osc").join("module.json");
-    store
-        .replace(&file, b"{\"inputs\": []}", "Device Pack", true)
-        .unwrap();
+    PackStore::replace(&*store, &file, b"{\"inputs\": []}", "Device Pack", true).unwrap();
     assert_eq!(*heard.lock().unwrap(), vec![file]);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+// ---- a stick that isn't plugged in (D-OFFLINE-EDIT, 10 S22, S48) ---------------------
+
+use gremlin_core::module_import::ImportEnv;
+
+const AWAY_ID: &str = "bbbbbbbb-0000-0000-0000-0000000000a1";
+const PACK_ID: &str = "cccccccc-0000-0000-0000-0000000000c1";
+
+/// A Library fixture with "Away stick": a module file here, not in the list of plugged-in
+/// sticks, and the first autosave of a Swap of the Left and Right sticks (a saved setup with
+/// the Left stick's settings and its bindings in the profile).
+fn away_fix(tag: &str) -> (Fix, String, PathBuf) {
+    let fix = Fix::new(tag);
+    let folder = fix.store.ensure("Away stick", AWAY_ID).unwrap();
+    let module = folder.join("module.json");
+    std::fs::write(
+        &module,
+        r#"{"kind": "control.hardware", "device": "Away stick", "claim": {"buttons": [7], "axes": [], "hats": []}}"#,
+    )
+    .unwrap();
+    let swapped = fix.swap(
+        &stick("Left stick", LEFT_ID),
+        &stick("Right stick", RIGHT_ID),
+    );
+    assert!(swapped.ok, "{}", swapped.error);
+    (fix, swapped.autosaves[0].clone(), module)
+}
+
+fn with_world<R>(fix: &Fix, f: impl FnOnce(&StoreWorld<'_>) -> R) -> R {
+    let packs = device_pack::PackImport::new(&*fix.store, &*fix.store);
+    let world = StoreWorld {
+        packs: &packs,
+        sticks: &*fix.store,
+        swap: &*fix.store,
+        gmap: &*fix.store,
+    };
+    f(&world)
+}
+
+fn lower_text(path: &Path) -> String {
+    String::from_utf8_lossy(&std::fs::read(path).unwrap()).to_lowercase()
+}
+
+/// The profile's inputs part: where bindings are, without the list of device names.
+fn bound_ids(path: &Path) -> String {
+    let text = lower_text(path);
+    text[..text.find("</inputs>").unwrap()].to_owned()
+}
+
+/// Copy to a stick that isn't plugged in but has a module here: its module file changes and the
+/// bindings land under its own id; Undo puts both back. On the old code `copy_target_ok` asked
+/// the live list only, so Copy answered "isn't plugged in" and wrote nothing.
+#[test]
+fn copy_to_a_stick_that_isnt_plugged_in_writes_its_module_and_bindings_and_undoes() {
+    let (fix, source, module) = away_fix("libstore-away-copy");
+    let before = std::fs::read(&module).unwrap();
+    assert!(!lower_text(&fix.profile).contains(AWAY_ID));
+    let parts: Vec<String> = ["setup", "bindings"]
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect();
+    let done = with_world(&fix, |world| {
+        fix.library.copy(
+            world,
+            &source,
+            "Away stick",
+            AWAY_ID,
+            &parts,
+            &[fix.profile.to_string_lossy().into_owned()],
+            &["Default".to_owned()],
+        )
+    });
+    assert!(done.ok, "{}", done.error);
+    assert_ne!(
+        std::fs::read(&module).unwrap(),
+        before,
+        "its module file changed"
+    );
+    assert!(
+        bound_ids(&fix.profile).contains(AWAY_ID),
+        "the bindings are under the stick's own id"
+    );
+    let zero = "00000000-0000-0000-0000-000000000000";
+    assert!(!lower_text(&fix.profile).contains(zero));
+    let undone = with_world(&fix, |world| fix.library.undo_change(world, None));
+    assert!(undone.ok, "{}", undone.error);
+    assert_eq!(
+        std::fs::read(&module).unwrap(),
+        before,
+        "Undo: the module file"
+    );
+    assert!(
+        !bound_ids(&fix.profile).contains(AWAY_ID),
+        "Undo: its bindings are gone"
+    );
+}
+
+/// Restore to This Stick on a stick that isn't plugged in, from its own autosave (10 S48).
+#[test]
+fn restore_to_a_stick_that_isnt_plugged_in_puts_its_setup_back() {
+    let (fix, source, module) = away_fix("libstore-away-restore");
+    let parts: Vec<String> = ["setup"].iter().map(|s| (*s).to_owned()).collect();
+    let done = with_world(&fix, |world| {
+        fix.library
+            .copy(world, &source, "Away stick", AWAY_ID, &parts, &[], &[])
+    });
+    assert!(done.ok, "{}", done.error);
+    // The Copy kept the stick's own autosave first, with button 7 ticked. Restore adds saved
+    // ticks to what is there, so start from a file without them.
+    std::fs::write(
+        &module,
+        r#"{"kind": "control.hardware", "device": "Away stick", "claim": {"buttons": [], "axes": [], "hats": []}}"#,
+    )
+    .unwrap();
+    let back = with_world(&fix, |world| {
+        fix.library.restore_to_stick(world, &done.autosaves[0])
+    });
+    assert!(back.ok, "{}", back.error);
+    let now = as_json(&std::fs::read_to_string(&module).unwrap());
+    assert_eq!(now["claim"]["buttons"], serde_json::json!([7]));
+}
+
+/// A stick only seen in a pack (no module here, never plugged in) is still refused, in words
+/// that say what is true now, and nothing is written for it.
+#[test]
+fn copy_to_a_stick_with_no_module_here_is_refused() {
+    let (fix, source, _) = away_fix("libstore-away-none");
+    let parts: Vec<String> = ["setup"].iter().map(|s| (*s).to_owned()).collect();
+    let done = with_world(&fix, |world| {
+        fix.library
+            .copy(world, &source, "Pack stick", PACK_ID, &parts, &[], &[])
+    });
+    assert!(!done.ok);
+    assert_eq!(
+        done.error,
+        "Pack stick isn't set up on this PC. Plug it in once, and you can copy a setup to it."
+    );
+    assert!(modules::dir_of_id(&modules::read_folders(&fix.rig.modules), PACK_ID).is_none());
+}
+
+/// Swap still needs both sticks plugged in: a stick that isn't plugged in is refused even though
+/// it has a module here, and its module file is left as it was.
+#[test]
+fn swap_with_a_stick_that_isnt_plugged_in_is_still_refused() {
+    let (fix, _, module) = away_fix("libstore-away-swap");
+    let before = std::fs::read(&module).unwrap();
+    let r = fix.swap(&stick("Left stick", LEFT_ID), &stick("Away stick", AWAY_ID));
+    assert!(!r.ok);
+    assert_eq!(std::fs::read(&module).unwrap(), before);
+}
+
+/// An import onto a stick that isn't plugged in is checked against the owner's whole list when
+/// it is known (03 S57, S150), under the stick's own id.
+#[test]
+fn the_import_limits_of_an_unplugged_stick_are_its_stored_list() {
+    let (fix, _, _) = away_fix("libstore-away-limits");
+    // No stored counts: only the ticked controls are known, so no whole list.
+    assert!(ImportEnv::connected_limits(&*fix.store, AWAY_ID).is_none());
+    assert!(PackStore::unplugged_limits(&*fix.store, AWAY_ID).is_none());
+    std::fs::write(
+        fix.store.dir_for("Away stick", AWAY_ID).join("device.json"),
+        serde_json::json!({"format": 1, "id": AWAY_ID, "name": "Away stick", "controls":
+            {"buttons": 9, "axes": 2, "hats": 1, "axisIds": [1, 7]}})
+        .to_string(),
+    )
+    .unwrap();
+    let limits = ImportEnv::connected_limits(&*fix.store, AWAY_ID).unwrap();
+    assert_eq!(limits.buttons.len(), 9);
+    assert_eq!(limits.axes.iter().copied().collect::<Vec<_>>(), [1, 7]);
+    let pack = PackStore::unplugged_limits(&*fix.store, AWAY_ID).unwrap();
+    assert_eq!(pack["hat"].len(), 1);
+    assert!(pack["axis"].contains(&7));
 }

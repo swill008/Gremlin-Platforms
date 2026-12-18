@@ -36,7 +36,13 @@ pub trait ModuleRegistry: Send + Sync {
     fn device_dir(&self, name: &str, guid: &str) -> PathBuf;
     /// `output.vjoy_modules()`: the vJoy output modules by vJoy number, read fresh.
     fn vjoy_modules(&self) -> Result<Vec<(u32, Module)>, String>;
+    /// Whether the module's device is plugged in (its bound id or folder id is in the live
+    /// device list); a module with no id (Keyboard, OSC) is built in and counts as plugged in.
+    fn connected(&self, module: &Module) -> bool;
 }
+
+/// What a list row's name ends in when its device is not plugged in (D-OFFLINE-EDIT).
+const NOT_CONNECTED: &str = " (Not connected)";
 
 /// One module as `_row` makes it, with the fields the lists and the collapse use.
 struct Row {
@@ -210,7 +216,17 @@ impl AutoMappingBackend for RustAutoMappingBackend {
         match kind {
             Kind::Input => {
                 let rows = self.input_rows()?;
-                Ok(self.collapse(rows).iter().map(raw_of).collect())
+                Ok(self
+                    .collapse(rows)
+                    .iter()
+                    .map(|row| {
+                        let mut raw = raw_of(row);
+                        if !self.registry.connected(&row.module) {
+                            raw.name.push_str(NOT_CONNECTED);
+                        }
+                        raw
+                    })
+                    .collect())
             }
             Kind::Output => {
                 let mut found = self.registry.vjoy_modules()?;

@@ -247,10 +247,16 @@ fn a_seen_stick_stores_its_control_numbers_once_and_only_in_the_id_file() {
         .write_id(&path, &crate::modules::stored_guid_key(guid), "Stick")
         .unwrap();
     assert_eq!(crate::modules::stored_controls(&path), Some((4, 2, 1)));
-    // New numbers replace them.
+    // New numbers replace them, with which axes they are (03 S151), also when only those are new.
     ctx.counts.insert(crate::modules::guid_key(guid), (8, 2, 1));
     sync_dir_name(&store, &dir, &ctx, "Stick", guid);
     assert_eq!(crate::modules::stored_controls(&path), Some((8, 2, 1)));
+    assert_eq!(crate::modules::stored_axis_ids(&path), None);
+    ctx.axis_ids
+        .insert(crate::modules::guid_key(guid), vec![2, 7]);
+    sync_dir_name(&store, &dir, &ctx, "Stick", guid);
+    assert_eq!(crate::modules::stored_controls(&path), Some((8, 2, 1)));
+    assert_eq!(crate::modules::stored_axis_ids(&path), Some(vec![2, 7]));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

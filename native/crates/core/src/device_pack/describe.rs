@@ -1450,7 +1450,7 @@ impl<'a> PackImport<'a> {
             Some(m)
         };
         let guid = found.map(|m| m.guid).unwrap_or_default();
-        let limits = device_limits(&self.store.live_devices(), &guid);
+        let limits = self.target_limits(&guid);
         let plan = self.plan_wires(&loaded, &chosen, limits.as_ref());
         let mut here: HashMap<String, i64> = HashMap::new();
         let profile_open = profile.is_some();

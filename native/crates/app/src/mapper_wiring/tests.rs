@@ -53,6 +53,9 @@ impl ModuleRegistry for Lists {
     fn vjoy_modules(&self) -> Result<Vec<(u32, Module)>, String> {
         Ok(self.vjoys.clone())
     }
+    fn connected(&self, _module: &Module) -> bool {
+        true
+    }
 }
 
 /// A module store that keeps what was written.
@@ -273,6 +276,27 @@ fn a_module_without_an_id_finds_its_device_by_folder() {
     assert!(run(&twins, &options())
         .unwrap()
         .starts_with("Input module has no selected buttons or axes"));
+}
+
+/// A device that is not plugged in and whose module has no bound id (only its folder's id) gets
+/// its bindings under that id, never under another or the zero id (D-OFFLINE-EDIT, 03 S150).
+/// Fails on the old code: with nothing plugged in the device could not be found and "Input
+/// module has no selected buttons or axes" came back with the profile unchanged.
+#[test]
+fn an_unplugged_device_gets_its_bindings_under_its_folders_id() {
+    let mut unplugged = module("nxt", Direction::Source, "", &[1, 2]);
+    unplugged.folder_id = "11111111111141118111111111111111".to_owned();
+    let setup = setup(vec![unplugged], Vec::new());
+    let answer = run(&setup, &options()).unwrap();
+    assert!(answer.starts_with("Made 2 actions in Default"), "{answer}");
+    setup.world.host.with_open(|model| {
+        let ids: Vec<String> = model
+            .inputs()
+            .filter(|i| !i.bindings.is_empty())
+            .map(|i| i.device_id.clone())
+            .collect();
+        assert_eq!(ids, vec![DEVICE.to_owned(), DEVICE.to_owned()]);
+    });
 }
 
 /// Before the runtime is up the slot says so instead of changing anything.

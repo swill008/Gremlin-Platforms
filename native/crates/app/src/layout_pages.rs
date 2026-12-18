@@ -29,7 +29,7 @@ use gremlin_core::module_pictures::ModulePicturesOwner;
 use gremlin_core::module_store::HeldParts;
 use gremlin_core::modules::{
     guid_key, key_id, module_direction, Claim as ModuleClaim, Direction, GateSources, Kind,
-    UUID_OSC,
+    KnownControls, UUID_OSC,
 };
 use gremlin_core::notices::MainThread;
 use gremlin_core::osc_device::OscDevice;
@@ -47,16 +47,16 @@ use gremlin_ui::binding_pages::hardware_layout::DeviceInfo as PageDevice;
 use gremlin_ui::binding_pages::live_follow::FollowState;
 use gremlin_ui::binding_pages::logical_layout::{AssignModule, Claim, KeyInfo, OscRow, SrcId};
 
+use crate::known_controls::DeviceControls;
 use crate::osc_host::AppOscHost;
 use crate::profile_host::ProfileHost;
-use crate::runtime::devices::DeviceList;
 
 #[cfg(feature = "qt")]
 mod install;
 #[cfg(feature = "qt")]
 pub(crate) use install::{install_program, LayoutPagesParts};
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 /// The device database's name of an input: (device id, kind word, hid) to the stick's own
 /// name (`DeviceDatabase().get_mapping(device).input_name`). `None` answers: use the plain name.
@@ -155,40 +155,61 @@ impl LayoutFiles for AppLayoutFiles {
 
 // ---- Device Bindings: the connected devices --------------------------------------------
 
-/// `hardware.device_info(guid)` over the device list, and the device database's names.
+/// `hardware.device_info(guid)` over the device list, and the device database's names. A device
+/// that isn't plugged in is answered from the one owner of its controls (03 S151).
 pub(crate) struct AppHardwareDevices {
-    devices: Arc<DeviceList>,
+    controls: Arc<DeviceControls>,
     names: Option<InputNamesPort>,
 }
 
 impl AppHardwareDevices {
-    pub(crate) fn new(devices: Arc<DeviceList>, names: Option<InputNamesPort>) -> Self {
-        Self { devices, names }
+    pub(crate) fn new(controls: Arc<DeviceControls>, names: Option<InputNamesPort>) -> Self {
+        Self { controls, names }
     }
 }
 
 impl HardwareDevices for AppHardwareDevices {
     fn device(&self, guid: &str) -> Option<DeviceFacts> {
-        let wanted = guid_key(guid);
-        let found = self
-            .devices
-            .joystick_devices()
-            .into_iter()
-            .find(|d| guid_key(&d.guid) == wanted)?;
-        let info = PageDevice {
-            axis_indices: found.axes.iter().map(|a| i64::from(*a)).collect(),
-            axis_count: i64::try_from(found.axes.len()).unwrap_or(0),
-            button_count: i64::from(found.button_count),
-            hat_count: i64::from(found.hat_count),
+        let (info, uuid, device_id) = match self.controls.connected(guid) {
+            Some(found) => (
+                PageDevice {
+                    axis_indices: found.axes.iter().map(|a| i64::from(*a)).collect(),
+                    axis_count: i64::try_from(found.axes.len()).unwrap_or(0),
+                    button_count: i64::from(found.button_count),
+                    hat_count: i64::from(found.hat_count),
+                },
+                // `str(device.device_guid.uuid)`: lower case.
+                found.guid.to_lowercase(),
+                found.guid,
+            ),
+            None => {
+                let known = self.controls.of(guid, "")?;
+                (
+                    page_device_of(&known),
+                    guid.trim_matches(|c| c == '{' || c == '}').to_lowercase(),
+                    guid.trim_matches(|c| c == '{' || c == '}').to_uppercase(),
+                )
+            }
         };
-        let device_id = found.guid.clone();
         let port = self.names.clone();
         Some(DeviceFacts {
             info,
-            // `str(device.device_guid.uuid)`: lower case.
-            uuid: Some(found.guid.to_lowercase()),
+            uuid: Some(uuid),
             names: Rc::new(move |kind, hid| port.as_ref().and_then(|p| p(&device_id, kind, hid))),
         })
+    }
+}
+
+/// What the page reads of a device that isn't plugged in (03 S150): the known axis ids, and
+/// buttons and hats counted up to their highest id, so every ticked control has an index even
+/// where the ids have gaps (the page makes rows only for the ticked ones).
+fn page_device_of(known: &KnownControls) -> PageDevice {
+    let top = |ids: &[u32]| i64::from(ids.iter().copied().max().unwrap_or(0));
+    PageDevice {
+        axis_indices: known.axes.iter().map(|a| i64::from(*a)).collect(),
+        axis_count: i64::try_from(known.axes.len()).unwrap_or(0),
+        button_count: top(&known.buttons),
+        hat_count: top(&known.hats),
     }
 }
 

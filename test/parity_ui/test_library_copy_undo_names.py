@@ -84,6 +84,12 @@ def _open_copy(ui: Ui) -> list[Item]:
         if i["text"] == "Test Stick" and str(i["name"]).startswith("libraryRowName")
     )
     wtools.click_when_still(ui, LIBRARY, str(row["name"]))
+    wtools.wait(
+        ui,
+        LIBRARY,
+        lambda r: bool(wtools.named_all(r, "libraryCopyButton")),
+        "the Copy button of the chosen row",
+    )
     ui.press(LIBRARY, "libraryCopyButton")
     return wtools.wait(
         ui,
@@ -233,9 +239,7 @@ def test_a_second_stick_imported_as_new_gets_its_own_card(
     files = program.home / "b3files"
     files.mkdir(exist_ok=True)
     ph.export_to(ui, program, files / "pilot.gmap")
-    ph.with_other_id(
-        files / "pilot.gmap", files / "second.gmap", ph.device_hex(second)
-    )
+    ph.with_other_id(files / "pilot.gmap", files / "second.gmap", ph.device_hex(second))
     ph.open_file(ui, program, files / "second.gmap")
     ph.press_import(ui)
     ui.press(ph.TITLE, "packReplace")
