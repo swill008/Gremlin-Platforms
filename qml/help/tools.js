@@ -769,11 +769,10 @@ function topics() {
                 + "<li>You can undo your Search changes with <b>Undo</b> (<b>Ctrl+Z</b>) in the Search window, until you save or close the profile.</li>"
                 + "<li>A fix marks the profile as changed, and Search and Health update at once.</li>"
                 + "<li>While the profile runs, a box tells you the binding can't be changed. Choose <b>Stop</b> first.</li>"
-                + "<li><b>Open</b> can't show the page of a device that isn't plugged in. A message tells you, and points to these two choices.</li>"
-                + "<li>Plug the device in to edit its bindings on its own page.</li>"
+                + "<li><b>Open</b> shows the page of a device that isn't plugged in too, if it's set up here. You can edit its bindings there (see <a href=\"topic:home-devices-edit-unplugged\">Edit a device that isn't connected</a>).</li>"
                 + "<li>To fix many problems at once, use Health. See <a href=\"topic:tools-health\">Find problems with Health</a>.</li>"
                 + "</ul>",
-            related: ["tools-search", "tools-search-results", "tools-health"]
+            related: ["tools-search", "tools-search-results", "tools-health", "home-devices-edit-unplugged"]
         },
         {
             id: "tools-health",

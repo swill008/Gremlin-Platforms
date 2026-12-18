@@ -171,11 +171,12 @@ function topics() {
             + "</ul>",
             ["device-mapping-editor-edit", "device-mapping-editor-styles"]),
         t("device-mapping-editor-unplugged", "Getting started", "Unplugged sticks and damaged module files",
-            "<p>A stick's device map shows only while the stick is connected. Outputs (vJoy, Xbox), Keyboard, Logical Device and OSC don't need a stick, so their maps always show.</p>"
+            "<p>A stick's device map opens and saves even while the stick is unplugged, as long as the program has set it up before. Outputs (vJoy, Xbox), Keyboard, Logical Device and OSC don't need a stick at all.</p>"
             + "<h4>What you see</h4>"
             + "<ul>"
-            + "<li>If the stick is unplugged, the map asks you to connect it. It loads by itself once the stick is connected.</li>"
-            + "<li>If you unplug a stick while you edit, your edit stays on screen, and you can still save or cancel it.</li>"
+            + "<li>If the stick is unplugged, the map shows a line at the top: <b>This device isn't connected. You can edit it, and your changes will take effect when it's reconnected.</b> Live highlights stay off until it's connected.</li>"
+            + "<li>If you unplug or plug in a stick while you edit, your edit stays on screen, and you can still save or cancel it.</li>"
+            + "<li>In the <b>File</b> list, sticks that aren't plugged in come after the connected ones and end in <b>(Not connected)</b>.</li>"
             + "<li>A device with no background shows none. It never borrows another device's background.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
@@ -186,7 +187,7 @@ function topics() {
             + "<li>If the editor itself can't start, the map says it couldn't load.</li>"
             + "<li>To read why, open <b>Debug › Live Log Reader</b> <a href=\"show:menu/Debug/Live Log Reader\">Show me ›</a>, go to the <b>Debug</b> tab and choose <b>Qt</b> in the log list.</li>"
             + "</ul>",
-            ["device-mapping-editor-open", "device-mapping-editor-edit", "device-mapping-editor-print"]),
+            ["device-mapping-editor-open", "device-mapping-editor-edit", "device-mapping-editor-print", "home-devices-edit-unplugged"]),
 
         // ---- The map -------------------------------------------------------
         t("device-mapping-editor-view", "The map", "Zoom, pan and use the grid",
@@ -971,8 +972,8 @@ function topics() {
         t("device-mapping-editor-qa-lost-edits", "Common questions", "The program closed before I saved: are my edits gone?",
             "<p>Not if <b>Keep recovery copies</b> is on in Device Map Options. It's on by default. Open the device again, choose <b>Restore</b>, then save. See <a href=\"topic:device-mapping-editor-options\">Device Map Options</a>.</p>",
             ["device-mapping-editor-options", "device-mapping-editor-edit"]),
-        t("device-mapping-editor-qa-connect", "Common questions", "Why does the Device Mapping Editor say \"Connect\" instead of showing the map?",
-            "<p>The stick is unplugged. Plug it in, and the map loads by itself. See <a href=\"topic:device-mapping-editor-unplugged\">Unplugged sticks and damaged module files</a>.</p>",
+        t("device-mapping-editor-qa-connect", "Common questions", "Can I edit a device map without the stick plugged in?",
+            "<p>Older versions asked you to connect the stick first. Now the map opens without it, with a line at the top saying the device isn't connected. See <a href=\"topic:device-mapping-editor-unplugged\">Unplugged sticks and damaged module files</a>.</p>",
             ["device-mapping-editor-unplugged"]),
         t("device-mapping-editor-qa-export-part", "Common questions", "How do I print only part of the map?",
             "<p>Set a print area by holding <b>Alt</b> and dragging around the part you want. Then choose <b>File › Print &amp; Export…</b>. See <a href=\"topic:device-mapping-editor-print-area\">Set the print area</a>.</p>",

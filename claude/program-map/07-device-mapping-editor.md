@@ -58,6 +58,7 @@ Device Mapping Editor is a picture of one device with a chip on each control, a 
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): changed `ui/src/device_map/edit.rs`, `ui/src/device_map/hardware.rs` (`commit_map_edit`), `ui/src/hardware_profile_model.rs`, `ui/src/backends/map_store.rs`, `qml/DialogDeviceMappingEditor.qml` (timed steps, edit end).
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): changed `qml/DialogDeviceMappingEditor.qml` (chip drag over its own hotspot, 30; messages in the status bar, 71; opens on the device used last, 74; the unused `startBlank` gone; menu keys, 73), `qml/RigPropsPanel.qml`, `qml/RigLayersPanel.qml`, `qml/RigDrawItem.qml`, `qml/VkbRigFace.qml`, `qml/rig_commands.js`, `rig_menu.js`, `rig_props.js`, `rig_hit.js`, `rig_layers.js` (65, 71, 73), `qml/ShortcutList.qml` (search box with the Tag tick, 115), `qml/PrintExportWindow.qml` (Show Print Area restored when Print & Export closes; export failures shown there, 34, 72), `qml/OptionDeviceMapLibrary.qml`, `ui/src/device_map/edit.rs`, `hardware.rs`, `options.rs`, `core/src/module_pictures.rs` (`picture_refusal`: a file is judged an image by its content, 32), `ui/src/device_map_options_model.rs`, `app/src/program_screens.rs`. Gripe 95 words (Background Image, Map Image) in the menus: S40, S133, S135.
+- OFFLINE-EDIT (2026-12-18, D-OFFLINE-EDIT; Spec: 07 S5, S8, S46; 03 S150, S151): `qml/DialogDeviceMappingEditor.qml` (the cover "Connect <name> to see its device map." goes; `NotConnectedNote` shows instead), `ui/device_map/*`, `input_viewer_model.rs`, `core/module_pairing*` (the File list adds unplugged sticks after the connected ones, each ending "(Not connected)"), `app/device_map_world.rs`, `viewer_owners*`, `hardware_world.rs`; the pool of chips comes from `DeviceControls`. Not built yet.
 
 ## 3. What it owns
 
@@ -99,6 +100,7 @@ Device Mapping Editor is a picture of one device with a chip on each control, a 
 | Where the map takes clicks, and the grid's reach (2026-10-11, D-07-CLICK-ZONE, S136, S159) | `RigPointerArea.qml` reaches past the editor by a margin `ext` (max(w, h) × 2 / zoomMin on each side; the view's clip keeps it inside the view) so the whole editor view takes clicks at every zoom and pan; `_e(r)` maps events to editor coordinates; `edMouseX` / `edMouseY` (used by the readout). `RigGrid.qml` (objectName `rigGrid`) draws over the editor's box scaled 1.2× about its centre with a `Style.lineStrong` border; no page outline; hidden in prints and exports (`showChrome`). |
 | The editor's models, once on Rust (H23, 2026-12-12) | `ui/src/mapped_model.rs`, `device_map_options_model.rs`, `hardware_profile_model.rs` (+ `hardware_store.rs`), `device_photo_model.rs`, `device_map/space_key.rs`; `dest_text.rs` in core | the Rust models own the rules, and reach the program's settings, the open profile and the module files only through their Python owners (`rust_install._DeviceMapBackend`, `_ProfileHardwareBackend`, `_PhotoBackend`) |
 - MOD-PICS: the module store's pictures, the edit temporary folders (`cache/edit[-owner]/<id key>/{state.json,start,added}`) and the device's background picture file are written only through `core::module_pictures` (`PictureWorld`, over `ModuleStore`'s atomic write and History port; `StoreHost` serialises the edit functions with one lock).
+- The File list and the pool of chips for a stick that is not plugged in: `DeviceControls` (03 S151) and the module folder, not the live device list (D-OFFLINE-EDIT).
 
 ## 4. Entry points
 
@@ -194,6 +196,7 @@ Device Mapping Editor is a picture of one device with a chip on each control, a 
 | Any place that shows the device's photo (S127) | `HardwareProfile.profilePhotoUrl`, `device_library.photo()`, Export / Import previews | `store.shown_photo_ref` |
 | Print & Export Scale at 100% (S83) | `RigRenderer.exportFactor` | `HardwareProfile.pictureSize(url)` -> {w, h} |
 | The editor's Rust models start (H23, 2026-12-12) | `rust_install.install_device_map()` (default install, from `install_defaults()` after History; also at import of `gremlin/ui/device_map_options.py`), `rust_install.hardware_profile()`, `rust_install.new_device_photo_maker(parent)` / `close_device_photo_maker(maker)` | `set_device_map_backend`, `set_hardware_profile_backend`, `set_photo_backend` in `native/crates/ui/src/python.rs` (block "H23") |
+| Open the map of an unplugged stick | the card's menu, Device Mapping Editor | opens and saves like a connected one's; live highlights off (S5, D-OFFLINE-EDIT) |
 
 ## 5. Talks to
 
@@ -228,6 +231,7 @@ Device Mapping Editor is a picture of one device with a chip on each control, a 
 | calls out | Device's background picture (2026-10-11, D-07-BG-COMPOSITE, S157) | `hardware_profile` → `gremlin.ui.device_photo.want`; `DevicePhotoMaker` → `store` (`background_key`, `device_photo_key` (reads with `QImageReader`), `write_device_photo` → `module_file.write_bytes`, `registry.trace`; `remove_device_photo`, `notify_module_files`), `signal.moduleFilesChanged`, `threads.main_timer`, `DevicePhotoHost.qml` through `renderWanted` |
 | internal | `DevicePhotoHost.qml` (S157) | → `devicePhotoMaker` (`rendered`, `hostReady`), `HardwareProfile` (`adjustedPhotoUrl`, `pictureSize`), `RigRenderer` |
 | calls out | Who uses what (`gremlin/usages.py`, page 01; D-01-REFERENCES, 01 S164, batch Q, built 2026-10-12) | `input_pairing`'s wire labels come from `usages.iter_usages` |
+- `DeviceControls` (03 S151) for the pool and the File list (D-OFFLINE-EDIT).
 
 ## 6. Threads and timers
 
@@ -597,6 +601,7 @@ Time: `datetime.now()` stamps recovery copies and templates (`savedAt`); `Date.n
 - ~~**FIND-POOL-FILTER**~~ (2026-12-13, D-07-FIND-POOL-FILTER, S163): written on branch `fu21-ffindpool`; the placement under Press to find, indented and greyed while Press to find is off, is F-SUBOPT (D-07-FIND-POOL-PLACE, 01 S201), written on branch `fu21-fsubopt`. Closed 2026-12-13: built and tested in batch NF-BUILD / WN-BUILD; live check pending.
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): Gripe 33 answered (a) and built 2026-12-16 (D-GG5-ANSWERS); the rest of this sentence group is the record (entering Background mode folds the Chips panel, S130, and the map then widens about 1.28 times; the user approved "the map stays still and at its zoom"). It contradicts S130, so it is a question for the user: a) Chips does not fold in Background mode (a few lines plus S130; recommended) or b) the fold stays, the map keeps its width and a blank strip is left. No spec text or Help says it is built (the Help line that did was removed). Not verified on the real program: gripe 71 (messages after Save, "Added to background" not cleared at once), 73 (look), 74.
 - Gripe batches 2 to 4, live findings (2026-12-15, lead): CLOSED: `PrintExportWindow.qml` scrolls a failed export's text into view (72; it was below the edge at the default height); `RigPropsPanel.qml` shows its scroll bar whenever fields are hidden, beside the × (65).
+- **OFFLINE-EDIT-UNBUILT** (open 2026-12-18, D-OFFLINE-EDIT; S5, S8, S46): until built, the editor still covers the map of an unplugged stick with "Connect <name> to see its device map."
 
 ## 11. Size and test coverage
 - ~~OT-2b~~ (removed 2026-12-11, D-RUST-OT-REMOVED): `test_planes_convert_files.py` deleted with the code.
@@ -648,6 +653,7 @@ Time: `datetime.now()` stamps recovery copies and templates (`savedAt`); `Date.n
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): `core/src/module_pictures/tests.rs`, `ui/src/device_map/hardware/tests.rs`, golden `hardware_golden.json` updated.
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): new `ui/src/device_map_gg3a_qml_tests.rs` (595; 30, 31, 65, 71, 73, 74), `ui/src/print_export_gripes_tests.rs` (80; 32, 34, 72), `ui/src/gripes_95_words_tests.rs` (96), changed `ui/src/device_map/hardware/tests.rs`, `device_map/options/tests.rs`, `ui/src/backends/hardware_layout/tests.rs`, `test/unit/test_device_mapping_editor_menubar_keys.py`.
+- OFFLINE-EDIT (2026-12-18; written, not run): `test/parity_ui/test_edit_unplugged.py` opens the editor on an unplugged stick, edits and saves; Rust tests in `ui/device_map` and `core/module_pairing` for the File list order and the "(Not connected)" ending replace the cover tests.
 
 ## 12. Review (user, 2026-10-06)
 
@@ -684,6 +690,7 @@ Approved by the user as recommended (2026-10-06, blanket approval of the remaini
 | S133, S135 | 2026-12-15 (D-GG3-MENU-KEYS; user: "Approve those eight", gripe 73): View shows all its keys; unusable Edit items turn grey instead of vanishing; built 2026-12-15 in gripe batch 3 |
 | S164 new | 2026-12-15 (D-GG3-STATUS-MESSAGES; user: "All four look right", gripe 71): messages show in the status bar at the bottom right, red for a failure, until the next action or device; built 2026-12-15 in gripe batch 3 |
 | S40, S133, S135 | 2026-12-15 (D-GG4-IMAGE-NAMES; user: "Insert › Import image…, Paste image and the Background image and Map image", gripe 95): the background image is Background Image (Add Background Image…, Choose Background Image, Fit to Image Frame); built 2026-12-15 in gripe batch 4 |
+| S5, S8, S46 | 2026-12-18 (D-OFFLINE-EDIT; user: "Approved, build it"): the map of an unplugged stick shows and edits like a connected one's, with the line at the top instead of the cover; File lists such sticks after the connected ones, each ending "(Not connected)"; an edit stays on screen when the stick is plugged or unplugged; the pool takes the device's known controls (03 S151). Not built yet. |
 
 The section 8 statements (with the changes above) are now the definition
 of correct for this subsystem.

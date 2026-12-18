@@ -54,6 +54,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): changed `core/src/history.rs` (97; `shown_value`: Off / On, "vJoy 1 · Button 3", "Gaming devices only", gripe 100), `core/src/history_profile.rs`, `app/src/history_host.rs`, `ui/src/backends/history.rs`, `qml/DialogHistory.qml` (axis names, 94), `core/src/device_pack.rs`, `device_pack/describe.rs`, `device_pack/xml_error.rs` (`plain_read_reason`, `FileKind`: the plain sentence for a file that can't be read, S79a, gripe 92), `core/src/module_file_io.rs`, `core/src/stores.rs` (the zip and gmap.json refusals say "This isn't a device file.", 92; the failed-save sentence, 93), `core/src/library_json.rs`, `qml/DialogDevicePack.qml`, `ui/src/hardware_profile_model.rs`, `qml/ConfigGroup.qml`.
 
 - Export / Import Device fixes (2026-12-17, D-XI-FIXES, S117-S133; agents X1-X7; built 2026-12-17): NEW `native/crates/core/src/pack_refs.rs` (X2: `PackRef`, `RefMoves`, `refs_of`, `rewrite`: the one list of what an action names (stick ids, vJoy and pad numbers, Logical Device and OSC inputs, OSC targets, images, programs, sounds, profiles) that Export, Import and the Device Library all use); changed (owners as in `claude/plans/export-import-fixes-contract.md`): X1 `core/src/device_pack.rs` (merge, skeleton, `module_matches`, writes, pictures, put-back), `device_pack/new_device.rs`, `device_pack/undo.rs`, `core/src/module_store.rs`; X2 `core/src/device_pack.rs` (wires part: `plan_wires`, `action_id_moves`, `retarget_vjoy`, `apply_wires`); X3 `core/src/device_zip.rs` and `device_zip/`, `core/src/stores.rs`, `device_pack/export.rs`, `device_pack/describe.rs`, `core/src/library_build.rs`, `core/src/module_pictures.rs`; X4 `app/src/profile_host.rs`, `app/src/pack_owners.rs`, `app/src/search_health.rs`, `app/src/library_store.rs`, `app/src/library_wiring.rs`, `core/src/notices/hub.rs`, `core/src/held_layouts.rs`, `core/src/osc_files.rs`; X5 `qml/DialogDevicePack.qml`, `qml/RunningNote.qml`, `qml/StatusPage.qml` (the openers), `ui/src/device_pack_window.rs`, `ui/src/device_pack_model.rs`, `ui/src/backends/device_pack.rs`; X7 `qml/help/home_devices.js`, `qml/help/device_library.js`, `release-notes/DRAFT-next.md`. New test files, one per agent: `xi_fix_x1_tests.rs`, `xi_fix_x2_tests.rs`, `xi_fix_x3_tests.rs` (two files), `xi_fix_x4_tests.rs`, `xi_fix_x5_tests.rs`, `export_import_fix_tests.rs`.
+- OFFLINE-EDIT (2026-12-18, D-OFFLINE-EDIT; Spec: 03 S150, S57; no 08 statement changes): Export Device, Import Device and the Auto Mapping Tool work for a device that is not plugged in; they ask `DeviceControls` (`app/src/known_controls.rs`, 03 S151) for the device's controls. Files: `core/module_import*`, `device_pack*`, `ui/auto_mapping`, `qml/DialogDevicePack.qml`, `DialogAutoMappingTool.qml`. Not built yet.
 
 ## 3. What it owns
 
@@ -102,6 +103,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 | ~~`global/internal/module-file-bindings`~~ | Removed 2026-10-11 (D-03-DEVICE-FOLDERS): no file bindings; read once only by the one-time move (OT-1). Was: module-file bindings (read by the pack's file rule; not a History setting because it is internal) | Module-file system |
 
 **Profile data changed (in memory, unsaved)**: Device Pack import (inputs of the target device in ticked modes, actions, modes, Logical Device inputs, `device_database`), Undo Import (the same back), History Restore of an input (`put_input`), Auto Mapping Tool (input items and Map to vJoy actions in the chosen mode).
+- Nothing new owned; Export / Import Device and the Auto Mapping Tool read a device's controls from the owner on page 03 (S151).
 
 ## 4. Entry points
 
@@ -149,6 +151,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 | Auto Mapping Tool with no profile open (F2, AUD-BMH-06) | `Tools.createMappings` | returns a message instead of failing |
 | Auto Mapping Tool: Create 1:1 Actions | `DialogAutoMappingTool.qml` (asks first with `Confirm.ask` when Overwrite is on, red Replace Actions) | `Tools.createMappings` -> `AutoMappingTool.generate_module_mappings` -> (`merge_claim_into_output`) -> `_create_new_mapping`; then profileChanged, reloadCurrentInputItem, configChanged; remembers Overwrite |
 | Auto Mapping Tool lists refresh | profileChanged, configChanged, moduleFilesChanged, `EventListener.device_change_event` (H18, 2026-12-11: forwarded by `rust_install.install_auto_mapping_tool`) | Rust `auto_mapping_tool_modules::changed` (every live list reads again) |
+| Export, Import or Auto Mapping Tool on an unplugged device | the card menu | works; Import is no longer refused for a device that isn't connected (03 S57, S150) |
 
 ## 5. Talks to
 
@@ -170,6 +173,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 | Profile owner (`ProfileHost`, page 04) and notices (D-XI-FIXES, 2026-12-17, S129, S130) | `lend`, `with_open`, the profile identity number (Restore Import compares it); nothing is told while the profile is lent | `notices` hub and `follow_osc` ask for the open profile after the lend ends |
 | Device Bindings page Undo | shares `Profile.input_snapshot` / `put_input` with Restore | none |
 | `gremlin/util.py` (page 01) | `history_model` compares paths with `util.same_path` / `util.is_inside` (the one "same file?" / "inside this folder?" rule, 2026-10-12, DUP-PATH) | |
+- `DeviceControls` (03 S151) for the controls of a device that is not plugged in.
 
 ## 6. Threads and timers
 
@@ -512,6 +516,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): The code comments in `DialogDevicePack.qml`, `device_pack.rs` and `describe.rs` cite "08 S84b" and "08 S84c"; those statements are S115 (failed open) and S77 / S116 (nothing to import). The comments should be fixed by the code owner.
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): Fixed 2026-12-16 (gripe 101, D-GG6-WORDS; the "..." in the Restore title was not found in the code): "Autosave: before Restore of Autosave:" doubled; "..." in the Restore dialog's title; JSON error words in `module_file_io`. Library Undo reads "Restored" (gripe 100), "Put back" left in `library_copy` for 4E2's follow-up. Not verified: the failed save of a read-only module file on the real program.
+- **OFFLINE-EDIT-UNBUILT** (open 2026-12-18, D-OFFLINE-EDIT): the Auto Mapping Tool and Import Device still refuse an unplugged device until the batch is built (03 S57, S150).
 
 ## 11. Size and test coverage
 
@@ -550,6 +555,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): changed `core/src/device_pack/tests.rs` (61), `core/src/module_file_io/tests.rs` (29), `app/src/history_host/tests.rs`, `core/src/history_profile/testdata/expected.json`, the goldens named in the report of gripe 95 (device pack testdata, `history_describe`, `history_window_backend_expected`, `pack_backend_expected`, `hardware_host_expected`, `hidhide_setup_expected`), `stores.rs` `plain_save_failure_tests`.
 
 - D-XI-FIXES (2026-12-17; S117-S133 and the changed statements; built 2026-12-17; each test fails on the 2.0.3 code, the reason is in its agent's report): `native/crates/core/src/pack_refs.rs` (new: the shared list of what an action names, `PackRef`, `refs_of`, `rewrite`, `RefMoves`) with the tests `core/src/device_pack/xi_fix_x1_tests.rs` (module merge, keys, images, Restore Import's put-back, `module_matches` by document), `core/src/device_pack/xi_fix_x2_tests.rs` (every action that names a stick, vJoy, pad, Logical Device or OSC input), `core/src/xi_fix_x3_tests.rs` and a second file of the same agent (Export: over the limit, left out, images, targets, size), `app/src/xi_fix_x4_tests.rs` (the real owners: OSC, notices, lend, the profile identity, bounded waits), `ui/src/xi_fix_x5_tests.rs` (the window's rules: reasons, grey buttons, names), `ui/src/export_import_fix_tests.rs` (the window through QML, offscreen), and `test/parity_ui/test_device_pack_window.py` (the outdated marks removed).
+- OFFLINE-EDIT (2026-12-18; written, not run): `test/parity_ui/test_edit_unplugged.py` (Import and Export Device on an unplugged stick) and the Rust tests in `core/module_import*` and `device_pack*`.
 
 ## 12. Review (user, 2026-10-06)
 
@@ -574,6 +580,7 @@ Approved by the user as recommended (2026-10-06, blanket approval of the remaini
 | S75 | 2026-10-12 (D-XBOX-LIST; 03 S117, S140): wording only: the Output View Appearance that comes with the file is the vJoy Output View's; the Xbox Output View's list Appearance is a program setting and does not travel. |
 | S115, S116, S77, S59b, S62, S63, S64, S57, S65-S67, S70-S72b, S75, S79, S79a, S80, S81, S83, S100, S106a, S107, S110, S49, S53, new S117-S133 | 2026-12-17 (D-XI-FIXES; user: "Approved as recommended", answers 1a, 2a, 3a, to claude/audits/2026-12-17-export-import-check/REPORT.md and `claude/plans/export-import-fixes-contract.md`): all 37 failures and 17 gripes of the check of Export / Import Device 2.0.3 are fixed. The four contradictions of the report are decided: a file that can't be opened says "<file>: <reason> Nothing is open." (1a, S117; S115 changed); while a profile runs Import and Restore Import are grey with the tooltip "Stop the profile to import.", the note says only "The profile is running.", and a refused import writes nothing (2a, S118; S100, S59b, S71, S80 changed, 04 S49 follows); Export refuses before writing when over the limit and never replaces a good file with a bad one (3a, S119); "Import Ignored" is worded "Importing ... would change nothing on <device>" (S133; S116 changed). Decisions 4-17 are S120-S132. Window layout changes (failures 7, 36, 37) wait for the user's OK of the pictures. To be built 2026-12-17. |
 | S73, S82, S134, S135; 10 S30, S31; 01 S205 | 2026-12-17 (D-XI-FIXES 2; user: "I dont want to do one or two at a time. we need to do them in batches", then "Approved as recommended", 1a 2a 3a): Change vJoy Output moves Macro steps and Conditions too; controls the stick doesn't have stay on the map; Search and the recovery copy still wait while an import writes |
+| (03 S57, S150) | 2026-12-18 (D-OFFLINE-EDIT; user: "Approved, build it"): no statement on this page changed. Export and Import Device, and the Auto Mapping Tool, work on a device that is not plugged in. Not built yet. |
 
 The section 8 statements (with the changes above) are now the definition
 of correct for this subsystem.
