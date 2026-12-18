@@ -38,6 +38,8 @@ Item {
     property url currentFile
     // The folder to open in when none is remembered for this kind.
     property url folder
+    // The folder to open in whatever is remembered (Link…, 05 S184).
+    property string startIn: ""
     // The last pick (file, or folder in "folder" mode).
     readonly property url selected: _root._selected
     property url _selected
@@ -52,6 +54,8 @@ Item {
     // The folder the dialog opens in: remembered, else the given one, else
     // the suggested file's folder.
     function startFolder() {
+        if (startIn)
+            return startIn
         var remembered = _memory.lastFolder(kind)
         if (remembered)
             return remembered

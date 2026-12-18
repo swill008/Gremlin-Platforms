@@ -23,9 +23,11 @@ pub mod device_database; // DEV-DB: the device database (names of known sticks' 
 pub mod device_forget; // J1-D1: Remove from Library forgets a device's settings
 pub mod device_helper_protocol;
 pub mod device_pack;
+pub mod device_sounds;
 pub mod device_zip;
 pub mod error;
 pub mod event;
+pub mod file_refs;
 pub mod fingerprint;
 pub mod health;
 pub mod held_layouts; // PG-H: the Device Bindings page's unsaved layouts (store.py _pending)
@@ -90,6 +92,7 @@ pub mod search_index;
 pub mod search_query;
 pub mod search_tags;
 pub mod settings_registry; // SET-REG: every registered setting
+pub mod share_file;
 pub mod store_host;
 pub mod stores;
 pub mod sync;

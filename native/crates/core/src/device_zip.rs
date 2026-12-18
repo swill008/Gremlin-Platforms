@@ -192,6 +192,11 @@ pub trait GmapEnv: WireEnv {
     fn source_picture(&self, _name: &str, _guid: &str, _stored: &str) -> Option<Vec<u8>> {
         None
     }
+    /// A sound an action plays, by its path as it is stored (`device_sounds::sound_file`); None
+    /// when it can't be read (08 S136).
+    fn sound(&self, _stored: &str) -> Option<Vec<u8>> {
+        None
+    }
     /// Every file of the device folder: (path in it with `/`, bytes); `Err` is the
     /// message Python gives. Order does not matter, [`build_setup`] sorts.
     fn folder_files(&self, name: &str, guid: &str) -> Result<Members, String>;

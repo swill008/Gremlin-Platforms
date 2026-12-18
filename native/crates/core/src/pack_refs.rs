@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 use crate::action_write::{first_property, py_uuid};
 use crate::event::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use crate::file_refs::{shown, unlink, Places};
 use crate::modules::UUID_OSC;
 use crate::profile_model::actions::et_tostring;
 use crate::profile_xml::{parse_element, Element, Node};
@@ -43,8 +44,14 @@ pub enum PackRef {
     },
     /// A mode a Change Mode goes to.
     Mode(String),
-    /// A program, sound file or profile on the PC.
-    Program(String),
+    /// A program, and what it is started with.
+    Program {
+        path: String,
+        arguments: String,
+    },
+    /// The action types keys (Map to Keyboard, a Macro's key steps).
+    Keys,
+    /// A sound file or profile on the PC.
     Sound(String),
     Profile(String),
 }
@@ -57,6 +64,20 @@ pub struct RefMoves {
     pub xboxes: BTreeMap<i64, i64>,
     pub modes: BTreeMap<String, String>,
     pub osc_targets: BTreeMap<String, String>,
+    pub files: FileMoves,
+}
+
+/// What [`rewrite`] does with the files an action names (see `file_refs`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FileMoves {
+    /// A sound's path -> the path it gets.
+    pub sounds: BTreeMap<String, String>,
+    /// Programs, their arguments, profiles and sounds lose what names the user (Export).
+    pub hide: Option<Places>,
+    /// Programs and profiles wait to be linked, except those in `linked` (Import).
+    pub unlink: bool,
+    /// The path in the file (as `file_refs::shown`) -> the file here the user linked it to.
+    pub linked: BTreeMap<String, String>,
 }
 
 /// Everything one action block (`<action ...>` text) names, each once, in order.
@@ -130,9 +151,22 @@ impl<'a> Walk<'a> {
                 );
                 each_below(node, "target-mode", &mut |t| self.mode(t, named));
             }
-            "run-command" => self.file(node, "executable", PackRef::Program),
-            "play-sound" => self.file(node, "filename", PackRef::Sound),
-            "load-profile" => self.file(node, "load-profile", PackRef::Profile),
+            "map-to-keyboard" => self.add(PackRef::Keys),
+            "run-command" => {
+                let arguments = value(node, "arguments").unwrap_or_default();
+                if let Some(hidden) = self.hidden(&arguments) {
+                    self.set(node, "arguments", &hidden);
+                }
+                if let Some(path) = self.linked_file(node, "executable") {
+                    self.add(PackRef::Program { path, arguments });
+                }
+            }
+            "play-sound" => self.sound(node),
+            "load-profile" => {
+                if let Some(path) = self.linked_file(node, "load-profile") {
+                    self.add(PackRef::Profile(path));
+                }
+            }
             _ => {}
         }
     }
@@ -213,6 +247,7 @@ impl<'a> Walk<'a> {
             "vjoy" => self.vjoy(node, "vjoy-id"),
             "logical-device" => self.add(PackRef::Logical { uid, kind, number }),
             "osc" => self.add(PackRef::Osc { uid, kind, number }),
+            "key" => self.add(PackRef::Keys),
             _ => {}
         }
     }
@@ -267,10 +302,33 @@ impl<'a> Walk<'a> {
         }
     }
 
-    fn file(&mut self, node: &Element, name: &str, kind: fn(String) -> PackRef) {
-        if let Some(path) = value(node, name).filter(|p| !p.trim().is_empty()) {
-            self.add(kind(path));
+    /// The text without what names the user, when Export asks for that.
+    fn hidden(&self, text: &str) -> Option<String> {
+        Some(self.moves.files.hide.as_ref()?.hide(text))
+    }
+
+    /// A program or a profile: its path, moved. The answer is the path it had.
+    fn linked_file(&mut self, node: &mut Element, name: &str) -> Option<String> {
+        let old = value(node, name).filter(|p| !p.trim().is_empty())?;
+        let mut new = self.hidden(&shown(&old)).unwrap_or_else(|| old.clone());
+        if let Some(here) = self.moves.files.linked.get(&shown(&new)) {
+            new.clone_from(here);
+        } else if self.moves.files.unlink {
+            new = unlink(&new);
         }
+        self.set(node, name, &new);
+        Some(old)
+    }
+
+    fn sound(&mut self, node: &mut Element) {
+        let Some(old) = value(node, "filename").filter(|p| !p.trim().is_empty()) else {
+            return;
+        };
+        let new = self.moves.files.sounds.get(&old).cloned();
+        if let Some(new) = new.or_else(|| self.hidden(&old)) {
+            self.set(node, "filename", &new);
+        }
+        self.add(PackRef::Sound(old));
     }
 }
 

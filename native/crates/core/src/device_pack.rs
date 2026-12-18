@@ -927,6 +927,8 @@ pub struct Loaded {
     pub wires: Doc,
     pub outputs: Vec<Doc>,
     pub files: Pictures,
+    /// The sounds its actions use, by plain name (`sounds/<name>`, 08 S136).
+    pub sounds: Pictures,
     pub gmap: Value,
 }
 
@@ -1140,6 +1142,7 @@ pub fn read_zip(bytes: &[u8]) -> Result<Loaded, String> {
         wires,
         outputs,
         files,
+        sounds: Pictures::default(),
         gmap: pack.gmap,
     })
 }
@@ -1794,6 +1797,11 @@ pub struct Selection {
     pub outputs: BTreeMap<String, String>,
     pub create_logical: bool,
     pub target_guid: String,
+    /// The programs and profiles the user linked: the path in the file (`file_refs::shown`)
+    /// -> the file on this PC (08 S137).
+    pub links: BTreeMap<String, String>,
+    /// A setup the user saved here: its programs and profiles stay linked as they are.
+    pub keep_links: bool,
 }
 
 /// `apply_zip`'s answer, with what Restore Import needs.
@@ -4312,12 +4320,14 @@ impl PackPort for PackImport<'_> {
 
 mod describe;
 mod export;
+mod facts;
 mod new_device;
 mod undo;
 pub mod xml_error;
 
 pub use describe::{driver_notes, history_module_text, needs};
 pub use export::{pack_mode_inputs, pack_modes, ExportInfo, ExportPlan, ExportWorld, PackExport};
+pub use facts::{Facts, LinkFact};
 pub use new_device::{ImportDevice, ImportPieces, ModulePiece};
 pub use undo::{has_actions, ImportUndo, LastImport, UndoOutcome};
 

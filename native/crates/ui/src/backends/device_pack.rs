@@ -125,6 +125,14 @@ pub fn selection_of(chosen: &Doc) -> Selection {
             .unwrap_or_default(),
         create_logical: device_zip::truthy(chosen.get("createLogical")),
         target_guid: chosen.get("targetGuid").map(text).unwrap_or_default(),
+        links: chosen
+            .get("links")
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+            .filter_map(|(path, here)| Some((path.clone(), here.as_str()?.to_owned())))
+            .collect(),
+        keep_links: false,
     }
 }
 

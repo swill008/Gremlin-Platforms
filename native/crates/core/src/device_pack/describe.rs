@@ -1019,7 +1019,7 @@ pub(super) fn brings(actions: &[String]) -> Vec<String> {
     for block in actions {
         for named in refs_of(block) {
             let text = match named {
-                PackRef::Program(path) if !path.trim().is_empty() => {
+                PackRef::Program { path, .. } if !path.trim().is_empty() => {
                     format!("Runs a program: {path}")
                 }
                 PackRef::Sound(path) if !path.trim().is_empty() => {

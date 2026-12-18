@@ -168,6 +168,7 @@ fn every_kind_of_macro_step() {
             PackRef::Vjoy(3),
             logical(UID, "button", 9),
             osc(UID, "axis", 0),
+            PackRef::Keys,
         ]
     );
     let mut moves = own_to_new();
@@ -250,7 +251,14 @@ fn logical_outputs_osc_targets_modes_and_files() {
 
     let path = r"C:\Tools\light.exe";
     for (tag, name, want) in [
-        ("run-command", "executable", PackRef::Program(path.into())),
+        (
+            "run-command",
+            "executable",
+            PackRef::Program {
+                path: path.into(),
+                arguments: String::new(),
+            },
+        ),
         ("play-sound", "filename", PackRef::Sound(path.into())),
         (
             "load-profile",
@@ -299,4 +307,64 @@ fn a_block_nothing_moves_in_stays_byte_for_byte() {
     assert_eq!(rewrite(&block, &moves), block);
     assert_eq!(rewrite("<broken", &moves), "<broken");
     assert!(refs_of("<broken").is_empty());
+}
+
+/// 08 S136-S138: Export takes the user out of every path, Import leaves a program unlinked
+/// unless the user linked it, and a kept sound goes where the moves say.
+#[test]
+fn files_are_hidden_unlinked_linked_and_moved() {
+    use crate::file_refs::{is_unlinked, Places};
+    let run = |path: &str, arguments: &str| {
+        action(
+            "run-command",
+            &(prop("string", "executable", path) + &prop("string", "arguments", arguments)),
+        )
+    };
+    let out = RefMoves {
+        files: FileMoves {
+            hide: Some(Places::new(r"C:\Users\Sam", r"C:\Users\Sam\GP\profiles")),
+            ..FileMoves::default()
+        },
+        ..RefMoves::default()
+    };
+    let sent = rewrite(
+        &run(r"C:\Users\Sam\t\a.exe", r"-l C:\Users\Sam\l.txt"),
+        &out,
+    );
+    let hidden = PackRef::Program {
+        path: r"<user>\t\a.exe".into(),
+        arguments: r"-l <user>\l.txt".into(),
+    };
+    assert_eq!(refs_of(&sent), [hidden]);
+
+    let mut import = RefMoves::default();
+    import.files.unlink = true;
+    let path_of = |block: &str| match refs_of(block).pop() {
+        Some(PackRef::Program { path, .. }) => path,
+        other => panic!("{other:?}"),
+    };
+    assert!(is_unlinked(&path_of(&rewrite(
+        &run(r"D:\a.exe", ""),
+        &import
+    ))));
+    import
+        .files
+        .linked
+        .insert(r"<user>\t\a.exe".into(), r"D:\mine\a.exe".into());
+    assert_eq!(path_of(&rewrite(&sent, &import)), r"D:\mine\a.exe");
+
+    let play = |path: &str| {
+        let path = path.replace('<', "&lt;");
+        action("play-sound", &prop("string", "filename", &path))
+    };
+    let mut moves = RefMoves::default();
+    moves
+        .files
+        .sounds
+        .insert(r"<device>\sounds\b.wav".into(), "new".into());
+    assert_eq!(
+        refs_of(&rewrite(&play(r"<device>\sounds\b.wav"), &moves)),
+        [PackRef::Sound("new".into())]
+    );
+    assert_eq!(rewrite(&play("other"), &moves), play("other"));
 }
