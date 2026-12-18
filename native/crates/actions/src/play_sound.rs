@@ -111,6 +111,7 @@ mod tests {
     const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
     fn prop(kind: &str, name: &str, value: &str) -> String {
+        let value = value.replace('<', "&lt;");
         format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
     }
 

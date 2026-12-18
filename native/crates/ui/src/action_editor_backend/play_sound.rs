@@ -72,7 +72,7 @@ mod tests {
             "<profile version=\"16\"><inputs><input><device-id>{device}</device-id>\
              <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
              <action-configuration><root-action>r</root-action><behavior>button</behavior>\
-             </action-configuration></input></inputs><library>\
+             </action-configuration></input></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library>\
              <action id=\"a\" type=\"play-sound\">{}{}{}</action>\
              <action id=\"r\" type=\"root\"><actions><action-id>a</action-id></actions>{}</action>\
              </library><modes><mode>Default</mode></modes></profile>",

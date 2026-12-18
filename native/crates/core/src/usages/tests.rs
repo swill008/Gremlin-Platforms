@@ -330,7 +330,7 @@ fn a_file_waiting_for_a_link_shows_its_name_and_is_no_missing_file() {
         .collect();
     assert_eq!(acts.len(), 2);
     assert_eq!(acts[0].usage.text, "Run Command: hello.exe");
-    assert_eq!(acts[0].usage.texts, ["hello.exe", "--quiet"]);
+    assert_eq!(acts[0].usage.texts, ["C:\\t\\hello.exe", "--quiet"]);
     let waiting = acts[0].usage.unlinked.clone().unwrap();
     assert_eq!(waiting.kind, "program");
     assert_eq!(waiting.path, "<unlinked>C:\\t\\hello.exe");

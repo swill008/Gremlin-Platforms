@@ -377,7 +377,7 @@ fn link_file_writes_the_path_into_the_right_action_and_undoes() {
         "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>\
          <input-type>button</input-type><mode>Default</mode><input-id>20</input-id>\
          <action-configuration><root-action>r</root-action><behavior>button</behavior>\
-         </action-configuration></input></inputs><library>{}{}\
+         </action-configuration></input></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library>{}{}\
          <action id=\"r\" type=\"root\"><actions><action-id>a1</action-id>\
          <action-id>a2</action-id></actions></action></library>\
          <modes><mode>Default</mode></modes></profile>",

@@ -234,7 +234,7 @@ mod tests {
             "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
         );
         let xml = format!(
-            "<profile version=\"16\"><inputs></inputs><library>\
+            "<profile version=\"16\"><inputs></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library>\
              <action id=\"{a}\" type=\"play-sound\"><property type=\"string\"><name>filename</name>\
              <value>{}</value></property><property type=\"int\"><name>volume</name><value>50</value>\
              </property></action>\

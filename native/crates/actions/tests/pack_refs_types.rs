@@ -13,7 +13,8 @@ use gremlin_actions::gmap_write::TAGS;
 use gremlin_core::pack_refs::{refs_of, PackRef};
 use serde_json::Value;
 
-const NAMES_SOMETHING: [&str; 12] = [
+const NAMES_SOMETHING: [&str; 13] = [
+    "map-to-keyboard",
     "change-mode",
     "condition",
     "dual-axis-deadzone",
@@ -29,14 +30,13 @@ const NAMES_SOMETHING: [&str; 12] = [
 ];
 
 /// Only the actions below them, keys, the mouse, or nothing.
-const NAMES_NOTHING: [&str; 16] = [
+const NAMES_NOTHING: [&str; 15] = [
     "axis-delta",
     "axis-sensitivity",
     "chain",
     "description",
     "double-tap",
     "hat-buttons",
-    "map-to-keyboard",
     "map-to-mouse",
     "pause-resume",
     "reference",

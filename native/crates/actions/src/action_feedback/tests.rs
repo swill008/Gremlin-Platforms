@@ -148,7 +148,7 @@ fn an_unlinked_profile_has_no_warning() {
     let make = |path: &str| {
         let path = path.replace('<', "&lt;").replace('>', "&gt;");
         format!(
-            "<profile version=\"16\"><library><action id=\"u\" type=\"load-profile\">{prop}{path}</value></property></action></library></profile>"
+            "<profile version=\"16\"><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id=\"u\" type=\"load-profile\">{prop}{path}</value></property></action></library></profile>"
         )
     };
     let facts = Facts {
@@ -179,7 +179,7 @@ fn a_missing_kept_sound_is_named_by_its_file() {
     .path();
     let id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     let xml = format!(
-        "<profile version=\"16\"><inputs></inputs><library><action id=\"{id}\" type=\"play-sound\">\
+        "<profile version=\"16\"><inputs></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id=\"{id}\" type=\"play-sound\">\
          <property type=\"string\"><name>filename</name><value>{}</value></property>\
          <property type=\"int\"><name>volume</name><value>50</value></property></action>\
          </library><modes><mode>Default</mode></modes></profile>",

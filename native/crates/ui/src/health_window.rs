@@ -680,7 +680,7 @@ impl HealthWindow {
     }
 
     /// `why`: {title, findings: [{check, label, why, fix, fixHtml}]} ({} for a line that
-    /// isn't a result).
+    /// isn't a result); a file to link also has {detail, path, canLink}.
     pub fn why(&self, row: i64) -> Value {
         let Some(i) = usize::try_from(row).ok() else {
             return json!({});
@@ -688,16 +688,21 @@ impl HealthWindow {
         match self.rows.get(i) {
             Some(item @ Item::Result { found, .. }) => json!({
                 "title": item.title(),
-                "findings": found.iter().map(|f| json!({
-                    "check": f.check,
-                    "label": label_of(&f.check),
-                    "why": f.why,
-                    "fix": f.fix,
-                    "fixHtml": fix_html(&f.fix),
-                    "detail": f.detail,
-                    "path": f.path,
-                    "canLink": f.check == "notLinked",
-                })).collect::<Vec<_>>(),
+                "findings": found.iter().map(|f| {
+                    let mut doc = json!({
+                        "check": f.check,
+                        "label": label_of(&f.check),
+                        "why": f.why,
+                        "fix": f.fix,
+                        "fixHtml": fix_html(&f.fix),
+                    });
+                    if f.check == "notLinked" {
+                        doc["detail"] = json!(f.detail);
+                        doc["path"] = json!(f.path);
+                        doc["canLink"] = json!(true);
+                    }
+                    doc
+                }).collect::<Vec<_>>(),
             }),
             _ => json!({}),
         }
