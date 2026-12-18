@@ -68,6 +68,7 @@ profile owner, and module files only through `modules/store.py`.
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): changed `core/src/library.rs`, `core/src/library/record.rs`, `app/src/library_store.rs`, `app/src/library_wiring.rs` (Remove from Library: the imported backups come back with Undo, S52).
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): changed `qml/WindowDeviceLibrary.qml` (Esc closes it, 15; opens on the device used last, 74, S2; the search box of the standard, S5, 115; delete from Home, 36; the real copy preview, 37), `qml/DialogLibraryCopy.qml`, `DialogLibraryOutput.qml`, `DialogLibrarySettings.qml`, `DialogLibrarySwap.qml` (38, 40, 54, 55, 56, 67), `core/src/library.rs`, `library_profiles.rs`, `library_json.rs`, `library_swap.rs`, `library_copy.rs` (Library Undo says "Restored", 100), `app/src/library_owners.rs`, `app/src/library_wiring.rs`, `ui/src/device_library_window.rs`; the message bar (`qml/MessageLine.qml`) is 40 px high and Undo and Redo sit side by side (111).
+- OFFLINE-EDIT (2026-12-18, D-OFFLINE-EDIT; Spec: 10 S22, S48; 03 S150): `qml/WindowDeviceLibrary.qml`, `DialogLibraryCopy.qml` (the To list: connected sticks first, then the others, each ending "(Not connected)"), `core/library_copy.rs` (`copy_target_ok` no longer refuses an unplugged stick that has a module), `module_import*`, `device_pack*`, `ui/device_library_*`, `app/library_store*`, `library_owners*`, `library_wiring.rs`. Not built yet.
 
 ## 3. What it owns
 
@@ -82,6 +83,7 @@ profile owner, and module files only through `modules/store.py`.
 - The window's selection, open rows, filters, search and waiting plans (`DeviceLibraryModel`, in memory).
 - Each device row's `photo` (2026-10-12, S64): read once per refresh through `device_library.device_photo(folder)` (read-only: `store.shown_photo_ref`, device image > generated picture > bottom background picture), cleared at each refresh.
 - The divider share (2026-10-12, S66): `window_placement` key "deviceLibrary", default 0.54, kept between 0.15 and 0.85; the list's minimum about 260 dp.
+- Which sticks can be a Copy or Restore target: any stick with a module here, plugged in or not; a stick never set up here is a source only (S22, S48, D-OFFLINE-EDIT).
 
 ## 4. Entry points
 
@@ -105,6 +107,7 @@ profile owner, and module files only through `modules/store.py`.
 | Device Pack import onto a stick | `hardware_profile._autosave_before_pack` keeps the "before a Device Pack" autosave; a pack imported in the Library is added as a saved setup (S35). |
 | Search reading a saved setup (01 S158; D-01-SEARCH-FINISH, 2026-10-12, batch R2) | `device_library.setup_wires(setup_key)` (:2092) → the setup's bindings/wires.json dict ({} when none) or the reason string it can't be read; called by `search_index.library_rows` (page 01). |
 | Tools › History: Restore of a Library entry; Clear History | `history_model` → `device_library.restore_history`; `library_undo` on_cleared empties the steps. |
+| Copy to Another Stick… / Restore to This Stick… onto an unplugged stick | the Device Library menus | allowed when the stick has a module here (D-OFFLINE-EDIT) |
 
 ## 5. Talks to
 
@@ -123,6 +126,7 @@ claimed), settings (`device_aliases`, `device_forget`), the main window
 The device's background picture (2026-10-11, D-07-BG-COMPOSITE, S11, 07 S157): `device_library.photo()` shows `store.shown_photo_ref` (the saved setup's `pictures/device-photo.png`, else its bottom background picture); a Device Library restore changes the module files, and the module files changed notice has `DevicePhotoMaker` make the picture again.
 
 Paths (2026-10-12, DUP-PATH): `device_library`, `library_copy` and `library_profiles` compare paths with `util.same_path` / `util.is_inside` (page 01), the one rule (resolved + normcase).
+- `DeviceControls` (03 S151) for the controls of a target that is not plugged in.
 
 ## 6. Threads and timers
 
@@ -342,6 +346,7 @@ Built 2026-10-08/09 (S1-S56). Swap Devices (04 S77-S83), Delete Device's
 - ~~**LIB-COPY-MODES-CUT**~~ (closed 2026-12-17; was open, seen on screen; S23): Copy to Another Stick showed its modes in one row that never wrapped. `qml/DialogLibraryCopy.qml`: they wrap, and above four lines scroll in a box of their own.
 - ~~**LIB-UNDO-SAVE-AS**~~ (closed 2026-12-17; was open, seen on screen for Copy, Swap and Change vJoy Output; S33, S41): after Save Profile As, Undo looked for the profile under its old name. `ProfileHost::save` tells the Library each new name (`profileRenames` in library.json, the newest 50 kept); `library_copy.rs` `follow` goes after them.
 - ~~**LIB-UNDO-NEVER-SAVED**~~ (opened and closed 2026-12-17, also in 2.0.3; S41): a Swap is undone by swapping again, so Undo swapped a file the swap was never saved in (saved only under another name, or discarded). Each change now notes the open profile, what its file held and which loaded profile it was (`open` in `lastChange`; `ProfilePort::open_mark`, `got_change`). Left: after a crash, a recovered profile that still holds an unsaved swap is not recognised, so Undo leaves it as it is and says the change was never saved there.
+- **OFFLINE-EDIT-UNBUILT** (open 2026-12-18, D-OFFLINE-EDIT; S22, S48, D-10-COPY, D-10-RESTORE): until built, Copy to and Restore to an unplugged stick are still refused (`library_copy.rs copy_target_ok`).
 
 ## 11. Size and test coverage
 
@@ -414,6 +419,7 @@ W-MAP31 (2026-12-11; GAP-LIBHIST, the Rust side): `native/crates/core/src/librar
 - Reset Name (S68, 2026-12-16): new `ui/src/reset_name_tests.rs` (3; the menu item in the shipped QML).
 
 - Copy, Undo and names (2026-12-17): `test/parity_ui/test_library_copy_undo_names.py` (5, the real window: 41 modes, Undo after Save Profile As, a swap never saved in the old file and its Redo, a discarded swap, a second stick's own Home card); `rs:` core `library_copy` (the records and chains of names, the words, History's copy of a change), core `library_profiles` (`a_change_is_only_in_the_open_profile_until_it_is_saved`, `a_change_in_a_never_saved_profile_is_not_looked_for_in_the_next_one`), core `library` (the 50 newest names), app `library_host` (a real save notes the name), ui `device_library_ops` (`redo_runs_again_on_the_profiles_the_undo_changed`), ui `layout_qml_tests` (width with 2 and 40 modes).
+- OFFLINE-EDIT (2026-12-18; written, not run): Rust tests in `core/library_copy.rs` (an unplugged stick with a module is a valid target; one without a module is not) replace the refusal tests; end-to-end in `test/parity_ui/test_edit_unplugged.py`.
 
 ## 12. Review
 
@@ -472,6 +478,7 @@ Approved by the user, 2026-10-08 (wording as drafted; Q1 dropped).
 | S2 | 2026-12-15 (D-GG3-OPEN-LAST-DEVICE; user: approved (a), gripe 74): opens on the device used last in that window; built 2026-12-15 in gripe batch 3 |
 | S5 | 2026-12-15 (D-GG3-SEARCH-STANDARD; user: "I agreee to this, with no tags in Layers and Chips", gripe 115): Device Library search follows the standard; built 2026-12-15 in gripe batch 3 |
 | S23, S41 | 2026-12-17 (D-LIB-COPY-UNDO; user: "the rest of the fixes are ok", 1a and 2a of the plan): the modes of Copy wrap and scroll; Undo follows Save Profile As and puts the old file back too; a file that never got the change is left alone ("1a"). Built 2026-12-17 |
+| S22, S48 (D-10-COPY, D-10-RESTORE) | 2026-12-18 (D-OFFLINE-EDIT; user: "Approved, build it"): Copy and Restore work onto a stick that is not plugged in when it has a module here; the To list shows the connected sticks first, then the others, each ending "(Not connected)". Not built yet. |
 
 GAP-LIB (2026-12-13; Rust side): `native/crates/app/src/library_wiring.rs` tests (`forget_in_the_library_clears_the_cards_settings_and_records_history`, `the_librarys_divider_is_saved_in_the_placement_settings`, `moving_the_library_switches_its_folder`, `the_pack_windows_automatic_copy_is_the_librarys_autosave`) and `native/crates/core/src/library/move_to/tests.rs` (7; LIB-BG added the background removal of the old folder's own files, as Python's `_bg`) cover Forget (S52), the divider (S3), Move... (S36) and Export / Import Device's automatic copy on the program's owners; written, not yet built or run.
 

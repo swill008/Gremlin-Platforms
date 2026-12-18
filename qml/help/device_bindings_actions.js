@@ -60,10 +60,11 @@ function topics() {
                     "With <b>Show LED dots</b> and <b>Show live bars</b> on, a pressed input lights up its row and the list jumps to it.",
                     "To change what each row shows, see " + _link("appearance-details", "Choose the details on groups and rows") + ".",
                     "The <b>Keyboard</b> card opens its own page. See " + _link("keyboard-page", "Set up keyboard keys") + ".",
-                    "A vJoy or Xbox card opens its <b>Output View</b> instead. See " + _link("output-view", "Output View") + "."
+                    "A vJoy or Xbox card opens its <b>Output View</b> instead. See " + _link("output-view", "Output View") + ".",
+                    "A device that isn't plugged in opens too, with a line at the top saying so. See <a href=\"topic:home-devices-edit-unplugged\">Edit a device that isn't connected</a>."
                 ]),
             related: ["device-bindings-actions-add-action", "device-bindings-actions-filter", "device-bindings-actions-layout",
-                      "device-bindings-actions-menus", "modes-mode-box", "device-bindings-actions-appearance"]
+                      "device-bindings-actions-menus", "modes-mode-box", "device-bindings-actions-appearance", "home-devices-edit-unplugged"]
         },
         {
             id: "device-bindings-actions-layout",
@@ -682,6 +683,7 @@ function topics() {
                 + "<p>Click <b>Cancel</b>, or close the window with the X, to drop your changes. If you have unsaved changes, the program asks <b>Discard the changes to</b> the axis name, or <b>N axes?</b> for several. Choose <b>Discard</b> to drop them all, or <b>Keep editing</b> to go back.</p>"
                 + "<p>If the Device Bindings page is showing that controller when you open the window, you can undo a Save there as usual. If it's showing another controller, or isn't open, the Save is still written and listed in History, but the page's Undo can't take it back. To change it, open the window again and change the settings, or use <b>Remove from</b> the axis.</p>"
                 + "<p>When you open the window from an axis on the Device Bindings page, it shows only that axis, without the list.</p>"
+                + "<p>You can open the window for a device that isn't plugged in, and save its settings. See <a href=\"topic:home-devices-edit-unplugged\">Edit a device that isn't connected</a>.</p>"
                 + "<h4>Copy to other axes</h4>"
                 + "<p><b>Copy to other axes…</b> at the top right lists the controller's other axes. Tick the ones that should get the shown axis's settings, then click <b>Copy</b>. An axis that already has its own settings is marked <b>its own settings are replaced</b>, and one you've already changed is marked <b>edited</b>.</p>"
                 + "<p>Nothing is written yet. The copied axes become edited, and <b>Save</b> writes them with the others.</p>"
@@ -721,7 +723,7 @@ function topics() {
                     "Save and Remove are one <b>Undo</b> step for each axis written."
                 ]),
             related: ["device-bindings-actions-axis-sensitivity", "device-bindings-actions-response-curve", "device-bindings-actions-condition",
-                      "device-bindings-actions-menus", "device-bindings-actions-undo"]
+                      "device-bindings-actions-menus", "device-bindings-actions-undo", "home-devices-edit-unplugged"]
         },
         {
             id: "device-bindings-actions-split-axis",
