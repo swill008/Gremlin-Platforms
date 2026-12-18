@@ -47,9 +47,9 @@ use gremlin_ui::binding_pages::hardware_layout::DeviceInfo as PageDevice;
 use gremlin_ui::binding_pages::live_follow::FollowState;
 use gremlin_ui::binding_pages::logical_layout::{AssignModule, Claim, KeyInfo, OscRow, SrcId};
 
+use crate::known_controls::DeviceControls;
 use crate::osc_host::AppOscHost;
 use crate::profile_host::ProfileHost;
-use crate::known_controls::DeviceControls;
 
 #[cfg(feature = "qt")]
 mod install;

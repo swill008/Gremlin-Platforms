@@ -200,6 +200,8 @@ pub mod qobject {
         #[qinvokable]
         fn card_map(self: &ModuleListModel, slug: &QString) -> QVariant;
         #[qinvokable]
+        fn card_for_guid(self: &ModuleListModel, guid: &QString) -> QVariant;
+        #[qinvokable]
         fn set_card_image(
             self: Pin<&mut ModuleListModel>,
             slug: &QString,
@@ -1413,6 +1415,14 @@ impl qobject::ModuleListModel {
 
     fn card_map(&self, slug: &QString) -> QVariant {
         QVariant::from(&map_of(&self.home.card_map(&slug.to_string())))
+    }
+
+    /// The device's card, also while its card isn't on Home (03 S150); {} when it has none.
+    fn card_for_guid(&self, guid: &QString) -> QVariant {
+        let map = backend()
+            .map(|be| self.home.card_for_guid(be.cards(), &guid.to_string()))
+            .unwrap_or_default();
+        QVariant::from(&map_of(&map))
     }
 
     /// `setCardImage`.

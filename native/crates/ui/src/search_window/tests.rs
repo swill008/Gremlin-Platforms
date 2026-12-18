@@ -82,7 +82,10 @@ impl Fake {
                 .collect();
         }
         if let Some(list) = config["modules"].as_array() {
-            st.modules = list.iter().filter_map(|g| g.as_str().map(str::to_owned)).collect();
+            st.modules = list
+                .iter()
+                .filter_map(|g| g.as_str().map(str::to_owned))
+                .collect();
         }
         if let Some(map) = config["device_names"].as_object() {
             st.device_names = map
@@ -485,7 +488,10 @@ fn open_works_for_an_unplugged_device_with_a_module_and_says_so_for_one_without(
             win.commit();
         }
     }
-    assert!(checked > 0, "no scenario asks Open about an unplugged device");
+    assert!(
+        checked > 0,
+        "no scenario asks Open about an unplugged device"
+    );
 }
 
 #[test]

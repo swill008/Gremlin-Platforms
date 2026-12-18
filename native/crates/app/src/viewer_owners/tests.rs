@@ -470,14 +470,20 @@ fn the_editors_list_ends_with_the_devices_that_are_not_plugged_in() {
     let shown = installed.viewer_device_rows();
     let row = shown.iter().find(|d| d.guid == key).unwrap();
     assert_eq!(row.label(), format!("{RIGHT_STORED} (Not connected)"));
-    assert!(shown.iter().filter(|d| d.connected).all(|d| d.label() == d.name));
+    assert!(shown
+        .iter()
+        .filter(|d| d.connected)
+        .all(|d| d.label() == d.name));
     // Plugged in, it is an ordinary row again (no second row, no suffix).
     let mut right = stick();
     right.guid = RIGHT.to_owned();
     right.name = "Right stick".to_owned();
     let both = rig_with("viewer-owners-plugged", vec![stick(), right, vjoy_device()]);
     let rows = device_map_rows(&*both.owners).unwrap();
-    let mine: Vec<_> = rows.iter().filter(|d| d.guid.eq_ignore_ascii_case(&key)).collect();
+    let mine: Vec<_> = rows
+        .iter()
+        .filter(|d| d.guid.eq_ignore_ascii_case(&key))
+        .collect();
     assert_eq!(mine.len(), 1);
     assert!(mine[0].connected);
 }

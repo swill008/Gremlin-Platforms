@@ -995,6 +995,37 @@ fn an_unplugged_card_is_never_the_first_pick_and_a_hidden_one_stays_hidden() {
     assert_eq!(home.hidden_names["beta-pedals"], "Beta Pedals");
 }
 
+/// 03 S150: a window finds the card of a device that isn't plugged in also while Show
+/// disconnected is off or its card is hidden; a device with no module has none. Fails with the
+/// lookup over Home's cards only: no line in the window, and Search could not open the page.
+#[test]
+fn a_windows_card_does_not_depend_on_what_home_shows() {
+    let be = FakeCards {
+        tables: gone_tables(),
+    };
+    for settings in [
+        json!({}),
+        json!({"show-disconnected": false}),
+        json!({"hidden-slugs": "beta-pedals"}),
+    ] {
+        let st = Fake::new(&settings);
+        let mut home = Home::new();
+        home.reload(&st, &be);
+        let guid = be.disconnected_devices()[0].guid.clone();
+        let card = home.card_for_guid(&be, &format!("{{{}}}", guid.to_lowercase()));
+        assert_eq!(card["slug"], json!("beta-pedals"), "{settings}");
+        assert_eq!(card["connected"], json!(false), "{settings}");
+        let alpha = home.rows.iter().find(|r| r.slug == "alpha-stick").unwrap();
+        let live = home.card_for_guid(&be, &alpha.guid);
+        assert_eq!(live["connected"], json!(true), "{settings}");
+    }
+    let home = Home::new();
+    assert!(home.card_for_guid(&be, "").is_empty());
+    assert!(home
+        .card_for_guid(&be, "{99999999-0000-4000-8000-000000000009}")
+        .is_empty());
+}
+
 /// Fails on the old code: Refresh read every card as "Connected" again, so the tag went.
 #[test]
 fn a_refresh_keeps_the_not_connected_status() {

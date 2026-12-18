@@ -2452,9 +2452,8 @@ impl Engine {
                 .unwrap_or(0)
         };
         let seed = match args.get("device").and_then(Value::as_str) {
-            Some(text) => {
-                stick_seed(text).ok_or_else(|| CallError::new("test.plug: bad device id.", Code::BadArgs))?
-            }
+            Some(text) => stick_seed(text)
+                .ok_or_else(|| CallError::new("test.plug: bad device id.", Code::BadArgs))?,
             None => NEXT_PLUG_SEED.fetch_add(1, Ordering::SeqCst),
         };
         let Some(fakes) = &self.fakes else {
@@ -3387,7 +3386,8 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
             .arg("hats", count("Hats, 0-4.", 4.0))
             .arg(
                 "device",
-                Arg::new(ArgType::Str).help("The id of a fake stick unplugged before: it comes back."),
+                Arg::new(ArgType::Str)
+                    .help("The id of a fake stick unplugged before: it comes back."),
             ),
         Engine::plug,
     );

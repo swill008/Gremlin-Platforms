@@ -319,8 +319,14 @@ fn an_unplugged_device_with_a_module_gives_its_ticked_inputs_an_identifier() {
     let mut rules = DeviceRules::new();
     rules.set_guid(&facts, STICK).unwrap();
     assert!(!rules.wants_device(), "the device is set");
-    assert_eq!(rules.convert_index(0).unwrap(), (InputType::JoystickAxis, 2));
-    assert_eq!(rules.convert_index(1).unwrap(), (InputType::JoystickAxis, 5));
+    assert_eq!(
+        rules.convert_index(0).unwrap(),
+        (InputType::JoystickAxis, 2)
+    );
+    assert_eq!(
+        rules.convert_index(1).unwrap(),
+        (InputType::JoystickAxis, 5)
+    );
     // Button 17: after the two axes.
     assert_eq!(
         rules.convert_index(2 + 16).unwrap(),

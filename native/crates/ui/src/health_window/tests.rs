@@ -115,7 +115,10 @@ impl Fake {
             st = self.inner.lock().unwrap();
         }
         if let Some(list) = config["modules"].as_array() {
-            st.modules = list.iter().filter_map(|g| g.as_str().map(str::to_owned)).collect();
+            st.modules = list
+                .iter()
+                .filter_map(|g| g.as_str().map(str::to_owned))
+                .collect();
         }
         if let Some(v) = config["counts_fail"].as_bool() {
             st.counts_fail = v;
@@ -465,8 +468,8 @@ fn open_works_for_an_unplugged_device_with_a_module_and_says_so_for_one_without(
         apply(&mut win, &started, &mut log);
         for step in scenario["steps"].as_array().unwrap() {
             let op = &step["op"];
-            let asks = op["op"] == "open_message"
-                && step["ret"].as_str().is_some_and(|m| !m.is_empty());
+            let asks =
+                op["op"] == "open_message" && step["ret"].as_str().is_some_and(|m| !m.is_empty());
             if asks {
                 let row = op["row"].as_i64().unwrap();
                 let guids: Vec<String> = be
@@ -487,7 +490,10 @@ fn open_works_for_an_unplugged_device_with_a_module_and_says_so_for_one_without(
             run_op(&mut win, &be, op, &mut log);
         }
     }
-    assert!(checked > 0, "no scenario asks Open about an unplugged device");
+    assert!(
+        checked > 0,
+        "no scenario asks Open about an unplugged device"
+    );
 }
 
 #[test]

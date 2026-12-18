@@ -38,8 +38,8 @@ use gremlin_ui::main_window::device::{
 };
 use gremlin_ui::main_window::PyError;
 
-use crate::profile_host::ProfileHost;
 use crate::known_controls::DeviceControls;
+use crate::profile_host::ProfileHost;
 
 // ---- what the facts read ------------------------------------------------------------------
 

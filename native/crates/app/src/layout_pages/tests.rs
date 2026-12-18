@@ -168,10 +168,8 @@ pub(crate) mod unplugged {
     /// The page's device answers over a modules folder holding the stick's module (ticks with
     /// gaps, no stored counts) and a list that has the stick or not.
     pub(crate) fn rig(tag: &str, plugged: bool) -> (Arc<DeviceControls>, PathBuf) {
-        let modules = std::env::temp_dir().join(format!(
-            "gremlin-offline-bind-{tag}-{}",
-            std::process::id()
-        ));
+        let modules =
+            std::env::temp_dir().join(format!("gremlin-offline-bind-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&modules);
         let dir = modules.join("Pilot");
         std::fs::create_dir_all(&dir).unwrap();
@@ -221,11 +219,20 @@ pub(crate) mod unplugged {
         assert_eq!(facts.uuid.as_deref(), Some(STICK.to_lowercase().as_str()));
         let info = facts.info;
         assert_eq!(info.axis_indices, [2, 5]);
-        let indices: Vec<i64> = [("axis", 2), ("axis", 5), ("button", 3), ("button", 17), ("hat", 1)]
-            .iter()
-            .map(|(kind, id)| device_index(&info, kind, *id))
-            .collect();
-        assert!(indices.iter().all(|i| *i >= 0), "every ticked control: {indices:?}");
+        let indices: Vec<i64> = [
+            ("axis", 2),
+            ("axis", 5),
+            ("button", 3),
+            ("button", 17),
+            ("hat", 1),
+        ]
+        .iter()
+        .map(|(kind, id)| device_index(&info, kind, *id))
+        .collect();
+        assert!(
+            indices.iter().all(|i| *i >= 0),
+            "every ticked control: {indices:?}"
+        );
         let mut unique = indices.clone();
         unique.sort_unstable();
         unique.dedup();

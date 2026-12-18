@@ -1260,9 +1260,7 @@ fn a_file_the_import_replaces_reaches_the_readers_of_replaced_files() {
         sink.lock().unwrap().push(path.to_path_buf());
     }));
     let file = modules.join("osc").join("module.json");
-    store
-        .replace(&file, b"{\"inputs\": []}", "Device Pack", true)
-        .unwrap();
+    PackStore::replace(&*store, &file, b"{\"inputs\": []}", "Device Pack", true).unwrap();
     assert_eq!(*heard.lock().unwrap(), vec![file]);
     let _ = std::fs::remove_dir_all(&root);
 }

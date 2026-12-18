@@ -633,7 +633,10 @@ fn every_case_ends_as_the_python_page_backend_ended_it() {
         }
         // The two cases that save a claim ran for plugged-in sticks (D-OFFLINE-EDIT).
         rig.world.saves_plugged.store(
-            matches!(name.as_str(), "claim_saves" | "claim_save_through_an_open_edit"),
+            matches!(
+                name.as_str(),
+                "claim_saves" | "claim_save_through_an_open_edit"
+            ),
             Ordering::SeqCst,
         );
         let ops = fill(&case["ops"], &names);
@@ -1432,7 +1435,10 @@ fn saving_an_unplugged_stick_goes_through_the_store_and_keeps_the_rest_of_the_fi
         json!({"button:2": "Fire", "axis:3": "Throttle", "button:4": "Hat button"})
     );
     assert_eq!(written["boundName"], "Stick A (old name)");
-    assert_eq!(written["boundGuidLocal"], "AAAAAAAA-0000-4000-8000-000000000001");
+    assert_eq!(
+        written["boundGuidLocal"],
+        "AAAAAAAA-0000-4000-8000-000000000001"
+    );
     assert_eq!(written["calibration"], json!({"3": {"low": -1.0}}));
     assert_eq!(written["nodes"], json!([{"id": 1}]));
     assert_eq!(written["space"], "pixel");

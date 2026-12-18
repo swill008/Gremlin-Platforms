@@ -458,7 +458,8 @@ fn unplugged(info: &DeviceInfo, claim: &Claim) -> Input {
 // (`save_blocked_reason` was "Plug in Stick to change its setup. ...").
 #[test]
 fn an_unplugged_stick_with_a_list_can_be_edited_and_saved() {
-    let claim = claim_of(json!({"claim": {"buttons": [3], "axes": [2], "friendly": {"button:3": "Fire"}}}));
+    let claim =
+        claim_of(json!({"claim": {"buttons": [3], "axes": [2], "friendly": {"button:3": "Fire"}}}));
     let mut m = unplugged(&stored(&[3], &[2], false), &claim);
     assert_eq!(m.rows.len(), 2);
     assert!(m.shows_not_connected());
@@ -470,7 +471,10 @@ fn an_unplugged_stick_with_a_list_can_be_edited_and_saved() {
     // Axis 2 stays ticked, button 3 is unticked, and the name is the one changed here.
     assert_eq!(input.axes, vec![2]);
     assert!(input.buttons.is_empty());
-    assert_eq!(input.edited, vec![("button:3".to_owned(), "Fire 2".to_owned())]);
+    assert_eq!(
+        input.edited,
+        vec![("button:3".to_owned(), "Fire 2".to_owned())]
+    );
 }
 
 // Fails on the old code: the rows were `1..=count`, so a stick with axes 1, 3 and 6 listed
@@ -510,7 +514,9 @@ fn rows_follow_the_known_ids_with_their_gaps() {
 fn a_stick_with_an_empty_list_never_saves() {
     let mut m = Input::new();
     m.begin_load(STICK, "Stick");
-    m.load_device(Some(&DeviceInfo::default()), &Claim::default(), &|_, _| true);
+    m.load_device(Some(&DeviceInfo::default()), &Claim::default(), &|_, _| {
+        true
+    });
     assert!(!m.save_blocked_reason().is_empty());
     let mut unknown = Input::new();
     unknown.begin_load(STICK, "Stick");
@@ -539,19 +545,34 @@ fn plugging_in_keeps_the_edits_on_screen() {
     }
     m.merge_live(&DeviceInfo::full(vec![1], 4, 0), &saved);
     let fx = m.take_effects();
-    assert!(!fx.contains(&Effect::UserEdited), "nothing is marked as edited by the merge");
+    assert!(
+        !fx.contains(&Effect::UserEdited),
+        "nothing is marked as edited by the merge"
+    );
     // The live list is there (axis 1, buttons 1-4), the edits on button 3 stay.
     assert_eq!(m.rows.len(), 5);
     assert!(m.list_complete && !m.shows_not_connected());
-    let button3 = m.rows.iter().find(|r| r.kind == "button" && r.hw_id == 3).unwrap();
+    let button3 = m
+        .rows
+        .iter()
+        .find(|r| r.kind == "button" && r.hw_id == 3)
+        .unwrap();
     assert!(!button3.claimed);
     assert_eq!(text_or_empty(&button3.friendly), "Trigger");
     // Only the name changed here is written; Undo steps from before the merge still work and
     // leave the new rows as the file has them (not ticked).
-    assert_eq!(m.save_input().edited, vec![("button:3".to_owned(), "Trigger".to_owned())]);
+    assert_eq!(
+        m.save_input().edited,
+        vec![("button:3".to_owned(), "Trigger".to_owned())]
+    );
     m.undo();
     m.undo();
-    let ticked: Vec<i64> = m.rows.iter().filter(|r| r.claimed).map(|r| r.hw_id).collect();
+    let ticked: Vec<i64> = m
+        .rows
+        .iter()
+        .filter(|r| r.claimed)
+        .map(|r| r.hw_id)
+        .collect();
     assert_eq!(ticked, vec![3]);
     assert!(!m.can_undo());
 }
@@ -561,12 +582,19 @@ fn plugging_in_keeps_the_edits_on_screen() {
 fn unplugging_keeps_the_list_and_save() {
     let mut m = Input::new();
     m.begin_load(STICK, "Stick");
-    m.load_device(Some(&DeviceInfo::full(vec![1], 2, 0)), &Claim::default(), &|_, _| true);
+    m.load_device(
+        Some(&DeviceInfo::full(vec![1], 2, 0)),
+        &Claim::default(),
+        &|_, _| true,
+    );
     m.set_claimed(1, true);
     m.take_effects();
     assert!(!m.shows_not_connected());
     assert_eq!(m.device_list_changed(&|_| false), DeviceListAction::Nothing);
-    assert!(m.take_effects().contains(&Effect::Changed), "the line comes on");
+    assert!(
+        m.take_effects().contains(&Effect::Changed),
+        "the line comes on"
+    );
     assert!(m.shows_not_connected());
     assert_eq!(m.save_blocked_reason(), "");
     // Button 1 was ticked on screen (the second row), nothing else.
@@ -587,7 +615,10 @@ fn saving_an_unplugged_stick_keeps_its_stored_id_and_the_rest_of_the_file() {
     .as_object()
     .unwrap()
     .clone();
-    let mut m = unplugged(&stored(&[1, 2], &[], false), &claim_of(Value::Object(doc.clone())));
+    let mut m = unplugged(
+        &stored(&[1, 2], &[], false),
+        &claim_of(Value::Object(doc.clone())),
+    );
     m.set_claimed(1, true);
     let input = m.save_input();
     let p = SaveParams {
@@ -600,14 +631,20 @@ fn saving_an_unplugged_stick_keeps_its_stored_id_and_the_rest_of_the_file() {
         remove_image: false,
     };
     apply_claim(&mut doc, &input, &p, &mut |_, _| {}, &|r| r.to_owned());
-    assert_eq!(doc["boundGuidLocal"], "{11111111-0000-0000-0000-000000000009}");
+    assert_eq!(
+        doc["boundGuidLocal"],
+        "{11111111-0000-0000-0000-000000000009}"
+    );
     assert_eq!(doc["boundName"], "Stick (old name)");
     assert_eq!(doc["claim"]["buttons"], json!([1, 2]));
     assert_eq!(doc["calibration"], json!({"a": 1}));
     assert_eq!(doc["nodes"], json!([1, 2]));
     assert_eq!(doc["space"], "pixel");
     // Plugged in, the id is recorded again (a stick found by name under a new id).
-    let p = SaveParams { connected: true, ..p };
+    let p = SaveParams {
+        connected: true,
+        ..p
+    };
     apply_claim(&mut doc, &input, &p, &mut |_, _| {}, &|r| r.to_owned());
     assert_eq!(doc["boundGuidLocal"], STICK);
 }

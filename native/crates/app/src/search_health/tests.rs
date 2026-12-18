@@ -228,9 +228,15 @@ fn open_goes_to_a_plugged_in_device_or_one_with_a_module_and_to_no_other() {
     std::fs::create_dir_all(&folder).unwrap();
     let id = json!({"format": 1, "id": stored_guid_key(away), "name": "Pedals"});
     std::fs::write(folder.join("device.json"), id.to_string()).unwrap();
-    assert!(!pages.can_open(away, "Pedals"), "a folder with no module file");
+    assert!(
+        !pages.can_open(away, "Pedals"),
+        "a folder with no module file"
+    );
     std::fs::write(folder.join(gremlin_core::modules::MODULE_FILE), "{}").unwrap();
-    assert!(pages.can_open(away, "Pedals"), "not plugged in, has a module");
+    assert!(
+        pages.can_open(away, "Pedals"),
+        "not plugged in, has a module"
+    );
     w.finish();
 }
 

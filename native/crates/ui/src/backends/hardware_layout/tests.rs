@@ -631,7 +631,10 @@ fn race_a_device_plugged_and_unplugged_during_page_edits() {
             .insert(DEV.to_owned(), plugged.load(Ordering::SeqCst));
         m.on_devices_changed();
         let here = m.parent_count();
-        assert_eq!(here, full, "round {round}: every input stays, plugged or not");
+        assert_eq!(
+            here, full,
+            "round {round}: every input stays, plugged or not"
+        );
         {
             let key = m.key_at(0);
             let _ = m.set_user_name(&key, &format!("Name {round}"));

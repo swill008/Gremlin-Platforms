@@ -26,8 +26,8 @@ use gremlin_ui::driver_input_window::{DeviceInfo, Key, OscItem};
 use gremlin_ui::module_window::{CantSend, PhysicalDevice, VJoyDevice, Wire};
 use serde_json::{json, Value};
 
-use crate::profile_host::ProfileHost;
 use crate::known_controls::DeviceControls;
+use crate::profile_host::ProfileHost;
 use crate::program_bus::Guard;
 use crate::program_owners::ProgramOwners;
 use crate::runtime::devices::{DeviceInfo as ListedDevice, DeviceList};

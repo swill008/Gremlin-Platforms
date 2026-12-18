@@ -137,6 +137,30 @@ fn user_roles(numbers: &[i32]) -> Vec<i32> {
     numbers.iter().map(|n| USER_ROLE + n).collect()
 }
 
+/// The card of a device seen before that is not plugged in (03 S96).
+fn disconnected_card(be: &dyn Cards, slug: String, gone: &DisconnectedDevice) -> Card {
+    let mut row = Card {
+        slug,
+        raw_name: gone.name.clone(),
+        name_key: gone.guid.clone(),
+        name: card_name(be, &gone.guid, &gone.name),
+        guid: gone.guid.clone(),
+        direction: "source".into(),
+        tab: "physical".into(),
+        bus: "DirectInput".into(),
+        photo: be.photo(&gone.name, &gone.guid),
+        is_stub: false,
+        is_module: true,
+        connected: false,
+        damaged: be.module_damage(&gone.name, &gone.guid),
+        ..Card::default()
+    };
+    let (b, a, h) = be.claimed_counts(&gone.name, &gone.guid);
+    set_claimed_counts(&mut row, b, a, h);
+    row.status = card_status(&row, &|id| be.vjoy_in_use_elsewhere(id));
+    row
+}
+
 /// A card's name: the user's name for the device, else its own; never empty (gripe 49).
 fn card_name(be: &dyn Cards, key: &str, raw: &str) -> String {
     modules::or_unnamed(&be.shown(key, raw))
@@ -210,6 +234,28 @@ impl Home {
             .iter()
             .find(|r| r.slug == slug)
             .map(|r| self.row_map(r))
+            .unwrap_or_default()
+    }
+
+    /// The card of a device, for the windows (not for Home): the one on Home, else the one a
+    /// device that isn't plugged in would have while Show disconnected is off or its card is
+    /// hidden, so it can be edited all the same (03 S150); {} when it has no module.
+    pub fn card_for_guid(&self, be: &dyn Cards, guid: &str) -> Map<String, Value> {
+        let want = gremlin_core::modules::norm_id(guid);
+        if want.is_empty() {
+            return Map::new();
+        }
+        if let Some(row) = self
+            .rows
+            .iter()
+            .find(|r| gremlin_core::modules::norm_id(&r.guid) == want)
+        {
+            return self.row_map(row);
+        }
+        be.disconnected_devices()
+            .iter()
+            .find(|gone| gremlin_core::modules::norm_id(&gone.guid) == want)
+            .map(|gone| self.row_map(&disconnected_card(be, be.card_key(&gone.name), gone)))
             .unwrap_or_default()
     }
 
@@ -547,26 +593,7 @@ impl Home {
                 if rows.iter().any(|r| r.slug == slug) {
                     continue;
                 }
-                let mut row = Card {
-                    slug,
-                    raw_name: gone.name.clone(),
-                    name_key: gone.guid.clone(),
-                    name: card_name(be, &gone.guid, &gone.name),
-                    guid: gone.guid.clone(),
-                    direction: "source".into(),
-                    tab: "physical".into(),
-                    bus: "DirectInput".into(),
-                    photo: be.photo(&gone.name, &gone.guid),
-                    is_stub: false,
-                    is_module: true,
-                    connected: false,
-                    damaged: be.module_damage(&gone.name, &gone.guid),
-                    ..Card::default()
-                };
-                let (b, a, h) = be.claimed_counts(&gone.name, &gone.guid);
-                set_claimed_counts(&mut row, b, a, h);
-                row.status = card_status(&row, &|id| be.vjoy_in_use_elsewhere(id));
-                rows.push(row);
+                rows.push(disconnected_card(be, slug, &gone));
             }
         }
 
