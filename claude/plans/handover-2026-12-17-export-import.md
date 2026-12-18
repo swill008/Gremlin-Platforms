@@ -1,5 +1,7 @@
 # Handover: Export / Import Device fixes (2026-12-17, about 13:45)
 
+**RELEASED 2026-12-17 20:04 as 2.0.4 (tag on 4ecb8e180). Nothing left open here.**
+
 **DONE 2026-12-17 14:02: everything below is finished and merged into rust-port (local). Open: push, install and release on the user's word; the new findings in FIXED.md "Still open".**
 
 ## Where things stand
