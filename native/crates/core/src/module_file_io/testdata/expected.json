@@ -8059,7 +8059,7 @@
     "reason": "it is not valid JSON (Expecting value: line 1 column 1 (char 0))"
    },
    "str": "'<TMP>\\\\files\\\\empty.json: it is not valid JSON (Expecting value: line 1 column 1 (char 0))'",
-   "message": "Nothing was saved: the module file files\\empty.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\empty.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "spaces",
@@ -8070,7 +8070,7 @@
     "reason": "it is not valid JSON (Expecting value: line 2 column 1 (char 4))"
    },
    "str": "'<TMP>\\\\files\\\\spaces.json: it is not valid JSON (Expecting value: line 2 column 1 (char 4))'",
-   "message": "Nothing was saved: the module file files\\spaces.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\spaces.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "truncated",
@@ -8081,7 +8081,7 @@
     "reason": "it is not valid JSON (Expecting ',' delimiter: line 1 column 46 (char 45))"
    },
    "str": "\"<TMP>\\\\files\\\\truncated.json: it is not valid JSON (Expecting ',' delimiter: line 1 column 46 (char 45))\"",
-   "message": "Nothing was saved: the module file files\\truncated.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\truncated.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "garbage",
@@ -8092,7 +8092,7 @@
     "reason": "it is not valid JSON (Expecting value: line 1 column 1 (char 0))"
    },
    "str": "'<TMP>\\\\files\\\\garbage.json: it is not valid JSON (Expecting value: line 1 column 1 (char 0))'",
-   "message": "Nothing was saved: the module file files\\garbage.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\garbage.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "bad-utf8",
@@ -8103,7 +8103,7 @@
     "reason": "it can't be read ('utf-8' codec can't decode byte 0xff in position 14: invalid start byte)"
    },
    "str": "\"<TMP>\\\\files\\\\bad-utf8.json: it can't be read ('utf-8' codec can't decode byte 0xff in position 14: invalid start byte)\"",
-   "message": "Nothing was saved: the module file files\\bad-utf8.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\bad-utf8.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "bad-utf8-late",
@@ -8114,7 +8114,7 @@
     "reason": "it can't be read ('utf-8' codec can't decode bytes in position 5012-5013: invalid continuation byte)"
    },
    "str": "\"<TMP>\\\\files\\\\bad-utf8-late.json: it can't be read ('utf-8' codec can't decode bytes in position 5012-5013: invalid continuation byte)\"",
-   "message": "Nothing was saved: the module file files\\bad-utf8-late.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\bad-utf8-late.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "list",
@@ -8125,7 +8125,7 @@
     "reason": "it is not a module file"
    },
    "str": "'<TMP>\\\\files\\\\list.json: it is not a module file'",
-   "message": "Nothing was saved: the module file files\\list.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\list.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "string",
@@ -8136,7 +8136,7 @@
     "reason": "it is not a module file"
    },
    "str": "'<TMP>\\\\files\\\\string.json: it is not a module file'",
-   "message": "Nothing was saved: the module file files\\string.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\string.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "number",
@@ -8147,7 +8147,7 @@
     "reason": "it is not a module file"
    },
    "str": "'<TMP>\\\\files\\\\number.json: it is not a module file'",
-   "message": "Nothing was saved: the module file files\\number.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\number.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "null",
@@ -8158,7 +8158,7 @@
     "reason": "it is not a module file"
    },
    "str": "'<TMP>\\\\files\\\\null.json: it is not a module file'",
-   "message": "Nothing was saved: the module file files\\null.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\null.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "bom",
@@ -8169,7 +8169,7 @@
     "reason": "it is not valid JSON (Unexpected UTF-8 BOM (decode using utf-8-sig): line 1 column 1 (char 0))"
    },
    "str": "'<TMP>\\\\files\\\\bom.json: it is not valid JSON (Unexpected UTF-8 BOM (decode using utf-8-sig): line 1 column 1 (char 0))'",
-   "message": "Nothing was saved: the module file files\\bom.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\bom.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "crlf-error",
@@ -8180,7 +8180,7 @@
     "reason": "it is not valid JSON (Expecting value: line 3 column 8 (char 19))"
    },
    "str": "'<TMP>\\\\files\\\\crlf-error.json: it is not valid JSON (Expecting value: line 3 column 8 (char 19))'",
-   "message": "Nothing was saved: the module file files\\crlf-error.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\crlf-error.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "cr-error",
@@ -8191,7 +8191,7 @@
     "reason": "it is not valid JSON (Expecting value: line 3 column 8 (char 19))"
    },
    "str": "'<TMP>\\\\files\\\\cr-error.json: it is not valid JSON (Expecting value: line 3 column 8 (char 19))'",
-   "message": "Nothing was saved: the module file files\\cr-error.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\cr-error.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "extra",
@@ -8202,7 +8202,7 @@
     "reason": "it is not valid JSON (Extra data: line 2 column 1 (char 9))"
    },
    "str": "'<TMP>\\\\files\\\\extra.json: it is not valid JSON (Extra data: line 2 column 1 (char 9))'",
-   "message": "Nothing was saved: the module file files\\extra.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+   "message": "Nothing was saved. The module file files\\extra.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file."
   },
   {
    "name": "dup-keys",
@@ -8527,9 +8527,9 @@
    "path": "C:\\Users\\Stacie\\Modules\\Stick A\\module.json",
    "reason": "it is not a module file",
    "str": "'C:\\\\Users\\\\Stacie\\\\Modules\\\\Stick A\\\\module.json: it is not a module file'",
-   "message": "Nothing was saved: the module file Stick A\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+   "message": "Nothing was saved. The module file Stick A\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
    "report": [
-    "Nothing was saved: the module file Stick A\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+    "Nothing was saved. The module file Stick A\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
     "C:\\Users\\Stacie\\Modules\\Stick A\\module.json"
    ]
   },
@@ -8537,9 +8537,9 @@
    "path": "C:/Users/Stacie/Modules/Stick A/module.json",
    "reason": "it is not a module file",
    "str": "'C:\\\\Users\\\\Stacie\\\\Modules\\\\Stick A\\\\module.json: it is not a module file'",
-   "message": "Nothing was saved: the module file Stick A\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+   "message": "Nothing was saved. The module file Stick A\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
    "report": [
-    "Nothing was saved: the module file Stick A\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+    "Nothing was saved. The module file Stick A\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
     "C:\\Users\\Stacie\\Modules\\Stick A\\module.json"
    ]
   },
@@ -8547,9 +8547,9 @@
    "path": "C:/Users//Stacie/./Modules/Stick A/module.json",
    "reason": "it is not a module file",
    "str": "'C:\\\\Users\\\\Stacie\\\\Modules\\\\Stick A\\\\module.json: it is not a module file'",
-   "message": "Nothing was saved: the module file Stick A\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+   "message": "Nothing was saved. The module file Stick A\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
    "report": [
-    "Nothing was saved: the module file Stick A\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+    "Nothing was saved. The module file Stick A\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
     "C:\\Users\\Stacie\\Modules\\Stick A\\module.json"
    ]
   },
@@ -8557,9 +8557,9 @@
    "path": "module.json",
    "reason": "it is not a module file",
    "str": "'module.json: it is not a module file'",
-   "message": "Nothing was saved: the module file module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+   "message": "Nothing was saved. The module file module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
    "report": [
-    "Nothing was saved: the module file module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+    "Nothing was saved. The module file module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
     "module.json"
    ]
   },
@@ -8567,9 +8567,9 @@
    "path": "Stick A\\module.json",
    "reason": "it is not a module file",
    "str": "'Stick A\\\\module.json: it is not a module file'",
-   "message": "Nothing was saved: the module file Stick A\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+   "message": "Nothing was saved. The module file Stick A\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
    "report": [
-    "Nothing was saved: the module file Stick A\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+    "Nothing was saved. The module file Stick A\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
     "Stick A\\module.json"
    ]
   },
@@ -8577,9 +8577,9 @@
    "path": "Stick A/module.json",
    "reason": "it is not a module file",
    "str": "'Stick A\\\\module.json: it is not a module file'",
-   "message": "Nothing was saved: the module file Stick A\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+   "message": "Nothing was saved. The module file Stick A\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
    "report": [
-    "Nothing was saved: the module file Stick A\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+    "Nothing was saved. The module file Stick A\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
     "Stick A\\module.json"
    ]
   },
@@ -8587,9 +8587,9 @@
    "path": "\\\\server\\share\\Modules\\Dev\\module.json",
    "reason": "it is not a module file",
    "str": "'\\\\\\\\server\\\\share\\\\Modules\\\\Dev\\\\module.json: it is not a module file'",
-   "message": "Nothing was saved: the module file Dev\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+   "message": "Nothing was saved. The module file Dev\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
    "report": [
-    "Nothing was saved: the module file Dev\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+    "Nothing was saved. The module file Dev\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
     "\\\\server\\share\\Modules\\Dev\\module.json"
    ]
   },
@@ -8597,9 +8597,9 @@
    "path": "C:\\caf\u00e9\\module.json",
    "reason": "it is not a module file",
    "str": "'C:\\\\caf\u00e9\\\\module.json: it is not a module file'",
-   "message": "Nothing was saved: the module file caf\u00e9\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+   "message": "Nothing was saved. The module file caf\u00e9\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
    "report": [
-    "Nothing was saved: the module file caf\u00e9\\module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+    "Nothing was saved. The module file caf\u00e9\\module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
     "C:\\caf\u00e9\\module.json"
    ]
   },
@@ -8607,9 +8607,9 @@
    "path": "C:\\Modules\\Stick A\\",
    "reason": "it is not a module file",
    "str": "'C:\\\\Modules\\\\Stick A: it is not a module file'",
-   "message": "Nothing was saved: the module file Modules\\Stick A is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+   "message": "Nothing was saved. The module file Modules\\Stick A is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
    "report": [
-    "Nothing was saved: the module file Modules\\Stick A is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+    "Nothing was saved. The module file Modules\\Stick A is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
     "C:\\Modules\\Stick A"
    ]
   },
@@ -8617,9 +8617,9 @@
    "path": "C:\\module.json",
    "reason": "it is not a module file",
    "str": "'C:\\\\module.json: it is not a module file'",
-   "message": "Nothing was saved: the module file module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+   "message": "Nothing was saved. The module file module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
    "report": [
-    "Nothing was saved: the module file module.json is damaged and can't be read. Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept).",
+    "Nothing was saved. The module file module.json is damaged and can't be read, so the inputs of its device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on the device's card. The program keeps the damaged file.",
     "C:\\module.json"
    ]
   }

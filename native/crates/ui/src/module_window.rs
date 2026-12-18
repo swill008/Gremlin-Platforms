@@ -57,7 +57,7 @@ pub const HOME_LAYOUT_KEYS: [&str; 6] = [
     CFG_SHOW_DISCONNECTED,
 ];
 
-pub const DAMAGED_STATUS: &str = "Module file damaged \u{2013} inputs blocked";
+pub const DAMAGED_STATUS: &str = "This module file is damaged, so its inputs are blocked.";
 /// The status of a card whose device is not plugged in (03 S96); the card's tag says it.
 pub const NOT_CONNECTED_STATUS: &str = "Not connected";
 /// A card's can't-send tip lists this many bindings, then "... and n more".
@@ -847,7 +847,7 @@ pub fn show_stubs(st: &dyn Status) -> bool {
     truthy(&st.value(CFG_SHOW_STUBS))
 }
 
-/// Whether Home also shows a card for each device seen before that is not plugged in. On
+/// Whether Home also shows a card for each device seen before that isn't plugged in. On
 /// unless the user turned it off: a setting never written reads on (03 S96).
 pub fn show_disconnected(st: &dyn Status) -> bool {
     match st.value(CFG_SHOW_DISCONNECTED) {

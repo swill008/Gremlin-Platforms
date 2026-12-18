@@ -704,10 +704,7 @@ fn a_picture_that_cannot_be_written_says_so_and_a_failed_save_keeps_the_edit() {
     let text = world
         .commit_edit("Stick A", guid, &mut |_| true, "", "Tester")
         .unwrap();
-    assert!(
-        text.starts_with("The images could not be saved. "),
-        "{text}"
-    );
+    assert!(text.starts_with("The images couldn't be saved. "), "{text}");
     let state =
         std::fs::read_to_string(world.edit_temp_dir("Stick A", guid, "").join(STATE_FILE)).unwrap();
     assert_eq!(state, "{\"phase\": \"editing\"}\n");

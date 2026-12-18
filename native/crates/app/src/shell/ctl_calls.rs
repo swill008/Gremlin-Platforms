@@ -340,7 +340,7 @@ fn truthy(value: &Value) -> bool {
 fn backend_call(p: &Parts, name: &str, args: &Value) -> Result<Value, CallError> {
     if p.backend == 0 {
         return Err(CallError::new(
-            "The program's window isn't ready yet.",
+            "The program's window isn't ready yet. Wait a moment, then try again.",
             Code::NotReady,
         ));
     }
@@ -395,9 +395,9 @@ fn profile_save(p: &Parts, _args: &Map<String, Value>) -> Result<Value, CallErro
             reason = problem("save_problem");
         }
         return Err(failed(if reason.is_empty() {
-            "The profile was not saved.".to_owned()
+            "The profile wasn't saved.".to_owned()
         } else {
-            format!("The profile was not saved: {reason}.")
+            format!("The profile wasn't saved: {reason}")
         }));
     }
     Ok(json!({"profile": path, "saved": true}))
@@ -420,10 +420,12 @@ fn device_id(raw: &str) -> String {
 /// the built-in devices (`device_class.can("library_device")`: external devices only) are
 /// not listed; an unplugged one's counts are null.
 fn devices(p: &Parts) -> Result<Value, CallError> {
-    let source = p
-        .devices
-        .clone()
-        .ok_or_else(|| CallError::new("The program's window isn't ready yet.", Code::NotReady))?;
+    let source = p.devices.clone().ok_or_else(|| {
+        CallError::new(
+            "The program's window isn't ready yet. Wait a moment, then try again.",
+            Code::NotReady,
+        )
+    })?;
     let mut found: Vec<Value> = Vec::new();
     let mut plugged: HashSet<String> = HashSet::new();
     for dev in source.plugged() {
@@ -488,9 +490,12 @@ fn devices(p: &Parts) -> Result<Value, CallError> {
 // --- options ------------------------------------------------------------------------------
 
 fn options_backend(p: &Parts) -> Result<Arc<dyn OptionsBackend>, CallError> {
-    p.options
-        .clone()
-        .ok_or_else(|| CallError::new("The program's window isn't ready yet.", Code::NotReady))
+    p.options.clone().ok_or_else(|| {
+        CallError::new(
+            "The program's window isn't ready yet. Wait a moment, then try again.",
+            Code::NotReady,
+        )
+    })
 }
 
 fn key_text(key: &Key) -> String {
@@ -541,7 +546,7 @@ fn parse_key(
         .find(|(k, _)| *k == key)
         .ok_or_else(|| {
             CallError::new(
-                format!("No Options setting '{text}' (options.list lists them)."),
+                format!("There's no Options setting named '{text}'. Run options.list to see them."),
                 Code::NotFound,
             )
         })
@@ -757,7 +762,7 @@ fn option_set(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> 
     match done {
         Ok(true) => describe(p, &*b, &key, &place),
         Ok(false) => Err(failed(
-            "The setting was not changed (Windows kept its own).",
+            "The setting wasn't changed, because Windows keeps its own.",
         )),
         Err(error) => Err(fault(&error)),
     }
@@ -800,7 +805,7 @@ fn trace_switch(args: &Map<String, Value>, on: bool) -> Result<Value, CallError>
             let names: Vec<&str> = found.iter().map(|c| c.name.as_str()).collect();
             return Err(CallError::new(
                 format!(
-                    "No trace category '{category}' (one of: {}).",
+                    "There's no trace category '{category}'. Choose one of: {}.",
                     names.join(", ")
                 ),
                 Code::BadArgs,

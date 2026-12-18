@@ -51,8 +51,8 @@ ApplicationWindow {
         Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "Saves one zip to send with a problem report: the program's logs, "
-                + "its settings, the device list (names, ids, kinds, connected) and "
+            text: "This saves one zip to send with a problem report. It holds the program's logs and "
+                + "settings, the device list (names, IDs, kinds, connected) and "
                 + "the program and Windows versions. Your user name in folder paths "
                 + "is replaced by <user>."
             textFormat: Text.PlainText

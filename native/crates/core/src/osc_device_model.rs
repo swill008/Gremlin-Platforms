@@ -204,10 +204,10 @@ pub fn normalize_settings(src: &Map<String, Value>) -> Map<String, Value> {
 /// `deadzone_error(low, high)`: "" or why a centre deadzone (low..high) is refused.
 pub fn deadzone_error(low: f64, high: f64) -> String {
     if !(-DEADZONE_LIMIT..=0.0).contains(&low) {
-        return "Deadzone low must be from -0.99 to 0.".to_owned();
+        return "Deadzone low must be a number from -0.99 to 0.".to_owned();
     }
     if !(0.0..=DEADZONE_LIMIT).contains(&high) {
-        return "Deadzone high must be from 0 to 0.99.".to_owned();
+        return "Deadzone high must be a number from 0 to 0.99.".to_owned();
     }
     String::new()
 }
@@ -561,7 +561,7 @@ impl OscDevice {
         src: &Map<String, Value>,
     ) -> String {
         let Some(row) = rows.by_uid(uid).cloned() else {
-            return "That input no longer exists.".to_owned();
+            return "That input isn't there anymore.".to_owned();
         };
         let fields = normalize_settings(src);
         let address = match src.get("address") {

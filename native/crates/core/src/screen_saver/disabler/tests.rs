@@ -614,12 +614,12 @@ fn test_a_failed_handshake_from_the_helper_is_reported() {
         Some(PipeError::new(PipeErrorCode::Closed, "the helper hung up"));
     let (ok, error) = e.start();
     assert!(
-        !ok && error.starts_with("The helper did not connect ("),
+        !ok && error.starts_with("The helper didn't connect ("),
         "{error}"
     );
     assert_eq!(
         error,
-        "The helper did not connect (the helper hung up (code: closed))."
+        "The helper didn't connect (the helper hung up (code: closed))."
     );
 }
 

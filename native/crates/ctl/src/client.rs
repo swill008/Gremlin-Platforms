@@ -30,8 +30,8 @@ pub const OFF_TEXT: &str = "Gremlin-Platforms isn't running, or control from oth
 pub const TURN_ON_TEXT: &str = "Start Gremlin-Platforms and turn on Options \u{203a} General \u{203a} Control \u{203a} Allow control from other programs.";
 /// Python `KeyboardInterrupt` text (gremlin_ctl/cli.py: Ctrl-C during the call).
 pub const INTERRUPTED_TEXT: &str = "Stopped. The call may have run.";
-pub const STOPPED_TEXT: &str = "The program stopped answering; the call may have run.";
-pub const OUT_OF_DATE_TEXT: &str = "The endpoint file is out of date (the pipe refused the key). Turn Options \u{203a} General \u{203a} Control \u{203a} Allow control from other programs off and on again, or restart Gremlin-Platforms.";
+pub const STOPPED_TEXT: &str = "The program stopped answering, and the call may have run.";
+pub const OUT_OF_DATE_TEXT: &str = "The endpoint file is out of date, so the program refused the connection. Turn Options \u{203a} General \u{203a} Control \u{203a} Allow control from other programs off and on again, or restart Gremlin-Platforms.";
 
 fn not_running_text(reason: &str) -> String {
     if reason.is_empty() {
@@ -287,7 +287,7 @@ impl Client {
             // Read whole; the pipe is fine.
             Err(error) if error.code == PipeErrorCode::BadFrame => {
                 return Err(ClientError::call(format!(
-                    "Unreadable answer to '{name}': {error}."
+                    "The program's answer to '{name}' couldn't be read: {error}."
                 )));
             }
             // No answer in time, the pipe closed, or a write that couldn't
@@ -301,13 +301,15 @@ impl Client {
             }
         };
         let Some(ok) = reply.get("ok") else {
-            return Err(ClientError::call(format!("Unreadable answer to '{name}'.")));
+            return Err(ClientError::call(format!(
+                "The program's answer to '{name}' couldn't be read."
+            )));
         };
         if !truthy(Some(ok)) {
-            let text = reply
-                .get("error")
-                .filter(|v| truthy(Some(v)))
-                .map_or_else(|| "Unknown error.".to_string(), |v| py_str(Some(v)));
+            let text = reply.get("error").filter(|v| truthy(Some(v))).map_or_else(
+                || "The program gave no reason.".to_string(),
+                |v| py_str(Some(v)),
+            );
             let code = reply
                 .get("code")
                 .filter(|v| truthy(Some(v)))

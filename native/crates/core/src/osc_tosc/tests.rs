@@ -48,8 +48,8 @@ fn every_file_reads_as_python_read_it() {
             }
             Err(refused) => {
                 let mut text = refused.to_string();
-                if text.starts_with("The TouchOSC layout is not valid XML: ") {
-                    text = "The TouchOSC layout is not valid XML: *".to_owned();
+                if text.starts_with("The TouchOSC layout isn't valid XML: ") {
+                    text = "The TouchOSC layout isn't valid XML: *".to_owned();
                 }
                 json!({"refused": text})
             }

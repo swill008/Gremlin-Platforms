@@ -608,7 +608,7 @@
    ],
    "fake": {
     "module_file": "C:\\mods\\Stick A\\module.json",
-    "export_refusal": "This device has no module file yet.",
+    "export_refusal": "This device has no module file yet, so there's nothing to export.",
     "read_module": {}
    },
    "calls": [
@@ -622,7 +622,7 @@
      "C:\\mods\\Stick A\\module.json"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This device has no module file yet.\", \"device\": \"Stick A\"}",
+   "result": "{\"ok\": false, \"error\": \"This device has no module file yet, so there's nothing to export.\", \"device\": \"Stick A\"}",
    "events": [],
    "exporting_after": false
   },
@@ -686,7 +686,7 @@
      "C:\\mods\\Stick A\\module.json"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This device has no module file yet.\", \"device\": \"Stick A\"}",
+   "result": "{\"ok\": false, \"error\": \"This device has no module file yet, so there's nothing to export.\", \"device\": \"Stick A\"}",
    "events": [],
    "exporting_after": false
   },
@@ -919,7 +919,7 @@
      "C:\\nope.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"File not found.\"}",
+   "result": "{\"ok\": false, \"error\": \"The program couldn't find that file. Check the file name and try again.\"}",
    "events": [],
    "exporting_after": false
   },
@@ -936,7 +936,7 @@
      "."
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"File not found.\"}",
+   "result": "{\"ok\": false, \"error\": \"The program couldn't find that file. Check the file name and try again.\"}",
    "events": [],
    "exporting_after": false
   },
@@ -1506,7 +1506,7 @@
      ""
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"Cannot write that path.\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't save to that location. Choose another folder.\"}",
    "events": [],
    "exporting_after": false
   },
@@ -1539,7 +1539,7 @@
      ""
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"Cannot write that path.\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't save to that location. Choose another folder.\"}",
    "events": [],
    "exporting_after": false
   },
@@ -1572,7 +1572,7 @@
      ""
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"Cannot write that path.\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't save to that location. Choose another folder.\"}",
    "events": [],
    "exporting_after": false
   },
@@ -1605,7 +1605,7 @@
      ""
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"Cannot write that path.\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't save to that location. Choose another folder.\"}",
    "events": [],
    "exporting_after": false
   },
@@ -1825,7 +1825,7 @@
     }
    },
    "calls": [],
-   "result": "{\"ok\": false, \"busy\": true, \"error\": \"An export is still being written.\"}",
+   "result": "{\"ok\": false, \"busy\": true, \"error\": \"An export is still being written. Wait for it to finish, then try again.\"}",
    "events": [],
    "exporting_after": true
   },
@@ -1883,7 +1883,7 @@
      ""
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"Cannot write that path.\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't save to that location. Choose another folder.\"}",
    "events": [],
    "exporting_after": false
   },
@@ -1924,7 +1924,7 @@
      "C:\\Users\\Pat\\Docs\\out.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"Export failed: it could not be started.\"}",
+   "result": "{\"ok\": false, \"error\": \"The export couldn't start. Try again.\"}",
    "events": [
     [
      "log",
@@ -2020,7 +2020,7 @@
     "write_pack": {
      "$raise": "disk"
     },
-    "export_failure": "Export failed. out.gmap could not be written to C:\\Users\\Pat\\Docs: disk."
+    "export_failure": "Export failed. out.gmap couldn't be written to C:\\Users\\Pat\\Docs: disk."
    },
    "calls": [
     [
@@ -2029,10 +2029,10 @@
     [
      "export_failure",
      "C:\\Users\\Pat\\Docs\\out.gmap",
-     "the file could not be written there"
+     "the file couldn't be written there"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"Export failed. out.gmap could not be written to C:\\\\Users\\\\Pat\\\\Docs: disk.\"}",
+   "result": "{\"ok\": false, \"error\": \"Export failed. out.gmap couldn't be written to C:\\\\Users\\\\Pat\\\\Docs: disk.\"}",
    "events": [
     [
      "log",
@@ -2063,10 +2063,10 @@
     [
      "export_failure",
      "C:\\Users\\Pat\\Docs\\out.gmap",
-     "the file could not be written there"
+     "the file couldn't be written there"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"Export failed. out.gmap could not be written.\"}",
+   "result": "{\"ok\": false, \"error\": \"The export failed. The program couldn't write out.gmap. Choose another folder and try again.\"}",
    "events": [
     [
      "log",
@@ -2289,7 +2289,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('id').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('id'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2337,7 +2337,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('str' object has no attribute 'get').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('str' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2385,7 +2385,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('int' object has no attribute 'get').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('int' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2433,7 +2433,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('NoneType' object has no attribute 'get').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('NoneType' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2483,7 +2483,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('list' object has no attribute 'get').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('list' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2531,7 +2531,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('float' object has no attribute 'get').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('float' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2579,7 +2579,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('bool' object has no attribute 'get').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('bool' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2627,7 +2627,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('str' object has no attribute 'get').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('str' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2673,7 +2673,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('str' object has no attribute 'get').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('str' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2719,7 +2719,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('int' object is not iterable).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('int' object is not iterable). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2772,7 +2772,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('str' object has no attribute 'get').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('str' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2825,7 +2825,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('str' object has no attribute 'get').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('str' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2876,7 +2876,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('str' object has no attribute 'get').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('str' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2927,7 +2927,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('int' object is not iterable).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('int' object is not iterable). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2983,7 +2983,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('NoneType' object has no attribute 'get').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('NoneType' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -3036,7 +3036,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read ('int' object has no attribute 'get').\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('int' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -4333,7 +4333,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The selection could not be read.\"}",
+   "result": "{\"ok\": false, \"error\": \"The program couldn't read your selection. Choose it again and try again.\"}",
    "events": [],
    "exporting_after": false
   },
@@ -4648,7 +4648,7 @@
      "C:\\nope.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"File not found.\"}",
+   "result": "{\"ok\": false, \"error\": \"The program couldn't find that file. Check the file name and try again.\"}",
    "events": [],
    "exporting_after": false
   },
@@ -4762,7 +4762,7 @@
      ""
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read (KeyError boom).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (KeyError boom). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -4866,7 +4866,7 @@
      }
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read (nope).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (nope). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -4912,7 +4912,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"This file can't be read (zip bad).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (zip bad). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -5041,7 +5041,7 @@
    ],
    "fake": {},
    "calls": [],
-   "result": "{\"ok\": false, \"error\": \"The file or the selection could not be read.\"}",
+   "result": "{\"ok\": false, \"error\": \"The program couldn't read the file or your selection. Choose them again and try again.\"}",
    "events": [],
    "exporting_after": false
   },
@@ -5061,7 +5061,7 @@
      "C:\\nope.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"File not found.\"}",
+   "result": "{\"ok\": false, \"error\": \"The program couldn't find that file. Check the file name and try again.\"}",
    "events": [],
    "exporting_after": false
   },
@@ -5076,7 +5076,7 @@
    "files": [],
    "fake": {},
    "calls": [],
-   "result": "{\"ok\": false, \"error\": \"The file or the selection could not be read.\"}",
+   "result": "{\"ok\": false, \"error\": \"The program couldn't read the file or your selection. Choose them again and try again.\"}",
    "events": [],
    "exporting_after": false
   },

@@ -288,7 +288,7 @@
   "refused": {
    "result": {
     "ok": false,
-    "error": "Stop the running profile before clearing History.",
+    "error": "Stop the profile first, then clear History again.",
     "entries": 0,
     "bytes": 0
    },

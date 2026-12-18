@@ -630,7 +630,7 @@ fn a_failed_update_is_logged_and_shown_with_pythons_quoted_text() {
     assert_eq!(
         *lock(&sent.0),
         vec![Notice::ShowError {
-            message: "The device list could not be updated.".into(),
+            message: "The program couldn't update the device list.".into(),
             details: text.into(),
         }]
     );

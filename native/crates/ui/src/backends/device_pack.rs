@@ -193,7 +193,7 @@ impl RustPackBackend {
     fn with_open<T>(&self, mut f: impl FnMut(OpenProfile<'_>) -> T) -> Result<T, String> {
         let mut out = None;
         self.owners.with_profile(&mut |p| out = Some(f(p)));
-        out.ok_or_else(|| "the open profile could not be reached".to_owned())
+        out.ok_or_else(|| "the open profile couldn't be reached".to_owned())
     }
 
     fn pack_bytes(path: &str) -> Result<Vec<u8>, String> {

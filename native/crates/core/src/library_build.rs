@@ -144,7 +144,7 @@ impl BuildPort for LibraryBuild<'_> {
             true,
         );
         if !out.ok {
-            out.error = format!("The autosave could not be kept: {}", out.error);
+            out.error = format!("The autosave couldn't be kept: {}", out.error);
         }
         out
     }
@@ -222,12 +222,12 @@ pub fn plain_os_text(error: &io::Error) -> String {
 pub fn save_failure_text(port: &dyn ExportPort, dest: &Path, failure: &SaveFailure) -> String {
     match failure {
         SaveFailure::NotWritten(_) => {
-            export_failure(port, dest, "", "the file could not be written there")
+            export_failure(port, dest, "", "the file couldn't be written there")
         }
         SaveFailure::Unreadable(_) => export_failure(
             port,
             dest,
-            "the new file could not be read back, so nothing was saved",
+            "the new file couldn't be read back, so nothing was saved",
             "",
         ),
     }
@@ -312,7 +312,7 @@ pub fn export_failure(port: &dyn ExportPort, dest: &Path, reason: &str, fallback
         .unwrap_or_default();
     let folder = dest.parent().map(|p| p.display().to_string());
     format!(
-        "Export failed. {name} could not be written to {}: {why}.",
+        "Export failed. {name} couldn't be written to {}: {why}.",
         folder.unwrap_or_default()
     )
 }
@@ -396,14 +396,14 @@ impl LibraryBuild<'_> {
             None => return fail("That saved setup is no longer in the Device Library."),
             Some(Err(why)) => {
                 return fail(&format!(
-                    "The saved setup's pack could not be read ({why})."
+                    "The saved setup's device file couldn't be read ({why})."
                 ))
             }
             Some(Ok(data)) => data,
         };
         let dest = export_name(dest);
         if port.is_inside_modules(&dest) {
-            return fail("A device file can't be saved inside the modules folder.");
+            return fail("A device file can't be saved inside the modules folder. Choose a different folder.");
         }
         // The device's name (`found[0].get("name")`: the list's record, not the setup's).
         let name = self
@@ -447,7 +447,8 @@ impl LibraryBuild<'_> {
         let dest = export_name(dest);
         if port.is_inside_modules(&dest) {
             return Exported {
-                error: "A device file can't be saved inside the modules folder.".to_owned(),
+                error: "A device file can't be saved inside the modules folder. Choose a different folder."
+                    .to_owned(),
                 ..Exported::default()
             };
         }
@@ -525,7 +526,7 @@ impl ExportPort for DiskExport {
     fn write_problem(&self, dest: &Path, fallback: &str) -> String {
         let folder = dest.parent().unwrap_or(Path::new(""));
         if dest.as_os_str().is_empty() || !folder.is_dir() {
-            return "the folder does not exist".to_owned();
+            return "the folder doesn't exist".to_owned();
         }
         if dest.is_dir() {
             return "a folder has that name".to_owned();

@@ -2018,7 +2018,7 @@
    "result": {
     "name": "Has File",
     "running": true,
-    "runningText": "Stop the profile first. A device can't be deleted while the profile is running.",
+    "runningText": "The profile is still running. Stop it, then delete the device.",
     "canPack": true,
     "listed": false,
     "keepModule": false
@@ -2095,7 +2095,7 @@
    "change": {
     "autosave": "fail"
    },
-   "result": "The module file was not deleted. The autosave could not be kept: disk full",
+   "result": "The module file wasn't deleted. The autosave couldn't be kept: disk full",
    "log": [
     [
      "autosave",
@@ -2140,7 +2140,7 @@
    "change": {
     "autosave": "fail_prefixed"
    },
-   "result": "The module file was not deleted. The autosave could not be kept: locked",
+   "result": "The module file wasn't deleted. The autosave couldn't be kept: locked",
    "log": [
     [
      "autosave",
@@ -2217,7 +2217,7 @@
    },
    "result": {
     "ok": false,
-    "error": "Stop the profile first. A device can't be deleted while the profile is running."
+    "error": "The profile is still running. Stop it, then delete the device."
    },
    "log": []
   },
@@ -2234,7 +2234,7 @@
    },
    "result": {
     "ok": false,
-    "error": "The device was not deleted. The autosave could not be kept: disk full"
+    "error": "The device wasn't deleted. The autosave couldn't be kept: disk full"
    },
    "log": [
     [
@@ -2269,7 +2269,7 @@
    },
    "result": {
     "ok": false,
-    "error": "The device was not deleted. The autosave could not be kept: boom"
+    "error": "The device wasn't deleted. The autosave couldn't be kept: boom"
    },
    "log": [
     [
@@ -2302,7 +2302,7 @@
    },
    "result": {
     "ok": false,
-    "error": "The device was not deleted. The autosave could not be kept: RuntimeError"
+    "error": "The device wasn't deleted. The autosave couldn't be kept: RuntimeError"
    },
    "log": [
     [
@@ -2332,7 +2332,7 @@
    },
    "result": {
     "ok": false,
-    "error": "The device was not deleted. The autosave could not be kept: it could not be written or read back."
+    "error": "The device wasn't deleted. The autosave couldn't be kept: it couldn't be written or read back."
    },
    "log": [
     [
@@ -2362,7 +2362,7 @@
    },
    "result": {
     "ok": false,
-    "error": "The device was not deleted. The autosave could not be kept: it could not be written or read back."
+    "error": "The device wasn't deleted. The autosave couldn't be kept: it couldn't be written or read back."
    },
    "log": [
     [

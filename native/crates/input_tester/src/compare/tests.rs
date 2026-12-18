@@ -97,7 +97,7 @@ fn scenario_matches_the_python_result_text() {
     let text = result_text(&verdict, None);
     let want = "\
 Gremlin-Platforms Input Tester: ✗ Problem: programs can see 1 stick that should be hidden; programs can't see 1 stick, 1 vJoy device and 1 Xbox controller that should be shown
-This window tests what a blocked program sees. It's on HidHide's Block list, so your hidden sticks should not show up here. (Gremlin-Platforms' list from 09:05)
+This window tests what a blocked program sees. It's on HidHide's Block list, so your hidden sticks shouldn't show up here. (Gremlin-Platforms' list from 09:05)
 
 YOUR CONTROLLERS
   ✗ Left — Programs can see it: should be hidden (VID 044F · PID 0402 · {AA-1})
@@ -149,7 +149,7 @@ fn scenario_rows_match_the_python_rows() {
             "exp:stick:1",
             "stick",
             "Rudder",
-            "Missing: programs can't see it.",
+            "Programs can't see this device, but they should.",
             "Should be: seen by programs",
         ),
         (
@@ -169,15 +169,15 @@ fn scenario_rows_match_the_python_rows() {
         (
             "exp:vjoy:1",
             "vjoy",
-            "no profile output",
-            "Missing: programs can't see it.",
+            "No profile sends to it",
+            "Programs can't see this device, but they should.",
             "Should be: seen by programs",
         ),
         (
             "exp:xbox:0",
             "xbox",
             "Gremlin-Platforms' Xbox output (ViGEm)",
-            "Missing: programs can't see it.",
+            "Programs can't see this device, but they should.",
             "Should be: seen by programs",
         ),
         (
@@ -206,7 +206,7 @@ fn scenario_rows_match_the_python_rows() {
 }
 
 /// A vJoy device the profile sends to from a stick that is not plugged in says so; one the
-/// profile does not use keeps "no profile output" (above).
+/// profile does not use keeps "No profile sends to it" (above).
 #[test]
 fn a_vjoy_device_whose_stick_is_unplugged_says_so() {
     let mut expected = expected_json();
@@ -324,7 +324,7 @@ fn context_lines_by_hidhide_state() {
     );
     assert_eq!(
         line(json!({"present": true, "cloak": true, "mode": "allow"})),
-        format!("This window tests what a blocked program sees. It isn't on HidHide's list, so in Allow mode your hidden sticks should not show up here.{tail}")
+        format!("This window tests what a blocked program sees. It isn't on HidHide's list, so in Allow mode your hidden sticks shouldn't show up here.{tail}")
     );
     assert_eq!(
         line(json!({"present": true, "cloak": true})),

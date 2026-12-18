@@ -493,7 +493,7 @@ Rectangle {
             EmptyState {
                 anchors.centerIn: parent
                 visible: _list.count === 0
-                text: _model.paused ? qsTr("Paused") : qsTr("No OSC messages yet")
+                text: _model.paused ? qsTr("Paused") : qsTr("No OSC messages yet. They'll appear here as they arrive.")
             }
         }
     }

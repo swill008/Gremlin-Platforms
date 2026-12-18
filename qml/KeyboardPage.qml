@@ -165,7 +165,7 @@ Item {
                 namePrefix: "keyboard"
                 dragMime: "application/x-gremlin-keyboard"
                 dragLayer: _root
-                emptyText: "No keys yet. Choose Add Key… or right-click here and press the key to add."
+                emptyText: "No keys yet. Choose Add Key…, or right-click here and press a key to add it."
                 filtering: _find.filtering
                 parentHeight: _appear.parentHeight
                 childHeight: _appear.childHeight
@@ -348,8 +348,8 @@ Item {
         var n = keys.length
         Confirm.ask(_root, {
             title: n === 1 ? "Delete key " + title + "?" : "Delete " + n + " keys?",
-            text: n === 1 ? "Its actions in this mode go with it."
-                          : "Their actions in this mode go with them.",
+            text: n === 1 ? "This also removes its actions in this mode."
+                          : "This also removes their actions in this mode.",
             undoable: true,
             action: n === 1 ? "Delete Key" : "Delete " + n + " Keys",
             onAccept: function() {
@@ -363,7 +363,7 @@ Item {
     function _askDeleteGroup(name) {
         Confirm.ask(_root, {
             title: "Delete group " + name + "?",
-            text: "Its keys stay, in Ungrouped.",
+            text: "Its keys stay and move to Ungrouped.",
             undoable: true,
             action: "Delete Group",
             onAccept: function() { _layout.removeGroup(name) }
@@ -441,9 +441,9 @@ Item {
         Confirm.ask(_root, {
             title: title ? "Delete action " + title + "?" : "Delete this action?",
             text: dirty
-                ? "The action editor is open on this key with changes that are not saved."
-                  + " Deleting the action closes it and drops those changes."
-                : "It goes from this key in this mode.",
+                ? "The action editor has unsaved changes for this key."
+                  + " Deleting the action closes the editor and drops them."
+                : "This removes the action from this key in this mode.",
             undoable: true,
             action: "Delete Action",
             onAccept: function() {

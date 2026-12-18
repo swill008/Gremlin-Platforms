@@ -266522,7 +266522,7 @@
        }
       ],
       "saved": {},
-      "statusText": "9 uses in 5 profiles · 1 could not be read",
+      "statusText": "9 uses in 5 profiles · 1 couldn't be read",
       "suggestions": [],
       "suggestionsOn": false,
       "text": "button",
@@ -267213,7 +267213,7 @@
        }
       ],
       "saved": {},
-      "statusText": "9 uses in 5 profiles · 1 could not be read",
+      "statusText": "9 uses in 5 profiles · 1 couldn't be read",
       "suggestions": [],
       "suggestionsOn": false,
       "text": "button",
@@ -267919,7 +267919,7 @@
        }
       ],
       "saved": {},
-      "statusText": "9 uses in 5 profiles · 2 could not be read",
+      "statusText": "9 uses in 5 profiles · 2 couldn't be read",
       "suggestions": [],
       "suggestionsOn": false,
       "text": "button",
@@ -268066,7 +268066,7 @@
        }
       ],
       "saved": {},
-      "statusText": "1 use in 1 profile · 2 could not be read",
+      "statusText": "1 use in 1 profile · 2 couldn't be read",
       "suggestions": [],
       "suggestionsOn": false,
       "text": "f5",
@@ -268370,7 +268370,7 @@
        }
       ],
       "saved": {},
-      "statusText": "4 uses in 1 profile · 2 could not be read",
+      "statusText": "4 uses in 1 profile · 2 couldn't be read",
       "suggestions": [],
       "suggestionsOn": false,
       "text": "elite",
@@ -268674,7 +268674,7 @@
        }
       ],
       "saved": {},
-      "statusText": "4 uses in 1 profile · 2 could not be read",
+      "statusText": "4 uses in 1 profile · 2 couldn't be read",
       "suggestions": [],
       "suggestionsOn": false,
       "text": "elite",
@@ -268988,7 +268988,7 @@
        }
       ],
       "saved": {},
-      "statusText": "Indexing 2 of 9 profiles… · 1 could not be read",
+      "statusText": "Indexing 2 of 9 profiles… · 1 couldn't be read",
       "suggestions": [],
       "suggestionsOn": false,
       "text": "elite",
@@ -269287,7 +269287,7 @@
        }
       ],
       "saved": {},
-      "statusText": "Indexing 2 of 9 profiles… · 1 could not be read",
+      "statusText": "Indexing 2 of 9 profiles… · 1 couldn't be read",
       "suggestions": [],
       "suggestionsOn": false,
       "text": "elite",
@@ -284920,7 +284920,7 @@
       ],
       "heardText": "",
       "hints": [],
-      "listenError": "OSC is not listening (Listen for OSC messages is off)",
+      "listenError": "OSC isn't listening, because Listen for OSC messages is off",
       "listening": true,
       "lookIn": "all",
       "matchCase": false,
@@ -284997,7 +284997,7 @@
       ],
       "heardText": "",
       "hints": [],
-      "listenError": "OSC is not listening (Listen for OSC messages is off)",
+      "listenError": "OSC isn't listening, because Listen for OSC messages is off",
       "listening": true,
       "lookIn": "all",
       "matchCase": false,
@@ -285074,7 +285074,7 @@
       ],
       "heardText": "",
       "hints": [],
-      "listenError": "OSC is not listening (Listen for OSC messages is off)",
+      "listenError": "OSC isn't listening, because Listen for OSC messages is off",
       "listening": false,
       "lookIn": "all",
       "matchCase": false,

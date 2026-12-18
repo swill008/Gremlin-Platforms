@@ -448,10 +448,10 @@ impl KeyboardStore {
         let old = pytext::strip(old_name).to_owned();
         let new = squash(new_name);
         if old.is_empty() || !self.groups.contains(&old) {
-            return Err(format!("No group named '{old_name}' exists"));
+            return Err(format!("There's no group named '{old_name}'."));
         }
         if new.is_empty() {
-            return Err("A group needs a name".into());
+            return Err("Give the group a name.".into());
         }
         let folded = pytext::casefold(&new);
         if let Some(clash) = self
@@ -459,7 +459,9 @@ impl KeyboardStore {
             .iter()
             .find(|n| **n != old && pytext::casefold(n) == folded)
         {
-            return Err(format!("A group named '{clash}' already exists"));
+            return Err(format!(
+                "There's already a group named '{clash}'. Choose another name."
+            ));
         }
         for g in &mut self.groups {
             if *g == old {

@@ -356,11 +356,11 @@
    "",
    "",
    "",
-   "Export failed. My.gtemplate could not be written to <root>/nowhere: the folder does not exist.",
-   "Export failed. template.json could not be read in <root>/templates/Nothing: it is missing or damaged.",
-   "Export failed.  is not a name a template file can have.",
-   "Export failed. template.json could not be read in <root>/templates/Empty: it is missing or damaged.",
-   "Export failed. template.json could not be read in <root>/templates/Damaged: it is missing or damaged.",
+   "Export failed. My.gtemplate couldn't be written to <root>/nowhere: the folder doesn't exist.",
+   "Export failed. template.json couldn't be read in <root>/templates/Nothing. It's missing or damaged.",
+   "Export failed.  isn't a name a template file can have.",
+   "Export failed. template.json couldn't be read in <root>/templates/Empty. It's missing or damaged.",
+   "Export failed. template.json couldn't be read in <root>/templates/Damaged. It's missing or damaged.",
    "My",
    "My 2",
    "",
@@ -1097,12 +1097,12 @@
    [
     true,
     false,
-    "Export failed. d.png could not be written to <root>/nowhere: the folder does not exist."
+    "Export failed. d.png couldn't be written to <root>/nowhere: the folder doesn't exist."
    ],
    [
     true,
     false,
-    "Export failed. e.png could not be written to <root>/out: the image could not be written there."
+    "Export failed. e.png couldn't be written to <root>/out: the image couldn't be written there."
    ]
   ],
   "tree": {

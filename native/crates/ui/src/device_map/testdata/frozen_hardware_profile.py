@@ -165,7 +165,7 @@ def _pack_in_background(
     except Exception:
         logging.getLogger("system").exception(f"Export of {dest} failed")
         try:
-            error = export_failure(dest, fallback="the file could not be written there")
+            error = export_failure(dest, fallback="the file couldn't be written there")
         except Exception:
             error = f"Export failed. {Path(dest).name} could not be written."
         result = {"ok": False, "error": error}
@@ -179,14 +179,14 @@ def _pack_in_background(
 def _missing_template(lead: str, path: Path | None, name: str) -> str:
     """A template that can't be read (gone or damaged): which, where."""
     if path is None:
-        return f"{lead} {name} is not a name a template file can have."
+        return f"{lead} {name} isn't a name a template file can have."
     return (
         f"{lead} {path.name} could not be read in {path.parent}: "
         "it is missing or damaged."
     )
 
 
-_TEMPLATE_FILE_PROBLEM = "the file could not be written there"
+_TEMPLATE_FILE_PROBLEM = "the file couldn't be written there"
 
 
 def _setup(setup_json: str) -> dict:
@@ -382,9 +382,9 @@ def _autosave(name: str, guid: str, trigger: str, reason: str,
         return ""
     trace("SAVE", "Device Library", trigger, name, "error")
     error = str(result.get("error", "") if isinstance(result, dict) else "")
-    if not error.startswith("The autosave could not be kept"):
+    if not error.startswith("The autosave couldn't be kept"):
         error = "The autosave could not be kept: " + (
-            error or "it could not be written or read back."
+            error or "it couldn't be written or read back."
         )
     return error
 
@@ -428,7 +428,7 @@ def delete_module_file(device_name: str, guid: str) -> str:
             name, guid, "module_file", "Autosave: module file deleted", []
         )
         if failed:
-            return f"The module file was not deleted. {failed}"
+            return f"The module file wasn't deleted. {failed}"
     return store.delete(name, guid, pictures=False, who="Configure Module")
 
 
@@ -441,7 +441,7 @@ def _device_stays_listed(device_name: str, guid: str) -> bool:
 
 
 _STOP_FIRST = (
-    "Stop the profile first. A device can't be deleted while the profile is running."
+    "The profile is still running. Stop it, then delete the device."
 )
 
 
@@ -522,7 +522,7 @@ def delete_device(device_name: str, guid: str) -> str:
     if failed:
         return json.dumps({
             "ok": False,
-            "error": f"The device was not deleted. {failed}",
+            "error": f"The device wasn't deleted. {failed}",
         })
     _drop_profile_wires(name, guid)
     own_path = store.module_file(name, guid)
@@ -1312,7 +1312,7 @@ class HardwareProfile(QtCore.QObject):
         if not doc:
             return json.dumps({
                 "ok": False,
-                "error": refused or "This device has no module file yet.",
+                "error": refused or "This device has no module file yet, so there's nothing to export.",
                 "device": device_name,
             })
         estimate = path.stat().st_size
@@ -1363,9 +1363,9 @@ class HardwareProfile(QtCore.QObject):
         try:
             dest = to_local_path(dest_url)
         except Exception:
-            return "Cannot write that path."
+            return "The program can't save to that location. Choose another folder."
         if not dest or not str(dest).strip() or dest.name in ("", GMAP_EXT):
-            return "Cannot write that path."
+            return "The program can't save to that location. Choose another folder."
         if dest.suffix.lower() != GMAP_EXT:
             dest = dest.with_suffix(GMAP_EXT)
         if not _outside_maps(dest):
@@ -1426,7 +1426,7 @@ class HardwareProfile(QtCore.QObject):
             return json.dumps({
                 "ok": False,
                 "busy": True,
-                "error": "An export is still being written.",
+                "error": "An export is still being written. Wait for it to finish, then try again.",
             })
         modes, notes, guid = self._pack_options(options)
         plan = plan_pack(
@@ -1452,7 +1452,7 @@ class HardwareProfile(QtCore.QObject):
             self._pack_exporting = False
             return json.dumps({
                 "ok": False,
-                "error": "Export failed: it could not be started.",
+                "error": "The export couldn't start. Try again.",
             })
         self.packExportingChanged.emit()
         return json.dumps({"ok": True, "started": True})
@@ -1499,7 +1499,7 @@ class HardwareProfile(QtCore.QObject):
             try:
                 chosen = json.loads(selection)
             except json.JSONDecodeError:
-                return json.dumps({"ok": False, "error": "The selection could not be read."})
+                return json.dumps({"ok": False, "error": "The program couldn't read your selection. Choose it again and try again."})
         else:
             described = describe_zip(src)
             if isinstance(described, str):
@@ -1537,7 +1537,7 @@ class HardwareProfile(QtCore.QObject):
             src = to_local_path(zip_url)
             chosen = json.loads(selection) if str(selection or "").strip() else {}
         except Exception:
-            error = "The file or the selection could not be read."
+            error = "The program couldn't read the file or your selection. Choose them again and try again."
             return json.dumps({"ok": False, "error": error})
         if not src or not src.is_file():
             return json.dumps({"ok": False, "error": "File not found."})

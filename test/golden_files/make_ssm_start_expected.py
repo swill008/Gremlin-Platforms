@@ -264,7 +264,7 @@ run("config_changed", config_changed.emit, ["power off off"])
 disabler.running = False
 set_value(m.OFF_ON, True)
 run("config_changed", config_changed.emit, ["helper wanted again"])
-run("helper_done", lambda: disabler.done(False, "Administrator rights were refused."), ["refused"])
+run("helper_done", lambda: disabler.done(False, "Windows didn't get administrator permission. Try again and choose Yes when Windows asks."), ["refused"])
 run("config_changed", config_changed.emit, ["after a refusal"])
 
 # A second start (the program calls it once; the follows are not doubled).

@@ -321,7 +321,7 @@ fn busy_text() -> String {
     dumps(&json!({
         "ok": false,
         "busy": true,
-        "error": "An export is still being written.",
+        "error": "An export is still being written. Wait for it to finish, then try again.",
     }))
 }
 
@@ -593,7 +593,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
         };
         if doc.is_empty() {
             let error = if refused.is_empty() {
-                "This device has no module file yet.".to_owned()
+                "This device has no module file yet, so there's nothing to export.".to_owned()
             } else {
                 refused
             };
@@ -651,7 +651,9 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
     pub fn peek_pack_zip(&self, zip_url: &str) -> Result<String, SlotRaise> {
         let src = paths::to_local_path(zip_url);
         if !self.backend.is_file(&src)? {
-            return Ok(fail("File not found."));
+            return Ok(fail(
+                "The program couldn't find that file. Check the file name and try again.",
+            ));
         }
         match self.backend.describe_zip(&src)? {
             Value::String(error) => Ok(fail(error)),
@@ -666,7 +668,9 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
         let typed = paths::to_local_path(dest_url);
         let name = paths::name_of(&typed);
         if pytext::strip(&typed).is_empty() || name.is_empty() || name == ".gmap" {
-            return Ok(Dest::Refused("Cannot write that path.".to_owned()));
+            return Ok(Dest::Refused(
+                "The program can't save to that location. Choose another folder.".to_owned(),
+            ));
         }
         let dest = paths::with_gmap(&typed);
         if self.backend.is_inside(&dest)? {
@@ -752,7 +756,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
             ));
             self.backend.export_end(None);
             self.backend.discard_plan(handle)?;
-            return Ok(fail("Export failed: it could not be started."));
+            return Ok(fail("The export couldn't start. Try again."));
         }
         self.events.push(Event::PackExportingChanged);
         Ok(dumps(&json!({"ok": true, "started": true})))
@@ -809,7 +813,9 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
     ) -> Result<String, SlotRaise> {
         let src = paths::to_local_path(zip_url);
         if !self.backend.is_file(&src)? {
-            return Ok(fail("File not found."));
+            return Ok(fail(
+                "The program couldn't find that file. Check the file name and try again.",
+            ));
         }
         match self.import_inner(&src, target_name, selection) {
             Ok(text) => Ok(text),
@@ -818,7 +824,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
                     format!("Export / Import Device: import of {src} failed"),
                     why.clone(),
                 ));
-                Ok(fail(format!("This file can't be read ({why}).")))
+                Ok(fail(format!("The program can't read this file ({why}). Check that it's a device file (.gmap).")))
             }
         }
     }
@@ -830,18 +836,21 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
         target_name: &str,
         selection: &str,
     ) -> Result<String, String> {
-        let chosen: Value = if !pytext::strip(selection).is_empty() {
-            match pyjson::parse(selection) {
-                Ok(value) => value,
-                Err(_) => return Ok(fail("The selection could not be read.")),
-            }
-        } else {
-            let described = self.backend.describe_zip(src)?;
-            if let Value::String(error) = &described {
-                return Ok(fail(error.clone()));
-            }
-            Value::Object(default_selection(&described)?)
-        };
+        let chosen: Value =
+            if !pytext::strip(selection).is_empty() {
+                match pyjson::parse(selection) {
+                    Ok(value) => value,
+                    Err(_) => return Ok(fail(
+                        "The program couldn't read your selection. Choose it again and try again.",
+                    )),
+                }
+            } else {
+                let described = self.backend.describe_zip(src)?;
+                if let Value::String(error) = &described {
+                    return Ok(fail(error.clone()));
+                }
+                Value::Object(default_selection(&described)?)
+            };
         let chosen = match chosen {
             Value::Object(map) => map,
             _ => Doc::new(),
@@ -922,12 +931,14 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
             match pyjson::parse(selection) {
                 Ok(value) => value,
                 Err(_) => {
-                    return Ok(fail("The file or the selection could not be read."));
+                    return Ok(fail("The program couldn't read the file or your selection. Choose them again and try again."));
                 }
             }
         };
         if !self.backend.is_file(&src)? {
-            return Ok(fail("File not found."));
+            return Ok(fail(
+                "The program couldn't find that file. Check the file name and try again.",
+            ));
         }
         let chosen = match chosen {
             Value::Object(map) => map,
@@ -989,10 +1000,10 @@ pub fn worker_text(
         Err(why) => {
             log.push(Event::LogException(format!("Export of {dest} failed"), why));
             let error = backend
-                .export_failure(dest, "the file could not be written there")
+                .export_failure(dest, "the file couldn't be written there")
                 .unwrap_or_else(|_| {
                     format!(
-                        "Export failed. {} could not be written.",
+                        "The export failed. The program couldn't write {}. Choose another folder and try again.",
                         paths::name_of(&paths::win_path(dest))
                     )
                 });

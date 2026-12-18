@@ -587,11 +587,11 @@
    "calls": [
     [
      "trace",
-     "device helper not started: Administrator rights were refused."
+     "device helper not started: Windows didn't get administrator permission. Try again and choose Yes when Windows asks."
     ]
    ],
    "log": [
-    "WARNING: Screen Saver Mode: the device helper isn't running: Administrator rights were refused."
+    "WARNING: Screen Saver Mode: the device helper isn't running: Windows didn't get administrator permission. Try again and choose Yes when Windows asks."
    ]
   },
   {

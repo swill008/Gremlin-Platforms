@@ -1378,14 +1378,14 @@
    "trace": [
     "Refresh Programs: command: powercfg /requests",
     "Refresh Programs: command: powercfg /requestsoverride",
-    "Refresh Programs: refused, Administrator rights were refused."
+    "Refresh Programs: refused, Windows didn't get administrator permission. Try again and choose Yes when Windows asks."
    ],
    "log": [
-    "WARNING: Screen Saver Mode: Refresh Programs: Administrator rights were refused."
+    "WARNING: Screen Saver Mode: Refresh Programs: Windows didn't get administrator permission. Try again and choose Yes when Windows asks."
    ],
    "result": {
     "ok": false,
-    "error": "Administrator rights were refused.",
+    "error": "Windows didn't get administrator permission. Try again and choose Yes when Windows asks.",
     "programs": []
    }
   },
@@ -1400,14 +1400,14 @@
    "trace": [
     "Refresh Programs: command: powercfg /requests",
     "Refresh Programs: command: powercfg /requestsoverride",
-    "Refresh Programs: timeout, Windows did not answer in time."
+    "Refresh Programs: timeout, Windows didn't answer in time. Try again."
    ],
    "log": [
-    "WARNING: Screen Saver Mode: Refresh Programs: Windows did not answer in time."
+    "WARNING: Screen Saver Mode: Refresh Programs: Windows didn't answer in time. Try again."
    ],
    "result": {
     "ok": false,
-    "error": "Windows did not answer in time.",
+    "error": "Windows didn't answer in time. Try again.",
     "programs": []
    }
   },
@@ -1423,14 +1423,14 @@
    "trace": [
     "Refresh Programs: command: powercfg /requests",
     "Refresh Programs: command: powercfg /requestsoverride",
-    "Refresh Programs: error, Windows could not run powercfg ([Errno 5] ShellExecuteExW failed)."
+    "Refresh Programs: error, Windows couldn't run powercfg ([Errno 5] ShellExecuteExW failed)."
    ],
    "log": [
-    "WARNING: Screen Saver Mode: Refresh Programs: Windows could not run powercfg ([Errno 5] ShellExecuteExW failed)."
+    "WARNING: Screen Saver Mode: Refresh Programs: Windows couldn't run powercfg ([Errno 5] ShellExecuteExW failed)."
    ],
    "result": {
     "ok": false,
-    "error": "Windows could not run powercfg ([Errno 5] ShellExecuteExW failed).",
+    "error": "Windows couldn't run powercfg ([Errno 5] ShellExecuteExW failed).",
     "programs": []
    }
   },
@@ -1577,11 +1577,11 @@
     "Ignore PROCESS \"RustDesk.exe\" off: check failed, Windows' list still has it"
    ],
    "log": [
-    "WARNING: Screen Saver Mode: Ignore PROCESS \"RustDesk.exe\" off: Windows did not change the setting."
+    "WARNING: Screen Saver Mode: Ignore PROCESS \"RustDesk.exe\" off: Windows didn't change the setting. Try again."
    ],
    "result": {
     "ok": false,
-    "error": "Windows did not change the setting."
+    "error": "Windows didn't change the setting. Try again."
    }
   },
   {
@@ -1607,11 +1607,11 @@
     "Ignore PROCESS \"Other.exe\" on: check failed, Windows' list lacks it"
    ],
    "log": [
-    "WARNING: Screen Saver Mode: Ignore PROCESS \"Other.exe\" on: Windows did not change the setting."
+    "WARNING: Screen Saver Mode: Ignore PROCESS \"Other.exe\" on: Windows didn't change the setting. Try again."
    ],
    "result": {
     "ok": false,
-    "error": "Windows did not change the setting."
+    "error": "Windows didn't change the setting. Try again."
    }
   },
   {
@@ -1665,11 +1665,11 @@
     "Ignore DRIVER \"USB Audio 2.0 (USB\\VID_0DB0&PID_CD0E&MI_00\\9&9c4d365&0&0000)\" off: check failed, Windows' list still has it"
    ],
    "log": [
-    "WARNING: Screen Saver Mode: Ignore DRIVER \"USB Audio 2.0 (USB\\VID_0DB0&PID_CD0E&MI_00\\9&9c4d365&0&0000)\" off: Windows did not change the setting."
+    "WARNING: Screen Saver Mode: Ignore DRIVER \"USB Audio 2.0 (USB\\VID_0DB0&PID_CD0E&MI_00\\9&9c4d365&0&0000)\" off: Windows didn't change the setting. Try again."
    ],
    "result": {
     "ok": false,
-    "error": "Windows did not change the setting."
+    "error": "Windows didn't change the setting. Try again."
    }
   },
   {
@@ -1695,11 +1695,11 @@
     "Ignore SERVICE \"FxSound Audio Enhancer\" on: check failed, Windows' list lacks it"
    ],
    "log": [
-    "WARNING: Screen Saver Mode: Ignore SERVICE \"FxSound Audio Enhancer\" on: Windows did not change the setting."
+    "WARNING: Screen Saver Mode: Ignore SERVICE \"FxSound Audio Enhancer\" on: Windows didn't change the setting. Try again."
    ],
    "result": {
     "ok": false,
-    "error": "Windows did not change the setting."
+    "error": "Windows didn't change the setting. Try again."
    }
   },
   {
@@ -1747,14 +1747,14 @@
    "trace": [
     "Ignore PROCESS \"x.exe\" on: command: powercfg /requestsoverride PROCESS \"x.exe\" DISPLAY SYSTEM AWAYMODE",
     "Ignore PROCESS \"x.exe\" on: command: powercfg /requestsoverride",
-    "Ignore PROCESS \"x.exe\" on: timeout, Windows did not answer in time."
+    "Ignore PROCESS \"x.exe\" on: timeout, Windows didn't answer in time. Try again."
    ],
    "log": [
-    "WARNING: Screen Saver Mode: Ignore PROCESS \"x.exe\" on: Windows did not answer in time."
+    "WARNING: Screen Saver Mode: Ignore PROCESS \"x.exe\" on: Windows didn't answer in time. Try again."
    ],
    "result": {
     "ok": false,
-    "error": "Windows did not answer in time."
+    "error": "Windows didn't answer in time. Try again."
    }
   },
   {
@@ -1771,14 +1771,14 @@
    "trace": [
     "Ignore PROCESS \"x.exe\" on: command: powercfg /requestsoverride PROCESS \"x.exe\" DISPLAY SYSTEM AWAYMODE",
     "Ignore PROCESS \"x.exe\" on: command: powercfg /requestsoverride",
-    "Ignore PROCESS \"x.exe\" on: refused, Administrator rights were refused."
+    "Ignore PROCESS \"x.exe\" on: refused, Windows didn't get administrator permission. Try again and choose Yes when Windows asks."
    ],
    "log": [
-    "WARNING: Screen Saver Mode: Ignore PROCESS \"x.exe\" on: Administrator rights were refused."
+    "WARNING: Screen Saver Mode: Ignore PROCESS \"x.exe\" on: Windows didn't get administrator permission. Try again and choose Yes when Windows asks."
    ],
    "result": {
     "ok": false,
-    "error": "Administrator rights were refused."
+    "error": "Windows didn't get administrator permission. Try again and choose Yes when Windows asks."
    }
   },
   {
@@ -1796,14 +1796,14 @@
    "trace": [
     "Ignore PROCESS \"x.exe\" off: command: powercfg /requestsoverride PROCESS \"x.exe\"",
     "Ignore PROCESS \"x.exe\" off: command: powercfg /requestsoverride",
-    "Ignore PROCESS \"x.exe\" off: error, Windows could not run powercfg (nope)."
+    "Ignore PROCESS \"x.exe\" off: error, Windows couldn't run powercfg (nope)."
    ],
    "log": [
-    "WARNING: Screen Saver Mode: Ignore PROCESS \"x.exe\" off: Windows could not run powercfg (nope)."
+    "WARNING: Screen Saver Mode: Ignore PROCESS \"x.exe\" off: Windows couldn't run powercfg (nope)."
    ],
    "result": {
     "ok": false,
-    "error": "Windows could not run powercfg (nope)."
+    "error": "Windows couldn't run powercfg (nope)."
    }
   },
   {
@@ -1827,11 +1827,11 @@
     "Ignore PROCESS \"x.exe\" on: check failed, Windows' list lacks it"
    ],
    "log": [
-    "WARNING: Screen Saver Mode: Ignore PROCESS \"x.exe\" on: Windows did not change the setting."
+    "WARNING: Screen Saver Mode: Ignore PROCESS \"x.exe\" on: Windows didn't change the setting. Try again."
    ],
    "result": {
     "ok": false,
-    "error": "Windows did not change the setting."
+    "error": "Windows didn't change the setting. Try again."
    }
   },
   {
@@ -1852,11 +1852,11 @@
     "Ignore PROCESS \"x.exe\" on: check failed, Windows' list lacks it"
    ],
    "log": [
-    "WARNING: Screen Saver Mode: Ignore PROCESS \"x.exe\" on: Windows did not change the setting."
+    "WARNING: Screen Saver Mode: Ignore PROCESS \"x.exe\" on: Windows didn't change the setting. Try again."
    ],
    "result": {
     "ok": false,
-    "error": "Windows did not change the setting."
+    "error": "Windows didn't change the setting. Try again."
    }
   },
   {

@@ -428,7 +428,7 @@
     "tpl/x",
     "x"
    ],
-   "result": "Rename failed. x could not be read in tpl: it is missing or damaged.",
+   "result": "Rename failed. x couldn't be read in tpl. It's missing or damaged.",
    "state": {
     "_device_name": "VKBsim Gladiator EVO R",
     "_device_guid": "",
@@ -448,7 +448,7 @@
     null,
     "a/b"
    ],
-   "result": "Export failed. a/b is not a name a template file can have.",
+   "result": "Export failed. a/b isn't a name a template file can have.",
    "state": {
     "_device_name": "VKBsim Gladiator EVO R",
     "_device_guid": "",
@@ -1436,9 +1436,9 @@
     "<R>/nofolder/x.png",
     "Export failed.",
     "",
-    "the image could not be written there"
+    "the image couldn't be written there"
    ],
-   "result": "Export failed. x.png could not be written to <R>/nofolder: the folder does not exist.",
+   "result": "Export failed. x.png couldn't be written to <R>/nofolder: the folder doesn't exist.",
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
@@ -1459,7 +1459,7 @@
     "",
     "fb"
    ],
-   "result": "Export failed. modules could not be written to <R>: a folder has that name.",
+   "result": "Export failed. modules couldn't be written to <R>: a folder has that name.",
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
@@ -1480,7 +1480,7 @@
     "",
     "fb"
    ],
-   "result": "Export failed. shot.gif could not be written to <R>/src: fb.",
+   "result": "Export failed. shot.gif couldn't be written to <R>/src: fb.",
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
@@ -1501,7 +1501,7 @@
     "",
     "fb2"
    ],
-   "result": "Rename failed. new.png could not be written to <R>/src: fb2.",
+   "result": "Rename failed. new.png couldn't be written to <R>/src: fb2.",
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
@@ -1522,7 +1522,7 @@
     "because",
     "fb2"
    ],
-   "result": "Rename failed. new.png could not be written to <R>/src: because.",
+   "result": "Rename failed. new.png couldn't be written to <R>/src: because.",
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
@@ -1543,7 +1543,7 @@
     "",
     "fb"
    ],
-   "result": "Export failed.  could not be written to .: a folder has that name.",
+   "result": "Export failed.  couldn't be written to .: a folder has that name.",
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
@@ -5549,7 +5549,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. T2 could not be written to <R>/modules/templates: a template already has that name."
+    "_template_error": "Rename failed. T2 couldn't be written to <R>/modules/templates: a template already has that name."
    },
    "staged": [],
    "log": [],
@@ -5560,12 +5560,12 @@
   {
    "op": "templateError",
    "args": [],
-   "result": "Rename failed. T2 could not be written to <R>/modules/templates: a template already has that name.",
+   "result": "Rename failed. T2 couldn't be written to <R>/modules/templates: a template already has that name.",
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. T2 could not be written to <R>/modules/templates: a template already has that name."
+    "_template_error": "Rename failed. T2 couldn't be written to <R>/modules/templates: a template already has that name."
    },
    "staged": [],
    "log": [],
@@ -5584,7 +5584,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/nope: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/nope. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5595,12 +5595,12 @@
   {
    "op": "templateError",
    "args": [],
-   "result": "Rename failed. template.json could not be read in <R>/modules/templates/nope: it is missing or damaged.",
+   "result": "Rename failed. template.json couldn't be read in <R>/modules/templates/nope. It's missing or damaged.",
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/nope: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/nope. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5619,7 +5619,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed.  is not a name a template file can have."
+    "_template_error": "Rename failed.  isn't a name a template file can have."
    },
    "staged": [],
    "log": [],
@@ -5630,12 +5630,12 @@
   {
    "op": "templateError",
    "args": [],
-   "result": "Rename failed.  is not a name a template file can have.",
+   "result": "Rename failed.  isn't a name a template file can have.",
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed.  is not a name a template file can have."
+    "_template_error": "Rename failed.  isn't a name a template file can have."
    },
    "staged": [],
    "log": [],
@@ -5679,7 +5679,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5716,7 +5716,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5734,7 +5734,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5752,7 +5752,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5770,7 +5770,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5807,7 +5807,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5826,7 +5826,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5845,7 +5845,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5864,7 +5864,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5883,7 +5883,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5904,7 +5904,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5922,7 +5922,7 @@
     "_device_name": "Dev B",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5940,7 +5940,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5960,7 +5960,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],
@@ -5978,7 +5978,7 @@
     "_device_name": "Dev A",
     "_device_guid": "",
     "_owner": "setup",
-    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+    "_template_error": "Rename failed. template.json couldn't be read in <R>/modules/templates/T3. It's missing or damaged."
    },
    "staged": [],
    "log": [],

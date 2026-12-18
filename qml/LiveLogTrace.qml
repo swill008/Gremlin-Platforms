@@ -31,8 +31,8 @@ ColumnLayout {
     function _askClearFile() {
         _question = Confirm.ask(_root, {
             title: "Clear Trace File",
-            text: "Empty the trace file? trace.log and its older copy "
-                + "trace.log.1 are deleted.",
+            text: "This deletes trace.log and its older copy, "
+                + "trace.log.1.",
             undoable: false,
             action: "Clear Trace File",
             onAccept: function() {
@@ -205,8 +205,8 @@ ColumnLayout {
             ToolTip.visible: hovered
             ToolTip.text: _root.view.tracing
                 ? "Stop tracing (it also stops from Debug › Tracing)"
-                : "Follow the ticked controls from the device to vJoy; "
-                    + "keeps running when this window closes"
+                : "Follows the ticked controls from the device to vJoy. "
+                    + "It keeps running when you close this window."
         }
         CheckBox {
             objectName: "traceKeepOn"
@@ -556,8 +556,8 @@ ColumnLayout {
                         checked: _oscTest.on
                         onToggled: _oscTest.turn(checked)
                         ToolTip.visible: hovered
-                        ToolTip.text: "Listen only on 127.0.0.1 so you can check OSC inside "
-                            + "this PC. Off each time the program starts."
+                        ToolTip.text: "Listens only on 127.0.0.1 so you can check OSC inside "
+                            + "this PC. It's off each time the program starts."
                     }
                     Label {
                         objectName: "traceOscTestStatus"
@@ -592,9 +592,9 @@ ColumnLayout {
                     wrapMode: Text.WordWrap
                     color: Style.fgMuted
                     font.pixelSize: Style.dp(11)
-                    text: "Ticks are kept. Tracing starts off when the program "
-                        + "starts unless Keep tracing on is ticked. Every trace also writes device plug/unplug, "
-                        + "Start/Stop and HidHide changes."
+                    text: "The program remembers your ticks. Tracing starts off each time the program "
+                        + "starts unless Keep tracing on after a restart is ticked. Every trace also records devices being plugged in or unplugged, "
+                        + "Run and Stop, and HidHide changes."
                 }
             }
         }
@@ -621,7 +621,7 @@ ColumnLayout {
                     spacing: Style.dp(10)
                     Label {
                         Layout.fillWidth: true
-                        text: "Couldn't clear the trace file: " + _root.view.clearError
+                        text: "The program couldn't clear the trace file: " + _root.view.clearError + ". Close any program that has it open, then try again."
                         color: Style.dangerTextSoft
                         wrapMode: Text.WordWrap
                     }
@@ -794,7 +794,7 @@ ColumnLayout {
                             wrapMode: Text.WordWrap
                             color: Style.fgMuted
                             text: _root.view.tracing
-                                ? "Tracing. Use a ticked control: its lines show here."
+                                ? "Tracing is on. Use a ticked control and its lines show here."
                                 : "Tick the controls to follow, then turn Tracing on."
                         }
                     }

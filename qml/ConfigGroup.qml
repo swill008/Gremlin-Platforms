@@ -100,7 +100,7 @@ ColumnLayout {
 
                 title: name
                 explanation: name === "Input highlighting"
-                    ? "Select the input in the UI by using an input on the physical device."
+                    ? "Press a control on your device to select that input in the program."
                     : description
 
                 RowLayout {

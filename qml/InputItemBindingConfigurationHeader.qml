@@ -198,7 +198,7 @@ Item {
                     }
                     Confirm.ask(_root, {
                         title: "Remove this binding?",
-                        text: (n === 1 ? "Its action goes" : "Its " + n + " actions go") + " with it.",
+                        text: n === 1 ? "This also removes its action." : "This also removes its " + n + " actions.",
                         undoable: false,
                         action: "Remove Binding",
                         onAccept: function() { model.deleteActionSequnce(binding) }

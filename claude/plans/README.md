@@ -37,7 +37,7 @@
 | `search-fix-binding-contract.md` | Contract 2026-11-22 to fix a binding from Search and name unplugged devices (spec 01 S195, 04 S32a). The file records it as done, with release notes for 1.1.1. |
 | `search-health-contract.md` | Contract 2026-11-22, approved by the user ("build it all now"), for the Search layout, the Health list and Turn displays off now (spec 01 S196, S197, 12 S40). The file gives no build status. |
 | `start-with-windows-contract.md` | Contract 2026-11-22, approved by the user, for the Start with Windows option in Options and the tray menu, and for Test now ignoring mouse movement (spec 01 S194, 12 S37). The file gives no build status. |
-| `help-style-guide.md` | Draft 2026-11-22 for approval: Help voice, length, words, facts, page template, look, automatic check (from the Help review) |
+| `help-style-guide.md` | Approved 2026-11-22: Help voice, length, words, facts, page template, look, automatic check (from the Help review). Sections 1-3 replaced 2026-12-18 by `claude/writing-guide.md`; links (4a), page template, look and decisions stay |
 | `help-rewrite-brief.md` | Shared brief for the 2026-11-22 Help page writers |
 | `help-fix-brief.md` | Shared brief for the 2026-11-22 Help fixes from the fresh-reader test |
 | `control-api.md` | Plan 2026-11-23 (not approved to build): API in the program over a private pipe, client library, `gremlin-ctl` CLI (ships) and MCP server (dev only); user answers recorded |

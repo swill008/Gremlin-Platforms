@@ -14,12 +14,12 @@ function topics() {
     return [
         // ---- Getting started ------------------------------------------------
         t("device-library-about", "Getting started", "What the Device Library is",
-            "<p>The <b>Device Library</b> keeps every device the program has known, with copies of their settings and bindings. You can always go back to an earlier copy.</p>"
+            "<p>The <b>Device Library</b> remembers every device you've used, with copies of its settings and bindings, so you can always go back to an earlier setup.</p>"
             + "<p>Use it to:</p>"
             + "<ul>"
             + "<li>Put an old stick's setup on a new stick.</li>"
             + "<li>Let two sticks trade places.</li>"
-            + "<li>Change which vJoy device a stick sends to. vJoy is the virtual joystick a game reads.</li>"
+            + "<li>Change which vJoy device a stick sends to (vJoy is a virtual joystick that games read like a real stick).</li>"
             + "</ul>"
             + "<h4>What you see</h4>"
             + "<ul>"
@@ -31,7 +31,7 @@ function topics() {
             + "<li>The program's internal inputs: Keyboard, OSC and the Logical Device.</li>"
             + "</ul></li>"
             + "<li><b>Saved setups</b>: stored copies of a device's settings and bindings, each with a name and a description.</li>"
-            + "<li>You keep saved setups of your own. The program keeps <b>autosaves</b> by itself, before anything replaces or removes a stick's settings.</li>"
+            + "<li>You make saved setups yourself. The program makes <b>autosaves</b> on its own whenever something is about to replace or remove a stick's settings.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
@@ -39,7 +39,7 @@ function topics() {
             + "</ul>",
             ["device-library-open", "device-library-saved-setups", "device-library-autosaves"]),
         t("device-library-open", "Getting started", "Open the Device Library",
-            "<p>The Device Library opens in its own window.</p>"
+            "<p>The Device Library opens in its own window. You can open it from the toolbar, the Tools menu, or a stick's card on Home.</p>"
             + "<h4>How to</h4>"
             + "<ul>"
             + "<li>Choose <b>Device Library</b> on the toolbar <a href=\"show:toolbar/Device Library\">Show me ›</a>.</li>"
@@ -47,7 +47,7 @@ function topics() {
             + "<li>Or right-click a stick's card on Home. In its Device section, choose <b>Copy Setup to Another Stick…</b>, <b>Swap with Another Stick…</b> or <b>Change vJoy Output…</b>.<ul>"
             + "<li>The window then opens on that stick, with that dialog open.</li>"
             + "</ul></li>"
-            + "<li>Opened any other way, it opens on the device you used last in it. When that device is gone, the list starts with nothing selected.</li>"
+            + "<li>If you open it any other way, it shows the device you used last. If that device is gone, nothing is selected.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
@@ -88,14 +88,14 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>Drag the divider between the list and the details to change their widths. The program remembers where you put it.</li>"
-            + "<li><b>Esc</b> closes the window, unless you are typing in a box: the first Esc leaves the box.</li>"
-            + "<li>The menus show only what you can use now: an item that doesn't apply is left out.<ul>"
+            + "<li><b>Esc</b> closes the window. If you're typing in a box, the first Esc leaves the box instead.</li>"
+            + "<li>The menus show only what you can use right now, so an item that doesn't apply is left out.<ul>"
             + "<li>For example, <b>Swap with Another Stick…</b> shows only when a plugged-in stick is selected.</li>"
             + "</ul></li>"
             + "<li>Right-click a row, or the empty space in the list, for a menu of what you can do there. See <a href=\"topic:device-library-menus\">Right-click menus</a>.</li>"
-            + "<li>If a device's record can't be read, it is left out of the list and kept unchanged. A warning goes to the log.</li>"
-            + "<li>The Device Library follows a delete made from Home at once, while it is open.</li>"
-            + "<li>When the details pane has more buttons than fit, it scrolls. This happens at a large size such as 150%.</li>"
+            + "<li>If the program can't read a device's record, it leaves the device out of the list and keeps it unchanged. It writes a warning to the log.</li>"
+            + "<li>If you delete a device from Home while the Device Library is open, the list updates right away.</li>"
+            + "<li>At a large size such as 150%, the details pane scrolls when its buttons don't all fit.</li>"
             + "</ul>",
             ["device-library-menus", "device-library-filters"]),
         t("device-library-menus", "Getting started", "Right-click menus",
@@ -109,7 +109,7 @@ function topics() {
             + "<li><b>Open Module Setup…</b>, <b>Open Device Mapping Editor</b> and <b>Show on Home</b> open in the main window. They show for a stick with a card on Home.</li>"
             + "<li><b>Show in History</b> opens <b>Tools › History</b>, showing only this device's changes.</li>"
             + "<li><b>Expand</b> or <b>Collapse</b>, when it has saved setups.</li>"
-            + "<li>The delete items, by its state: <b>Remove from Library…</b> when it isn't connected; <b>Clear Setup…</b> and <b>Delete Saved Setups…</b> when it is.</li>"
+            + "<li>The delete items depend on the device's state. <b>Remove from Library…</b> shows when it isn't connected. <b>Clear Setup…</b> and <b>Delete Saved Setups…</b> show when it is.</li>"
             + "</ul>"
             + "<h4>A saved setup</h4>"
             + "<p><b>Copy to Another Stick…</b>, <b>Restore to This Stick…</b> (when its stick is plugged in), <b>Export…</b>, <b>Rename…</b>, <b>Edit Description</b>, <b>Show in History</b>, <b>Keep This Autosave</b> (autosaves only) and <b>Delete…</b>.</p>"
@@ -123,7 +123,7 @@ function topics() {
             + "<li>An item that doesn't apply, or that must wait while a change runs, is left out. See <a href=\"topic:device-library-window\">The Device Library window</a>.</li>"
             + "<li>The menu's title names the device and its state, for example \"Left throttle · Connected\".</li>"
             + "<li>The delete items are red.</li>"
-            + "<li>Each delete item asks first and names what goes, for example \"Remove Old Warthog stick and its 4 saved setups from the Library?\"</li>"
+            + "<li>Each delete item asks first and names what it will remove, for example \"Remove Old Warthog stick and its 4 saved setups from the Library?\"</li>"
             + "<li>Rest the pointer on a delete item to see what it does. See <a href=\"topic:device-library-delete\">Delete or remove from the Device Library</a>.</li>"
             + "</ul>",
             ["device-library-delete", "device-library-undo", "device-library-history"]),
@@ -134,7 +134,7 @@ function topics() {
             + "<h4>What you see</h4>"
             + "<ul>"
             + "<li><b>Connected</b>: plugged in now.</li>"
-            + "<li><b>Not connected</b>: set up here but unplugged, or a device that came only from someone else's device file. You can copy from it, never to it.</li>"
+            + "<li><b>Not connected</b>: set up here but unplugged, or a device that came only from someone else's device file. You can copy from it but not to it.</li>"
             + "<li><b>Deleted</b>: removed with <b>Delete Device</b> on Home or <b>Delete File</b> in Module Setup. Its autosave is listed under it.</li>"
             + "</ul>"
             + "<p>Select a device to see its name, description and state. The details also show its inputs, for example \"32 buttons, 6 axes, 1 hat\", and when it was last seen.</p>"
@@ -144,8 +144,8 @@ function topics() {
             + "<li><b>Copy to Another Stick…</b>: put its settings on another stick.</li>"
             + "<li><b>Swap with Another Stick…</b>: let it trade places with another stick.</li>"
             + "<li><b>Change vJoy Output…</b>: change which vJoy device it sends to.</li>"
-            + "<li><b>Export…</b>: grayed out on a device; select one of its saved setups to export it.</li>"
-            + "<li>The red <b>Remove from Library…</b> (not connected) or <b>Delete Saved Setups…</b> (connected).</li>"
+            + "<li><b>Export…</b>: grayed out on a device. Select one of its saved setups to export it.</li>"
+            + "<li>The red button: <b>Remove from Library…</b> for a device that isn't connected, or <b>Delete Saved Setups…</b> for one that is.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
@@ -164,12 +164,12 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>Restore brings back everything the saved setup holds, including the Keyboard's keys and the Logical Device's layout and image.</li>"
-            + "<li>An autosave is kept first, and <b>Edit › Undo</b> takes the whole Restore back in one step.</li>"
+            + "<li>The program keeps an autosave first, and <b>Edit › Undo</b> takes the whole Restore back in one step.</li>"
             + "<li>OSC's saved setups hold its inputs and its server settings.</li>"
             + "<li>Every profile uses the one Logical Device, so keep its other layouts here as saved setups.</li>"
             + "<li>To bring in someone else's Logical Device file, choose <b>File › Import Device…</b>, then <b>Restore…</b>. The file goes under the Logical Device.</li>"
-            + "<li>They can't be copied, swapped, cleared or removed, and they have no state badge.</li>"
-            + "<li>The filters never hide them. A search that matches none of them does.</li>"
+            + "<li>You can't copy, swap, clear or remove them, and they have no state badge.</li>"
+            + "<li>The filters never hide them, but a search that matches none of them does.</li>"
             + "</ul>",
             ["device-library-devices", "device-library-menus"]),
         t("device-library-saved-setups", "Devices and saved setups", "Saved setups",
@@ -183,8 +183,8 @@ function topics() {
             + "<ul>"
             + "<li><b>Setup</b>: which inputs the stick uses, and their names.</li>"
             + "<li><b>Device Map</b>: its background and foreground.</li>"
-            + "<li><b>Appearance</b>.</li>"
-            + "<li><b>Calibration</b>.</li>"
+            + "<li><b>Appearance</b>: how the stick's page looks.</li>"
+            + "<li><b>Calibration</b>: the stick's calibration.</li>"
             + "<li><b>Bindings</b>: the stick's actions from one profile, in the modes saved, and the vJoy outputs they send to.</li>"
             + "</ul>"
             + "<p>Select one to see:</p>"
@@ -232,15 +232,15 @@ function topics() {
             + "<ul>"
             + "<li>You get one saved setup per ticked profile, named after the profile. Rename it and add a description afterwards.</li>"
             + "<li>Each one also holds the stick's setup as it is now.</li>"
-            + "<li>When no profile has bindings for the stick, only its setup is kept.</li>"
-            + "<li>The device needs settings to save: a stick set up here or plugged in now, or an internal input.</li>"
+            + "<li>If none of your profiles use this stick yet, the program keeps only its setup.</li>"
+            + "<li>You can save a stick that's set up here or plugged in now, or an internal input.</li>"
             + "</ul>",
             ["device-library-saved-setups", "device-library-rename", "device-library-export"]),
 
         // ---- Autosaves -----------------------------------------------------
         t("device-library-autosaves", "Autosaves", "When autosaves are kept",
-            "<p>The program keeps an autosave of a stick by itself whenever something is about to replace or remove its settings. Autosaves are always on: they are your way back.</p>"
-            + "<p>Editing bindings or settings and saving makes no autosave. <b>Tools › History</b> keeps those saves. See <a href=\"topic:device-library-qa-go-back\">Going back after a change</a>.</p>"
+            "<p>The program keeps an autosave of a stick by itself whenever something is about to replace or remove its settings. Autosaves are always on, because they're your way back.</p>"
+            + "<p>Saving edited bindings or settings doesn't make an autosave. <b>Tools › History</b> keeps those saves instead. See <a href=\"topic:device-library-qa-go-back\">Going back after a change</a>.</p>"
             + "<h4>What you see</h4>"
             + "<p>Each autosave is named for what caused it:</p>"
             + "<ul>"
@@ -249,7 +249,7 @@ function topics() {
             + "<li>Before <b>Copy</b> changes the target stick: \"Autosave: before Copy from Old Warthog stick\".</li>"
             + "<li>Before <b>Swap</b>, one of each stick: \"Autosave: before Swap with Right stick\".</li>"
             + "<li>Before <b>Change vJoy Output</b>: \"Autosave: before Change vJoy Output (vJoy 1 → 2)\".</li>"
-            + "<li>Before an import onto the stick in <b>Export / Import Device</b>, once the import can go ahead (a refused import keeps none): \"Autosave: before Import Device My F-16\", with the file's name.</li>"
+            + "<li>Before an import onto a stick in <b>Export / Import Device</b>: \"Autosave: before Import Device My F-16\", with the file's name. A refused import keeps no autosave.</li>"
             + "<li>Before <b>Restore to This Stick…</b>: \"Autosave: before Restore of DCS F-16\".</li>"
             + "<li>Before <b>Undo</b> puts back a Copy, Swap, Change vJoy Output or Restore: \"Autosave: before Undo\".</li>"
             + "</ul>"
@@ -260,7 +260,7 @@ function topics() {
             + "</ul>",
             ["device-library-qa-go-back", "device-library-autosave-limit", "device-library-keep-autosave", "device-library-delete-device"]),
         t("device-library-autosave-limit", "Autosaves", "How many autosaves are kept",
-            "<p>Only the newest 10 autosaves per stick are kept. When a new one is kept, the oldest goes.</p>"
+            "<p>The program keeps the newest 10 autosaves for each stick. When it keeps a new one, it removes the oldest.</p>"
             + "<h4>How to</h4>"
             + "<ul>"
             + "<li>To change the number, choose <b>Settings › Device Library Settings…</b> and set <b>Keep the newest … autosaves per stick</b>.</li>"
@@ -268,9 +268,9 @@ function topics() {
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
-            + "<li>The status bar shows the number in use.</li>"
+            + "<li>The status bar shows how many autosaves are in use.</li>"
             + "<li>Your own saved setups are never removed this way.</li>"
-            + "<li>Nor is an autosave you renamed, described or kept with <b>Keep This Autosave</b>.</li>"
+            + "<li>The same goes for an autosave you renamed, described or kept with <b>Keep This Autosave</b>.</li>"
             + "</ul>",
             ["device-library-keep-autosave", "device-library-settings"]),
         t("device-library-keep-autosave", "Autosaves", "Keep an autosave",
@@ -285,7 +285,7 @@ function topics() {
             + "<li>Its line then reads <b>Was an autosave, now yours</b>, and its mark changes to your own.</li>"
             + "<li>Its Activity says \"Kept as your own\".</li>"
             + "<li>Renaming or describing an autosave does the same.</li>"
-            + "<li>The item shows only on autosaves that are not yours yet.</li>"
+            + "<li>The item shows only on autosaves that aren't yours yet.</li>"
             + "</ul>",
             ["device-library-autosave-limit", "device-library-rename"]),
         t("device-library-delete-device", "Autosaves", "Delete Device and Delete File",
@@ -293,7 +293,7 @@ function topics() {
             + "<h4>What you see</h4>"
             + "<ul>"
             + "<li><b>Delete Device</b> on Home keeps an autosave of the stick: its setup, its images and its bindings in every mode.</li>"
-            + "<li>No question about a copy is asked. The stick then shows in the Device Library as <b>Deleted</b>, with its autosave under it.</li>"
+            + "<li>The program doesn't ask about keeping a copy. The stick then shows in the Device Library as <b>Deleted</b>, with its autosave under it.</li>"
             + "<li><b>Delete File</b> in Module Setup keeps an autosave of the stick's setup. See <a href=\"topic:device-library-autosaves\">When autosaves are kept</a>.</li>"
             + "</ul>"
             + "<h4>How to</h4>"
@@ -307,12 +307,12 @@ function topics() {
 
         // ---- Changing sticks -----------------------------------------------
         t("device-library-copy", "Changing sticks", "Copy a setup to another stick",
-            "<p><b>Copy to Another Stick…</b> puts a saved setup, or a stick's current settings, on a stick plugged in now.</p>"
+            "<p>Use <b>Copy to Another Stick…</b> to put a saved setup, or a stick's current settings, on a stick that's plugged in.</p>"
             + "<h4>How to</h4>"
             + "<ol>"
             + "<li>Select a saved setup or a device, then choose <b>Copy to Another Stick…</b>. Double-clicking a saved setup does the same.</li>"
-            + "<li>Check <b>From</b>: a saved setup, or \"current settings\" for a stick set up here or plugged in. A device with neither uses its newest saved setup.</li>"
-            + "<li>Choose the <b>To</b> stick. Only sticks plugged in now are listed.</li>"
+            + "<li>Check <b>From</b>. It shows a saved setup, or \"current settings\" for a stick that's set up here or plugged in. A device with neither uses its newest saved setup.</li>"
+            + "<li>Choose the <b>To</b> stick. The list shows only sticks that are plugged in.</li>"
             + "<li>Under <b>What to copy</b>, tick the parts. Parts the saved setup doesn't hold are grayed out.</li>"
             + "<li>Under <b>Bindings go into these profiles</b>, tick the profiles. <b>Tick All</b> ticks them all.</li>"
             + "<li>Under <b>Modes</b>, tick the modes. The ticked modes replace the target stick's bindings in those modes. A long list of modes scrolls in its own box.</li>"
@@ -320,15 +320,15 @@ function topics() {
             + "</ol>"
             + "<h4>Good to know</h4>"
             + "<ul>"
-            + "<li>Setup, Device Map, Appearance and Bindings start ticked; Calibration does not. See <a href=\"topic:device-library-settings\">Device Library Settings</a> to change that.</li>"
+            + "<li>Setup, Device Map, Appearance and Bindings start ticked, but Calibration doesn't. To change that, see <a href=\"topic:device-library-settings\">Device Library Settings</a>.</li>"
             + "<li>Every profile with bindings for either stick is listed. Only the open profile starts ticked.</li>"
-            + "<li>A warning box lists what won't copy because the target stick lacks it, such as buttons, hats or axes. The rest copies.</li>"
-            + "<li>An autosave of the target stick is kept first, and <b>Edit › Undo</b> puts it back.</li>"
+            + "<li>A warning box lists what won't copy because the target stick lacks it, such as buttons, hats or axes. The rest still copies.</li>"
+            + "<li>The program keeps an autosave of the target stick first, and <b>Edit › Undo</b> puts it back.</li>"
             + "<li>The preview shows what a plugged-in stick has.</li>"
-            + "<li>A profile that can't be read is named in the list and left unchanged.</li>"
+            + "<li>If the program can't read a profile, it names it in the list and leaves it unchanged.</li>"
             + "<li>A long list of missing controls or results scrolls by itself, and the buttons stay in view.</li>"
             + "<li>The saved setup and the stick it came from never change.</li>"
-            + "<li>A stick that was never plugged in here can be copied from, never to.</li>"
+            + "<li>You can copy from a stick that was never plugged in here, but not to it.</li>"
             + "</ul>",
             ["device-library-restore", "device-library-profiles", "device-library-undo"]),
         t("device-library-restore", "Changing sticks", "Restore a saved setup to its stick",
@@ -341,9 +341,9 @@ function topics() {
             + "</ol>"
             + "<h4>Good to know</h4>"
             + "<ul>"
-            + "<li>It works as Copy does, with every part the saved setup holds. That includes Calibration, as it is the same stick.</li>"
-            + "<li>The bindings go into the profiles they came from that are still there, in every mode saved.</li>"
-            + "<li>An autosave of the stick is kept first (\"Autosave: before Restore of DCS F-16\"), and <b>Edit › Undo</b> puts it back.</li>"
+            + "<li>It works like Copy and restores every part the saved setup holds. That includes Calibration, because it's the same stick.</li>"
+            + "<li>The bindings go back into the profiles they came from, if those profiles still exist, in every mode that was saved.</li>"
+            + "<li>The program keeps an autosave of the stick first (\"Autosave: before Restore of DCS F-16\"), and <b>Edit › Undo</b> puts it back.</li>"
             + "<li>To choose the parts, profiles and modes, or to use another stick, see <a href=\"topic:device-library-copy\">Copy a setup to another stick</a>.</li>"
             + "<li>Internal inputs have <b>Restore…</b> instead. See <a href=\"topic:device-library-built-in\">Internal inputs</a>.</li>"
             + "</ul>",
@@ -364,7 +364,7 @@ function topics() {
             + "<li>The warning box (\"Some settings have nowhere to go\") lists what one stick has and the other lacks. Those bindings stay where they were.</li>"
             + "<li>It also lists actions that check a control the other stick lacks, for example a Condition on Axis 3. These still move, so check them.</li>"
             + "<li>The Keyboard, Logical Device, OSC and the Xbox controller can't be swapped. A stick can't be swapped with itself.</li>"
-            + "<li>An autosave of each stick is kept first, and <b>Edit › Undo</b> puts both back.</li>"
+            + "<li>The program keeps an autosave of each stick first, and <b>Edit › Undo</b> puts both back.</li>"
             + "</ul>",
             ["device-library-copy", "device-library-output", "device-library-profiles"]),
         t("device-library-output", "Changing sticks", "Change which vJoy a stick sends to",
@@ -374,7 +374,7 @@ function topics() {
             + "<li>Select a stick and choose <b>Change vJoy Output…</b>.</li>"
             + "<li>Under <b>Change it in these profiles</b>, tick the profiles. The open profile starts ticked; <b>Tick All</b> ticks them all.</li>"
             + "<li>Each vJoy device the stick sends to has a row, such as \"vJoy 1 (38 inputs) → vJoy 2\". Pick where each one sends.</li>"
-            + "<li>Each row says <b>changes</b> or <b>stays</b>.</li>"
+            + "<li>Each row says whether that vJoy device <b>changes</b> or <b>stays</b>.</li>"
             + "<li>Press <b>Change</b>.</li>"
             + "</ol>"
             + "<h4>Good to know</h4>"
@@ -382,17 +382,17 @@ function topics() {
             + "<li>Another stick may already send to the vJoy device you picked. A tick box then offers to swap them, for example \"Also move Right stick from vJoy 2 to vJoy 1 (swap them)\".</li>"
             + "<li>The <b>Check these</b> box lists bindings to an output the new vJoy device doesn't have turned on. They would send nothing.</li>"
             + "<li>Macro steps and Conditions that name the vJoy move with it. User scripts that name a vJoy number are listed but not changed, so check them yourself.</li>"
-            + "<li>An autosave of each stick that changes is kept first, and <b>Edit › Undo</b> puts them back.</li>"
+            + "<li>The program keeps an autosave of each stick that changes first, and <b>Edit › Undo</b> puts them back.</li>"
             + "</ul>",
             ["device-library-swap", "device-library-profiles"]),
         t("device-library-profiles", "Changing sticks", "Profiles that aren't open",
             "<p>Copy, Swap and Change vJoy Output change the profiles you tick, open or not.</p>"
             + "<h4>What you see</h4>"
             + "<ul>"
-            + "<li>The <b>open profile</b> is changed in the program only. To keep the change, choose <b>File › Save Profile</b> <a href=\"show:menu/File/Save Profile\">Show me ›</a> in the main window.</li>"
-            + "<li>A ticked profile that isn't open is changed and saved on disk straight away.</li>"
-            + "<li>History keeps each of those saves, so the whole profile can be restored from <b>Tools › History</b>.</li>"
-            + "<li>A profile that can't be read or written is named in the message and left as it was. The others still change.</li>"
+            + "<li>The <b>open profile</b> changes only in the program until you save it. To keep the change, choose <b>File › Save Profile</b> <a href=\"show:menu/File/Save Profile\">Show me ›</a> in the main window.</li>"
+            + "<li>The program changes and saves a ticked profile that isn't open right away.</li>"
+            + "<li>History keeps each of those saves, so you can restore the whole profile from <b>Tools › History</b>.</li>"
+            + "<li>If the program can't read or write a profile, the message names it and leaves it as it was. The others still change.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
@@ -431,8 +431,8 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>Undo again to go further back through this session's Library changes, newest first. Redo goes forward again.</li>"
-            + "<li>If you saved the open profile under a new name after a Copy, Swap or Change vJoy Output, <b>Undo</b> puts the bindings back in both files. The message names the profiles.</li>"
-            + "<li>A profile the change was never saved in stays as it is, for example when you chose <b>Discard</b>. The message says so.</li>"
+            + "<li>Suppose you saved the open profile under a new name after a Copy, Swap or Change vJoy Output. <b>Undo</b> then puts the bindings back in both files, and the message names the profiles.</li>"
+            + "<li>If the change was never saved in a profile, for example because you chose <b>Discard</b>, that profile stays as it is. The message says so.</li>"
             + "<li>A new change clears Redo.</li>"
             + "<li>While you type in a box, <b>Ctrl+Z</b> and <b>Ctrl+Y</b> undo the typing instead.</li>"
             + "<li>Clear History in <b>Tools › History</b> <a href=\"show:menu/Tools/History\">Show me ›</a> also empties Undo and Redo here.</li>"
@@ -450,7 +450,7 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>Each Library change is one History entry named for what it did, for example \"Removed Old Warthog stick from the Device Library\".</li>"
-            + "<li>Restore puts back only that change. Saved setups it removed come back, and ones it added go.</li>"
+            + "<li>Restore puts back only that change. Saved setups it removed come back, and saved setups it added are removed.</li>"
             + "<li>Every later change stays.</li>"
             + "</ul>",
             ["device-library-undo", "device-library-delete", "tools-history"]),
@@ -462,7 +462,7 @@ function topics() {
             + "<ol>"
             + "<li>Click the search box, press <b>Ctrl+F</b>, or choose <b>View › Search…</b>.</li>"
             + "<li>Type part of what you are looking for. The line under the box says \"N found\" or \"Nothing matches\".</li>"
-            + "<li>To clear the search, click × in the box, double-click in the box, or press <b>Esc</b>, which also leaves the box. The box has the <b>Tag</b> tick described in <a href=\"topic:getting-started-menus\">Menus, keys and the Command Palette</a>.</li>"
+            + "<li>To clear the search, click × in the box, double-click in the box, or press <b>Esc</b> (which also leaves the box).</li>"
             + "</ol>"
             + "<h4>What you see</h4>"
             + "<p>It finds:</p>"
@@ -476,6 +476,7 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>A device that has a matching saved setup opens to show it.</li>"
+            + "<li>The box also has a <b>Tag</b> tick, described in <a href=\"topic:getting-started-search-boxes\">Filter lists with search boxes and tags</a>.</li>"
             + "</ul>",
             ["device-library-filters", "device-library-select"]),
         t("device-library-filters", "Finding things", "Filter the list",
@@ -498,13 +499,13 @@ function topics() {
             + "<li>Ctrl-click adds a row to the selection or takes it away.</li>"
             + "<li>Shift-click selects every row from the last one you selected to this one.</li>"
             + "<li>Then choose <b>Delete…</b> for saved setups, or <b>Remove from Library…</b> for devices that aren't connected.</li>"
-            + "<li>It is in the right-click menu, in <b>Edit › Delete…</b> and on the red button.</li>"
+            + "<li>You'll find it in the right-click menu, in <b>Edit › Delete…</b> and on the red button.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
-            + "<li>One question lists everything that goes.</li>"
+            + "<li>One question lists everything it will remove.</li>"
             + "<li>You can select several saved setups, or several devices, but not both. A row of the other kind starts a new selection.</li>"
-            + "<li>Devices are removed together only when none of them is connected.</li>"
+            + "<li>You can remove devices together only when none of them is connected.</li>"
             + "<li>Copy, Swap, Change vJoy Output, Restore, Rename and Export act on one row only. With several rows selected they are hidden or grayed out.</li>"
             + "<li>With a plugged-in stick among the selected devices, the right-click menu shows <b>Remove from Library…</b> grayed out. Rest the pointer on it to see why.</li>"
             + "</ul>",
@@ -535,13 +536,13 @@ function topics() {
             + "</ol>"
             + "<h4>Good to know</h4>"
             + "<ul>"
-            + "<li>Only .gmap files can be imported.</li>"
+            + "<li>You can import only .gmap files.</li>"
             + "<li>The chooser opens in the folder you last used for a device file.</li>"
             + "<li>It goes under the device it was made from, when that device is in the Device Library.</li>"
             + "<li>Otherwise it goes under a new <b>Not connected</b> device, named after the file.</li>"
             + "<li>The saved setup says where it came from, for example \"From Sam's device file\". The file's note becomes its description.</li>"
-            + "<li>A file that can't be read is refused, and the message says why. That includes a file with damaged parts inside.</li>"
-            + "<li>When the file needs vJoy and the vJoy driver is missing, the message names the missing driver when the file is opened.</li>"
+            + "<li>The program refuses a file it can't read, and the message says why. That includes a file with damaged parts.</li>"
+            + "<li>If the file needs vJoy and the vJoy driver is missing, the message names the driver as soon as you open the file.</li>"
             + "<li>A file that unpacks to more than 64 MB is refused too.</li>"
             + "<li>A very long device name is cut to 80 characters in the library's folder and file names. The list shows the full name.</li>"
             + "</ul>",
@@ -552,11 +553,11 @@ function topics() {
             + "<h4>Which to use</h4>"
             + "<ul>"
             + "<li><b>Device Library</b>: to export a saved setup you keep, or to keep a file you were given as a saved setup. You choose later which parts, profiles and modes to copy onto a stick.</li>"
-            + "<li><b>Export / Import Device</b>: to write Made by and a Note, and choose the modes and output modules that go in. Its import puts a file straight onto a device, as a new device or onto an existing one.</li>"
+            + "<li><b>Export / Import Device</b>: to fill in <b>Made by</b> and <b>Note</b>, and choose which modes and output modules go in. Its import puts a file straight onto a device, either as a new device or onto an existing one.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
-            + "<li>Before either one replaces a stick's settings, an autosave of the stick is kept.</li>"
+            + "<li>Before either one replaces a stick's settings, the program keeps an autosave of the stick.</li>"
             + "</ul>",
             ["device-library-export", "device-library-import", "home-devices-device-pack"]),
 
@@ -566,13 +567,12 @@ function topics() {
             + "<h4>What you see</h4>"
             + "<ul>"
             + "<li><b>Keep the newest … autosaves per stick</b>: how many autosaves each stick keeps (10 to start).</li>"
-            + "<li><b>Copy and Swap tick by default</b>: which parts start ticked. To start, these are Setup, Device Map, Appearance and Bindings.</li>"
+            + "<li><b>Copy and Swap tick by default</b>: which parts start ticked. At first they are Setup, Device Map, Appearance and Bindings.</li>"
             + "<li><b>Library folder</b>: where the Device Library is kept. <b>Move…</b> picks another folder.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>The library moves to the new folder when you press <b>OK</b>.</li>"
-            + "<li>The settings window is high enough to show all its settings.</li>"
             + "<li>Setups you saved, renamed or described are never removed by the autosave limit.</li>"
             + "</ul>",
             ["device-library-autosave-limit", "device-library-tidy"]),
@@ -581,27 +581,27 @@ function topics() {
             + "<h4>How to</h4>"
             + "<ol>"
             + "<li>Choose <b>Edit › Tidy Library…</b>.</li>"
-            + "<li>Set the number of months (6 to start). Autosaves older than that are listed, with deleted devices that have no saved setups.</li>"
+            + "<li>Set the number of months (6 at first). The list shows autosaves older than that, plus deleted devices that have no saved setups.</li>"
             + "<li>Each item shows its size and starts ticked. Untick what you want to keep.</li>"
             + "<li>Press the red <b>Remove from Library</b>.</li>"
             + "</ol>"
             + "<h4>Good to know</h4>"
             + "<ul>"
-            + "<li>The Tidy Library box is the question. The line under the list says how many items are ticked and their size.</li>"
+            + "<li>The Tidy Library box is the only question it asks. The line under the list says how many items are ticked and how big they are.</li>"
             + "<li>Nothing is removed until you press Remove from Library, and no second question follows.</li>"
             + "<li><b>Cancel</b> has the focus, so <b>Enter</b> and <b>Esc</b> both cancel.</li>"
             + "<li>To bring removed items back, use the <b>Undo</b> link on the message line right after, or <b>Tools › History</b> later.</li>"
-            + "<li>Apart from Tidy and the autosave limit, nothing in the library is removed without asking.</li>"
+            + "<li>Apart from Tidy and the autosave limit, the program never removes anything from the library without asking.</li>"
             + "</ul>",
             ["device-library-settings", "device-library-delete"]),
         t("device-library-delete", "Settings and tidying", "Delete or remove from the Device Library",
-            "<p>Every delete asks first and names exactly what goes. What it does depends on what is selected.</p>"
+            "<p>Every delete asks first and names exactly what it will remove. What it does depends on what is selected.</p>"
             + "<h4>What you see</h4>"
             + "<ul>"
             + "<li>A saved setup: <b>Delete…</b> removes it from the Device Library.</li>"
             + "<li>A device that isn't connected: <b>Remove from Library…</b> removes it entirely. That covers unplugged and deleted devices, and ones from a device file.</li>"
             + "<li>A connected stick: <b>Clear Setup…</b> does what <b>Delete Device</b> does on Home.<ul>"
-            + "<li>An autosave is kept in the Device Library first. Then its setup and its bindings go.</li>"
+            + "<li>The program keeps an autosave in the Device Library first, then removes the stick's setup and bindings.</li>"
             + "<li>The stick stays plugged in with no setup.</li>"
             + "</ul></li>"
             + "<li>A connected stick: <b>Delete Saved Setups…</b> removes only its saved setups. The stick keeps its settings.</li>"
@@ -610,7 +610,7 @@ function topics() {
             + "<ol>"
             + "<li>Select the row.</li>"
             + "<li>Choose the item from its right-click menu, choose <b>Edit › Delete…</b>, press the red button under the details, or press the <b>Delete</b> key.</li>"
-            + "<li>The question names what goes, for example \"Remove Old Warthog stick and its 4 saved setups from the Library?\"</li>"
+            + "<li>The question names what it will remove, for example \"Remove Old Warthog stick and its 4 saved setups from the Library?\"</li>"
             + "<li>Press the red button, named for the action, to go ahead. <b>Cancel</b> has the focus, so <b>Enter</b> and <b>Esc</b> both cancel.</li>"
             + "</ol>"
             + "<h4>Good to know</h4>"
@@ -618,12 +618,12 @@ function topics() {
             + "<li>The question's last line reads <i>You can restore it from Tools › History.</i></li>"
             + "<li>Remove from Library takes everything about the device: its settings, images, saved setups, autosaves, name, Home card settings and calibration.</li>"
             + "<li>Undo brings it all back, including the backups of its imports, beside a newer file of the same name.</li>"
-            + "<li>Its bindings leave the open profile. Save the profile to make that stick.</li>"
+            + "<li>Its bindings are removed from the open profile. Save the profile to keep that change.</li>"
             + "<li>For a device still set up here, Remove from Library runs Delete Device first. If that can't run, nothing is removed and the message says why.</li>"
             + "<li>The <b>Delete</b> key does nothing on a connected stick or an internal input, or while you type in a box.</li>"
             + "<li>On a device, the red button and <b>Edit › Delete…</b> follow its state. Clear Setup… is only in the device's right-click menu.</li>"
             + "<li>Each delete is one entry in <b>Tools › History</b>, for example \"Removed Old Warthog stick from the Device Library\".</li>"
-            + "<li>Right after, the <b>Undo</b> link on the message line, or <b>Edit › Undo</b>, puts it all back.</li>"
+            + "<li>Right after a delete, the <b>Undo</b> link on the message line, or <b>Edit › Undo</b>, puts it all back.</li>"
             + "<li>The autosave Clear Setup… keeps is ready for <b>Restore to This Stick…</b>.</li>"
             + "<li>To delete several rows with one question, see <a href=\"topic:device-library-select\">Select several rows</a>.</li>"
             + "</ul>",
@@ -644,7 +644,7 @@ function topics() {
             + "<li>Plug in the new stick.</li>"
             + "<li>In the Device Library, open the old stick's row.</li>"
             + "<li>Select a saved setup, or its \"Autosave: stick deleted\" if you deleted the stick.</li>"
-            + "<li>Choose <b>Copy to Another Stick…</b> with the new stick as To.</li>"
+            + "<li>Choose <b>Copy to Another Stick…</b> and pick the new stick as <b>To</b>.</li>"
             + "<li>Untick Calibration unless the sticks are the same model, then press <b>Copy</b>.</li>"
             + "</ol>"
             + "<p>The warning box lists any controls the new stick doesn't have. See <a href=\"topic:device-library-copy\">Copy a setup to another stick</a>.</p>",
@@ -661,7 +661,7 @@ function topics() {
         t("device-library-qa-cant-copy", "Common questions", "Why can't I copy to this stick?",
             "<p>Copy and Swap work only onto sticks plugged in now, so the To list shows nothing else. Plug the stick in and open the dialog again.</p>"
             + "<ul>"
-            + "<li>A device from someone else's device file has never been plugged in here. You can copy from it, not to it.</li>"
+            + "<li>A device from someone else's device file has never been plugged in here. You can copy from it but not to it.</li>"
             + "<li>Internal inputs can't be copied to.</li>"
             + "</ul>"
             + "<p>See <a href=\"topic:device-library-copy\">Copy a setup to another stick</a>.</p>",
@@ -672,7 +672,7 @@ function topics() {
             + "<li>Clear Setup… keeps \"Autosave: stick deleted\" under the stick. Right-click it and choose <b>Restore to This Stick…</b>.</li>"
             + "<li>Copy, Swap, Change vJoy Output, Restore and an import in Export / Import Device keep an autosave first. Search for the change, such as \"before Restore\".</li>"
             + "<li>Only the newest autosaves per stick are kept. Choose <b>Keep This Autosave</b>, or rename or describe one, to keep it for good.</li>"
-            + "<li>Something removed with a delete item: <b>Edit › Undo</b> puts it back, or <b>Tools › History</b> for an older one.</li>"
+            + "<li>If you removed something with a delete item, choose <b>Edit › Undo</b> to put it back, or use <b>Tools › History</b> for an older one.</li>"
             + "</ul>"
             + "<p>See <a href=\"topic:device-library-qa-go-back\">Going back after a change</a>.</p>",
             ["device-library-qa-go-back", "device-library-autosaves", "device-library-filters", "device-library-history"]),
@@ -695,7 +695,7 @@ function topics() {
             + "<li><b>Save to Device Library…</b> needs a stick set up here or plugged in.</li>"
             + "<li>With several rows selected, only delete works.</li>"
             + "</ul>"
-            + "<p>The menus leave out what doesn't apply instead of greying it out. See <a href=\"topic:device-library-busy\">When the window is busy</a>.</p>",
+            + "<p>The menus leave out what doesn't apply instead of graying it out. See <a href=\"topic:device-library-busy\">When the window is busy</a>.</p>",
             ["device-library-busy", "device-library-select"])
     ]
 }

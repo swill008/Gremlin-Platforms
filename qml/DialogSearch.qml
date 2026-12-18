@@ -525,8 +525,8 @@ ApplicationWindow {
                 objectName: "searchUnreadable"
                 readonly property var list: _model.unreadable || []
                 visible: list.length > 0
-                text: list.length === 1 ? "1 profile could not be read"
-                                        : list.length + " profiles could not be read"
+                text: list.length === 1 ? "1 profile couldn't be read"
+                                        : list.length + " profiles couldn't be read"
                 color: Style.warn
                 font.underline: true
                 MouseArea {
@@ -664,10 +664,10 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         color: Style.fg
-                        text: "Type to find a key, an action, a name or an output in every "
-                            + "profile, the open profile and the Device Library. Each result "
-                            + "says which profile, device and mode it is in; Enter or a "
-                            + "double-click opens it. Listen finds what you press."
+                        text: "Type to find a key, an action, a name or an output in your "
+                            + "profiles and the Device Library. Each result "
+                            + "shows its profile, device and mode. Press Enter or "
+                            + "double-click to open it, or use Listen to find what you press."
                     }
                     Label { text: "Try:"; color: Style.fgMuted }
                     Flow {
@@ -738,6 +738,13 @@ ApplicationWindow {
                         wrapMode: Text.Wrap
                         color: Style.fgStrong
                         text: String(_model.nothingFoundText || "")
+                    }
+                    Label {
+                        objectName: "searchNothingFoundTip"
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        color: Style.fgMuted
+                        text: "Try other words, or change Look in."
                     }
                     Label {
                         objectName: "searchDidYouMean"
@@ -906,8 +913,8 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: Style.menuText
-                text: "Type any part of a name: letters in order find it (gr tog finds "
-                    + "Gear toggle); whole words and starts of words come first."
+                text: "Type any part of a name. Letters in order find it (gr tog finds "
+                    + "Gear toggle), and whole words and word starts come first."
             }
             Label { text: "Look for one thing only:"; color: Style.menuTextStrong; font.bold: true }
             Repeater {
@@ -926,8 +933,8 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: Style.menuText
-                text: "Aa matches case, ab matches whole words, .* takes a regular "
-                    + "expression. Put a name with spaces in quotes: device:\"T.16000M\"."
+                text: "Aa matches case, ab matches whole words and .* uses a regular "
+                    + "expression. Put a name with spaces in quotes, like device:\"T.16000M\"."
             }
             Label {
                 Layout.fillWidth: true

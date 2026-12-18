@@ -1536,7 +1536,7 @@
   "results": [
    "<root>/cache/edit/AAAAAAAA000040008000000000000001",
    "pictures/x.png",
-   "The module file is damaged, so the change was not saved.",
+   "The module file is damaged, so the change wasn't saved.",
    "{\"phase\": \"editing\"}\n"
   ],
   "events": [

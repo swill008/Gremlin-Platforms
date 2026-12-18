@@ -186,10 +186,10 @@ pub fn check_bundled(path: &str, info: &DriverInfo) -> String {
         return format!("bundled {} file not found: {path}", info.name);
     }
     match sha256_of(Path::new(path)) {
-        Err(error) => format!("bundled {} file could not be read: {error}", info.name),
+        Err(error) => format!("bundled {} file couldn't be read: {error}", info.name),
         Ok(actual) if !actual.eq_ignore_ascii_case(info.sha256) => {
             format!(
-                "bundled {} file fingerprint (SHA-256) does not match",
+                "bundled {} file fingerprint (SHA-256) doesn't match",
                 info.name
             )
         }

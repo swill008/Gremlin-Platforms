@@ -52,10 +52,10 @@ Popup {
     // Every change to the window's settings (pushed to the model while listening).
     readonly property var currentSettings: settings()
 
-    readonly property string buttonHelpText: "The input presses when the value at the source is not zero (0) and releases when it is zero (0).\nA message with no value presses, then releases after the delay.\nUse this mode to trigger button presses from OSC messages."
-    readonly property string axisHelpText: "The value at the source is used as an axis value.\nValues from Min to Max are scaled to the range -1.0 to 1.0."
+    readonly property string buttonHelpText: "The input presses when the value is anything but 0 and releases when it is 0.\nA message with no value presses the input, then releases it after the delay.\nUse this mode to press buttons from OSC messages."
+    readonly property string axisHelpText: "The value is used as the axis position.\nValues from Min to Max are scaled to the range -1.0 to 1.0."
     readonly property string changeHelpText: "The input presses when the value at the source changes, then releases after the delay."
-    readonly property string encoderHelpText: "Each message is one turn of the encoder.\nAxis: each turn moves the axis by the step size (clockwise up, counter-clockwise down).\nPulses: each turn in the chosen direction presses the button, then releases it after the delay.\nAuto works out the format from the values received."
+    readonly property string encoderHelpText: "Each message is one turn of the encoder.\nAxis: each turn moves the axis by the step size, up for clockwise and down for counter-clockwise.\nPulses: each turn in the chosen direction presses the button, then releases it after the delay.\nAuto works out the format from the values it receives."
 
     signal accepted(var settings)
 
@@ -89,7 +89,7 @@ Popup {
             implicitWidth: Style.dp(120)
             onActivated: (index) => parent.picked(index)
             PointerTip {
-                text: "Turning fast multiplies the step size or the pulses, up to 8 times. Off: every turn counts once."
+                text: "Turning fast multiplies the step size or the number of pulses, up to 8 times. When this is off, every turn counts once."
                 show: parent.hovered
             }
         }
@@ -334,9 +334,9 @@ Popup {
             return ""
         var v = Number(t)
         if (low && (isNaN(v) || v < -0.99 || v > 0))
-            return "Deadzone low must be from -0.99 to 0."
+            return "Deadzone low must be a number from -0.99 to 0."
         if (!low && (isNaN(v) || v < 0 || v > 0.99))
-            return "Deadzone high must be from 0 to 0.99."
+            return "Deadzone high must be a number from 0 to 0.99."
         return ""
     }
 
@@ -373,7 +373,7 @@ Popup {
             return ""
         var v = Number(_encStep.text)
         if (!_encStep.text.trim().length || isNaN(v) || v <= 0 || v > 2)
-            return "The step size must be a number above 0 and at most 2."
+            return "Step size must be a number above 0, up to 2."
         return ""
     }
 
@@ -384,14 +384,14 @@ Popup {
         if (editingMany && (!_rangeMin.text.trim().length || !_rangeMax.text.trim().length)) {
             if ((_rangeMin.text.trim().length && isNaN(Number(_rangeMin.text)))
                     || (_rangeMax.text.trim().length && isNaN(Number(_rangeMax.text))))
-                return "Min and Max must be numbers."
+                return "Min and Max must both be numbers."
             return ""
         }
         var lo = Number(_rangeMin.text)
         var hi = Number(_rangeMax.text)
         if (!_rangeMin.text.trim().length || !_rangeMax.text.trim().length
                 || isNaN(lo) || isNaN(hi))
-            return "Min and Max must be numbers."
+            return "Min and Max must both be numbers."
         if (lo >= hi)
             return "Min must be less than Max."
         return ""
@@ -402,7 +402,7 @@ Popup {
             if (editingMany && !_encDelay.text.trim().length)
                 return ""
             if (!/^\d+$/.test(_encDelay.text.trim()))
-                return "The delay must be a whole number of milliseconds."
+                return "Release after must be a whole number of milliseconds."
             return ""
         }
         if (!_triggerOn.checked || !_modeButton.checked)
@@ -411,7 +411,7 @@ Popup {
         if (editingMany && !t.length)
             return ""
         if (!/^\d+$/.test(t))
-            return "The delay must be a whole number of milliseconds."
+            return "Release after must be a whole number of milliseconds."
         return ""
     }
 
@@ -455,8 +455,8 @@ Popup {
 
     function footerText() {
         if (_messageData.checked)
-            return "The OSC message and its data are used as the input."
-        return "The OSC message is the primary input (data ignored)."
+            return "The OSC message and its data together make up the input."
+        return "The OSC message alone makes up the input. The data is ignored."
     }
 
     function pauseHighlight() {
@@ -627,7 +627,7 @@ Popup {
             readonly property string address: _cmd.text.trim()
             visible: !_root.editingMany && /[*?\[\]{}]/.test(address)
             text: visible && deviceModel && deviceModel.matchesSeen
-                  ? "Matches " + deviceModel.matchesSeen(address) + " of the addresses seen" : ""
+                  ? "Matches " + deviceModel.matchesSeen(address) + " of the addresses seen so far" : ""
             color: Style.fgMuted
             font.pixelSize: Style.dp(11)
             Layout.leftMargin: Style.dp(76)
@@ -638,7 +638,7 @@ Popup {
         Label {
             objectName: "oscManyNote"
             visible: _root.editingMany
-            text: "Settings the inputs don't share are blank. Only what you change here is applied to each input."
+            text: "Settings that differ between the inputs are blank. Only what you change here is applied to them."
             color: Style.fgMuted
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
@@ -689,7 +689,7 @@ Popup {
                 id: _data
                 objectName: "oscData"
                 Layout.fillWidth: true
-                placeholderText: (_root.differs || {}).data ? "Differs: leave blank to keep each" : "1, 0.5"
+                placeholderText: (_root.differs || {}).data ? "The inputs differ here. Leave this blank to keep each one's value." : "1, 0.5"
             }
         }
 
@@ -904,7 +904,7 @@ Popup {
             }
             Label {
                 visible: _root.deadzoneError() === ""
-                text: "Values from low to high (around the center) give 0. For example -0.1 and 0.1."
+                text: "Values between low and high, around the center, give 0. For example, -0.1 and 0.1."
                 color: Style.fgMuted
                 font.pixelSize: Style.dp(11)
             }
@@ -962,7 +962,7 @@ Popup {
                 visible: !_root.editing
                 text: "Bulk capture"
                 PointerTip {
-                    text: "Bulk capture mode is intended for simple devices such as the Stream Deck to capture manual button presses. Each new message is added with this window's settings."
+                    text: "Bulk capture is for simple devices, such as a Stream Deck, where you press buttons by hand. Each new message is added with this window's settings."
                     show: true
                 }
                 onCheckedChanged: {
@@ -975,7 +975,7 @@ Popup {
                 objectName: "oscBulkSkipped"
                 readonly property int skipped: deviceModel && deviceModel.bulkSkipped ? deviceModel.bulkSkipped : 0
                 visible: !_root.editing && skipped > 0
-                text: "Skipped " + skipped + " already answered"
+                text: "Skipped " + skipped + " that were already answered"
                 color: Style.fgMuted
             }
             Item { Layout.fillWidth: true }

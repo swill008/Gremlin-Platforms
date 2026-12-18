@@ -424,11 +424,11 @@ fn step_fields(e: &Element, world: &dyn MacroWorld) -> (String, Fields) {
         match read_known(e, tag, world) {
             Ok(f) => return (tag.to_owned(), f),
             Err(err) => {
-                format!("This {tag} step can't be read ({err}): kept as it was, does nothing.")
+                format!("This {tag} step can't be read ({err}). The program kept it as it was, and it does nothing.")
             }
         }
     } else {
-        format!("Unknown step type '{tag}': kept as it was, does nothing.")
+        format!("Unknown step type '{tag}'. The program kept it as it was, and it does nothing.")
     };
     let mut f = Fields::new();
     f.insert("problem".into(), json!(problem));

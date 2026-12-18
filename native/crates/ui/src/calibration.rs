@@ -126,16 +126,16 @@ pub fn backend() -> Arc<dyn CalibrationBackend> {
 pub fn refused_reason(curve: &Curve) -> &'static str {
     match curve.problem() {
         Some(CurveProblem::Range) if curve.low > curve.high => {
-            "Not saved. The lowest value is above the highest. \
+            "This isn't saved because the lowest value is above the highest. \
              Calibrate the full range again, then save."
         }
         // Saved without moving the axis: it would never move again.
         Some(CurveProblem::Range) => {
-            "Not saved: the axis's lowest and highest values are the same. \
-             Move it through its full range, then save."
+            "This isn't saved because the axis's lowest and highest values are the same. \
+             Move the axis through its full range, then save."
         }
         Some(CurveProblem::Center) => {
-            "Not saved: the axis's center is outside its lowest and highest \
+            "This isn't saved because the axis's center is outside its lowest and highest \
              values. Calibrate the center and the full range again, then save."
         }
         None => "",
@@ -1213,7 +1213,9 @@ mod tests {
         set(&mut list, 0, Role::Low, 500);
         set(&mut list, 0, Role::High, 100);
         let above = list.save_refused_reason(0);
-        assert!(above.starts_with("Not saved. The lowest value is above the highest."));
+        assert!(
+            above.starts_with("This isn't saved because the lowest value is above the highest.")
+        );
         set(&mut list, 0, Role::High, 500);
         assert!(list
             .save_refused_reason(0)
@@ -1368,8 +1370,8 @@ mod tests {
         };
         assert_eq!(
             refused_reason(&range),
-            "Not saved: the axis's lowest and highest values are the same. \
-             Move it through its full range, then save."
+            "This isn't saved because the axis's lowest and highest values are the same. \
+             Move the axis through its full range, then save."
         );
         let above = Curve {
             low: 9,
@@ -1378,7 +1380,7 @@ mod tests {
         };
         assert_eq!(
             refused_reason(&above),
-            "Not saved. The lowest value is above the highest. \
+            "This isn't saved because the lowest value is above the highest. \
              Calibrate the full range again, then save."
         );
         let outside = Curve {
@@ -1390,7 +1392,7 @@ mod tests {
         };
         assert_eq!(
             refused_reason(&outside),
-            "Not saved: the axis's center is outside its lowest and highest \
+            "This isn't saved because the axis's center is outside its lowest and highest \
              values. Calibrate the center and the full range again, then save."
         );
         assert_eq!(refused_reason(&Curve::default()), "");

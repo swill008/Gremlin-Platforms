@@ -2667,9 +2667,9 @@
      "Zed"
     ],
     "made": "2023-11-15T03:13:20",
-    "window_state": "Window state not available: RuntimeError: cannot",
+    "window_state": "The window state isn't available: RuntimeError: cannot",
     "recent_events": "No recent window events.",
-    "state": "State not available: RuntimeError: cannot"
+    "state": "The state isn't available: RuntimeError: cannot"
    }
   },
   {
@@ -2776,7 +2776,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -2860,7 +2860,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile is not included.\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile isn't included.\n",
       "method": 8
      },
      {
@@ -2940,7 +2940,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -2989,7 +2989,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/not-read.txt\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/not-read.txt\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -3073,7 +3073,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -3152,7 +3152,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -3214,7 +3214,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/profile.xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/profile.xml\n",
       "method": 8
      },
      {
@@ -3269,7 +3269,7 @@
      },
      {
       "name": "window-state.txt",
-      "text": "Window state not available.",
+      "text": "The window state isn't available.",
       "method": 8
      },
      {
@@ -3279,7 +3279,7 @@
      },
      {
       "name": "state.txt",
-      "text": "State not available.",
+      "text": "The state isn't available.",
       "method": 8
      },
      {
@@ -3311,7 +3311,7 @@
    "label": "folder_missing",
    "dest": "<ROOT>\\missing\\x.zip",
    "ok": false,
-   "message": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist.",
+   "message": "Diagnostics not saved. x.zip couldn't be written to <ROOT>\\missing: the folder doesn't exist.",
    "part_left": false
   },
   {
@@ -3324,7 +3324,7 @@
    "label": "dest_is_folder",
    "dest": "<ROOT>\\out\\isdir",
    "ok": false,
-   "message": "Diagnostics not saved. isdir could not be written to <ROOT>\\out: a folder has that name.",
+   "message": "Diagnostics not saved. isdir couldn't be written to <ROOT>\\out: a folder has that name.",
    "part_left": false
   }
  ],
@@ -3333,19 +3333,19 @@
    "label": "none_folder_missing",
    "dest": "<ROOT>\\missing\\x.zip",
    "exc": null,
-   "text": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist."
+   "text": "Diagnostics not saved. x.zip couldn't be written to <ROOT>\\missing: the folder doesn't exist."
   },
   {
    "label": "none_is_folder",
    "dest": "<ROOT>\\out\\isdir",
    "exc": null,
-   "text": "Diagnostics not saved. isdir could not be written to <ROOT>\\out: a folder has that name."
+   "text": "Diagnostics not saved. isdir couldn't be written to <ROOT>\\out: a folder has that name."
   },
   {
    "label": "none_fine",
    "dest": "<ROOT>\\out\\fine.zip",
    "exc": null,
-   "text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: the zip could not be written there."
+   "text": "Diagnostics not saved. fine.zip couldn't be written to <ROOT>\\out: the zip couldn't be written there."
   },
   {
    "label": "oserror_disk_full",
@@ -3356,7 +3356,7 @@
     "No space left on device",
     "[Errno 28] No space left on device"
    ],
-   "text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: No space left on device."
+   "text": "Diagnostics not saved. fine.zip couldn't be written to <ROOT>\\out: No space left on device."
   },
   {
    "label": "permission",
@@ -3367,7 +3367,7 @@
     "Permission denied",
     "[Errno 13] Permission denied"
    ],
-   "text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: the zip could not be written there."
+   "text": "Diagnostics not saved. fine.zip couldn't be written to <ROOT>\\out: the zip couldn't be written there."
   },
   {
    "label": "not_found",
@@ -3378,7 +3378,7 @@
     "No such file or directory",
     "[Errno 2] No such file or directory"
    ],
-   "text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: the zip could not be written there."
+   "text": "Diagnostics not saved. fine.zip couldn't be written to <ROOT>\\out: the zip couldn't be written there."
   },
   {
    "label": "other_exception",
@@ -3389,7 +3389,7 @@
     "",
     "x"
    ],
-   "text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: the zip could not be written there."
+   "text": "Diagnostics not saved. fine.zip couldn't be written to <ROOT>\\out: the zip couldn't be written there."
   },
   {
    "label": "oserror_no_text",
@@ -3400,7 +3400,7 @@
     "None",
     "plain"
    ],
-   "text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: plain."
+   "text": "Diagnostics not saved. fine.zip couldn't be written to <ROOT>\\out: plain."
   }
  ]
 }

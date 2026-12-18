@@ -54,7 +54,7 @@ fn small_texts_match_python() {
     assert_eq!(default_view(), g["pure"]["default_view"]);
     assert_eq!(
         DAMAGED_STATUS,
-        "Module file damaged \u{2013} inputs blocked"
+        "This module file is damaged, so its inputs are blocked."
     );
     for case in g["pure"]["takes_image"].as_array().unwrap() {
         let card = Card {
@@ -866,7 +866,7 @@ fn the_view_text_matches_python() {
 
 // ---- Show disconnected (03 S81, S88, S90a, S96, Q10; the Home band's tick box) ---------------
 
-/// One plugged-in stick, and a pedal set seen before that is not plugged in.
+/// One plugged-in stick, and a pedal set seen before that isn't plugged in.
 fn gone_tables() -> Value {
     json!({
         "physical": [{"name": "Alpha Stick", "guid": "G1", "vendor_id": 1, "product_id": 2,

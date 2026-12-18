@@ -562,7 +562,7 @@ Item {
             anchors.centerIn: parent
             width: Math.min(parent.width - Style.dp(32), Style.dp(360))
             visible: _list.count === 0
-            text: _tree.filtering ? "Nothing matches the Find filters." : _tree.emptyText
+            text: _tree.filtering ? "No inputs match your Find filters." : _tree.emptyText
             actionText: _tree.filtering ? "Clear Filters" : ""
             onAction: _tree.clearFilters()
         }

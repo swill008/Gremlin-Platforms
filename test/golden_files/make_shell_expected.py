@@ -199,7 +199,7 @@ could_not = []
 real_logs_dir = gremlin.util.logs_dir
 gremlin.util.logs_dir = lambda: pathlib.Path("C:/Users/x/Gremlin Platforms/logs")
 for summary, details in [
-    ("The main window could not be loaded.", "line one\nline two"),
+    ("The main window couldn't load.", "line one\nline two"),
     ("KeyError: 'x'", "\n".join(f"trace line {i}" for i in range(20))),
     ("Short", ""),
     ("Blank lines", "a\n\n   \nb\n\n"),
@@ -565,7 +565,7 @@ def run_main(case: dict) -> dict:
             steps.append("app built")
             if case.get("app_error") == "startup":
                 raise jg.StartupError(
-                    "The main window could not be loaded.", "qml error"
+                    "The main window couldn't load.", "qml error"
                 )
             if case.get("app_error") == "other":
                 raise KeyError("boom")

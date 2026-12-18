@@ -290,8 +290,8 @@ Rectangle {
                 }
                 Label {
                     text: _root.boundCount === 1
-                          ? "1 control bound"
-                          : _root.boundCount + " controls bound"
+                          ? "1 control is bound"
+                          : _root.boundCount + " controls are bound"
                     color: _root.mutedColor
                     font.pixelSize: Style.dp(12)
                 }

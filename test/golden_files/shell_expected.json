@@ -158,7 +158,7 @@
     "windows": [],
     "pids": [],
     "not_closed": false,
-    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: unknown\nAnother copy of Gremlin-Platforms is using its lock file.\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: unknown\nAnother copy of Gremlin-Platforms is using its lock file.\n\nOnly one copy can own vJoy.\n\nChoose Yes to close the other copy and start this one. Anything unsaved in the other copy is lost.\nChoose No to start this one anyway, but vJoy may not respond to your actions.\nChoose Cancel to leave this copy closed.",
     "title": "Gremlin-Platforms R2",
     "flags": 51,
     "answers": {
@@ -176,7 +176,7 @@
      4242
     ],
     "not_closed": false,
-    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: 4242\nA Gremlin-Platforms process is running with no visible window. It may be hung.\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: 4242\nA Gremlin-Platforms process is running with no visible window. It may have frozen.\n\nOnly one copy can own vJoy.\n\nChoose Yes to close the other copy and start this one. Anything unsaved in the other copy is lost.\nChoose No to start this one anyway, but vJoy may not respond to your actions.\nChoose Cancel to leave this copy closed.",
     "title": "Gremlin-Platforms R2",
     "flags": 51,
     "answers": {
@@ -197,7 +197,7 @@
      77
     ],
     "not_closed": false,
-    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: 4242, 77\nOpen window:\n- Gremlin-Platforms R2 1.2.3 - Profile\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: 4242, 77\nOpen window:\n- Gremlin-Platforms R2 1.2.3 - Profile\n\nOnly one copy can own vJoy.\n\nChoose Yes to close the other copy and start this one. Anything unsaved in the other copy is lost.\nChoose No to start this one anyway, but vJoy may not respond to your actions.\nChoose Cancel to leave this copy closed.",
     "title": "Gremlin-Platforms R2",
     "flags": 51,
     "answers": {
@@ -224,7 +224,7 @@
      3
     ],
     "not_closed": false,
-    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: 1, 2, 3\nOpen window:\n- a\n- b\n- c\n- d\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: 1, 2, 3\nOpen window:\n- a\n- b\n- c\n- d\n\nOnly one copy can own vJoy.\n\nChoose Yes to close the other copy and start this one. Anything unsaved in the other copy is lost.\nChoose No to start this one anyway, but vJoy may not respond to your actions.\nChoose Cancel to leave this copy closed.",
     "title": "Gremlin-Platforms R2",
     "flags": 51,
     "answers": {
@@ -242,7 +242,7 @@
      4242
     ],
     "not_closed": true,
-    "text": "The other copy could not be closed.\nProcess IDs: 4242\nA Gremlin-Platforms process is running with no visible window. It may be hung.\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "text": "The other copy couldn't be closed.\nProcess IDs: 4242\nA Gremlin-Platforms process is running with no visible window. It may have frozen.\n\nOnly one copy can own vJoy.\n\nChoose Yes to close the other copy and start this one. Anything unsaved in the other copy is lost.\nChoose No to start this one anyway, but vJoy may not respond to your actions.\nChoose Cancel to leave this copy closed.",
     "title": "Gremlin-Platforms R2",
     "flags": 51,
     "answers": {
@@ -260,7 +260,7 @@
      31337
     ],
     "not_closed": false,
-    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: 31337\nA Gremlin-Platforms process is running with no visible window. It may be hung.\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: 31337\nA Gremlin-Platforms process is running with no visible window. It may have frozen.\n\nOnly one copy can own vJoy.\n\nChoose Yes to close the other copy and start this one. Anything unsaved in the other copy is lost.\nChoose No to start this one anyway, but vJoy may not respond to your actions.\nChoose Cancel to leave this copy closed.",
     "title": "Gremlin-Platforms R2",
     "flags": 51,
     "answers": {
@@ -278,7 +278,7 @@
     ],
     "pids": [],
     "not_closed": true,
-    "text": "The other copy could not be closed.\nProcess IDs: unknown\nOpen window:\n- w\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "text": "The other copy couldn't be closed.\nProcess IDs: unknown\nOpen window:\n- w\n\nOnly one copy can own vJoy.\n\nChoose Yes to close the other copy and start this one. Anything unsaved in the other copy is lost.\nChoose No to start this one anyway, but vJoy may not respond to your actions.\nChoose Cancel to leave this copy closed.",
     "title": "Gremlin-Platforms R2",
     "flags": 51,
     "answers": {
@@ -292,9 +292,9 @@
   ],
   "could_not_start": [
    {
-    "summary": "The main window could not be loaded.",
+    "summary": "The main window couldn't load.",
     "details": "line one\nline two",
-    "text": "Gremlin-Platforms could not start.\n\nThe main window could not be loaded.\n\nline one\nline two\n\nThe log files are in:\nC:\\Users\\x\\Gremlin Platforms\\logs\n\nPress Ctrl+C to copy this message.",
+    "text": "Gremlin-Platforms could not start.\n\nThe main window couldn't load.\n\nline one\nline two\n\nThe log files are in:\nC:\\Users\\x\\Gremlin Platforms\\logs\n\nPress Ctrl+C to copy this message.",
     "title": "Gremlin-Platforms R2",
     "flags": 16
    },
@@ -338,12 +338,12 @@
    {
     "summary": "S",
     "details": "d1\nd2",
-    "message": "Could not start: S\nd1\nd2"
+    "message": "S\nd1\nd2"
    },
    {
     "summary": "S",
     "details": "",
-    "message": "Could not start: S\n"
+    "message": "S\n"
    }
   ],
   "default_logs_folder_tail": "Gremlin Platforms\\logs"

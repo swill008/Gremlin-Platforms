@@ -95,7 +95,7 @@ ApplicationWindow {
     // Whether the message line shows the result of an action (Wrote..., imported,
     // restored): changing tab or refreshing keeps it.
     property bool _statusIsResult: false
-    readonly property string noProfileText: "No profile is open, so the file will have no wires."
+    readonly property string noProfileText: "No profile is open, so the file won't include any actions. Open a profile first if you want them."
     readonly property bool running: !!(backend && backend.gremlinActive)
 
     ListModel { id: _deviceModel }
@@ -582,7 +582,7 @@ ApplicationWindow {
             if (info.ok && info.partial) {
                 // The files are in and the wires are not: a failure, with the way back.
                 _importedUrl = String(url)
-                sayResult(info.report || "The files were imported, but the wires were not.",
+                sayResult(info.report || "The files were imported, but the actions weren't.",
                           true, canUndo)
                 reloadDevices()
                 return
@@ -661,24 +661,24 @@ ApplicationWindow {
         var modes = p.modes || []
         // Checked controls are added, not replaced (08 Q3).
         if (p.addsChecks)
-            lines.push("Import adds the file's checked controls to the ones checked on "
-                       + device + "; none are unchecked.")
+            lines.push("Import adds the file's ticked controls to the ones ticked on "
+                       + device + ". None are unticked.")
         if (pieces.length || modes.length || !p.addsChecks)
             lines.push("Import replaces these on " + device + ":")
         for (var i = 0; i < pieces.length; ++i)
             lines.push("\u2022 " + pieces[i])
         for (var m = 0; m < modes.length; ++m) {
             var mode = modes[m]
-            lines.push("\u2022 The wires and actions of " + device + " in " + mode.name
+            lines.push("\u2022 The actions of " + device + " in " + mode.name
                        + ": " + mode.here + " here, " + mode.pack + " from the file.")
         }
         var moves = p.moves || []
         for (var v = 0; v < moves.length; ++v)
-            lines.push("Wires to " + moves[v].from + " will send to " + moves[v].to + ".")
+            lines.push("Actions that send to " + moves[v].from + " will send to " + moves[v].to + ".")
         if ((p.leftOut || []).length)
             lines.push(device + " doesn't have " + p.leftOut.join(", ") + ": those are left out.")
         if (p.missingLogical && p.missingLogical.length)
-            lines.push("Some wires send to Logical Device inputs that don't exist here: "
+            lines.push("Some actions send to Logical Device inputs that don't exist here: "
                        + p.missingLogical.join(", ") + ".")
         var drivers = p.drivers || []
         for (var d = 0; d < drivers.length; ++d)
@@ -686,8 +686,8 @@ ApplicationWindow {
         lines = lines.concat(extraLines(p))
         var missing = missingPictures()
         if (missing.length)
-            lines.push("The map uses an image that is not ticked (" + missing.join(", ")
-                       + "): those chips will have no image.")
+            lines.push("The map uses an image you haven't ticked (" + missing.join(", ")
+                       + "), so those chips will have no image.")
         return lines.join("\n")
     }
 
@@ -710,9 +710,9 @@ ApplicationWindow {
         var lines = []
         var device = p.device || _saveAs.text
         lines.push("Import makes a new device folder, " + device
-                   + ", with the ticked pieces. Nothing on your other devices is replaced.")
+                   + ", with the pieces you ticked. It doesn't replace anything on your other devices.")
         if (p.missingLogical && p.missingLogical.length)
-            lines.push("Some wires send to Logical Device inputs that don't exist here: "
+            lines.push("Some actions send to Logical Device inputs that don't exist here: "
                        + p.missingLogical.join(", ") + ".")
         var drivers = p.drivers || []
         for (var d = 0; d < drivers.length; ++d)
@@ -720,8 +720,8 @@ ApplicationWindow {
         lines = lines.concat(extraLines(p))
         var missing = missingPictures()
         if (missing.length)
-            lines.push("The map uses an image that is not ticked (" + missing.join(", ")
-                       + "): those chips will have no image.")
+            lines.push("The map uses an image you haven't ticked (" + missing.join(", ")
+                       + "), so those chips will have no image.")
         return lines.join("\n")
     }
 
@@ -735,7 +735,7 @@ ApplicationWindow {
         if (!fileUrl.length)
             return "Choose a file first."
         if ((packInfo || {}).ok !== true)
-            return "The file could not be read."
+            return "The program couldn't read this file."
         if (!_saveAs.text.trim().length)
             return importTarget === "new" ? "Type a name for the new device."
                                           : "Type the device's name or pick it above."
@@ -769,8 +769,8 @@ ApplicationWindow {
         if (p.unchanged === true) {
             // Nothing ticked would change the device: no question, no backup,
             // and the earlier Restore Import stays (08 S84c).
-            _ignoredText.text = "Importing \"" + fileNameOf(fileUrl) + "\" would change nothing on "
-                                + deviceShown(p) + ". Nothing was changed."
+            _ignoredText.text = "\"" + fileNameOf(fileUrl) + "\" matches what's already on "
+                                + deviceShown(p) + ", so there's nothing to import."
             _ignored.open()
             return
         }
@@ -1113,7 +1113,7 @@ ApplicationWindow {
         RunningNote {}
         Label {
             text: mode === "export"
-                  ? "Export saves the device, its map and images, and the wires in the ticked modes. Nothing on the device is changed."
+                  ? "Export saves the device, its map and images, and the actions in the modes you tick. It doesn't change anything on the device."
                   : "Tick a section to include every row in it. A partial tick means only some rows are included. Nothing is written until you import."
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
@@ -1217,7 +1217,7 @@ ApplicationWindow {
                         // The modes whose wires go in the pack.
                         Label {
                             visible: exportModes.length > 0
-                            text: "Wires in these modes"
+                            text: "Actions in these modes"
                             color: Style.fg
                         }
                         // Many modes scroll in a box of their own, so Export stays in view.
@@ -1384,7 +1384,7 @@ ApplicationWindow {
                         }
                         Label {
                             text: importTarget === "existing"
-                                  ? "Windows name in the file. The device you choose below is the one that is written."
+                                  ? "This is the Windows name in the file. The device you choose below is the one that gets the changes."
                                   : "Windows name in the file."
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true

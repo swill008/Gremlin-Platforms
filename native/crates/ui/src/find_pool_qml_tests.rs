@@ -153,7 +153,7 @@ fn find_not_placed_scrolls_and_lights_unless_the_filter_option_is_on() {
     let got = qml_check(&find_qml(), &[]);
     let want = [
         "off: filter=[] flash=[btn:3] scrolled=[1] notes=[] timer=1",
-        "hidden: filter=[xyz] flash=[] scrolled=[] notes=[Button 3 is not on the map yet: it is in the pool. (clear the filter to see it)] timer=0",
+        "hidden: filter=[xyz] flash=[] scrolled=[] notes=[Button 3 isn't on the map yet. It's in the pool. Clear the filter to see it.] timer=0",
         "stack: filter=[] flash=[axis_stack:2] scrolled=[0] notes=[] timer=1",
         "kept: filter=[button] flash=[btn:3] scrolled=[0] notes=[] timer=1 keep=button",
         "on: filter=[Button 3] flash=[] scrolled=[] notes=[] timer=0",

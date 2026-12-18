@@ -117,7 +117,7 @@ espeak-ng is GPL-3.0."
 espeak-ng GPL-3.0."
         }
         EngineId::Edge => {
-            "Online: every phrase is sent to Microsoft. If it fails, a Windows voice speaks."
+            "Online: sends each phrase to Microsoft. If that fails, a Windows voice speaks instead."
         }
     }
 }
@@ -512,7 +512,7 @@ impl RustVoiceSettingsBackend {
         if let Some((engine, voice)) = self.target() {
             if engine.needs_files() && voice.needs_download {
                 lock(&self.state).error = Some(format!(
-                    "{} needs a download first ({}); Test voice does not download.",
+                    "{} needs a download first ({}). Test voice doesn't download it.",
                     voice.name,
                     size_text(voice.download_bytes)
                 ));

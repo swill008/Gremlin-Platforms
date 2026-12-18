@@ -92,20 +92,20 @@ pub(crate) fn second_instance_text(
     let mut hung_hint = "";
     if !pids.is_empty() && windows.is_empty() {
         hung_hint =
-            "\nA Gremlin-Platforms process is running with no visible window. It may be hung.";
+            "\nA Gremlin-Platforms process is running with no visible window. It may have frozen.";
     }
     let first = if not_closed {
-        "The other copy could not be closed.\n"
+        "The other copy couldn't be closed.\n"
     } else {
         "Another Gremlin-Platforms window is already running.\n"
     };
     format!(
         "{first}Process IDs: {pid_text}{extra}{hung_hint}\n\n\
          Only one copy can own vJoy.\n\n\
-         Yes = Close the other process(es) and start this copy. Changes not saved in the \
-         other copy are lost.\n\
-         No = Start this copy anyway. vJoy mapping may not respond.\n\
-         Cancel = Do not start this copy."
+         Choose Yes to close the other copy and start this one. Anything unsaved in the \
+         other copy is lost.\n\
+         Choose No to start this one anyway, but vJoy may not respond to your actions.\n\
+         Choose Cancel to leave this copy closed."
     )
 }
 
@@ -203,5 +203,5 @@ pub(crate) fn tell_could_not_start(
 
 /// The system log's message for a start failure (Python `_log_startup_failure`).
 pub(crate) fn start_failure_message(summary: &str, details: &str) -> String {
-    format!("Could not start: {summary}\n{details}")
+    format!("{summary}\n{details}")
 }

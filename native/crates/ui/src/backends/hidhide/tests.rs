@@ -926,7 +926,7 @@ fn the_settings_error_is_kept_between_calls() {
     backend.save_cloak(true);
     assert_eq!(
         backend.settings_error(),
-        "Could not save the HidHide settings: disk full"
+        "The program couldn't save the HidHide settings: disk full"
     );
     backend.clear_settings_error();
     assert_eq!(backend.settings_error(), "");

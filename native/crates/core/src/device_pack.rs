@@ -937,19 +937,19 @@ fn error_text(e: crate::error::GremlinError) -> String {
 pub fn wires_problem(wires: &Value) -> String {
     let is_block = |v: &Value| v.as_str().is_some_and(|t| parse_element(t).is_ok());
     let Some(wires) = wires.as_object() else {
-        return "Its wires.json is not a document.".into();
+        return "Its wires.json isn't a document.".into();
     };
     match wires.get("modes") {
         None | Some(Value::Null) => {}
         Some(Value::Array(modes)) => {
             for mode in modes {
                 let Some(mode) = mode.as_object() else {
-                    return "Its wires.json has a mode that is not a document.".into();
+                    return "Its wires.json has a mode that isn't a document.".into();
                 };
                 let name = mode.get("name");
                 if let Some(n) = name {
                     if !n.is_null() && !n.is_string() {
-                        return "Its wires.json has a mode whose name is not text.".into();
+                        return "Its wires.json has a mode whose name isn't text.".into();
                     }
                 }
                 let shown = name
@@ -962,7 +962,7 @@ pub fn wires_problem(wires: &Value) -> String {
                     Some(Value::Array(l)) if l.iter().all(Value::is_string) => {}
                     _ => {
                         return format!(
-                            "Its wires.json has lines in {label} that are not a list of text."
+                            "Its wires.json has lines in {label} that aren't a list of text."
                         )
                     }
                 }
@@ -975,7 +975,7 @@ pub fn wires_problem(wires: &Value) -> String {
                 }
             }
         }
-        Some(_) => return "Its wires.json has modes that are not a list.".into(),
+        Some(_) => return "Its wires.json has modes that aren't a list.".into(),
     }
     match wires.get("actions") {
         None | Some(Value::Null) => {}
@@ -985,11 +985,11 @@ pub fn wires_problem(wires: &Value) -> String {
     match wires.get("tree") {
         None | Some(Value::Null) => {}
         Some(Value::Object(t)) if t.values().all(|v| v.is_string() || v.is_null()) => {}
-        _ => return "Its wires.json has a mode tree that is not a document.".into(),
+        _ => return "Its wires.json has a mode tree that isn't a document.".into(),
     }
     match wires.get("osc") {
         None | Some(Value::Null) | Some(Value::Array(_)) => {}
-        Some(_) => return "Its wires.json has OSC rows that are not a list.".into(),
+        Some(_) => return "Its wires.json has OSC rows that aren't a list.".into(),
     }
     String::new()
 }
@@ -2312,12 +2312,12 @@ impl<'a> PackImport<'a> {
                     ""
                 };
                 let place = if fallback.is_empty() {
-                    "at the top.".to_owned()
+                    "at the top level.".to_owned()
                 } else {
                     format!("under {fallback}.")
                 };
                 notes.push(format!(
-                    "{parent} isn't in this profile, so {name} was put {place}"
+                    "{parent} isn't in this profile, so {name} was added {place}"
                 ));
                 parent = fallback.to_owned();
             }
@@ -2334,7 +2334,10 @@ impl<'a> PackImport<'a> {
             ensure(profile, name, &[], names, tree, notes, created)?;
         }
         if !created.is_empty() {
-            notes.push(format!("Created {}.", created.join(", ")));
+            notes.push(format!(
+                "Added these modes to the profile: {}.",
+                created.join(", ")
+            ));
         }
         Ok(())
     }
@@ -2359,19 +2362,21 @@ impl<'a> PackImport<'a> {
         }
         if target_guid.is_empty() {
             return (
-                vec!["The wires were not written. This name has no device id.".into()],
+                vec!["The actions weren't imported because this device has no device id.".into()],
                 None,
             );
         }
         let Some(profile) = profile else {
             return (
-                vec!["The wires were not written. No profile is open.".into()],
+                vec!["The actions weren't imported because no profile is open. Open a profile first if you \
+                     want them."
+                    .into()],
                 None,
             );
         };
         let Some(uid) = parse_guid(target_guid) else {
             return (
-                vec!["The wires were not written. This name has no device id.".into()],
+                vec!["The actions weren't imported because this device has no device id.".into()],
                 None,
             );
         };
@@ -2438,13 +2443,13 @@ impl<'a> PackImport<'a> {
                 made_names.push(format!("{} {made_id}", capitalize(kind)));
             }
             later.push(format!(
-                "Created on the Logical Device: {}.",
+                "Added to the Logical Device: {}.",
                 made_names.join(", ")
             ));
         } else if !plan.missing_logical.is_empty() {
             later.push(format!(
-                "These wires send to Logical Device inputs that don't exist here, so they do \
-                 nothing until you add them: {}.",
+                "These actions send to Logical Device inputs that aren't here yet, so they do \
+                 nothing until you add those inputs: {}.",
                 plan.missing_logical
                     .iter()
                     .map(|(k, n, _)| format!("{} {n}", capitalize(k)))
@@ -2481,7 +2486,7 @@ impl<'a> PackImport<'a> {
             self.resolve_osc_inputs(&swap_ids(&plan.inputs, steps.id_moves));
         if !osc_left.is_empty() {
             later.push(format!(
-                "These wires are on OSC inputs that aren't here, so they were left out: {}.",
+                "These actions use OSC inputs that aren't here, so they were left out: {}.",
                 osc_left.join(", ")
             ));
         }
@@ -2530,20 +2535,20 @@ impl<'a> PackImport<'a> {
             profile.remember_device(&uid, target_name);
         }
         let mut notes = vec![format!(
-            "Replaced the wires of {target_name} in {} ({had} {} had actions here). Save the \
-             profile to keep them.",
+            "Replaced the actions of {target_name} in {}. {had} {} had actions there before. Save \
+             the profile to keep the new ones.",
             plan.modes.join(", "),
             if had == 1 { "control" } else { "controls" }
         )];
         for mode in &plan.modes {
             let count = plan.count(mode);
-            let noun = if count == 1 { "wire" } else { "wires" };
+            let noun = if count == 1 { "action" } else { "actions" };
             notes.push(format!("{mode}: {count} {noun} from the file."));
         }
         notes.extend(later);
         if !plan.left_out.is_empty() {
             notes.push(format!(
-                "Left out wires for controls {target_name} doesn't have: {}.",
+                "Left out actions for controls that {target_name} doesn't have: {}.",
                 plan.left_out.join(", ")
             ));
         }
@@ -2596,7 +2601,8 @@ impl<'a> PackImport<'a> {
         }
         if !plan.wrong_modes.is_empty() {
             notes.push(format!(
-                "Change Mode goes to a mode that isn't in this profile: {}.",
+                "Change Mode points to a mode that isn't in this profile: {}. Add that mode or choose \
+                 another.",
                 plan.wrong_modes.join(", ")
             ));
         }
@@ -2699,7 +2705,7 @@ fn shared_actions(
 }
 
 fn not_written(why: &str) -> String {
-    format!("The wires were not written, and nothing in the profile was changed. {why}")
+    format!("The actions weren't imported, and your profile is unchanged. {why}")
 }
 
 /// `_put_inputs_back`: the imported inputs go, the replaced ones come back, each under its
@@ -2913,7 +2919,7 @@ impl<'a> PackImport<'a> {
             in_hats.retain(|n| hh.contains(n));
             if !left_out.is_empty() {
                 notes.push(format!(
-                    "Left out controls {name} doesn't have: {}.",
+                    "Left out controls that {name} doesn't have: {}.",
                     left_out.join(", ")
                 ));
             }
@@ -2989,10 +2995,12 @@ impl<'a> PackImport<'a> {
                 }
             }
             if skipped > 0 {
-                notes.push("Names for controls that are not checked were left out.".into());
+                notes.push("Names for controls you didn't tick were left out.".into());
             }
             if written == 0 && skipped > 0 {
-                notes.push("No friendly names were written.".into());
+                notes.push(
+                    "No names were imported, because none of their controls were ticked.".into(),
+                );
             }
         }
         if has("calibration") {
@@ -3016,7 +3024,7 @@ impl<'a> PackImport<'a> {
                 }
                 if !not_checked.is_empty() {
                     notes.push(format!(
-                        "Calibration for axes that are not checked was left out: {}.",
+                        "Calibration for axes you didn't tick was left out: {}.",
                         not_checked.join(", ")
                     ));
                 }
@@ -3055,12 +3063,12 @@ impl<'a> PackImport<'a> {
                 }
                 if !missing.is_empty() {
                     let noun = if missing.len() == 1 {
-                        "that axis is"
+                        "that axis"
                     } else {
-                        "those axes are"
+                        "those axes"
                     };
                     notes.push(format!(
-                        "The Output View Appearance points at {}, and {noun} not checked.",
+                        "The Output View Appearance uses {}, but you didn't tick {noun}.",
                         missing
                             .into_iter()
                             .map(|n| axis_name_in(incoming, n))
@@ -3111,7 +3119,7 @@ impl<'a> PackImport<'a> {
             }
             if missing_picture {
                 notes.push(
-                    "The map uses an image that was not ticked. That image was left out.".into(),
+                    "The map uses an image you didn't tick, so the image was left out.".into(),
                 );
             }
             let mut covered: BTreeSet<(String, i64)> = BTreeSet::new();
@@ -3705,8 +3713,8 @@ fn picture_is_input(item: &str, doc: &Doc) -> bool {
 
 fn damaged_text(path: &Path) -> String {
     format!(
-        "Nothing was imported: the module file {} is damaged and can't be read. Choose Start \
-         Fresh on the device's card first (the damaged file is kept).",
+        "Nothing was imported because the module file {} is damaged. To go on, choose \
+         Start Fresh on the device's card. The program keeps the damaged file.",
         shown_path(path)
     )
 }
@@ -3866,20 +3874,20 @@ impl<'a> PackImport<'a> {
             .trim()
             .to_owned();
         if exported.is_empty() {
-            return ApplyOutcome::fail("This file has no device name.");
+            return ApplyOutcome::fail("This file has no device name, so it can't be imported.");
         }
         let (target, target_guid, guid) = self.resolve_target(target_name, target_guid, selection);
         let doc_dir = doc_direction(doc, &exported);
         if doc_dir != self.direction_of(&target, &target_guid) {
             return ApplyOutcome::fail(if doc_dir == "dest" {
-                "A vJoy file cannot be copied onto a stick."
+                "This file is for a vJoy, so it can't be imported onto a stick."
             } else {
-                "A stick file cannot be copied onto a vJoy."
+                "This file is for a stick, so it can't be imported onto a vJoy."
             });
         }
         let chosen: HashSet<String> = selection.items.iter().cloned().collect();
         if chosen.is_empty() {
-            return ApplyOutcome::fail("Choose at least one piece to import.");
+            return ApplyOutcome::fail("Tick at least one piece to import.");
         }
         let folder_name = |n: &str| self.store.folder_name_for(n);
         let mut moves = output_moves(&loaded.outputs, &selection.outputs, &folder_name);
@@ -3952,7 +3960,7 @@ impl<'a> PackImport<'a> {
             let number = vjoy_number(&out_name);
             if out_name.is_empty() {
                 jobs.push(OutputJob::Skipped {
-                    note: "An output module was skipped because it has no name.".into(),
+                    note: "An output module in the file has no name, so it was skipped.".into(),
                     name: out_name,
                     number,
                 });
@@ -3961,7 +3969,7 @@ impl<'a> PackImport<'a> {
             if doc_direction(output, &out_name) != self.direction_for(&out_name) {
                 jobs.push(OutputJob::Skipped {
                     note: format!(
-                        "{out_name} was skipped because a stick and a vJoy cannot share a file."
+                        "{out_name} was skipped because a stick and a vJoy can't share a file."
                     ),
                     name: out_name,
                     number,
@@ -3980,7 +3988,7 @@ impl<'a> PackImport<'a> {
                 jobs.push(OutputJob::Skipped {
                     note: format!(
                         "{out_name} was skipped because its module file {} is damaged. Choose \
-                         Start Fresh on its card first.",
+                         Start Fresh… on its card first.",
                         shown_path(&dest)
                     ),
                     name: out_name,
@@ -4043,8 +4051,8 @@ impl<'a> PackImport<'a> {
                     // The pictures written for it go back too.
                     self.undo_writes(&files, &made_dirs);
                     return ApplyOutcome::fail(
-                        "The module file or its images could not be written, so nothing was \
-                         replaced.",
+                        "The module file or its images couldn't be written, so nothing was \
+                         replaced. Check that no other program has them open, then try again.",
                     );
                 }
             };
@@ -4110,8 +4118,8 @@ impl<'a> PackImport<'a> {
                                 undo::remove_made_dir(self.store, &dir);
                             }
                             notes.push(format!(
-                                "The file or pictures for {name} could not be written, so it \
-                                 was not changed."
+                                "The file or images for {name} couldn't be written, so {name} \
+                                 wasn't changed."
                             ));
                             unwritten.push((name, number));
                         }
@@ -4124,7 +4132,7 @@ impl<'a> PackImport<'a> {
             if *number != 0 && moves.vjoys.values().any(|new| new == number) {
                 moves.vjoys.retain(|_, new| *new != *number);
                 notes.push(format!(
-                    "{name} was not written, so the wires stay on their own vJoy."
+                    "{name} wasn't written, so its actions stay on their own vJoy."
                 ));
             }
         }
@@ -4146,7 +4154,7 @@ impl<'a> PackImport<'a> {
             .join("\n\n");
         notes.extend(wire_notes);
         if notes.is_empty() {
-            return ApplyOutcome::fail("Nothing in the file matched the pieces you ticked.");
+            return ApplyOutcome::fail("Nothing in the file matches the pieces you ticked. Tick other pieces, then try again.");
         }
         if files.is_empty() && wires_undo.is_none() {
             // Nothing was written (an output that couldn't be, wires that weren't).

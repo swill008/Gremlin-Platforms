@@ -11,5 +11,5 @@
   "outputs": [],
   "tree": {}
  },
- "problem": "Its wires.json has lines in mode \"Default\" that are not a list of text."
+ "problem": "Its wires.json has lines in mode \"Default\" that aren't a list of text."
 }

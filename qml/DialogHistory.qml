@@ -602,7 +602,7 @@ ApplicationWindow {
                         anchors.centerIn: parent
                         width: _list.width - Style.dp(24)
                         visible: _list.count === 0
-                        text: "No saved changes to show."
+                        text: "No saved changes yet. They appear here after you save a profile, a module file or a setting."
                     }
                 }
             }

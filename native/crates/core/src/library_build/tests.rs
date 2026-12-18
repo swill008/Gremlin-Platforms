@@ -362,13 +362,10 @@ fn the_autosave_answers_as_python_when_it_cannot_go_on() {
     assert!(!out.ok);
     assert_eq!(
         out.error,
-        "The autosave could not be kept: missing.xml could not be read."
+        "The autosave couldn't be kept: missing.xml could not be read."
     );
     let out = build.autosave("", "", "copy", "x", &[]);
-    assert_eq!(
-        out.error,
-        "The autosave could not be kept: Choose a device."
-    );
+    assert_eq!(out.error, "The autosave couldn't be kept: Choose a device.");
     assert!(lib.devices().iter().all(|d| d.setups.is_empty()));
 }
 
@@ -473,7 +470,7 @@ fn a_pack_whose_module_entry_differs_from_the_one_built_is_refused_and_removed()
     assert!(!out.ok);
     assert!(
         out.error
-            .ends_with(" was written but could not be read back."),
+            .ends_with(" was written but couldn't be read back."),
         "{}",
         out.error
     );
@@ -514,7 +511,7 @@ fn a_damaged_list_is_reported_before_a_profile_that_cant_be_read() {
     let out = build.autosave(LEFT, BRACED, "copy", "x", &bad);
     assert!(out
         .error
-        .starts_with("The autosave could not be kept: The Device Library list can't be read: "));
+        .starts_with("The autosave couldn't be kept: The Device Library list can't be read: "));
 }
 
 // ---- Export (test_device_library_LS_store.py::test_export_*, test_b2_lib.py) ----------
@@ -596,7 +593,7 @@ fn export_setup_writes_the_pack_where_picked_and_logs_it() {
         (inside.ok, inside.error.as_str()),
         (
             false,
-            "A device file can't be saved inside the modules folder."
+            "A device file can't be saved inside the modules folder. Choose a different folder."
         )
     );
     assert!(!dir.0.join("modules").join("x.gmap").exists());
@@ -705,7 +702,7 @@ fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
     );
     assert_eq!(
         inside.error,
-        "A device file can't be saved inside the modules folder."
+        "A device file can't be saved inside the modules folder. Choose a different folder."
     );
     // A file that does not read back is said so (the old file is not replaced).
     let out = build.export_current(
@@ -717,10 +714,10 @@ fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
     assert!(!out.ok);
     assert!(
         out.error
-            .starts_with("Export failed. bad.gmap could not be written to ")
+            .starts_with("Export failed. bad.gmap couldn't be written to ")
             && out
                 .error
-                .ends_with(": the new file could not be read back, so nothing was saved."),
+                .ends_with(": the new file couldn't be read back, so nothing was saved."),
         "{}",
         out.error
     );

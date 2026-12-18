@@ -89,7 +89,7 @@ impl MonitorBackend for FakeMonitor {
         match host {
             "good" => String::new(),
             "oserr" => {
-                "The file wasn't saved: it couldn't be written. Your changes are still open.".into()
+                "The file couldn't be written, so nothing was saved. Your changes are still open here.".into()
             }
             _ => "Not an address.".into(),
         }

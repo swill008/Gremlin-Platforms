@@ -226,7 +226,7 @@ pub fn options() -> Vec<OptionDef> {
             "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader \u{203A} Add Leader, Hotspot \u{203A} Hide Hotspot).",
             json!({})),
         sub("03-press-to-find", def("editing", "07-find-filters-pool", T::Bool, Value::Bool(false),
-            "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+            "Press to find, for a control that isn't on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
             json!({}))),
         def("right-click", "01-favourites-shown", T::Int, Value::Int(5),
             "How many favorites the top of the right-click menu shows (0 turns them off). Add one with the \u{2606} on any command's row; remove it with its \u{d7}.",

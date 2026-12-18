@@ -692,7 +692,7 @@ fn a_file_that_is_not_a_pack_is_refused() {
     );
     assert_eq!(
         read_zip(&pack_bytes(&[("gmap.json", LABEL)])).unwrap_err(),
-        "This file can't be read."
+        "This file can't be read. Check that it's the right file and try again."
     );
     let newer = LABEL.replace("\"version\":1", "\"version\":9,\"app\":\"2.0\"");
     assert_eq!(
@@ -711,22 +711,25 @@ fn bad_wires_are_named_with_their_path() {
             r#"{"modes":[{"name":"A","inputs":["<x"]}]}"#,
         ),
     ]);
-    assert_eq!(read_zip(&bad).unwrap_err(), "This file can't be read.");
+    assert_eq!(
+        read_zip(&bad).unwrap_err(),
+        "This file can't be read. Check that it's the right file and try again."
+    );
     assert_eq!(
         wires_problem(&serde_json::json!({"modes": 3})),
-        "Its wires.json has modes that are not a list."
+        "Its wires.json has modes that aren't a list."
     );
     assert_eq!(
         wires_problem(&serde_json::json!({"tree": {"A": 1}})),
-        "Its wires.json has a mode tree that is not a document."
+        "Its wires.json has a mode tree that isn't a document."
     );
     assert_eq!(
         wires_problem(&serde_json::json!([])),
-        "Its wires.json is not a document."
+        "Its wires.json isn't a document."
     );
     assert_eq!(
         wires_problem(&serde_json::json!({"osc": {}})),
-        "Its wires.json has OSC rows that are not a list."
+        "Its wires.json has OSC rows that aren't a list."
     );
     assert_eq!(
         wires_problem(&serde_json::json!({"modes": [{"name": "A"}], "actions": []})),
@@ -993,7 +996,7 @@ fn the_refusals_say_what_is_wrong() {
     );
     assert_eq!(
         go("Right stick", &[], &pack).error,
-        "Choose at least one piece to import."
+        "Tick at least one piece to import."
     );
     assert_eq!(
         go("Right stick", &["in.checks"], b"junk").error,
@@ -1002,17 +1005,17 @@ fn the_refusals_say_what_is_wrong() {
     // A stick file onto a vJoy and back (08 S72).
     assert_eq!(
         go("vJoy 1", &["in.checks"], &pack).error,
-        "A stick file cannot be copied onto a vJoy."
+        "This file is for a stick, so it can't be imported onto a vJoy."
     );
     let dest = SIMPLE_MODULE.replace("\"kind\"", "\"direction\":\"dest\",\"kind\"");
     assert_eq!(
         go("Right stick", &["in.checks"], &simple_pack(&dest, "{}")).error,
-        "A vJoy file cannot be copied onto a stick."
+        "This file is for a vJoy, so it can't be imported onto a stick."
     );
     // Nothing the ticks name is in the pack.
     assert_eq!(
         go("Right stick", &["wire:Nowhere"], &pack).error,
-        "Nothing in the file matched the pieces you ticked."
+        "Nothing in the file matches the pieces you ticked. Tick other pieces, then try again."
     );
     // The named device has no name in the file.
     let unnamed = pack_bytes(&[
@@ -1021,7 +1024,7 @@ fn the_refusals_say_what_is_wrong() {
     ]);
     assert_eq!(
         go("Right stick", &["in.checks"], &unnamed).error,
-        "This file has no device name."
+        "This file has no device name, so it can't be imported."
     );
 }
 
@@ -1045,8 +1048,8 @@ fn an_import_onto_a_damaged_module_file_is_refused() {
     assert!(!out.ok);
     assert_eq!(
         out.error,
-        "Nothing was imported: the module file Right stick\\module.json is damaged and can't \
-         be read. Choose Start Fresh on the device's card first (the damaged file is kept)."
+        "Nothing was imported because the module file Right stick\\module.json is damaged. \
+         To go on, choose Start Fresh on the device's card. The program keeps the damaged file."
     );
     assert_eq!(fs::read_to_string(&path).unwrap(), "{ half");
 }
@@ -1065,7 +1068,7 @@ fn wires_without_a_profile_are_reported_not_written() {
         RIGHT,
     );
     assert!(!out.ok);
-    assert_eq!(out.error, "The wires were not written. No profile is open.");
+    assert_eq!(out.error, "The actions weren't imported because no profile is open. Open a profile first if you want them.");
     // And with no device id at all.
     let out = imp.apply_zip(
         &simple_pack(SIMPLE_MODULE, &simple_wires()),
@@ -1077,7 +1080,7 @@ fn wires_without_a_profile_are_reported_not_written() {
     );
     assert_eq!(
         out.error,
-        "The wires were not written. This name has no device id."
+        "The actions weren't imported because this device has no device id."
     );
 }
 
@@ -1121,12 +1124,12 @@ fn a_ticked_mode_replaces_only_that_devices_wires() {
     );
     assert!(out.ok, "{}", out.error);
     assert!(out.report.starts_with(
-        "Replaced the wires of Right stick in Default (1 control had actions here). Save the profile to keep them.\nDefault: 1 wire from the file."
+        "Replaced the actions of Right stick in Default. 1 control had actions there before. Save the profile to keep the new ones.\nDefault: 1 action from the file."
     ), "{}", out.report);
     // The stick has 4 buttons: Button 99 is left out; the other device keeps its input.
     assert!(out
         .report
-        .contains("Left out wires for controls Right stick doesn't have: Button 99."));
+        .contains("Left out actions for controls that Right stick doesn't have: Button 99."));
     let mine_inputs: Vec<i64> = profile
         .inputs()
         .filter(|i| i.device_id == mine)
@@ -1197,8 +1200,10 @@ fn modes_are_made_under_their_parent_and_look_alikes_are_matched() {
     );
     assert!(out
         .report
-        .contains("Gear isn't in this profile, so Landing was put under Default."));
-    assert!(out.report.contains("Created Landing."));
+        .contains("Gear isn't in this profile, so Landing was added under Default."));
+    assert!(out
+        .report
+        .contains("Added these modes to the profile: Landing."));
     let landing = profile
         .mode_list()
         .iter()
@@ -1235,7 +1240,7 @@ fn a_picture_that_cannot_be_written_puts_everything_back() {
     assert!(!out.ok);
     assert_eq!(
         out.error,
-        "The module file or its images could not be written, so nothing was replaced."
+        "The module file or its images couldn't be written, so nothing was replaced. Check that no other program has them open, then try again."
     );
     assert_eq!(tree_files(&dir.0), before);
 }
@@ -1257,7 +1262,7 @@ fn a_module_file_that_cannot_be_written_puts_the_pictures_back() {
     assert!(!out.ok);
     assert!(out
         .error
-        .starts_with("The module file or its images could not be written"));
+        .starts_with("The module file or its images couldn't be written"));
     // The picture it had written is gone again (History records the removal).
     assert!(!tree_files(&dir.0).contains_key("Right stick/pictures/pic.png"));
     assert!(lock(&store.history).contains(&"delete Right stick/pictures/pic.png".to_owned()));
@@ -1287,7 +1292,7 @@ fn an_output_that_cannot_be_written_is_reported_and_the_rest_stays() {
     assert!(out.ok, "{}", out.error);
     assert!(out
         .report
-        .contains("The file or pictures for vJoy 1 could not be written, so it was not changed."));
+        .contains("The file or images for vJoy 1 couldn't be written, so vJoy 1 wasn't changed."));
     assert!(tree_files(&dir.0).contains_key("Right stick/module.json"));
     assert!(!tree_files(&dir.0).contains_key("vJoy 1/module.json"));
 }
@@ -1317,7 +1322,7 @@ fn a_damaged_output_module_file_is_left_alone() {
     );
     assert!(!out.ok);
     assert!(out.error.contains(
-        "vJoy 1 was skipped because its module file vJoy 1\\module.json is damaged. Choose Start Fresh on its card first."
+        "vJoy 1 was skipped because its module file vJoy 1\\module.json is damaged. Choose Start Fresh… on its card first."
     ), "{}", out.error);
     assert_eq!(fs::read_to_string(&path).unwrap(), "}{");
 }
@@ -1360,7 +1365,7 @@ fn missing_logical_inputs_are_named_or_created() {
     );
     assert!(out.ok, "{}", out.error);
     assert!(out.report.contains(
-        "These wires send to Logical Device inputs that don't exist here, so they do nothing until you add them: Button 7."
+        "These actions send to Logical Device inputs that aren't here yet, so they do nothing until you add those inputs: Button 7."
     ));
     // Created when asked.
     let mut profile = empty_profile();
@@ -1370,7 +1375,7 @@ fn missing_logical_inputs_are_named_or_created() {
     assert!(out.ok, "{}", out.error);
     assert!(
         out.report
-            .contains("Created on the Logical Device: Button 7."),
+            .contains("Added to the Logical Device: Button 7."),
         "{}",
         out.report
     );
@@ -1414,7 +1419,7 @@ fn the_library_port_reads_a_pack_file() {
     let missing = dir.0.join("none.gmap").to_string_lossy().into_owned();
     assert_eq!(
         port.readable(&missing).unwrap_err(),
-        "This file can't be read."
+        "This file can't be read. Check that it's the right file and try again."
     );
     let applied = port.apply(
         &pack,
@@ -1470,9 +1475,9 @@ fn a_calibration_that_cannot_be_used_is_left_out() {
     assert_eq!(
         notes,
         [
-            "Calibration for axes that are not checked was left out: Axis 9.",
+            "Calibration for axes you didn't tick was left out: Axis 9.",
             "Calibration that can't be used was left out: X Axis.",
-            "The Output View Appearance points at Slider 1, Slider 2, and those axes are not checked.",
+            "The Output View Appearance uses Slider 1, Slider 2, but you didn't tick those axes.",
         ]
     );
     assert!(merged.get("pack").is_none());
@@ -2121,7 +2126,7 @@ fn an_undo_that_cannot_put_a_file_back_says_which() {
     assert!(outcome.ok);
     assert!(outcome
         .report
-        .contains(&format!("{} could not be restored.", shown_path(&module))));
+        .contains(&format!("{} couldn't be restored.", shown_path(&module))));
 }
 
 #[test]
@@ -2150,8 +2155,8 @@ fn the_wires_are_not_put_back_into_another_profile() {
     assert!(out.ok);
     assert_eq!(
         out.report,
-        "Restored the device as it was before the import.\nAnother profile is open now, so the \
-         wires were not restored."
+        "Restored the device as it was before the import.\nA different profile is open now, so the \
+         actions weren't restored."
     );
     // The profile that was imported into keeps its wires: nothing was put back there.
     assert!(profile.inputs().count() > 0);
@@ -2261,7 +2266,7 @@ fn undo_import_keeps_a_logical_input_that_has_actions() {
     assert_eq!(*lock(&world.saved), 1);
     assert_eq!(
         out.report,
-        "Restored the device as it was before the import.\nKept on the Logical Device, because they have actions now: Button 7."
+        "Restored the device as it was before the import.\nThese stay on the Logical Device because they have actions now: Button 7."
     );
 }
 
@@ -2269,7 +2274,7 @@ fn undo_import_keeps_a_logical_input_that_has_actions() {
 fn driver_notes_use_the_output_modules_words() {
     // test_the_xbox_driver_is_checked_when_wires_send_to_xbox.
     let world = FakeWorld {
-        xbox_problem: ("ViGEmBus is not installed".into(), "Install it.".into()),
+        xbox_problem: ("ViGEmBus isn't installed.".into(), "Install it.".into()),
         ..FakeWorld::default()
     };
     let xbox = r#"<action id="a" type="map-to-xbox"></action>"#.to_owned();
@@ -2279,7 +2284,7 @@ fn driver_notes_use_the_output_modules_words() {
     assert!(uses_xbox);
     assert_eq!(
         driver_notes(&world, &devices, true),
-        vec!["ViGEmBus is not installed: wires to Xbox won't do anything. Install it."]
+        vec!["ViGEmBus isn't installed. Actions that send to Xbox won't work. Install it."]
     );
     assert!(driver_notes(&world, &BTreeSet::new(), false).is_empty());
     // Several vJoy devices missing: plural verb, names in order.
@@ -2290,8 +2295,8 @@ fn driver_notes_use_the_output_modules_words() {
     assert_eq!(
         driver_notes(&world, &BTreeSet::from([1, 2, 3]), false),
         vec![
-            "vJoy 2, vJoy 3 aren't set up in the vJoy driver, so wires to it won't do \
-             anything. Add it in Configure vJoy."
+            "vJoy 2, vJoy 3 aren't set up in the vJoy driver, so actions that send to it won't \
+             work. Add it in Tools › Drivers."
         ]
     );
     // A block that is not XML is an error (Python raises; describe says it can't read it).
@@ -2327,7 +2332,10 @@ fn a_pack_that_cannot_be_described_says_why() {
         "This isn't a device file."
     );
     let missing = importer.describe("no/such/file.gmap").unwrap_err();
-    assert_eq!(missing, "This file can't be read.");
+    assert_eq!(
+        missing,
+        "This file can't be read. Check that it's the right file and try again."
+    );
 }
 
 /// Imports a pack as a new device and compares everything with Python's.
@@ -2483,7 +2491,7 @@ fn a_pack_of_only_bindings_makes_no_folder_and_a_nothing_ticked_is_refused() {
     let (_d, path) = write_pack_file(&simple_pack(SIMPLE_MODULE, &simple_wires()));
     let mut undo = ImportUndo::new();
     let (out, folder) = importer.import_as_new(&mut undo, "p", &path, "", &selection(&[]), None);
-    assert_eq!(out.error, "Choose at least one piece to import.");
+    assert_eq!(out.error, "Tick at least one piece to import.");
     assert!(folder.is_empty() && !undo.can_undo());
     // No name in the file and none given.
     let (_d2, unnamed) = write_pack_file(&pack_bytes(&[
@@ -2498,7 +2506,10 @@ fn a_pack_of_only_bindings_makes_no_folder_and_a_nothing_ticked_is_refused() {
         &selection(&["in.checks"]),
         None,
     );
-    assert_eq!(out.error, "This file has no device name.");
+    assert_eq!(
+        out.error,
+        "This file has no device name, so it can't be imported."
+    );
 }
 
 #[test]
@@ -2955,17 +2966,17 @@ fn file_problems_are_said_in_plain_words_gripe_92() {
     let newer = "'This profile is of version 17; only versions 14 and 15 and 16 can be read.'";
     assert_eq!(
         plain_read_reason(Profile, newer),
-        "This profile was made by a newer version of the program."
+        "This profile was made by a newer version of Gremlin-Platforms. Update the program to open it."
     );
     // An older version, or any other loader sentence, is "can't be read".
     let older = "'This profile is of version 3; only versions 14 and 15 and 16 can be read.'";
     assert_eq!(
         plain_read_reason(Profile, older),
-        "This file can't be read."
+        "This file can't be read. Check that it's the right file and try again."
     );
     assert_eq!(
         plain_read_reason(Profile, "invalid literal for int() with base 10: 'abc'"),
-        "This file can't be read."
+        "This file can't be read. Check that it's the right file and try again."
     );
     assert_eq!(
         plain_read_reason(DeviceFile, "it has no gmap.json"),
@@ -2978,7 +2989,7 @@ fn file_problems_are_said_in_plain_words_gripe_92() {
     for text in [
         "The file is empty.",
         "This isn't a profile file.",
-        "This file can't be read.",
+        "This file can't be read. Check that it's the right file and try again.",
     ] {
         assert!(!text.contains("line ") && !text.contains("zip"));
     }

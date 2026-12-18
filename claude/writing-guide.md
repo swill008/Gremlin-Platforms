@@ -5,9 +5,9 @@ messages, warnings, tooltips, empty lists), Help, and What's New. The
 **words** for things come from `claude/glossary.md`; this guide is about how
 the **sentences** are put together.
 
-When approved, it replaces `claude/help-style.md` and the voice, length and
-words parts of `claude/plans/help-style-guide.md` (that plan's page template,
-links, look and decisions stay).
+It replaced `claude/help-style.md` (deleted 2026-12-18) and the voice, length
+and words parts (sections 1-3) of `claude/plans/help-style-guide.md` (that
+plan's links, page template, look and decisions stay).
 
 Choices approved by the user, 2026-12-18:
 1a one guide for screen text, Help and What's New; 2a everyday contractions,

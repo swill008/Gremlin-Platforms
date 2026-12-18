@@ -116,7 +116,7 @@ fn the_real_launcher_starts_nothing_under_test() {
     assert!(link.built());
     let answer = link.launch(false);
     assert!(
-        answer.starts_with("The Input Tester could not start: "),
+        answer.starts_with("The Input Tester couldn't start: "),
         "{answer}"
     );
     assert!(!link.running());

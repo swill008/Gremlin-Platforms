@@ -88,7 +88,7 @@
      "entries": [
       {
        "name": "README.txt",
-       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
        "method": 8
       },
       {
@@ -148,7 +148,7 @@
      "label": "folder_missing",
      "dest": "<ROOT>\\missing\\x.zip",
      "ok": false,
-     "message": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist.",
+     "message": "Diagnostics not saved. x.zip couldn't be written to <ROOT>\\missing: the folder doesn't exist.",
      "log": [
       [
        "WARNING",
@@ -162,7 +162,7 @@
      "label": "dest_is_folder",
      "dest": "<ROOT>\\out\\all-isdir",
      "ok": false,
-     "message": "Diagnostics not saved. all-isdir could not be written to <ROOT>\\out: a folder has that name.",
+     "message": "Diagnostics not saved. all-isdir couldn't be written to <ROOT>\\out: a folder has that name.",
      "log": [
       [
        "WARNING",
@@ -205,7 +205,7 @@
      "entries": [
       {
        "name": "README.txt",
-       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile is not included.\n",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile isn't included.\n",
        "method": 8
       },
       {
@@ -260,7 +260,7 @@
      "label": "folder_missing",
      "dest": "<ROOT>\\missing\\x.zip",
      "ok": false,
-     "message": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist.",
+     "message": "Diagnostics not saved. x.zip couldn't be written to <ROOT>\\missing: the folder doesn't exist.",
      "log": [
       [
        "WARNING",
@@ -274,7 +274,7 @@
      "label": "dest_is_folder",
      "dest": "<ROOT>\\out\\profile_left_out-isdir",
      "ok": false,
-     "message": "Diagnostics not saved. profile_left_out-isdir could not be written to <ROOT>\\out: a folder has that name.",
+     "message": "Diagnostics not saved. profile_left_out-isdir couldn't be written to <ROOT>\\out: a folder has that name.",
      "log": [
       [
        "WARNING",
@@ -317,7 +317,7 @@
      "entries": [
       {
        "name": "README.txt",
-       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/Untitled.xml\n",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/Untitled.xml\n",
        "method": 8
       },
       {
@@ -377,7 +377,7 @@
      "label": "folder_missing",
      "dest": "<ROOT>\\missing\\x.zip",
      "ok": false,
-     "message": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist.",
+     "message": "Diagnostics not saved. x.zip couldn't be written to <ROOT>\\missing: the folder doesn't exist.",
      "log": [
       [
        "WARNING",
@@ -391,7 +391,7 @@
      "label": "dest_is_folder",
      "dest": "<ROOT>\\out\\untitled-isdir",
      "ok": false,
-     "message": "Diagnostics not saved. untitled-isdir could not be written to <ROOT>\\out: a folder has that name.",
+     "message": "Diagnostics not saved. untitled-isdir couldn't be written to <ROOT>\\out: a folder has that name.",
      "log": [
       [
        "WARNING",
@@ -430,7 +430,7 @@
      "entries": [
       {
        "name": "README.txt",
-       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile is not included.\n",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile isn't included.\n",
        "method": 8
       },
       {
@@ -485,7 +485,7 @@
      "label": "folder_missing",
      "dest": "<ROOT>\\missing\\x.zip",
      "ok": false,
-     "message": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist.",
+     "message": "Diagnostics not saved. x.zip couldn't be written to <ROOT>\\missing: the folder doesn't exist.",
      "log": [
       [
        "WARNING",
@@ -499,7 +499,7 @@
      "label": "dest_is_folder",
      "dest": "<ROOT>\\out\\no_profile_open-isdir",
      "ok": false,
-     "message": "Diagnostics not saved. no_profile_open-isdir could not be written to <ROOT>\\out: a folder has that name.",
+     "message": "Diagnostics not saved. no_profile_open-isdir couldn't be written to <ROOT>\\out: a folder has that name.",
      "log": [
       [
        "WARNING",
@@ -547,7 +547,7 @@
      "entries": [
       {
        "name": "README.txt",
-       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/Real.xml\n",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/Real.xml\n",
        "method": 8
       },
       {
@@ -607,7 +607,7 @@
      "label": "folder_missing",
      "dest": "<ROOT>\\missing\\x.zip",
      "ok": false,
-     "message": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist.",
+     "message": "Diagnostics not saved. x.zip couldn't be written to <ROOT>\\missing: the folder doesn't exist.",
      "log": [
       [
        "WARNING",
@@ -621,7 +621,7 @@
      "label": "dest_is_folder",
      "dest": "<ROOT>\\out\\xml_fails_file_there-isdir",
      "ok": false,
-     "message": "Diagnostics not saved. xml_fails_file_there-isdir could not be written to <ROOT>\\out: a folder has that name.",
+     "message": "Diagnostics not saved. xml_fails_file_there-isdir couldn't be written to <ROOT>\\out: a folder has that name.",
      "log": [
       [
        "WARNING",
@@ -667,12 +667,12 @@
     {
      "label": "fine",
      "dest": "<ROOT>\\out\\fine.zip",
-     "failure_text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: the zip could not be written there."
+     "failure_text": "Diagnostics not saved. fine.zip couldn't be written to <ROOT>\\out: the zip couldn't be written there."
     },
     {
      "label": "folder_missing",
      "dest": "<ROOT>\\missing\\x.zip",
-     "failure_text": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist."
+     "failure_text": "Diagnostics not saved. x.zip couldn't be written to <ROOT>\\missing: the folder doesn't exist."
     }
    ]
   }
@@ -689,17 +689,17 @@
   {
    "label": "folder_missing",
    "dest": "<ROOT>\\missing\\x.zip",
-   "text": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist."
+   "text": "Diagnostics not saved. x.zip couldn't be written to <ROOT>\\missing: the folder doesn't exist."
   },
   {
    "label": "is_folder",
    "dest": "<ROOT>\\out\\all-isdir",
-   "text": "Diagnostics not saved. all-isdir could not be written to <ROOT>\\out: a folder has that name."
+   "text": "Diagnostics not saved. all-isdir couldn't be written to <ROOT>\\out: a folder has that name."
   },
   {
    "label": "fine",
    "dest": "<ROOT>\\out\\fine2.zip",
-   "text": "Diagnostics not saved. fine2.zip could not be written to <ROOT>\\out: the zip could not be written there."
+   "text": "Diagnostics not saved. fine2.zip couldn't be written to <ROOT>\\out: the zip couldn't be written there."
   }
  ]
 }

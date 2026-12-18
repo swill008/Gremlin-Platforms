@@ -54,7 +54,7 @@ Item {
 
             text: null !== _root.action ? _root.action.executable : ""
             placeholderText: null !== _root.action
-                ? "Path to the program to run."
+                ? "Choose the program to run."
                 : null
 
             TextMetrics {

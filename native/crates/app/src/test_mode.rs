@@ -1992,7 +1992,7 @@ impl Engine {
     fn ctl_run_start(&self) -> Result<Value, CallError> {
         let started = self.on_input(|e| e.start_here(None), RUN_WAIT)?;
         started.map_err(|reason| {
-            let mut text = format!("Could not run the profile: {reason}");
+            let mut text = format!("The profile couldn't start: {reason}");
             if !text.ends_with('.') {
                 text.push('.');
             }

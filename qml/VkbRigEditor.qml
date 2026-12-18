@@ -1797,26 +1797,26 @@ Item {
             if (_ed.packWarn.length)
                 return _ed.packWarn
             if (_ed.dragKind === "tablecell")
-                return "Dragging free cell. Handles still resize the table."
+                return "You're dragging a free cell. The handles still resize the table."
             if (_ed.textPaintOn)
-                return "Format painter — click a text box. Esc cancels."
+                return "Format painter: click a text box. Press Esc to cancel."
             if (_ed.drawTool === "text")
-                return "Draw text — drag a box. Double-click to edit. Esc cancels."
+                return "Drag a box to draw text. Double-click to edit it. Press Esc to cancel."
             if (_ed.drawTool === "table")
-                return "Draw table — drag a box. Blank 1×2. Esc cancels."
+                return "Drag a box to draw a table. It starts as 1×2. Press Esc to cancel."
             if (_ed.drawTool === "path")
-                return "Path — click each point. Click the first point to close; double-click, Enter or right-click to finish. Shift: angle steps. Esc cancels."
+                return "Click each point to draw a path. Click the first point to close it. To finish, double-click, press Enter or right-click. Hold Shift for angle steps, or press Esc to cancel."
             if (_ed.drawTool === "pen")
-                return "Freehand — draw with the button held down. Esc stops."
+                return "Draw with the button held down. Press Esc to stop."
             if (_ed.drawTool === "callout")
-                return "Callout — drag a box, then drag the pointer's tip. Esc cancels."
+                return "Drag a box, then drag the pointer's tip. Press Esc to cancel."
             if (_ed.drawTool.length)
-                return "Draw " + _ed.drawTool + " — drag on empty. Esc cancels."
+                return "Drag on an empty spot to draw " + _ed.drawTool + ". Press Esc to cancel."
             if (_ed.groupEditId.length) {
                 var n = _ed.nodeAt(_ed.groupEditId)
                 var mem = _ed.targetMember()
                 var who = mem ? (_ed.roleWord(_ed.fiveWayRole(mem)) || "cell") : "group"
-                return "Edit group " + _ed.groupEditId + " · " + who + ". Drag a cell to nudge. Esc done."
+                return "Editing group " + _ed.groupEditId + " · " + who + ". Drag a cell to nudge it, and press Esc when you're done."
             }
             return ""
         }

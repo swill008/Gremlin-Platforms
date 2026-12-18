@@ -49,9 +49,9 @@ def _pack_in_background(
     except Exception:
         logging.getLogger("system").exception(f"Export of {dest} failed")
         try:
-            error = hp.export_failure(dest, fallback="the file could not be written there")
+            error = hp.export_failure(dest, fallback="the file couldn't be written there")
         except Exception:
-            error = f"Export failed. {Path(dest).name} could not be written."
+            error = f"The export failed. The program couldn't write {Path(dest).name}. Choose another folder and try again."
         result = {"ok": False, "error": error}
     try:
         done(json.dumps(result))
@@ -137,7 +137,7 @@ class HardwareProfile(hp.HardwareProfile):
         if not doc:
             return json.dumps({
                 "ok": False,
-                "error": refused or "This device has no module file yet.",
+                "error": refused or "This device has no module file yet, so there's nothing to export.",
                 "device": device_name,
             })
         estimate = path.stat().st_size
@@ -173,7 +173,7 @@ class HardwareProfile(hp.HardwareProfile):
         except Exception:
             return json.dumps({"ok": False, "error": "Cannot read that file."})
         if not src or not src.is_file():
-            return json.dumps({"ok": False, "error": "File not found."})
+            return json.dumps({"ok": False, "error": "The program couldn't find that file. Check the file name and try again."})
         described = describe_zip(Path(src))
         if isinstance(described, str):
             return json.dumps({"ok": False, "error": described})
@@ -188,9 +188,9 @@ class HardwareProfile(hp.HardwareProfile):
         try:
             dest = to_local_path(dest_url)
         except Exception:
-            return "Cannot write that path."
+            return "The program can't save to that location. Choose another folder."
         if not dest or not str(dest).strip() or dest.name in ("", GMAP_EXT):
-            return "Cannot write that path."
+            return "The program can't save to that location. Choose another folder."
         if dest.suffix.lower() != GMAP_EXT:
             dest = dest.with_suffix(GMAP_EXT)
         if not hp._outside_maps(dest):
@@ -251,7 +251,7 @@ class HardwareProfile(hp.HardwareProfile):
             return json.dumps({
                 "ok": False,
                 "busy": True,
-                "error": "An export is still being written.",
+                "error": "An export is still being written. Wait for it to finish, then try again.",
             })
         modes, notes, guid = self._pack_options(options)
         plan = plan_pack(
@@ -277,7 +277,7 @@ class HardwareProfile(hp.HardwareProfile):
             self._pack_exporting = False
             return json.dumps({
                 "ok": False,
-                "error": "Export failed: it could not be started.",
+                "error": "The export couldn't start. Try again.",
             })
         self.packExportingChanged.emit()
         return json.dumps({"ok": True, "started": True})
@@ -302,14 +302,14 @@ class HardwareProfile(hp.HardwareProfile):
         except Exception:
             return json.dumps({"ok": False, "error": "Cannot read that file."})
         if not src or not src.is_file():
-            return json.dumps({"ok": False, "error": "File not found."})
+            return json.dumps({"ok": False, "error": "The program couldn't find that file. Check the file name and try again."})
         # Nothing unexpected reaches QML: a pack that breaks the reader or
         # the import is an error the window shows, and the log has why.
         try:
             return self._import_pack(Path(src), target_name, selection)
         except Exception as exc:
             hp.syslog.exception(f"Export / Import Device: import of {src} failed")
-            error = f"This file can't be read ({exc})."
+            error = f"The program can't read this file ({exc}). Check that it's a device file (.gmap)."
             return json.dumps({"ok": False, "error": error})
 
     def _import_pack(self, src: Path, target_name: str, selection: str) -> str:
@@ -324,7 +324,7 @@ class HardwareProfile(hp.HardwareProfile):
             try:
                 chosen = json.loads(selection)
             except json.JSONDecodeError:
-                return json.dumps({"ok": False, "error": "The selection could not be read."})
+                return json.dumps({"ok": False, "error": "The program couldn't read your selection. Choose it again and try again."})
         else:
             described = describe_zip(src)
             if isinstance(described, str):
@@ -362,10 +362,10 @@ class HardwareProfile(hp.HardwareProfile):
             src = to_local_path(zip_url)
             chosen = json.loads(selection) if str(selection or "").strip() else {}
         except Exception:
-            error = "The file or the selection could not be read."
+            error = "The program couldn't read the file or your selection. Choose them again and try again."
             return json.dumps({"ok": False, "error": error})
         if not src or not src.is_file():
-            return json.dumps({"ok": False, "error": "File not found."})
+            return json.dumps({"ok": False, "error": "The program couldn't find that file. Check the file name and try again."})
         chosen = chosen if isinstance(chosen, dict) else {}
         if chosen.get("target") == "new":
             return json.dumps(preview_new(Path(src), target_name, chosen))

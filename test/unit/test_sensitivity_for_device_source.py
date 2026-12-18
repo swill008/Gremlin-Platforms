@@ -80,7 +80,7 @@ def test_the_axis_list_marks_unsaved_axes() -> None:
     assert "visible: !!modelData.edited" in text
     assert 'text: "edited"' in text
     # The key under the list (D-SENS-FLOW): "edited  not saved yet".
-    assert 'text: "not saved yet"' in text
+    assert 'text: "Not saved yet"' in text
 
 
 # D-SENS-FLOW (the mock-ups in claude/plans/sensitivity-window-flow/). Each test below fails
@@ -103,16 +103,16 @@ def test_the_header_has_the_axis_name_summary_and_copy_button() -> None:
     assert '"Precision on (hold)"' in text
     assert 'text: "Copy to other axes…  ▾"' in text
     # One axis only: grey, with the reason as its tooltip.
-    assert 'ToolTip.text: "no other axes"' in text
+    assert 'ToolTip.text: "No other axes"' in text
 
 
 def test_copy_to_other_axes_lists_the_other_axes_and_copies_into_kept_edits() -> None:
     """The tick list, its notes, and the model call (nothing written until Save)."""
     text = _read("qml/SensitivityWindow.qml")
     assert '"\'s settings to:"' in text
-    assert 'text: "● its own settings are replaced"' in text
+    assert 'text: "● Its own settings will be replaced"' in text
     assert "visible: !!modelData.has" in text
-    assert 'ToolTip.text: "Copied axes become edited until Save."' in text
+    assert 'ToolTip.text: "Axes you copy to count as edited until you choose Save."' in text
     assert "_model.copyToAxes(keys)" in text
     model = _read("native/crates/ui/src/sensitivity_model.rs")
     assert "fn copy_to_axes(self: Pin<&mut SensitivityWindowModel>, keys: &QStringList);" in model
@@ -186,7 +186,7 @@ def test_the_steps_are_numbered_with_a_visible_basic_advanced_switch_and_no_fold
 def test_the_bottom_bar_texts() -> None:
     """Save writes every edited axis; Remove from <axis> (neutral, not red); Cancel; Save."""
     text = _read("qml/SensitivityWindow.qml")
-    assert ': "Save writes every edited axis."' in text
+    assert ": \"Save saves every axis you've edited.\"" in text
     assert 'text: "Remove from " + ' in text
     assert "DangerButton" not in text
     assert 'text: "Cancel"' in text
@@ -245,12 +245,12 @@ def test_the_helper_notes_are_tooltips_and_the_save_reason_is_in_the_bottom_bar(
     assert "note:" not in text
     # The chart's tooltip says what the dot is.
     assert 'objectName: "sensitivityChartTip"' in text
-    assert '"Move the stick: the gold dot shows where it is on the curve right now."' in text
+    assert '"Move the stick and the gold dot shows where it is on the curve."' in text
     # Save's reason is the model's sentence, shown in the bar; else what Save does.
     assert 'objectName: "sensitivitySaveNote"' in text
     assert "readonly property string _saveNote: _model.saveProblem" in text
     assert "maximumLineCount: 2" in text
-    assert 'text: _root._saveNote.length ? _root._saveNote : "Save writes every edited axis."' in text
+    assert "text: _root._saveNote.length ? _root._saveNote : \"Save saves every axis you've edited.\"" in text
     assert "color: _root._saveNote.length ? Style.warn : Style.fgMuted" in text
     # The warning about a choice stays visible.
-    assert 'text: "● its own settings are replaced"' in text
+    assert 'text: "● Its own settings will be replaced"' in text

@@ -355,15 +355,15 @@ class HardwareLayoutStore:
         old = (old_name or "").strip()
         new = " ".join((new_name or "").split())
         if not old or old not in self._groups:
-            raise GremlinError(f"No group named '{old_name}' exists")
+            raise GremlinError(f"There's no group named '{old_name}'.")
         if not new:
-            raise GremlinError("A group needs a name")
+            raise GremlinError("Give the group a name.")
         clash = next(
             (name for name in self._groups if name != old and _same_group(name, new)),
             None,
         )
         if clash is not None:
-            raise GremlinError(f"A group named '{clash}' already exists")
+            raise GremlinError(f"There's already a group named '{clash}'. Choose another name.")
         self._groups = [new if name == old else name for name in self._groups]
         self._group_of = {
             key: (new if name == old else name) for key, name in self._group_of.items()

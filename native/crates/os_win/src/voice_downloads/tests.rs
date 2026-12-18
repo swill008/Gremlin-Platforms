@@ -294,7 +294,7 @@ fn a_part_that_is_not_https_or_has_an_unsafe_name_is_refused() {
     let http: &'static Part = Box::leak(Box::new(http));
     assert_eq!(
         dl.plan(&manifest(vec![http])).refused.as_deref(),
-        Some("piper/http: address is not https; refused")
+        Some("piper/http: the address isn't https, so it was refused")
     );
     let mut name = *file_part("piper/name", "a.bin", b"data");
     name.name = "..\\a.bin";
@@ -429,7 +429,9 @@ fn a_wrong_checksum_is_refused_and_deleted() {
 
     assert_eq!(
         end(&events),
-        &DownloadEvent::Failed("voice.bin: checksum does not match; refused".to_owned())
+        &DownloadEvent::Failed(
+            "voice.bin: the checksum doesn't match, so it was refused".to_owned()
+        )
     );
     assert!(!dl.is_ready(p));
     assert!(!root.join("piper").join("v").exists());
@@ -447,7 +449,9 @@ fn a_wrong_size_is_refused_and_deleted() {
 
     assert_eq!(
         end(&events),
-        &DownloadEvent::Failed("voice.bin: checksum does not match; refused".to_owned())
+        &DownloadEvent::Failed(
+            "voice.bin: the checksum doesn't match, so it was refused".to_owned()
+        )
     );
     assert_no_leftovers(&root);
 }
@@ -695,7 +699,10 @@ fn bytes_that_are_not_a_bzip2_archive_fail_with_a_clear_text() {
 
     match end(&events) {
         DownloadEvent::Failed(text) => {
-            assert!(text.starts_with("voice.tar.bz2: cannot unpack"), "{text}")
+            assert!(
+                text.starts_with("voice.tar.bz2: the program can't unpack it"),
+                "{text}"
+            )
         }
         other => panic!("expected a failure, got {other:?}"),
     }

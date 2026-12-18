@@ -365,7 +365,7 @@ fn file_checks() {
     info.sha256 = "00";
     assert_eq!(
         check_bundled(path, &info),
-        "bundled vJoy file fingerprint (SHA-256) does not match"
+        "bundled vJoy file fingerprint (SHA-256) doesn't match"
     );
     info.sha256 = "";
     assert_eq!(

@@ -83,7 +83,7 @@ def _open_copy(ui: Ui) -> list[Item]:
         for i in items
         if i["text"] == "Test Stick" and str(i["name"]).startswith("libraryRowName")
     )
-    wtools.click(ui, LIBRARY, str(row["name"]))
+    wtools.click_when_still(ui, LIBRARY, str(row["name"]))
     ui.press(LIBRARY, "libraryCopyButton")
     return wtools.wait(
         ui,

@@ -2,7 +2,7 @@ usage: gremlin-ctl window [-h]
                           {open,close,read,screenshot,press,type,key,click,drag,resize,set}
                           target [rest ...]
 
-open, close, read, screenshot or act in a window
+opens, closes, reads or screenshots a window, or acts in it
 
 positional arguments:
   {open,close,read,screenshot,press,type,key,click,drag,resize,set}

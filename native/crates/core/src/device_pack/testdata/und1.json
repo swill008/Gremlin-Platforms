@@ -124,7 +124,7 @@
     },
     {
      "id": "wires",
-     "title": "Wires",
+     "title": "Actions",
      "items": [
       {
        "id": "wire:Combat",
@@ -261,18 +261,18 @@
     "devices": [],
     "xbox": false,
     "vjoy_problem": [
-     "vJoy is not installed or not running",
+     "vJoy isn't installed or isn't running.",
      "Open Tools \u203a Drivers to install vJoy, then restart the program."
     ],
     "xbox_problem": [
-     "ViGEmBus is not installed",
-     "Install ViGEmBus 1.22 from the Nefarius releases page, then restart the program. This program does not download or bundle that installer."
+     "ViGEmBus isn't installed.",
+     "Install ViGEmBus 1.22 from the Nefarius releases page, then restart the program. This program doesn't download or bundle that installer."
     ],
     "describe": [
-     "vJoy is not installed or not running: wires to vJoy won't do anything. Open Tools \u203a Drivers to install vJoy, then restart the program."
+     "vJoy isn't installed or isn't running. Actions that send to vJoy won't work. Open Tools \u203a Drivers to install vJoy, then restart the program."
     ],
     "preview": [
-     "vJoy is not installed or not running: wires to vJoy won't do anything. Open Tools \u203a Drivers to install vJoy, then restart the program."
+     "vJoy isn't installed or isn't running. Actions that send to vJoy won't work. Open Tools \u203a Drivers to install vJoy, then restart the program."
     ]
    },
    {
@@ -286,14 +286,14 @@
      ""
     ],
     "xbox_problem": [
-     "ViGEmBus is not installed",
-     "Install ViGEmBus 1.22 from the Nefarius releases page, then restart the program. This program does not download or bundle that installer."
+     "ViGEmBus isn't installed.",
+     "Install ViGEmBus 1.22 from the Nefarius releases page, then restart the program. This program doesn't download or bundle that installer."
     ],
     "describe": [
-     "vJoy 2 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+     "vJoy 2 isn't set up in the vJoy driver, so actions that send to it won't work. Add it in Tools › Drivers."
     ],
     "preview": [
-     "vJoy 2 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+     "vJoy 2 isn't set up in the vJoy driver, so actions that send to it won't work. Add it in Tools › Drivers."
     ]
    },
    {
@@ -311,10 +311,10 @@
      ""
     ],
     "describe": [
-     "vJoy 1 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+     "vJoy 1 isn't set up in the vJoy driver, so actions that send to it won't work. Add it in Tools › Drivers."
     ],
     "preview": [
-     "vJoy 1 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+     "vJoy 1 isn't set up in the vJoy driver, so actions that send to it won't work. Add it in Tools › Drivers."
     ]
    }
   ]
@@ -347,7 +347,7 @@
   "can_undo_after": false,
   "again": {
    "ok": false,
-   "error": "There is no import to restore."
+   "error": "There's no import to restore."
   },
   "files_after_undo": {
    "Right stick/imported/module 2026-01-JAN_00_00_00.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9",
@@ -357,7 +357,7 @@
  "answer": {
   "ok": true,
   "error": null,
-  "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module 2026-01-JAN_00_00_00.json.\nLeft out controls Right stick doesn't have: Button 5, Throttle.\nNames for controls that are not checked were left out.\nThe Output View Appearance points at Throttle, and that axis is not checked.\n\nReplaced the wires of Right stick in Combat, Default (0 controls had actions here). Save the profile to keep them.\nCombat: 2 wires from the file.\nDefault: 5 wires from the file.\nCreated Combat.\nLeft out wires for controls Right stick doesn't have: Throttle, Button 5.",
+  "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module 2026-01-JAN_00_00_00.json.\nLeft out controls that Right stick doesn't have: Button 5, Throttle.\nNames for controls you didn't tick were left out.\nThe Output View Appearance uses Throttle, but you didn't tick that axis.\n\nReplaced the actions of Right stick in Combat, Default. 0 controls had actions there before. Save the profile to keep the new ones.\nCombat: 2 actions from the file.\nDefault: 5 actions from the file.\nAdded these modes to the profile: Combat.\nLeft out actions for controls that Right stick doesn't have: Throttle, Button 5.",
   "device": "Right stick"
  },
  "files_before": {

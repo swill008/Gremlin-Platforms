@@ -250,7 +250,7 @@ impl AppProgram {
                     },
                     &options,
                 )
-                .map_err(|e| StartupError::new("The program could not start.", e.to_string()))
+                .map_err(|e| StartupError::new("The program couldn't start.", e.to_string()))
             }
             Mode::Normal => {
                 let exe_dir = self.exe.parent().unwrap_or(Path::new("")).to_path_buf();
@@ -260,7 +260,7 @@ impl AppProgram {
                     !self.no_hooks,
                     Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
                 )
-                .map_err(|e| StartupError::new("The program could not start.", e))?;
+                .map_err(|e| StartupError::new("The program couldn't start.", e))?;
                 Runtime::build_with(
                     TestInputs {
                         clock: Arc::clone(&self.clock),
@@ -271,7 +271,7 @@ impl AppProgram {
                     drivers,
                     &options,
                 )
-                .map_err(|e| StartupError::new("The program could not start.", e.to_string()))
+                .map_err(|e| StartupError::new("The program couldn't start.", e.to_string()))
             }
         }
     }
@@ -996,7 +996,7 @@ impl Program for AppProgram {
     fn early_failure(&mut self) -> Option<StartupError> {
         if let Err(error) = std::fs::create_dir_all(&self.user_folder) {
             return Some(StartupError::new(
-                "The user folder could not be made.",
+                "The program couldn't create your user folder.",
                 format!("{}: {error}", self.user_folder.display()),
             ));
         }
@@ -1023,7 +1023,7 @@ impl Program for AppProgram {
         let logs_dir = folders.logs_dir();
         if let Err(error) = crate::logs::open(&logs_dir, &config) {
             return Some(StartupError::new(
-                "The log files could not be opened.",
+                "The program couldn't open its log files.",
                 format!("{}: {error}", logs_dir.display()),
             ));
         }
@@ -1081,19 +1081,22 @@ impl Program for AppProgram {
             &mut std::io::stderr(),
         ) else {
             return Err(StartupError::new(
-                "The command line was not understood.",
+                "The program didn't understand the command line.",
                 "",
             ));
         };
         set_qt_environment();
         let qt = QtApplication::create(&self.argv, self.scaling_off, None).ok_or_else(|| {
-            StartupError::new("Qt could not start.", "an application exists already")
+            StartupError::new(
+                "The program couldn't start its window system.",
+                "an application exists already",
+            )
         })?;
         ::log::info!(target: "system", "Qt platform: {}", qt.platform_name());
         let config = self
             .config
             .clone()
-            .ok_or_else(|| StartupError::new("The program could not start.", "no settings"))?;
+            .ok_or_else(|| StartupError::new("The program couldn't start.", "no settings"))?;
         let font = dp(15.0, self.scaling_off, Some(&config));
         if let Err(failed) = qt.setup(
             &IDENTITY,
@@ -1155,7 +1158,10 @@ impl Program for AppProgram {
         let mut app = App { qt, limit: None };
         let engine = self.make_engine();
         if engine == 0 {
-            return Err(StartupError::new("Qt could not start.", "no QML engine"));
+            return Err(StartupError::new(
+                "The program couldn't start its window system.",
+                "no QML engine",
+            ));
         }
         app.qt.set_engine(engine);
         let mut errors = String::new();
@@ -1213,10 +1219,7 @@ impl Program for AppProgram {
             }
             if roots <= 0 {
                 self.runtime = Some(runtime);
-                return Err(StartupError::new(
-                    "The main window could not be loaded.",
-                    errors,
-                ));
+                return Err(StartupError::new("The main window couldn't load.", errors));
             }
         }
         if let Some(api) = runtime.control_api() {

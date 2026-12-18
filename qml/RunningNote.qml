@@ -21,6 +21,6 @@ Label {
     color: Style.warn
     font.pixelSize: Style.dp(12)
     text: appliesAtOnce
-        ? "The profile is running. Saved changes work at once."
+        ? "The profile is running. Changes you save take effect right away."
         : "The profile is running."
 }

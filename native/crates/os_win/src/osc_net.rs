@@ -987,7 +987,7 @@ const ADDR_IN_USE: i32 = 10048;
 const ADDR_NOT_AVAIL: i32 = 10049;
 const ACCESS: i32 = 10013;
 
-/// The text under "Could not bind OSC on host:port." (`osc.bind_error_detail`): the OS text
+/// The text under "The program couldn't use host:port for OSC." (`osc.bind_error_detail`): the OS text
 /// and, for a port in use, the program holding it. Looks the holder up on Windows.
 pub fn bind_error_detail(port: u16, error: &io::Error) -> String {
     let holder = if is_in_use(error) {
@@ -1035,7 +1035,7 @@ pub fn bind_error_reason(host: &str, port: u16, error: &io::Error) -> String {
     if is_in_use(error) {
         format!("port {port} is in use")
     } else if code == Some(ADDR_NOT_AVAIL) || error.kind() == ErrorKind::AddrNotAvailable {
-        format!("{host} is not an address of this PC")
+        format!("{host} isn't an address of this PC")
     } else if code == Some(ACCESS) {
         format!("Windows refused port {port}")
     } else {
@@ -2491,7 +2491,7 @@ mod tests {
         );
         assert_eq!(
             bind_error_reason("192.0.2.1", 0, &error),
-            "192.0.2.1 is not an address of this PC"
+            "192.0.2.1 isn't an address of this PC"
         );
         // Any other code: Python's `strerror`, no code, no final period.
         assert_eq!(

@@ -17,9 +17,10 @@ use crate::props::{read_float, read_string};
 /// `osc_output.REPLY`: the last sender.
 const REPLY: &str = "reply";
 
-const NO_SLASH: &str = "An OSC address starts with /.";
+const NO_SLASH: &str = "An OSC address must start with /.";
 const BLANK: &str = "Enter an address.";
-const NO_PATTERN: &str = "An address sent out can't be a pattern (* ? [ ] { }).";
+const NO_PATTERN: &str =
+    "An OSC address you send to can't contain pattern characters (* ? [ ] { }).";
 
 /// One `values` entry (`send_osc.clean_values`).
 #[derive(Clone, Debug, PartialEq)]

@@ -390,7 +390,7 @@ class SystemTrayIcon(QtCore.QObject):
             return
         self.show_balloon(
             "Gremlin-Platforms is still running",
-            "It is in the system tray. Exit from the tray icon's menu.",
+            "It's still in the system tray. To exit, use the tray icon's menu.",
         )
         cfg.set("global", "internal", "tray-notice-shown", True)
 

@@ -180,7 +180,7 @@ def test_delete_device_steps_say_an_autosave_is_kept() -> None:
     assert "Save a copy" not in page and "_saveCopyBox" not in page
     assert "_deleteSaveCopy" not in page
     explain = _function_source(page, "explainBody")
-    assert "autosave of this device is kept in the Device Library" in explain
+    assert "keeps an autosave of this device in the Device Library" in explain
     assert "model.deleteDevice(raw, guid)" in page
     assert "deleted devices" not in page
 

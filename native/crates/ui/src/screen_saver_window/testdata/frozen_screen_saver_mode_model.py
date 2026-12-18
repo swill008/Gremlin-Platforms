@@ -937,8 +937,8 @@ def _before_power_off() -> PowerOffWait | None:
     try:
         devices = _saved_pairs()
     except Exception:
-        _log.exception("Screen Saver Mode: the connected devices could not be read")
-        _trace("devices not disabled: the connected devices could not be read")
+        _log.exception("Screen Saver Mode: the connected devices couldn't be read")
+        _trace("devices not disabled: the connected devices couldn't be read")
         return None
     if not devices:
         _trace("devices not disabled: no Automatic device is connected")
@@ -1147,14 +1147,14 @@ def _saver_problem_text(problem: str) -> str:
     if problem == "no_screen_saver":
         return "No screen saver is chosen in Windows."
     if problem == "windows_never":
-        return "Windows never starts the screen saver: type a time to use this timer."
+        return "Windows never starts the screen saver. Type a time to use this timer."
     return ""
 
 
 def _off_problem_text(problem: str) -> str:
     """The Power off displays row's problem (S5)."""
     if problem == "windows_never":
-        return "Windows never turns the display off: type a time to use this timer."
+        return "Windows never turns the display off. Type a time to use this timer."
     return ""
 
 
@@ -2394,7 +2394,7 @@ class ScreenSaverModeModel(QtCore.QObject):
         else:
             # The switch goes back to what Windows has and the window says
             # why (S14).
-            self._messages[which] = error or "The change wasn't made."
+            self._messages[which] = error or "The change wasn't made. Try again."
             _log.warning(
                 f"Screen Saver Mode: Ignore {'on' if ignored else 'off'} for "
                 f"{name} ({kind}) failed: {self._messages[which]}"

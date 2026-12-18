@@ -625,7 +625,7 @@ impl BackendRules {
                 &[
                     "Auto-load".to_owned(),
                     format!(
-                        "{} was not loaded: the file is missing.",
+                        "{} wasn't loaded, because the file is missing.",
                         path_name(profile_path)
                     ),
                 ],
@@ -994,7 +994,7 @@ impl BackendRules {
         let path = host.to_local_path(qml_url);
         if path.is_empty() || path == "." {
             *self.save_failure.borrow_mut() =
-                "The profile wasn't saved: it has no file.".to_owned();
+                "The profile wasn't saved because it has no file yet. Save it with a file name first.".to_owned();
             return false;
         }
         // Written first: a save that fails leaves the profile on its file.
@@ -1021,7 +1021,8 @@ impl BackendRules {
                 );
                 *self.save_notice.borrow_mut() =
                     gremlin_core::stores::plain_save_failure(&path, &error.class, &error.message);
-                *self.save_failure.borrow_mut() = format!("The profile wasn't saved: {exact}.");
+                *self.save_failure.borrow_mut() =
+                    format!("The profile wasn't saved. {exact}. Check the folder and try again.");
                 return false;
             }
         }
@@ -1033,7 +1034,7 @@ impl BackendRules {
                 str_repr(&path.replace('\\', "/"))
             ));
             *self.save_failure.borrow_mut() =
-                format!("The profile wasn't saved: '{path}' isn't there after writing.");
+                format!("The profile wasn't saved: the file '{path}' isn't there after saving. Try saving again.");
             return false;
         }
         self.record_profile_use(host, &path);
@@ -1219,10 +1220,10 @@ impl BackendRules {
     ) -> Result<bool, PyError> {
         *self.load_problem.borrow_mut() = String::new();
         if !host.isfile(fpath) {
-            *self.load_problem.borrow_mut() = "The file isn't there any more.".to_owned();
+            *self.load_problem.borrow_mut() = "That file isn't there anymore.".to_owned();
             if report {
                 host.display_error(
-                    &format!("Could not load the profile {fpath}: the file does not exist."),
+                    &format!("The program couldn't load the profile {fpath}, because the file doesn't exist."),
                     "",
                 );
             }
@@ -1253,7 +1254,7 @@ impl BackendRules {
                     "A new, empty profile is open instead.".to_owned()
                 };
                 host.display_error(
-                    &format!("Could not load the profile {fpath}."),
+                    &format!("The program couldn't load the profile {fpath}."),
                     &format!("{reason}\n\n{tail}"),
                 );
             }
@@ -1373,9 +1374,9 @@ impl BackendRules {
             return Ok(false);
         }
         if !host.isfile(&local) {
-            *self.load_problem.borrow_mut() = "The file isn't there any more.".to_owned();
+            *self.load_problem.borrow_mut() = "That file isn't there anymore.".to_owned();
             host.display_error(
-                &format!("Could not load the profile {local}: the file does not exist."),
+                &format!("The program couldn't load the profile {local}, because the file doesn't exist."),
                 "",
             );
             return Ok(false);
@@ -1384,7 +1385,7 @@ impl BackendRules {
         if let Err(error) = self.read_pending(host, &local) {
             let reason = Self::plain_load_failure(host, &local, error);
             host.display_error(
-                &format!("Could not load the profile {local}."),
+                &format!("The program couldn't load the profile {local}."),
                 &format!("{reason}\n\nThe profile you had open is still open."),
             );
             return Ok(false);

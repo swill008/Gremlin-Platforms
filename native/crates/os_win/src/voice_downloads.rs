@@ -289,7 +289,7 @@ impl VoiceDownloads {
         let end = panic::catch_unwind(AssertUnwindSafe(|| self.run(manifest, &**events)))
             .unwrap_or_else(|_| {
                 self.remove_download_dir();
-                DownloadEvent::Failed("The download stopped unexpectedly.".to_owned())
+                DownloadEvent::Failed("The download stopped unexpectedly. Try again.".to_owned())
             });
         drop(guard);
         (**events)(end);
@@ -345,7 +345,8 @@ impl VoiceDownloads {
         report: &dyn Fn(u64, bool),
     ) -> Result<(), PartEnd> {
         let folder = self.root.join(DOWNLOAD_DIR);
-        fs::create_dir_all(&folder).map_err(io_fail(part, "cannot make the download folder"))?;
+        fs::create_dir_all(&folder)
+            .map_err(io_fail(part, "the program can't make the download folder"))?;
         let file = folder.join(format!("{}.part", part.name));
         let _ = fs::remove_file(&file);
         let end = self.fetch.download(
@@ -370,9 +371,14 @@ impl VoiceDownloads {
 
     /// Size and SHA-256 of the fetched file against the pins.
     fn verify(&self, file: &Path, part: &Part) -> Result<(), PartEnd> {
-        let mismatch =
-            || PartEnd::Failed(format!("{}: checksum does not match; refused", part.name));
-        let mut reader = File::open(file).map_err(io_fail(part, "cannot read the download"))?;
+        let mismatch = || {
+            PartEnd::Failed(format!(
+                "{}: the checksum doesn't match, so it was refused",
+                part.name
+            ))
+        };
+        let mut reader =
+            File::open(file).map_err(io_fail(part, "the program can't read the download"))?;
         let mut hasher = Sha256::new();
         let mut size = 0_u64;
         let mut buf = vec![0_u8; BUFFER];
@@ -382,7 +388,7 @@ impl VoiceDownloads {
             }
             let n = reader
                 .read(&mut buf)
-                .map_err(io_fail(part, "cannot read the download"))?;
+                .map_err(io_fail(part, "the program can't read the download"))?;
             if n == 0 {
                 break;
             }
@@ -400,11 +406,11 @@ impl VoiceDownloads {
         let dir = self.part_dir(part);
         let new = new_dir(&dir);
         let _ = fs::remove_dir_all(&new);
-        fs::create_dir_all(&new).map_err(io_fail(part, "cannot make the folder"))?;
+        fs::create_dir_all(&new).map_err(io_fail(part, "the program can't make the folder"))?;
         match part.payload {
             Payload::File => {
                 fs::rename(file, new.join(part.name))
-                    .map_err(io_fail(part, "cannot keep the download"))?;
+                    .map_err(io_fail(part, "the program can't keep the download"))?;
             }
             Payload::TarBz2 { strip, expect } => {
                 self.unpack(file, &new, strip, part)?;
@@ -420,11 +426,15 @@ impl VoiceDownloads {
         }
         let marker = serde_json::json!({ "sha256": part.sha256, "size": part.size });
         fs::write(new.join(READY_FILE), marker.to_string())
-            .map_err(io_fail(part, "cannot write the marker"))?;
+            .map_err(io_fail(part, "the program can't write the marker"))?;
         if dir.exists() {
-            fs::remove_dir_all(&dir).map_err(io_fail(part, "cannot replace the old folder"))?;
+            fs::remove_dir_all(&dir)
+                .map_err(io_fail(part, "the program can't replace the old folder"))?;
         }
-        fs::rename(&new, &dir).map_err(io_fail(part, "cannot move the folder into place"))?;
+        fs::rename(&new, &dir).map_err(io_fail(
+            part,
+            "the program can't move the folder into place",
+        ))?;
         let _ = fs::remove_file(file);
         Ok(())
     }
@@ -432,7 +442,9 @@ impl VoiceDownloads {
     /// Unpacks a .tar.bz2 into `dest`, dropping the `strip` top folder. Only files and folders
     /// are made; any path outside `dest`, link or device entry refuses the whole archive.
     fn unpack(&self, archive: &Path, dest: &Path, strip: &str, part: &Part) -> Result<(), PartEnd> {
-        let broken = |e: io::Error| PartEnd::Failed(format!("{}: cannot unpack: {e}", part.name));
+        let broken = |e: io::Error| {
+            PartEnd::Failed(format!("{}: the program can't unpack it: {e}", part.name))
+        };
         let file = File::open(archive).map_err(broken)?;
         let mut tar = tar::Archive::new(bzip2::read::BzDecoder::new(BufReader::new(file)));
         let mut written = 0_u64;
@@ -487,7 +499,7 @@ impl VoiceDownloads {
             }
             let n = from
                 .read(&mut buf)
-                .map_err(io_fail(part, "cannot unpack"))?;
+                .map_err(io_fail(part, "the program can't unpack it"))?;
             if n == 0 {
                 return Ok(());
             }
@@ -499,7 +511,7 @@ impl VoiceDownloads {
                 )));
             }
             to.write_all(&buf[..n])
-                .map_err(io_fail(part, "cannot write the unpacked file"))?;
+                .map_err(io_fail(part, "the program can't write the unpacked file"))?;
         }
     }
 
@@ -542,7 +554,10 @@ fn refusal(part: &Part) -> Option<String> {
         .get(..8)
         .is_some_and(|p| p.eq_ignore_ascii_case("https://"));
     if !https {
-        return Some(format!("{}: address is not https; refused", part.id));
+        return Some(format!(
+            "{}: the address isn't https, so it was refused",
+            part.id
+        ));
     }
     if !plain_name(part.name) || !part.id.split('/').all(plain_name) {
         return Some(format!("{}: unsafe file name; refused", part.id));

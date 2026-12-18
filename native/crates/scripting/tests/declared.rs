@@ -169,7 +169,7 @@ fn the_time_limit_is_said_without_the_script_lead() {
         .unwrap();
     assert_eq!(
         failure.described,
-        "Its top-level code did not finish within 0.3 s (it may loop or wait)"
+        "Its top-level code didn't finish within 0.3 s. It may loop or wait."
     );
     assert!(failure
         .error

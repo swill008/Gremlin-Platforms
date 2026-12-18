@@ -776,7 +776,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "An OSC address starts with / and has no spaces, e.g. /fire.",
+      "message": "An OSC address starts with / and has no spaces, for example /fire.",
       "kindChoices": [
        {
         "value": "mode",
@@ -887,7 +887,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "An OSC address starts with / and has no spaces, e.g. /fire.",
+      "message": "An OSC address starts with / and has no spaces, for example /fire.",
       "kindChoices": [
        {
         "value": "mode",
@@ -995,7 +995,7 @@
        "a": [
         "/x/*"
        ],
-       "r": "An address sent out can't be a pattern (* ? [ ] { })."
+       "r": "An OSC address you send to can't contain pattern characters (* ? [ ] { })."
       }
      ],
      "ret": false,
@@ -1008,7 +1008,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "An address sent out can't be a pattern (* ? [ ] { }).",
+      "message": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
       "kindChoices": [
        {
         "value": "mode",
@@ -1315,7 +1315,7 @@
       "syncEnabled": true,
       "syncAddress": "/sync",
       "feedbackRate": "50",
-      "message": "Messages per second is a whole number, 1 or more.",
+      "message": "Use a whole number for messages per second, 1 or higher.",
       "kindChoices": [
        {
         "value": "mode",
@@ -1426,7 +1426,7 @@
       "syncEnabled": true,
       "syncAddress": "/sync",
       "feedbackRate": "50",
-      "message": "Messages per second is a whole number, 1 or more.",
+      "message": "Use a whole number for messages per second, 1 or higher.",
       "kindChoices": [
        {
         "value": "mode",
@@ -2166,7 +2166,7 @@
       "syncEnabled": true,
       "syncAddress": "/sync",
       "feedbackRate": "30",
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "kindChoices": [
        {
         "value": "mode",
@@ -2277,7 +2277,7 @@
       "syncEnabled": true,
       "syncAddress": "/sync",
       "feedbackRate": "30",
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "kindChoices": [
        {
         "value": "mode",
@@ -3892,7 +3892,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "kindChoices": [
        {
         "value": "mode",
@@ -4034,7 +4034,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "kindChoices": [
        {
         "value": "mode",
@@ -4163,7 +4163,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "kindChoices": [
        {
         "value": "mode",
@@ -6493,7 +6493,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "The number is a whole number, 1 or more.",
+      "message": "Use a whole number, 1 or higher.",
       "kindChoices": [
        {
         "value": "mode",
@@ -9801,7 +9801,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "An OSC address starts with / and has no spaces, e.g. /fire.",
+      "message": "An OSC address starts with / and has no spaces, for example /fire.",
       "kindChoices": [
        {
         "value": "mode",
@@ -9964,7 +9964,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "An OSC address starts with / and has no spaces, e.g. /fire.",
+      "message": "An OSC address starts with / and has no spaces, for example /fire.",
       "kindChoices": [
        {
         "value": "mode",
@@ -10450,7 +10450,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "Min and Max are numbers, e.g. 0 or 1.5.",
+      "message": "Use numbers for Min and Max, for example 0 or 1.5.",
       "kindChoices": [
        {
         "value": "mode",
@@ -13818,7 +13818,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "kindChoices": [
        {
         "value": "mode",
@@ -15760,7 +15760,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "1000000000000000019884624838656",
-      "message": "Messages per second is a whole number, 1 or more.",
+      "message": "Use a whole number for messages per second, 1 or higher.",
       "kindChoices": [
        {
         "value": "mode",
@@ -15926,7 +15926,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "1000000000000000019884624838656",
-      "message": "Messages per second is a whole number, 1 or more.",
+      "message": "Use a whole number for messages per second, 1 or higher.",
       "kindChoices": [
        {
         "value": "mode",
@@ -19943,7 +19943,7 @@
        }
       }
      ],
-     "ret": "Page is a whole number, 1 or more.",
+     "ret": "Use a whole number for the page, 1 or higher.",
      "raises": null,
      "state": {
       "feedbackEnabled": true,
@@ -19953,7 +19953,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "1000000000000000019884624838656",
-      "message": "Page is a whole number, 1 or more.",
+      "message": "Use a whole number for the page, 1 or higher.",
       "kindChoices": [
        {
         "value": "mode",
@@ -20148,7 +20148,7 @@
        }
       }
      ],
-     "ret": "A variable name has no spaces, e.g. gremlin_mode.",
+     "ret": "A variable name can't have spaces, for example gremlin_mode.",
      "raises": null,
      "state": {
       "feedbackEnabled": true,
@@ -20158,7 +20158,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "1000000000000000019884624838656",
-      "message": "A variable name has no spaces, e.g. gremlin_mode.",
+      "message": "A variable name can't have spaces, for example gremlin_mode.",
       "kindChoices": [
        {
         "value": "mode",
@@ -23538,7 +23538,7 @@
        ]
       }
      ],
-     "ret": "Create the custom variable in Companion first.",
+     "ret": "Create the custom variable in Companion first, then come back here.",
      "raises": null,
      "state": {
       "feedbackEnabled": true,
@@ -23974,7 +23974,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "30",
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "kindChoices": [
        {
         "value": "mode",
@@ -24176,7 +24176,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "30",
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "kindChoices": [
        {
         "value": "mode",
@@ -24343,7 +24343,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "30",
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "kindChoices": [
        {
         "value": "mode",
@@ -24510,7 +24510,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "30",
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "kindChoices": [
        {
         "value": "mode",
@@ -25804,7 +25804,7 @@
        }
       }
      ],
-     "ret": "A variable name has no spaces, e.g. gremlin_mode.",
+     "ret": "A variable name can't have spaces, for example gremlin_mode.",
      "raises": null,
      "state": {
       "feedbackEnabled": true,
@@ -25814,7 +25814,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "A variable name has no spaces, e.g. gremlin_mode.",
+      "message": "A variable name can't have spaces, for example gremlin_mode.",
       "kindChoices": [
        {
         "value": "mode",
@@ -25952,7 +25952,7 @@
        }
       }
      ],
-     "ret": "A variable name has no spaces, e.g. gremlin_mode.",
+     "ret": "A variable name can't have spaces, for example gremlin_mode.",
      "raises": null,
      "state": {
       "feedbackEnabled": true,
@@ -25962,7 +25962,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "A variable name has no spaces, e.g. gremlin_mode.",
+      "message": "A variable name can't have spaces, for example gremlin_mode.",
       "kindChoices": [
        {
         "value": "mode",
@@ -26259,7 +26259,7 @@
        ]
       }
      ],
-     "ret": "Create the custom variable in Companion first.",
+     "ret": "Create the custom variable in Companion first, then come back here.",
      "raises": null,
      "state": {
       "feedbackEnabled": true,
@@ -26430,7 +26430,7 @@
        }
       }
      ],
-     "ret": "Page is a whole number, 1 or more.",
+     "ret": "Use a whole number for the page, 1 or higher.",
      "raises": null,
      "state": {
       "feedbackEnabled": true,
@@ -26440,7 +26440,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "Page is a whole number, 1 or more.",
+      "message": "Use a whole number for the page, 1 or higher.",
       "kindChoices": [
        {
         "value": "mode",
@@ -26601,7 +26601,7 @@
        }
       }
      ],
-     "ret": "Row and column are whole numbers, 0 or more.",
+     "ret": "Use whole numbers for the row and column, 0 or higher.",
      "raises": null,
      "state": {
       "feedbackEnabled": true,
@@ -26611,7 +26611,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "Row and column are whole numbers, 0 or more.",
+      "message": "Use whole numbers for the row and column, 0 or higher.",
       "kindChoices": [
        {
         "value": "mode",
@@ -27153,7 +27153,7 @@
        }
       }
      ],
-     "ret": "A color is #rrggbb, e.g. #2a7a46.",
+     "ret": "Type a color as #rrggbb, for example #2a7a46.",
      "raises": null,
      "state": {
       "feedbackEnabled": true,
@@ -27163,7 +27163,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "A color is #rrggbb, e.g. #2a7a46.",
+      "message": "Type a color as #rrggbb, for example #2a7a46.",
       "kindChoices": [
        {
         "value": "mode",
@@ -29577,7 +29577,7 @@
        "r": []
       }
      ],
-     "ret": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+     "ret": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
      "raises": null,
      "state": {
       "feedbackEnabled": true,
@@ -29587,7 +29587,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "kindChoices": [
        {
         "value": "mode",
@@ -29978,7 +29978,7 @@
        "r": []
       }
      ],
-     "ret": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+     "ret": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
      "raises": null,
      "state": {
       "feedbackEnabled": true,
@@ -29988,7 +29988,7 @@
       "syncEnabled": true,
       "syncAddress": "/gremlin/sync",
       "feedbackRate": "50",
-      "message": "The file wasn't saved: it couldn't be written. Your changes are still open.",
+      "message": "The file couldn't be written, so nothing was saved. Your changes are still open here.",
       "kindChoices": [
        {
         "value": "mode",

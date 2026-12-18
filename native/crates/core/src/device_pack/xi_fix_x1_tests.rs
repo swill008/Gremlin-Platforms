@@ -151,7 +151,7 @@ fn calibration_of_an_axis_that_is_not_chosen_is_said() {
     assert!(
         notes
             .iter()
-            .any(|n| n.starts_with("Calibration for axes that are not checked was left out:")),
+            .any(|n| n.starts_with("Calibration for axes you didn't tick was left out:")),
         "{notes:?}"
     );
 }
@@ -321,7 +321,7 @@ fn wires_stay_off_an_output_that_could_not_be_written() {
     assert!(out.ok, "{}", out.error);
     assert!(out
         .report
-        .contains("vJoy 2 was not written, so the wires stay on their own vJoy."));
+        .contains("vJoy 2 wasn't written, so its actions stay on their own vJoy."));
     let library: String = profile.library().iter().map(et_tostring).collect();
     assert!(
         library.contains("<name>vjoy-device-id</name><value>1</value>"),
@@ -388,7 +388,7 @@ fn a_failed_restore_is_named_and_the_record_is_kept_for_another_try() {
         .starts_with("Not everything could be put back."));
     assert!(outcome
         .report
-        .contains(&format!("{} could not be restored.", shown_path(&module))));
+        .contains(&format!("{} couldn't be restored.", shown_path(&module))));
     assert!(undo.can_undo(), "the record is kept");
     // Once the file can be removed, the second try finishes.
     fs::remove_dir_all(&module).unwrap();
@@ -463,7 +463,7 @@ fn an_import_with_files_written_and_no_wires_is_partial() {
     assert!(out.ok && out.partial, "{}", out.error);
     assert!(out
         .report
-        .contains("The wires were not written. No profile is open."));
+        .contains("The actions weren't imported because no profile is open. Open a profile first if you want them."));
     // Everything written: not partial.
     let all = imp.apply_zip(
         &pack,

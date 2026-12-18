@@ -535,7 +535,7 @@ fn a_failed_write_is_kept_for_the_save_notice_and_a_good_one_clears_it() {
     assert!(last_write_failure().is_none());
     assert_eq!(
         crate::stores::last_write_failure_notice(),
-        "The file wasn't saved: it couldn't be written. Your changes are still open."
+        "The file couldn't be written, so nothing was saved. Your changes are still open here."
     );
 }
 

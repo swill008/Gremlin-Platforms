@@ -375,7 +375,7 @@ pub fn delete(
     if path.is_file() {
         if let Err(error) = store.delete_path(&path, who) {
             return format!(
-                "The module file could not be deleted. {}",
+                "The module file couldn't be deleted. {}",
                 os_error_text(
                     &error,
                     &module_file_io::py_path_text(&path),

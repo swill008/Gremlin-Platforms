@@ -301,7 +301,7 @@ def test_import_shows_who_made_it_and_keeps_the_list_in_its_own_area(
     notes = str(named(items, "packNotes")["text"])  # type: ignore[index]
     assert notes.startswith("By Sam"), notes
     assert notes.endswith("My setup"), notes
-    assert ph.sections(items)[:3] == ["Input module", "Map settings", "Wires"]
+    assert ph.sections(items)[:3] == ["Input module", "Map settings", "Actions"]
     # Every section and row open: the list stays below Open All, and Import
     # below the list (it used to draw over the buttons).
     ui.press(T, "Open All")
@@ -403,7 +403,7 @@ def test_as_new_device_with_a_taken_name_makes_a_2_folder_and_restore_removes_it
     added = [f for f in ph.folders(program) if f not in before]
     assert added == [f"{STICK} (2)"], (added, ph.message(ui))
     # Its wires come along under the file's own id, connected or not.
-    assert "not written" not in ph.message(ui)["text"]
+    assert "weren't imported" not in ph.message(ui)["text"]
     assert module.read_bytes() == stick_before
     assert vjoy.read_bytes() == vjoy_before
     assert ph.message(ui)["link"] == "Restore Import"
@@ -437,11 +437,11 @@ def test_import_onto_existing_merges_after_the_warning_and_restore_puts_it_back(
     assert "Default" in text, text
     assert "Import replaces these on Test Stick:" in text
     assert (
-        "The wires and actions of Test Stick in Default: 3 here, 2 from the file."
+        "The actions of Test Stick in Default: 3 here, 2 from the file."
         in text
     )
     assert (
-        "The wires and actions of Test Stick in Combat: 0 here, 1 from the file."
+        "The actions of Test Stick in Combat: 0 here, 1 from the file."
         in text
     )
     assert "Logical Device inputs that don't exist here: Button 9" in text
@@ -459,7 +459,7 @@ def test_import_onto_existing_merges_after_the_warning_and_restore_puts_it_back(
     assert "Undo Import" not in text and "pack" not in text.lower(), text
     ui.press(T, "packReplace")
     shown = ph.wait_message(ui, "the import", lambda m: "Replaced" in m["text"])
-    assert "Replaced the wires of Test Stick in Default" in shown["text"], shown
+    assert "Replaced the actions of Test Stick in Default" in shown["text"], shown
     assert shown["link"] == "Restore Import"
     assert named(ph.rows(ui), "packUndo") is not None
     # The file's Default wires replace this machine's (button 3 goes).
@@ -568,7 +568,7 @@ def test_a_failed_export_names_the_file_and_the_folder(
     ui.press(T, "packExportButton")
     shown = ph.wait_message(ui, "the failure")
     assert shown["text"].startswith(
-        "Export failed. nope.gmap could not be written to "
+        "Export failed. nope.gmap couldn't be written to "
     ), shown
     assert "a file" in shown["text"], shown
     assert named(ph.rows(ui), "packExportButton")["enabled"]  # type: ignore[index]

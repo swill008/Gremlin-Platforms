@@ -105,7 +105,7 @@ pub fn timeout_error(name: &str, limit: Duration, started: bool) -> CallError {
     let text = if started {
         format!("{name} took over {secs} s; it may still finish.")
     } else {
-        format!("{name} took over {secs} s and was not done.")
+        format!("{name} took over {secs} s and wasn't done.")
     };
     CallError::new(text, Code::Timeout)
 }
@@ -1021,7 +1021,7 @@ mod tests {
         assert_eq!(err.code, Code::Timeout);
         assert_eq!(
             timeout_error("t.x", Duration::from_millis(2500), false).text,
-            "t.x took over 2.5 s and was not done."
+            "t.x took over 2.5 s and wasn't done."
         );
     }
 

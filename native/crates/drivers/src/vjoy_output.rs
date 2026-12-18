@@ -126,7 +126,7 @@ impl DllVJoy {
         // SAFETY: as above.
         if unsafe { (f.get_vjoy_version)() } < MIN_VERSION {
             return Err(Self::fail(
-                "Running incompatible vJoy version, 2.1.8 or higher required".into(),
+                "This vJoy version isn't supported. Install vJoy 2.1.8 or later.".into(),
             ));
         }
         state.verified = true;

@@ -1348,7 +1348,7 @@
    "paths": [
     "C:\\Old\\Gremlin Input Tester.exe"
    ],
-   "result": "The Input Tester on the list is an old copy (C:\\Old\\Gremlin Input Tester.exe); the current one is C:\\Gremlin\\Gremlin Input Tester.exe"
+   "result": "The Input Tester on the list is an old copy (C:\\Old\\Gremlin Input Tester.exe). The current one is C:\\Gremlin\\Gremlin Input Tester.exe. Press Update path to use it."
   },
   {
    "label": "link",

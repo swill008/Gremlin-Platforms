@@ -1373,7 +1373,7 @@ fn dir_of_name(dir: &Path) -> String {
 /// "<folder> could not be read (<strerror>)." (`device_library._with_folder`).
 fn unreadable(base: &Path, error: &io::Error) -> String {
     format!(
-        "{} could not be read ({}).",
+        "{} couldn't be read ({}).",
         dir_of_name(base),
         os_strerror(error, OsStyle::Errno)
     )
@@ -1493,7 +1493,7 @@ impl LibraryEnv for LibraryStore {
             shown
         };
         format!(
-            "{shown}'s folder could not be removed ({}). Nothing was removed from the Library.",
+            "{shown}'s folder couldn't be removed ({}), so nothing was removed from the Library.",
             failed.trim_end_matches('.')
         )
     }

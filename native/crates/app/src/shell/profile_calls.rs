@@ -42,7 +42,7 @@ impl Window for BackendObject {
             None => Err(CallError::failed(
                 answer["error"]["message"]
                     .as_str()
-                    .unwrap_or("The main window did not answer.")
+                    .unwrap_or("The main window didn't answer.")
                     .to_owned(),
             )),
         }
@@ -240,7 +240,7 @@ fn run_send(p: &Parts, run: bool) -> Result<(bool, &'static str), CallError> {
 
 /// A Run that didn't start, under the heading the program shows.
 fn run_failed(reason: &str) -> CallError {
-    const HEADING: &str = "Could not run the profile";
+    const HEADING: &str = "The profile couldn't start";
     let reason = reason.trim();
     let mut text = if reason.starts_with(HEADING) {
         reason.to_owned()

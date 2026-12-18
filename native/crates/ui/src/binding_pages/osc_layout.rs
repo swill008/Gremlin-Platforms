@@ -36,7 +36,7 @@ pub const FEEDBACK_GROUP: &str = "feedbackgroup";
 pub const FEEDBACK_GROUP_TITLE: &str = "Feedback not tied to an input";
 pub const FEEDBACK_WHO: &str = "OSC page";
 pub const SHOW_UNDER_NONE: &str = "By its source";
-pub const ACTION_MISSING: &str = "This action is not in the current profile";
+pub const ACTION_MISSING: &str = "This action isn't in the current profile";
 
 /// The roles the OSC page adds to the shared ones, with their defaults (`EXTRA_DEFAULTS`).
 pub fn extra_defaults() -> Vec<(String, Value)> {
@@ -677,7 +677,7 @@ fn arg_text(arg: &Arg) -> String {
 fn check_address(check_pattern: impl FnOnce(&str) -> String, text: &str) -> String {
     let address = pytext::strip(text);
     if !address.starts_with('/') || address.contains(' ') {
-        return "An OSC address starts with / and has no spaces, e.g. /fire.".to_owned();
+        return "An OSC address starts with / and has no spaces, for example /fire.".to_owned();
     }
     check_pattern(address)
 }
@@ -737,7 +737,7 @@ pub fn set_field(
                     Some(n) if n.at_least(1) => {
                         source.insert("input".into(), n.value());
                     }
-                    _ => return Ok("The number is a whole number, 1 or more.".to_owned()),
+                    _ => return Ok("Use a whole number, 1 or higher.".to_owned()),
                 }
             } else {
                 let t = arg_text(value);
@@ -781,7 +781,7 @@ pub fn set_field(
             row["address"] = json!(pytext::strip(&value.text));
         }
         "min" | "max" => match fw::number(&value.text) {
-            None => return Ok("Min and Max are numbers, e.g. 0 or 1.5.".to_owned()),
+            None => return Ok("Use numbers for Min and Max, for example 0 or 1.5.".to_owned()),
             Some(n) => row[name] = float_value(n),
         },
         "offValue" | "onValue" => {
@@ -1048,17 +1048,19 @@ impl OscStore {
         let old = pytext::strip(old_name).to_owned();
         let new = squash(new_name);
         if old.is_empty() || !self.groups.contains(&old) {
-            return Err(format!("No group named '{old_name}' exists"));
+            return Err(format!("There's no group named '{old_name}'."));
         }
         if new.is_empty() {
-            return Err("A group needs a name".into());
+            return Err("Give the group a name.".into());
         }
         if let Some(clash) = self
             .groups
             .iter()
             .find(|n| **n != old && same_group(n, &new))
         {
-            return Err(format!("A group named '{clash}' already exists"));
+            return Err(format!(
+                "There's already a group named '{clash}'. Choose another name."
+            ));
         }
         for g in &mut self.groups {
             if *g == old {
@@ -1970,7 +1972,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
     /// `changeAddress`: "" or the error to show.
     pub fn change_address(&mut self, key: &str, address: &str) -> Res<String> {
         let Some(row) = self.row_of_key(key) else {
-            return Ok("That input no longer exists.".to_owned());
+            return Ok("That input isn't there anymore.".to_owned());
         };
         let (uid, old) = (row.uid.clone(), row.label.clone());
         let mut error: Option<String> = None;
@@ -1984,7 +1986,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
             Ok(Vec::new())
         })?;
         if !done {
-            return Ok("The profile is running.".to_owned());
+            return Ok("The profile is running, so this can't change. Stop it first.".to_owned());
         }
         Ok(error.unwrap_or_default())
     }
@@ -2046,7 +2048,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
     pub fn apply_settings(&mut self, keys: &[String], changed: &Value) -> Res<String> {
         let rows = self.rows_for(keys);
         if rows.is_empty() {
-            return Ok("Those inputs no longer exist.".to_owned());
+            return Ok("Those inputs aren't there anymore.".to_owned());
         }
         let mut src = obj(changed);
         if rows.len() > 1 {
@@ -2074,7 +2076,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
             Ok(Vec::new())
         })?;
         if !done {
-            return Ok("The profile is running.".to_owned());
+            return Ok("The profile is running, so this can't change. Stop it first.".to_owned());
         }
         Ok(refused.join("\n"))
     }
@@ -2363,7 +2365,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         value: &Arg,
     ) -> Result<String, crate::py_value::Raise> {
         let Some(draft) = self.page.editor.draft.clone() else {
-            return Ok("No feedback row is open.".to_owned());
+            return Ok("No feedback row is open, so there's nothing to change.".to_owned());
         };
         let mut draft = draft;
         let why = set_field(&self.page.b, &mut draft, name, value)?;
@@ -2405,7 +2407,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         })?;
         if wrote.is_empty() {
             if self.page.stored_row(&self.page.editor.id.clone()).is_none() {
-                self.page.say("That feedback row no longer exists.");
+                self.page.say("That feedback row isn't there anymore.");
                 self.page.end_feedback();
             }
             return Ok(false);

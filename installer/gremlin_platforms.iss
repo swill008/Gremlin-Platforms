@@ -742,7 +742,7 @@ const
   VJoyAlikeText = ' have the same number of axes, buttons and hats, so ' +
     'Gremlin-Platforms can''t tell them apart and won''t use them.';
   VJoyAlikeQuestion = ' Continue anyway?';
-  VJoyHintText = 'Each device needs its own number of axes, buttons or hats, ' +
+  VJoyHintText = 'Each device needs a different number of axes, buttons or hats, ' +
     'so Gremlin-Platforms can tell them apart.';
   { 01 S187 (3a): the list's last row. }
   VJoyAddText = '+ Add device';

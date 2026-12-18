@@ -388,7 +388,7 @@ ApplicationWindow {
                         id: _clearConfig
                         text: qsTr("Clear Log")
                         onClicked: _win._askClear("Clear the Config log?",
-                            "Everything shown here is removed. (The log starts empty at every start anyway.)",
+                            "This removes everything shown here. The log starts empty each time the program starts anyway.",
                             function() {
                                 _configView.follow = true
                                 _log.clear()
@@ -426,8 +426,8 @@ ApplicationWindow {
                         checked: _debug.startEmpty
                         onToggled: _debug.startEmpty = checked
                         ToolTip.visible: hovered
-                        ToolTip.text: "When Live starts, clear the view first "
-                            + "(otherwise it keeps what is shown and adds to it)"
+                        ToolTip.text: "Clears the view when Live starts. "
+                            + "Otherwise new lines are added to what's shown."
                     }
 
                     Label {
@@ -600,7 +600,7 @@ ApplicationWindow {
                                 }
                                 _win._askClear(
                                     "Clear " + _debug.path.split(/[\\/]/).pop() + "?",
-                                    "Every line in the file is removed.",
+                                    "This removes every line in the file.",
                                     function() {
                                         _debugView.follow = true
                                         _debug.clear()
@@ -665,7 +665,7 @@ ApplicationWindow {
                 Note {
                     visible: _monitor.monitoring && !_monitor.running
                     text: "No profile is running. Run the profile, then use your "
-                        + "devices: each input shows here with the actions it ran."
+                        + "devices, and each input shows here with the actions it ran."
                 }
 
                 RowLayout {
@@ -673,7 +673,7 @@ ApplicationWindow {
                     Label {
                         Layout.fillWidth: true
                         text: _monitor.monitoring
-                            ? "Inputs the running profile handles, as they happen"
+                            ? "Shows each input the running profile handles, as it happens"
                             : "Click Monitor to watch inputs and the actions they run."
                         color: _monitor.monitoring ? Style.dangerText : Style.fgMuted
                         elide: Text.ElideRight

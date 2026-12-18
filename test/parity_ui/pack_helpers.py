@@ -487,7 +487,7 @@ def open_file(ui: Ui, program: Program, path: Path, tab: bool = True) -> list[It
     return wait_rows(
         ui,
         lambda r: (
-            any(i["text"] == "Wires" and i["x"] == 80 for i in r)
+            any(i["text"] == "Actions" and i["x"] == 80 for i in r)
             and any(i["name"] == "packNotes" for i in r)
         ),
         "the file's sections",

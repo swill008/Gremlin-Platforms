@@ -378,7 +378,7 @@ impl MainRun {
         self.engine.as_ref().ok_or_else(|| {
             PyError::new(
                 "RuntimeError",
-                "The Run is not available: the program has no engine.",
+                "Run isn't available. Restart the program and try again.",
             )
         })
     }
@@ -459,7 +459,7 @@ impl RunPort for MainRun {
             Err(PyError::new(
                 "TimeoutError",
                 format!(
-                    "The Run did not finish its command within {} s.",
+                    "The Run didn't finish its command within {} s.",
                     RUN_WAIT.as_secs()
                 ),
             ))

@@ -640,7 +640,7 @@ impl OscManager {
                         .to_owned(),
                 };
                 s.notes.push(Note::ShowError(
-                    "Could not start OSC listener.".to_owned(),
+                    "The program couldn't start the OSC listener.".to_owned(),
                     detail,
                 ));
                 false
@@ -785,7 +785,7 @@ impl OscManager {
             }
             Err(error) => {
                 let failure = (
-                    format!("Could not bind OSC on {host}:{port}."),
+                    format!("The program couldn't use {host}:{port} for OSC."),
                     bind_error_detail(port, &error),
                 );
                 s.bind_failure = Some((host.clone(), port, bind_error_reason(&host, port, &error)));
@@ -2002,7 +2002,7 @@ mod tests {
         assert!(!m.listen_once(false, None));
         let errors = lock(&fake.errors).clone();
         assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0].0, "Could not start OSC listener.");
+        assert_eq!(errors[0].0, "The program couldn't start the OSC listener.");
         assert!(errors[0]
             .1
             .starts_with("Turn OSC on and check its host and port"));
@@ -2023,12 +2023,14 @@ mod tests {
         let errors = lock(&fake.errors).clone();
         assert_eq!(
             errors[0].0,
-            format!("Could not bind OSC on 127.0.0.1:{port}.")
+            format!("The program couldn't use 127.0.0.1:{port} for OSC.")
         );
         assert!(errors[0].1.contains(&format!("Port {port} is in use")));
-        assert!(details(&tr, "Receive").iter().any(|d| d
-            .starts_with(&format!("Could not bind OSC on 127.0.0.1:{port}."))
-            && d.ends_with("(always listening)")));
+        assert!(details(&tr, "Receive")
+            .iter()
+            .any(|d| d.starts_with(&format!(
+                "The program couldn't use 127.0.0.1:{port} for OSC."
+            )) && d.ends_with("(always listening)")));
     }
 
     #[test]

@@ -41,9 +41,10 @@ pub const RUN_TIMEOUT_S: f64 = 60.0;
 /// Characters of each raw output put in the trace.
 pub const TRACE_OUTPUT_LIMIT: usize = 4096;
 
-pub const REFUSED_TEXT: &str = "Administrator rights were refused.";
-pub const TIMEOUT_TEXT: &str = "Windows did not answer in time.";
-pub const NOT_CHANGED_TEXT: &str = "Windows did not change the setting.";
+pub const REFUSED_TEXT: &str =
+    "Windows didn't get administrator permission. Try again and choose Yes when Windows asks.";
+pub const TIMEOUT_TEXT: &str = "Windows didn't answer in time. Try again.";
+pub const NOT_CHANGED_TEXT: &str = "Windows didn't change the setting. Try again.";
 
 pub const PROCESS: &str = "PROCESS";
 pub const DRIVER: &str = "DRIVER";
@@ -84,7 +85,7 @@ pub enum RunError {
     /// The administrator rights prompt was refused.
     Refused,
     Timeout,
-    /// The text goes in "Windows could not run powercfg (...)".
+    /// The text goes in "Windows couldn't run powercfg (...)".
     Os(String),
     /// The real runner was called from a test.
     Blocked(String),
@@ -293,7 +294,7 @@ fn run(
             return Err(failed(
                 what,
                 "error",
-                &format!("Windows could not run powercfg ({error})."),
+                &format!("Windows couldn't run powercfg ({error})."),
                 trace,
             ))
         }

@@ -598,7 +598,7 @@
    ],
    "profile": true
   },
-  "plan": "More than one device is called Twin: export it from the Device Library, where each has its own id."
+  "plan": "More than one device is called Twin. Export it from the Device Library, where each one has its own id."
  },
  "twins_same_id": {
   "args": {
@@ -618,7 +618,7 @@
    ],
    "profile": true
   },
-  "plan": "This device has no module file yet."
+  "plan": "This device has no module file yet, so there's nothing to export."
  },
  "empty_name": {
   "args": {
@@ -640,7 +640,7 @@
    "live": [],
    "profile": true
   },
-  "plan": "This device has no module file yet."
+  "plan": "This device has no module file yet, so there's nothing to export."
  },
  "broken": {
   "args": {
@@ -651,7 +651,7 @@
    "live": [],
    "profile": true
   },
-  "plan": "The module file Broken stick/module.json is damaged and can't be read, so it can't be exported. Choose Start Fresh on the device's card first (the damaged file is kept)."
+  "plan": "The module file Broken stick/module.json is damaged and can't be read, so it can't be exported. To go on, choose Start Fresh on the device's card. The program keeps the damaged file."
  },
  "odd_notes": {
   "args": {
@@ -885,7 +885,7 @@
   }
  },
  "assemble_ghost": {
-  "error": "This device has no module file yet."
+  "error": "This device has no module file yet, so there's nothing to export."
  },
  "assemble_empty": {
   "error": "Choose a device."
@@ -963,14 +963,14 @@
  "write_build_error": {
   "result": {
    "ok": false,
-   "error": "Export failed. This device has no module file yet."
+   "error": "Export failed. This device has no module file yet, so there's nothing to export."
   },
   "trace": []
  },
  "write_fails": {
   "result": {
    "ok": false,
-   "error": "Export failed. fail.gmap could not be written to <OUT>: fixed why: the file could not be written there."
+   "error": "Export failed. fail.gmap couldn't be written to <OUT>: fixed why: the file couldn't be written there."
   },
   "trace": [
    [
@@ -985,7 +985,7 @@
  "write_unreadable": {
   "result": {
    "ok": false,
-   "error": "Export failed. junk.gmap could not be written to <OUT>: it was written but could not be read back."
+   "error": "Export failed. junk.gmap couldn't be written to <OUT>: it was written but couldn't be read back."
   },
   "trace": [
    [

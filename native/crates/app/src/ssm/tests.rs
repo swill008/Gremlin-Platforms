@@ -545,7 +545,7 @@ fn the_refresh_buttons_in_test_mode_reach_only_the_fake_scans() {
         // Ignore: refused by the fake, the elevated change is never run.
         assert_eq!(
             backend.set_ignored("RustDesk.exe", true, "PROCESS"),
-            (false, "Administrator rights were refused.".to_owned())
+            (false, "Windows didn't get administrator permission. Try again and choose Yes when Windows asks.".to_owned())
         );
         // What a test sets is what the buttons show.
         let fakes = ssm.fakes().unwrap();

@@ -116,7 +116,7 @@ ApplicationWindow {
         id: _pickExe
         kind: "other"
         mode: "open"
-        title: "Add a Game or Program"
+        title: "Add a Program"
         nameFilters: ["Programs (*.exe)", "All files (*)"]
         onPicked: (selected) => {
             var url = selected
@@ -176,7 +176,7 @@ ApplicationWindow {
                             color: Style.fg
                             text: _hh.installed ? "HidHide driver found"
                                 : _hh.inUse ? "HidHide is in use by another program (its window is open)."
-                                : "HidHide is not installed"
+                                : "HidHide isn't installed"
                         }
                         Label {
                             visible: _hh.driverVersion.length > 0
@@ -240,7 +240,7 @@ ApplicationWindow {
                         property bool shown: _hh.startOn
                         onShownChanged: if (!pressed) checked = shown
                         Component.onCompleted: checked = shown
-                        text: "Automatically Start"
+                        text: "Start Automatically"
                         onClicked: _hh.setStartOn(checked)
                     }
                 }
@@ -328,7 +328,7 @@ ApplicationWindow {
                     }
                     DisabledReason {
                         target: _resetStaleButton
-                        reason: "No USB game controller is plugged in to reset."
+                        reason: "No USB game controller is plugged in, so there's nothing to reset."
                     }
                 }
 
@@ -363,7 +363,7 @@ ApplicationWindow {
                 color: Style.fgMuted
                 font.pixelSize: Style.dp(12)
                 // 02 Q13: control replaces HidHide's own lists; say so.
-                text: "HidHide Enabled makes HidHide enforce both lists; off, it hides nothing. Automatically Start turns on this control and HidHide Enabled at each start. While Gremlin-Platforms controls HidHide, this program replaces HidHide's program list and device list with the ones here: anything added in HidHide's Configuration Client is removed. This program does not install HidHide."
+                text: "HidHide Enabled makes HidHide use both lists. When it's off, nothing is hidden. Start Automatically turns on this control and HidHide Enabled each time the program starts.\n\nWhile Gremlin-Platforms controls HidHide, it replaces HidHide's program list and device list with the ones here, so anything you add in HidHide's Configuration Client is removed. The program doesn't install HidHide."
             }
 
             // Why the switches and lists are greyed out, and what turns them on.
@@ -382,7 +382,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 color: Style.fgMuted
                 font.pixelSize: Style.dp(12)
-                text: "Install HidHide from the Nefarius releases page, then open this window again. This program does not download or bundle that installer."
+                text: "Install HidHide from the Nefarius releases page, then open this window again. The program doesn't download or include that installer."
             }
 
             Switch {
@@ -463,7 +463,7 @@ ApplicationWindow {
                         }
                         DisabledReason {
                             target: _resetDevicesButton
-                            reason: "No USB game controller is plugged in to reset."
+                            reason: "No USB game controller is plugged in, so there's nothing to reset."
                         }
                     }
 
@@ -481,7 +481,7 @@ ApplicationWindow {
                         objectName: "hidHideNoDevices"
                         visible: _hh.deviceCount === 0
                         Layout.fillWidth: true
-                        text: _hh.installed ? "No HID devices reported." : "Device list needs the HidHide driver."
+                        text: _hh.installed ? "HidHide isn't reporting any HID devices." : "Install the HidHide driver to see the device list."
                         // No button: Get HidHide is in the bar at the top.
                     }
 
@@ -550,7 +550,7 @@ ApplicationWindow {
                                     Label {
                                         text: {
                                             if (!row.canHide)
-                                                return "Cannot hide (keyboard or mouse)"
+                                                return "Can't hide (keyboard or mouse)"
                                             var bits = []
                                             if (row.openDenied)
                                                 bits.push("Denied")
@@ -673,7 +673,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         color: Style.fgMuted
                         font.pixelSize: Style.dp(12)
-                        text: "Allow list: only these programs can see the hidden controllers. Block list: these programs cannot see them. Gremlin-Platforms is allowed in both modes."
+                        text: "Allow list: only these programs can see the hidden controllers. Block list: these programs can't see them. Gremlin-Platforms can see them in both modes."
                     }
 
                     ListView {

@@ -17,7 +17,7 @@
    "Condition in sw1 refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
   ],
   "notes": [
-   "sw1: Swapped 8 input(s), 2 actions, and 0 user script variables."
+   "sw1: Swapped 8 inputs, 2 actions and 0 user script variables."
   ],
   "autosaves": [
    "set-1",

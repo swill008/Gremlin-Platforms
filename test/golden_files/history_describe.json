@@ -371,11 +371,11 @@
    },
    {
     "side": null,
-    "out": "Not there."
+    "out": "Not in the profile."
    },
    {
     "side": {},
-    "out": "Not there."
+    "out": "Not in the profile."
    },
    {
     "side": {
@@ -435,10 +435,10 @@
     "after": "The whole profile (3 KB).",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
+    "note": "Restoring writes a copy next to the profile. Open it with File › Load Profile.",
     "closesPanes": false,
-    "effect": "Writes Foo as it was before this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed.",
-    "effectAfter": "Writes Foo as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed."
+    "effect": "Writes Foo as it was before this change as a copy next to it, to open with File › Load Profile. The profile itself isn't changed.",
+    "effectAfter": "Writes Foo as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself isn't changed."
    },
    "originalTitle": "Saved Foo.xml",
    "restoreTitleBefore": "Restored: Saved Foo.xml",
@@ -475,10 +475,10 @@
     "after": "The whole profile (0 KB).",
     "canRestoreBefore": false,
     "canRestoreAfter": true,
-    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
+    "note": "Restoring writes a copy next to the profile. Open it with File › Load Profile.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself isn't changed."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -510,10 +510,10 @@
     "after": "The whole profile (2 KB).",
     "canRestoreBefore": false,
     "canRestoreAfter": true,
-    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
+    "note": "Restoring writes a copy next to the profile. Open it with File › Load Profile.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself isn't changed."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -547,10 +547,10 @@
     "after": "Not kept.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
+    "note": "Restoring writes a copy next to the profile. Open it with File › Load Profile.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -583,10 +583,10 @@
     "after": "Not kept.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
+    "note": "Restoring writes a copy next to the profile. Open it with File › Load Profile.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -620,10 +620,10 @@
     "after": "Not kept.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
+    "note": "Restoring writes a copy next to the profile. Open it with File › Load Profile.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -668,7 +668,7 @@
     "after": "No actions.",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Goes back into the open profile, unsaved.",
+    "note": "Goes back into the open profile. Save the profile to keep it.",
     "closesPanes": true,
     "effect": "Puts this input's actions in Foo back as it was before this change, into the open profile. Save the profile to keep it.",
     "effectAfter": "Puts this input's actions in Foo back as it was after this change, into the open profile. Save the profile to keep it."
@@ -709,7 +709,7 @@
     "after": "No actions.",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Goes back into the open profile, unsaved.",
+    "note": "Goes back into the open profile. Save the profile to keep it.",
     "closesPanes": true,
     "effect": "Puts this input's actions in the profile back as it was before this change, into the open profile. Save the profile to keep it.",
     "effectAfter": "Puts this input's actions in the profile back as it was after this change, into the open profile. Save the profile to keep it."
@@ -748,7 +748,7 @@
     "after": "Can't be read.",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Goes back into the open profile, unsaved.",
+    "note": "Goes back into the open profile. Save the profile to keep it.",
     "closesPanes": true,
     "effect": "Puts this input's actions in the profile back as it was before this change, into the open profile. Save the profile to keep it.",
     "effectAfter": "Puts this input's actions in the profile back as it was after this change, into the open profile. Save the profile to keep it."
@@ -781,7 +781,7 @@
     "after": "No actions.",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Goes back into the open profile, unsaved.",
+    "note": "Goes back into the open profile. Save the profile to keep it.",
     "closesPanes": true,
     "effect": "Puts this input's actions in the profile back as it was before this change, into the open profile. Save the profile to keep it.",
     "effectAfter": "Puts this input's actions in the profile back as it was after this change, into the open profile. Save the profile to keep it."
@@ -821,7 +821,7 @@
     "after": "No actions.",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Goes back into the open profile, unsaved.",
+    "note": "Goes back into the open profile. Save the profile to keep it.",
     "closesPanes": true,
     "effect": "Puts this input's actions in the profile back as it was before this change, into the open profile. Save the profile to keep it.",
     "effectAfter": "Puts this input's actions in the profile back as it was after this change, into the open profile. Save the profile to keep it."
@@ -862,7 +862,7 @@
     "after": "Can't be read.",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Goes back into the open profile, unsaved.",
+    "note": "Goes back into the open profile. Save the profile to keep it.",
     "closesPanes": true,
     "effect": "Puts this input's actions in the profile back as it was before this change, into the open profile. Save the profile to keep it.",
     "effectAfter": "Puts this input's actions in the profile back as it was after this change, into the open profile. Save the profile to keep it."
@@ -895,10 +895,10 @@
     "area": "Profile",
     "danger": false,
     "before": "<modes>old</modes>",
-    "after": "Not there.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -927,11 +927,11 @@
     "when": "2026-05-29 18:13",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -976,10 +976,10 @@
     "after": "UI scale: 1.25\nChip text: False",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Saved at once.",
+    "note": "Restoring saves it right away.",
     "closesPanes": false,
-    "effect": "Sets the settings UI scale, Chip text back as it was before this change. Saved at once.",
-    "effectAfter": "Sets the settings UI scale, Chip text back as it was after this change. Saved at once."
+    "effect": "Sets the settings UI scale, Chip text back as it was before this change and saves it right away.",
+    "effectAfter": "Sets the settings UI scale, Chip text back as it was after this change and saves it right away."
    },
    "originalTitle": "Changed (old title)",
    "restoreTitleBefore": "Restored: Changed (old title)",
@@ -1020,10 +1020,10 @@
     "after": "Disable logs: Enable",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Saved at once.",
+    "note": "Restoring saves it right away.",
     "closesPanes": false,
-    "effect": "Sets the setting Disable logs back as it was before this change. Saved at once.",
-    "effectAfter": "Sets the setting Disable logs back as it was after this change. Saved at once."
+    "effect": "Sets the setting Disable logs back as it was before this change and saves it right away.",
+    "effectAfter": "Sets the setting Disable logs back as it was after this change and saves it right away."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1054,10 +1054,10 @@
     "after": "",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Saved at once.",
+    "note": "Restoring saves it right away.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "Plain",
    "restoreTitleBefore": "Restored: Plain",
@@ -1092,10 +1092,10 @@
     "after": "",
     "canRestoreBefore": true,
     "canRestoreAfter": false,
-    "note": "Saved at once.",
+    "note": "Restoring saves it right away.",
     "closesPanes": false,
-    "effect": "Sets these settings back as it was before this change. Saved at once.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "Sets these settings back as it was before this change and saves it right away.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "Kept title",
    "restoreTitleBefore": "Restored: Kept title",
@@ -1130,10 +1130,10 @@
     "after": "",
     "canRestoreBefore": true,
     "canRestoreAfter": false,
-    "note": "Saved at once.",
+    "note": "Restoring saves it right away.",
     "closesPanes": false,
-    "effect": "Sets these settings back as it was before this change. Saved at once.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "Sets these settings back as it was before this change and saves it right away.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1172,10 +1172,10 @@
     "after": "UI scale: 2",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Saved at once.",
+    "note": "Restoring saves it right away.",
     "closesPanes": false,
-    "effect": "Sets the setting UI scale back as it was before this change. Saved at once.",
-    "effectAfter": "Sets the setting UI scale back as it was after this change. Saved at once."
+    "effect": "Sets the setting UI scale back as it was before this change and saves it right away.",
+    "effectAfter": "Sets the setting UI scale back as it was after this change and saves it right away."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1219,10 +1219,10 @@
     "after": "Checked controls:\nAxis 1\n\nOther settings:\nnames\npictures",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its images.",
+    "note": "Restoring saves it right away, with its images.",
     "closesPanes": false,
-    "effect": "Puts EVO OT L's module file back as it was before this change, with its images. Saved at once.",
-    "effectAfter": "Puts EVO OT L's module file back as it was after this change, with its images. Saved at once."
+    "effect": "Puts EVO OT L's module file back as it was before this change, with its images, and saves it right away.",
+    "effectAfter": "Puts EVO OT L's module file back as it was after this change, with its images, and saves it right away."
    },
    "originalTitle": "Saved Evo.json",
    "restoreTitleBefore": "Restored: Saved Evo.json",
@@ -1273,10 +1273,10 @@
     "after": "Other settings:\nnames",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its images.",
+    "note": "Restoring saves it right away, with its images.",
     "closesPanes": false,
-    "effect": "Puts Evo's module file back as it was before this change, with its images. Saved at once.",
-    "effectAfter": "Puts Evo's module file back as it was after this change, with its images. Saved at once."
+    "effect": "Puts Evo's module file back as it was before this change, with its images, and saves it right away.",
+    "effectAfter": "Puts Evo's module file back as it was after this change, with its images, and saves it right away."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1318,10 +1318,10 @@
     "after": "No file.",
     "canRestoreBefore": true,
     "canRestoreAfter": false,
-    "note": "Saved at once, with its images.",
+    "note": "Restoring saves it right away, with its images.",
     "closesPanes": false,
-    "effect": "Puts the module file back as it was before this change, with its images. Saved at once.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "Puts the module file back as it was before this change, with its images, and saves it right away.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1361,10 +1361,10 @@
     "after": "Checked controls:\nButton 1\nButton 2\n\nOther settings:\nnames\npictures",
     "canRestoreBefore": false,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its images.",
+    "note": "Restoring saves it right away, with its images.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "Puts the module file back as it was after this change, with its images. Saved at once."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "Puts the module file back as it was after this change, with its images, and saves it right away."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1398,10 +1398,10 @@
     "after": "Can't be read.",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its images.",
+    "note": "Restoring saves it right away, with its images.",
     "closesPanes": false,
-    "effect": "Puts the module file back as it was before this change, with its images. Saved at once.",
-    "effectAfter": "Puts the module file back as it was after this change, with its images. Saved at once."
+    "effect": "Puts the module file back as it was before this change, with its images, and saves it right away.",
+    "effectAfter": "Puts the module file back as it was after this change, with its images, and saves it right away."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1435,10 +1435,10 @@
     "after": "Not set.",
     "canRestoreBefore": false,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its images.",
+    "note": "Restoring saves it right away, with its images.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "Puts the module file back as it was after this change, with its images. Saved at once."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "Puts the module file back as it was after this change, with its images, and saves it right away."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1468,10 +1468,10 @@
     "after": "No file.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Saved at once, with its images.",
+    "note": "Restoring saves it right away, with its images.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1504,10 +1504,10 @@
     "after": "Not set.",
     "canRestoreBefore": false,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its images.",
+    "note": "Restoring saves it right away, with its images.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "Puts the module file back as it was after this change, with its images. Saved at once."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "Puts the module file back as it was after this change, with its images, and saves it right away."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1562,8 +1562,8 @@
     "canRestoreAfter": true,
     "note": "Restoring puts back the Device Library's list and its saved setups together.",
     "closesPanes": false,
-    "effect": "Puts the Device Library's setups and files this change touched back as it was before this change. Later changes stay. Saved at once.",
-    "effectAfter": "Puts the Device Library's setups and files this change touched back as it was after this change. Later changes stay. Saved at once."
+    "effect": "Puts the Device Library's setups and files this change touched back as it was before this change and saves it right away. Later changes stay.",
+    "effectAfter": "Puts the Device Library's setups and files this change touched back as it was after this change and saves it right away. Later changes stay."
    },
    "originalTitle": "Device Library",
    "restoreTitleBefore": "Restored: Device Library",
@@ -1599,8 +1599,8 @@
     "canRestoreAfter": true,
     "note": "Restoring puts back the Device Library's list and its saved setups together.",
     "closesPanes": false,
-    "effect": "Puts the Device Library's setups and files this change touched back as it was before this change. Later changes stay. Saved at once.",
-    "effectAfter": "Puts the Device Library's setups and files this change touched back as it was after this change. Later changes stay. Saved at once."
+    "effect": "Puts the Device Library's setups and files this change touched back as it was before this change and saves it right away. Later changes stay.",
+    "effectAfter": "Puts the Device Library's setups and files this change touched back as it was after this change and saves it right away. Later changes stay."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1629,13 +1629,13 @@
     "area": "Device Library",
     "danger": false,
     "before": "No devices.",
-    "after": "Not there.",
+    "after": "Not in the profile.",
     "canRestoreBefore": true,
     "canRestoreAfter": false,
     "note": "Restoring puts back the Device Library's list and its saved setups together.",
     "closesPanes": false,
-    "effect": "Puts the Device Library's setups and files this change touched back as it was before this change. Later changes stay. Saved at once.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "Puts the Device Library's setups and files this change touched back as it was before this change and saves it right away. Later changes stay.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1661,14 +1661,14 @@
     "when": "2026-05-29 18:13",
     "area": "Device Library",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": true,
     "note": "Restoring puts back the Device Library's list and its saved setups together.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "Puts the Device Library's setups and files this change touched back as it was after this change. Later changes stay. Saved at once."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "Puts the Device Library's setups and files this change touched back as it was after this change and saves it right away. Later changes stay."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1704,8 +1704,8 @@
     "canRestoreAfter": false,
     "note": "Everything in History before this point was deleted. Nothing before it can be restored or undone.",
     "closesPanes": false,
-    "effect": "Nothing to restore: History before this point was deleted.",
-    "effectAfter": "Nothing to restore: History before this point was deleted."
+    "effect": "There's nothing to restore, because History before this point was deleted.",
+    "effectAfter": "There's nothing to restore, because History before this point was deleted."
    },
    "originalTitle": "History cleared",
    "restoreTitleBefore": "Restored: History cleared",
@@ -1739,8 +1739,8 @@
     "canRestoreAfter": false,
     "note": "Everything in History before this point was deleted. Nothing before it can be restored or undone.",
     "closesPanes": false,
-    "effect": "Nothing to restore: History before this point was deleted.",
-    "effectAfter": "Nothing to restore: History before this point was deleted."
+    "effect": "There's nothing to restore, because History before this point was deleted.",
+    "effectAfter": "There's nothing to restore, because History before this point was deleted."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1774,8 +1774,8 @@
     "canRestoreAfter": false,
     "note": "Everything in History before this point was deleted. Nothing before it can be restored or undone.",
     "closesPanes": false,
-    "effect": "Nothing to restore: History before this point was deleted.",
-    "effectAfter": "Nothing to restore: History before this point was deleted."
+    "effect": "There's nothing to restore, because History before this point was deleted.",
+    "effectAfter": "There's nothing to restore, because History before this point was deleted."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1806,8 +1806,8 @@
     "canRestoreAfter": false,
     "note": "Everything in History before this point was deleted. Nothing before it can be restored or undone.",
     "closesPanes": false,
-    "effect": "Nothing to restore: History before this point was deleted.",
-    "effectAfter": "Nothing to restore: History before this point was deleted."
+    "effect": "There's nothing to restore, because History before this point was deleted.",
+    "effectAfter": "There's nothing to restore, because History before this point was deleted."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1841,8 +1841,8 @@
     "canRestoreAfter": false,
     "note": "Everything in History before this point was deleted. Nothing before it can be restored or undone.",
     "closesPanes": false,
-    "effect": "Nothing to restore: History before this point was deleted.",
-    "effectAfter": "Nothing to restore: History before this point was deleted."
+    "effect": "There's nothing to restore, because History before this point was deleted.",
+    "effectAfter": "There's nothing to restore, because History before this point was deleted."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1876,8 +1876,8 @@
     "canRestoreAfter": false,
     "note": "Everything in History before this point was deleted. Nothing before it can be restored or undone.",
     "closesPanes": false,
-    "effect": "Nothing to restore: History before this point was deleted.",
-    "effectAfter": "Nothing to restore: History before this point was deleted."
+    "effect": "There's nothing to restore, because History before this point was deleted.",
+    "effectAfter": "There's nothing to restore, because History before this point was deleted."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -1926,10 +1926,10 @@
     "after": "Checked controls:\nButton 1\nButton 2\n\nOther settings:\nnames\npictures",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Saved at once, with its images.",
+    "note": "Restoring saves it right away, with its images.",
     "closesPanes": false,
-    "effect": "Puts Evo's module file back as it was before this change, with its images. Saved at once.",
-    "effectAfter": "Puts Evo's module file back as it was after this change, with its images. Saved at once."
+    "effect": "Puts Evo's module file back as it was before this change, with its images, and saves it right away.",
+    "effectAfter": "Puts Evo's module file back as it was after this change, with its images, and saves it right away."
    },
    "originalTitle": "Saved Evo.json",
    "restoreTitleBefore": "Restored: Saved Evo.json",
@@ -1964,10 +1964,10 @@
     "after": "The whole profile (2 KB).",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
+    "note": "Restoring writes a copy next to the profile. Open it with File › Load Profile.",
     "closesPanes": false,
-    "effect": "Writes the profile as it was before this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed.",
-    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed."
+    "effect": "Writes the profile as it was before this change as a copy next to it, to open with File › Load Profile. The profile itself isn't changed.",
+    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself isn't changed."
    },
    "originalTitle": "Saved Foo.xml",
    "restoreTitleBefore": "Restored: Saved Foo.xml",
@@ -1996,10 +1996,10 @@
     "after": "",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Saved at once.",
+    "note": "Restoring saves it right away.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "X (by tool)",
    "restoreTitleBefore": "Restored: X (by tool)",
@@ -2025,11 +2025,11 @@
     "when": "2026-05-29 18:13",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2055,11 +2055,11 @@
     "when": "2026-05-29 19:13",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2086,11 +2086,11 @@
     "when": "2026-05-29 18:13",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2117,11 +2117,11 @@
     "when": "2026-05-29 18:13",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2154,10 +2154,10 @@
     "after": "No file.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Saved at once, with its images.",
+    "note": "Restoring saves it right away, with its images.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2183,10 +2183,10 @@
     "after": "No file.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Saved at once, with its images.",
+    "note": "Restoring saves it right away, with its images.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "",
    "restoreTitleBefore": "Restored: ",
@@ -2220,10 +2220,10 @@
     "after": "The whole profile (2 KB).",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Written as a copy next to the profile, to open with File › Load Profile.",
+    "note": "Restoring writes a copy next to the profile. Open it with File › Load Profile.",
     "closesPanes": false,
-    "effect": "Writes the profile as it was before this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed.",
-    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself is not changed."
+    "effect": "Writes the profile as it was before this change as a copy next to it, to open with File › Load Profile. The profile itself isn't changed.",
+    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File › Load Profile. The profile itself isn't changed."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2326,7 +2326,7 @@
     "area": "Profile",
     "danger": false,
     "before": "Input A\nMap to vJoy (vjoy id 1, axis mode absolute)\n  Description (text hello)\n  no-such-plugin\n\nModule B\nChecked controls:\nButton 1\nButton 2\n\nOther settings:\nnames\npictures\n\nSec C\n<s/>",
-    "after": "Input A\nNo actions.\n\nModule B\nNo file.\n\nSec C\nNot there.",
+    "after": "Input A\nNo actions.\n\nModule B\nNo file.\n\nSec C\nNot in the profile.",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
     "note": "Puts back every part of it at once.",
@@ -2378,13 +2378,13 @@
     "area": "Device Library",
     "danger": false,
     "before": "Lib\nEVO OT L\n    Takeoff\n    ?\nOwn\n?",
-    "after": "Lib\nNot there.",
+    "after": "Lib\nNot in the profile.",
     "canRestoreBefore": true,
     "canRestoreAfter": false,
     "note": "Restoring puts back the Device Library's list and its saved setups together.",
     "closesPanes": false,
     "effect": "Puts back all 1 parts of this change, as it was before this change, at once.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "Library change",
    "restoreTitleBefore": "Restored: Library change",
@@ -2416,8 +2416,8 @@
     "canRestoreAfter": false,
     "note": "Puts back every part of it at once.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2449,8 +2449,8 @@
     "canRestoreAfter": false,
     "note": "Puts back every part of it at once.",
     "closesPanes": false,
-    "effect": "There is no version from before this change to restore.",
-    "effectAfter": "There is no version from after this change to restore."
+    "effect": "There's no version from before this change to restore.",
+    "effectAfter": "There's no version from after this change to restore."
    },
    "originalTitle": "A title",
    "restoreTitleBefore": "Restored: A title",
@@ -2664,11 +2664,11 @@
     "when": "2026-05-29 19:13",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2695,11 +2695,11 @@
     "when": "2026-05-28 19:13",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2726,11 +2726,11 @@
     "when": "2026-05-27 19:13",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2757,11 +2757,11 @@
     "when": "2026-05-30 19:13",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2788,11 +2788,11 @@
     "when": "2026-05-28 15:26",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2819,11 +2819,11 @@
     "when": "",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2850,11 +2850,11 @@
     "when": "",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2880,11 +2880,11 @@
     "when": "1969-12-31 18:00",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2911,11 +2911,11 @@
     "when": "",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2942,11 +2942,11 @@
     "when": "1970-01-03 06:00",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -2973,11 +2973,11 @@
     "when": "2026-05-29 05:20",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."
@@ -3004,11 +3004,11 @@
     "when": "1969-12-31 18:00",
     "area": "Profile",
     "danger": false,
-    "before": "Not there.",
-    "after": "Not there.",
+    "before": "Not in the profile.",
+    "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": false,
-    "note": "Put this back with Restore on the profile's save, above it in the list.",
+    "note": "To put this back, use Restore on the profile's save above it in the list.",
     "closesPanes": false,
     "effect": "This part can't be restored on its own. Restore the profile's save above it in the list.",
     "effectAfter": "This part can't be restored on its own. Restore the profile's save above it in the list."

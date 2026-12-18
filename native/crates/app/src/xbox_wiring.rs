@@ -39,7 +39,7 @@ mod tests;
 
 /// `_VIGEM_INSTALL` (`gremlin/modules/output.py`): what to do when ViGEmBus is missing.
 const VIGEM_INSTALL: &str = "Install ViGEmBus 1.22 from the Nefarius releases page, then \
-restart the program. This program does not download or bundle that installer.";
+restart the program. This program doesn't download or bundle that installer.";
 
 /// Opening things on the desktop. Test mode opens nothing.
 pub(crate) trait Desktop: Send + Sync {
@@ -143,12 +143,12 @@ pub(crate) fn xbox_driver_problem(bus: &dyn XboxOutput, driver_file: &Path) -> (
     }
     if driver_file.is_file() {
         return (
-            "ViGEmBus is installed but not running".to_owned(),
-            "Restart Windows, or reinstall ViGEmBus 1.22, then restart the program.".to_owned(),
+            "ViGEmBus is installed but isn't running.".to_owned(),
+            "Restart Windows, or reinstall ViGEmBus 1.22 and then restart the program.".to_owned(),
         );
     }
     (
-        "ViGEmBus is not installed".to_owned(),
+        "ViGEmBus isn't installed.".to_owned(),
         VIGEM_INSTALL.to_owned(),
     )
 }

@@ -147,7 +147,7 @@
     },
     {
      "id": "wires",
-     "title": "Wires",
+     "title": "Actions",
      "items": [
       {
        "id": "wire:Combat",
@@ -187,7 +187,7 @@
  "answer": {
   "ok": true,
   "error": null,
-  "report": "Saved Left stick (2)\\module.json for Left stick (2).\nA new file was created.\n\nReplaced the wires of Left stick (2) in Default (9 controls had actions here). Save the profile to keep them.\nDefault: 6 wires from the file.",
+  "report": "Saved Left stick (2)\\module.json for Left stick (2).\nA new file was created.\n\nReplaced the actions of Left stick (2) in Default. 9 controls had actions there before. Save the profile to keep the new ones.\nDefault: 6 actions from the file.",
   "device": "Left stick (2)",
   "folder": "Left stick (2)",
   "target": "new"

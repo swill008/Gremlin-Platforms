@@ -881,7 +881,7 @@ fn certificate_failures_use_pythons_words() {
     assert_eq!(
         ssl_reason(cn, "127.0.0.1", None),
         format!(
-            "{verify}Hostname mismatch, certificate is not valid for '127.0.0.1'. (_ssl.c:1032)"
+            "{verify}Hostname mismatch, certificate isn't valid for '127.0.0.1'. (_ssl.c:1032)"
         )
     );
     assert_eq!(

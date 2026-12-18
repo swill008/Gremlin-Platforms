@@ -128,7 +128,7 @@ Dialog {
                 objectName: "libraryOutputLead"
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: _dlg.name + " keeps its bindings; only where they send changes."
+                text: _dlg.name + " keeps its bindings. Only where they send changes."
                 color: Style.fg
             }
 
@@ -166,7 +166,7 @@ Dialog {
                 }
             }
             Label {
-                text: "Profiles that aren't open are changed and saved; History keeps each save."
+                text: "Profiles that aren't open are changed and saved, and History keeps each save."
                 font.pixelSize: Style.dp(12)
                 color: Style.fgMuted
             }
@@ -210,7 +210,7 @@ Dialog {
             }
             Label {
                 visible: _dlg.rows.length === 0
-                text: _dlg.profiles.length ? "Its bindings send to no vJoy in the ticked profiles." : "Reading the profiles…"
+                text: _dlg.profiles.length ? "None of the profiles you ticked use a vJoy for this stick." : "Reading the profiles…"
                 font.pixelSize: Style.dp(12)
                 color: Style.fgMuted
             }
@@ -281,7 +281,7 @@ Dialog {
                 }
             }
             Label {
-                text: "An autosave of each stick that changes is kept first, and Undo puts them back."
+                text: "The program keeps an autosave of each stick that changes first, and Undo puts them back."
                 font.pixelSize: Style.dp(12)
                 color: Style.fgMuted
             }

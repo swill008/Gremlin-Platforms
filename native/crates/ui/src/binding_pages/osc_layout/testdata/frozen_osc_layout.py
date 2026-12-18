@@ -336,7 +336,7 @@ def set_field(row: dict, name: str, value: object) -> str:
         if source["kind"] in ("vjoy_button", "vjoy_axis"):
             number = fb._whole(value)
             if number is None or number < 1:
-                return "The number is a whole number, 1 or more."
+                return "Use a whole number, 1 or higher."
             source["input"] = number
         else:
             source["input"] = str(value or "") or None
@@ -363,7 +363,7 @@ def set_field(row: dict, name: str, value: object) -> str:
     elif name in ("min", "max"):
         number = fb._number(value)
         if number is None:
-            return "Min and Max are numbers, e.g. 0 or 1.5."
+            return "Use numbers for Min and Max, for example 0 or 1.5."
         row[name] = number
     elif name in ("offValue", "onValue"):
         stored = _STORED[name]
@@ -578,15 +578,15 @@ class OscLayoutStore:
         old = (old_name or "").strip()
         new = " ".join((new_name or "").split())
         if not old or old not in self._groups:
-            raise GremlinError(f"No group named '{old_name}' exists")
+            raise GremlinError(f"There's no group named '{old_name}'.")
         if not new:
-            raise GremlinError("A group needs a name")
+            raise GremlinError("Give the group a name.")
         clash = next(
             (name for name in self._groups if name != old and _same_group(name, new)),
             None,
         )
         if clash is not None:
-            raise GremlinError(f"A group named '{clash}' already exists")
+            raise GremlinError(f"There's already a group named '{clash}'. Choose another name.")
         self._groups = [new if name == old else name for name in self._groups]
         self._group_of = {
             uid: (new if name == old else name) for uid, name in self._group_of.items()
@@ -1162,7 +1162,7 @@ class OscLayoutModel(ControlLayoutModel):
         """Change Address…: "" or the error to show."""
         row = self._row_of_key(key)
         if row is None:
-            return "That input no longer exists."
+            return "That input isn't there anymore."
         uid, old = row.uid, row.label
         error: list[str] = []
 
@@ -1171,7 +1171,7 @@ class OscLayoutModel(ControlLayoutModel):
             return []
 
         if not self._apply(fn, f"Change Address of {old}"):
-            return "The profile is running."
+            return "The profile is running, so this can't change. Stop it first."
         return error[0] if error else ""
 
     def _rows_for(self, keys: list) -> list[OscRow]:
@@ -1217,7 +1217,7 @@ class OscLayoutModel(ControlLayoutModel):
         "" or a line per refused input."""
         rows = self._rows_for(keys)
         if not rows:
-            return "Those inputs no longer exist."
+            return "Those inputs aren't there anymore."
         src = osc_device_model.normalize_raw(changed)
         if len(rows) > 1:
             src.pop("address", None)
@@ -1237,7 +1237,7 @@ class OscLayoutModel(ControlLayoutModel):
             else f"Edit Settings of {len(targets)} inputs"
         )
         if not self._apply(fn, label):
-            return "The profile is running."
+            return "The profile is running, so this can't change. Stop it first."
         return "\n".join(refused)
 
     @QtCore.Slot(str, bool, result=bool)
@@ -1516,7 +1516,7 @@ class OscLayoutModel(ControlLayoutModel):
     def setFeedbackField(self, name: str, value: object) -> str:
         """Changes one field of the draft; "" or why it was refused."""
         if self._fb_draft is None:
-            return "No feedback row is open."
+            return "No feedback row is open, so there's nothing to change."
         draft = copy.deepcopy(self._fb_draft)
         why = set_field(draft, str(name), value)
         if not why:
@@ -1551,7 +1551,7 @@ class OscLayoutModel(ControlLayoutModel):
 
         if not self._edit_row(feedback_key(self._fb_id), edit, "Edit Feedback"):
             if self._stored_row(self._fb_id) is None:
-                self._say("That feedback row no longer exists.")
+                self._say("That feedback row isn't there anymore.")
                 self.endFeedback()
             return False
         stored = self._stored_row(self._fb_id)

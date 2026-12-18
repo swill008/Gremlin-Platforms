@@ -22,7 +22,8 @@ use crate::py_value::{
 
 pub const WHO: &str = "OSC Module Setup";
 pub const REPLY: &str = "reply";
-pub const VARIABLE_NOTE: &str = "Create the custom variable in Companion first.";
+pub const VARIABLE_NOTE: &str =
+    "Create the custom variable in Companion first, then come back here.";
 pub const KEY_NOTE: &str = "Turn on Companion's OSC Listener (Settings \u{203a} OSC) first.";
 const COLOR_OFF: &str = "#333333";
 const COLOR_ON: &str = "#2a7a46";
@@ -292,7 +293,7 @@ pub fn backend() -> Option<Arc<dyn FeedbackBackend>> {
 pub fn check_address(be: &dyn FeedbackBackend, text: &str) -> String {
     let address = strip(text);
     if !address.starts_with('/') || address.contains(' ') {
-        return "An OSC address starts with / and has no spaces, e.g. /fire.".to_owned();
+        return "An OSC address starts with / and has no spaces, for example /fire.".to_owned();
     }
     be.check_pattern(address)
 }
@@ -352,7 +353,7 @@ pub fn template_row(
     if kind == "companion_variable" {
         let name = strip(&truthy_text("name", "")).to_owned();
         if name.is_empty() || name.chars().any(|c| " /$():".contains(c)) {
-            return Err("A variable name has no spaces, e.g. gremlin_mode.".into());
+            return Err("A variable name can't have spaces, for example gremlin_mode.".into());
         }
         row.insert(
             "address".into(),
@@ -365,13 +366,13 @@ pub fn template_row(
     let key_row = whole(&param_text("row", Some("0")))?;
     let column = whole(&param_text("column", Some("0")))?;
     let Some(page) = page.filter(|p| p.at_least(1)) else {
-        return Err("Page is a whole number, 1 or more.".into());
+        return Err("Use a whole number for the page, 1 or higher.".into());
     };
     let (Some(key_row), Some(column)) = (
         key_row.filter(|r| r.at_least(0)),
         column.filter(|c| c.at_least(0)),
     ) else {
-        return Err("Row and column are whole numbers, 0 or more.".into());
+        return Err("Use whole numbers for the row and column, 0 or higher.".into());
     };
     let where_ = format!("/location/{page}/{key_row}/{column}/style");
     match kind {
@@ -389,7 +390,7 @@ pub fn template_row(
                 }
                 let digits = &text[1..];
                 if digits.chars().count() != 6 || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
-                    return Err("A color is #rrggbb, e.g. #2a7a46.".into());
+                    return Err("Type a color as #rrggbb, for example #2a7a46.".into());
                 }
                 colors.push(text.to_ascii_lowercase());
             }
@@ -550,7 +551,7 @@ impl Feedback {
                 Some(n) => n.value(),
                 None => {
                     self.say(
-                        "Messages per second is a whole number, 1 or more.",
+                        "Use a whole number for messages per second, 1 or higher.",
                         &mut out,
                     );
                     return Ok((false, out));
@@ -735,7 +736,7 @@ impl Feedback {
                             source.insert("input".into(), n.value());
                         }
                         None => {
-                            self.say("The number is a whole number, 1 or more.", &mut out);
+                            self.say("Use a whole number, 1 or higher.", &mut out);
                             return Ok((false, out));
                         }
                     }
@@ -785,7 +786,10 @@ impl Feedback {
                     row.insert(key.to_owned(), float_value(n));
                 }
                 None => {
-                    self.say("Min and Max are numbers, e.g. 0 or 1.5.", &mut out);
+                    self.say(
+                        "Use numbers for Min and Max, for example 0 or 1.5.",
+                        &mut out,
+                    );
                     return Ok((false, out));
                 }
             },

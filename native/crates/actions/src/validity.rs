@@ -82,7 +82,7 @@ pub(crate) fn condition_rule(action: &Element) -> Vec<String> {
 pub(crate) fn dual_axis_deadzone(action: &Element) -> Vec<String> {
     let mut errors = Vec::new();
     if !(axis_is_set(action, "axis1") && axis_is_set(action, "axis2")) {
-        errors.push("Both axes must be assigned.".to_owned());
+        errors.push("Choose both axes.".to_owned());
     }
     let limit = |name: &str, fallback: f64| {
         value(action, name)
@@ -90,7 +90,10 @@ pub(crate) fn dual_axis_deadzone(action: &Element) -> Vec<String> {
             .unwrap_or(fallback)
     };
     if (limit("outer-deadzone", 1.0) - limit("inner-deadzone", 0.0)).abs() < 0.01 {
-        errors.push("Outer and inner deadzone are too close to each other.".to_owned());
+        errors.push(
+            "The outer and inner deadzones are too close together. Move them further apart."
+                .to_owned(),
+        );
     }
     errors
 }
@@ -110,7 +113,7 @@ pub(crate) fn map_to_keyboard(action: &Element) -> Vec<String> {
     if action.elements().any(|e| e.tag == "input") {
         Vec::new()
     } else {
-        vec!["No keys chosen: this action does nothing yet.".to_owned()]
+        vec!["You haven't chosen any keys yet, so this action does nothing.".to_owned()]
     }
 }
 
@@ -119,7 +122,7 @@ pub(crate) fn merge_axis(action: &Element) -> Vec<String> {
     if axis_is_set(action, "axis1") && axis_is_set(action, "axis2") {
         Vec::new()
     } else {
-        vec!["Both axes have to be assigned.".to_owned()]
+        vec!["Choose both axes.".to_owned()]
     }
 }
 
@@ -141,7 +144,7 @@ fn reference(_: &Element) -> Vec<String> {
 /// `RunCommandData.user_feedback` (action_plugins/run_command/__init__.py:136).
 pub(crate) fn run_command(action: &Element) -> Vec<String> {
     if text(action, "executable").trim().is_empty() {
-        vec!["No executable specified.".to_owned()]
+        vec!["Choose the program to run.".to_owned()]
     } else {
         Vec::new()
     }
@@ -162,7 +165,7 @@ pub(crate) fn send_osc(action: &Element) -> Vec<String> {
 /// text is an error; speech not available is a warning.
 pub(crate) fn text_to_speech(action: &Element) -> Vec<String> {
     if text(action, "text").trim().is_empty() {
-        vec!["Text field must not be empty.".to_owned()]
+        vec!["The text field is empty. Type some text.".to_owned()]
     } else {
         Vec::new()
     }
@@ -767,7 +770,7 @@ mod tests {
     fn run_command_load_profile_and_speech_need_their_text() {
         assert_eq!(
             errors("run-command", &prop("string", "executable", " ")),
-            ["No executable specified."]
+            ["Choose the program to run."]
         );
         assert_eq!(
             errors("load-profile", &prop("string", "load-profile", "")),
@@ -777,7 +780,7 @@ mod tests {
         assert!(errors("load-profile", &prop("string", "load-profile", " ")).is_empty());
         assert_eq!(
             errors("text-to-speech", &prop("string", "text", "\t")),
-            ["Text field must not be empty."]
+            ["The text field is empty. Type some text."]
         );
         assert!(errors("text-to-speech", &prop("string", "text", "hello")).is_empty());
     }
@@ -786,7 +789,7 @@ mod tests {
     fn map_to_keyboard_needs_a_key() {
         assert_eq!(
             errors("map-to-keyboard", ""),
-            ["No keys chosen: this action does nothing yet."]
+            ["You haven't chosen any keys yet, so this action does nothing."]
         );
         assert!(errors("map-to-keyboard", "<input></input>").is_empty());
     }
@@ -797,11 +800,11 @@ mod tests {
         assert_eq!(errors("send-osc", ""), ["Enter an address."]);
         assert_eq!(
             errors("send-osc", &prop("string", "address", "fire")),
-            ["An OSC address starts with /."]
+            ["An OSC address must start with /."]
         );
         assert_eq!(
             errors("send-osc", &prop("string", "address", "/a/*")),
-            ["An address sent out can't be a pattern (* ? [ ] { })."]
+            ["An OSC address you send to can't contain pattern characters (* ? [ ] { })."]
         );
         assert!(errors("send-osc", &prop("string", "address", " /fire ")).is_empty());
     }
@@ -827,7 +830,7 @@ mod tests {
     fn merge_axis_needs_both_axes() {
         assert_eq!(
             errors("merge-axis", &axes(true, false)),
-            ["Both axes have to be assigned."]
+            ["Choose both axes."]
         );
         assert!(errors("merge-axis", &axes(true, true)).is_empty());
     }
@@ -848,8 +851,8 @@ mod tests {
                 &(axes(false, true) + &limits("0.5", "0.505"))
             ),
             [
-                "Both axes must be assigned.",
-                "Outer and inner deadzone are too close to each other."
+                "Choose both axes.",
+                "The outer and inner deadzones are too close together. Move them further apart."
             ]
         );
         // Limits left out are Python's defaults, 0.0 and 1.0.

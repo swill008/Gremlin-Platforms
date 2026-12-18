@@ -156,7 +156,7 @@ ColumnLayout {
 
             JGText {
                 visible: destEmpty
-                text: "Output module has no claimed controls. Output Module Setup to fill the right half."
+                text: "This output module has no claimed controls. Open Output Module Setup to fill in the right half."
                 color: Style.fgMuted
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true

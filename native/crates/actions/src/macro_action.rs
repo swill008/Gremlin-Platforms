@@ -209,14 +209,14 @@ fn read_step(entry: &Element, keys: &KeyService) -> std::result::Result<Step, St
         "vjoy" => read_vjoy(entry),
         other => {
             return Err(format!(
-                "Unknown step type '{other}': kept as it was, does nothing."
+                "Unknown step type '{other}'. The program kept it as it was, and it does nothing."
             ));
         }
     };
     step.map_err(|err| {
         // `{err}` is Python's `str(GremlinError)`: the message's `repr`.
         format!(
-            "This {kind} step can't be read ({}): kept as it was, does nothing.",
+            "This {kind} step can't be read ({}). The program kept it as it was, and it does nothing.",
             gremlin_core::py_repr::str_repr(&err.to_string())
         )
     })
@@ -2216,7 +2216,7 @@ mod tests {
         );
         assert_eq!(
             data.problems[0],
-            "Unknown step type 'teleport': kept as it was, does nothing."
+            "Unknown step type 'teleport'. The program kept it as it was, and it does nothing."
         );
         assert!(data.problems[1].starts_with("This vjoy step can't be read ("));
 
@@ -2244,7 +2244,7 @@ mod tests {
         assert_eq!(data.steps.len(), 1);
         assert_eq!(
             data.problems,
-            ["This key step can't be read ('Invalid scan code specified: (127, False)'): kept as it was, does nothing."]
+            ["This key step can't be read ('Invalid scan code specified: (127, False)'). The program kept it as it was, and it does nothing."]
         );
         // The built-in keys need no layout at all.
         let none = KeyService::new(Arc::new(crate::testkit::FakeKeyLayout));

@@ -536,7 +536,7 @@ fn setup_wires(library: &Library, key: &str) -> Result<Value, String> {
             let path = library.pack_path(key).unwrap_or_default();
             return Err(match fs::read(&path) {
                 Err(e) => missing_pack_text(&e, &path),
-                Ok(_) => format!("It could not be read ({strerror})."),
+                Ok(_) => format!("It couldn't be read ({strerror})."),
             });
         }
         Some(Ok(bytes)) => bytes,
@@ -547,7 +547,7 @@ fn setup_wires(library: &Library, key: &str) -> Result<Value, String> {
 /// `_read_pack`'s reason for a pack file that can't be opened.
 fn missing_pack_text(e: &std::io::Error, path: &str) -> String {
     format!(
-        "It could not be read ({}).",
+        "It couldn't be read ({}).",
         os_error_text(e, path, OsStyle::Errno)
     )
 }
@@ -557,7 +557,7 @@ fn missing_pack_text(e: &std::io::Error, path: &str) -> String {
 /// `_gmap_parts` reads (module.json, wires.json, the outputs), then `testzip`.
 pub fn pack_wires(data: &[u8]) -> Result<Value, String> {
     use std::io::Read;
-    let cant = |why: &str| format!("It could not be read ({why}).");
+    let cant = |why: &str| format!("It couldn't be read ({why}).");
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(data))
         .map_err(|_| cant("File is not a zip file"))?;
     let mut names = Vec::with_capacity(zip.len());
@@ -612,12 +612,12 @@ pub fn pack_wires(data: &[u8]) -> Result<Value, String> {
     };
     let head = json_part(GMAP_JSON)?;
     if !head.is_object() {
-        return Err("Its gmap.json is not a document.".to_owned());
+        return Err("Its gmap.json isn't a document.".to_owned());
     }
     if names.iter().any(|n| n == GMAP_MODULE) && !truthy(head.get("damaged")) {
         let doc = json_part(GMAP_MODULE)?;
         if !doc.is_object() {
-            return Err("Its module.json is not a document.".to_owned());
+            return Err("Its module.json isn't a document.".to_owned());
         }
     }
     let mut wires = json!({});
@@ -633,7 +633,7 @@ pub fn pack_wires(data: &[u8]) -> Result<Value, String> {
             && name.to_lowercase().ends_with(".json")
             && !json_part(&name)?.is_object()
         {
-            return Err(format!("Its {name} is not a JSON object."));
+            return Err(format!("Its {name} isn't a JSON object."));
         }
     }
     // `testzip`: every member read through, the first bad CRC makes it damaged.

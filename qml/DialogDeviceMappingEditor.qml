@@ -70,7 +70,7 @@ ApplicationWindow {
         // (A Save's Keep mine / Take theirs question, if open, is replaced.)
         _conflictAsking = false
         _leaveAfterSave = false
-        _saveGate.detail = "Editor changes are not saved. Leave without saving and this work will be lost."
+        _saveGate.detail = "You haven't saved your changes in the editor. If you leave now, they'll be lost."
         _saveGate.ask()
     }
     property string targetGuid: ""
@@ -548,7 +548,7 @@ ApplicationWindow {
             _conflictReport = report
             _conflictAsking = true
             _saveGate.choose("Module File Changed",
-                "The module file changed since you started editing (another window saved it).\n\n"
+                "Another window saved the module file while you were editing.\n\n"
                 + "Keep Mine writes your edits over that change. Take Theirs drops your edits "
                 + "and shows the file as it is now.",
                 "Keep Mine", "Take Theirs")
@@ -579,9 +579,9 @@ ApplicationWindow {
         if (!_hw.save(targetName, payload)) {
             saveOk = false
             if (report) {
-                say((backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open."), true)
+                say((backend ? backend.lastWriteFailure() : "The file couldn't be written, so nothing was saved. Your changes are still open here."), true)
                 if (backend)
-                    backend.noteSave("The module file was not written.")
+                    backend.noteSave("The module file wasn't saved.")
             }
             return false
         }
@@ -589,9 +589,9 @@ ApplicationWindow {
         if (!check || !check.nodes) {
             saveOk = false
             if (report) {
-                say("Saved to the module file, but it could not be read back.", true)
+                say("Saved to the module file, but the program couldn't read it back to check it.", true)
                 if (backend)
-                    backend.noteSave("Saved the module file to " + _hw.path + ", but it could not be read back.")
+                    backend.noteSave("Saved the module file to " + _hw.path + ", but it couldn't be read back.")
             }
             return false
         }
@@ -722,8 +722,8 @@ ApplicationWindow {
         var when = String(doc.savedAt || "").replace("T", " at ")
         _recoverGate.choose("Unsaved Edits Found",
                             "The Device Mapping Editor has edits to " + targetName + (when.length ? " from " + when : "")
-                            + " that were never saved, probably because the program closed unexpectedly.\n\n"
-                            + "Restore opens them for editing; save to keep them. Discard deletes them.",
+                            + " that you never saved, probably because the program closed unexpectedly.\n\n"
+                            + "Restore opens them for editing, and you save to keep them. Discard deletes them.",
                             "Restore", "Discard")
         _recoverGate.cancelText = "Not now"
         return true
@@ -1256,7 +1256,7 @@ ApplicationWindow {
     function askResetLayout() {
         return Confirm.ask(_editorWin.contentItem, {
             title: "Reset the layout?",
-            text: "Clears everything from the map: chips, leaders, hotspots, drawings, text boxes, images and tables. Actions are not changed. File › Cancel leaves editing without keeping the reset; Save makes the empty map the live one.",
+            text: "This clears everything from the map: chips, leaders, hotspots, drawings, text boxes, images and tables. Your actions don't change. Choose File › Cancel to leave without keeping the reset, or Save to keep the empty map.",
             note: "Ctrl+Z brings the layout back.",
             action: "Reset Layout",
             onAccept: function() { _editorWin.resetLayout() }
@@ -1381,7 +1381,7 @@ ApplicationWindow {
         }
         if (at < 0) {
             if (e && (poolFilter || "").trim().length)
-                e.showFindMessage(label + " is not on the map yet: it is in the pool. (clear the filter to see it)")
+                e.showFindMessage(label + " isn't on the map yet. It's in the pool. Clear the filter to see it.")
             return
         }
         poolFlashKey = resItems[at].key
@@ -1816,11 +1816,11 @@ ApplicationWindow {
         var why = ""
         var needsEdit = !menu || _helpEditOnlyMenus.indexOf(name) >= 0
         if (needsEdit && !targetName.length)
-            why = "Choose a device from the File menu first"
+            why = "Choose a device from the File menu first."
         else if (needsEdit && (!editing || !_ed()))
-            why = "Edit the map to see this"
+            why = "Start editing the map to see this."
         else if (name === "propsPanel" && !propsHasSelection)
-            why = "Select an item to see Properties"
+            why = "Select an item to see its Properties."
         if (why !== "") {
             say(why)
             return why
@@ -1989,7 +1989,7 @@ ApplicationWindow {
         }
         var rel = _hw.copyOverlay(fileUrl, targetName)
         if (!rel.length) {
-            say("The background image could not be added.", true)
+            say("The background image couldn't be added.", true)
             return ""
         }
         var id = e.addOverlay(rel, _hw.imageUrl(rel),
@@ -2045,7 +2045,7 @@ ApplicationWindow {
     function addPictures(rels, at) {
         var e = _ed()
         if (!e || !rels || !rels.length) {
-            say("Nothing to add: no image found.", true)
+            say("There's no image here to add.", true)
             return
         }
         var ids = []
@@ -2963,7 +2963,7 @@ ApplicationWindow {
             _editorWin._exportDrawing = false
             if (!result) {
                 console.warn("Device Mapping Editor export failed: " + target)
-                _editorWin.exportFailed("Export failed. The map could not be drawn.")
+                _editorWin.exportFailed("The export failed because the map couldn't be drawn.")
                 return
             }
             _editorWin._exportTarget = target
@@ -3140,9 +3140,9 @@ ApplicationWindow {
         var text = ""
         var lacking = lackingChips(list)
         if (lacking === 1)
-            text += " 1 chip is for a control this device does not have."
+            text += " 1 chip is for a control this device doesn't have."
         else if (lacking > 1)
-            text += " " + lacking + " chips are for controls this device does not have."
+            text += " " + lacking + " chips are for controls this device doesn't have."
         return text
     }
 
@@ -3184,7 +3184,7 @@ ApplicationWindow {
             if (e === before && e.squashHistSince)
                 e.squashHistSince(startAt)
             refreshReservoir()
-            say("Layout copied. Save to keep it; Undo puts the old one back."
+            say("Layout copied. Save to keep it, or choose Undo to put the old one back."
                               + copyNotes(e.nodes, row))
         })
     }
@@ -3219,8 +3219,8 @@ ApplicationWindow {
                 wrapMode: Text.WordWrap
                 color: Style.fgMuted
                 text: _copyBg.checked
-                      ? "This device's background is replaced too. Nothing is saved until you save; Undo puts the old layout back."
-                      : "This device's background stays. Nothing is saved until you save; Undo puts the old layout back."
+                      ? "This device's background is replaced too. Nothing is saved until you save, and Undo puts the old layout back."
+                      : "This device's background stays. Nothing is saved until you save, and Undo puts the old layout back."
             }
             CheckBox {
                 id: _copyBg
@@ -3275,7 +3275,7 @@ ApplicationWindow {
         if (!clean.length)
             return
         var ok = _opts.saveStyle(clean, _styleKind, _styleFields)
-        say(ok ? "Saved style " + clean + "." : (backend ? backend.lastWriteFailure() : "The style wasn't saved: it couldn't be written. Your changes are still open."), !ok)
+        say(ok ? "Saved style " + clean + "." : (backend ? backend.lastWriteFailure() : "The style couldn't be written, so it wasn't saved. Your changes are still open here."), !ok)
     }
 
     Dialog {
@@ -3297,7 +3297,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Style.fgMuted
-                text: "Keeps this look under a name, to put on other items of the same kind from their right-click menu (Saved styles). A style of the same name is replaced. Edit › Device Map Options… › Library renames and deletes them."
+                text: "This saves the look under a name, so you can put it on other items of the same kind from their right-click menu (Saved styles). A style with the same name is replaced. To rename or delete styles, use Edit › Device Map Options… › Library."
             }
             TextField {
                 id: _styleName
@@ -3350,7 +3350,7 @@ ApplicationWindow {
         }
         var ok = _hw.saveTemplate(clean, JSON.stringify(layoutNow() || []), targetName)
         refreshTemplates()
-        say(ok ? "Saved as template " + clean + "." : (backend ? backend.lastWriteFailure() : "The template wasn't saved: it couldn't be written. Your changes are still open."), !ok)
+        say(ok ? "Saved as template " + clean + "." : (backend ? backend.lastWriteFailure() : "The template couldn't be written, so it wasn't saved. Your changes are still open here."), !ok)
     }
 
     DismissibleDialog {
@@ -3379,7 +3379,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Style.fgMuted
-                text: "Keeps this layout's chips, leaders and drawings under a name, to apply to any device later (File › Templates › Apply Template)."
+                text: "This saves the layout's chips, leaders and drawings under a name. You can apply it to any device later with File › Templates › Apply Template."
             }
             TextField {
                 id: _templateName
@@ -3432,8 +3432,8 @@ ApplicationWindow {
                 wrapMode: Text.WordWrap
                 color: Style.fgMuted
                 text: _editorWin.templateList.length
-                      ? "Each template is kept in its own folder with its own copies of its images. Export writes one, images and all, to a .gtemplate file to share; Import adds one."
-                      : "No templates yet. File › Templates › Save Layout as Template… keeps the current layout."
+                      ? "Each template has its own folder with copies of its images. Export… writes one, images and all, to a .gtemplate file you can share, and Import… adds one."
+                      : "No templates yet. To keep this layout as one, choose File › Templates › Save Layout as Template…."
             }
             ListView {
                 Layout.fillWidth: true
@@ -3487,7 +3487,7 @@ ApplicationWindow {
                             var name = modelData.name
                             Confirm.ask(_editorWin.contentItem, {
                                 title: "Delete template “" + name + "”?",
-                                text: "Layouts made from it are not changed.",
+                                text: "Layouts you made from it don't change.",
                                 undoable: false,
                                 action: "Delete Template",
                                 onAccept: function() {
@@ -3542,7 +3542,7 @@ ApplicationWindow {
         onPicked: (selectedFile) => {
             var name = _hw.importTemplate(selectedFile)
             _editorWin.refreshTemplates()
-            _templatesMessage.show(name.length ? "Imported template " + name + "." : "That file is not a Device map template.",
+            _templatesMessage.show(name.length ? "Imported template " + name + "." : "That file isn't a device map template.",
                                    !name.length)
         }
     }
@@ -4231,7 +4231,7 @@ ApplicationWindow {
                                 z: 3
                                 visible: _poolFloat.dropHot
                                 anchors.centerIn: parent
-                                text: "Let go to take it off the map"
+                                text: "Release to take it off the map"
                                 color: Style.fg
                                 font.bold: true
                                 background: Rectangle { color: Style.bgCard; radius: Style.dp(4) }
@@ -4399,7 +4399,7 @@ ApplicationWindow {
                 JGText {
                     anchors.centerIn: parent
                     visible: !targetName.length
-                    text: "Choose a device from the File menu."
+                    text: "Choose a device from the File menu to see its map here."
                     opacity: 0.65
                 }
 
@@ -4839,7 +4839,7 @@ ApplicationWindow {
                         var e = _ed()
                         return editing && e && e.drawTool && e.drawTool.length
                     }
-                    text: "Drawing — drag empty. Shift locks aspect. Esc cancels."
+                    text: "Drag on empty space to draw. Hold Shift to lock the shape's proportions. Esc cancels."
                     color: Style.warn
                     font.pixelSize: Style.dp(11)
                 }

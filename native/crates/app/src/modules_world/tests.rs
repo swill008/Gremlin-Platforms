@@ -295,16 +295,16 @@ fn import_from_says_why_it_cannot() {
         "import_module_file",
         &[&name, &guid, "No such folder", "source"],
     ));
-    assert_eq!(said, "That file could not be read.");
+    assert_eq!(said, "That file couldn't be read.");
     put_module(
         &p.w.dir.join("modules").join("Not Mine").join("module.json"),
         &json!({"kind": "something else"}),
     );
     let said = text(world.store_call("import_module_file", &[&name, &guid, "Not Mine", "source"]));
-    assert_eq!(said, "That file is not a module file.");
+    assert_eq!(said, "That file isn't a module file.");
     assert_eq!(
         text(world.store_call("undo_last_import", &[&name, &guid])),
-        "Undo failed. There is nothing to undo."
+        "There's nothing to undo."
     );
     p.w.finish();
 }
@@ -356,7 +356,7 @@ fn a_damaged_library_list_refuses_both_deletes_and_deletes_nothing() {
     std::fs::write(p.w.folders.library_dir().join("library.json"), "{ broken").unwrap();
     let said = text(world.store_call("delete_module_file", &[&name, &guid]));
     assert!(
-        said.starts_with("The module file was not deleted. The autosave could not be kept"),
+        said.starts_with("The module file wasn't deleted. The autosave couldn't be kept"),
         "{said}"
     );
     let answer: Value =
@@ -366,7 +366,7 @@ fn a_damaged_library_list_refuses_both_deletes_and_deletes_nothing() {
         answer["error"]
             .as_str()
             .unwrap()
-            .starts_with("The device was not deleted. The autosave could not be kept"),
+            .starts_with("The device wasn't deleted. The autosave couldn't be kept"),
         "{answer}"
     );
     assert!(

@@ -534,8 +534,9 @@ pub fn guess_input_type(args: &[Value]) -> GuessedInput {
 // -- address patterns (gremlin.osc_pattern) ------------------------------------------
 
 const BLANK: &str = "Enter an address.";
-const NO_SLASH: &str = "An OSC address starts with /.";
-const NO_PATTERN: &str = "An address sent out can't be a pattern (* ? [ ] { }).";
+const NO_SLASH: &str = "An OSC address must start with /.";
+const NO_PATTERN: &str =
+    "An OSC address you send to can't contain pattern characters (* ? [ ] { }).";
 
 /// True when the address uses any pattern character.
 pub fn is_pattern(text: &str) -> bool {

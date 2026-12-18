@@ -405,7 +405,7 @@ fn a_step_kept_as_saved_reads_with_its_problem_and_can_be_moved_and_removed() {
     let odd = call(&backend, h, "step_read", vec![keys[n - 2][0].clone()]);
     assert_eq!(
         odd["f"]["problem"],
-        "Unknown step type 'teleport': kept as it was, does nothing."
+        "Unknown step type 'teleport'. The program kept it as it was, and it does nothing."
     );
     let bad = call(&backend, h, "step_read", vec![keys[n - 1][0].clone()]);
     assert!(bad["f"]["problem"]

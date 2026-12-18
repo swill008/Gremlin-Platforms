@@ -761,7 +761,7 @@ fn elevated_launch(script: &str, folder: &str) -> Result<(), RunError> {
     let _ = unsafe { CloseHandle(process) };
     if waited != WAIT_OBJECT_0 {
         return Err(RunError::Timeout(
-            "pnputil did not finish in time".to_owned(),
+            "pnputil didn't finish in time".to_owned(),
         ));
     }
     Ok(())

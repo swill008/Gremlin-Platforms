@@ -13,8 +13,8 @@ use crate::timefmt::{self, LocalMicros};
 
 pub const EXPECTED_NAME: &str = "expected.json";
 
-pub const PLAIN_LINE: &str = "Open it from Gremlin-Platforms (Tools › Viewers › Input Tester…) to compare against what Gremlin-Platforms expects.";
-pub const STEAM_LINE: &str = "Steam is running and can see your sticks: Steam Input may pass them to other programs. Add steam.exe to HidHide's Block list, or turn off Steam Input for your game.";
+pub const PLAIN_LINE: &str = "To compare against what Gremlin-Platforms expects, open this window from Tools › Viewers › Input Tester… in Gremlin-Platforms.";
+pub const STEAM_LINE: &str = "Steam is running and can see your sticks, so Steam Input may pass them to other programs. Add steam.exe to HidHide's Block list, or turn off Steam Input for your game.";
 
 pub const SECTION_STICKS: &str = "YOUR CONTROLLERS";
 pub const SECTION_VJOY: &str = "GREMLIN-PLATFORMS' VIRTUAL JOYSTICKS (vJoy)";
@@ -32,7 +32,7 @@ pub const TAG_MISSING: &str = "Programs can't see it: should be shown";
 pub const TAG_UNKNOWN: &str = "Not set up in Gremlin-Platforms";
 
 pub const DETAIL_HIDDEN: &str = "Hidden from programs, so there's nothing to show.";
-pub const DETAIL_MISSING: &str = "Missing: programs can't see it.";
+pub const DETAIL_MISSING: &str = "Programs can't see this device, but they should.";
 pub const DETAIL_NOT_SEEN: &str = "This window can't see it.";
 
 pub const SHOULD_HIDDEN: &str = "Should be: hidden from programs";
@@ -451,12 +451,12 @@ pub fn context_line(
             );
         }
         return format!(
-            "{TESTS}It isn't on HidHide's list, so in Allow mode your hidden sticks should not show up here.{tail}"
+            "{TESTS}It isn't on HidHide's list, so in Allow mode your hidden sticks shouldn't show up here.{tail}"
         );
     }
     if on_list {
         return format!(
-            "{TESTS}It's on HidHide's Block list, so your hidden sticks should not show up here.{tail}"
+            "{TESTS}It's on HidHide's Block list, so your hidden sticks shouldn't show up here.{tail}"
         );
     }
     format!(
@@ -662,7 +662,7 @@ pub fn compare(
             in_gremlin: if vj.get("unplugged").is_some_and(truthy) {
                 "The stick that drives it isn't plugged in".to_owned()
             } else if fed_by.is_empty() {
-                "no profile output".to_owned()
+                "No profile sends to it".to_owned()
             } else {
                 format!(
                     "vJoy {} output module · driven from {fed_by}",

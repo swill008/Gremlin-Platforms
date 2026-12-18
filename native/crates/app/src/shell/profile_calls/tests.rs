@@ -272,7 +272,7 @@ fn a_run_that_does_not_start_is_the_calls_failure_with_the_programs_heading() {
     let error = on_listener_thread(&engine, move || run_set(&q, true)).unwrap_err();
     assert_eq!(error.code, Code::Failed);
     assert!(
-        error.text.starts_with("Could not run the profile: "),
+        error.text.starts_with("The profile couldn't start: "),
         "{}",
         error.text
     );

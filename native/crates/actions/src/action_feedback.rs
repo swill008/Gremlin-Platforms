@@ -99,7 +99,7 @@ fn empty_feedback(model: &ProfileModel, action: &Element) -> Vec<Feedback> {
         .all(|sel| container_ids(model, action, sel).is_none_or(|ids| ids.is_empty()));
     if nothing {
         vec![Feedback::warning(
-            "Nothing inside yet: add an action, or this does nothing.",
+            "There's nothing inside yet. Add an action, or this does nothing.",
         )]
     } else {
         Vec::new()
@@ -120,13 +120,13 @@ fn change_mode(model: &ProfileModel, action: &Element) -> Vec<Feedback> {
     let mut out = Vec::new();
     if !missing.is_empty() {
         out.push(Feedback::warning(format!(
-            "Mode {} no longer exists. Pick the mode again.",
+            "Mode {} no longer exists. Pick another mode.",
             missing.join(", ")
         )));
     }
     if needs_target && targets.is_empty() {
         out.push(Feedback::warning(
-            "No mode chosen: this action does nothing yet.",
+            "You haven't chosen a mode yet, so this action does nothing.",
         ));
     }
     out
@@ -140,7 +140,7 @@ fn macro_feedback(action: &Element, facts: &dyn FeedbackFacts) -> Vec<Feedback> 
     }
     if steps == 0 {
         return vec![Feedback::warning(
-            "No steps yet: record or add keys, or this does nothing.",
+            "There are no steps yet. Record or add keys, or this does nothing.",
         )];
     }
     Vec::new()
@@ -162,7 +162,7 @@ fn warnings(model: &ProfileModel, action: &Element, facts: &dyn FeedbackFacts) -
             let path = text(action, "load-profile");
             if missing_file(&path, facts) {
                 vec![Feedback::warning(format!(
-                    "Profile file '{path}' does not exist or is not accessible."
+                    "The profile file '{path}' doesn't exist, or the program can't open it. Choose another file."
                 ))]
             } else {
                 Vec::new()
@@ -172,8 +172,8 @@ fn warnings(model: &ProfileModel, action: &Element, facts: &dyn FeedbackFacts) -
             let path = text(action, "filename");
             if missing_file(&path, facts) {
                 vec![Feedback::warning(format!(
-                    "File '{path}' not found. Pressing it plays nothing until the file is \
-                     back or another is chosen."
+                    "The sound file '{path}' wasn't found, so pressing the input plays nothing. \
+                     Put the file back or choose another one."
                 ))]
             } else {
                 Vec::new()
@@ -181,11 +181,11 @@ fn warnings(model: &ProfileModel, action: &Element, facts: &dyn FeedbackFacts) -
         }
         "macro" => macro_feedback(action, facts),
         "map-to-xbox" if !facts.xbox_available() => vec![Feedback::warning(
-            "ViGEmBus / ViGEmClient.dll not available. \
-             Install ViGEmBus 1.22.0 and place ViGEmClient.dll in vigem/.",
+            "ViGEmBus or ViGEmClient.dll isn't available. \
+             Install ViGEmBus 1.22.0, then put ViGEmClient.dll in the vigem folder.",
         )],
         "text-to-speech" if !facts.speech_available() => vec![Feedback::warning(
-            "Windows speech is not available, so nothing is said.",
+            "Windows speech isn't available, so nothing is said.",
         )],
         _ => Vec::new(),
     }

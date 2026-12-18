@@ -29,6 +29,14 @@ const MAP_KEYS: [&str; 2] = ["nodes", "ui"];
 const APPEARANCE_KEYS: [&str; 1] = ["view"];
 const PICTURES: &str = "pictures";
 
+/// The note after a swap: what was swapped, with "1 input" for one.
+pub(crate) fn swapped_text(inputs: usize, actions: usize, variables: usize) -> String {
+    let input_word = if inputs == 1 { "input" } else { "inputs" };
+    format!(
+        "Swapped {inputs} {input_word}, {actions} actions and {variables} user script variables."
+    )
+}
+
 fn kind_word(kind: &str) -> &'static str {
     match kind {
         "button" => "Button",
@@ -409,18 +417,15 @@ impl Swapper<'_> {
             let Some(ident) = uid(guid) else {
                 let who = if name.is_empty() { "This device" } else { name };
                 return format!(
-                    "{who} has no device id: only a stick plugged in now can be swapped."
+                    "{who} has no device id, so only a stick that's plugged in right now can be swapped."
                 );
             };
             if !self.store.can_swap(&ident) {
-                return format!(
-                    "Swap can't be used with {}.",
-                    self.store.refused_word(&ident)
-                );
+                return format!("You can't swap {}.", self.store.refused_word(&ident));
             }
         }
         if uid(&first.1) == uid(&second.1) {
-            return "A stick can't be swapped with itself.".to_owned();
+            return "Pick two different sticks to swap.".to_owned();
         }
         for (name, guid) in [first, second] {
             if self.controls_of(guid).is_none() {
@@ -641,7 +646,7 @@ impl Swapper<'_> {
             };
             if !reason.is_empty() {
                 return Err(format!(
-                    "{}'s module file is damaged and can't be read: nothing was swapped.",
+                    "{}'s module file is damaged and can't be read, so nothing was swapped.",
                     stick.0
                 ));
             }
@@ -676,7 +681,7 @@ impl Swapper<'_> {
                 put_back(self.store, added);
                 added.clear();
                 return Err(format!(
-                    "A device map image can't be copied ({failed}): nothing was swapped."
+                    "A device map image couldn't be copied ({failed}), so nothing was swapped."
                 ));
             }
             for key in MAP_KEYS {
@@ -733,7 +738,9 @@ impl Swapper<'_> {
         if let Err(failed) = written {
             put_back(self.store, before);
             before.clear();
-            return format!("The module files can't be written ({failed}): nothing was swapped.");
+            return format!(
+                "The module files couldn't be written ({failed}), so nothing was swapped."
+            );
         }
         String::new()
     }
@@ -775,7 +782,7 @@ impl Swapper<'_> {
                     kept.error.clone()
                 };
                 return OpResult::fail(format!(
-                    "The autosave of {here_name} couldn't be kept ({reason}): nothing was swapped."
+                    "The autosave of {here_name} couldn't be kept ({reason}), so nothing was swapped."
                 ));
             }
             let mut keys: Vec<String> = kept.setups.iter().map(|s| s.key.clone()).collect();
@@ -813,7 +820,7 @@ impl Swapper<'_> {
         let mut changed: Vec<String> = Vec::new();
         if parts.iter().any(|p| p == "bindings") && !profiles.is_empty() {
             let (Some(ident_a), Some(ident_b)) = (uid(&first.1), uid(&second.1)) else {
-                return OpResult::fail("A stick can't be swapped with itself.");
+                return OpResult::fail("Pick two different sticks to swap.");
             };
             let applied =
                 self.profiles
@@ -826,10 +833,11 @@ impl Swapper<'_> {
                             Some((&has_a, &has_b)),
                         ) {
                             Ok(r) => {
-                                let text = format!(
-                            "Swapped {} input(s), {} actions, and {} user script variables.",
-                            r.input_swaps, r.action_swaps, r.user_script_swaps
-                        );
+                                let text = swapped_text(
+                                    r.input_swaps,
+                                    r.action_swaps,
+                                    r.user_script_swaps,
+                                );
                                 let where_name = profile
                                     .fpath()
                                     .map(|f| profile_name(&f.to_string_lossy()))
@@ -852,7 +860,7 @@ impl Swapper<'_> {
                 // No profile changed (S26, S34): the module files go back, so nothing is
                 // swapped and there is nothing to undo.
                 let error = if applied.error.is_empty() {
-                    "No profile could be changed.".to_owned()
+                    "None of the ticked profiles could be changed.".to_owned()
                 } else {
                     applied.error.clone()
                 };
@@ -905,7 +913,7 @@ impl Swapper<'_> {
         );
         if !rec.ok {
             out.warnings.push(format!(
-                "The Library couldn't record the swap ({}).",
+                "The Device Library couldn't record the swap ({}).",
                 rec.error
             ));
         }
@@ -1349,16 +1357,16 @@ mod tests {
         let cases: Vec<(Stick, &str)> = vec![
             (
                 ("Keyboard".to_owned(), keyboard.to_owned()),
-                "Swap can't be used with the Keyboard.",
+                "You can't swap the Keyboard.",
             ),
-            (stick(LEFT), "A stick can't be swapped with itself."),
+            (stick(LEFT), "Pick two different sticks to swap."),
             (
                 unplugged,
                 "Unplugged isn't connected: both sticks must be plugged in to swap.",
             ),
             (
                 ("Nameless".to_owned(), "nope".to_owned()),
-                "Nameless has no device id: only a stick plugged in now can be swapped.",
+                "Nameless has no device id, so only a stick that's plugged in right now can be swapped.",
             ),
         ];
         for (other, error) in cases {
@@ -1377,7 +1385,7 @@ mod tests {
             .swap(&("".to_owned(), "".to_owned()), &stick(RIGHT), &all(), &[]);
         assert_eq!(
             r.error,
-            "This device has no device id: only a stick plugged in now can be swapped."
+            "This device has no device id, so only a stick that's plugged in right now can be swapped."
         );
     }
 
@@ -1398,7 +1406,7 @@ mod tests {
         assert!(!r.ok);
         assert_eq!(
             r.error,
-            "The autosave of Right stick couldn't be kept (disk full): nothing was swapped."
+            "The autosave of Right stick couldn't be kept (disk full), so nothing was swapped."
         );
         assert_eq!(
             (rig.store.read("Left stick"), rig.store.read("Right stick")),
@@ -1425,7 +1433,7 @@ mod tests {
         assert!(!r.ok);
         assert_eq!(
             r.error,
-            "Right stick's module file is damaged and can't be read: nothing was swapped."
+            "Right stick's module file is damaged and can't be read, so nothing was swapped."
         );
         assert_eq!(rig.store.read("Left stick"), left);
         assert_eq!(fs::read(&path).unwrap(), PROFILE_IN);
@@ -1474,7 +1482,7 @@ mod tests {
         assert!(!r.ok);
         assert_eq!(
             r.error,
-            "The module files can't be written (disk full): nothing was swapped."
+            "The module files couldn't be written (disk full), so nothing was swapped."
         );
         assert_eq!(
             (rig.store.read("Left stick"), rig.store.read("Right stick")),

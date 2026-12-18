@@ -550,6 +550,6 @@ Item {
         visible: _editorLoader.status === Loader.Error
         color: Style.fg
         font.pixelSize: Style.dp(14)
-        text: "The Device Mapping Editor could not load."
+        text: "The Device Mapping Editor couldn't load. Close it and open it again."
     }
 }

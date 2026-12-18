@@ -296,11 +296,11 @@
   }
  ],
  "save_fail": {
-  "error": "Could not save the HidHide settings: disk full",
+  "error": "The program couldn't save the HidHide settings: disk full",
   "log": [
    [
     "WARNING",
-    "Could not save the HidHide settings: disk full"
+    "The program couldn't save the HidHide settings: disk full"
    ]
   ],
   "cleared": ""
@@ -2518,18 +2518,18 @@
     ],
     [
      "WARNING",
-     "Could not save the HidHide settings: disk full"
+     "The program couldn't save the HidHide settings: disk full"
     ],
     [
      "WARNING",
-     "Could not save the HidHide settings: disk full"
+     "The program couldn't save the HidHide settings: disk full"
     ],
     [
      "INFO",
      "cloak=False"
     ]
    ],
-   "error": "Could not save the HidHide settings: disk full"
+   "error": "The program couldn't save the HidHide settings: disk full"
   }
  ],
  "apply_on_start": [
@@ -2555,7 +2555,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -2623,7 +2623,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -2672,7 +2672,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -2736,7 +2736,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -2808,7 +2808,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -2859,7 +2859,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -2931,7 +2931,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -2989,7 +2989,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -3083,7 +3083,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -3143,7 +3143,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -3242,7 +3242,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -3302,7 +3302,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -3402,7 +3402,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -3460,7 +3460,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -3551,7 +3551,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -3608,7 +3608,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -3682,7 +3682,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -3742,7 +3742,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -3845,7 +3845,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -3904,7 +3904,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -3989,7 +3989,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -4044,7 +4044,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -4122,7 +4122,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -4177,7 +4177,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -4255,7 +4255,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -4309,7 +4309,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -4381,7 +4381,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -4435,7 +4435,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -4516,7 +4516,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -4578,7 +4578,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -4657,7 +4657,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -4716,7 +4716,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -4800,7 +4800,7 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "INFO",
@@ -4856,7 +4856,7 @@
    "log": [
     [
      "INFO",
-     "start skipped, Automatically Start is off"
+     "start skipped, Start Automatically is off"
     ]
    ],
    "error": ""
@@ -4951,15 +4951,15 @@
    "log": [
     [
      "INFO",
-     "Automatically Start"
+     "Start Automatically"
     ],
     [
      "WARNING",
-     "Could not save the HidHide settings: disk full"
+     "The program couldn't save the HidHide settings: disk full"
     ],
     [
      "WARNING",
-     "Could not save the HidHide settings: disk full"
+     "The program couldn't save the HidHide settings: disk full"
     ],
     [
      "INFO",
@@ -4979,18 +4979,18 @@
     ],
     [
      "WARNING",
-     "Could not save the HidHide settings: disk full"
+     "The program couldn't save the HidHide settings: disk full"
     ],
     [
      "WARNING",
-     "Could not save the HidHide settings: disk full"
+     "The program couldn't save the HidHide settings: disk full"
     ],
     [
      "INFO",
      "cloak=False"
     ]
    ],
-   "error": "Could not save the HidHide settings: disk full"
+   "error": "The program couldn't save the HidHide settings: disk full"
   }
  ],
  "to_local_file": [

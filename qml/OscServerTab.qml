@@ -126,7 +126,7 @@ Flickable {
                 Layout.fillWidth: true
                 placeholderText: "All addresses on this PC"
                 PointerTip {
-                    text: "Leave blank to listen on all addresses on this PC, "
+                    text: "Leave this blank to listen on all of this PC's addresses, "
                           + "or type an IP address or computer name."
                     show: _host.hovered
                 }
@@ -232,9 +232,9 @@ Flickable {
                     color: Style.fgStrong
                 }
                 Label {
-                    text: "OSC is accepted only from these IP addresses and ranges. "
-                          + "Listen and Bulk capture obey the list too; the OSC Monitor "
-                          + "still shows other senders as blocked."
+                    text: "The program accepts OSC only from these IP addresses and ranges. "
+                          + "Listen and Bulk capture follow the list too. The OSC Monitor "
+                          + "still shows other senders, marked as blocked."
                     color: Style.fgMuted
                     font.pixelSize: Style.dp(12)
                     wrapMode: Text.WordWrap
@@ -244,7 +244,7 @@ Flickable {
                 EmptyState {
                     objectName: "oscSendersEmpty"
                     visible: _root.server.allowSenders.length === 0
-                    text: "Empty: OSC from every sender is accepted."
+                    text: "No senders listed, so OSC from every sender is accepted."
                     Layout.fillWidth: true
                 }
 
@@ -285,10 +285,10 @@ Flickable {
                                     Confirm.ask(_root, {
                                         title: "Remove " + entry + "?",
                                         text: last
-                                            ? "The list is then empty: OSC from every sender is accepted."
-                                            : "OSC from " + entry + " is no longer accepted.",
+                                            ? "The list will be empty, so OSC from every sender will be accepted."
+                                            : "The program won't accept OSC from " + entry + " anymore.",
                                         undoable: true,
-                                        action: "Remove",
+                                        action: "Remove Sender",
                                         onAccept: function() { server.removeSender(entry) }
                                     })
                                 }
@@ -317,7 +317,7 @@ Flickable {
                     }
                     Button {
                         objectName: "oscSenderAdd"
-                        text: "Add"
+                        text: "Add Sender"
                         implicitHeight: Style.dp(28)
                         enabled: _senderField.text.trim().length > 0
                         onClicked: parent.submit()

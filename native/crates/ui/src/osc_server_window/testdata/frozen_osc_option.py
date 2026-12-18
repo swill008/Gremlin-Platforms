@@ -63,9 +63,9 @@ def _check_port(text: object) -> tuple[int | None, str]:
     try:
         port = int(str(text).replace(",", "").strip())
     except (TypeError, ValueError):
-        return None, "A port is a whole number from 1 to 65535."
+        return None, "Use a whole number from 1 to 65535 for the port."
     if not 1 <= port <= 65535:
-        return None, "A port is a whole number from 1 to 65535."
+        return None, "Use a whole number from 1 to 65535 for the port."
     return port, ""
 
 
@@ -73,9 +73,9 @@ def _check_delay(text: object) -> tuple[int | None, str]:
     try:
         delay = int(str(text).replace(",", "").strip())
     except (TypeError, ValueError):
-        return None, "The delay is a whole number of milliseconds (0 to 10000)."
+        return None, "Use a whole number of milliseconds, 0 to 10000, for the delay."
     if not 0 <= delay <= 10000:
-        return None, "The delay is a whole number of milliseconds (0 to 10000)."
+        return None, "Use a whole number of milliseconds, 0 to 10000, for the delay."
     return delay, ""
 
 
@@ -85,7 +85,7 @@ def _check_rate(text: object) -> tuple[int | None, str]:
     except (TypeError, ValueError):
         rate = 0
     if rate < 1:
-        return None, "The rate is a whole number of messages a second (1 or more)."
+        return None, "Use a whole number of messages a second, 1 or higher, for the rate."
     return rate, ""
 
 
@@ -226,7 +226,7 @@ class OscServerModel(QtCore.QObject):
         elif key == "sync_address":
             value = str(value or "").strip()
             if not value.startswith("/"):
-                self._say("An OSC address starts with /.")
+                self._say("An OSC address must start with /.")
                 return False
         else:
             value = bool(value)

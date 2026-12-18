@@ -189,7 +189,7 @@ pub fn status_options() -> Vec<StatusOption> {
             name: "show-disconnected",
             data_type: PropertyType::Bool,
             initial: CfgValue::Bool(true),
-            description: "Show a card for each device seen before that is not plugged in.",
+            description: "Show a card for each device seen before that isn't plugged in.",
             expose: true,
             properties: &[],
         },

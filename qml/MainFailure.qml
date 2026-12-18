@@ -25,7 +25,7 @@ ApplicationWindow {
         Label {
             Layout.fillWidth: true
 
-            text: "An error occurred during startup:"
+            text: "The program ran into an error while starting:"
 
             font.bold: true
             font.pixelSize: Style.dp(16)

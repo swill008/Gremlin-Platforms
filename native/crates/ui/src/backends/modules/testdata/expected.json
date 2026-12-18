@@ -1176,7 +1176,7 @@
     [
      "log",
      "WARNING",
-     "Device Image for Stick N could not be written: That file is not an image."
+     "Device Image for Stick N could not be written: That file isn't an image."
     ],
     [
      "history",

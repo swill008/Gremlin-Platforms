@@ -79,7 +79,7 @@ impl Inner {
         let present = match self.scans.present() {
             Ok(present) => present,
             Err(error) => {
-                log::error!("Screen Saver Mode: the connected devices could not be read\n{error}");
+                log::error!("Screen Saver Mode: the connected devices couldn't be read\n{error}");
                 self.trace(w::TRACE_DEVICES_UNREADABLE);
                 return None;
             }

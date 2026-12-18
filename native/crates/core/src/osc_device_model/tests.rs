@@ -261,8 +261,8 @@ fn the_touchosc_import_gives_pythons_answers_notices_and_rows() {
                 if let Some(e) = got["error"].as_str() {
                     let e = scrub(e, &dir);
                     got["error"] =
-                        Value::from(if e.starts_with("The TouchOSC layout is not valid XML: ") {
-                            "The TouchOSC layout is not valid XML: *".to_owned()
+                        Value::from(if e.starts_with("The TouchOSC layout isn't valid XML: ") {
+                            "The TouchOSC layout isn't valid XML: *".to_owned()
                         } else {
                             e
                         });

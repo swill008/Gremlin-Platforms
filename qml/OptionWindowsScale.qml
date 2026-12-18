@@ -37,9 +37,9 @@ Item {
                 if (checked !== _model.runningDisabled)
                     _restartAsk.choose(
                         "Restart Required",
-                        "Windows display scaling changes when the program starts. "
-                        + "Restart now to use the new setting, choose Later to use it "
-                        + "at the next start, or Cancel to undo the change.",
+                        "The program reads this setting when it starts. "
+                        + "Choose Restart to use it now, Later to use it "
+                        + "next time, or Cancel to undo the change.",
                         "Restart",
                         "Later"
                     )

@@ -346,7 +346,10 @@ fn restore_import_knows_the_profile_after_save_as_and_no_other() {
         rig.profile().open_new();
         let undone = rig.backend.undo_import(false).unwrap();
         let report = undone["report"].as_str().unwrap_or_default();
-        assert!(report.contains("Another profile is open"), "{undone}");
+        assert!(
+            report.contains("A different profile is open now"),
+            "{undone}"
+        );
         rig.w.finish();
     });
 }

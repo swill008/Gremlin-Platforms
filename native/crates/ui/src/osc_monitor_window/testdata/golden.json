@@ -34243,7 +34243,7 @@
      "calls": [],
      "rows": [],
      "count": 0,
-     "ret": "The file wasn't saved: it couldn't be written. Your changes are still open."
+     "ret": "The file couldn't be written, so nothing was saved. Your changes are still open here."
     }
    ]
   }

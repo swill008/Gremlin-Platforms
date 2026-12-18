@@ -149,7 +149,8 @@ def test_window_controls_write_the_settings(ui: Ui) -> None:
     # Test mode's listener never listens (the real one is refused): the
     # Listener row says so, and the problem line names it.
     assert ss.text_of(items, "ssmStatusValue_0").startswith("not listening")
-    assert "can't be listened to" in ss.text_of(items, "ssmProblemText")
+    problem = ss.text_of(items, "ssmProblemText")
+    assert "can't listen to the keyboard and mouse" in problem
     assert state["problem"] == "not_listening"
     # The saver switch off: saved (kept after reopening), the other stays on.
     ss.click(ui, "ssmSaverOn")
@@ -338,7 +339,8 @@ def _wake_on_a_keyboard(ui: Ui) -> None:
 @pytest.mark.xfail(
     reason="J3 (LISTEN-TRAY): the countdown rows and the two problem lines "
     "need a mode that listens (test mode's listener never does: the rows "
-    "read 'The keyboard and mouse can't be listened to'); the hold row part "
+    "read 'Screen Saver Mode can't listen to the keyboard and mouse'); "
+    "the hold row part "
     "is test_a_hold_waits_and_the_hold_row_names_it. Python names no program "
     "for a display request, so test.set_windows has no "
     "display_request_program (SSM-LIST 2026-12-12)",
@@ -369,7 +371,7 @@ def test_window_status_texts(ui: Ui) -> None:
         ss.text_of(items, "ssmSaverProblem") == "No screen saver is chosen in Windows."
     )
     assert ss.text_of(items, "ssmOffProblem") == (
-        "Windows never turns the display off: type a time to use this timer."
+        "Windows never turns the display off. Type a time to use this timer."
     )
 
 
@@ -497,8 +499,8 @@ def test_window_devices_tab_texts(ui: Ui) -> None:
     items = ss.open_tab(ui, "ssmTabDevices")
     assert ss.text_of(items, "ssmDevicesHeading") == "Devices that never go quiet"
     assert ss.text_of(items, "ssmDevicesDescription") == (
-        "Automatic devices are switched off while the displays are off. "
-        "Manual devices stay on the list and are left alone."
+        "The program switches off Automatic devices while the displays are off. "
+        "Manual devices stay on the list and it leaves them alone."
     )
     assert ss.text_of(items, "ssmRefreshDevices") == "Refresh Devices"
     # The Refresh button is on this page, not on the Settings tab.
@@ -618,12 +620,12 @@ def test_window_three_sections_stacked_each_with_its_button(ui: Ui) -> None:
     assert ss.text_of(items, "ssmRefreshPrograms") == "🛡 Refresh Programs"
     assert ss.text_of(items, "ssmRefreshSystem") == "🛡 Refresh System"
     assert (
-        "Programs keeping the display on. These hold Screen Saver Mode off "
-        "until they stop. Needs administrator rights."
+        "These programs keep the display on, which holds Screen Saver Mode off "
+        "until they stop. This needs administrator rights."
     ) in texts
     assert (
-        "Programs, drivers and services keeping the PC awake. They stop "
-        "sleep, not the screens. Needs administrator rights."
+        "These programs, drivers and services keep the PC awake. They stop "
+        "sleep, not the screens. This needs administrator rights."
     ) in texts
     # Devices' own list and its Refresh button are on the Devices tab.
     assert not ss.has(items, "ssmRefreshDevices") and not ss.has(items, "ssmDeviceList")
@@ -682,7 +684,8 @@ def test_window_refresh_programs_and_system_and_the_ignore_switch(ui: Ui) -> Non
         ui,
         ss.TITLE,
         lambda r: ss.text_of(r, "ssmProgramsMessage")
-        == "Administrator rights were refused.",
+        == "Windows didn't get administrator permission. "
+        "Try again and choose Yes when Windows asks.",
         "the refusal message",
     )
     ss.fake_scans(ui, set_ignored="accepted")
@@ -747,7 +750,7 @@ def test_window_s28_three_tabs_and_the_wake_pc_list(ui: Ui) -> None:
     items = ss.open_tab(ui, "ssmTabWake")
     assert ss.text_of(items, "ssmWakeHeading") == "Allow this device to wake the PC"
     assert ss.text_of(items, "ssmWakeProgramsNote") == (
-        "Input sent by programs (RustDesk, remote desktop) always counts."
+        "Input sent by programs, such as RustDesk or remote desktop, always counts."
     )
     # Nothing of Settings shows on this tab, the header stays.
     assert not ss.has(items, "ssmStatusGrid") and ss.has(items, "ssmEnabled")

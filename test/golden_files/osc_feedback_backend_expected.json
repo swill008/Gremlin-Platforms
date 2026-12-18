@@ -391,7 +391,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -471,7 +471,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An OSC address starts with /.",
+    "result": "An OSC address must start with /.",
     "traces": []
    },
    {
@@ -551,7 +551,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An OSC address starts with /.",
+    "result": "An OSC address must start with /.",
     "traces": []
    },
    {
@@ -591,7 +591,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -751,7 +751,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -791,7 +791,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -1071,7 +1071,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -1111,7 +1111,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -2407,7 +2407,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -2487,7 +2487,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An OSC address starts with /.",
+    "result": "An OSC address must start with /.",
     "traces": []
    },
    {
@@ -2567,7 +2567,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An OSC address starts with /.",
+    "result": "An OSC address must start with /.",
     "traces": []
    },
    {
@@ -2607,7 +2607,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -2767,7 +2767,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -2807,7 +2807,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -3087,7 +3087,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -3127,7 +3127,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -4471,7 +4471,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -4551,7 +4551,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An OSC address starts with /.",
+    "result": "An OSC address must start with /.",
     "traces": []
    },
    {
@@ -4631,7 +4631,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An OSC address starts with /.",
+    "result": "An OSC address must start with /.",
     "traces": []
    },
    {
@@ -4671,7 +4671,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -4831,7 +4831,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -4871,7 +4871,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -5151,7 +5151,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -5191,7 +5191,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -6685,7 +6685,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -6795,7 +6795,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An OSC address starts with /.",
+    "result": "An OSC address must start with /.",
     "traces": []
    },
    {
@@ -6905,7 +6905,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An OSC address starts with /.",
+    "result": "An OSC address must start with /.",
     "traces": []
    },
    {
@@ -6960,7 +6960,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -7180,7 +7180,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -7235,7 +7235,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -7620,7 +7620,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {
@@ -7675,7 +7675,7 @@
     ],
     "logs": [],
     "op": "check_pattern",
-    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "result": "An OSC address you send to can't contain pattern characters (* ? [ ] { }).",
     "traces": []
    },
    {

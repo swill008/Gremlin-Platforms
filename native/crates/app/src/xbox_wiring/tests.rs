@@ -290,7 +290,7 @@ fn the_driver_line_says_what_is_wrong_and_the_links_open_through_the_desktop() {
     // The bus is down and the driver file is not there: not installed.
     let down = page.app_world(Arc::new(DownBus));
     let (problem, hint) = down.driver_problem();
-    assert_eq!(problem, "ViGEmBus is not installed");
+    assert_eq!(problem, "ViGEmBus isn't installed.");
     assert!(hint.starts_with("Install ViGEmBus 1.22"));
     assert!(!down.driver_installed());
     // The bus is down and the driver file is there: installed but not running.
@@ -307,7 +307,7 @@ fn the_driver_line_says_what_is_wrong_and_the_links_open_through_the_desktop() {
     );
     assert_eq!(
         installed.driver_problem().0,
-        "ViGEmBus is installed but not running"
+        "ViGEmBus is installed but isn't running."
     );
     // The download link and Game Controllers go to the desktop.
     RustXboxBackend::new(Arc::new(installed)).open_download();

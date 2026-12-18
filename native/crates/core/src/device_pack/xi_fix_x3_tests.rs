@@ -107,7 +107,7 @@ fn a_device_over_the_limit_is_refused_before_anything_is_written() {
         "{why}"
     );
     assert!(
-        why.ends_with(" MB, and the most is 64 MB. Nothing was written."),
+        why.ends_with(" MB, and the limit is 64 MB. Nothing was exported."),
         "{why}"
     );
     let result = export.write_pack(&plan, &dest);

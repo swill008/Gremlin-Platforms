@@ -450,9 +450,9 @@ Item {
             if (backend)
                 backend.noteSave("Saved the Appearance to " + moduleModel.lastSavedPath())
         } else {
-            _saveGate.announce(false, (backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open."))
+            _saveGate.announce(false, (backend ? backend.lastWriteFailure() : "The file couldn't be saved. Your changes are still open, so you can try again."))
             if (backend)
-                backend.noteSave("The Appearance was not written.")
+                backend.noteSave("The Appearance wasn't saved.")
         }
     }
 
@@ -464,7 +464,7 @@ Item {
         _leaveOnly = true
         _saveGate.detail = leaveMessage.length
             ? leaveMessage
-            : "Appearance changes are not saved. Leave this device and they will be lost."
+            : "You haven't saved your Appearance changes. If you leave this device, you'll lose them."
         _saveGate.ask()
     }
 
@@ -477,7 +477,7 @@ Item {
     function requestClose() {
         _leaveOnly = false
         if (hasUnsaved()) {
-            _saveGate.detail = "Appearance changes are not saved. Close this panel and they will be lost."
+            _saveGate.detail = "You haven't saved your Appearance changes. If you close this panel, you'll lose them."
             _saveGate.ask()
             return
         }
@@ -503,7 +503,7 @@ Item {
         colorScreen = "#00000000"
         screenImage = ""
         setAllSections(false)
-        toastText = "Options have been reset"
+        toastText = "Options were reset"
         _savedToast.open()
     }
 
@@ -1004,7 +1004,7 @@ Item {
                                 font.pixelSize: Style.dp(11)
                             }
                             Label {
-                                text: "Uncheck an axis to hide its bar."
+                                text: "Untick an axis to hide its bar."
                                 color: Style.fgMuted
                                 font.pixelSize: Style.dp(11)
                                 wrapMode: Text.WordWrap
@@ -1056,7 +1056,7 @@ Item {
                                 Label {
                                     text: "Columns"
                                     color: Style.fg
-                                    PointerTip { text: "Maximum columns; fewer are used when the view is narrower." }
+                                    PointerTip { text: "The most columns to show. The view uses fewer when it's narrow." }
                                 }
                                 TrackSpin { from: 1; to: 16; source: buttonColumns; onUserSet: (v) => { buttonColumns = v } }
                                 Label { text: "Width"; color: Style.fg }

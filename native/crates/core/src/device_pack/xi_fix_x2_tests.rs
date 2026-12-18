@@ -427,14 +427,14 @@ fn logical_and_osc_inputs_of_every_action_are_made() {
     let mut sel = selection(&["wire:Default"]);
     sel.create_logical = true;
     let out = import(&world, &pack, &sel, &mut empty_profile());
-    says(&out, "Created on the Logical Device: Button 7, Axis 1.");
+    says(&out, "Added to the Logical Device: Button 7, Axis 1.");
     says(&out, "Added to OSC: Lamp.");
     let undo = out.wires.unwrap();
     assert_eq!(undo.logical, [CONTROL, AXIS]);
     assert_eq!(undo.osc, [MESSAGE]);
     // They are here now: nothing is made twice.
     let out = import(&world, &pack, &sel, &mut empty_profile());
-    assert!(out.ok && !out.report.contains("Created on") && !out.report.contains("Added to"));
+    assert!(out.ok && !out.report.contains("Added to"));
 }
 
 /// 21: the old code said nothing of an OSC input the file has no row for.
@@ -562,7 +562,7 @@ fn a_wires_import_that_fails_leaves_nothing_behind() {
         sel.create_logical = true;
         let out = import(&world, &file(&sent, &[]), &sel, &mut profile);
         assert!(!out.ok && out.wires.is_none(), "{what}: {}", out.report);
-        let start = "The wires were not written, and nothing in the profile was changed.";
+        let start = "The actions weren't imported, and your profile is unchanged.";
         assert!(out.error.starts_with(start), "{what}: {}", out.error);
         assert!(world.is_empty(), "{what}");
         // What was there is back.
@@ -592,7 +592,7 @@ fn change_mode_goes_to_the_modes_here() {
     );
     says(
         &out,
-        "Change Mode goes to a mode that isn't in this profile: Taxi.",
+        "Change Mode points to a mode that isn't in this profile: Taxi. Add that mode or choose another.",
     );
     assert_eq!(
         named(&profile),
@@ -611,9 +611,9 @@ fn the_notes_list_the_modes_in_the_order_of_the_file() {
     );
     assert_eq!(
         out.report,
-        "Replaced the wires of Right stick in Default, Combat (0 controls had actions here). \
-         Save the profile to keep them.\nDefault: 1 wire from the file.\nCombat: 1 wire from \
-         the file.\nCreated Combat."
+        "Replaced the actions of Right stick in Default, Combat. 0 controls had actions there \
+         before. Save the profile to keep the new ones.\nDefault: 1 action from the file.\nCombat: 1 action from \
+         the file.\nAdded these modes to the profile: Combat."
     );
 }
 

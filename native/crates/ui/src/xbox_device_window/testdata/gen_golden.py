@@ -453,8 +453,8 @@ def driver_cases() -> list[dict]:
     for installed in (True, False):
         for problem in (
             ("", ""),
-            ("ViGEmBus is not installed", "Install ViGEmBus 1.22 from the Nefarius releases"),
-            ("ViGEmBus is installed but not running", "Restart Windows"),
+            ("ViGEmBus isn't installed.", "Install ViGEmBus 1.22 from the Nefarius releases"),
+            ("ViGEmBus is installed but isn't running.", "Restart Windows"),
         ):
             output.xbox_driver_installed = lambda i=installed: i
             output.xbox_driver_version = lambda: "1.22.0.0"

@@ -123,6 +123,6 @@ def test_a_failure_is_shown_with_file_folder_and_reason(
     gone = tmp_path / "gone"
     shown = _save_to(program, ui, gone / "x.zip")
     assert shown == (
-        f"Diagnostics not saved. x.zip could not be written to {gone}: "
-        "the folder does not exist."
+        f"Diagnostics not saved. x.zip couldn't be written to {gone}: "
+        "the folder doesn't exist."
     )

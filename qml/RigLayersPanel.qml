@@ -309,8 +309,8 @@ Rectangle {
             Repeater {
                 id: _hdrRepeater
                 model: [
-                    { label: "Show all", run: function() { _panel.ed.showAll() } },
-                    { label: "Unlock all", run: function() { _panel.ed.unlockAll() } }
+                    { label: "Show All", run: function() { _panel.ed.showAll() } },
+                    { label: "Unlock All", run: function() { _panel.ed.unlockAll() } }
                 ]
                 delegate: Rectangle {
                     required property var modelData

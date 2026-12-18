@@ -63,8 +63,8 @@ ApplicationWindow {
             text: (left.length === 1 ? "This binding sends to a pad that will be off:"
                                      : "These bindings send to pads that will be off:")
                   + "\n\n" + left.join("\n"),
-            note: "The bindings are kept: Map to Xbox shows ⚠ until they are moved "
-                  + "or the number of pads is raised.",
+            note: "The bindings stay. Map to Xbox shows ⚠ until you move them "
+                  + "or raise the number of pads.",
             action: "Yes",
             onAccept: function() {
                 _win._question = null
@@ -103,8 +103,8 @@ ApplicationWindow {
             wrapMode: Text.Wrap
             color: Style.fgMuted
             font.pixelSize: Style.dp(12)
-            text: "Pad 1 is the Xbox 360 Controller; pads 2-4 are Xbox 360 2, 3 and 4. "
-                  + "Only the pads that are on are sent to."
+            text: "Pad 1 is the Xbox 360 Controller. Pads 2–4 are Xbox 360 2, 3 and 4. "
+                  + "The program sends only to the pads that are on."
         }
 
         Item { Layout.fillHeight: true }

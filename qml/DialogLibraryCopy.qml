@@ -194,7 +194,7 @@ Dialog {
                 }
             }
             Label {
-                text: _dlg.sticks.length ? "Only sticks plugged in now are listed." : "No stick is plugged in now: plug one in to copy onto it."
+                text: _dlg.sticks.length ? "Only sticks that are plugged in right now are listed." : "No stick is plugged in right now. Plug one in to copy onto it."
                 font.pixelSize: Style.dp(12)
                 color: _dlg.sticks.length ? Style.fgMuted : Style.warn
             }
@@ -266,7 +266,7 @@ Dialog {
                     color: Style.fgMuted
                 }
                 Label {
-                    text: "Profiles that aren't open are changed and saved; History keeps each save."
+                    text: "Profiles that aren't open are changed and saved, and History keeps each save."
                     font.pixelSize: Style.dp(12)
                     color: Style.fgMuted
                 }
@@ -385,7 +385,7 @@ Dialog {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 visible: _dlg.target !== null
-                text: (_dlg.target ? _dlg.target.name : "") + "'s settings are replaced. An autosave of them is kept first, and Undo puts them back."
+                text: (_dlg.target ? _dlg.target.name : "") + "'s settings are replaced. The program keeps an autosave of them first, and Undo puts them back."
                 font.pixelSize: Style.dp(12)
                 color: Style.fgMuted
             }

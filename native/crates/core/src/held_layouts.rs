@@ -429,7 +429,7 @@ impl HeldLayouts {
                 self.hub.send(
                     Notice::ShowError {
                         message: format!(
-                            "The layout of {} could not be saved: its module file is gone.",
+                            "The layout of {} couldn't be saved, because its module file is gone.",
                             device_label(&entry)
                         ),
                         details: path

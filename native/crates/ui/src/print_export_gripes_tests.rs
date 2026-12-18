@@ -82,7 +82,9 @@ fn an_export_failure_shows_in_the_print_and_export_window() {
     assert!(failed.contains("_printWin.failure = text"), "{failed}");
     let src = EDITOR.replace("\r\n", "\n");
     // Both failures (the map could not be drawn, the file could not be written) go through it.
-    assert!(src.contains("_editorWin.exportFailed(\"Export failed. The map could not be drawn.\")"));
+    assert!(src.contains(
+        "_editorWin.exportFailed(\"The export failed because the map couldn't be drawn.\")"
+    ));
     assert!(src.contains("_editorWin.exportFailed(error || _hw.exportError()"));
     assert!(!src.contains("tellFailure(\"Export Failed\", error"));
     // The window draws it, in the danger colour, and clears it when an export starts.

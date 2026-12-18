@@ -365,7 +365,7 @@ impl<'a> Setup<'a> {
     }
 
     fn write_failed(&self, why: &str) {
-        let message = format!("Could not save the HidHide settings: {why}");
+        let message = format!("The program couldn't save the HidHide settings: {why}");
         if let Ok(mut error) = self.settings_error.lock() {
             error.clone_from(&message);
         }
@@ -697,18 +697,18 @@ impl<'a> Setup<'a> {
         Ok(choice)
     }
 
-    /// If Automatically Start is on, turn on Gremlin control and HidHide Enabled.
+    /// If Start Automatically is on, turn on Gremlin control and HidHide Enabled.
     pub fn apply_on_start(&self) -> Result<(), String> {
         self.ensure_options();
         if !self.start_enabled()? {
-            self.hh_at("start skipped, Automatically Start is off", Level::Info);
+            self.hh_at("start skipped, Start Automatically is off", Level::Info);
             return Ok(());
         }
         if !self.driver.driver_present() {
             self.hh_at("start skipped, driver not present", Level::Warning);
             return Ok(());
         }
-        self.hh_at("Automatically Start", Level::Info);
+        self.hh_at("Start Automatically", Level::Info);
         self.mark_managed();
         self.save_cloak(true);
         self.apply_saved_list()?;

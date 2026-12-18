@@ -494,7 +494,7 @@
    ],
    "current": "E:\\x\\Gremlin Input Tester.exe",
    "old": "C:\\Tools\\Gremlin Input Tester.exe",
-   "problem": "The Input Tester on the list is an old copy (C:\\Tools\\Gremlin Input Tester.exe); the current one is E:\\x\\Gremlin Input Tester.exe"
+   "problem": "The Input Tester on the list is an old copy (C:\\Tools\\Gremlin Input Tester.exe). The current one is E:\\x\\Gremlin Input Tester.exe. Press Update path to use it."
   },
   {
    "apps": [
@@ -502,7 +502,7 @@
    ],
    "current": "C:\\Tools\\Gremlin Input Tester.exe",
    "old": "D:\\old\\Gremlin Input Tester.exe",
-   "problem": "The Input Tester on the list is an old copy (D:\\old\\Gremlin Input Tester.exe); the current one is C:\\Tools\\Gremlin Input Tester.exe"
+   "problem": "The Input Tester on the list is an old copy (D:\\old\\Gremlin Input Tester.exe). The current one is C:\\Tools\\Gremlin Input Tester.exe. Press Update path to use it."
   },
   {
    "apps": [
@@ -518,7 +518,7 @@
    ],
    "current": "C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe",
    "old": "D:\\old\\Gremlin Input Tester.exe",
-   "problem": "The Input Tester on the list is an old copy (D:\\old\\Gremlin Input Tester.exe); the current one is C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe"
+   "problem": "The Input Tester on the list is an old copy (D:\\old\\Gremlin Input Tester.exe). The current one is C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe. Press Update path to use it."
   },
   {
    "apps": [
@@ -526,7 +526,7 @@
    ],
    "current": "E:\\x\\Gremlin Input Tester.exe",
    "old": "D:\\old\\Gremlin Input Tester.exe",
-   "problem": "The Input Tester on the list is an old copy (D:\\old\\Gremlin Input Tester.exe); the current one is E:\\x\\Gremlin Input Tester.exe"
+   "problem": "The Input Tester on the list is an old copy (D:\\old\\Gremlin Input Tester.exe). The current one is E:\\x\\Gremlin Input Tester.exe. Press Update path to use it."
   },
   {
    "apps": [
@@ -562,7 +562,7 @@
    ],
    "current": "E:\\x\\Gremlin Input Tester.exe",
    "old": "D:\\old\\Gremlin Input Tester.exe",
-   "problem": "The Input Tester on the list is an old copy (D:\\old\\Gremlin Input Tester.exe); the current one is E:\\x\\Gremlin Input Tester.exe"
+   "problem": "The Input Tester on the list is an old copy (D:\\old\\Gremlin Input Tester.exe). The current one is E:\\x\\Gremlin Input Tester.exe. Press Update path to use it."
   },
   {
    "apps": [
@@ -598,7 +598,7 @@
    ],
    "current": "E:\\x\\Gremlin Input Tester.exe",
    "old": "C:\\TOOLS\\GREMLIN INPUT TESTER.EXE",
-   "problem": "The Input Tester on the list is an old copy (C:\\TOOLS\\GREMLIN INPUT TESTER.EXE); the current one is E:\\x\\Gremlin Input Tester.exe"
+   "problem": "The Input Tester on the list is an old copy (C:\\TOOLS\\GREMLIN INPUT TESTER.EXE). The current one is E:\\x\\Gremlin Input Tester.exe. Press Update path to use it."
   },
   {
    "apps": [
@@ -607,7 +607,7 @@
    ],
    "current": "C:\\Tools\\Gremlin Input Tester.exe",
    "old": "D:\\old\\gremlin input tester.EXE",
-   "problem": "The Input Tester on the list is an old copy (D:\\old\\gremlin input tester.EXE); the current one is C:\\Tools\\Gremlin Input Tester.exe"
+   "problem": "The Input Tester on the list is an old copy (D:\\old\\gremlin input tester.EXE). The current one is C:\\Tools\\Gremlin Input Tester.exe. Press Update path to use it."
   },
   {
    "apps": [
@@ -625,7 +625,7 @@
    ],
    "current": "C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe",
    "old": "D:\\old\\gremlin input tester.EXE",
-   "problem": "The Input Tester on the list is an old copy (D:\\old\\gremlin input tester.EXE); the current one is C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe"
+   "problem": "The Input Tester on the list is an old copy (D:\\old\\gremlin input tester.EXE). The current one is C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe. Press Update path to use it."
   },
   {
    "apps": [
@@ -698,7 +698,7 @@
    ],
    "current": "E:\\x\\Gremlin Input Tester.exe",
    "old": "  c:/tools/gremlin input tester.exe ",
-   "problem": "The Input Tester on the list is an old copy (  c:/tools/gremlin input tester.exe ); the current one is E:\\x\\Gremlin Input Tester.exe"
+   "problem": "The Input Tester on the list is an old copy (  c:/tools/gremlin input tester.exe ). The current one is E:\\x\\Gremlin Input Tester.exe. Press Update path to use it."
   }
  ],
  "started_before": [

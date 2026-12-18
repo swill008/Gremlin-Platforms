@@ -113,7 +113,7 @@ fn an_image_that_cannot_be_read_is_said() {
         gmap_members_report(&Env::new(), LEFT, BRACED, None, &GmapOptions::default()).unwrap();
     assert_eq!(left_out.len(), 1, "{left_out:?}");
     assert!(left_out[0].contains("skip.png"), "{left_out:?}");
-    assert!(left_out[0].contains("could not be read"), "{left_out:?}");
+    assert!(left_out[0].contains("couldn't be read"), "{left_out:?}");
     assert!(!left_out[0].contains("photo.png"), "{left_out:?}");
 }
 

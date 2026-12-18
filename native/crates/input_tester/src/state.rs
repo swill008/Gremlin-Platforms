@@ -33,7 +33,7 @@ pub const FOLLOW_AXIS: f64 = 0.05;
 pub const FOLLOW_HOLD_S: f64 = 1.0;
 
 const DENIED_TEXT: &str = "access denied (5): refused, HidHide is hiding it from this program";
-const PLAIN_LOG_NOTE: &str = "Kept in this window only (not opened from Gremlin-Platforms)";
+const PLAIN_LOG_NOTE: &str = "This log is kept in this window only, because the tester wasn't opened from Gremlin-Platforms.";
 const TESTER_LOG_LIMIT: &str = "1 MB";
 pub const SOURCE_NOTE: &str = "Running from source: HidHide sees python.exe, the same as Gremlin-Platforms — use the built tester (tools/build_input_tester.py) to test hiding.";
 
@@ -366,12 +366,12 @@ impl TesterCore {
         let Some(expected) = self.expected.clone() else {
             if self.expected_problem.is_empty() {
                 self.log_line(
-                    "Gremlin-Platforms' expected devices (expected.json) not found",
+                    "Gremlin-Platforms' expected devices file (expected.json) wasn't found, so the devices are shown without a verdict.",
                     true,
                 );
             } else {
                 let line = format!(
-                    "Gremlin-Platforms' expected devices (expected.json) can't be read ({}); shown without a verdict",
+                    "Gremlin-Platforms' expected devices file (expected.json) can't be read ({}), so the devices are shown without a verdict.",
                     self.expected_problem
                 );
                 self.log_line(&line, true);
@@ -950,7 +950,7 @@ impl TesterCore {
         let args = restart_args(&self.deps.argv, &self.deps.exe, self.deps.from_source);
         self.log_line(&format!("Restarting: {}", args.join(" ")), false);
         if let Err(error) = (self.deps.starter)(&args) {
-            self.log_line(&format!("Restart failed: {error}"), true);
+            self.log_line(&format!("The tester couldn't restart: {error}"), true);
             return;
         }
         (self.deps.quit_app)();
@@ -1282,7 +1282,7 @@ impl TesterCore {
             return PLAIN_LOG_NOTE.to_owned();
         };
         if !self.log_tail.exists {
-            return format!("File not found: {}", path.display());
+            return format!("{} wasn't found.", path.display());
         }
         if self.log_tail.truncated {
             return format!(

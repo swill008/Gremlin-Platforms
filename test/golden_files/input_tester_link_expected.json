@@ -2561,7 +2561,7 @@
      "change": null
     },
     {
-     "ret": "The Input Tester could not start: [WinError 5] Access is denied",
+     "ret": "The Input Tester couldn't start: [WinError 5] Access is denied",
      "files": [
       "expected.json"
      ],

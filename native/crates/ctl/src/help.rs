@@ -5,39 +5,40 @@
 
 pub const TOP_HELP: &str = r#"usage: gremlin-ctl [-h] [--json] [--timeout TIMEOUT] COMMAND ...
 
-Read and control a running Gremlin-Platforms. Needs Options › General ›
-Control › Allow control from other programs.
+Reads and controls a running Gremlin-Platforms. This needs Options › General ›
+Control › Allow control from other programs turned on.
 
 positional arguments:
   COMMAND
-    state            program version, profile, mode, tracing, Health, Screen
-                     Saver Mode
-    devices          devices, plugged in or not
-    run              start or stop the profile
-    profile          load or save the profile
-    commands         menu command ids and names
-    run-command      run a menu command by its id
-    option           read or change an Options setting
-    options          list the Options settings
-    trace            turn tracing on or off, or show it
-    log              the last lines of the system or trace log
-    windows          the program's windows
-    window           open, close, read, screenshot or act in a window
-    call             make any call by name (args as a JSON object)
-    help             this help: the commands and what they do
+    state            shows the program version, profile, mode, tracing, Health
+                     and Screen Saver Mode
+    devices          lists your devices, plugged in or not
+    run              starts or stops the profile
+    profile          loads or saves the profile
+    commands         lists the menu command ids and names
+    run-command      runs a menu command by its id
+    option           reads or changes an Options setting
+    options          lists the Options settings
+    trace            turns tracing on or off, or shows it
+    log              shows the last lines of the system or trace log
+    windows          lists the program's windows
+    window           opens, closes, reads or screenshots a window, or acts in it
+    call             makes any call by name, with args as a JSON object
+    help             shows this help, which lists the commands and what they do
 
 options:
   -h, --help         show this help message and exit
   --json             print raw JSON
   --timeout TIMEOUT  seconds to wait for an answer (default 40)
 
-Exit codes: 0 done, 1 the call failed (or the program stopped answering), 2
-command typed wrong, 3 version mismatch, 4 not running or control off.
+Exit codes: 0 means done, 1 the call failed or the program stopped answering,
+2 the command was typed wrong, 3 the versions don't match, 4 the program isn't
+running or control is off.
 "#;
 
 pub const HELP_STATE: &str = r#"usage: gremlin-ctl state [-h]
 
-program version, profile, mode, tracing, Health, Screen Saver Mode
+shows the program version, profile, mode, tracing, Health and Screen Saver Mode
 
 options:
   -h, --help  show this help message and exit
@@ -45,7 +46,7 @@ options:
 
 pub const HELP_DEVICES: &str = r#"usage: gremlin-ctl devices [-h]
 
-devices, plugged in or not
+lists your devices, plugged in or not
 
 options:
   -h, --help  show this help message and exit
@@ -53,7 +54,7 @@ options:
 
 pub const HELP_RUN: &str = r#"usage: gremlin-ctl run [-h] {start,stop}
 
-start or stop the profile
+starts or stops the profile
 
 positional arguments:
   {start,stop}
@@ -64,7 +65,7 @@ options:
 
 pub const HELP_PROFILE: &str = r#"usage: gremlin-ctl profile [-h] {load,save} [file]
 
-load or save the profile
+loads or saves the profile
 
 positional arguments:
   {load,save}
@@ -76,7 +77,7 @@ options:
 
 pub const HELP_COMMANDS: &str = r#"usage: gremlin-ctl commands [-h]
 
-menu command ids and names
+lists the menu command ids and names
 
 options:
   -h, --help  show this help message and exit
@@ -84,7 +85,7 @@ options:
 
 pub const HELP_RUN_COMMAND: &str = r#"usage: gremlin-ctl run-command [-h] id
 
-run a menu command by its id
+runs a menu command by its id
 
 positional arguments:
   id          a command id from 'gremlin-ctl commands'
@@ -95,12 +96,12 @@ options:
 
 pub const HELP_OPTION: &str = r#"usage: gremlin-ctl option [-h] {get,set} key [value]
 
-read or change an Options setting
+reads or changes an Options setting
 
 positional arguments:
   {get,set}
   key         section/group/name
-  value       new value (set): JSON or text
+  value       new value for set, as JSON or text
 
 options:
   -h, --help  show this help message and exit
@@ -108,7 +109,7 @@ options:
 
 pub const HELP_OPTIONS: &str = r#"usage: gremlin-ctl options [-h] [{list}]
 
-list the Options settings
+lists the Options settings
 
 positional arguments:
   {list}
@@ -119,11 +120,11 @@ options:
 
 pub const HELP_TRACE: &str = r#"usage: gremlin-ctl trace [-h] {on,off,status} [category]
 
-turn tracing on or off, or show it
+turns tracing on or off, or shows it
 
 positional arguments:
   {on,off,status}
-  category         on/off only: a category from 'trace status'
+  category         a category from 'trace status' (on and off only)
 
 options:
   -h, --help       show this help message and exit
@@ -131,7 +132,7 @@ options:
 
 pub const HELP_LOG: &str = r#"usage: gremlin-ctl log [-h] [-n LINES] [{system,trace}]
 
-the last lines of the system or trace log
+shows the last lines of the system or trace log
 
 positional arguments:
   {system,trace}     which log (default system)
@@ -143,7 +144,7 @@ options:
 
 pub const HELP_WINDOWS: &str = r#"usage: gremlin-ctl windows [-h]
 
-the program's windows
+lists the program's windows
 
 options:
   -h, --help  show this help message and exit
@@ -153,7 +154,7 @@ pub const HELP_WINDOW: &str = r#"usage: gremlin-ctl window [-h]
                           {open,close,read,screenshot,press,type,key,click,drag,resize,set}
                           target [rest ...]
 
-open, close, read, screenshot or act in a window
+opens, closes, reads or screenshots a window, or acts in it
 
 positional arguments:
   {open,close,read,screenshot,press,type,key,click,drag,resize,set}
@@ -169,7 +170,7 @@ options:
 
 pub const HELP_CALL: &str = r#"usage: gremlin-ctl call [-h] name [args]
 
-make any call by name (args as a JSON object)
+makes any call by name, with args as a JSON object
 
 positional arguments:
   name        the call's name, e.g. log
@@ -181,7 +182,7 @@ options:
 
 pub const HELP_HELP: &str = r#"usage: gremlin-ctl help [-h]
 
-this help: the commands and what they do
+shows this help, which lists the commands and what they do
 
 options:
   -h, --help  show this help message and exit

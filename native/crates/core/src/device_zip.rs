@@ -50,7 +50,7 @@ pub const EXACT_ENTRY: &str = "exact/";
 /// The device's background picture the map composite makes (`store.DEVICE_PHOTO`).
 pub const DEVICE_PHOTO: &str = "device-photo.png";
 const DEVICE_IMAGE_KEY: &str = "deviceImage";
-const NO_FILE: &str = "This device has no module file yet.";
+const NO_FILE: &str = "This device has no module file yet, so there's nothing to export.";
 /// `gremlin.modules.ids.OSC`.
 const OSC_DEVICE: &str = "a7c3e91b4d2f4e189b062f8c1d5a6e70";
 
@@ -1746,8 +1746,8 @@ fn free_picture_name(name: &str, files: &[(String, Vec<u8>)]) -> String {
 fn unread_text(files: &[String]) -> String {
     left_out_text(
         files,
-        "image that could not be read, so it is not in the file",
-        "images that could not be read, so they are not in the file",
+        "image that couldn't be read, so it isn't in the file",
+        "images that couldn't be read, so they aren't in the file",
     )
 }
 
@@ -1762,8 +1762,8 @@ fn module_unreadable_text(env: &dyn GmapEnv, name: &str, guid: &str, damaged: &s
         )
     } else {
         format!(
-            "The module file of {} is damaged and can't be read, so it can't be exported. Choose \
-             Start Fresh on the device's card first (the damaged file is kept).",
+            "The module file of {} is damaged and can't be read, so it can't be exported. To go on, \
+             choose Start Fresh on the device's card. The program keeps the damaged file.",
             env.folder_name(name, guid)
         )
     }
