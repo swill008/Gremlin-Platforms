@@ -172,6 +172,7 @@ fn every_input_scenario_replays_like_python() {
         for step in scn["steps"].as_array().unwrap() {
             let op = step["op"].as_array().unwrap();
             let name = s(&op[0]);
+            let was_connected = m.connected;
             match name {
                 "loadDevice" => {
                     let (guid, dev) = (s(&op[1]), s(&op[2]));
@@ -238,7 +239,12 @@ fn every_input_scenario_replays_like_python() {
             steps_run += 1;
             let label = format!("{} / {}", scn["name_"], step["op"]);
             let effects: Vec<Value> = m.take_effects().iter().map(effect_json).collect();
-            let want = fold_inserts(step["effects"].as_array().unwrap());
+            let mut want = fold_inserts(step["effects"].as_array().unwrap());
+            // 03 S150: a stick going or coming back tells the window, which shows or hides its
+            // line. Python said nothing.
+            if op[0] == "_device_list_changed" && m.connected != was_connected {
+                want.insert(0, effect_json(&Effect::Changed));
+            }
             assert_eq!(effects, want, "effects of {label}");
             let got = state_json(&m);
             let want_state = &step["state"];
