@@ -1357,6 +1357,28 @@ impl Engine {
         self.sources.gate_sources().context()
     }
 
+    /// The owner of which controls a device has (03 S151) over this engine's devices and folder.
+    #[cfg_attr(
+        not(any(test, feature = "qt")),
+        allow(dead_code, reason = "the windows' worlds (J3)")
+    )]
+    pub(crate) fn device_controls(
+        self: &Arc<Self>,
+        devices: Arc<crate::runtime::devices::DeviceList>,
+    ) -> Arc<crate::known_controls::DeviceControls> {
+        let engine = Arc::downgrade(self);
+        crate::known_controls::DeviceControls::new(
+            devices,
+            self.modules_folder.clone(),
+            Arc::new(move || {
+                engine
+                    .upgrade()
+                    .map(|e| e.device_context())
+                    .unwrap_or_default()
+            }),
+        )
+    }
+
     /// `output.refresh()`: Run's output claims are read again (after a module file changed).
     pub(crate) fn refresh_output(&self) {
         self.output.refresh();

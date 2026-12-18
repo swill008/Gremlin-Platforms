@@ -482,7 +482,7 @@ impl ModuleStore {
         self.put_id_doc(folder, &doc)
     }
 
-    /// Stores the real numbers of buttons, axes and hats of the stick this folder belongs to
+    /// Stores the real numbers of buttons, axes and hats (and which axes) of the stick this folder belongs to
     /// in `device.json` (03 S109, list 10): when the folder is written or its stick is seen
     /// with it. Nothing is written when the file holds them already, or has no id (it is not
     /// a device folder yet). Not a module file: no History line, nothing unsaved.
@@ -490,12 +490,17 @@ impl ModuleStore {
         &self,
         folder: &Path,
         (buttons, axes, hats): (usize, usize, usize),
+        axis_ids: Option<&[u32]>,
     ) -> Result<(), WriteError> {
         let mut doc = read_json(&folder.join(ID_FILE));
         if doc.is_empty() {
             return Ok(());
         }
-        let controls = json!({"buttons": buttons, "axes": axes, "hats": hats});
+        let mut controls = json!({"buttons": buttons, "axes": axes, "hats": hats});
+        // Which axes they are, so an unplugged stick's list is whole (03 S151).
+        if let Some(ids) = axis_ids {
+            controls["axisIds"] = json!(ids);
+        }
         if doc.get("controls") == Some(&controls) {
             return Ok(());
         }

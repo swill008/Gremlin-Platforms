@@ -209,6 +209,16 @@ impl ModuleSources {
                     sources.vjoys.push((id, guid));
                 }
                 None => {
+                    let count = usize::try_from(summary.axis_count).unwrap_or(0);
+                    sources.axis_ids.insert(
+                        gremlin_core::modules::guid_key(&guid),
+                        summary
+                            .axis_map
+                            .iter()
+                            .take(count)
+                            .map(|map| map.axis_index)
+                            .collect(),
+                    );
                     sources.counts.insert(
                         gremlin_core::modules::guid_key(&guid),
                         (

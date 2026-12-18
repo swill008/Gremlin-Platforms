@@ -167,7 +167,8 @@ fn note_controls(store: &ModuleStore, folder: &Path, ctx: &DeviceContext, name: 
     if own.is_empty() || norm_id(&dir_id(folder)) != norm_id(&own) {
         return;
     }
-    if store.note_controls(folder, counts).is_err() {
+    let axis_ids = ctx.axis_ids.get(&guid_key(guid)).map(Vec::as_slice);
+    if store.note_controls(folder, counts, axis_ids).is_err() {
         store.hooks().warn(&format!(
             "device.json of {} could not be written",
             module_file_io::py_path_text(folder)

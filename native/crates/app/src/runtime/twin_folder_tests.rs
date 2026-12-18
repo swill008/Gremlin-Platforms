@@ -305,3 +305,44 @@ fn an_undone_import_leaves_two_plugged_sticks_named_apart() {
     assert_eq!(Rig::names(&list)[HIGH], "Pilot (2)");
     assert_eq!(lock(&rig.twins)[HIGH], "Pilot (2)");
 }
+
+/// 03 S151: one owner answers which controls a device has. Unplugged it is what the device's
+/// own folder keeps (found by its id in any spelling, also without a name, and never a twin's);
+/// plugged in it is the live list; a device with no module here has none.
+#[test]
+fn a_devices_controls_come_from_the_stick_or_from_its_own_folder() {
+    let rig = Rig::new("controls");
+    rig.folder("Pilot", LOW, "Pilot");
+    rig.folder("Pilot (2)", HIGH, "Pilot (2)");
+    std::fs::write(
+        rig.modules.join("Pilot (2)").join("device.json"),
+        serde_json::json!({"format": 1, "id": HIGH, "name": "Pilot (2)", "controls":
+            {"buttons": 3, "axes": 2, "hats": 1, "axisIds": [1, 7]}})
+        .to_string(),
+    )
+    .unwrap();
+    let list = rig.list();
+    list.initialize().unwrap();
+    let owner = crate::known_controls::DeviceControls::new(
+        Arc::clone(&list),
+        rig.modules.clone(),
+        Arc::new(gremlin_core::modules::DeviceContext::default),
+    );
+    let stored = gremlin_core::modules::KnownControls::full(vec![1, 7], 3, 1);
+    let braces = format!("{{{}}}", HIGH.to_lowercase());
+    assert_eq!(owner.of(HIGH, ""), Some(stored.clone()));
+    assert_eq!(owner.of(&braces, "Pilot (2)"), Some(stored));
+    let low = owner.of(LOW, "Pilot").unwrap();
+    assert!(low.is_empty() && !low.complete);
+    assert_eq!(
+        owner.of("CCCCCCCC-0000-4000-8000-000000000003", "Other"),
+        None
+    );
+    assert_eq!(owner.of("", "Pilot"), None);
+    rig.plug(HIGH, "Pilot");
+    list.initialize().unwrap();
+    assert_eq!(
+        owner.of(HIGH, ""),
+        Some(gremlin_core::modules::KnownControls::full(vec![1, 2], 4, 0))
+    );
+}

@@ -52,10 +52,15 @@ mod input_tester_link; // INPUT-TESTER-LINK: the Input Tester link's host and re
     not(feature = "qt"),
     allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
-mod layout_pages; // J3 WIRE-PAGES: the four binding pages' program side
+mod known_controls; // 03 S151: which controls a device has, plugged in or not
 #[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "built by the Qt program (feature qt)")
+)]
+mod layout_pages; // J3 WIRE-PAGES: the four binding pages' program side
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "installed by the Qt program (feature qt)")
 )]
 mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
 #[cfg_attr(
