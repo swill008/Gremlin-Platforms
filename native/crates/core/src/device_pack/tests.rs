@@ -54,6 +54,8 @@ pub(super) struct FakeStore {
     pub(super) damage_text: String,
     live: Vec<LiveDevice>,
     known: Vec<KnownDevice>,
+    /// The whole control lists of sticks that aren't plugged in (the owner's `complete` ones).
+    pub(super) unplugged: Vec<(String, Controls)>,
     kinds: HashMap<String, String>,
     fail_replace: Mutex<Vec<String>>,
     fail_pictures: Mutex<Vec<String>>,
@@ -85,6 +87,7 @@ impl FakeStore {
                 live(VJOY, 3, &[1], 0, true, 2),
             ],
             known: vec![known("Right stick", RIGHT), known("Third stick", THIRD)],
+            unplugged: Vec::new(),
             kinds: HashMap::new(),
             fail_replace: Mutex::new(Vec::new()),
             fail_pictures: Mutex::new(Vec::new()),
@@ -117,6 +120,12 @@ impl PackStore for FakeStore {
     }
     fn live_devices(&self) -> Vec<LiveDevice> {
         self.live.clone()
+    }
+    fn unplugged_limits(&self, guid: &str) -> Option<Controls> {
+        self.unplugged
+            .iter()
+            .find(|(g, _)| guid_key(g) == guid_key(guid))
+            .map(|(_, c)| c.clone())
     }
     fn module_file(&self, name: &str, guid: &str) -> PathBuf {
         if guid.trim().is_empty() {
@@ -901,6 +910,41 @@ fn device_limits_use_the_axis_map_or_the_count() {
     assert_eq!(l["axis"], HashSet::from([1, 4, 5]));
     assert!(device_limits(std::slice::from_ref(&dev), "").is_none());
     assert!(device_limits(std::slice::from_ref(&dev), "{other}").is_none());
+}
+
+/// D-OFFLINE-EDIT: a stick that isn't plugged in has the owner's whole stored list as its
+/// limits (so the "doesn't have these controls" note also comes for it); a plugged-in stick
+/// keeps its live list; a stick with no whole list has none (no note). On the old code the live
+/// list alone answered, so an unplugged stick always had no limits.
+#[test]
+fn the_target_limits_of_an_unplugged_stick_are_its_whole_stored_list() {
+    let dir = Dir::new();
+    let mut store = FakeStore::new(&dir.0);
+    let away = "{44444444-4444-4444-4444-444444444444}";
+    let stored = Controls::from([
+        ("button".to_owned(), HashSet::from([1, 2, 3])),
+        ("axis".to_owned(), HashSet::from([1, 7])),
+        ("hat".to_owned(), HashSet::from([1])),
+    ]);
+    store.unplugged.push((away.to_owned(), stored.clone()));
+    let imp = PackImport::new(&store, &NoWorld);
+    assert_eq!(imp.target_limits(away), Some(stored.clone()));
+    assert_eq!(
+        imp.target_limits(&away.to_lowercase().replace(['{', '}'], "")),
+        Some(stored)
+    );
+    assert!(imp
+        .target_limits("{55555555-5555-5555-5555-555555555555}")
+        .is_none());
+    // Plugged in: the live list, unchanged.
+    assert_eq!(
+        imp.target_limits(RIGHT).unwrap()["button"],
+        HashSet::from([1, 2, 3, 4])
+    );
+    assert_eq!(
+        PackPort::device_limits(&imp, away).unwrap()["axis"],
+        HashSet::from([1, 7])
+    );
 }
 
 /// Gripe 37: the copy preview said "What X has isn't known" for a plugged-in stick, because the

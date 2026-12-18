@@ -49,6 +49,9 @@ impl Outside for TwoVjoys {
             })
             .collect()
     }
+    fn known_controls(&self, guid: &str, name: &str) -> Option<KnownControls> {
+        self.base.outside.known_controls(guid, name)
+    }
     fn profile_devices(&self) -> Vec<(String, String)> {
         vec![("vJoy Device".to_owned(), VJOY_2.to_owned())]
     }

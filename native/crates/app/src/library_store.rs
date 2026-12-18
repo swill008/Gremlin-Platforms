@@ -44,8 +44,8 @@ use gremlin_core::module_file_io::{self, ModuleFileDamaged};
 use gremlin_core::module_folders;
 use gremlin_core::module_store::doc_bytes;
 use gremlin_core::modules::{
-    self, folder_name_for, guid_key, is_output_name, stored_guid_key, DeviceContext, MODULE_FILE,
-    RESERVED, UUID_OSC,
+    self, folder_name_for, guid_key, is_output_name, stored_guid_key, DeviceContext, KnownControls,
+    MODULE_FILE, RESERVED, UUID_OSC,
 };
 use gremlin_core::owners::{Doc, ModuleStoreOwner};
 use gremlin_core::profile_model::{normalize_uuid, Controls};
@@ -87,6 +87,9 @@ pub trait Outside: Send + Sync {
     fn devices(&self) -> DeviceContext;
     /// `store.live_devices()`: the connected sticks and vJoy devices, with their counts.
     fn live(&self) -> Vec<OutsideDevice>;
+    /// The one owner of which controls a device has (03 S151): the live list, else the device's
+    /// folder. None: not plugged in and no module here. `name` may be "".
+    fn known_controls(&self, guid: &str, name: &str) -> Option<KnownControls>;
     /// The open profile's device database: (name, device id) (`current_profile`).
     fn profile_devices(&self) -> Vec<(String, String)>;
     /// `device_aliases.display_name(guid, default)` ("" guid: the default).
@@ -259,6 +262,17 @@ impl LibraryStore {
     /// `store.device_dir(name, guid)`.
     fn dir_for(&self, name: &str, guid: &str) -> PathBuf {
         module_folders::device_dir(&self.folder, &self.ctx(), name, guid)
+    }
+
+    /// The device's whole control list when it isn't plugged in and the owner knows all of it
+    /// (03 S151); None when only the ticked controls are known, or nothing is.
+    pub(crate) fn stored_controls(&self, guid: &str) -> Option<KnownControls> {
+        if guid_key(guid).is_empty() {
+            return None;
+        }
+        self.outside
+            .known_controls(guid, "")
+            .filter(|known| known.complete)
     }
 
     /// `store.module_file(name, guid)`.
@@ -768,6 +782,16 @@ impl PackStore for LibraryStore {
         self.outside.live().into_iter().map(|d| d.live).collect()
     }
 
+    fn unplugged_limits(&self, guid: &str) -> Option<Controls> {
+        let stored = self.stored_controls(guid)?;
+        let set = |ids: &[u32]| ids.iter().map(|n| i64::from(*n)).collect();
+        let mut out = Controls::new();
+        out.insert("button".into(), set(&stored.buttons));
+        out.insert("axis".into(), set(&stored.axes));
+        out.insert("hat".into(), set(&stored.hats));
+        Some(out)
+    }
+
     fn module_file(&self, name: &str, guid: &str) -> PathBuf {
         self.file_for(name, guid)
     }
@@ -1002,16 +1026,18 @@ impl PackWorld for LibraryStore {
 // ---- StickPort ---------------------------------------------------------------------
 
 impl StickPort for LibraryStore {
-    /// `library_copy._connected`.
+    /// `library_copy._connected`: plugged in, or a copyable stick with a module here (03 S150;
+    /// the owner answers Some for exactly those). A stick only seen in a pack is refused.
     fn copy_target_ok(&self, guid: &str) -> bool {
         let key = guid_key(guid);
         !key.is_empty()
             && can_copy(&self.ctx(), guid, "")
-            && self
+            && (self
                 .outside
                 .live()
                 .iter()
                 .any(|d| guid_key(&d.live.guid) == key)
+                || self.outside.known_controls(guid, "").is_some())
     }
 
     /// `library_copy._copyable`.

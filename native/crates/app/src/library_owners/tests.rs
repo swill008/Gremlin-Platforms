@@ -365,6 +365,12 @@ fn steady(method: &str, value: &mut Value) {
         }
         Value::Array(items) => items.iter_mut().for_each(|v| steady(method, v)),
         Value::String(text) => {
+            // D-OFFLINE-EDIT (2026-12-18): a stick with no module here is refused in new words
+            // (it is no longer "plugged in" that decides). The old Python text maps to them.
+            const OLD_COPY: &str = "isn't plugged in. You can only copy a setup to a stick that's plugged in right now.";
+            if let Some(who) = text.strip_suffix(OLD_COPY) {
+                *text = format!("{who}isn't set up on this PC. Plug it in once, and you can copy a setup to it.");
+            }
             if let Some(at) = text.find("?t=") {
                 text.truncate(at);
                 text.push_str("?t=<t>");
