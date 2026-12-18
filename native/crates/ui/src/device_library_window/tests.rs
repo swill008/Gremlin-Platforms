@@ -348,6 +348,66 @@ fn busy_refresh_waits() {
     assert_eq!(lib.rows.len(), 1);
 }
 
+/// D-OFFLINE-EDIT (10 S22): the To list of Copy has the connected sticks first, then the ones
+/// that aren't connected but have a module here, each with " (Not connected)" after the name in
+/// its label only. A stick with no module here (from a pack, deleted), a built-in input and a
+/// stick with no id aren't listed. The Swap list stays the connected sticks. On the old code
+/// there was no such list: the To list was the connected sticks alone.
+#[test]
+fn the_copy_to_list_has_connected_sticks_first_then_the_unplugged_ones() {
+    struct No;
+    impl Reads for No {
+        fn search(&mut self, _: &str) -> Option<Vec<String>> {
+            None
+        }
+        fn inputs(&mut self, _: &str) -> Option<Value> {
+            None
+        }
+        fn photo(&mut self, _: &str) -> Option<String> {
+            None
+        }
+        fn device_photo(&mut self, _: &str) -> Option<String> {
+            None
+        }
+    }
+    let row = |key: &str, name: &str, state: &str, guid: &str, module: &str| {
+        json!({"key": key, "name": name, "state": state, "guid": guid, "module": module,
+               "setups": []})
+    };
+    let mut lib = Library::new();
+    lib.refresh(
+        Some(vec![
+            row("d1", "Away stick", "not_connected", "{A}", "Away stick"),
+            row("d2", "Here stick", "connected", "{B}", "Here stick"),
+            row("d3", "Pack stick", "not_connected", "{C}", ""),
+            row("d4", "Gone stick", "deleted", "{D}", "Gone stick"),
+            row("d5", "No id stick", "not_connected", "", "No id stick"),
+            json!({"key": "d6", "name": "Keyboard", "state": "builtin", "guid": "{E}",
+                   "module": "Keyboard", "builtIn": true, "setups": []}),
+            row("d7", "Far stick", "not_connected", "{F}", "Far stick"),
+        ]),
+        None,
+        &mut No,
+    );
+    let targets = lib.copy_targets();
+    let labels: Vec<&str> = arr(&targets).iter().map(|t| st(&t["label"])).collect();
+    assert_eq!(
+        labels,
+        [
+            "Here stick",
+            "Away stick (Not connected)",
+            "Far stick (Not connected)"
+        ]
+    );
+    // What is passed on stays plain.
+    let names: Vec<&str> = arr(&targets).iter().map(|t| st(&t["name"])).collect();
+    assert_eq!(names, ["Here stick", "Away stick", "Far stick"]);
+    let guids: Vec<&str> = arr(&targets).iter().map(|t| st(&t["guid"])).collect();
+    assert_eq!(guids, ["{B}", "{A}", "{F}"]);
+    // Swap's list: only the connected sticks.
+    assert_eq!(arr(&lib.connected_sticks()).len(), 1);
+}
+
 /// A `file:` URL reads as Qt's `QUrl(url).toLocalFile()` (the 45 URLs of the golden file made
 /// by PySide6's `QUrl`, odd forms included): the path is the golden's local file through the
 /// module's own path rules, "." where Qt names no file.

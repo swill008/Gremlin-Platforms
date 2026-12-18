@@ -132,6 +132,10 @@ pub trait PackStore {
     fn match_known_device(&self, name: &str, guid: &str) -> Option<KnownDevice>;
     /// `store.live_devices()`.
     fn live_devices(&self) -> Vec<LiveDevice>;
+    /// The controls of a device that isn't plugged in, when its whole list is known (03 S151,
+    /// S150: the owner's `complete` list). None: plugged in, not set up here, or only the
+    /// ticked controls are known (then no "doesn't have these controls" note).
+    fn unplugged_limits(&self, guid: &str) -> Option<Controls>;
     /// `store.module_file(name, guid)`: the device's module file (may not exist yet).
     fn module_file(&self, name: &str, guid: &str) -> PathBuf;
     /// `store.ensure_device_dir(name, guid)`: the folder, made now.
@@ -1826,6 +1830,13 @@ pub struct PackImport<'a> {
 }
 
 impl<'a> PackImport<'a> {
+    /// What the target stick has: the live list while it is plugged in (unchanged), else the
+    /// owner's whole stored list (D-OFFLINE-EDIT, 10 S22, 08 S117).
+    pub(crate) fn target_limits(&self, guid: &str) -> Option<Controls> {
+        device_limits(&self.store.live_devices(), guid)
+            .or_else(|| self.store.unplugged_limits(guid))
+    }
+
     pub fn new(store: &'a dyn PackStore, world: &'a dyn PackWorld) -> PackImport<'a> {
         PackImport {
             store,
@@ -3798,7 +3809,7 @@ impl<'a> PackImport<'a> {
         };
         let chosen: HashSet<String> = selection.items.iter().cloned().collect();
         let (_, _, guid) = self.resolve_target(target_name, target_guid, selection);
-        let limits = device_limits(&self.store.live_devices(), &guid);
+        let limits = self.target_limits(&guid);
         let plan = self.plan_wires(&loaded, &chosen, limits.as_ref());
         self.refusal_of(&loaded, &plan, selection, profile)
     }
@@ -3891,7 +3902,7 @@ impl<'a> PackImport<'a> {
         }
         let folder_name = |n: &str| self.store.folder_name_for(n);
         let mut moves = output_moves(&loaded.outputs, &selection.outputs, &folder_name);
-        let limits = device_limits(&self.store.live_devices(), &guid);
+        let limits = self.target_limits(&guid);
         let tree = tree_of(&loaded.wires);
         let id_moves = {
             let plan = self.plan_wires(&loaded, &chosen, limits.as_ref());
@@ -4264,7 +4275,7 @@ impl PackPort for PackImport<'_> {
     }
 
     fn device_limits(&self, guid: &str) -> Option<Controls> {
-        device_limits(&self.store.live_devices(), guid)
+        self.target_limits(guid)
     }
 
     fn apply(

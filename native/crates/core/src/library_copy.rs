@@ -318,7 +318,9 @@ pub trait BuildPort {
 
 /// The device class, the live device list and the module store.
 pub trait StickPort {
-    /// `_connected`: a stick Copy can go to, plugged in now (03 S90a, S90b).
+    /// `_connected`: a stick Copy and Restore can put a setup on: plugged in now, or a copyable
+    /// stick that has a module here (03 S90a, S90b, S150; 10 S22). A stick with no module here
+    /// (only seen in a pack) is refused.
     fn copy_target_ok(&self, guid: &str) -> bool;
     /// `_copyable`: Copy and Change vJoy Output are for external devices (03 S90b); a
     /// device with no id is left to the "no device id" refusal.
@@ -953,17 +955,17 @@ impl Copier<'_> {
         if self.sticks.is_built_in_guid(target_guid) {
             return Err(OpResult::fail(built_in_refusal(&target, "Copy")));
         }
-        let not_plugged = |t: &str| {
+        let not_set_up = |t: &str| {
             OpResult::fail(format!(
-                "{t} isn't plugged in. You can only copy a setup to a stick that's plugged in right now."
+                "{t} isn't set up on this PC. Plug it in once, and you can copy a setup to it."
             ))
         };
         if !self.sticks.copy_target_ok(target_guid) {
-            return Err(not_plugged(&target));
+            return Err(not_set_up(&target));
         }
         // The guid decides which stick (S7, S22).
         let Some(match_name) = self.sticks.match_known_device(&target, target_guid) else {
-            return Err(not_plugged(&target));
+            return Err(not_set_up(&target));
         };
         let own = if match_name.is_empty() {
             self.lib.own_name(&target, target_guid)
@@ -1273,7 +1275,7 @@ impl Copier<'_> {
         if !self.sticks.copy_target_ok(&guid) {
             let who = if name.is_empty() { "Its stick" } else { &name };
             return OpResult::fail(format!(
-                "{who} isn't plugged in. You can only restore a saved setup to its stick while that stick is plugged in."
+                "{who} isn't set up on this PC. Plug it in once, and you can restore a saved setup to it."
             ));
         }
         let parts: Vec<String> = PARTS
@@ -3566,7 +3568,7 @@ mod tests {
         );
         assert_eq!(
             r.error,
-            "Stick C isn't plugged in. You can only copy a setup to a stick that's plugged in right now."
+            "Stick C isn't set up on this PC. Plug it in once, and you can copy a setup to it."
         );
         let r = rig
             .copier()
@@ -3601,7 +3603,7 @@ mod tests {
         let r = rig.copier().copy(&key, "Stick B", B, &p, &[], &[]);
         assert_eq!(
             r.error,
-            "Stick B isn't plugged in. You can only copy a setup to a stick that's plugged in right now."
+            "Stick B isn't set up on this PC. Plug it in once, and you can copy a setup to it."
         );
     }
 
@@ -3850,7 +3852,7 @@ mod tests {
         let r = rig.copier().restore_to_stick(&key);
         assert_eq!(
             r.error,
-            "Stick A isn't plugged in. You can only restore a saved setup to its stick while that stick is plugged in."
+            "Stick A isn't set up on this PC. Plug it in once, and you can restore a saved setup to it."
         );
         // A damaged module file and no bindings.
         let bad = keep(

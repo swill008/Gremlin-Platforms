@@ -410,6 +410,8 @@ pub(crate) struct ProgramOutside {
     version: String,
     clock: Arc<dyn Clock>,
     aliases: Arc<DeviceAliases>,
+    /// Which controls a device has, plugged in or not (03 S151).
+    controls: Arc<crate::known_controls::DeviceControls>,
     world: ProgramWorld,
     wires: ProgramWires,
 }
@@ -426,6 +428,7 @@ impl ProgramOutside {
     ) -> Self {
         Self {
             engine: Arc::downgrade(engine),
+            controls: engine.device_controls(Arc::clone(&devices)),
             devices,
             profile,
             version,
@@ -473,6 +476,14 @@ impl Outside for ProgramOutside {
             .chain(self.devices.vjoy_devices().iter())
             .map(Self::live_of)
             .collect()
+    }
+
+    fn known_controls(
+        &self,
+        guid: &str,
+        name: &str,
+    ) -> Option<gremlin_core::modules::KnownControls> {
+        self.controls.of(guid, name)
     }
 
     /// `current_profile.device_database.devices`: (name, id). Asked from inside a lend of the
