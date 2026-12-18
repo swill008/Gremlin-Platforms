@@ -560,6 +560,9 @@ pub fn pack_wires(data: &[u8]) -> Result<Value, String> {
     let cant = |why: &str| format!("It couldn't be read ({why}).");
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(data))
         .map_err(|_| cant("File is not a zip file"))?;
+    if zip.len() > crate::stores::PACK_MAX_ENTRIES {
+        return Err("This file has too many parts to read.".to_owned());
+    }
     let mut names = Vec::with_capacity(zip.len());
     let mut total: u64 = 0;
     for i in 0..zip.len() {
@@ -585,7 +588,14 @@ pub fn pack_wires(data: &[u8]) -> Result<Value, String> {
         let mut file = zip
             .by_index(index)
             .map_err(|_| cant(&format!("Bad CRC-32 for file {}", str_repr(name))))?;
-        file.read_to_end(&mut bytes).map_err(|e| {
+        // A member may be bigger than its header says: read no more than the limit.
+        let read = (&mut file)
+            .take(PACK_MAX_UNPACKED + 1)
+            .read_to_end(&mut bytes);
+        if bytes.len() as u64 > PACK_MAX_UNPACKED {
+            return Err("This file is too big to read.".to_owned());
+        }
+        read.map_err(|e| {
             // A stream cut short inside its declared sizes reads to a bad CRC in Python.
             if e.kind() == std::io::ErrorKind::UnexpectedEof
                 || e.to_string().contains("Invalid checksum")

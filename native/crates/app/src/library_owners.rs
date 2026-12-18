@@ -85,6 +85,7 @@ impl AppLibraryOwners {
             history,
             export: DiskExport {
                 modules: modules.clone(),
+                ..DiskExport::default()
             },
             clock,
             modules,
@@ -92,6 +93,17 @@ impl AppLibraryOwners {
             photo_cache,
             os,
         }
+    }
+
+    /// The folders hidden in a device file Export Saved Setup or Export Current Setup writes.
+    #[must_use]
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the program's Library wiring (feature qt)")
+    )]
+    pub fn places(mut self, places: gremlin_core::file_refs::Places) -> Self {
+        self.export.places = places;
+        self
     }
 
     /// The folder the Library's files are read from, shared with them: Move… switches it.

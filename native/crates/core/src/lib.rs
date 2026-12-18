@@ -34,6 +34,7 @@ pub mod held_layouts; // PG-H: the Device Bindings page's unsaved layouts (store
 pub mod history;
 pub mod history_modules;
 pub mod history_profile;
+pub mod image_details; // 08 S138: a picture without its hidden details
 pub mod input_monitor; // J2W5-FEED-OWNER: gremlin/input_monitor.py (the Input Monitor capture)
 pub mod input_thread;
 pub mod keys;

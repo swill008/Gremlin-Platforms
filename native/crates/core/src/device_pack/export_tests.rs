@@ -166,6 +166,9 @@ impl ExportPort for Port {
     fn write_problem(&self, _dest: &Path, fallback: &str) -> String {
         format!("fixed why: {fallback}")
     }
+    fn places(&self) -> crate::file_refs::Places {
+        crate::file_refs::Places::default()
+    }
 }
 
 /// `info` against Python's, exactly: the bytes (the zlib backend gives Python's deflate

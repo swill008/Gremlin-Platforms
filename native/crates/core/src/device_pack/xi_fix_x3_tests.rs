@@ -65,6 +65,7 @@ fn a_file_that_cannot_be_read_back_never_replaces_the_old_one() {
     fs::write(&dest, b"OLD").unwrap();
     let port = DiskExport {
         modules: fx.modules.0.clone(),
+        ..DiskExport::default()
     };
     let refused = port.write_checked(&dest, b"junk", &readable_pack);
     assert!(
@@ -97,6 +98,7 @@ fn a_device_over_the_limit_is_refused_before_anything_is_written() {
     let world = empty_world(&fx);
     let port = DiskExport {
         modules: fx.modules.0.clone(),
+        ..DiskExport::default()
     };
     let export = export_of(&store, &env, &world, &port);
     let dest = fx.out.0.join("big.gmap");
@@ -125,6 +127,7 @@ fn what_export_left_out_is_in_its_answer() {
     let world = empty_world(&fx);
     let port = DiskExport {
         modules: fx.modules.0.clone(),
+        ..DiskExport::default()
     };
     let export = export_of(&store, &env, &world, &port);
     let (data, mut info) = export.build_pack(&plan).unwrap();
@@ -155,6 +158,7 @@ fn the_wires_of_a_vjoy_used_as_an_input_are_exported_like_a_sticks() {
     let world = empty_world(&fx);
     let port = DiskExport {
         modules: fx.modules.0.clone(),
+        ..DiskExport::default()
     };
     let export = export_of(&store, &env, &world, &port);
     let plan = export
@@ -184,6 +188,7 @@ fn a_locked_module_file_is_not_called_damaged_in_the_refusal_or_the_list() {
     let world = empty_world(&fx);
     let port = DiskExport {
         modules: fx.modules.0.clone(),
+        ..DiskExport::default()
     };
     let export = export_of(&store, &env, &world, &port);
     let why = export.export_refusal(&busy);
