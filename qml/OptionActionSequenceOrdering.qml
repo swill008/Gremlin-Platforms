@@ -108,7 +108,7 @@ Item {
             Layout.fillWidth: true
             Item { Layout.fillWidth: true }
             Button {
-                text: "Reset to Default"
+                text: "Reset to Defaults"
                 onClicked: _data.resetDefaults()
             }
         }

@@ -136,7 +136,7 @@ ColumnLayout {
         Label {
             // Why nothing here can be changed, and how to change it.
             objectName: _bar.namePrefix + "LockedNote"
-            text: _bar.locked ? "Profile running: stop it to edit" : ""
+            text: _bar.locked ? "Stop the profile to edit." : ""
             color: Style.fgMuted
             // Full width when there is room; shortened when the row is narrow,
             // not run off the window's edge.

@@ -341,8 +341,8 @@ Item {
         var n = keys.length
         Confirm.ask(_root, {
             title: n === 1 ? "Delete " + title + "?" : "Delete " + n + " rows?",
-            text: (n === 1 ? "Its actions and the bindings that use it go with it."
-                           : "Their actions and the bindings that use them go with them."),
+            text: (n === 1 ? "This also removes its actions and the bindings that use it."
+                           : "This also removes their actions and the bindings that use them."),
             undoable: true,
             action: n === 1 ? "Delete Row" : "Delete " + n + " Rows",
             onAccept: function() { _layout.deleteParents(keys) }
@@ -352,7 +352,7 @@ Item {
     function _askDeleteGroup(name) {
         Confirm.ask(_root, {
             title: "Delete group " + name + "?",
-            text: "Its rows stay, in Ungrouped.",
+            text: "Its rows stay and move to Ungrouped.",
             undoable: true,
             action: "Delete Group",
             onAccept: function() { _layout.removeGroup(name) }
@@ -362,7 +362,7 @@ Item {
     function _askClearName(key, title, user) {
         Confirm.ask(_root, {
             title: "Clear the name of " + title + "?",
-            text: "Your name \u201c" + user + "\u201d goes; the system name stays.",
+            text: "This removes your name \u201c" + user + "\u201d. The system name stays.",
             undoable: true,
             action: "Clear Name",
             onAccept: function() { _layout.setUserName(key, "") }
@@ -680,9 +680,9 @@ Item {
         Confirm.ask(_root, {
             title: title ? "Delete action " + title + "?" : "Delete this action?",
             text: dirty
-                ? "The action editor is open on this input with changes that are not saved."
-                  + " Deleting the action closes it and drops those changes."
-                : "It goes from this row in this mode.",
+                ? "The action editor has unsaved changes for this input."
+                  + " Deleting the action closes the editor and drops them."
+                : "This removes the action from this row in this mode.",
             undoable: true,
             action: "Delete Action",
             onAccept: function() {

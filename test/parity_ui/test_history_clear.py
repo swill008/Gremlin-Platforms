@@ -166,7 +166,7 @@ def test_the_search_box_is_the_shared_one(program: Program, ui: Ui) -> None:
     count = named(nothing, "searchCount")
     assert count is not None and count["text"] == "Nothing matches"
     assert history_rows(nothing) == [], texts(nothing)
-    assert has_text(nothing, "No saved changes to show.")
+    assert has_text(nothing, "No saved changes yet. They appear here after you save a profile, a module file or a setting.")
     ui.type(TITLE, "searchField", "")
     back = ui.wait(
         TITLE,

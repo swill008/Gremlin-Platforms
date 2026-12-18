@@ -64,5 +64,5 @@ fn viewer_card_name_columns_fit_their_names() {
 #[test]
 fn the_viewer_says_when_no_connected_device_sends_to_vjoy() {
     let qml = include_str!("../../../../qml/DialogInputViewer.qml");
-    assert!(qml.contains("No connected device sends to vJoy."));
+    assert!(qml.contains("None of your connected devices send to vJoy yet."));
 }

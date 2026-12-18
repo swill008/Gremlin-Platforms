@@ -153,7 +153,7 @@ ApplicationWindow {
             var label = _win.rowLabel(row)
             if (roles.indexOf(Qt.UserRole + 4) >= 0) {
                 var claimed = _driver.data(topLeft, Qt.UserRole + 4)
-                _win.noteStep(label + (claimed ? " claimed" : " let go"))
+                _win.noteStep(label + (claimed ? " claimed" : " removed"))
             } else if (roles.indexOf(Qt.UserRole + 5) >= 0) {
                 var name = String(_driver.data(topLeft, Qt.UserRole + 5) || "")
                 _win.noteStep(name.length ? label + " named " + name : label + " name cleared")
@@ -279,7 +279,7 @@ ApplicationWindow {
             : _driver.saveClaim(deviceName, direction, stagedPhoto, false)
         if (!saved) {
             _saveGate.announce(false, _driver.saveBlockedReason()
-                               || (backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open."))
+                               || (backend ? backend.lastWriteFailure() : "The file couldn't be written, so nothing was saved. Your changes are still open here."))
             if (backend)
                 backend.noteSave("The module file was not written.")
             return false
@@ -297,9 +297,9 @@ ApplicationWindow {
                 moduleModel.notifyClaims()
             claimDirty = false
             refreshModuleFileLabel()
-            _saveGate.announce(true, "Saved to the module file. The profile was not saved: "
-                + (unfinished.length === 1 ? "1 action is" : unfinished.length + " actions are")
-                + " not finished. Save the profile from the main window to choose what to do.")
+            _saveGate.announce(true, "Saved to the module file. The profile wasn't saved because "
+                + (unfinished.length === 1 ? "1 action isn't" : unfinished.length + " actions aren't")
+                + " finished. Save the profile from the main window to choose what to do.")
             backend.noteSave("Saved the module file to " + _driver.lastSavedPath() + ". The profile was not saved (unfinished actions).")
             return true
         }
@@ -505,12 +505,12 @@ ApplicationWindow {
             // An output can't be pressed: its controls are ticked. A pressed
             // key is found (or added) and ticked (_on_key).
             text: direction === "dest"
-                ? "Tick the outputs this module may use; clear a check box to let it go."
+                ? "Tick each output this module can use. Untick one to free it."
                 : _driver.isOsc
                 ? "Your OSC inputs and the settings for receiving and sending. Inputs are added on the OSC page."
                 : deviceName.toLowerCase() === "keyboard"
-                ? "Press a key to find it and claim it for this module; clear its check box to let it go."
-                : "Press a control on the device to claim it for this module; clear its check box to let it go."
+                ? "Press a key to find it and add it to this module. Untick it to remove it."
+                : "Press a control on the device to add it to this module. Untick it to remove it."
             color: Style.fgMuted
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
@@ -639,7 +639,7 @@ ApplicationWindow {
                     width: parent.width - Style.dp(24)
                     text: deviceName.toLowerCase() === "keyboard"
                           ? "Press a key to add it."
-                          : "No controls reported. For a stick, check that Windows sees it (Set up USB game controllers)."
+                          : "This device isn't reporting any controls. If it's a stick, check that Windows can see it in Set up USB game controllers."
                 }
             }
         }
@@ -759,8 +759,8 @@ ApplicationWindow {
             }
             Label {
                 Layout.fillWidth: true
-                text: "Import copies the chosen file into this device's module file. The chosen file is left where it was; "
-                    + "this device's previous file is kept in its folder's imported folder."
+                text: "Import copies the chosen file into this device's module file. The chosen file stays where it is, "
+                    + "and the previous module file is kept in the device folder's imported folder."
                 color: Style.fgMuted
                 wrapMode: Text.WordWrap
                 font.pixelSize: Style.dp(12)
@@ -782,7 +782,7 @@ ApplicationWindow {
                     if (claimDirty) {
                         pendingFileSlug = slug
                         saveIntent = "file"
-                        _saveGate.detail = "Checks on this screen are not saved. Import without saving and they will be lost."
+                        _saveGate.detail = "You haven't saved the ticks on this screen. If you import now, they'll be lost."
                         _saveGate.ask()
                         return
                     }
@@ -813,9 +813,9 @@ ApplicationWindow {
                         return
                     Confirm.ask(_win, {
                         title: "Delete " + deviceName + "'s module file?",
-                        text: "It holds this device's claimed inputs, calibration and device map. "
-                            + "An autosave of it (\"Autosave: module file deleted\") is kept in the Device Library first; if it can't be kept, nothing is deleted. "
-                            + "The device's images are kept.",
+                        text: "This file holds the device's claimed inputs, calibration and device map. "
+                            + "The program first keeps an autosave (\"Autosave: module file deleted\") in the Device Library, and deletes nothing if it can't. "
+                            + "The device's images stay.",
                         undoable: true,
                         action: "Delete File",
                         onAccept: function() {
@@ -865,7 +865,7 @@ ApplicationWindow {
             pendingFileSlug = String(selected)
             if (claimDirty) {
                 saveIntent = "file"
-                _saveGate.detail = "Checks on this screen are not saved. Import without saving and they will be lost."
+                _saveGate.detail = "You haven't saved the ticks on this screen. If you import now, they'll be lost."
                 _saveGate.ask()
                 return
             }

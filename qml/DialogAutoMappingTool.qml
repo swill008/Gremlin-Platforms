@@ -219,7 +219,7 @@ ApplicationWindow {
                 text: "Also claim the matching outputs on the output module"
                 checked: false
                 ToolTip.visible: hovered
-                ToolTip.text: "Off: make actions only for outputs the output module already claims. On: claim the outputs the new actions need on the output module first."
+                ToolTip.text: "When it's off, actions are made only for outputs the output module already claims. When it's on, the program claims the outputs the new actions need first."
             }
         }
 
@@ -254,10 +254,10 @@ ApplicationWindow {
                     // (08 S95): the shared question (01 S140).
                     _mapper._question = Confirm.ask(_statusMessage, {
                         title: "Replace the actions in mode " + _modeSelector.currentText + "?",
-                        text: "Overwrite used inputs is on. Every action already on the selected "
-                            + "inputs in that mode, macros included, is removed and replaced "
-                            + "with the new actions.",
-                        note: "Nothing is saved yet: to undo, load the profile again without saving.",
+                        text: "Overwrite used inputs is on. This removes every action already on the selected "
+                            + "inputs in that mode, macros included, and replaces them "
+                            + "with new ones.",
+                        note: "Nothing is saved yet. To undo this, reload the profile without saving.",
                         action: "Replace Actions",
                         onAccept: function() {
                             _mapper._question = null
@@ -286,10 +286,10 @@ ApplicationWindow {
                 PointerTip {
                     text: "More in Help (F1): Tools › Auto Mapping Tool. This tool builds starting 1:1 Map to vJoy actions.\n\n"
                         + "Select Mode starts on the toolbar's mode; pick another to make actions there.\n\n"
-                        + "This tool does not match devices by name. It uses the order shown in the lists. The first checked input gets an action to the first checked output, the second input to the second output, and so on.\n\n"
+                        + "It doesn't match devices by name. It uses the order shown in the lists. The first ticked input gets an action to the first ticked output, the second input to the second output, and so on.\n\n"
                         + "Overwrite used inputs: replaces the actions those controls already have in the selected mode. Leave it off, and those actions stay as they are.\n\n"
-                        + "Combine onto selected outputs: This should stay off when each input should have its own output. Turn it on when you check more inputs than outputs.\n\n"
-                        + "Also claim the matching outputs: off, actions are made only for outputs the output module already claims; the rest are listed as skipped. On, the outputs the new actions need are claimed on the output module first."
+                        + "Combine onto selected outputs: leave it off when each input should have its own output. Turn it on when you tick more inputs than outputs.\n\n"
+                        + "Also claim the matching outputs: when it's off, the program makes actions only for outputs the output module already claims and lists the rest as skipped. When it's on, it claims the outputs the new actions need first."
                 }
             }
         }

@@ -69,11 +69,11 @@ ApplicationWindow {
             var text = "<b>Gremlin-Platforms " + updater.latestVersion + "</b> is available. "
                 + "You have " + updater.currentVersion + ".<br><br>"
             if (updater.canInstall)
-                return text + "Update now downloads it, closes the program, installs it and starts it again. "
-                    + "Your profiles and settings are kept."
+                return text + "Update Now downloads it, closes the program, installs it and starts it again. "
+                    + "Your profiles and settings stay as they are."
             if (updater.installKind === "installed")
                 return text + "This release has no installer this copy can check, so get it from the release page."
-            return text + "This copy is not installed by the installer, so it cannot update itself. "
+            return text + "This copy wasn't installed with the installer, so it can't update itself. "
                 + "Get the installer or the zip from the release page."
         case "downloading":
             return "Downloading Gremlin-Platforms " + updater.latestVersion + "…"

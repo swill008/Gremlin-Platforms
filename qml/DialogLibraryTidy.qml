@@ -92,7 +92,7 @@ Dialog {
                 objectName: "libraryTidyEmpty"
                 anchors.fill: parent
                 visible: _dlg.items.length === 0
-                text: "Nothing to tidy."
+                text: "Nothing to tidy. Saved setups you can remove would be listed here."
             }
         }
         Label {
@@ -102,7 +102,7 @@ Dialog {
             text: _dlg.ticked.length
                   ? _dlg.ticked.length + (_dlg.ticked.length === 1 ? " item" : " items") + " ticked ("
                     + _dlg.sizeText(_dlg.tickedBytes) + "). Nothing is removed until you press Remove from Library."
-                  : "Nothing is ticked."
+                  : "You haven't ticked anything."
             font.pixelSize: Style.dp(12)
             color: Style.fgMuted
         }

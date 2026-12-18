@@ -385,7 +385,7 @@ Item {
                 namePrefix: "deviceBindings"
                 dragMime: "application/x-gremlin-device-bindings"
                 dragLayer: _root
-                emptyText: "No inputs are claimed for this device. Right-click here and choose Module Setup… to claim its controls."
+                emptyText: "No inputs are claimed for this device yet. Right-click here and choose Module Setup… to claim its controls."
                 filtering: _find.filtering || _root._actionFiltering
                 liveDecoration: true
                 liveState: _live
@@ -671,7 +671,7 @@ Item {
     function _askDeleteActions(key, title) {
         Confirm.ask(_root, {
             title: "Delete the actions of " + title + "?",
-            text: "Every action of this input in this mode goes. The input stays.",
+            text: "This removes all of this input's actions in this mode. The input itself stays.",
             undoable: true,
             action: "Delete Actions",
             onAccept: function() { _layout.deleteActions(key) }
@@ -681,7 +681,7 @@ Item {
     function _askDeleteGroup(name) {
         Confirm.ask(_root, {
             title: "Delete group " + name + "?",
-            text: "Its inputs stay, in Ungrouped.",
+            text: "Its inputs stay and move to Ungrouped.",
             undoable: true,
             action: "Delete Group",
             onAccept: function() { _layout.removeGroup(name) }
@@ -696,9 +696,9 @@ Item {
         Confirm.ask(_root, {
             title: title ? "Delete action " + title + "?" : "Delete this action?",
             text: dirty
-                ? "The action editor is open on this input with changes that are not saved."
-                  + " Deleting the action closes it and drops those changes."
-                : "It goes from this input in this mode.",
+                ? "The action editor has unsaved changes for this input."
+                  + " Deleting the action closes the editor and drops them."
+                : "This removes the action from this input in this mode.",
             undoable: true,
             action: "Delete Action",
             onAccept: function() {
@@ -714,7 +714,7 @@ Item {
     function _askClearName(key, title, user) {
         Confirm.ask(_root, {
             title: "Clear the name of " + title + "?",
-            text: "Your name \u201c" + user + "\u201d goes; the system name stays.",
+            text: "This removes your name \u201c" + user + "\u201d. The system name stays.",
             undoable: true,
             action: "Clear Name",
             onAccept: function() { _layout.setUserName(key, "") }

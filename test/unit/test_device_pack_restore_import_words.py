@@ -68,7 +68,7 @@ def test_an_import_that_changes_nothing_opens_import_ignored() -> None:
     assert "p.unchanged === true" in ask
     assert "_ignored.open()" in ask
     assert 'title: "Import Ignored"' in text
-    assert "would change nothing on " in text
+    assert "matches what's already on " in text
 
 def test_choosing_the_imported_file_again_keeps_restore_import() -> None:
     # Gripe 11: the same file isn't another file (08 S82); only another one ends it.

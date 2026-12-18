@@ -276,7 +276,7 @@ Rectangle {
                         Label { text: "Space between boxes"; color: Style.fg; Layout.fillWidth: true }
                         TrackSpin { from: 0; to: 24; source: _panel.bindingTargetSpacing; onUserSet: (v) => { _panel.bindingTargetSpacing = v } }
                     }
-                    Button { text: "Reset to defaults"; onClicked: _panel.resetBindings() }
+                    Button { text: "Reset to Defaults"; onClicked: _panel.resetBindings() }
                 }
                 FoldSection {
                     objectName: "appearanceGroupDetailsSection"
@@ -294,7 +294,7 @@ Rectangle {
                     FlagBox { text: "Other modes"; source: _panel.groupOtherModes; onUserSet: (v) => { _panel.groupOtherModes = v } }
                     FlagBox { text: "Wrap details"; source: _panel.groupWrapDetails; onUserSet: (v) => { _panel.groupWrapDetails = v } }
                     FlagBox { text: "Hide empty"; source: _panel.groupHideEmpty; onUserSet: (v) => { _panel.groupHideEmpty = v } }
-                    Button { text: "Reset to defaults"; onClicked: _panel.resetGroupDetails() }
+                    Button { text: "Reset to Defaults"; onClicked: _panel.resetGroupDetails() }
                 }
                 FoldSection {
                     objectName: "appearanceRowDetailsSection"
@@ -310,7 +310,7 @@ Rectangle {
                     FlagBox { text: "Has a condition"; source: _panel.rowHasCondition; onUserSet: (v) => { _panel.rowHasCondition = v } }
                     FlagBox { text: "No bindings"; source: _panel.rowNoBindings; onUserSet: (v) => { _panel.rowNoBindings = v } }
                     FlagBox { text: "Wrap details"; source: _panel.rowWrapDetails; onUserSet: (v) => { _panel.rowWrapDetails = v } }
-                    Button { text: "Reset to defaults"; onClicked: _panel.resetRowDetails() }
+                    Button { text: "Reset to Defaults"; onClicked: _panel.resetRowDetails() }
                 }
                 FoldSection {
                     title: "Live"
@@ -594,7 +594,7 @@ device…"
                 highlighted: true
                 onClicked: _copyMenu.popup(_copyButton, 0, _copyButton.height)
                 ToolTip.visible: hovered
-                ToolTip.text: "Load another device's look here (not saved until Save Appearance)"
+                ToolTip.text: "Loads another device's look here. It isn't saved until you choose Save Appearance."
                 contentItem: Text {
                     text: parent.text
                     color: Style.onColor
@@ -1226,7 +1226,7 @@ device…"
                                         JSON.stringify(displayPayload()))
             rememberDisplay()
         }
-        toastText = "Options have been reset"
+        toastText = "Appearance reset to the defaults."
         _savedToast.open()
     }
 
@@ -1245,7 +1245,7 @@ device…"
             _panel.closed()
             return
         }
-        _displayGate.ask("Appearance changes are not saved. Close this panel and they will be lost.")
+        _displayGate.ask("You haven't saved your Appearance changes. If you close this panel, they'll be lost.")
     }
 
     ColorDialog {

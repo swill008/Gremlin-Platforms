@@ -154,7 +154,7 @@ ApplicationWindow {
                 back = _moduleSelection.currentIndex
             if (back >= 0)
                 _moduleSelection.currentIndex = back
-            _saveGate.detail = "Calibration is not saved. Change input module and it will be lost."
+            _saveGate.detail = "You haven't saved the calibration. If you change the input module, it'll be lost."
             _saveGate.ask()
             return
         }
@@ -193,7 +193,7 @@ ApplicationWindow {
         if (!allowClose && _calib.hasUnsaved()) {
             close.accepted = false
             pendingSlug = ""
-            _saveGate.detail = "Calibration is not saved. Close this window and it will be lost."
+            _saveGate.detail = "You haven't saved the calibration. If you close this window, it'll be lost."
             _saveGate.ask()
             return
         }
@@ -334,7 +334,7 @@ ApplicationWindow {
                     var ok = !why && _calib.saveAll()
                     var where = ok && _calib.moduleFilePath ? _calib.moduleFilePath() : ""
                     _calibrationDialog.report(ok, ok ? "Saved every axis to the module file."
-                                              : (why || (backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open.")))
+                                              : (why || (backend ? backend.lastWriteFailure() : "The file couldn't be written, so nothing was saved. Your changes are still open here.")))
                     if (backend)
                         backend.noteSave(ok ? ("Saved the calibration to " + where)
                                             : "The calibration was not written.")
@@ -355,7 +355,7 @@ ApplicationWindow {
         EmptyState {
             objectName: "calibrationNoModule"
             visible: _modules && _modules.moduleCount === 0
-            text: "No connected input module."
+            text: "No input module is connected."
             Layout.fillWidth: true
         }
 
@@ -365,7 +365,7 @@ ApplicationWindow {
                     && _modules.moduleCount > 0
                     && _calibrationDialog.shownSlug.length > 0
                     && _axisView.count === 0
-            text: "This input module is not connected."
+            text: "This input module isn't connected."
             Layout.fillWidth: true
         }
 
@@ -609,7 +609,7 @@ ApplicationWindow {
                             var where = ok && _axisView.model.moduleFilePath ? _axisView.model.moduleFilePath() : ""
                             _calibrationDialog.report(ok,
                                 ok ? "Saved to the module file."
-                                   : (why || (backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open.")))
+                                   : (why || (backend ? backend.lastWriteFailure() : "The file couldn't be written, so nothing was saved. Your changes are still open here.")))
                             if (backend)
                                 backend.noteSave(ok
                                     ? ("Saved the calibration to " + where)
@@ -720,7 +720,7 @@ ApplicationWindow {
         onSaveChosen: {
             var why = _calib.saveAllRefusedReason()
             if (why || !_calib.saveAll()) {
-                _calibrationDialog.report(false, why || (backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open."))
+                _calibrationDialog.report(false, why || (backend ? backend.lastWriteFailure() : "The file couldn't be written, so nothing was saved. Your changes are still open here."))
                 if (backend)
                     backend.noteSave("The calibration was not written.")
                 return

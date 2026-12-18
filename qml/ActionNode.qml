@@ -81,7 +81,7 @@ Item {
             else if(component.status === Component.Error)
             {
                 console.log(
-                    "Error loading component: ", component.errorString()
+                    "This action couldn't load: ", component.errorString()
                 );
             }
 
@@ -241,7 +241,7 @@ Item {
                         && _root.action.canChangeActivation
                         && !_root.action.activateOnPress && !_root.action.activateOnRelease
                     Layout.alignment: Qt.AlignVCenter
-                    text: "Off: never runs"
+                    text: "This action is off, so it never runs."
                     color: Style.warn
                     font.pixelSize: Style.dp(12)
                 }
