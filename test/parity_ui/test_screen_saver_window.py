@@ -149,7 +149,7 @@ def test_window_controls_write_the_settings(ui: Ui) -> None:
     # Test mode's listener never listens (the real one is refused): the
     # Listener row says so, and the problem line names it.
     assert ss.text_of(items, "ssmStatusValue_0").startswith("not listening")
-    assert "can't be listened to" in ss.text_of(items, "ssmProblemText")
+    assert "can't listen to the keyboard and mouse" in ss.text_of(items, "ssmProblemText")
     assert state["problem"] == "not_listening"
     # The saver switch off: saved (kept after reopening), the other stays on.
     ss.click(ui, "ssmSaverOn")
@@ -338,7 +338,7 @@ def _wake_on_a_keyboard(ui: Ui) -> None:
 @pytest.mark.xfail(
     reason="J3 (LISTEN-TRAY): the countdown rows and the two problem lines "
     "need a mode that listens (test mode's listener never does: the rows "
-    "read 'The keyboard and mouse can't be listened to'); the hold row part "
+    "read 'Screen Saver Mode can't listen to the keyboard and mouse'); the hold row part "
     "is test_a_hold_waits_and_the_hold_row_names_it. Python names no program "
     "for a display request, so test.set_windows has no "
     "display_request_program (SSM-LIST 2026-12-12)",
@@ -369,7 +369,7 @@ def test_window_status_texts(ui: Ui) -> None:
         ss.text_of(items, "ssmSaverProblem") == "No screen saver is chosen in Windows."
     )
     assert ss.text_of(items, "ssmOffProblem") == (
-        "Windows never turns the display off: type a time to use this timer."
+        "Windows never turns the display off. Type a time to use this timer."
     )
 
 

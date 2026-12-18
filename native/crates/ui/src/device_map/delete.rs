@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 
 /// `_STOP_FIRST`.
 pub const STOP_FIRST: &str =
-    "Stop the profile first. A device can't be deleted while the profile is running.";
+    "Stop the profile to delete this device. You can't delete a device while the profile is running.";
 
 /// What the program owns.
 pub trait DeleteEnv {
@@ -118,11 +118,11 @@ pub fn kept_note(result: &Value, name: &str, trace: &mut dyn FnMut(&str, &str)) 
         Some(v) if result.is_object() => text_of(v),
         _ => String::new(),
     };
-    if !error.starts_with("The autosave could not be kept") {
+    if !error.starts_with("The autosave couldn't be kept") {
         if error.is_empty() {
-            error = "it could not be written or read back.".to_owned();
+            error = "it couldn't be written or read back.".to_owned();
         }
-        error = format!("The autosave could not be kept: {error}");
+        error = format!("The autosave couldn't be kept: {error}");
     }
     error
 }
@@ -146,7 +146,7 @@ pub fn delete_module_file(env: &dyn DeleteEnv, device_name: &str, guid: &str) ->
                 &[],
             );
             if !failed.is_empty() {
-                return format!("The module file was not deleted. {failed}");
+                return format!("The module file wasn't deleted. {failed}");
             }
         }
         env.store_delete(&name, guid, false, "Configure Module")
@@ -194,7 +194,7 @@ pub fn delete_device(env: &dyn DeleteEnv, device_name: &str, guid: &str) -> Stri
     );
     if !failed.is_empty() {
         return dumps_default(
-            &json!({"ok": false, "error": format!("The device was not deleted. {failed}")}),
+            &json!({"ok": false, "error": format!("The device wasn't deleted. {failed}")}),
         );
     }
     env.drop_profile_wires(&name, guid);
@@ -209,7 +209,7 @@ pub fn delete_device(env: &dyn DeleteEnv, device_name: &str, guid: &str) -> Stri
     if !file_error.is_empty() && own_left {
         return dumps_default(&json!({
             "ok": false,
-            "error": format!("The wires were removed, but the module file could not be deleted. {file_error}"),
+            "error": format!("The device's actions were removed, but the module file couldn't be deleted. {file_error}"),
             "autosaved": true,
         }));
     }

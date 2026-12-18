@@ -33,10 +33,11 @@ pub const VJOY_WARNING: &str = "Running games will lose the vJoy devices until t
 pub const POLL_MS: u64 = 500;
 pub const GIVE_UP_SECONDS: f64 = 30.0 * 60.0;
 
-pub const GAVE_UP_TEXT: &str = "Gremlin Device Helper did not finish within 30 minutes.";
-pub const ENDED_TEXT: &str = "Gremlin Device Helper ended before it finished.";
-pub const REFUSED_TEXT: &str = "Administrator permission was refused.";
-pub const NO_APP_TEXT: &str = "Drivers can be installed only from the installed program.";
+pub const GAVE_UP_TEXT: &str = "Gremlin Device Helper didn't finish within 30 minutes. Try again.";
+pub const ENDED_TEXT: &str = "Gremlin Device Helper stopped before it finished. Try again.";
+pub const REFUSED_TEXT: &str =
+    "Windows didn't get administrator permission. Choose Apply again and allow it when Windows asks.";
+pub const NO_APP_TEXT: &str = "You can install drivers only from the installed program.";
 pub const WAITING_TEXT: &str = "Waiting for Gremlin Device Helper\u{2026}";
 
 pub const MAX_DEVICES: i64 = 16;
@@ -780,11 +781,11 @@ impl DriversWindow {
         if jobs.iter().any(|j| j.op == "remove") {
             let new = info("hidhide").map_or("", |i| i.bundled_version);
             lines.push(format!(
-                "HidHide update, step 1 of 2: a restart follows. After it, the program installs \
-                 HidHide {new} and asks for one more restart. Devices aren't hidden until then."
+                "HidHide update, step 1 of 2: Windows needs a restart. After it, the program installs \
+                 HidHide {new} and asks for one more restart. Your devices aren't hidden until then."
             ));
         } else {
-            lines.push("If a driver needs a restart, you are told when the steps end.".into());
+            lines.push("If a driver needs a restart, you'll see a message when the steps end.".into());
         }
         if self.vjoy_edited() && !self.current.is_empty() {
             lines.push(VJOY_WARNING.to_owned());
@@ -999,7 +1000,7 @@ impl DriversWindow {
             _ => hd::write_jobs_python_text(&jobs_path, &jobs),
         };
         if let Err(why) = written {
-            self.progress = format!("The job file could not be written: {why}");
+            self.progress = format!("The program couldn't prepare the steps for Gremlin Device Helper: {why}. Try again.");
             return false;
         }
         let helper = app.join(HELPER_EXE).to_string_lossy().into_owned();
@@ -1017,7 +1018,7 @@ impl DriversWindow {
             }
             Err(LaunchError::Guard(why)) => panic!("{why}"),
             Err(LaunchError::Failed(why)) => {
-                self.progress = format!("Gremlin Device Helper did not start: {why}");
+                self.progress = format!("Gremlin Device Helper didn't start: {why}. Try again.");
                 return false;
             }
         }

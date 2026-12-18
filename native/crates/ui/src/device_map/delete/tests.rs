@@ -64,7 +64,7 @@ impl DeleteEnv for Env {
             "ok_nopaths" => Ok(json!({"ok": true, "paths": []})),
             "fail" => Ok(json!({"ok": false, "error": "disk full"})),
             "fail_prefixed" => {
-                Ok(json!({"ok": false, "error": "The autosave could not be kept: locked"}))
+                Ok(json!({"ok": false, "error": "The autosave couldn't be kept: locked"}))
             }
             "fail_empty" => Ok(json!({"ok": false})),
             "raise" => Err("boom".to_owned()),

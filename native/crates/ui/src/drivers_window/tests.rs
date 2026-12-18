@@ -257,7 +257,7 @@ fn describe_lists_the_steps_in_order_and_the_restart_line() {
          3. Update ViGEmBus 1.21.0.0 to 1.22.0.\n\
          \n\
          Windows asks for administrator permission once, before the first step.\n\
-         If a driver needs a restart, you are told when the steps end."
+         If a driver needs a restart, you'll see a message when the steps end."
     );
 }
 
@@ -286,8 +286,8 @@ fn the_hidhide_update_is_a_two_step_text_with_a_remove_job() {
     let text = w.describe(&fake);
     assert!(text.contains("1. Remove HidHide 1.4.0."));
     assert!(text.contains(
-        "HidHide update, step 1 of 2: a restart follows. After it, the program installs \
-         HidHide 1.5.230 and asks for one more restart. Devices aren't hidden until then."
+        "HidHide update, step 1 of 2: Windows needs a restart. After it, the program installs \
+         HidHide 1.5.230 and asks for one more restart. Your devices aren't hidden until then."
     ));
     assert!(!text.contains("If a driver needs a restart"));
 }
@@ -631,7 +631,7 @@ fn a_declined_prompt_a_failed_start_and_no_app_say_so() {
     assert!(!w.busy());
     *fake.launch_error.lock().unwrap() = Some(LaunchError::Failed("boom".into()));
     assert!(!w.apply(&fake));
-    assert_eq!(w.progress(), "Gremlin Device Helper did not start: boom");
+    assert_eq!(w.progress(), "Gremlin Device Helper didn't start: boom. Try again.");
     let mut none = Fake::new(&[("vjoy", "")]);
     none.has_app = false;
     let (mut w, _) = window(&none);
@@ -858,7 +858,7 @@ fn the_job_file_error_reads_as_pythons_oserror_does() {
     assert_eq!(
         w.progress(),
         format!(
-            "The job file could not be written: [WinError 183] Cannot create a file when that file already exists: '{shown}'"
+            "The program couldn't prepare the steps for Gremlin Device Helper: [WinError 183] Cannot create a file when that file already exists: '{shown}'. Try again."
         )
     );
 }

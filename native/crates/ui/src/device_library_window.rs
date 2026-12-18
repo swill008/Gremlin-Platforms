@@ -59,7 +59,7 @@ pub const FILTERS: [&str; 4] = ["connected", "not_connected", "deleted", "autosa
 pub const NOTHING_SAVED: &str = "Nothing saved yet. Set it up on its page, then Save to Device \
 Library\u{2026}, or bring one in with File \u{203a} Import Device\u{2026}";
 /// The text of a change that is refused while another runs (`_BUSY_TEXT`).
-pub const BUSY_TEXT: &str = "Another change is still running: wait for it to finish.";
+pub const BUSY_TEXT: &str = "Another change is still running. Wait for it to finish, then try again.";
 /// A saved setup's file: a ".gmap" device file, nothing else.
 pub const SETUP_SUFFIX: &str = ".gmap";
 /// The list's share of the divider (S3): its default and its limits.
@@ -1086,7 +1086,7 @@ impl Library {
         )
     }
 
-    /// `statusText`: "5 devices · 6 saved setups     Autosaves: newest 10 per stick     Library: 48 MB".
+    /// `statusText`: "5 devices · 6 saved setups     Autosaves: the newest 10 per stick     Library: 48 MB".
     pub fn status_text(&self) -> String {
         let devices = self.devices.len();
         let setups: i64 = self
@@ -1101,7 +1101,7 @@ impl Library {
                 count_text(setups).to_lowercase()
             ),
             format!(
-                "Autosaves: newest {} per stick",
+                "Autosaves: the newest {} per stick",
                 self.settings
                     .get("keep")
                     .map_or_else(|| "10".to_owned(), py_str)

@@ -57,7 +57,7 @@ pub const HOME_LAYOUT_KEYS: [&str; 6] = [
     CFG_SHOW_DISCONNECTED,
 ];
 
-pub const DAMAGED_STATUS: &str = "Module file damaged \u{2013} inputs blocked";
+pub const DAMAGED_STATUS: &str = "This module file is damaged, so its inputs are blocked.";
 /// The status of a card whose device is not plugged in (03 S96); the card's tag says it.
 pub const NOT_CONNECTED_STATUS: &str = "Not connected";
 /// A card's can't-send tip lists this many bindings, then "... and n more".

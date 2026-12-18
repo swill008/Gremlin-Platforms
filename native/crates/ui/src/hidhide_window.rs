@@ -34,7 +34,7 @@ pub const TESTER_NOT_BUILT: &str =
 /// The name `addInputTesterToList` and `updateTesterPath` give the entry.
 pub const TESTER_ENTRY_NAME: &str = "Gremlin Input Tester";
 /// The error `setCloak` and friends show when the driver gave no text.
-pub const DRIVER_CALL_FAILED: &str = "HidHide driver call failed.";
+pub const DRIVER_CALL_FAILED: &str = "HidHide's driver couldn't do that. Try again, and check Tools › Drivers if it keeps happening.";
 
 /// One device row (`list_hid_devices` plus what the window adds), keys in Python's order.
 pub type Row = Vec<(String, Value)>;
@@ -270,7 +270,7 @@ pub fn result_line(read: &TesterRead) -> (String, bool) {
     let mut head = match verdict.as_str() {
         "pass" => "\u{2713} Pass",
         "fail" => "\u{2717} Problem",
-        _ => "Nothing to compare",
+        _ => "There's nothing to compare yet.",
     }
     .to_string();
     if let Some(clock) = read.clock.as_deref().filter(|c| !c.is_empty()) {
@@ -987,7 +987,7 @@ fn py_str(value: &Value) -> String {
     }
 }
 
-/// `hidhide_driver.last_error() or "HidHide driver call failed."`.
+/// `hidhide_driver.last_error() or "HidHide's driver couldn't do that. Try again, and check Tools › Drivers if it keeps happening."`.
 fn driver_error(be: &dyn HidHideBackend) -> String {
     let text = be.last_error();
     if text.is_empty() {

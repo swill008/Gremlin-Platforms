@@ -587,7 +587,7 @@ impl UpdateState {
         };
         let folder = backend.updates_dir();
         if let Err(e) = std::fs::create_dir_all(&folder) {
-            let text = format!("Could not save the download to {}: {e}", folder.display());
+            let text = format!("The program couldn't save the download to {}: {e}. Nothing was installed.", folder.display());
             return DownloadStart::Done(self.fail(&text));
         }
         let target = folder.join(&setup.name);
@@ -595,7 +595,7 @@ impl UpdateState {
             return DownloadStart::Done(self.ready(&target));
         }
         if std::fs::File::create(target.with_extension("part")).is_err() {
-            let text = format!("Could not write to {}.", folder.display());
+            let text = format!("The program couldn't write to {}. Check that you can save files there, then try again.", folder.display());
             return DownloadStart::Done(self.fail(&text));
         }
         self.received = 0;
@@ -641,7 +641,7 @@ impl UpdateState {
                     Err(e) => {
                         let _ = std::fs::remove_file(&job.part);
                         let text = format!(
-                            "Could not save the download to {}: {e}. Nothing was installed.",
+                            "The program couldn't save the download to {}: {e}. Nothing was installed.",
                             job.folder.display()
                         );
                         self.fail(&text)
@@ -1179,7 +1179,7 @@ mod tests {
         assert_eq!(st.phase, Phase::Error);
         assert_eq!(
             st.error,
-            format!("Could not write to {}.", backend.dir.display())
+            format!("The program couldn't write to {}. Check that you can save files there, then try again.", backend.dir.display())
         );
     }
 

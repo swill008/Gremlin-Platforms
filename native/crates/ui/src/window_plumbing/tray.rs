@@ -66,7 +66,7 @@ pub const MAIN_WINDOW: &str = "Main window";
 
 /// The one-time notice after the X first hides the window.
 pub const NOTICE_TITLE: &str = "Gremlin-Platforms is still running";
-pub const NOTICE_TEXT: &str = "It is in the system tray. Exit from the tray icon's menu.";
+pub const NOTICE_TEXT: &str = "It's still in the system tray. To exit, use the tray icon's menu.";
 
 /// Win32's LOWORD.
 pub fn loword(value: i64) -> u32 {

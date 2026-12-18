@@ -134,7 +134,7 @@ pub fn role_id(name: &str) -> Option<i32> {
 /// The box's title when an edit can't be made (01 S195).
 pub const REFUSED_TITLE: &str = "Can't change the binding";
 /// The text when an edit fails without a reason of its own.
-pub const REFUSED_GENERIC: &str = "The binding could not be changed. The log has the details.";
+pub const REFUSED_GENERIC: &str = "The program couldn't change the binding. The log has the details.";
 /// The action Change target... is for (Map to vJoy).
 pub const VJOY_TAG: &str = "map-to-vjoy";
 
