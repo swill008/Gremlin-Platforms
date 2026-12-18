@@ -27,11 +27,12 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 use crate::event::InputType;
+use crate::file_refs::Places;
 use crate::library_copy::{ApplyAnswer, MissingLogical, PackIds, PackPort, WirePlan};
 use crate::modules::{
     guid_key, is_gremlin_xbox_name, is_output_name, xbox_pad_of, Curve, UUID_OSC,
 };
-use crate::pack_refs::{refs_of, rewrite, PackRef, RefMoves};
+use crate::pack_refs::{refs_of, rewrite, FileMoves, PackRef, RefMoves};
 use crate::profile_model::actions::{et_tostring, reachable};
 use crate::profile_model::{
     normalize_uuid, random_uuid, Controls, InputKey, InputSnapshot, ProfileModel,
@@ -160,8 +161,8 @@ pub trait PackStore {
     fn photo_key_matches(&self, data: &[u8], doc: &Doc, base: &Path) -> bool;
     /// `store.write_device_photo(base, data)`.
     fn write_device_photo(&self, base: &Path, data: &[u8]) -> io::Result<()>;
-    /// `store.suggest_device_name`'s list: the names of `store.known_devices()`.
-    fn known_device_names(&self) -> Vec<String>;
+    /// `store.known_devices()`: one row per device here, plugged in or not.
+    fn known_devices(&self) -> Vec<KnownDevice>;
     /// `store.makes_device_photo(doc)`: input modules only.
     fn makes_device_photo(&self, doc: &Doc) -> bool;
     /// `_stage_images`: writes the pack's pictures where the window can show them and
@@ -882,7 +883,7 @@ fn controls_of(buttons: &BTreeSet<i64>, axes: &BTreeSet<i64>, hats: &BTreeSet<i6
 
 // ---- reading a pack ---------------------------------------------------------------
 
-/// The pack's pictures by plain name, in zip order (a Python dict's order).
+/// The pack's pictures, or its sounds, by plain name, in zip order (a Python dict's order).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Pictures(Vec<(String, Vec<u8>)>);
 
@@ -1090,6 +1091,7 @@ pub fn read_zip(bytes: &[u8]) -> Result<Loaded, String> {
     // Python's dicts keep the zip's order: pictures, then output modules and theirs.
     let members = PackMembers::read(bytes).map_err(error_text)?;
     let mut files = Pictures::default();
+    let mut sounds = Pictures::default();
     let mut slugs: Vec<String> = Vec::new();
     let mut out_files: Vec<(String, String, Vec<u8>)> = Vec::new();
     for (name, data) in &members.members {
@@ -1105,6 +1107,11 @@ pub fn read_zip(bytes: &[u8]) -> Result<Loaded, String> {
                     out_files.push((slug.to_owned(), file.to_owned(), data.clone()));
                 }
             }
+            continue;
+        }
+        let sound = sounds::safe_sound_member(name);
+        if !sound.is_empty() {
+            sounds.set(sound, data);
             continue;
         }
         let file = pack_safe_member(name);
@@ -1142,7 +1149,7 @@ pub fn read_zip(bytes: &[u8]) -> Result<Loaded, String> {
         wires,
         outputs,
         files,
-        sounds: Pictures::default(),
+        sounds,
         gmap: pack.gmap,
     })
 }
@@ -1645,6 +1652,26 @@ fn moved_blocks(blocks: &[String], moves: &RefMoves) -> Vec<String> {
     blocks.iter().map(|block| rewrite(block, moves)).collect()
 }
 
+/// Moves everything the profile's actions name.
+fn move_library(profile: &mut ProfileModel, moves: &RefMoves) {
+    let ids: Vec<String> = profile
+        .library()
+        .iter()
+        .filter_map(|action| action.attribute("id").map(str::to_owned))
+        .collect();
+    for id in ids {
+        profile.edit_action_unnoted(&id, |action| {
+            let text = et_tostring(action);
+            let moved = rewrite(&text, moves);
+            if moved != text {
+                if let Ok(node) = parse_element(&moved) {
+                    *action = node;
+                }
+            }
+        });
+    }
+}
+
 /// An output module's name in the window's answers (`Selection::outputs`).
 fn slug_of(output: &Doc, folder_name: &dyn Fn(&str) -> String) -> String {
     let slug = first_text(&[dict_of(output.get("pack")).get("slug")]);
@@ -1835,6 +1862,8 @@ pub struct PackImport<'a> {
     pub world: &'a dyn PackWorld,
     /// A new action id (`uuid.uuid4()`).
     pub new_id: &'a dyn Fn() -> String,
+    /// What Export hides in a path, so the user's own file is known again (08 S116).
+    pub places: Places,
 }
 
 impl<'a> PackImport<'a> {
@@ -1850,7 +1879,18 @@ impl<'a> PackImport<'a> {
             store,
             world,
             new_id: &random_uuid,
+            places: Places::default(),
         }
+    }
+
+    /// What the vJoy with this number has here (None: it isn't here).
+    fn vjoy_limits(&self, number: i64) -> Option<Controls> {
+        if number == 0 {
+            return None;
+        }
+        let live = self.store.live_devices();
+        let vjoy = live.iter().find(|d| d.is_virtual && d.vjoy_id == number)?;
+        device_limits(&live, &vjoy.guid)
     }
 
     fn load(&self, pack: &str) -> Result<Loaded, String> {
@@ -3353,12 +3393,8 @@ impl<'a> PackImport<'a> {
             {
                 return false;
             }
-            let moves = output_moves(&loaded.outputs, &selection.outputs, &|n| {
-                self.store.folder_name_for(n)
-            });
-            id_moves = self.action_id_moves(plan, &tree, guid, Some(profile), &moves);
-            if !id_moves.is_empty() {
-                // An action id here is taken by an action that stays: a new id each time.
+            // A program the user linked by hand is a change.
+            if !selection.links.is_empty() {
                 return false;
             }
             // The unfinished actions an input uses come along, so the copy reads back whole.
@@ -3369,9 +3405,25 @@ impl<'a> PackImport<'a> {
             ) else {
                 return false;
             };
+            // The user's own exported file names its programs and sounds another way than the
+            // profile does: both sides are put in the same words first.
+            let words = self.same_words(loaded, plan, profile);
+            move_library(&mut copy, &words);
+            let plan = &Plan {
+                actions: moved_blocks(&plan.actions, &words),
+                ..plan.clone()
+            };
             let Some(before) = profile_parts(&copy) else {
                 return false;
             };
+            let moves = output_moves(&loaded.outputs, &selection.outputs, &|n| {
+                self.store.folder_name_for(n)
+            });
+            id_moves = self.action_id_moves(plan, &tree, guid, Some(&copy), &moves);
+            if !id_moves.is_empty() {
+                // An action id here is taken by an action that stays: a new id each time.
+                return false;
+            }
             let (_, undo) = self.apply_wires(
                 plan,
                 &tree,
@@ -3436,14 +3488,7 @@ impl<'a> PackImport<'a> {
                 return false;
             }
             let number = vjoy_number(&out_name);
-            let out_limits = if number == 0 {
-                None
-            } else {
-                let live = self.store.live_devices();
-                live.iter()
-                    .find(|d| d.is_virtual && d.vjoy_id == number)
-                    .and_then(|d| device_limits(&live, &d.guid))
-            };
+            let out_limits = self.vjoy_limits(number);
             if !self.module_matches(
                 loaded,
                 output,
@@ -3570,6 +3615,7 @@ impl<'a> PackImport<'a> {
                 None => self.store.delete_path(path),
                 Some(bytes) => self.store.replace(path, bytes, WHO, true),
             };
+            undo::drop_empty_sounds(path);
         }
     }
 }
@@ -3912,13 +3958,37 @@ impl<'a> PackImport<'a> {
         let mut moves = output_moves(&loaded.outputs, &selection.outputs, &folder_name);
         let limits = self.target_limits(&guid);
         let tree = tree_of(&loaded.wires);
-        let id_moves = {
+        let arg_guid = if target_guid.is_empty() {
+            ""
+        } else {
+            guid.as_str()
+        };
+        let (id_moves, sounds) = {
             let plan = self.plan_wires(&loaded, &chosen, limits.as_ref());
             let why = self.refusal_of(&loaded, &plan, selection, profile.as_deref());
             if !why.is_empty() {
                 return ApplyOutcome::fail(why);
             }
-            self.action_id_moves(&plan, &tree, &guid, profile.as_deref(), &moves)
+            // Only actions that go in bring their sounds.
+            let sounds = if profile.is_some() && parse_guid(&guid).is_some() {
+                let module = self
+                    .store
+                    .module_file(&target, &self.guid_by_name(&target, arg_guid));
+                let dir = module.parent().unwrap_or_else(|| Path::new(""));
+                self.plan_sounds(&loaded, &plan, dir, &target, &guid)
+            } else {
+                SoundPlan::default()
+            };
+            // A program or a profile waits until the user links it, also when the same path is
+            // here (08 S137).
+            moves.files = FileMoves {
+                sounds: sounds.paths.clone(),
+                hide: None,
+                unlink: !selection.keep_links,
+                linked: selection.links.clone(),
+            };
+            let ids = self.action_id_moves(&plan, &tree, &guid, profile.as_deref(), &moves);
+            (ids, sounds)
         };
         let mut notes: Vec<String> = Vec::new();
         let mut files: Vec<Written> = Vec::new();
@@ -3927,11 +3997,6 @@ impl<'a> PackImport<'a> {
             || chosen
                 .iter()
                 .any(|i| i.starts_with("pic:") && picture_is_input(i, doc));
-        let arg_guid = if target_guid.is_empty() {
-            ""
-        } else {
-            guid.as_str()
-        };
         // Everything is merged first: a merge that fails stops the import before a file is
         // written.
         let mut main_merge: Option<(Doc, Vec<String>)> = None;
@@ -4016,14 +4081,7 @@ impl<'a> PackImport<'a> {
                 continue;
             }
             let existing = self.read_doc(&dest);
-            let out_limits = if number == 0 {
-                None
-            } else {
-                let live = self.store.live_devices();
-                live.iter()
-                    .find(|d| d.is_virtual && d.vjoy_id == number)
-                    .and_then(|d| device_limits(&live, &d.guid))
-            };
+            let out_limits = self.vjoy_limits(number);
             let (merged, merged_notes) = match self.merge_module(
                 existing.as_ref(),
                 output,
@@ -4045,6 +4103,23 @@ impl<'a> PackImport<'a> {
                 notes: merged_notes,
             });
         }
+        if !sounds.new.is_empty() {
+            let wrote = self
+                .ensure_dir_noting(
+                    &target,
+                    &self.guid_by_name(&target, arg_guid),
+                    &mut made_dirs,
+                )
+                .and_then(|base| self.write_sounds(&base, &loaded, &sounds, &mut files));
+            if wrote.is_err() {
+                self.undo_writes(&files, &made_dirs);
+                return ApplyOutcome::fail(
+                    "The sounds couldn't be written, so nothing was replaced. Check that no other \
+                     program has them open, then try again.",
+                );
+            }
+        }
+        let sound_files = files.len();
         if let Some((mut merged, merged_notes)) = main_merge {
             let wrote = (|| -> io::Result<(PathBuf, String)> {
                 let base = self.ensure_dir_noting(
@@ -4155,7 +4230,7 @@ impl<'a> PackImport<'a> {
                 ));
             }
         }
-        let (wire_notes, wires_undo) = self.apply_wires(
+        let (mut wire_notes, wires_undo) = self.apply_wires(
             &plan,
             &tree,
             &guid,
@@ -4165,6 +4240,17 @@ impl<'a> PackImport<'a> {
             profile,
             &id_moves,
         );
+        if wires_undo.is_none() {
+            // The actions didn't go in, so nothing plays their sounds.
+            self.put_back(&files[..sound_files]);
+            files.drain(..sound_files);
+            made_dirs.retain(|dir| {
+                undo::remove_made_dir(self.store, dir);
+                dir.is_dir()
+            });
+        } else if !sounds.new.is_empty() {
+            wire_notes.push(format!("Added to {target}'s sounds: {}.", sounds.added()));
+        }
         let join = |parts: &[String]| parts.join("\n");
         let report = [join(&notes), join(&wire_notes)]
             .into_iter()
@@ -4307,6 +4393,8 @@ impl PackPort for PackImport<'_> {
         };
         let selection = Selection {
             items: items.to_vec(),
+            // A setup the user saved keeps its links (08 S137).
+            keep_links: true,
             ..Selection::default()
         };
         let out = self.apply_zip(&bytes, own, &selection, profile, fresh, target_guid);
@@ -4322,8 +4410,11 @@ mod describe;
 mod export;
 mod facts;
 mod new_device;
+mod sounds;
 mod undo;
 pub mod xml_error;
+
+use sounds::SoundPlan;
 
 pub use describe::{driver_notes, history_module_text, needs};
 pub use export::{pack_mode_inputs, pack_modes, ExportInfo, ExportPlan, ExportWorld, PackExport};
@@ -4331,6 +4422,8 @@ pub use facts::{Facts, LinkFact};
 pub use new_device::{ImportDevice, ImportPieces, ModulePiece};
 pub use undo::{has_actions, ImportUndo, LastImport, UndoOutcome};
 
+#[cfg(test)]
+mod share_in_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

@@ -401,7 +401,9 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
                     "oscTargets",
                     "otherDevices",
                     "wrongModes",
-                    "brings",
+                    "facts",
+                    "match",
+                    "deviceHasFolder",
                     "wireLines",
                 ] {
                     map.remove(key);

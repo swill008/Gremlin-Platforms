@@ -23,7 +23,7 @@ fn kind_word(kind: &str) -> &'static str {
 
 /// A control before its own name: "X Axis", "Button 3"; an axis of OSC or the Logical Device
 /// is "Axis 1" (`numbered`).
-fn base_name(kind: &str, number: &str, numbered: bool) -> String {
+pub(super) fn base_name(kind: &str, number: &str, numbered: bool) -> String {
     match number.parse() {
         Ok(n) if kind == "axis" && !numbered => {
             crate::references::axis_long_name(&crate::references::IdKey::Num(n))
@@ -365,11 +365,25 @@ fn mouse_word(number: u128) -> String {
     format!("Mouse {word}")
 }
 
+/// The control an input block is on, by its shown name (02 S150): an axis from the device beside
+/// it, a key by name. None: not a control.
+pub(super) fn control_label(node: &Element, world: &dyn PackWorld) -> Option<String> {
+    let (kind, number) = input_ref(node)?;
+    let device = find_text(node, "device-id").unwrap_or_default();
+    Some(match kind {
+        InputType::JoystickAxis => control_word(&device, "axis", &number.to_string()),
+        InputType::JoystickButton => format!("Button {number}"),
+        InputType::JoystickHat => format!("Hat {number}"),
+        InputType::Keyboard => world.key_label(&number.to_string()),
+        InputType::Mouse => mouse_word(number),
+        _ => return None,
+    })
+}
+
 /// A mode's wires as the import window lists them, one sentence per input. The sentence is
 /// worked out here, on the importing PC, from the input and the actions it reaches (`library`:
 /// the file's actions after any moves), not read from the line the exporting PC stored, which
-/// stays only as the fallback (08 S120). The control gets its shown name (02 S150): an axis from
-/// the device beside it, a key by name.
+/// stays only as the fallback (08 S120).
 pub(super) fn wire_lines(
     mode: &Doc,
     library: &HashMap<String, Element>,
@@ -389,17 +403,8 @@ pub(super) fn wire_lines(
             let Ok(node) = parse_element(&block) else {
                 return line;
             };
-            let Some((kind, number)) = input_ref(&node) else {
+            let Some(control) = control_label(&node, world) else {
                 return line;
-            };
-            let device = find_text(&node, "device-id").unwrap_or_default();
-            let control = match kind {
-                InputType::JoystickAxis => control_word(&device, "axis", &number.to_string()),
-                InputType::JoystickButton => format!("Button {number}"),
-                InputType::JoystickHat => format!("Hat {number}"),
-                InputType::Keyboard => world.key_label(&number.to_string()),
-                InputType::Mouse => mouse_word(number),
-                _ => return line,
             };
             let dests = crate::device_zip::wire_dests(&block, library);
             if dests.is_empty() {
@@ -1010,44 +1015,6 @@ fn row_labels(rows: &[Doc], keys: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// What a file brings that works on another PC only when the same thing is there: a program
-/// it runs, a sound it plays, a profile it loads (G13). `actions`: the file's actions after the
-/// moves.
-pub(super) fn brings(actions: &[String]) -> Vec<String> {
-    use crate::pack_refs::{refs_of, PackRef};
-    let mut said: Vec<String> = Vec::new();
-    for block in actions {
-        for named in refs_of(block) {
-            let text = match named {
-                PackRef::Program { path, .. } if !path.trim().is_empty() => {
-                    format!("Runs a program: {path}")
-                }
-                PackRef::Sound(path) if !path.trim().is_empty() => {
-                    let there = if Path::new(&path).exists() {
-                        ""
-                    } else {
-                        " (not on this PC)"
-                    };
-                    format!("Plays a sound: {path}{there}")
-                }
-                PackRef::Profile(path) if !path.trim().is_empty() => {
-                    let there = if Path::new(&path).exists() {
-                        ""
-                    } else {
-                        " (not on this PC)"
-                    };
-                    format!("Loads a profile: {path}{there}")
-                }
-                _ => continue,
-            };
-            if !said.contains(&text) {
-                said.push(text);
-            }
-        }
-    }
-    said
-}
-
 impl<'a> PackImport<'a> {
     /// Why the import of these pieces can't be done, in words ("" when it can): the same
     /// refusals `apply_zip` makes, asked before the question (G1).
@@ -1120,8 +1087,9 @@ impl<'a> PackImport<'a> {
         }
         let hits: Vec<String> = self
             .store
-            .known_device_names()
+            .known_devices()
             .into_iter()
+            .map(|known| known.name)
             .filter(|n| collapse(n).to_lowercase() == want)
             .collect();
         if hits.len() == 1 {
@@ -1129,6 +1097,28 @@ impl<'a> PackImport<'a> {
         } else {
             String::new()
         }
+    }
+
+    /// The device here a file goes onto at first (08 S59a): the file's own when its id has a
+    /// folder here, else the one device of its name (plugged in, or with a folder). None: there
+    /// is none, or there are two of that name and the user picks.
+    fn device_for(&self, exported: &str, exported_guid: &str) -> Option<KnownDevice> {
+        if !exported_guid.is_empty() && self.has_module_file(exported, exported_guid) {
+            let own = self.store.match_known_device(exported, exported_guid);
+            return Some(own.unwrap_or_else(|| KnownDevice {
+                name: exported.to_owned(),
+                guid: exported_guid.to_owned(),
+                connected: false,
+            }));
+        }
+        let want = collapse(exported).to_lowercase();
+        // A device only the open profile remembers isn't here.
+        let mut here = self.store.known_devices().into_iter().filter(|known| {
+            collapse(&known.name).to_lowercase() == want
+                && (known.connected || self.has_module_file(&known.name, &known.guid))
+        });
+        let only = here.next()?;
+        here.next().is_none().then_some(only)
     }
 
     /// `_has_module_file`: the device has a module file here: by its id when it has one
@@ -1327,11 +1317,16 @@ impl<'a> PackImport<'a> {
             ),
         );
         out.insert("drivers".into(), strings_value(&drivers));
-        // Import's default target: "existing" when the file's device has a module file
-        // here, else "new" (D-FIXLIST-B2 3a).
+        // Import's default target: this device, else "As a new device" (08 S59a).
         out.insert(
-            "deviceHasFolder".into(),
-            self.has_module_file(&exported, &exported_guid).into(),
+            "match".into(),
+            self.device_for(&exported, &exported_guid)
+                .map_or(Value::Null, |here| {
+                    let mut row = Doc::new();
+                    row.insert("name".into(), here.name.into());
+                    row.insert("guid".into(), here.guid.into());
+                    Value::Object(row)
+                }),
         );
         out.insert("madeBy".into(), first_text(&[label.get("author")]).into());
         out.insert("note".into(), first_text(&[label.get("note")]).into());
@@ -1615,8 +1610,8 @@ impl<'a> PackImport<'a> {
         out.insert("wrongModes".into(), strings_value(&wrong_modes));
         let moved = moved_actions(&action_blocks(&loaded.wires), &moves);
         out.insert(
-            "brings".into(),
-            strings_value(&brings(&moved_actions(&plan.actions, &moves))),
+            "facts".into(),
+            self.facts(&loaded, &plan, selection).to_value(),
         );
         // The wire sentences after the outputs move.
         let library = crate::device_zip::action_library(&moved);
