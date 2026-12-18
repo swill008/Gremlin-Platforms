@@ -237,7 +237,7 @@ function topics() {
             section: main,
             title: "Send a control to Xbox or vJoy",
             body: "<p>A Logical Device control sends on to the Xbox controller or vJoy through an action, not through Assign Hardware.</p>"
-                + "<p>Here's the whole path: physical control → Assign Hardware → Logical Device control → Map to Xbox or Map to vJoy → Xbox 360 Controller or vJoy device.</p>"
+                + "<p>The whole path: physical control, Assign Hardware, Logical Device control, Map to Xbox or Map to vJoy, then the Xbox 360 Controller or vJoy device.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Right-click the control (for example Hat 1) and choose <b>Add Action</b>.</li>"
@@ -320,7 +320,7 @@ function topics() {
             id: "logical-device-q-loop",
             section: questions,
             title: "Why was a loop between controls stopped?",
-            body: "<p>A loop happens when a control's actions send back to the same control, directly or through other controls (for example Axis 1 → Axis 2 → Axis 1). A macro's Logical Device step can do the same to the control the macro sits on.</p>"
+            body: "<p>A loop happens when a control's actions send back to the same control, directly or through others (Axis 1 → Axis 2 → Axis 1). A macro's Logical Device step can do the same to the control the macro sits on.</p>"
                 + "<p>The program stops a loop after 8 hops so it can't freeze. One hop is one control sending to the next.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"

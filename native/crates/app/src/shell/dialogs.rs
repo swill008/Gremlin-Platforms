@@ -203,5 +203,5 @@ pub(crate) fn tell_could_not_start(
 
 /// The system log's message for a start failure (Python `_log_startup_failure`).
 pub(crate) fn start_failure_message(summary: &str, details: &str) -> String {
-    format!("The program couldn't start: {summary}\n{details}")
+    format!("{summary}\n{details}")
 }

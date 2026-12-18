@@ -179,7 +179,7 @@ function topics() {
                 + "<li>After an update, a bar under the toolbar shows <b>Updated to &lt;version&gt;</b> once. Its <b>What's New</b> button opens the What's New window with the versions the update brought unfolded (see <a href=\"topic:getting-started-whats-new\">See what changed in each version</a>).</li>"
                 + "<li>If you'd rather not see that bar, turn off <b>Show What's New after an update</b> <a href=\"show:option/Show What's New after an update\">Show me ›</a> in <b>Options</b>. It's on by default. The change takes effect the next time the program starts.</li>"
                 + "<li><b>Update Now</b> shows no Drivers page and never changes a driver. To change drivers, run setup yourself or use <b>Tools › Drivers</b> <a href=\"open:tools.drivers\">Open ›</a>.</li>"
-                + "<li>With <b>Check for updates</b> <a href=\"show:option/Check for updates\">Show me ›</a> on in <b>Options</b> (on by default), the program also checks when it starts, and tells you only when there's a newer version.</li>"
+                + "<li>With <b>Check for updates</b> <a href=\"show:option/Check for updates\">Show me ›</a> on in <b>Options</b> (on by default), the program also checks at start-up. It tells you only when there's a newer version.</li>"
                 + "<li>A portable copy, or one run from source, only points you to the release page.</li>"
                 + "</ul>",
             related: ["getting-started-install", "getting-started-whats-new", "options-profile-options", "tools-drivers"]
@@ -228,7 +228,7 @@ function topics() {
                 + "<li>Run works from a copy of the profile made when you press it, so you can't edit the profile while it runs. You can still switch modes, and <b>Stop</b> lets you edit again.</li>"
                 + "<li>Your controls keep working even if the window is busy or frozen. Only what the window shows waits.</li>"
                 + "<li>Running doesn't hide controllers from games. To hide them, use <b>HidHide</b> <a href=\"open:tools.hidhide\">Open ›</a>.</li>"
-                + "<li>If you plug in or remove a controller while the profile runs, <b>Device change behavior</b> <a href=\"show:option/Device change behavior\">Show me ›</a> in <b>Options</b> decides what happens: Stop, Ignore or Reload.</li>"
+                + "<li>While the profile runs, <b>Device change behavior</b> <a href=\"show:option/Device change behavior\">Show me ›</a> in <b>Options</b> decides what happens when you plug in or remove a controller. The choices are Stop, Ignore and Reload.</li>"
                 + "<li>When that setting stops the run, a notice names the device, for example \"Profile stopped: Left stick was unplugged.\" or \"was plugged in.\" Ignore and Reload show no notice.</li>"
                 + "</ul>",
             related: ["getting-started-what-stop-releases", "modes-mode-box", "tools-hidhide", "getting-started-nothing-reaches-vjoy"]
@@ -263,7 +263,7 @@ function topics() {
                 + "<tr><td><b>Up</b>, <b>Down</b></td><td>Moves through a menu or list.</td></tr>"
                 + "<tr><td><b>Right</b>, <b>Left</b></td><td>Opens or closes a menu section, or steps through a row of choices.</td></tr>"
                 + "<tr><td><b>Enter</b></td><td>Runs the menu item or picks the list entry.</td></tr>"
-                + "<tr><td><b>Esc</b></td><td>Closes a menu, leaves a text box (what you typed stays), or closes Options, Help, About, Check for Updates, Device Information, HidHide or the Device Library.</td></tr>"
+                + "<tr><td><b>Esc</b></td><td>Closes a menu or leaves a text box (what you typed stays). It also closes Options, Help, About, Check for Updates, Device Information, HidHide and the Device Library.</td></tr>"
                 + "<tr><td><b>Ctrl+F</b></td><td>Goes to the search box. In the box, Esc clears it and leaves it.</td></tr>"
                 + "<tr><td><b>F2</b></td><td>Renames the item. The whole name is selected. Enter or a click elsewhere saves the new name, and Esc keeps the old one.</td></tr>"
                 + "<tr><td><b>Ctrl+K</b></td><td>Opens the <b>Command Palette</b>.</td></tr>"
@@ -290,7 +290,7 @@ function topics() {
             id: "getting-started-search-boxes",
             section: "Getting started",
             title: "Filter lists with search boxes and tags",
-            body: "<p>Every search box in the program works the same way, so you only learn it once. You'll find them in Help, History, Options, the Search window, the Live Log Reader, Keyboard Shortcuts, the Logical Device page (and its Assign Hardware list), the control pages, Layers, Chips and the Device Library.</p>"
+            body: "<p>Every search box in the program works the same way, so you only learn it once. You'll find them in Help, History, Options, the Search window and the Live Log Reader. They're also in Keyboard Shortcuts, the Logical Device page (and its Assign Hardware list), the control pages, Layers, Chips and the Device Library.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Type in the box to filter the list. The line under the box says \"N found\" or \"Nothing matches\" (in Help, \"N topics match\").</li>"
@@ -316,7 +316,7 @@ function topics() {
                 + "<h4>How to</h4>"
                 + "<ul>"
                 + "<li>To start a new profile, choose <b>File › New Profile</b> <a href=\"show:menu/File/New Profile\">Show me ›</a> (<b>Ctrl+N</b>). It's called \"Untitled\" and has one mode, \"Default\".</li>"
-                + "<li>To open one, choose <b>File › Load Profile…</b> <a href=\"show:menu/File/Load Profile\">Show me ›</a> (<b>Ctrl+O</b>), or pick it from <b>File › Recent</b> (the last 5 you opened or saved).</li>"
+                + "<li>To open one, choose <b>File › Load Profile…</b> <a href=\"show:menu/File/Load Profile\">Show me ›</a> (<b>Ctrl+O</b>), or pick it from <b>File › Recent</b> (the last 5).</li>"
                 + "<li>To save, choose <b>File › Save Profile</b> <a href=\"show:menu/File/Save Profile\">Show me ›</a> (<b>Ctrl+S</b>). The first time you save a new profile, <b>File › Save Profile As…</b> <a href=\"show:menu/File/Save Profile As\">Show me ›</a> (<b>Ctrl+Shift+S</b>) opens.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
@@ -330,7 +330,7 @@ function topics() {
                 + "<li>If a profile won't load because it's damaged or from an unknown version, the program tells you why and keeps the current profile open.</li>"
                 + "<li>If a damaged profile can be repaired, it opens with one message saying what was repaired. The file changes only when you save.</li>"
                 + "<li>If a Recent file won't open, you can choose <b>Forget It</b> or <b>Keep</b>. <b>Forget It</b> removes it from Recent and the start-up list but doesn't delete the file, and <b>Keep</b> leaves it there.</li>"
-                + "<li>With <b>Load profiles automatically</b> <a href=\"show:option/Load profiles automatically\">Show me ›</a> on in <b>Options</b>, the profile you chose for a program loads and runs when that program comes to the front. See <a href=\"topic:options-profile-auto-load\">Load a profile automatically for a game</a>.</li>"
+                + "<li>With <b>Load profiles automatically</b> <a href=\"show:option/Load profiles automatically\">Show me ›</a> on in <b>Options</b>, the profile you chose for a program runs when that program comes to the front. See <a href=\"topic:options-profile-auto-load\">Load a profile automatically for a game</a>.</li>"
                 + "</ul>",
             related: ["getting-started-start-up", "getting-started-saved-where", "options-profile-options", "modes-modes"]
         },
@@ -363,7 +363,7 @@ function topics() {
             id: "getting-started-command-line",
             section: "Getting started",
             title: "Start the program from a command line",
-            body: "<p>You can start the program from a shortcut or a script and tell it which profile to open, whether to run it, and whether to start out of sight. For example:</p>"
+            body: "<p>You can start the program from a shortcut or a script. Tell it which profile to open, whether to run it, and whether to start out of sight. For example:</p>"
                 + "<p><code>gremlin_platforms.exe --profile \"My flight.xml\" --enable --start-minimized</code></p>"
                 + "<h4>What you see</h4>"
                 + "<table>"
@@ -411,7 +411,7 @@ function topics() {
                 + "<tr><td><code>gremlin-ctl window read History</code></td><td>Lists the text, buttons and fields a window shows.</td></tr>"
                 + "<tr><td><code>gremlin-ctl window screenshot History C:\\shots\\history.png</code></td><td>Saves an image of that window only.</td></tr>"
                 + "<tr><td><code>gremlin-ctl window press History historyRefresh</code>, <code>gremlin-ctl window type Search searchBox gear</code></td><td>Presses a button, or types into a field, by the name <code>gremlin-ctl window read</code> lists for it, or by its text.</td></tr>"
-                + "<tr><td><code>gremlin-ctl window read History details</code></td><td>Also gives where each item is and its size, color, focus, selection, tool tip and value, the open menu an item is in, and rows for named items such as list rows.</td></tr>"
+                + "<tr><td><code>gremlin-ctl window read History details</code></td><td>Also gives each item's place, size, color, focus, selection, tool tip and value, the open menu it's in, and named items such as list rows.</td></tr>"
                 + "<tr><td><code>gremlin-ctl window key History \"Ctrl+F Esc\"</code></td><td>Presses keys in that window only, as your keyboard would. Name keys such as <code>Enter</code>, <code>Esc</code>, <code>Tab</code>, <code>F2</code> or <code>a</code>, with <code>Ctrl+</code>, <code>Shift+</code> or <code>Alt+</code> in front. Add an item's name after the keys to give it focus first.</td></tr>"
                 + "<tr><td><code>gremlin-ctl window click History historyEntry:3</code>, <code>gremlin-ctl window click History 120,40 right</code></td><td>Clicks an item, or a point you give as X,Y in the window. It clicks inside the program only. Add <code>right</code> or <code>middle</code> for another button, and <code>2</code> for a double click.</td></tr>"
                 + "<tr><td><code>gremlin-ctl window drag \"Response Curve\" 40,200 160,80</code></td><td>Drags from one item or point to another.</td></tr>"
@@ -469,7 +469,7 @@ function topics() {
             body: "<p>The program saves four things separately, so saving one doesn't save the others, except where noted. Knowing which is which tells you what you still need to save.</p>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
-                + "<li><b>Profile</b> (<b>File › Save Profile</b> <a href=\"show:menu/File/Save Profile\">Show me ›</a>) holds your modes, actions, profile settings and scripts. When a save works, you see it only in the status bar. When it fails, a box tells you why. The same is true for Module Setup, OSC and the Device Library.</li>"
+                + "<li><b>Profile</b> (<b>File › Save Profile</b> <a href=\"show:menu/File/Save Profile\">Show me ›</a>) holds your modes, actions, profile settings and scripts. When a save works, you see it only in the status bar, and when it fails, a box tells you why. The same is true for Module Setup, OSC and the Device Library.</li>"
                 + "<li>The <b>Logical Device</b> has its own file, which every profile shares. <b>File › Save Profile</b> saves it too when it has changed (see <a href=\"topic:logical-device-saved\">Where the Logical Device is saved</a>).</li>"
                 + "<li>Each device has one <b>Module</b> file. It holds which controls the program uses, their names, the background image, the device map, calibration, and a vJoy Output View's Appearance.<ul>"
                 + "<li>Module Setup, the Device Mapping Editor, Calibration and the Appearance panels save it.</li>"
@@ -612,8 +612,8 @@ function topics() {
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>The question lists the other copies' process IDs and open windows.</li>"
-                + "<li>A copy running with no visible window may be hung, and <b>Yes</b> closes it too.</li>"
-                + "<li>If the other copy can't be closed, the question starts \"The other copy could not be closed.\" and asks again.</li>"
+                + "<li>A copy running with no visible window may have frozen, and <b>Yes</b> closes it too.</li>"
+                + "<li>If the other copy can't be closed, the question starts \"The other copy couldn't be closed.\" and asks again.</li>"
                 + "</ul>",
             related: ["getting-started-wont-start", "tools-history"]
         },
@@ -670,7 +670,7 @@ function topics() {
             id: "getting-started-q-first-steps",
             section: "Common questions",
             title: "Where do I start?",
-            body: "<p>Start by setting up an input module for your stick and an output module for vJoy. Xbox needs no module. Then add actions and choose <b>Run</b>. See <a href=\"topic:getting-started-first-setup\">Set up your first profile</a>.</p>",
+            body: "<p>Start by setting up an input module for your stick and an output module for vJoy (Xbox needs no module). Then add actions and choose <b>Run</b>. See <a href=\"topic:getting-started-first-setup\">Set up your first profile</a>.</p>",
             related: ["getting-started-first-setup"]
         },
         {
@@ -698,7 +698,7 @@ function topics() {
             id: "getting-started-q-one-stick-two",
             section: "Common questions",
             title: "How do I make one stick work as two?",
-            body: "<p>Use modes. Each mode has its own actions, so the same stick can do a different job in each one. Add a Change Mode action to switch between them. See <a href=\"topic:getting-started-profiles\">Work with profiles</a> and <a href=\"topic:device-bindings-actions-change-mode\">Change Mode</a>.</p>",
+            body: "<p>Use modes: each mode has its own actions, so one stick can do a different job in each. A Change Mode action switches between them. See <a href=\"topic:getting-started-profiles\">Work with profiles</a> and <a href=\"topic:device-bindings-actions-change-mode\">Change Mode</a>.</p>",
             related: ["getting-started-profiles", "device-bindings-actions-change-mode", "modes-modes"]
         },
         {

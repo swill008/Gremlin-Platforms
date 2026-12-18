@@ -357,7 +357,7 @@ pub fn export_failure(path: &Path, lead: &str, reason: &str, fallback: &str) -> 
         reason.to_owned()
     };
     format!(
-        "{lead} {} could not be written to {}: {why}.",
+        "{lead} {} couldn't be written to {}: {why}.",
         file_name(path),
         parent_text(path)
     )

@@ -183,8 +183,8 @@ function topics() {
             + "<ul>"
             + "<li><b>Setup</b>: which inputs the stick uses, and their names.</li>"
             + "<li><b>Device Map</b>: its background and foreground.</li>"
-            + "<li><b>Appearance</b>.</li>"
-            + "<li><b>Calibration</b>.</li>"
+            + "<li><b>Appearance</b>: how the stick's page looks.</li>"
+            + "<li><b>Calibration</b>: the stick's calibration.</li>"
             + "<li><b>Bindings</b>: the stick's actions from one profile, in the modes saved, and the vJoy outputs they send to.</li>"
             + "</ul>"
             + "<p>Select one to see:</p>"
@@ -476,7 +476,7 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>A device that has a matching saved setup opens to show it.</li>"
-            + "<li>The box also has a <b>Tag</b> tick, described in <a href=\"topic:getting-started-menus\">Menus, keys and the Command Palette</a>.</li>"
+            + "<li>The box also has a <b>Tag</b> tick, described in <a href=\"topic:getting-started-search-boxes\">Filter lists with search boxes and tags</a>.</li>"
             + "</ul>",
             ["device-library-filters", "device-library-select"]),
         t("device-library-filters", "Finding things", "Filter the list",

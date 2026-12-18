@@ -875,7 +875,7 @@ pub fn failure_text(dest: &Path, failure: Option<&Failure>) -> String {
         .filter(|p| !p.is_empty())
         .unwrap_or_else(|| ".".to_owned());
     format!(
-        "{FAILURE_LEAD} {} could not be written to {parent}: {why}.",
+        "{FAILURE_LEAD} {} couldn't be written to {parent}: {why}.",
         file_name(dest)
     )
 }

@@ -712,7 +712,7 @@ def test_the_hint_sits_under_the_box_above_the_bottom_line() -> None:
     found = re.search(r"^  VJoyHintText = (.*?);$", _code(), re.M | re.S)
     assert found
     assert _pascal_string(found.group(1)) == (
-        "Each device needs its own number of axes, buttons or hats, so "
+        "Each device needs a different number of axes, buttons or hats, so "
         "Gremlin-Platforms can tell them apart."
     )
     assert "VJoyHint.Caption := VJoyHintText;" in create

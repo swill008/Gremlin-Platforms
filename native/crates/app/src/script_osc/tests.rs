@@ -164,7 +164,7 @@ fn a_refusal_is_a_blocked_inputs_line_in_trace() {
     );
     assert!(
         lines.iter().any(|l| l.contains(
-            "script send to /pat* refused: An address sent out can't be a pattern (* ? [ ] { })."
+            "script send to /pat* refused: An OSC address you send to can't contain pattern characters (* ? [ ] { })."
         )),
         "{lines:?}"
     );

@@ -3379,7 +3379,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Style.fgMuted
-                text: "This saves the layout's chips, leaders and drawings under a name, so you can apply it to any device later with File › Templates › Apply Template."
+                text: "This saves the layout's chips, leaders and drawings under a name. You can apply it to any device later with File › Templates › Apply Template."
             }
             TextField {
                 id: _templateName

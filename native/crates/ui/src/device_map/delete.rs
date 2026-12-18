@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 
 /// `_STOP_FIRST`.
 pub const STOP_FIRST: &str =
-    "Stop the profile to delete this device. You can't delete a device while the profile is running.";
+    "The profile is still running. Stop it, then delete the device.";
 
 /// What the program owns.
 pub trait DeleteEnv {

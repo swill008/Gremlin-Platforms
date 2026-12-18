@@ -199,8 +199,8 @@ impl PackExport<'_> {
             );
         }
         format!(
-            "The module file {} is damaged and can't be read, so it can't be exported. Choose \
-             Start Fresh on the device's card first (the damaged file is kept).",
+            "The module file {} is damaged and can't be read, so it can't be exported. To go on, \
+             choose Start Fresh on the device's card. The program keeps the damaged file.",
             shown_path(path)
         )
     }

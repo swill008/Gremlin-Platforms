@@ -178,7 +178,7 @@ function topics() {
                 ])
                 + _good([
                     "For when the port opens and closes, see " + portRule + ".",
-                    "If the port can't be opened, the program shows \"Could not bind OSC on host:port.\" when it starts, usually because another program uses the port. The error names that program when Windows can tell.",
+                    "If the port can't be opened, the program shows \"The program couldn't use host:port for OSC.\" when it starts, usually because another program uses the port. The error names that program when Windows can tell.",
                     "The rest of the profile still runs, and the program also writes the error to the log."
                 ]),
             related: ["osc-setup-window", "osc-output-tab", "osc-tech-network", "osc-troubleshooting"]
@@ -312,10 +312,10 @@ function topics() {
                 ])
                 + _good([
                     "A new or changed input shows its live value at once, and works in a Run at once, saved or not.",
-                    "If the address is empty, doesn't start with \"/\", or is already used with the same data and source, the window tells you why and stays open with what you typed.",
+                    "If the address is empty, doesn't start with \"/\", or is already used with the same data and source, the window tells you why. It stays open with what you typed.",
                     "While Listen waits, its <b>Listening for OSC</b> box shows where OSC listens and sends. <b>Stop</b> cancels.",
                     "Listen works even when the profile isn't running. Only the window that started Listen gets the message.",
-                    "If OSC is off or the port can't be opened, Listen says \"Could not start OSC listener.\" Check the <b>Server</b> tab.",
+                    "If OSC is off or the port can't be opened, Listen says \"The program couldn't start the OSC listener.\" Check the <b>Server</b> tab.",
                     "With <b>Allowed senders</b> set, Listen takes messages only from those senders.",
                     "<b>Min:</b> must be less than <b>Max:</b>. The <b>1/10s</b> to <b>1s</b> buttons fill in the delay.",
                     "If you add an input that already exists, the program selects the one that's already there and doesn't make a second one.",
@@ -564,7 +564,7 @@ function topics() {
                     "<b>Send to</b> picks a target from the Output tab, or <b>Reply to sender</b>.",
                     "<b>Type</b>: <b>Auto</b>, <b>Int</b>, <b>Float</b>, <b>Bool</b> or <b>Text</b>. See " + _link("osc-value-types", "OSC value types") + ".",
                     "<b>Address</b> is the address to send to, for example <code>/led/gear</code>. It starts with \"/\" and has no spaces or <code>#</code>.",
-                    "<b>Min</b> and <b>Max</b> (default 0 and 1): a button sends <b>Max</b> when pressed and <b>Min</b> when released, and an axis sends its position from <b>Min</b> to <b>Max</b>.",
+                    "<b>Min</b> and <b>Max</b> (default 0 and 1): a button sends <b>Max</b> when pressed and <b>Min</b> when released. An axis sends its position from <b>Min</b> to <b>Max</b>.",
                     "<b>Off</b> and <b>On</b> (the row's <b>Off value</b> and <b>On value</b>), for an on/off source, are the values sent instead of <b>Min</b> and <b>Max</b>. They can be a number, text or a color such as <code>#333333</code>. If you leave them blank, the row uses <b>Min</b> and <b>Max</b>."
                 ])
                 + _good([
@@ -774,7 +774,7 @@ function topics() {
                     "Messages shown as blocked come from a sender that isn't on <b>Allowed senders</b>. Right-click one and choose <b>Allow this sender</b>.",
                     "Check the app's host and port against the <b>Server</b> tab, and that <b>Listen for OSC messages</b> is on.",
                     "Check the firewall. See " + _link("osc-checklist", "Connection checklist") + ".",
-                    "\"Could not bind OSC on host:port.\" means another program uses that port. Close it, or choose another <b>Port</b> and set the same in the app.",
+                    "\"The program couldn't use host:port for OSC.\" means another program uses that port. Close it, or choose another <b>Port</b> and set the same in the app.",
                     "A typed <b>Host</b> that isn't this PC's current address can't listen, so leave it blank."
                 ])
                 + "<h4>Messages arrive, but nothing happens</h4>"

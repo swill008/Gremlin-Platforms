@@ -312,7 +312,7 @@ pub fn export_failure(port: &dyn ExportPort, dest: &Path, reason: &str, fallback
         .unwrap_or_default();
     let folder = dest.parent().map(|p| p.display().to_string());
     format!(
-        "Export failed. {name} could not be written to {}: {why}.",
+        "Export failed. {name} couldn't be written to {}: {why}.",
         folder.unwrap_or_default()
     )
 }

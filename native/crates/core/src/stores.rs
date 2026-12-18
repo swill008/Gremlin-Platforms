@@ -1387,7 +1387,7 @@ pub fn plain_save_failure_closed(path: &str, class: &str, text: &str) -> String 
 pub fn last_write_failure_notice() -> String {
     match crate::module_file_io::last_write_failure() {
         Some(f) => plain_save_failure(&f.path, f.class, &f.text),
-        None => plain_save_failure("", "OSError", ""),
+        None => "The file couldn't be written, so nothing was saved. Your changes are still open here.".to_owned(),
     }
 }
 
@@ -1395,7 +1395,7 @@ pub fn last_write_failure_notice() -> String {
 pub fn last_write_failure_notice_closed() -> String {
     match crate::module_file_io::last_write_failure() {
         Some(f) => plain_save_failure_closed(&f.path, f.class, &f.text),
-        None => plain_save_failure_closed("", "OSError", ""),
+        None => "The file couldn't be written, so nothing was saved.".to_owned(),
     }
 }
 
@@ -2371,7 +2371,7 @@ mod save_notice_belongs_to_its_save_tests {
 
         // The next save starts and fails without writing: no file from before is named.
         begin_save();
-        assert!(last_write_failure_notice().starts_with("The file wasn't saved: "));
+        assert!(last_write_failure_notice().starts_with("The file couldn't be written, so nothing was saved."));
         let _ = std::fs::remove_dir_all(dir);
         let _ = std::fs::remove_dir_all(dir2);
     }

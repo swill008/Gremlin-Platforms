@@ -714,7 +714,7 @@ fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
     assert!(!out.ok);
     assert!(
         out.error
-            .starts_with("Export failed. bad.gmap could not be written to ")
+            .starts_with("Export failed. bad.gmap couldn't be written to ")
             && out
                 .error
                 .ends_with(": the new file could not be read back, so nothing was saved."),

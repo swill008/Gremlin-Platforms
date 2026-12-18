@@ -40,7 +40,7 @@ Item {
             title: "Use Microsoft online voices?",
             text: _confirmText,
             note: "You can pick another engine whenever you like.",
-            action: "Use Microsoft online",
+            action: "Use Online Voices",
             onAccept: function() { _model.confirmOnline(true) },
             onCancel: function() { _model.confirmOnline(false) }
         })

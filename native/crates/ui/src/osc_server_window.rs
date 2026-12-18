@@ -393,7 +393,7 @@ impl Server {
             "sync_address" => {
                 let v = strip(text);
                 if !v.starts_with('/') {
-                    self.say("An OSC address starts with /.", true, &mut out);
+                    self.say("An OSC address must start with /.", true, &mut out);
                     return (false, out);
                 }
                 json!(v)

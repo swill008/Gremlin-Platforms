@@ -237,7 +237,7 @@ Flickable {
                                         text: "Any Send OSC actions and feedback rows that "
                                               + "use it will be left without a target.",
                                         undoable: true,
-                                        action: "Remove",
+                                        action: "Remove Target",
                                         onAccept: function() {
                                             _root.server.removeTarget(target.id)
                                             if (form.editId === target.id)

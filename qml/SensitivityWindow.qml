@@ -184,7 +184,7 @@ ApplicationWindow {
             : (_axisName.length ? _axisName : "this axis")
         Confirm.ask(_root, {
             title: "Discard the changes to " + what + "?",
-            action: "Discard",
+            action: "Discard Changes",
             cancelText: "Keep editing",
             onAccept: function() {
                 _model.traceCancel()
@@ -252,7 +252,7 @@ ApplicationWindow {
         Confirm.ask(_root, {
             title: "Discard your changes to " + what + "?",
             text: "You have unsaved changes in this window.",
-            action: "Discard",
+            action: "Discard Changes",
             onAccept: go
         })
     }
@@ -407,7 +407,7 @@ ApplicationWindow {
             title: "Remove sensitivity settings from "
                 + (_axisName.length ? "the " + _axisName : "this axis") + "?",
             undoable: true,
-            action: "Remove",
+            action: "Remove Settings",
             onAccept: function() {
                 Helpers.closeActionPanes(function() {
                     if (_model.remove())

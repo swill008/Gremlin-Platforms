@@ -463,7 +463,7 @@ const ROWS: &[((&str, &str, &str), &str, &str)] = &[
     ),
     (
         ("action", "text-to-speech", "voice-settings-pointer"),
-        "Voice settings are in Voice Settings.",
+        "You'll find the voice settings in Voice Settings.",
         "file:///qml:OptionVoiceSettingsPointer.qml",
     ),
     (
@@ -483,7 +483,7 @@ const ROWS: &[((&str, &str, &str), &str, &str)] = &[
     ),
     (
         ("global", "general", "hidhide-start"),
-        "To turn HidHide on each time the program starts, use Automatically Start in Tools › Device Setup › HidHide.",
+        "To turn HidHide on each time the program starts, use Start Automatically in Tools › Device Setup › HidHide.",
         "",
     ),
     (

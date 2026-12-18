@@ -899,7 +899,7 @@ Item {
                 }
                 Button {
                     objectName: "homeFinishUpdate"
-                    text: "Finish update"
+                    text: "Finish Update"
                     onClicked: Helpers.createComponent("WindowDrivers.qml",
                                                       {"finishHidHideOnOpen": true})
                 }

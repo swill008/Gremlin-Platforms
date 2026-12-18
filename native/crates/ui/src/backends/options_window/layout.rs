@@ -28,7 +28,7 @@ const ENTRY_TITLES: &[(&str, &str)] = &[
     ),
     ("log-level", "Diagnostic logs"),
     ("log-when-not-responding", "Log When Not Responding"),
-    ("hidhide-on-start", "HidHide Automatically Start"),
+    ("hidhide-on-start", "HidHide Start Automatically"),
     ("hidhide-start", "HidHide"),
     ("autorelease-no-arg", "Auto-release address-only messages"),
     ("pad-args", "Treat address-only messages as 1.0"),

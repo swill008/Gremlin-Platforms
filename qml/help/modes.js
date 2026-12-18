@@ -85,7 +85,7 @@ function topics() {
             id: "modes-undo-delete",
             section: "Modes",
             title: "Undo and redo changes to modes",
-            body: "<p>In <b>Manage Modes</b>, <b>Undo</b> and <b>Redo</b> take back and put back four kinds of change: adding, renaming and deleting a mode, and changing <b>Inherits from</b>. Each change is one step. After a delete, Undo brings back the mode you deleted last. Choose it again to go one step further back.</p>"
+            body: "<p>In <b>Manage Modes</b>, <b>Undo</b> and <b>Redo</b> take back and put back four kinds of change: adding, renaming and deleting a mode, and changing <b>Inherits from</b>. Each change is one step. After a delete, Undo brings back the mode you deleted last, and choosing it again goes one step further back.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Open " + _manageModes + ".</li>"

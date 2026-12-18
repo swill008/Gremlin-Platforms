@@ -289,7 +289,7 @@ ApplicationWindow {
                         + "It doesn't match devices by name. It uses the order shown in the lists. The first ticked input gets an action to the first ticked output, the second input to the second output, and so on.\n\n"
                         + "Overwrite used inputs: replaces the actions those controls already have in the selected mode. Leave it off, and those actions stay as they are.\n\n"
                         + "Combine onto selected outputs: leave it off when each input should have its own output. Turn it on when you tick more inputs than outputs.\n\n"
-                        + "Also claim the matching outputs: when it's off, the program makes actions only for outputs the output module already claims and lists the rest as skipped. When it's on, it claims the outputs the new actions need first."
+                        + "Also claim the matching outputs: when it's off, the program makes actions only for outputs the output module already claims. It lists the rest as skipped. When it's on, it claims the outputs the new actions need first."
                 }
             }
         }

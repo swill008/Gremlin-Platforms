@@ -346,7 +346,7 @@ fn the_pack_windows_automatic_copy_is_the_librarys_autosave() {
         assert!(kept, "an autosave is in the Library");
     } else {
         assert!(
-            note.starts_with("The autosave could not be kept"),
+            note.starts_with("The autosave couldn't be kept"),
             "the Library's own refusal: {note}"
         );
     }

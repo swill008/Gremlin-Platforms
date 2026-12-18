@@ -461,9 +461,9 @@ fn shown_path(path: &Path) -> String {
 /// What the user is told when a save into a damaged file is refused (`refused_message`).
 pub fn refused_message(error: &ModuleFileDamaged) -> String {
     format!(
-        "Nothing was saved: the module file {} is damaged and can't be read. Its device's \
-         inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the \
-         device's card (the damaged file is kept).",
+        "Nothing was saved. The module file {} is damaged and can't be read, so the inputs of its \
+         device are blocked until it's fixed. Restore the file, fix it, or choose Start Fresh on \
+         the device's card. The program keeps the damaged file.",
         shown_path(&error.path)
     )
 }

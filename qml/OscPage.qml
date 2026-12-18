@@ -418,7 +418,7 @@ Item {
     function _askDeleteGroup(name) {
         Confirm.ask(_root, {
             title: "Delete group " + name + "?",
-            text: "The inputs in it stay and move to Ungrouped.",
+            text: "Its inputs stay and move to Ungrouped.",
             undoable: true,
             action: "Delete Group",
             onAccept: function() { _layout.removeGroup(name) }
@@ -443,8 +443,8 @@ Item {
         Confirm.ask(_root, {
             title: title ? "Delete action " + title + "?" : "Delete this action?",
             text: dirty
-                ? "The action editor is open on this input and has unsaved changes."
-                  + " Deleting the action closes the editor and discards them."
+                ? "The action editor has unsaved changes for this input."
+                  + " Deleting the action closes the editor and drops them."
                 : "This removes the action from this input in this mode.",
             undoable: true,
             action: "Delete Action",

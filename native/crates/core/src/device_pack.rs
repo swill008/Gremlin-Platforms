@@ -3713,8 +3713,8 @@ fn picture_is_input(item: &str, doc: &Doc) -> bool {
 
 fn damaged_text(path: &Path) -> String {
     format!(
-        "Nothing was imported because the module file {} is damaged. Choose Start Fresh… on \
-         the device's card first. The damaged file is kept.",
+        "Nothing was imported because the module file {} is damaged. To go on, choose \
+         Start Fresh on the device's card. The program keeps the damaged file.",
         shown_path(path)
     )
 }

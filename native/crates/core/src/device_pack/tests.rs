@@ -1049,7 +1049,7 @@ fn an_import_onto_a_damaged_module_file_is_refused() {
     assert_eq!(
         out.error,
         "Nothing was imported because the module file Right stick\\module.json is damaged. \
-         Choose Start Fresh… on the device's card first. The damaged file is kept."
+         To go on, choose Start Fresh on the device's card. The program keeps the damaged file."
     );
     assert_eq!(fs::read_to_string(&path).unwrap(), "{ half");
 }

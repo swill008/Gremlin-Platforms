@@ -84,7 +84,7 @@ function topics() {
                     "Choosing <b>Discard</b> in the save-changes box drops them.",
                     "They are kept in the device's module file, so every profile shows the same groups, order and names.",
                     "If the device's inputs or layout change somewhere else before you save, the newer version wins. A note then tells you your unsaved changes for the device were dropped. This can happen through History Restore, the Device Library, Export / Import Device or Module Setup.",
-                    "Changing only the device's image or device map doesn't drop your changes.",
+                    "Changing only the device's image or device map keeps your changes.",
                     "<b>Undo</b> takes these changes back too. See " + _link("undo", "Undo a change on the Device Bindings page") + "."
                 ]),
             related: ["device-bindings-actions-device-bindings-page", "device-bindings-actions-menus",
@@ -199,7 +199,7 @@ function topics() {
             id: "device-bindings-actions-treat-as",
             section: page,
             title: "Treat an axis or hat as a button",
-            body: "<p>Use <b>Treat as</b> in a binding's header when you want an axis or hat to run button actions, for example to press a button when a throttle passes a point. Buttons and keys don't have <b>Treat as</b>.</p>"
+            body: "<p>Use <b>Treat as</b> in a binding's header to make an axis or hat run button actions. For example, press a button when a throttle passes a point. Buttons and keys don't have <b>Treat as</b>.</p>"
                 + _how([
                     "Choose <b>Treat as</b> <b>Button</b>. Add Action now offers the button actions.",
                     "For an axis, set the range in <b>Activate between</b>. Entering the range presses; leaving it releases.",
@@ -355,7 +355,7 @@ function topics() {
                 + "<p>Group details, Row details and Bindings aren't on the Xbox Output View.</p>"
                 + "<h4>A look for each device</h4>"
                 + "<ul>"
-                + "<li>Each list page keeps its own look in the program's settings, so each of these pages can look different: Device Bindings, Logical Device, Keyboard, OSC and the Xbox Output View.</li>"
+                + "<li>Each list page keeps its own look in the settings, so each can differ: Device Bindings, Logical Device, Keyboard, OSC and the Xbox Output View.</li>"
                 + "<li>On Device Bindings, each device can have its own look. A device without one uses the shared Device Bindings look.</li>"
                 + "<li>Save Appearance saves the look for the device shown.</li>"
                 + "<li><b>Apply to all devices</b> makes the shown look the shared one, and clears every device's own look.</li>"
@@ -442,7 +442,7 @@ function topics() {
             id: "device-bindings-actions-map-to-vjoy",
             section: actions,
             title: "Map to vJoy",
-            body: "<p>Use Map to vJoy to make a game see your stick's axis, button or hat on a virtual joystick. vJoy (a virtual joystick that games read like a real stick) must be installed.</p>"
+            body: "<p>Use Map to vJoy to show your stick's axis, button or hat to a game. It needs vJoy (a virtual joystick that games read like a real stick).</p>"
                 + _how([
                     "Pick the vJoy device by its output module name, then pick the output.",
                     "For an axis, choose <b>Absolute</b> (the vJoy axis follows the input) or <b>Relative</b>.",
@@ -459,7 +459,7 @@ function topics() {
                     "A new Map to vJoy starts on the first ticked output this mode doesn't use yet. If every output is used, it starts on the first one.",
                     "A Relative axis stops when the input rests for 1 second, or when something else moves that vJoy axis.",
                     "If two inputs hold the same vJoy button, it stays pressed until both let go. Only Map to vJoy actions work this way. A macro or script that sets the button releases it at once.",
-                    "If the vJoy driver itself fails while a script or a Condition is using it, an error box says <b>Error encountered with vJoy.</b> and gives the reason, and the profile pauses.",
+                    "If the vJoy driver fails while a script or a Condition is using it, the profile pauses. An error box says <b>Error encountered with vJoy.</b> and gives the reason.",
                     "Map to vJoy actions and macro steps only write that failure to the log.",
                     "An output that is missing or not ticked isn't an error. It reads as neutral."
                 ]),
@@ -554,7 +554,7 @@ function topics() {
             section: actions,
             title: "Macro",
             body: "<p>Use a macro to play a list of steps, such as key presses, mouse clicks and pauses, with one press. The step kinds are Joystick, Keyboard, Logical Device, Mouse Button, Mouse Motion, Pause and vJoy.</p>"
-                + "<p>For example, to repeat a key while you hold a button, add a Keyboard step set to <b>Press</b>, then one for the same key set to <b>Release</b>. Choose Repeat Mode <b>Hold</b> and set <b>Delay (sec)</b> for the gap between key presses.</p>"
+                + "<p>For example, to repeat a key while you hold a button, add a Keyboard step set to <b>Press</b>. Then add one for the same key set to <b>Release</b>. Choose Repeat Mode <b>Hold</b> and set <b>Delay (sec)</b> for the gap between key presses.</p>"
                 + _how([
                     "To add steps one at a time, pick the kind of step in the box and choose <b>Add Step</b>.",
                     "For a Keyboard step, choose <b>Record Input</b>, press the key, then pick <b>Press</b> or <b>Release</b> beside it. A step sends only one of them, so a key tap needs a Press step and a Release step.",
@@ -605,11 +605,14 @@ function topics() {
                     "<b>Cubic Bezier Spline</b>: a smooth curve through the points, bent by each point's handles.",
                     "<b>Invert Curve</b> flips the curve.",
                     "<b>Symmetric</b> mirrors your edits around the center: drag a point on either side and its mirror moves too.",
-                    "Hold <b>Shift</b> while you drag a point or handle to scale the whole curve toward the center line, so you can bring the output down to 10 % or 1 %. Undo brings it back.",
+                    "Hold <b>Shift</b> while you drag a point or handle to scale the whole curve toward the center line. This lets you bring the output down to 10 % or 1 %. Undo brings it back.",
                     "You can drag the end points up or down through the full range, from −1 to +1, but not sideways.",
                     "Hold the pointer still over a point, an end point, a handle, the live dot or empty chart to read a one-line hint.",
                     "A dot on the curve shows where the axis is now and what the curve gives for it, with the profile running or not. Only axes ticked in <b>Module Setup…</b> show a dot.",
-                    "Right-click the grid for <b>Add Point Here</b>, which adds a point where you clicked, like a double-click. <b>Delete Point</b> deletes the chosen point, like the Delete key. <b>Reset to Default</b> loads the default curve for the current curve type. Symmetric and the deadzone stay, and Undo brings your curve back. In the Sensitivity window, the window's own items follow."
+                    "Right-click the grid for <b>Add Point Here</b>, which adds a point where you clicked, like a double-click.",
+                    "<b>Delete Point</b> deletes the chosen point, like the Delete key.",
+                    "<b>Reset to Default</b> loads the default curve for the current curve type, keeps Symmetric and the deadzone, and Undo brings your curve back.",
+                    "The Sensitivity window adds its own items."
                 ])
                 + "<p>The " + _link("sensitivity-window", "Sensitivity window") + " can use a Response Curve as a Normal or Precision curve: choose <b>Advanced (Response Curve)</b> there.</p>",
             related: ["device-bindings-actions-axis-sensitivity", "device-bindings-actions-sensitivity-window", "device-bindings-actions-dual-axis-deadzone",
@@ -626,7 +629,7 @@ function topics() {
                     "Set <b>Curvature</b> and <b>Output range</b> (see below)."
                 ])
                 + _see([
-                    "<b>Curvature</b> runs from −100 to +100. At 0 the axis is unchanged. Above 0 it's gentler near the center, or near the gentle end. Below 0 it's quicker there. The effect is strongest at −100 and +100, and a negative number does the exact opposite of the same positive number.",
+                    "<b>Curvature</b> runs from −100 to +100, and at 0 the axis is unchanged. Above 0 it's gentler near the center (or the gentle end), and below 0 it's quicker there. The effect is strongest at −100 and +100, and a negative number does the opposite of the same positive number.",
                     "<b>Output range</b> runs from 10 to 100 %. Full deflection gives this much output.",
                     "The small graph shows the result next to a dashed line for the unchanged axis."
                 ])
@@ -671,21 +674,21 @@ function topics() {
                     "Beside the chart, <b>Stick Position</b> gives the output at a quarter, half, three quarters and full stick. It shows a <b>Stick</b> row, then <b>Output</b> (or <b>Normal</b> and <b>Precision</b> when Precision mode is on), with the key (<b>Normal</b>, <b>Precision</b>, <b>Unchanged</b>) under it.",
                     "Hold the pointer over a control to read its note. The chart says what the gold dot is, and <b>Precision mode</b> says what it does.",
                     "At the left of the bottom bar, the note <b>Save writes every edited axis.</b> reminds you what Save does. <b>Save</b> shows the same note when you hold the pointer over it.",
-                    "If Save is grayed out, the bottom bar says why and names the axis that isn't finished, for example <b>Y Axis: bind a precision button to save.</b> When the missing piece is the precision button, <b>Needed to save</b> also shows beside it."
+                    "If Save is grayed out, the bottom bar says why and names the unfinished axis, for example <b>Y Axis: bind a precision button to save.</b> When the missing piece is the precision button, <b>Needed to save</b> also shows beside it."
                 ])
                 + "<h4>Every axis of a controller</h4>"
-                + "<p>When you open the window from an input module card on Home, its title is <b>Sensitivity —</b> followed by the controller's name, and a list of the controller's axes runs down the left side. A dot next to an axis means it already has sensitivity settings. Click an axis to show and change its settings.</p>"
+                + "<p>When you open the window from an input module card on Home, its title is <b>Sensitivity —</b> and the controller's name. Its axes are listed down the left side. A dot marks an axis with sensitivity settings, and clicking an axis shows and changes them.</p>"
                 + "<p>Each axis keeps the changes you made to it, with its own Undo steps, until you click <b>Save</b> or <b>Cancel</b>. An axis with unsaved changes shows its name in italics and the word <b>edited</b>. <b>Save</b> then writes every edited axis, and each axis written is its own Undo step on the Device Bindings page.</p>"
-                + "<p>Click <b>Cancel</b>, or close the window with the X, to drop your changes. If you have unsaved changes, the program asks <b>Discard the changes to</b> the axis name, or <b>Discard the changes to N axes?</b> when two or more axes have changes. Choose <b>Discard</b> to drop the changes on every axis, or <b>Keep editing</b> to go back to the window.</p>"
+                + "<p>Click <b>Cancel</b>, or close the window with the X, to drop your changes. If you have unsaved changes, the program asks <b>Discard the changes to</b> the axis name, or <b>N axes?</b> for several. Choose <b>Discard</b> to drop them all, or <b>Keep editing</b> to go back.</p>"
                 + "<p>If the Device Bindings page is showing that controller when you open the window, you can undo a Save there as usual. If it's showing another controller, or isn't open, the Save is still written and listed in History, but the page's Undo can't take it back. To change it, open the window again and change the settings, or use <b>Remove from</b> the axis.</p>"
-                + "<p>When you open the window from an axis on the Device Bindings page, it shows just that axis, without the list.</p>"
+                + "<p>When you open the window from an axis on the Device Bindings page, it shows only that axis, without the list.</p>"
                 + "<h4>Copy to other axes</h4>"
                 + "<p><b>Copy to other axes…</b> at the top right lists the controller's other axes. Tick the ones that should get the shown axis's settings, then click <b>Copy</b>. An axis that already has its own settings is marked <b>its own settings are replaced</b>, and one you've already changed is marked <b>edited</b>.</p>"
                 + "<p>Nothing is written yet. The copied axes become edited, and <b>Save</b> writes them with the others.</p>"
                 + "<p><b>Cancel</b> drops the copies after it asks you to confirm. On an axis that already had changes, its Undo brings them back. The button is grayed out, with <b>no other axes</b>, when the controller has only one axis.</p>"
                 + "<h4>Basic or Advanced curve</h4>"
                 + "<p>Each curve (Normal and Precision) is <b>Basic</b> or <b>Advanced (Response Curve)</b>. Use the <b>Basic</b> / <b>Advanced</b> switch at the top of step 2 to choose, and <b>Editing</b> to pick the curve while Precision mode is on. <b>Basic</b> uses the curve choices and the sliders, and Save puts an " + _link("axis-sensitivity", "Axis Sensitivity") + ".</p>"
-                + "<p><b>Advanced (Response Curve)</b> puts the " + _link("response-curve", "Response Curve") + " editor's chart in the window, with your own points. The rest of the editor is in step 2 too, in place of the Basic controls. It has the curve type, <b>Invert Curve</b>, <b>Symmetric</b>, <b>Chosen Point</b> and the <b>Deadzone</b> rows. Save puts a Response Curve in its place.</p>"
+                + "<p><b>Advanced (Response Curve)</b> puts the " + _link("response-curve", "Response Curve") + " editor's chart in the window, with your own points. The rest of the editor replaces the Basic controls in step 2: the curve type, <b>Invert Curve</b>, <b>Symmetric</b>, <b>Chosen Point</b> and the <b>Deadzone</b> rows. Save puts a Response Curve in its place.</p>"
                 + "<p>Switching to Advanced starts from the Basic curve as a smooth curve in the same shape (a Cubic Bezier Spline). Switching between Basic and Advanced keeps both, so nothing is lost and nothing asks.</p>"
                 + "<p>Your changes stay in the window, for each curve type and for Basic and Advanced, until you click <b>Save</b> or <b>Reset to Default</b>. <b>Save</b> writes the kind and curve type you've selected. <b>Cancel</b> drops all unsaved changes after it asks you to confirm.</p>"
                 + "<p>Hold the pointer over a point, handle or the chart for a hint.</p>"
@@ -790,7 +793,7 @@ function topics() {
             id: "device-bindings-actions-condition",
             section: actions,
             title: "Condition",
-            body: "<p>Use Condition to run one list of actions when something is true and another list when it isn't, for example a different action while a button is held. It can run when any one condition is true, or only when all are.</p>"
+            body: "<p>Use Condition to run one list of actions when something is true and another when it isn't, for example while a button is held. It can run when any one condition is true, or only when all are.</p>"
                 + _how([
                     "Choose <b>Any</b> (one condition is enough) or <b>All</b> (every condition must be true).",
                     "Choose <b>Add Condition</b> and pick its kind: Joystick, Keyboard, Current Input, vJoy or Logical Device state.",
@@ -879,7 +882,7 @@ function topics() {
             body: "<p>Use Change Mode to switch modes with a button, for example to have a second set of actions on the same stick. The program remembers the modes you've been in, so you can step back.</p>"
                 + _how([
                     "In the <b>Mode</b> box <a href=\"show:modebar\">Show me ›</a>, pick the mode that the input belongs to, then add Change Mode to the input there.",
-                    "Choose the kind. For <b>Switch</b>, pick the mode under <b>Switch to mode</b>. For <b>Temporary</b>, pick it under <b>Temporarily switch to mode</b>. For <b>Cycle</b>, choose <b>Add Mode</b> for each mode in the list.",
+                    "Choose the kind. For <b>Switch</b>, pick the mode under <b>Switch to mode</b>. For <b>Temporary</b>, pick it under <b>Temporarily switch to mode</b>, and for <b>Cycle</b>, choose <b>Add Mode</b> for each mode in the list.",
                     "To come back, pick the mode you switched to and add a Change Mode there too, such as <b>Previous</b> or <b>Unwind</b>. <b>Temporary</b> needs none."
                 ])
                 + "<h4>What you see</h4>"
@@ -1045,7 +1048,7 @@ function topics() {
                 + _see([
                     "<b>Share</b> makes both inputs use the same action, so a change to one changes both.",
                     "<b>Duplicate</b> makes a separate copy that you can change on its own.",
-                    "Each entry shows the mode in brackets, the device and input, then the action after an arrow, for example '[Default] Joystick - Button 2' followed by 'Map to vJoy'.",
+                    "Each entry shows the mode in brackets, the device and input, and the action after an arrow. For example: '[Default] Joystick - Button 2' then 'Map to vJoy'.",
                     "The list is in order, with numbers sorted by value, so Button 2 comes before Button 10. Each action is listed once.",
                     "Actions you are editing and haven't saved yet are listed the same way."
                 ])
@@ -1085,7 +1088,7 @@ function topics() {
             id: "device-bindings-actions-q-unfinished",
             section: questions,
             title: "Why does Save say some actions are not finished?",
-            body: "<p>Those actions have an error, so the program can't save them. Choose <b>Cancel</b> to go back and finish them, or <b>Save without them</b> to leave them out. If a Condition has an unfinished condition, such as <b>Current Input</b> with no test, the program leaves out the whole Condition, both lists. It leaves it out at Run too, and the rest of the profile runs. See <a href=\"topic:device-bindings-actions-safety-net\">Unfinished actions and recovery copies</a>.</p>",
+            body: "<p>Those actions have an error, so the program can't save them: choose <b>Cancel</b> to finish them, or <b>Save without them</b> to leave them out. A Condition with an unfinished condition, such as <b>Current Input</b> with no test, is left out whole at Run too, and the rest runs. See <a href=\"topic:device-bindings-actions-safety-net\">Unfinished actions and recovery copies</a>.</p>",
             related: ["device-bindings-actions-safety-net"]
         },
         {

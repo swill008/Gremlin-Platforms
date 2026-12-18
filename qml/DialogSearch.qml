@@ -740,6 +740,13 @@ ApplicationWindow {
                         text: String(_model.nothingFoundText || "")
                     }
                     Label {
+                        objectName: "searchNothingFoundTip"
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        color: Style.fgMuted
+                        text: "Try other words, or change Look in."
+                    }
+                    Label {
                         objectName: "searchDidYouMean"
                         visible: String(_model.didYouMean || "").length > 0
                         text: "Did you mean <a href=\"x\">" + SearchText.escape(_model.didYouMean)

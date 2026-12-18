@@ -356,7 +356,7 @@ fn a_damaged_library_list_refuses_both_deletes_and_deletes_nothing() {
     std::fs::write(p.w.folders.library_dir().join("library.json"), "{ broken").unwrap();
     let said = text(world.store_call("delete_module_file", &[&name, &guid]));
     assert!(
-        said.starts_with("The module file was not deleted. The autosave could not be kept"),
+        said.starts_with("The module file wasn't deleted. The autosave couldn't be kept"),
         "{said}"
     );
     let answer: Value =
@@ -366,7 +366,7 @@ fn a_damaged_library_list_refuses_both_deletes_and_deletes_nothing() {
         answer["error"]
             .as_str()
             .unwrap()
-            .starts_with("The device was not deleted. The autosave could not be kept"),
+            .starts_with("The device wasn't deleted. The autosave couldn't be kept"),
         "{answer}"
     );
     assert!(

@@ -312,7 +312,7 @@ fn unreadable_macro_steps_are_a_warning() {
         ],
     );
     let say = |_: &Element| {
-        vec!["Unknown step type 'teleport': kept as it was, does nothing.".to_owned()]
+        vec!["Unknown step type 'teleport'. The program kept it as it was, and it does nothing.".to_owned()]
     };
     let say: &'static _ = Box::leak(Box::new(say));
     let env = ProfileEnv {
@@ -322,7 +322,7 @@ fn unreadable_macro_steps_are_a_warning() {
     let found = profile(&p, &HashSet::new(), &env);
     assert_eq!(
         found,
-        ["PROFILE-MACRO-STEP-UNREADABLE: macro m1: Unknown step type 'teleport': kept as it was, does nothing."]
+        ["PROFILE-MACRO-STEP-UNREADABLE: macro m1: Unknown step type 'teleport'. The program kept it as it was, and it does nothing."]
     );
     assert!(damage(&found).is_empty());
 }

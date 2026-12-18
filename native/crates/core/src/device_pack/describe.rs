@@ -1238,7 +1238,7 @@ impl<'a> PackImport<'a> {
             ));
         }
         if !wire_items.is_empty() {
-            sections.push(section("wires", "Wires", wire_items));
+            sections.push(section("wires", "Actions", wire_items));
         }
         for output in &loaded.outputs {
             let out_label = pack_label(output);

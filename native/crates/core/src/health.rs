@@ -918,7 +918,7 @@ fn not_found(rows: &[Row]) -> Hits {
                 .iter()
                 .map(|r| r.why.as_str())
                 .find(|w| !w.is_empty())
-                .unwrap_or("The output this binding sends to isn't there.");
+                .unwrap_or("The output this action sends to isn't there. Change its target or remove the action.");
             found.insert(i, why.to_owned());
         }
     }

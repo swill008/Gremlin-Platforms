@@ -288,7 +288,7 @@ Flickable {
                                             ? "The list will be empty, so OSC from every sender will be accepted."
                                             : "The program won't accept OSC from " + entry + " any more.",
                                         undoable: true,
-                                        action: "Remove",
+                                        action: "Remove Sender",
                                         onAccept: function() { server.removeSender(entry) }
                                     })
                                 }
@@ -317,7 +317,7 @@ Flickable {
                     }
                     Button {
                         objectName: "oscSenderAdd"
-                        text: "Add"
+                        text: "Add Sender"
                         implicitHeight: Style.dp(28)
                         enabled: _senderField.text.trim().length > 0
                         onClicked: parent.submit()

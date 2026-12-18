@@ -116,7 +116,7 @@ function topics() {
                 + "<li>The new actions aren't saved yet. To take them back, reload the profile without saving.</li>"
                 + "<li>If the Mode box shows a different mode from the one the actions went into, the result tells you.</li>"
                 + "<li>The tool fills only the outputs the output module uses. It lists each skipped control with the reason.<ul>"
-                + "<li>The reason is that the output module doesn't use the control, the vJoy device doesn't have it, or another input in this mode already uses it.</li>"
+                + "<li>The reason is that the output module doesn't use the control, the vJoy device lacks it, or another input in this mode already uses it.</li>"
                 + "</ul></li>"
                 + "<li>\"Already used\" counts every input of the profile in that mode, including sticks that aren't plugged in and the Logical Device. It also counts Map to vJoy actions inside other actions, such as Condition, Chain and Tempo.</li>"
                 + "<li>If a vJoy device is set in Options to be read as an input, you can't send to it. The result then says \"vJoy <i>N</i> is used as an input\".</li>"
@@ -149,12 +149,12 @@ function topics() {
                 + "<h4>What you see</h4>"
                 + "<ul>"
                 + "<li><b>Gremlin-Platforms controls HidHide</b>: until it's on, you can see the settings but not change them. The exception is the program list. <b>Add Program</b> and <b>Remove Program</b> still work, and they change only the list this program keeps.<ul>"
-                + "<li>The program sends that list to HidHide when you turn the switch on, or at the next start if <b>Automatically Start</b> is on.</li>"
+                + "<li>The program sends that list to HidHide when you turn the switch on, or at the next start if <b>Start Automatically</b> is on.</li>"
                 + "<li>A yellow line reminds you to turn the switch on to change HidHide from here.</li>"
                 + "<li>While it's on, the lists here replace HidHide's own lists, so anything you added in HidHide's own window is removed.</li>"
                 + "</ul></li>"
                 + "<li><b>HidHide Enabled</b> turns hiding on and off. If the driver refuses, the switch flips back and the error shows.</li>"
-                + "<li><b>Automatically Start</b> applies both switches each time the program starts. All switches start off.</li>"
+                + "<li><b>Start Automatically</b> applies both switches each time the program starts. All switches start off.</li>"
                 + "<li><b>Gaming devices only</b> shortens the device list to gaming devices.</li>"
                 + "<li><b>Allow list</b> (the default): only the listed programs, and this program, see hidden devices.</li>"
                 + "<li><b>Block list</b>: the listed programs don't see hidden devices, and every other program does.</li>"
@@ -473,7 +473,7 @@ function topics() {
                 + "</table>"
                 + "<ul>"
                 + "<li>Each row says what it <b>Should be</b>: \"hidden from programs\" or \"seen by programs\".</li>"
-                + "<li>When the tester can't see a device, the row says why, such as \"Missing: programs can't see it.\"</li>"
+                + "<li>When the tester can't see a device, the row says why, such as \"Programs can't see this device, but they should.\"</li>"
                 + "<li>The sections: <b>YOUR CONTROLLERS</b>, <b>GREMLIN'S VIRTUAL JOYSTICKS (vJoy)</b> and <b>XBOX CONTROLLERS</b>.</li>"
                 + "<li><b>Show details</b> adds <b>ALL GAME DEVICES IN WINDOWS</b>, which lists every game device Windows reports.</li>"
                 + "<li>The bar at the bottom counts the joysticks, Xbox controllers and game devices this window sees.</li>"
@@ -672,7 +672,8 @@ function topics() {
                 + "</ol>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
-                + "<li><b>Tag</b> is a tick between <b>Listen</b> and the box. It's off at first. See <a href=\"topic:getting-started-menus\">Menus, keys and the Command Palette</a>. With it on, <b>Enter</b> turns what you typed into a tag, and a second <b>Enter</b> opens the selected result. A tag matches exactly what it says, so <b>Button 5</b> finds Button 5 but not Button 15 or 25. If you add several tags, all of them must match.</li>"
+                + "<li><b>Tag</b> is a tick between <b>Listen</b> and the box. It's off at first. With it on, <b>Enter</b> turns what you typed into a tag, and a second <b>Enter</b> opens the selected result.</li>"
+                + "<li>A tag matches exactly, so <b>Button 5</b> finds Button 5 but not Button 15. With several tags, all must match. See <a href=\"topic:getting-started-search-boxes\">Filter lists with search boxes and tags</a>.</li>"
                 + "<li><b>Listen</b> is the button at the left of the box. Press a stick control or a key, or send an OSC message, and Search looks for it.<ul>"
                 + "<li>Search shows <b>Heard: …</b>, and <b>Esc</b> stops listening.</li>"
                 + "<li>Search hears OSC only while <b>Listen for OSC messages</b> is on.</li>"
@@ -827,7 +828,7 @@ function topics() {
                 + "<li>On the <b>Settings</b> tab, turn off the timer you don't want.</li>"
                 + "<li>Type a timer's wait, or leave it empty to use Windows' own time.</li>"
                 + "<li>To try it, choose <b>Test now</b>, to the right of the <b>Screen Saver Mode</b> switch. It's grayed out until the mode is on.<ul>"
-                + "<li>After a 5-second countdown, shown as <b>Cancel test (N)</b>, the test switches off the devices set to <b>Automatic</b>, then turns the displays off and keeps them off. The timers' waits and holds don't apply to a test.</li>"
+                + "<li>A 5-second countdown, shown as <b>Cancel test (N)</b>, comes first. Then the test switches off the devices set to <b>Automatic</b>, turns the displays off and keeps them off. The timers' waits and holds don't apply to a test.</li>"
                 + "<li>During the countdown, <b>Cancel test (N)</b>, a key press, a mouse click or the mouse wheel stops the test. Moving the mouse doesn't.</li>"
                 + "<li>Afterwards, your first key press or mouse movement turns the displays on again and switches the devices back on.</li>"
                 + "</ul></li>"
@@ -842,8 +843,8 @@ function topics() {
                 + "<li>For example, set the screen saver after 5 minutes and the displays off after 15.</li>"
                 + "</ul></li>"
                 + "<li><b>Hold off during full-screen programs</b> (on at first) means nothing happens while a full-screen game or a presentation is in front.</li>"
-                + "<li><b>Hold off while a game controller is in use</b> (on at first) means nothing happens while you play with a joystick, throttle or gamepad, even in a window.<ul>"
-                + "<li>These count as using a controller: a button press, a hat pushed off center, or an axis moving by at least <b>Movement needed</b> within 1 second. <b>Movement needed</b> is a share of the axis range, 5% at first.</li>"
+                + "<li><b>Hold off while a game controller is in use</b> (on at first) means nothing happens while you use a joystick, throttle or gamepad. This holds even in a window.<ul>"
+                + "<li>Using a controller means a button press, a hat pushed off center, or an axis moving at least <b>Movement needed</b> within 1 second. <b>Movement needed</b> is a share of the axis range, 5% at first.</li>"
                 + "<li>Only movement counts, never where an axis rests. A throttle left halfway, or a stick that drifts a little, doesn't hold anything.</li>"
                 + "<li>The hold lasts <b>Hold for</b> minutes after the last press or movement, 5 at first.</li>"
                 + "<li>The devices on the <b>Devices</b> tab never count, and neither do this program's own vJoy and Xbox outputs. A device of the same make and model as one on the <b>Devices</b> tab is left out too.</li>"
@@ -866,7 +867,7 @@ function topics() {
                 + "<li>A timer whose Windows time is never, with no time typed, does nothing either.</li>"
                 + "<li><b>Screen Saver Mode</b> works only while Gremlin-Platforms is open, with or without a running profile, and it also works from the tray.</li>"
                 + "<li>The tray icon's menu has <b>Screen Saver Mode</b> (the same switch) and <b>Turn displays off now</b>.<ul>"
-                + "<li>After <b>Turn displays off now</b>, moving the mouse doesn't stop it until the displays are off, and for 2 seconds after.</li>"
+                + "<li>After <b>Turn displays off now</b>, the program ignores mouse movement until the displays are off, and for 2 seconds after.</li>"
                 + "<li>A key press, a mouse click or the mouse wheel still stops it, or wakes the displays.</li>"
                 + "</ul></li>"
                 + "<li>If the program can't listen to the keyboard and mouse, the window tells you and does nothing.</li>"
@@ -878,7 +879,7 @@ function topics() {
             id: "tools-screen-saver-wake-pc",
             section: "Screen Saver Mode",
             title: "Choose the keyboards and mice that wake the PC",
-            body: "<p>Some devices show up in Windows as a keyboard or mouse even though you don't use them that way, such as a game controller with a mouse part. Their constant reports would keep your idle time at 0. On the <b>Wake PC</b> tab, tick only the devices you really use.</p>"
+            body: "<p>Some devices, like a controller with a mouse part, appear in Windows as a keyboard or mouse you never use. Their constant reports would keep your idle time at 0. On the <b>Wake PC</b> tab, tick only the devices you really use.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>In <b>Tools › Screen Saver Mode…</b> <a href=\"open:tools.screenSaverMode\">Open ›</a>, open the <b>Wake PC</b> tab.</li>"
@@ -919,7 +920,7 @@ function topics() {
                 + "<h4>What you see</h4>"
                 + "<ul>"
                 + "<li>After <b>Power off displays</b> acts, each time Windows turns the displays back on by itself, the program turns them off again.<ul>"
-                + "<li>It does this at most once a second, until you press a key or move the mouse, and the status line tells you how many times it happened.</li>"
+                + "<li>It does this at most once a second until you press a key or move the mouse. The status line tells you how many times it happened.</li>"
                 + "</ul></li>"
                 + "<li>When <b>Power off displays</b> acts, it first switches off each device set to <b>Automatic</b>.<ul>"
                 + "<li>It waits until they're done and then turns the displays off, so the switching doesn't wake them.</li>"
@@ -956,7 +957,7 @@ function topics() {
             id: "tools-screen-saver-awake",
             section: "Screen Saver Mode",
             title: "Find what keeps the PC awake",
-            body: "<p>Under <b>What keeps the PC awake</b>, Screen Saver Mode lists the devices, programs and system parts that keep Windows awake, so you can find out why your screen never turns off. The status table shows what Screen Saver Mode is doing.</p>"
+            body: "<p>Under <b>What keeps the PC awake</b>, Screen Saver Mode lists the devices, programs and system parts that keep Windows awake. This shows why your screen never turns off. The status table shows what Screen Saver Mode is doing.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Open <b>Tools › Screen Saver Mode…</b> <a href=\"open:tools.screenSaverMode\">Open ›</a>.</li>"
@@ -1053,7 +1054,7 @@ function topics() {
             id: "tools-live",
             section: "Live Log Reader",
             title: "Watch every log line with Live",
-            body: "<p><b>Live</b>, the red button on the <b>Debug</b> tab, shows every line the program logs as it happens, at full detail, so you can watch what's going on. The files keep the <b>Diagnostic logs</b> level.</p>"
+            body: "<p><b>Live</b>, the red button on the <b>Debug</b> tab, shows every line the program logs as it happens, at full detail. The files keep the <b>Diagnostic logs</b> level.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>In <b>Debug › Live Log Reader</b> <a href=\"open:debug.liveLog\">Open ›</a>, open the <b>Debug</b> tab.</li>"
@@ -1074,7 +1075,7 @@ function topics() {
             id: "tools-input-monitor",
             section: "Live Log Reader",
             title: "Watch inputs with the Input Monitor",
-            body: "<p>The <b>Input Monitor</b> tab shows each input as it happens, so you can check that the program sees your controls: the device and input, its value, the mode and the actions it ran.</p>"
+            body: "<p>The <b>Input Monitor</b> tab shows each input as it happens, so you can check that the program sees your controls. You see the device and input, its value, the mode and the actions it ran.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Run the profile.</li>"
@@ -1137,7 +1138,7 @@ function topics() {
             id: "tools-trace-lines",
             section: "Live Log Reader",
             title: "Read the trace lines",
-            body: "<p>Each trace line has the time, the control, the <b>point</b> it was written at, and what happened there. Read the points in order to see where an input stopped.</p>"
+            body: "<p>Each trace line has the time, the control, the <b>point</b> it was written at, and what happened there. Read the points one by one to see where an input stopped.</p>"
                 + "<h4>What you see</h4>"
                 + "<table><tr><th>Point</th><th>What it says</th></tr>"
                 + "<tr><td><b>RAW</b></td><td>The value as the program gets it from the stick's driver. If there's no RAW line, the program never got the move.</td></tr>"
@@ -1258,7 +1259,7 @@ function topics() {
             id: "tools-red-debug-mode",
             section: "Live Log Reader",
             title: "Red debug mode",
-            body: "<p>You'll see a red frame and a <b>DEBUG</b> badge at the top of every window while <b>Diagnostic logs</b> is <b>ALL</b>, Live is running or <b>Tracing</b> is on. The frame follows the setting as you change it, and it reminds you that the program is writing extra detail.</p>"
+            body: "<p>A red frame and a <b>DEBUG</b> badge appear at the top of every window while <b>Diagnostic logs</b> is <b>ALL</b>, <b>Live</b> runs or <b>Tracing</b> is on. The frame follows the setting as you change it, and it reminds you that the program is writing extra detail.</p>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>Click the badge to open the Live Log Reader.</li>"

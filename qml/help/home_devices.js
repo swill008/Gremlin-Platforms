@@ -16,7 +16,7 @@ function topics() {
             id: "home-devices-home",
             section: "Home",
             title: "Home and its cards",
-            body: "<p>Home is where you see all your devices at a glance. <b>Home</b> <a href=\"open:view.home\">Open ›</a> shows one card for each device. Your sticks, the <b>Keyboard</b>, <b>OSC</b>, each vJoy device, the Xbox controller and the <b>Logical Device</b> each have one. A stick you have set up before but that isn't plugged in right now keeps its card too, grayed out (see <a href=\"topic:home-devices-disconnected\">Cards of devices that aren't plugged in</a>).</p>"
+            body: "<p>Home is where you see all your devices at a glance. <b>Home</b> <a href=\"open:view.home\">Open ›</a> shows one card for each device: your sticks, the <b>Keyboard</b>, <b>OSC</b>, each vJoy device, the Xbox controller and the <b>Logical Device</b>. A stick you set up before keeps its card when it isn't plugged in, grayed out (see <a href=\"topic:home-devices-disconnected\">Cards of devices that aren't plugged in</a>).</p>"
                 + "<h4>How to</h4>"
                 + "<ul>"
                 + "<li>To open a device's page, double-click its card, or select it and press <b>Enter</b>. Input devices open <b>Device Bindings</b>; outputs open their <b>Output View</b>.</li>"
@@ -26,7 +26,7 @@ function topics() {
                 + "</ul>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
-                + "<li><b>Compact view</b> makes each card a short row. It's also in Options <a href=\"show:option/Compact view\">Show me ›</a>. If you change it there, Home follows at once while it's open. The same is true for <b>Show disconnected</b> and <b>Show devices without a module</b>.</li>"
+                + "<li><b>Compact view</b> makes each card a short row. It's also in Options <a href=\"show:option/Compact view\">Show me ›</a>, and if you change it there, Home follows at once while it's open. The same is true for <b>Show disconnected</b> and <b>Show devices without a module</b>.</li>"
                 + "<li><b>Show disconnected</b>, right after <b>Compact view</b>, shows or hides the cards of devices that aren't plugged in. It's on until you turn it off, and Home remembers your choice the next time you start the program. You can undo it too.</li>"
                 + "<li><b>Layout</b> picks <b>Single list</b>, <b>Side by side</b> or <b>Stacked</b>. It is also in <b>View › Home Layout</b>. <a href=\"show:menu/View/Home Layout\">Show me ›</a></li>"
                 + "<li>Right-click empty space for <b>Unhide All Cards</b>, <b>Reset All Card Sizes</b>, <b>Hidden Cards</b> and <b>Layout</b>.</li>"
@@ -248,7 +248,7 @@ function topics() {
                 + "<ul>"
                 + "<li>Delete File keeps the device's images.</li>"
                 + "<li>The Device Library keeps the newest autosaves for each stick and drops older ones. <b>Keep This Autosave</b> makes one yours, so it is never dropped.</li>"
-                + "<li>You can also export a saved setup as a device file and import it in <b>Tools › Device Setup › Export / Import Device</b> <a href=\"open:tools.devicePack\">Open ›</a>.</li>"
+                + "<li>You can export a saved setup as a device file and import it in <b>Tools › Device Setup › Export / Import Device</b> <a href=\"open:tools.devicePack\">Open ›</a>.</li>"
                 + "</ul>",
             related: ["home-devices-delete-device", "home-devices-module-files", "home-devices-device-pack"]
         },
@@ -531,7 +531,7 @@ function topics() {
             id: "home-devices-device-pack",
             section: "Modules",
             title: "Share a device with Export / Import Device",
-            body: "<p><b>Tools › Device Setup › Export / Import Device</b> <a href=\"open:tools.devicePack\">Open ›</a> saves a copy of a device's setup as one device file (.gmap), so someone else can import it. The Device Library can share the same file too. See <a href=\"topic:device-library-share-which\">Which way to share?</a></p>"
+            body: "<p><b>Tools › Device Setup › Export / Import Device</b> <a href=\"open:tools.devicePack\">Open ›</a> saves a device's setup as one device file (.gmap) that someone else can import. The Device Library can share the same file too. See <a href=\"topic:device-library-share-which\">Which way to share?</a></p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>On the <b>Export</b> tab, pick the device.</li>"
@@ -603,8 +603,10 @@ function topics() {
                 + "<li>The file unpacks to more than 64 MB.</li>"
                 + "<li>The device already has a folder, and you chose <b>As a new device</b>.</li>"
                 + "</ul></li>"
-                + "<li>If the program can't open a file, it names the file and the reason, for example \"left stick.gmap: This file was made by a newer version of the program. Nothing is open.\" The reason is one of these: the file is empty, it isn't a device file, a newer version made it, it's too big, or it can't be read. The window empties and <b>Import</b> is off. The log has the details.</li>"
-                + "<li>If an import fails partway, the program undoes everything it did, including inputs it added to OSC or the Logical Device, and the message says so. If the files were written but the actions weren't, the message is red and says which part is missing.</li>"
+                + "<li>If the program can't open a file, it names the file and the reason. The reason may be an empty file, a non-device file, a newer version, a file that's too big, or an unreadable one.</li>"
+                + "<li>For example: \"left stick.gmap: This file was made by a newer version of the program. Nothing is open.\"</li>"
+                + "<li>The window empties and <b>Import</b> is off. The log has the details.</li>"
+                + "<li>If an import fails partway, the program undoes everything it did, including inputs it added to OSC or the Logical Device. The message says so. If the files were written but the actions weren't, the message is red and says which part is missing.</li>"
                 + "<li>A double click on <b>Replace</b> imports once.</li>"
                 + "</ul>",
             related: ["home-devices-device-pack-import-warning", "home-devices-device-pack-restore-import", "home-devices-device-pack", "home-devices-damaged-file", "device-library-import"]
@@ -654,7 +656,7 @@ function topics() {
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li><b>Restore Import</b> stays available until an import changes something, you open another file that opens, or you close the window. A file that can't be opened leaves it as it was.</li>"
-                + "<li>If a file already matches the device, a popup called <b>Import Ignored</b> says the file would change nothing on that device. Nothing changes, and your earlier <b>Restore Import</b> stays available. Importing as a new device is never ignored.</li>"
+                + "<li>If a file already matches the device, a popup called <b>Import Ignored</b> says the file already matches that device, so there is nothing to import. Nothing changes, and your earlier <b>Restore Import</b> stays available. Importing as a new device is never ignored.</li>"
                 + "</ul>",
             related: ["home-devices-device-pack-import", "home-devices-device-pack-import-warning", "home-devices-device-pack"]
         },
