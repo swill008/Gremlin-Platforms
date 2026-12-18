@@ -117,3 +117,19 @@ def test_5_deep(mk,tmp_path):
             finally: FILE[0]="friend1.gmap"
             alive=pc.p._tree.process.poll(); print("   program exit code",alive)
             if alive is not None: break
+def pick(pc,rec,to=NAME):
+    ui=pc.ui; wtools.click_when_still(ui,LIBRARY,f"libraryRowName_{rec['key']}"); time.sleep(1.2); ui.press(LIBRARY,"libraryCopyButton"); time.sleep(1.5)
+    wtools.set_value(ui,LIBRARY,"libraryCopyTo",to); time.sleep(1); ui.press(LIBRARY,"libraryCopyGo"); time.sleep(4)
+    print("SAYS",[i["text"] for i in wtools.named_all(wtools.read(ui,LIBRARY),"messageText")])
+def test_6_remove_imported(mk):
+    pc=mk("b6",module=False); ui=pc.ui; rec=lib_import(pc); pick(pc,rec)
+    own=pc.G/"modules"/NAME; print("OWN FOLDER after copy",sorted(x.name for x in own.iterdir()))
+    it=wtools.read(ui,LIBRARY); print("ROWS",[(i["name"],i["text"]) for i in it if str(i["name"]).startswith(("libraryRowName","libraryRowCount"))]); pc.shot(LIBRARY,"b6-rows.png")
+    n=f"libraryRowName_{rec['key']}"; wtools.click(ui,LIBRARY,n,button="right"); time.sleep(1); m=[i for i in wtools.read(ui,LIBRARY) if i.get("popup") and i["kind"]=="text"]; print("MENU",[i["text"] for i in m])
+    row=next((i for i in m if i["text"].startswith("Remove from Library")),None)
+    if not row: print("NO REMOVE ENTRY"); return
+    wtools.click(ui,LIBRARY,wtools.centre(row)); time.sleep(1.5); pc.shot(LIBRARY,"b6-ask.png"); q=[i for i in wtools.read(ui,LIBRARY) if i.get("popup")]; print("ASK",[i["text"] for i in q if i["kind"]=="text"])
+    b=next(i for i in q if i["kind"]=="button" and i["text"].startswith("Remove")); wtools.click(ui,LIBRARY,wtools.centre(b)); time.sleep(4)
+    print("SAYS",[i["text"] for i in wtools.named_all(wtools.read(ui,LIBRARY),"messageText")]); print("OWN FOLDER after remove",sorted(x.name for x in own.iterdir()) if own.is_dir() else "GONE"); ui.close_all(); pc.summary("b6")
+def test_7_copy_while_running(mk):
+    pc=mk("b7",module=False); rec=lib_import(pc); pc.p.call("run.start"); time.sleep(1); pick(pc,rec); print("RUN",pc.p.call("state").get("run")); pc.shot(LIBRARY,"b7.png"); pc.p.call("run.stop"); time.sleep(1); pc.ui.close_all(); pc.summary("b7")

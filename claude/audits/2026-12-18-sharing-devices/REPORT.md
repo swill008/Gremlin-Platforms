@@ -33,6 +33,7 @@ Scripts: `pc_a_export.py.txt`, `pc_b_import.py.txt` (tests for test/parity_ui; t
 | 9 | Images keep their hidden details (camera, place) | Code |
 | 10 | Two different sticks of one model from two people land under one device in the Library | Code |
 | 11 | A vJoy button or axis B's vJoy doesn't have isn't named (only a missing vJoy is) | Code |
+| 13 | Copy in the Library while a profile runs: the stick's file changes, the open profile doesn't, and the message starts with "Copied." | Seen |
 | 12 | A dishonest file size in the zip isn't capped while the Library reads it (stores.rs:1483), so a hostile file could use up memory | Code, not tried |
 
 Paths in Run Command, Play Sound and Load Profile stay in the file by design (the action needs them) and can hold the sender's Windows user name.
