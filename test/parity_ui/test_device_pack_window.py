@@ -335,16 +335,34 @@ def test_a_device_with_a_folder_goes_onto_it_and_the_ticks_show_for_both_targets
     assert "Input module" in ph.sections(ph.rows(ui))
 
 
-def test_a_file_whose_device_has_no_folder_goes_as_a_new_device(
+def test_a_file_of_another_id_goes_onto_the_one_device_of_its_name(
     program: Program, ui: Ui, pack: Path
 ) -> None:
+    """08 S59a (D-SHARE-DEVICES): no folder for the file's id, but exactly one
+    device here has the file's name: Onto an existing device, with it."""
     stick = exported(ui, program)
     other = files(program) / "other.gmap"
     ph.with_other_id(stick, other, "ABCDEF01020311F08004444553540000")
     ph.open_window(ui)
     items = ph.open_file(ui, program, other)
-    assert named(items, "packTargetNew")["checked"] is True  # type: ignore[index]
+    assert named(items, "packTargetExisting")["checked"] is True  # type: ignore[index]
+    assert named(items, "packTargetNew")["checked"] is False  # type: ignore[index]
+    assert named(items, HOME_COMBO)["value"] == STICK  # type: ignore[index]
     assert named(items, "packTargetName")["text"] == STICK  # type: ignore[index]
+
+
+def test_a_file_whose_device_and_name_are_unknown_goes_as_a_new_device(
+    program: Program, ui: Ui, pack: Path
+) -> None:
+    stick = exported(ui, program)
+    other = files(program) / "nobody.gmap"
+    ph.with_other_id(
+        stick, other, "ABCDEF01020311F08004444553540000", name="Nobody Has This"
+    )
+    ph.open_window(ui)
+    items = ph.open_file(ui, program, other)
+    assert named(items, "packTargetNew")["checked"] is True  # type: ignore[index]
+    assert named(items, "packTargetName")["text"] == "Nobody Has This"  # type: ignore[index]
     assert named(items, HOME_COMBO) is None
 
 
@@ -387,8 +405,15 @@ def test_as_new_device_with_a_taken_name_makes_a_2_folder_and_restore_removes_it
     before = ph.folders(program)
     ph.open_window(ui)
     items = ph.open_file(ui, program, twin)
-    # No folder for the file's id: As a new device is the default.
-    assert named(items, "packTargetNew")["checked"] is True  # type: ignore[index]
+    # No folder for the file's id, but one device of its name (08 S59a):
+    # Onto an existing device is chosen; the user takes As a new device.
+    assert named(items, "packTargetExisting")["checked"] is True  # type: ignore[index]
+    ui.press(T, "packTargetNew")
+    items = ph.wait_rows(
+        ui,
+        lambda r: named(r, "packTargetNew")["checked"] is True,  # type: ignore[index]
+        "As a new device",
+    )
     # The output's tick off: its module file here is left alone.
     assert "vJoy 1" in ph.sections(items)
     ph.untick(ui, "vJoy 1")

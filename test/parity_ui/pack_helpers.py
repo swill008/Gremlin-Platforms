@@ -309,8 +309,11 @@ def gmap(path: Path) -> dict[str, Any]:
     }
 
 
-def with_other_id(source: Path, target: Path, new_id: str) -> None:
-    """A copy of a .gmap whose label names another device id."""
+def with_other_id(
+    source: Path, target: Path, new_id: str, name: str | None = None
+) -> None:
+    """A copy of a .gmap whose label names another device id (and, with
+    `name`, another device name)."""
     import zipfile
 
     with zipfile.ZipFile(source) as src, zipfile.ZipFile(target, "w") as dst:
@@ -319,6 +322,8 @@ def with_other_id(source: Path, target: Path, new_id: str) -> None:
             if item == "gmap.json":
                 label = json.loads(data)
                 label["id"] = new_id
+                if name is not None:
+                    label["device"] = name
                 data = json.dumps(label).encode()
             dst.writestr(item, data)
 
