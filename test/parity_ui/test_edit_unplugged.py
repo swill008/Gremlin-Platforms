@@ -189,10 +189,6 @@ def saved_text(program: Program, path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def main_items(ui: Ui, program: Program) -> list[Item]:
-    return wtools.read(ui, ch.main_title(program))
-
-
 def has_note(items: list[Item]) -> bool:
     return named(items, "notConnectedNote") is not None
 
