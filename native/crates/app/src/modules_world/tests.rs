@@ -509,3 +509,38 @@ fn start_fresh_sets_a_damaged_file_aside_and_leaves_a_good_one() {
     assert_eq!(std::fs::read_to_string(&copy).unwrap(), "{ broken");
     p.w.finish();
 }
+
+/// D-OFFLINE-EDIT (03 S151). Fails on the old code: `device_info` read only the plugged-in
+/// list, so an unplugged stick opened Module Setup with no rows at all.
+#[test]
+fn an_unplugged_stick_lists_what_its_folder_keeps() {
+    let p = parts("offline-info");
+    let folder = p.w.dir.join("modules").join("Old Stick");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("device.json"),
+        r#"{"format": 1, "id": "AAAAAAAA-0000-4000-8000-000000000001", "name": "Old Stick",
+            "controls": {"buttons": 4, "axes": 3, "hats": 1, "axisIds": [1, 2, 6]}}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("module.json"),
+        r#"{"kind": "control.hardware", "device": "Old Stick",
+            "claim": {"buttons": [2], "axes": [2], "hats": [], "keys": [], "friendly": {}}}"#,
+    )
+    .unwrap();
+    let w = make(&p, false);
+    let info = w
+        .device_info("{AAAAAAAA-0000-4000-8000-000000000001}", "Old Stick")
+        .expect("a device with a module");
+    // Every axis it has, ticked or not, with the gap in their numbers.
+    assert_eq!(info.axis_ids, vec![1, 2, 6]);
+    assert_eq!(info.button_ids, vec![1, 2, 3, 4]);
+    assert_eq!(info.hat_ids, vec![1]);
+    assert!(info.complete);
+    // A device that is neither plugged in nor set up here has no list.
+    assert!(w
+        .device_info("{BBBBBBBB-0000-4000-8000-000000000002}", "Never Seen")
+        .is_none());
+    p.w.finish();
+}

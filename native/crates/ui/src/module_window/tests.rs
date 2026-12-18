@@ -41,9 +41,6 @@ fn small_texts_match_python() {
     for case in g["pure"]["osc_friendly_key"].as_array().unwrap() {
         assert_eq!(osc_friendly_key(s(&case[0])), s(&case[1]));
     }
-    for case in g["pure"]["unplugged_reason"].as_array().unwrap() {
-        assert_eq!(unplugged_reason(s(&case[0])), s(&case[1]));
-    }
     for case in g["pure"]["cant_send_line"].as_array().unwrap() {
         assert_eq!(cant_send_line(case[0].as_i64().unwrap()), s(&case[1]));
     }

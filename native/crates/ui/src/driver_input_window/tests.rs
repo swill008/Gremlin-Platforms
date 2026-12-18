@@ -72,11 +72,9 @@ fn state_json(m: &Input) -> Value {
         "canRedo": m.can_redo(),
         "guid": m.guid,
         "name": m.device_name,
-        "notConnected": m.not_connected,
         "readFromDevice": m.read_from_device,
         "namesLoaded": m.names_loaded,
         "litIndex": m.lit_index,
-        "blocked": m.save_blocked_reason(),
         "isOsc": m.is_osc(),
     })
 }
@@ -130,18 +128,25 @@ fn every_input_scenario_replays_like_python() {
     let mut steps_run = 0;
     let mut saves_run = 0;
     for scn in g["input"]["scenarios"].as_array().unwrap() {
+        // D-OFFLINE-EDIT (03 S46, S150): Python refused every edit and Save of an unplugged
+        // stick; it is edited now. That scenario is covered by the Rust tests below.
+        if s(&scn["name_"]) == "stick unplugged" {
+            continue;
+        }
         let doc = scn["doc"].as_object().unwrap().clone();
         let claim = Claim::read(&doc);
         let connected = scn["connected"].as_bool().unwrap_or(true);
-        let info = scn["info"].as_object().map(|i| DeviceInfo {
-            axis_ids: i["axes"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|a| a.as_i64().unwrap())
-                .collect(),
-            button_count: i["buttons"].as_i64().unwrap(),
-            hat_count: i["hats"].as_i64().unwrap(),
+        let info = scn["info"].as_object().map(|i| {
+            DeviceInfo::full(
+                i["axes"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|a| a.as_i64().unwrap())
+                    .collect(),
+                i["buttons"].as_i64().unwrap(),
+                i["hats"].as_i64().unwrap(),
+            )
         });
         let osc: Vec<OscItem> = scn["osc"]
             .as_array()
@@ -199,11 +204,8 @@ fn every_input_scenario_replays_like_python() {
                 "_device_list_changed" => {
                     let now = op[1].as_bool().unwrap();
                     live_connected = now;
-                    if let DeviceListAction::Reload { guid, device_name } =
-                        m.device_list_changed(&|_| now)
-                    {
-                        m.begin_load(&guid, &device_name);
-                        m.load_device(info.as_ref(), &claim, &|_, _| now);
+                    if let DeviceListAction::Merge { .. } = m.device_list_changed(&|_| now) {
+                        m.merge_live(info.as_ref().unwrap(), &claim);
                     }
                 }
                 "_on_joy" => {
@@ -261,11 +263,9 @@ fn every_input_scenario_replays_like_python() {
                 "canRedo",
                 "guid",
                 "name",
-                "notConnected",
                 "readFromDevice",
                 "namesLoaded",
                 "litIndex",
-                "blocked",
                 "isOsc",
             ] {
                 assert_eq!(got[key], want_state[key], "{key} after {label}");
@@ -426,4 +426,188 @@ fn tick_all_with_every_row_already_ticked_is_no_step() {
     none.set_rows(Vec::new());
     none.set_all_claimed(true);
     assert!(!none.can_undo());
+}
+
+// ---- D-OFFLINE-EDIT (03 S46, S150, S151): a stick that isn't plugged in is edited ----------
+
+const STICK: &str = "{AAAAAAAA-0000-0000-0000-000000000001}";
+
+fn stored(buttons: &[i64], axes: &[i64], complete: bool) -> DeviceInfo {
+    DeviceInfo {
+        axis_ids: axes.to_vec(),
+        button_ids: buttons.to_vec(),
+        hat_ids: Vec::new(),
+        complete,
+    }
+}
+
+fn claim_of(doc: Value) -> Claim {
+    Claim::read(doc.as_object().unwrap())
+}
+
+/// A setup opened for a stick that isn't plugged in, from what its folder keeps.
+fn unplugged(info: &DeviceInfo, claim: &Claim) -> Input {
+    let mut m = Input::new();
+    m.begin_load(STICK, "Stick");
+    m.load_device(Some(info), claim, &|_, _| false);
+    m.take_effects();
+    m
+}
+
+// Fails on the old code: an unplugged stick set `not_connected`, so Save was refused
+// (`save_blocked_reason` was "Plug in Stick to change its setup. ...").
+#[test]
+fn an_unplugged_stick_with_a_list_can_be_edited_and_saved() {
+    let claim = claim_of(json!({"claim": {"buttons": [3], "axes": [2], "friendly": {"button:3": "Fire"}}}));
+    let mut m = unplugged(&stored(&[3], &[2], false), &claim);
+    assert_eq!(m.rows.len(), 2);
+    assert!(m.shows_not_connected());
+    assert!(!m.list_complete);
+    assert_eq!(m.save_blocked_reason(), "");
+    m.set_claimed(1, false);
+    m.set_friendly(1, "Fire 2");
+    let input = m.save_input();
+    // Axis 2 stays ticked, button 3 is unticked, and the name is the one changed here.
+    assert_eq!(input.axes, vec![2]);
+    assert!(input.buttons.is_empty());
+    assert_eq!(input.edited, vec![("button:3".to_owned(), "Fire 2".to_owned())]);
+}
+
+// Fails on the old code: the rows were `1..=count`, so a stick with axes 1, 3 and 6 listed
+// "Axis 1, 2, 3" and a gap in the buttons could not be shown.
+#[test]
+fn rows_follow_the_known_ids_with_their_gaps() {
+    let info = DeviceInfo {
+        axis_ids: vec![1, 3, 6],
+        button_ids: vec![1, 2, 5],
+        hat_ids: vec![2],
+        complete: false,
+    };
+    let m = unplugged(&info, &Claim::default());
+    let ids: Vec<(String, i64)> = m.rows.iter().map(|r| (r.kind.clone(), r.hw_id)).collect();
+    assert_eq!(
+        ids,
+        [
+            ("axis", 1),
+            ("axis", 3),
+            ("axis", 6),
+            ("button", 1),
+            ("button", 2),
+            ("button", 5),
+            ("hat", 2)
+        ]
+        .map(|(k, i)| (k.to_owned(), i))
+    );
+    // A whole list from the stored numbers has no gaps and says so.
+    let whole = unplugged(&DeviceInfo::full(vec![1, 2], 3, 1), &Claim::default());
+    assert!(whole.list_complete);
+    assert_eq!(whole.rows.len(), 6);
+}
+
+// DEV10. Fails on the old code: a connected stick with an empty list could save (the claim
+// was written empty and wiped its ticks).
+#[test]
+fn a_stick_with_an_empty_list_never_saves() {
+    let mut m = Input::new();
+    m.begin_load(STICK, "Stick");
+    m.load_device(Some(&DeviceInfo::default()), &Claim::default(), &|_, _| true);
+    assert!(!m.save_blocked_reason().is_empty());
+    let mut unknown = Input::new();
+    unknown.begin_load(STICK, "Stick");
+    unknown.load_device(None, &Claim::default(), &|_, _| false);
+    assert!(!unknown.save_blocked_reason().is_empty());
+    assert!(!unknown.shows_not_connected(), "no list, no line");
+    // Keyboard, OSC and Xbox are never blocked.
+    let mut keyboard = Input::new();
+    keyboard.begin_load(gremlin_core::event::UUID_KEYBOARD, "Keyboard");
+    keyboard.set_rows(Vec::new());
+    assert_eq!(keyboard.save_blocked_reason(), "");
+}
+
+// Fails on the old code: plugging the stick in reloaded the list (`Reload`), so the ticks, the
+// names and the Undo steps made while it was unplugged were gone.
+#[test]
+fn plugging_in_keeps_the_edits_on_screen() {
+    let saved = claim_of(json!({"claim": {"buttons": [3], "friendly": {}}}));
+    let mut m = unplugged(&stored(&[3], &[], false), &saved);
+    m.set_claimed(0, false);
+    m.set_friendly(0, "Trigger");
+    assert!(!m.take_effects().is_empty());
+    match m.device_list_changed(&|_| true) {
+        DeviceListAction::Merge { .. } => {}
+        other => panic!("{other:?}"),
+    }
+    m.merge_live(&DeviceInfo::full(vec![1], 4, 0), &saved);
+    let fx = m.take_effects();
+    assert!(!fx.contains(&Effect::UserEdited), "nothing is marked as edited by the merge");
+    // The live list is there (axis 1, buttons 1-4), the edits on button 3 stay.
+    assert_eq!(m.rows.len(), 5);
+    assert!(m.list_complete && !m.shows_not_connected());
+    let button3 = m.rows.iter().find(|r| r.kind == "button" && r.hw_id == 3).unwrap();
+    assert!(!button3.claimed);
+    assert_eq!(text_or_empty(&button3.friendly), "Trigger");
+    // Only the name changed here is written; Undo steps from before the merge still work and
+    // leave the new rows as the file has them (not ticked).
+    assert_eq!(m.save_input().edited, vec![("button:3".to_owned(), "Trigger".to_owned())]);
+    m.undo();
+    m.undo();
+    let ticked: Vec<i64> = m.rows.iter().filter(|r| r.claimed).map(|r| r.hw_id).collect();
+    assert_eq!(ticked, vec![3]);
+    assert!(!m.can_undo());
+}
+
+// Unplugged while the setup is open: everything stays, and Save still works.
+#[test]
+fn unplugging_keeps_the_list_and_save() {
+    let mut m = Input::new();
+    m.begin_load(STICK, "Stick");
+    m.load_device(Some(&DeviceInfo::full(vec![1], 2, 0)), &Claim::default(), &|_, _| true);
+    m.set_claimed(1, true);
+    m.take_effects();
+    assert!(!m.shows_not_connected());
+    assert_eq!(m.device_list_changed(&|_| false), DeviceListAction::Nothing);
+    assert!(m.take_effects().contains(&Effect::Changed), "the line comes on");
+    assert!(m.shows_not_connected());
+    assert_eq!(m.save_blocked_reason(), "");
+    // Button 1 was ticked on screen (the second row), nothing else.
+    assert_eq!(m.save_input().buttons, vec![1]);
+    assert!(m.save_input().axes.is_empty());
+}
+
+// Fails on the old code: a Save of an unplugged stick wrote the id it was opened with over the
+// file's own `boundGuidLocal` and `boundName` (03 S109: it leaves the stored id as it is).
+#[test]
+fn saving_an_unplugged_stick_keeps_its_stored_id_and_the_rest_of_the_file() {
+    let mut doc = json!({
+        "kind": "control.hardware", "device": "Stick", "direction": "source",
+        "boundName": "Stick (old name)", "boundGuidLocal": "{11111111-0000-0000-0000-000000000009}",
+        "claim": {"buttons": [1], "axes": [], "hats": [], "keys": [], "friendly": {}},
+        "calibration": {"a": 1}, "nodes": [1, 2], "space": "pixel"
+    })
+    .as_object()
+    .unwrap()
+    .clone();
+    let mut m = unplugged(&stored(&[1, 2], &[], false), &claim_of(Value::Object(doc.clone())));
+    m.set_claimed(1, true);
+    let input = m.save_input();
+    let p = SaveParams {
+        name: "Stick".into(),
+        direction: "source".into(),
+        guid: STICK.into(),
+        connected: false,
+        keyboard: false,
+        photo: String::new(),
+        remove_image: false,
+    };
+    apply_claim(&mut doc, &input, &p, &mut |_, _| {}, &|r| r.to_owned());
+    assert_eq!(doc["boundGuidLocal"], "{11111111-0000-0000-0000-000000000009}");
+    assert_eq!(doc["boundName"], "Stick (old name)");
+    assert_eq!(doc["claim"]["buttons"], json!([1, 2]));
+    assert_eq!(doc["calibration"], json!({"a": 1}));
+    assert_eq!(doc["nodes"], json!([1, 2]));
+    assert_eq!(doc["space"], "pixel");
+    // Plugged in, the id is recorded again (a stick found by name under a new id).
+    let p = SaveParams { connected: true, ..p };
+    apply_claim(&mut doc, &input, &p, &mut |_, _| {}, &|r| r.to_owned());
+    assert_eq!(doc["boundGuidLocal"], STICK);
 }

@@ -501,7 +501,15 @@ ApplicationWindow {
             font.bold: true
         }
 
+        // A device that isn't plugged in is edited from what the program knows of it (03 S150).
+        // The line takes the place of "Press a control ...", which it can't do.
+        NotConnectedNote {
+            Layout.fillWidth: true
+            shown: _driver.notConnected
+        }
+
         Label {
+            visible: !_driver.notConnected
             // An output can't be pressed: its controls are ticked. A pressed
             // key is found (or added) and ticked (_on_key).
             text: direction === "dest"
@@ -579,9 +587,28 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
+                // Only the ticked controls are known (03 S151): the line says so above the list.
+                Label {
+                    id: _partialList
+                    objectName: "moduleListPartial"
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.margins: Style.dp(8)
+                    visible: !_driver.listComplete && _list.count > 0
+                    height: visible ? implicitHeight : 0
+                    wrapMode: Text.WordWrap
+                    color: Style.fgMuted
+                    text: "Connect this device to view its full controls."
+                }
+
                 ListView {
                     id: _list
-                    anchors.fill: parent
+                    anchors.top: _partialList.bottom
+                    anchors.topMargin: _partialList.visible ? Style.dp(4) : 0
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
                     clip: true
                     model: _driver
                     currentIndex: -1

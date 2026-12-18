@@ -70,16 +70,6 @@ pub fn osc_friendly_key(uid: &str) -> String {
     format!("osc:{uid}")
 }
 
-/// Why Module Setup's Save is refused while the device is unplugged (`_unplugged_reason`).
-pub fn unplugged_reason(device_name: &str) -> String {
-    let name = if device_name.is_empty() {
-        "the device"
-    } else {
-        device_name
-    };
-    format!("Plug in {name} to change its setup. Nothing was saved.")
-}
-
 /// The extension Import Image saves a picture as (`import_photo`): the picked file's own
 /// when it is one of [`PHOTO_EXT`], else `.jpg`. `suffix` is `Path.suffix` as written.
 pub fn photo_ext(suffix: &str) -> String {
