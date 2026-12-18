@@ -1,6 +1,6 @@
 # Sharing devices between people: plan (2026-12-18)
 
-Status: BUILT 2026-12-18 (D-SHARE-DEVICES), not released. Audit: `claude/audits/2026-12-18-sharing-devices/` (REPORT.md, AUDIT-BEFORE-FIXES.md).
+Status: BUILT 2026-12-18 (D-SHARE-DEVICES), released in 2.0.6. Audit: `claude/audits/2026-12-18-sharing-devices/` (REPORT.md, AUDIT-BEFORE-FIXES.md).
 
 ## Approved (user, 2026-12-18)
 "approve all" (first six, all a):

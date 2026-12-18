@@ -501,6 +501,19 @@ and `Spec:` lines as Python code (a pure move uses `Spec: none (no behaviour cha
   restate the code.
 - `println!` and `eprintln!` are banned in program code; log through the `log` crate, target `system`.
 
+### One owner per question
+
+Ask the owner; don't answer the question a second time somewhere else.
+
+- Which controls a device has, plugged in or not: `app/src/known_controls.rs` (03 S151).
+- What an action names outside itself (sticks, outputs, modes, files): `core/src/pack_refs.rs`.
+  A new action that names something is added there.
+- How an action names a file: `core/src/file_refs.rs`. A file that belongs to a device is
+  kept in that device's folder (03 S152); a program or profile is linked (05 S184). The guard
+  test in `actions/tests/pack_refs_types.rs` fails for a file that is neither.
+- What may leave the PC in a device file: `core/src/share_file.rs`, the last step of every
+  export (08 S138).
+
 ### Threads, waits and time
 
 - Start every thread through the one `threads` module in `core`: `threads::start(name, f, stop)`,

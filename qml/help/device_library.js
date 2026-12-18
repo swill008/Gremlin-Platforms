@@ -330,7 +330,7 @@ function topics() {
             + "<li>The saved setup and the stick it came from never change.</li>"
             + "<li>A box called <b>Before you copy</b> lists what the copy brings or makes. That includes programs with <b>Link…</b>, keys it types and network addresses it sends to.</li>"
             + "<li>It also lists sounds, new modes, other devices, and Logical Device and OSC inputs that are missing here. A tick box offers to create the missing Logical Device inputs.</li>"
-            + "<li>If an output goes to a vJoy this PC doesn't have, <b>Send them to</b> lets you pick another vJoy or an Xbox pad.</li>"
+            + "<li>If an output goes to a vJoy this PC doesn't have, <b>Send them to</b> lets you pick one of your vJoys.</li>"
             + "<li>A setup you saved yourself keeps its links. A setup that came in a device file starts unlinked, and you can link a program here or later in Health.</li>"
             + "<li>Copy is refused while a profile runs, and nothing is written. Stop the profile first.</li>"
             + "<li>You can copy from a stick that was never plugged in here, but not to it.</li>"
@@ -338,6 +338,7 @@ function topics() {
             ["device-library-restore", "device-library-profiles", "device-library-undo", "home-devices-edit-unplugged"]),
         t("device-library-restore", "Changing sticks", "Restore a saved setup to its stick",
             "<p><b>Restore to This Stick…</b> puts a saved setup back on the stick it belongs to, so you don't choose a To stick. The stick can be unplugged. Your settings take effect when it's reconnected.</p>"
+            + "<p>It's greyed out for a setup that came from someone else's stick. Use <b>Copy to Another Stick…</b> for that one.</p>"
             + "<h4>How to</h4>"
             + "<ol>"
             + "<li>Right-click the saved setup.</li>"

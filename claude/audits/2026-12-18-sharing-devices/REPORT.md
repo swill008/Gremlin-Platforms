@@ -2,7 +2,7 @@
 
 User: "ensure that an imported profile provided by another person can be imported and saved to the library and be integrated correctly ... share devices across the program."
 
-Program: the local build of 2.0.5 with D-OFFLINE-EDIT (f9f4b2f59). Nothing is fixed. Three read-only auditors (SH-LIB, SH-IN, SH-SAFE) and two simulated PCs in test mode.
+Program: the local build of 2.0.5 with D-OFFLINE-EDIT (f9f4b2f59). **All of it is fixed in 2.0.6 (D-SHARE-DEVICES, see FIXED.md).** Three read-only auditors (SH-LIB, SH-IN, SH-SAFE) and two simulated PCs in test mode.
 
 **PC A**: a copy of the user's modules and test profile; the real VKBsim Gladiator EVO R (36 inputs, map, images) plus five modes with Merge Axis, Conditions, Logical Device, keyboard, Macro and a Run Command. **PC B**: a clean PC; the same model with another Windows id, 1 vJoy (64 buttons, 2 hats).
 Scripts: `pc_a_export.py.txt`, `pc_b_import.py.txt` (tests for test/parity_ui; they need the user's backup folder).

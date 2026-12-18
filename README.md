@@ -21,6 +21,9 @@ The main features are:
 - Arbitrary number of modes with inheritance and customizable mode switching
 - Conditional execution of configured actions
 - Python scripting support for unlimited customization
+- A Device Library that keeps setups of every device, and copies them from one stick to another
+- Sharing a device with someone else as one file, with its images and sounds and nothing that names you
+- Editing a device while it isn't plugged in
 
 Gremlin-Platforms provides a graphical user interface which allows commonly performed tasks, such as input remapping, axis response curve setups, and macro recording to be performed easily. Functionality that is not accessible via the UI can be added through your own Scripts.
 

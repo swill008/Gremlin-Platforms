@@ -15,9 +15,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 ## Open concerns
 
-17. PARTLY (checked 2026-12-16) Some program files are very large, so changes in them clash and are slow to review.
-    Lines on 2026-12-16: native/crates/app/src/test_mode.rs 6541, ui/src/action_editor_models.rs 6321, qml/DialogDeviceMappingEditor.qml 5544, core/src/wiring.rs 5406, core/src/library.rs 5348. The Python files this item was about are deleted.
-    Proof: `wc -l` on these files, 2026-12-16.
+17. PARTLY (checked 2026-12-18) Some program files are very large, so changes in them clash and are slow to review.
+    Lines on 2026-12-18: native/crates/app/src/test_mode.rs 6625, ui/src/action_editor_models.rs 6367, core/src/library_copy.rs 6022, core/src/library.rs 5710, qml/DialogDeviceMappingEditor.qml 5538, core/src/wiring.rs 5415. The Python files this item was about are deleted.
+    Proof: `wc -l` on these files, 2026-12-18.
 
 18. PARTLY (checked 2026-12-16) There is no screenshot test suite across UI scales (70 to 200 %).
     The Python fit tests went with the Python program; the one fit test found is native/crates/ui/src/layout_qml_tests.rs:591, which runs at one scale. The window audit opens every window at one scale.
