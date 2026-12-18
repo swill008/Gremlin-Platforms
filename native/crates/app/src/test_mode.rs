@@ -2709,6 +2709,18 @@ impl Engine {
         }
     }
 
+    /// An imported setup moved to a plugged-in stick's id (03 S153).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the imported setups' question (feature qt)")
+    )]
+    pub(crate) fn id_moved(&self, old: &str, new: &str) {
+        let hot_plug = lock(&self.hot_plug).clone();
+        if let Some(hot_plug) = hot_plug {
+            hot_plug.id_moved(old, new);
+        }
+    }
+
     /// The event listener's hot-plug: the driver's device events reach it.
     pub(crate) fn set_hot_plug(&self, hot_plug: Arc<HotPlug>) {
         *lock(&self.hot_plug) = Some(hot_plug);

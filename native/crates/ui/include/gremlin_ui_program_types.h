@@ -9,6 +9,7 @@
 
 class FolderMemory;
 class InputTesterLink;
+class ImportedSetup;
 class OutputModuleDevices; // MH-OUTDEV
 class DeviceNames; // QML-TYPES
 class OscDeviceManagementModel; // QML-TYPES
@@ -20,6 +21,7 @@ void gremlin_ui_register_program_types();
 
 FolderMemory* gremlin_ui_new_folder_memory(std::size_t parent);
 InputTesterLink* gremlin_ui_new_input_tester_link(std::size_t parent);
+ImportedSetup* gremlin_ui_new_imported_setup(std::size_t parent);
 OutputModuleDevices* gremlin_ui_new_output_devices(std::size_t parent); // MH-OUTDEV
 // QML-TYPES
 DeviceNames* gremlin_ui_new_device_names(std::size_t parent);

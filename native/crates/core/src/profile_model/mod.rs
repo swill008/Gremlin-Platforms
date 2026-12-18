@@ -1712,6 +1712,61 @@ impl ProfileModel {
         Ok(moved)
     }
 
+    /// Everything of device `source` becomes `target`'s, called `name` (03 S153): its inputs,
+    /// what the actions name (`rewrite` gives an action's text with the id moved), the script
+    /// variables and its entry in the device list. Of an input both have bindings for, the
+    /// moved one stays.
+    pub fn move_device(
+        &mut self,
+        source: &str,
+        target: &str,
+        name: &str,
+        rewrite: &dyn Fn(&str) -> String,
+    ) {
+        let (source, target) = (normalize_uuid(source), normalize_uuid(target));
+        let mut keys: Vec<InputKey> = Vec::new();
+        let (mut emptied, mut replaced) = (Vec::new(), Vec::new());
+        for input in self.inputs().filter(|i| i.device_id == source) {
+            let key = InputKey::of(input);
+            let same = InputKey {
+                device_id: target.clone(),
+                ..key.clone()
+            };
+            if self.input(&same).is_some() {
+                if input.bindings.is_empty() {
+                    emptied.push(key);
+                    continue;
+                }
+                replaced.push(same);
+            }
+            keys.push(key);
+        }
+        self.drop_inputs(&source, &emptied);
+        self.drop_inputs(&target, &replaced);
+        self.move_inputs(&keys, &source, &target);
+        self.groups.retain(|(device, _)| *device != source);
+        for action in &mut self.doc.library {
+            let before = actions::et_tostring(action);
+            let after = rewrite(&before);
+            if after != before {
+                if let Ok(moved) = parse_element(&after) {
+                    *action = moved;
+                }
+            }
+        }
+        for node in &mut self.doc.scripts.children {
+            if let Node::Element(script) = node {
+                actions::swap_uuid_values(script, &source, &target);
+            }
+        }
+        if self.doc.devices.iter().any(|d| d.device_id == source) {
+            self.doc.devices.retain(|d| d.device_id != source);
+            self.remember_device(&target, name);
+        }
+        self.note_edit();
+        self.sync();
+    }
+
     /// Python `swap_devices.swap_devices`: actions, inputs and script variables of one
     /// stick move to the other and back. `limits` (each stick's controls): an input for a
     /// control one of them lacks stays (10 S27). The caller checks both are sticks.

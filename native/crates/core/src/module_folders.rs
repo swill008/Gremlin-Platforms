@@ -168,7 +168,11 @@ fn note_controls(store: &ModuleStore, folder: &Path, ctx: &DeviceContext, name: 
         return;
     }
     let axis_ids = ctx.axis_ids.get(&guid_key(guid)).map(Vec::as_slice);
-    if store.note_controls(folder, counts, axis_ids).is_err() {
+    // An imported setup whose own stick is here waits for no other one (03 S153).
+    let noted = store
+        .note_controls(folder, counts, axis_ids)
+        .and_then(|()| store.clear_import_mark(folder));
+    if noted.is_err() {
         store.hooks().warn(&format!(
             "device.json of {} could not be written",
             module_file_io::py_path_text(folder)

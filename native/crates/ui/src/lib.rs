@@ -291,6 +291,8 @@ pub mod ui_state_model;
 #[cfg(feature = "qt_base")]
 pub mod folder_memory_model;
 #[cfg(feature = "qt_base")]
+pub mod imported_setup_model; // 03 S153: the question DialogImportedSetup.qml asks
+#[cfg(feature = "qt_base")]
 pub mod input_tester_link_model;
 #[cfg(feature = "qt_base")]
 #[cfg(feature = "qt_base")]
@@ -326,6 +328,8 @@ mod gripes_batch4x2_tests; // GG4-X2: gripe 93 style / template failures name th
 mod gripes_gg4_x1_tests; // GG4-X1: gaps found in batches 2 and 4 (17, 87/108, 113, 84, 85, 80, 35) pinned in the sources
 #[cfg(test)]
 mod gui_gripes_gg4b_tests; // GG4-B: gripes 62, 83, 84, 85 as their QML sources ship
+#[cfg(test)]
+mod imported_setup_qml_tests; // 03 S153: the question's words and when it may open
 #[cfg(all(test, feature = "qt_base"))]
 mod layout_qml_tests; // W-LAYOUT: narrow rows stay inside the window
 #[cfg(test)]
