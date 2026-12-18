@@ -1368,7 +1368,7 @@ impl Engine {
 
     /// The owner of which controls a device has (03 S151) over this engine's devices and folder.
     #[cfg_attr(
-        not(any(test, feature = "qt")),
+        not(feature = "qt"),
         allow(dead_code, reason = "the windows' worlds (J3)")
     )]
     pub(crate) fn device_controls(

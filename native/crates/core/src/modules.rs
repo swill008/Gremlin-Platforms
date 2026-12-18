@@ -4135,6 +4135,32 @@ mod tests {
         assert_eq!(known_controls(&folder).buttons, vec![1, 2, 3, 4, 9]);
     }
 
+    /// 03 S150: an edit of a stick that isn't plugged in never goes to the folder of a connected
+    /// stick of the same name: by the numbered name its windows use, and by the plain name with
+    /// its twin name kept.
+    #[test]
+    fn an_unplugged_twins_folder_is_never_the_connected_twins() {
+        let base = temp_folder("dir-off-twin");
+        let here = stored_guid_key(STICK);
+        let away = stored_guid_key(OTHER);
+        let doc = || Some(json!({"device": "Pilot", "claim": {"buttons": [1]}}));
+        put_folder(&base, "Pilot", &here, "Pilot", doc());
+        put_folder(&base, "Pilot (2)", &away, "Pilot (2)", doc());
+        let mut ctx = DeviceContext {
+            sticks: vec![connected("Pilot", &here)],
+            ..DeviceContext::default()
+        };
+        assert_eq!(dir_for(&base, &ctx, "Pilot (2)", &away), "Pilot (2)");
+        let folders = read_folders(&base);
+        assert_eq!(
+            numbered_folder_name(&folders, &away, "Pilot").as_deref(),
+            Some("Pilot (2)")
+        );
+        ctx.twins.insert(away.clone(), "Pilot (2)".into());
+        assert_eq!(dir_for(&base, &ctx, "Pilot (2)", &away), "Pilot (2)");
+        assert_eq!(dir_for(&base, &ctx, "Pilot", &away), "Pilot (2)");
+    }
+
     /// GC-MODULES-2-1 (list 10, 03 S109), through `find_device_dir`: a stick with a new id takes
     /// a folder by its name only when the folder's own stick is unplugged and its real numbers
     /// of buttons, axes and hats are the same; a folder that stored none is refused only for a

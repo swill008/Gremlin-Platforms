@@ -9,10 +9,8 @@ Sensitivity, the Device Mapping Editor and the Device Library's Copy and Undo.
 
 The sticks here are test-mode sticks whose Windows id is known before they are
 plugged in: the next `test.plug` makes the stick with the next number, so a
-folder written for that id is "a device seen before, not plugged in now", and
-plugging a stick of the same name later brings back the same id (the replug).
-`test.plug` cannot bring back a stick that was unplugged (its number is used),
-so a test starts unplugged and replugs; D-OFFLINE-EDIT 2026-12-18.
+folder written for that id is "a device seen before, not plugged in now".
+`test.plug` with that id plugs the same stick in, also after `test.unplug`.
 """
 
 from __future__ import annotations
@@ -131,10 +129,10 @@ def make_stick(
 
 
 def replug(program: Program, stick: Stick) -> None:
-    """Plugs the stick in: the same id as the folder was written for."""
+    """Plugs the stick in, for the first time or again: the folder's own id."""
     answer = program.call(
         "test.plug", name=stick.name, axes=stick.axes, buttons=stick.buttons,
-        hats=stick.hats,
+        hats=stick.hats, device=stick.id,
     )  # fmt: skip
     assert str(answer["device"]).lower() == stick.id, answer
 

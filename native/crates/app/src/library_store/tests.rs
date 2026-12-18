@@ -1307,6 +1307,12 @@ fn lower_text(path: &Path) -> String {
     String::from_utf8_lossy(&std::fs::read(path).unwrap()).to_lowercase()
 }
 
+/// The profile's inputs part: where bindings are, without the list of device names.
+fn bound_ids(path: &Path) -> String {
+    let text = lower_text(path);
+    text[..text.find("</inputs>").unwrap()].to_owned()
+}
+
 /// Copy to a stick that isn't plugged in but has a module here: its module file changes and the
 /// bindings land under its own id; Undo puts both back. On the old code `copy_target_ok` asked
 /// the live list only, so Copy answered "isn't plugged in" and wrote nothing.
@@ -1337,7 +1343,7 @@ fn copy_to_a_stick_that_isnt_plugged_in_writes_its_module_and_bindings_and_undoe
         "its module file changed"
     );
     assert!(
-        lower_text(&fix.profile).contains(AWAY_ID),
+        bound_ids(&fix.profile).contains(AWAY_ID),
         "the bindings are under the stick's own id"
     );
     let zero = "00000000-0000-0000-0000-000000000000";
@@ -1350,7 +1356,7 @@ fn copy_to_a_stick_that_isnt_plugged_in_writes_its_module_and_bindings_and_undoe
         "Undo: the module file"
     );
     assert!(
-        !lower_text(&fix.profile).contains(AWAY_ID),
+        !bound_ids(&fix.profile).contains(AWAY_ID),
         "Undo: its bindings are gone"
     );
 }
@@ -1365,13 +1371,19 @@ fn restore_to_a_stick_that_isnt_plugged_in_puts_its_setup_back() {
             .copy(world, &source, "Away stick", AWAY_ID, &parts, &[], &[])
     });
     assert!(done.ok, "{}", done.error);
-    let copied = std::fs::read(&module).unwrap();
-    // The Copy kept the stick's own autosave first: put it back.
+    // The Copy kept the stick's own autosave first, with button 7 ticked. Restore adds saved
+    // ticks to what is there, so start from a file without them.
+    std::fs::write(
+        &module,
+        r#"{"kind": "control.hardware", "device": "Away stick", "claim": {"buttons": [], "axes": [], "hats": []}}"#,
+    )
+    .unwrap();
     let back = with_world(&fix, |world| {
         fix.library.restore_to_stick(world, &done.autosaves[0])
     });
     assert!(back.ok, "{}", back.error);
-    assert_ne!(std::fs::read(&module).unwrap(), copied);
+    let now = as_json(&std::fs::read_to_string(&module).unwrap());
+    assert_eq!(now["claim"]["buttons"], serde_json::json!([7]));
 }
 
 /// A stick only seen in a pack (no module here, never plugged in) is still refused, in words
@@ -1414,12 +1426,12 @@ fn the_import_limits_of_an_unplugged_stick_are_its_stored_list() {
     std::fs::write(
         fix.store.dir_for("Away stick", AWAY_ID).join("device.json"),
         serde_json::json!({"format": 1, "id": AWAY_ID, "name": "Away stick", "controls":
-            {"buttons": 3, "axes": 2, "hats": 1, "axisIds": [1, 7]}})
+            {"buttons": 9, "axes": 2, "hats": 1, "axisIds": [1, 7]}})
         .to_string(),
     )
     .unwrap();
     let limits = ImportEnv::connected_limits(&*fix.store, AWAY_ID).unwrap();
-    assert_eq!(limits.buttons.len(), 3);
+    assert_eq!(limits.buttons.len(), 9);
     assert_eq!(limits.axes.iter().copied().collect::<Vec<_>>(), [1, 7]);
     let pack = PackStore::unplugged_limits(&*fix.store, AWAY_ID).unwrap();
     assert_eq!(pack["hat"].len(), 1);

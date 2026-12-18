@@ -445,6 +445,37 @@ fn the_three_lists_come_from_the_device_list_the_store_and_the_output_module() {
     assert_eq!(viewer.watched_vjoy(LEFT), vec![(guid_key(VJOY), 1)]);
 }
 
+/// 03 S150: an unplugged stick whose folder is "Left stick (2)" is listed by that name, though
+/// its module file has the plain one and Left stick is plugged in: the editor saves by the name
+/// too, and the plain one is the connected stick's folder.
+#[test]
+fn an_unplugged_twin_is_listed_by_its_own_folders_name() {
+    let r = rig("viewer-owners-twin");
+    let id = "77777777-0000-11f0-8004-444553540000";
+    std::fs::rename(r.modules.join("left_stick"), r.modules.join("Left stick")).unwrap();
+    let folder = r.modules.join("Left stick (2)");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join(MODULE_FILE),
+        r#"{"kind": "control.hardware", "device": "Left stick", "direction": "source", "claim": {"buttons": [1]}}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("device.json"),
+        json!({"format": 1, "id": id, "name": "Left stick (2)"}).to_string(),
+    )
+    .unwrap();
+    let rows = device_map_rows(&*r.owners).unwrap();
+    let twin = rows.iter().find(|d| guid_key(&d.guid) == guid_key(id));
+    let twin = twin.expect("the twin is listed");
+    assert_eq!(twin.name, "Left stick (2)");
+    assert!(!twin.connected);
+    assert_eq!(
+        r.owners.module_file(&twin.name, &twin.guid),
+        folder.join(MODULE_FILE)
+    );
+}
+
 /// 07 S5 (D-OFFLINE-EDIT): the Device Mapping Editor lists a device that is only a module
 /// folder after the connected ones, ending in "(Not connected)", by the one naming rule; the
 /// vJoy Viewer's list (03 S122) keeps only what is plugged in. Fails on the old code: the
@@ -464,12 +495,12 @@ fn the_editors_list_ends_with_the_devices_that_are_not_plugged_in() {
     assert_eq!(at, rows.len() - 1, "after every connected device");
     assert!(rows[..at].iter().all(|d| d.connected));
     assert!(!rows[at].connected);
-    assert_eq!(rows[at].name, RIGHT_STORED, "the naming rule's name");
+    assert_eq!(rows[at].name, "Right stick", "the naming rule's name");
     // The window's rows: the label ends in the suffix, the name stays the device's own.
     let installed = install_program(Arc::clone(&r.owners));
     let shown = installed.viewer_device_rows();
     let row = shown.iter().find(|d| d.guid == key).unwrap();
-    assert_eq!(row.label(), format!("{RIGHT_STORED} (Not connected)"));
+    assert_eq!(row.label(), "Right stick (Not connected)");
     assert!(shown
         .iter()
         .filter(|d| d.connected)
