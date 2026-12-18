@@ -392,3 +392,16 @@ fn a_failed_folder_delete_names_the_inner_file_as_rmtree_does() {
         let _ = std::fs::remove_dir_all(&root);
     }
 }
+
+/// 03 S152: deleting a device (its whole folder) takes the sounds it keeps with it.
+#[test]
+fn deleting_a_device_folder_takes_its_sounds() {
+    let base = std::env::temp_dir().join(format!("gremlin-rmtree-sounds-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let sounds = base.join("Stick").join("sounds");
+    std::fs::create_dir_all(&sounds).unwrap();
+    std::fs::write(sounds.join("beep.wav"), b"RIFF").unwrap();
+    py_rmtree(&base.join("Stick")).unwrap();
+    assert!(!base.join("Stick").exists());
+    let _ = std::fs::remove_dir_all(&base);
+}

@@ -53,6 +53,7 @@ pub mod map_to_keyboard;
 pub mod map_to_logical_device;
 pub mod map_to_xbox;
 pub mod merge_axis;
+pub mod play_sound;
 pub mod reference;
 pub mod registry;
 pub mod response_curve;
@@ -110,6 +111,12 @@ pub trait EditorWorld: Send + Sync {
     /// The editor objects' addresses of these nodes of the binding (QML gets their
     /// `QObject`s from `getActions`).
     fn editor_objects(&self, at: &BindingAt, nodes: &[usize]) -> Vec<u64>;
+    /// Copies the sound `source` into the `sounds` folder of the device with this id (made as
+    /// other saves make it) and gives the file name kept there (03 S152). `Err` is the
+    /// words that say why nothing was copied.
+    fn keep_sound(&self, _device: &str, _source: &std::path::Path) -> Result<String, String> {
+        Err("This program can't keep sounds here.".to_owned())
+    }
 }
 
 static INSTALLED: Mutex<Option<Arc<RustEditorBackend>>> = Mutex::new(None);
@@ -396,6 +403,7 @@ impl RustEditorBackend {
         // The table-driven editors' own calls.
         backend.register_tag("hat-buttons", Arc::new(HatButtonsCalls));
         backend.register_tag("map-to-mouse", Arc::new(MapToMouseCalls));
+        backend.register_tag("play-sound", Arc::new(play_sound::PlaySoundCalls));
         backend
     }
 

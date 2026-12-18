@@ -26,53 +26,85 @@ Item {
         anchors.right: parent.right
         spacing: Style.dp(10)
 
-        RowLayout {
-            id: _fileRow
+        // The file row, with the line about where a kept sound is under it.
+        Column {
+            id: _fileBlock
 
-            // The least the file row takes: label, the hint and Select File.
-            readonly property real least: Style.dp(110) + _soundFilename.Layout.minimumWidth
-                + _selectFile.implicitWidth + 2 * spacing
-            readonly property real beside: _content.width - _volumeRow.implicitWidth - _content.spacing
+            width: _fileRow.beside >= _fileRow.least ? _fileRow.beside : _content.width
+            spacing: Style.dp(3)
 
-            width: beside >= least ? beside : _content.width
+            RowLayout {
+                id: _fileRow
 
-            Label {
-                Layout.preferredWidth: Style.dp(110)
-                Layout.minimumWidth: Style.dp(110)
+                // The least the file row takes: label, the hint and Select File.
+                readonly property real least: Style.dp(110) + _soundFilename.Layout.minimumWidth
+                    + _selectFile.implicitWidth + 2 * spacing
+                readonly property real beside: _content.width - _volumeRow.implicitWidth - _content.spacing
 
-                text: "Audio filename"
-            }
+                width: _fileBlock.width
 
-            JGTextField {
-                id: _soundFilename
+                Label {
+                    Layout.preferredWidth: Style.dp(110)
+                    Layout.minimumWidth: Style.dp(110)
 
-                Layout.fillWidth: true
-
-                text: action.soundFilename
-                // Short enough to show in a narrow box; the full hint on hover.
-                placeholderText: "File to play"
-                // The hint's width plus the field's side padding (20 px in this style).
-                Layout.minimumWidth: Math.ceil(_hint.advanceWidth) + Style.dp(24)
-                ToolTip.visible: hovered && text.length === 0
-                ToolTip.text: "The audio file to play (.wav, .mp3 or .ogg)."
-
-                TextMetrics {
-                    id: _hint
-                    font: _soundFilename.font
-                    text: _soundFilename.placeholderText
+                    text: "Audio filename"
                 }
 
-                selectByMouse: true
+                JGTextField {
+                    id: _soundFilename
 
-                onTextChanged: () => { action.soundFilename = text }
+                    Layout.fillWidth: true
+
+                    // Only the file's name: a kept sound's path names its device by id.
+                    text: action.soundShown
+                    readOnly: true
+                    // Short enough to show in a narrow box; the full hint on hover.
+                    placeholderText: "File to play"
+                    // The hint's width plus the field's side padding (20 px in this style).
+                    Layout.minimumWidth: Math.ceil(_hint.advanceWidth) + Style.dp(24)
+                    ToolTip.visible: hovered && text.length === 0
+                    ToolTip.text: "Choose the audio file with Select File (.wav, .mp3, .ogg or .flac)."
+
+                    TextMetrics {
+                        id: _hint
+                        font: _soundFilename.font
+                        text: _soundFilename.placeholderText
+                    }
+
+                    selectByMouse: true
+                }
+
+                Button {
+                    id: _selectFile
+
+                    text: "Select File"
+
+                    onClicked: () => { _fileDialog.open() }
+                }
             }
 
-            Button {
-                id: _selectFile
+            Label {
+                x: Style.dp(110) + _fileRow.spacing
+                width: parent.width - x
 
-                text: "Select File"
+                visible: action.soundNote.length > 0
+                text: action.soundNote
+                color: Style.fgMuted
+                font.pixelSize: Style.dp(11)
+                wrapMode: Text.WordWrap
+            }
 
-                onClicked: () => { _fileDialog.open() }
+            // Why a chosen sound wasn't kept; nothing was changed.
+            Label {
+                id: _keepError
+
+                x: Style.dp(110) + _fileRow.spacing
+                width: parent.width - x
+
+                visible: text.length > 0
+                color: Style.dangerText
+                font.pixelSize: Style.dp(11)
+                wrapMode: Text.WordWrap
             }
         }
 
@@ -98,11 +130,12 @@ Item {
    FileDialog {
         id: _fileDialog
 
-        nameFilters: ["Audio files (*.wav *.mp3 *.ogg)"]
+        nameFilters: ["Audio files (*.wav *.mp3 *.ogg *.flac)"]
         title: "Select a File"
 
         onAccepted: () => {
-            _soundFilename.text = backend.toLocalPath(selectedFile.toString())
+            // The sound is copied into the folder of the input's device.
+            _keepError.text = action.keepSound(selectedFile.toString())
         }
     }
 }

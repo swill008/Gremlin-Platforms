@@ -115,6 +115,7 @@ fn the_installed_editors_have_their_recorder_bound_and_their_notices_wired() {
         claims: Arc::new(AppOutputClaims::new(Arc::new(EngineClaims::new(engine)))),
         speech: Arc::new(|| false),
         plugins_dir: kit.dir.join("action_plugins"),
+        sounds: Arc::new(|_, _| Err(String::new())),
     });
     let hub = Arc::new(Hub::default());
     let notices: Arc<dyn NoticeHub> = Arc::clone(&hub) as _;

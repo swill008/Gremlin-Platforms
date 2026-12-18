@@ -46,6 +46,9 @@ impl NoticeHub for Hub {
 struct NoFolders;
 
 impl FolderStore for NoFolders {
+    fn places(&self) -> gremlin_core::file_refs::Places {
+        gremlin_core::file_refs::Places::default()
+    }
     fn folders(&self) -> Map<String, serde_json::Value> {
         Map::new()
     }

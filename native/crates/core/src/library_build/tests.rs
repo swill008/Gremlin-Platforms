@@ -681,6 +681,8 @@ fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
     assert_eq!(out.device, "Left stick");
     let written = std::fs::read(dir.0.join("out").join("now.gmap")).unwrap();
     let want = build.current_pack(&key, Some(&profile())).unwrap().data;
+    // What goes out has no exact copy of the folder (10 S14).
+    let want = crate::share_file::clean(&want, &port.places()).unwrap();
     assert_eq!(written, want);
     assert_eq!(out.size_text, size_text(written.len()));
     assert!(

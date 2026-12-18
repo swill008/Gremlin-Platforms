@@ -535,8 +535,10 @@ pub(super) fn search_texts(action: &Element) -> Vec<String> {
     names
         .iter()
         .filter_map(|name| prop(action, name).map(|t| (name, t)))
+        // A program waiting for its link and a kept sound by what windows show, never by the
+        // mark or the device's id (03 S152, 05 S184).
         .map(|(name, text)| match *name {
-            "executable" => file_refs::shown(&text),
+            "executable" | "filename" => file_refs::shown(&text),
             _ => text,
         })
         .filter(|t| !t.is_empty())
@@ -775,5 +777,23 @@ mod py_text_tests {
     fn wide_id_is_read_as_python_int() {
         assert_eq!(wide_id("1_0"), Some(IdKey::Num(10)));
         assert_eq!(wide_id("\u{ff17}"), Some(IdKey::Num(7)));
+    }
+
+    fn sound(path: &str) -> Element {
+        crate::profile_xml::parse_element(&format!(
+            "<action id=\"a\" type=\"play-sound\"><property type=\"string\"><name>filename</name><value>{path}</value></property></action>"
+        ))
+        .unwrap()
+    }
+
+    /// 03 S152: Search finds a kept sound by its file name, never by its device's id.
+    #[test]
+    fn a_kept_sound_is_searched_by_its_file_name() {
+        let kept = sound("&lt;device 03357ca0-a6e3-11f1-8001-444553540000&gt;\\sounds\\beep.wav");
+        assert_eq!(search_texts(&kept), ["beep.wav"]);
+        assert_eq!(
+            search_texts(&sound("C:\\Sounds\\horn.wav")),
+            ["C:\\Sounds\\horn.wav"]
+        );
     }
 }

@@ -265,6 +265,12 @@ pub struct SoundRequest {
 pub trait SoundPlayer: Send {
     /// The option changed (`AudioPlayer.refresh`).
     fn set_playback_mode(&mut self, _mode: PlaybackMode) {}
+    /// The file a sound's path text names on this PC (03 S152): a kept sound is in its
+    /// device's folder, found by the device's id; any other path is the file itself. None:
+    /// no folder of that device here. The default knows no device folders.
+    fn resolve(&self, path: &str) -> Option<std::path::PathBuf> {
+        crate::device_sounds::sound_file(path, &|_| None)
+    }
     fn play(&mut self, request: SoundRequest) -> std::result::Result<(), String>;
 }
 
@@ -413,6 +419,8 @@ struct HostState {
     calls: Vec<HostCall>,
     mode: PlaybackMode,
     sound_error: Option<String>,
+    /// Device folders by id, for the kept sounds of a test.
+    device_folders: std::collections::BTreeMap<String, std::path::PathBuf>,
     osc_sent: bool,
     command_started: bool,
 }
@@ -431,6 +439,7 @@ impl Default for HostRecorder {
                 calls: Vec::new(),
                 mode: PlaybackMode::default(),
                 sound_error: None,
+                device_folders: std::collections::BTreeMap::new(),
                 osc_sent: true,
                 command_started: true,
             })),
@@ -458,6 +467,13 @@ impl HostRecorder {
         lock(&self.state).sound_error = error.map(str::to_owned);
     }
 
+    /// The folder a device (by id) keeps its sounds in, for [`SoundPlayer::resolve`].
+    pub fn set_device_folder(&self, id: &str, folder: &std::path::Path) {
+        lock(&self.state)
+            .device_folders
+            .insert(id.to_lowercase(), folder.to_path_buf());
+    }
+
     /// What `send` answers.
     pub fn set_osc_sent(&self, sent: bool) {
         lock(&self.state).osc_sent = sent;
@@ -476,6 +492,11 @@ impl HostRecorder {
 impl SoundPlayer for HostRecorder {
     fn set_playback_mode(&mut self, mode: PlaybackMode) {
         lock(&self.state).mode = mode;
+    }
+
+    fn resolve(&self, path: &str) -> Option<std::path::PathBuf> {
+        let folders = lock(&self.state).device_folders.clone();
+        crate::device_sounds::sound_file(path, &|id| folders.get(id).cloned())
     }
 
     fn play(&mut self, request: SoundRequest) -> std::result::Result<(), String> {

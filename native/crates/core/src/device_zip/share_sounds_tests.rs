@@ -90,9 +90,10 @@ fn the_sounds_are_in_the_file_and_the_actions_name_them_there() {
         ]
     );
     // It is named after Export, as an unread image is.
-    assert_eq!(left_out.len(), 1, "{left_out:?}");
     assert!(
-        left_out[0].contains("1 sound that couldn't be read") && left_out[0].contains("lost.wav"),
+        left_out
+            .iter()
+            .any(|t| t.contains("1 sound that couldn't be read") && t.contains("lost.wav")),
         "{left_out:?}"
     );
 }
@@ -121,5 +122,9 @@ fn a_file_with_no_sounds_has_no_sounds_folder() {
         &GmapOptions::default(),
     )
     .unwrap();
-    assert!(files(&members).is_empty() && left_out.is_empty());
+    assert!(files(&members).is_empty());
+    assert!(
+        !left_out.iter().any(|t| t.contains("sound")),
+        "{left_out:?}"
+    );
 }
