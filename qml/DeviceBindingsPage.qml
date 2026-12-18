@@ -150,6 +150,19 @@ Item {
     }
     readonly property DeviceListModel _physicalSticks:
         DeviceListModel { deviceType: "physical" }
+    // The shown device is not in the list of plugged-in sticks (the list holds those only).
+    readonly property bool _notPluggedIn: {
+        var rev = _sticksRev
+        var want = String(guid).replace(/[{}]/g, "").toLowerCase()
+        if (!want.length)
+            return false
+        for (var i = 0; i < _sticks.count; ++i) {
+            var row = _sticks.objectAt(i)
+            if (row && String(row.guid).replace(/[{}]/g, "").toLowerCase() === want)
+                return false
+        }
+        return true
+    }
     Instantiator {
         id: _sticks
         model: _root._physicalSticks
@@ -332,6 +345,13 @@ Item {
             Layout.fillHeight: true
             Layout.minimumWidth: Style.dp(360)
             spacing: Style.dp(6)
+
+            // The device has a module and isn't plugged in (03 S150): its ticked
+            // inputs are listed and can be edited; live bars and press lights stay quiet.
+            NotConnectedNote {
+                Layout.fillWidth: true
+                shown: _root._notPluggedIn
+            }
 
             ControlFindBar {
                 id: _find

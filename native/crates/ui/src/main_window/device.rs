@@ -225,6 +225,10 @@ pub trait DeviceSource {
     /// Every device Windows reports, each with its note.
     fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, PyError>;
     fn shown_name(&self, guid: &str) -> Result<String, PyError>;
+    /// The device has a module here: it can be edited while it isn't plugged in (02 S33).
+    fn has_module(&self, _guid: &str) -> Result<bool, PyError> {
+        Ok(false)
+    }
 }
 
 /// A signal or reset the Python model sends, in order.

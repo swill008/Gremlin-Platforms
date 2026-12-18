@@ -29,10 +29,12 @@ use crate::binding_pages::testkit::{FakePage, Log};
 
 type Connected = Rc<RefCell<HashMap<String, bool>>>;
 
-/// The golden's devices: connected unless `connected` says no.
+/// The golden's devices: connected unless `connected` says no. With `offline` set, a device
+/// that isn't plugged in is answered as the program's owner of its controls does (D-OFFLINE-EDIT).
 struct FakeDevices {
     devices: Vec<Value>,
     connected: Connected,
+    offline: Rc<std::cell::Cell<bool>>,
 }
 
 impl HardwareDevices for FakeDevices {
@@ -42,7 +44,7 @@ impl HardwareDevices for FakeDevices {
             .iter()
             .find(|d| guid_key(d["guid"].as_str().unwrap()) == guid_key(guid))?;
         let name = d["guid"].as_str().unwrap().to_owned();
-        if !self.connected.borrow().get(&name).copied().unwrap_or(true) {
+        if !self.offline.get() && !self.connected.borrow().get(&name).copied().unwrap_or(true) {
             return None;
         }
         let ints = |v: &Value| {
@@ -60,7 +62,7 @@ impl HardwareDevices for FakeDevices {
                 button_count: d["button_count"].as_i64().unwrap(),
                 hat_count: d["hat_count"].as_i64().unwrap(),
             },
-            uuid: d["nested_uuid"].as_bool().unwrap().then_some(name),
+            uuid: (self.offline.get() || d["nested_uuid"].as_bool().unwrap()).then_some(name),
             names: Rc::new(move |kind, hid| {
                 mapping
                     .as_ref()?
@@ -96,6 +98,7 @@ impl FollowsDevice for FakePage {
 struct World {
     files: Arc<MemFiles>,
     connected: Connected,
+    offline: Rc<std::cell::Cell<bool>>,
     hub: Arc<dyn NoticeHub>,
     main: Arc<crate::backends::test_support::TestMain>,
     parts: HardwarePageParts,
@@ -104,6 +107,7 @@ struct World {
 fn world(devices: &Value) -> World {
     let files = Arc::new(MemFiles::default());
     let connected: Connected = Rc::default();
+    let offline: Rc<std::cell::Cell<bool>> = Rc::default();
     let (hub, main) = hub();
     let hub: Arc<dyn NoticeHub> = hub;
     let parts = HardwarePageParts {
@@ -112,12 +116,14 @@ fn world(devices: &Value) -> World {
         devices: Rc::new(FakeDevices {
             devices: devices.as_array().unwrap().clone(),
             connected: Rc::clone(&connected),
+            offline: Rc::clone(&offline),
         }),
         hub: Arc::clone(&hub),
     };
     World {
         files,
         connected,
+        offline,
         hub,
         main,
         parts,
@@ -598,6 +604,8 @@ fn random_walk_over_the_rust_backend() {
 #[test]
 fn race_a_device_plugged_and_unplugged_during_page_edits() {
     let (w, setup) = scenario_world();
+    // The device has a module: unplugged it is still answered (D-OFFLINE-EDIT).
+    w.offline.set(true);
     let mut m = page_over(&w, &setup);
     let plugged = Arc::new(AtomicBool::new(true));
     let stop = Arc::new(AtomicBool::new(false));
@@ -623,11 +631,8 @@ fn race_a_device_plugged_and_unplugged_during_page_edits() {
             .insert(DEV.to_owned(), plugged.load(Ordering::SeqCst));
         m.on_devices_changed();
         let here = m.parent_count();
-        assert!(
-            here == 0 || here == full,
-            "round {round}: {here} rows of {full}"
-        );
-        if here > 0 {
+        assert_eq!(here, full, "round {round}: every input stays, plugged or not");
+        {
             let key = m.key_at(0);
             let _ = m.set_user_name(&key, &format!("Name {round}"));
             let _ = m.undo();
@@ -657,13 +662,24 @@ fn race_a_device_plugged_and_unplugged_during_page_edits() {
     );
     w.connected.borrow_mut().insert(DEV.to_owned(), false);
     m.on_devices_changed();
+    assert_eq!(m.parent_count(), full, "unplugged: the rows stay");
+    m.reload();
     assert_eq!(
         m.parent_count(),
         full,
-        "a device that is there keeps its rows until reload"
+        "unplugged at a reload: a device with a module keeps every row (D-OFFLINE-EDIT)"
     );
+}
+
+/// A device with no module answers nothing when it isn't plugged in: no rows (the old rule).
+#[test]
+fn an_unplugged_device_with_no_module_still_has_no_rows() {
+    let (w, setup) = scenario_world();
+    let mut m = page_over(&w, &setup);
+    assert!(m.parent_count() > 0);
+    w.connected.borrow_mut().insert(DEV.to_owned(), false);
     m.reload();
-    assert_eq!(m.parent_count(), 0, "unplugged at a reload: no rows");
+    assert_eq!(m.parent_count(), 0);
 }
 
 /// File > Save Profile on another thread while the page edits and hears the notices on its own

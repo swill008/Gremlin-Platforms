@@ -301,3 +301,31 @@ fn the_scripts_page_labels_read_real_names() {
     let facts = MainFacts::new(Fake::new());
     assert_eq!(identifier.label(&facts).unwrap(), "Stick 1111 - hat 1 (db)");
 }
+
+/// 03 S150 (D-OFFLINE-EDIT): a stick that isn't plugged in but has a module is read from the
+/// module, so "Use This Axis" (Merge Axis, Dual Axis Deadzone) can name its ticked inputs.
+/// Fails on the old code: `device_info` answered "not connected" and `set_guid` found no device.
+#[test]
+fn an_unplugged_device_with_a_module_gives_its_ticked_inputs_an_identifier() {
+    use crate::layout_pages::tests::unplugged::{rig, STICK};
+    use gremlin_ui::main_window::device::DeviceRules;
+
+    let (controls, modules) = rig("main-facts", false);
+    let host = crate::profile_host::tests::world("main-facts-offline", 0);
+    let facts = MainFacts::over_program(Some(controls), Arc::clone(&host.host));
+    let info = facts.device_info(STICK).expect("answered from the module");
+    assert_eq!(info.axis_indices, [2, 5]);
+    assert_eq!(info.guid_text, STICK.to_uppercase());
+    let mut rules = DeviceRules::new();
+    rules.set_guid(&facts, STICK).unwrap();
+    assert!(!rules.wants_device(), "the device is set");
+    assert_eq!(rules.convert_index(0).unwrap(), (InputType::JoystickAxis, 2));
+    assert_eq!(rules.convert_index(1).unwrap(), (InputType::JoystickAxis, 5));
+    // Button 17: after the two axes.
+    assert_eq!(
+        rules.convert_index(2 + 16).unwrap(),
+        (InputType::JoystickButton, 17)
+    );
+    assert!(rules.input_identifier(2 + 16).is_ok());
+    let _ = std::fs::remove_dir_all(modules);
+}

@@ -611,8 +611,9 @@ ApplicationWindow {
     }
 
     // The device under the open Device Bindings page can change without a card
-    // click: an unplugged stick moves the page to the first stick left, or to
-    // the Logical Device when none is (UIState, 02 S33). The page then
+    // click: an unplugged stick with no module moves the page to the first
+    // stick left, or to the Logical Device when none is (UIState, 02 S33); one
+    // with a module keeps the page and any open action draft. The page then
     // belongs to that device: title, focused card, direction and panels
     // (05 S105).
     Instantiator {

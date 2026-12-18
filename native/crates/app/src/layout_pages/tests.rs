@@ -77,3 +77,179 @@ fn the_pages_world_names_inputs_as_options_input_names_ask() {
     let plain = super::install::page_world(Arc::clone(&w.host), None);
     assert_eq!(plain.input_name(STICK, InputType::JoystickButton, 1), None);
 }
+
+// ---- a device that isn't plugged in (03 S150, D-OFFLINE-EDIT) --------------------------
+
+pub(crate) mod unplugged {
+    use std::collections::BTreeMap;
+    use std::path::PathBuf;
+
+    use gremlin_core::notices::hub::Hub;
+    use gremlin_ui::binding_pages::hardware_layout::device_index;
+
+    use crate::runtime::devices::{DeviceDriver, DeviceEnv, DeviceInfo, VJoySetup};
+
+    use super::*;
+
+    pub(crate) const STICK: &str = "7E570003-0003-7E57-7E57-000000000003";
+    const NO_MODULE: &str = "7E570004-0004-7E57-7E57-000000000004";
+
+    struct Drivers(Vec<DeviceInfo>);
+
+    impl DeviceDriver for Drivers {
+        fn devices(&self) -> Vec<DeviceInfo> {
+            self.0.clone()
+        }
+    }
+
+    impl VJoySetup for Drivers {
+        fn ids(&self) -> Vec<u32> {
+            Vec::new()
+        }
+        fn layout(&self, _vjoy_id: u32) -> (u32, u32, u32) {
+            (8, 8, 4)
+        }
+        fn hats_continuous(&self, _vjoy_id: u32) -> bool {
+            true
+        }
+        fn reset_vjoy(&self) {}
+    }
+
+    impl DeviceEnv for Drivers {
+        fn is_own_pad(&self, _device: &DeviceInfo) -> bool {
+            false
+        }
+        fn saved_twins(&self) -> BTreeMap<String, String> {
+            BTreeMap::new()
+        }
+        fn save_twins(&self, _twins: &BTreeMap<String, String>) {}
+        fn file_bound_guid(&self, _name: &str) -> String {
+            String::new()
+        }
+        fn has_module_file(&self, _name: &str, _guid: &str) -> bool {
+            true
+        }
+        fn profile_names(&self) -> BTreeMap<String, String> {
+            BTreeMap::new()
+        }
+        fn forget_aliases(&self, _device_gone: &dyn Fn(&str) -> bool) {}
+        fn forget_hidhide(&self, _label_gone: &dyn Fn(&str) -> bool) {}
+        fn follow_layouts(&self, _devices: &[DeviceInfo]) {}
+        fn sync_dir_name(&self, _name: &str, _guid: &str) {}
+        fn trace_event(&self, _text: &str) {}
+        fn log(&self, _level: log::Level, _text: &str) {}
+    }
+
+    struct Here;
+
+    impl MainThread for Here {
+        fn is_main(&self) -> bool {
+            true
+        }
+        fn post(&self, job: Box<dyn FnOnce() + Send>) {
+            job();
+        }
+    }
+
+    fn live() -> DeviceInfo {
+        DeviceInfo {
+            guid: STICK.to_owned(),
+            name: "Pilot".to_owned(),
+            vendor_id: 0x7E57,
+            product_id: 3,
+            axes: vec![1, 2, 3],
+            axis_lookup: DeviceInfo::lookup_of_listed(&[1, 2, 3]),
+            button_count: 6,
+            hat_count: 1,
+            vjoy_id: -1,
+        }
+    }
+
+    /// The page's device answers over a modules folder holding the stick's module (ticks with
+    /// gaps, no stored counts) and a list that has the stick or not.
+    pub(crate) fn rig(tag: &str, plugged: bool) -> (Arc<DeviceControls>, PathBuf) {
+        let modules = std::env::temp_dir().join(format!(
+            "gremlin-offline-bind-{tag}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&modules);
+        let dir = modules.join("Pilot");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("device.json"),
+            serde_json::json!({"format": 1, "id": STICK, "name": "Pilot"}).to_string(),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("module.json"),
+            serde_json::json!({"kind": "control.hardware", "device": "Pilot",
+                "claim": {"axes": [2, 5], "buttons": [3, 17], "hats": [1]}})
+            .to_string(),
+        )
+        .unwrap();
+        let drivers = Arc::new(Drivers(if plugged { vec![live()] } else { Vec::new() }));
+        let main: Arc<dyn MainThread> = Arc::new(Here);
+        let list = crate::runtime::devices::DeviceList::new(
+            drivers.clone(),
+            drivers.clone(),
+            drivers,
+            Arc::new(Hub::new(Arc::clone(&main))),
+            main,
+        );
+        list.initialize().unwrap();
+        let controls = DeviceControls::new(
+            list,
+            modules.clone(),
+            Arc::new(gremlin_core::modules::DeviceContext::default),
+        );
+        (controls, modules)
+    }
+
+    fn devices_of(controls: &Arc<DeviceControls>) -> AppHardwareDevices {
+        AppHardwareDevices::new(Arc::clone(controls), None)
+    }
+
+    /// The page reads the module's ticks for a stick that isn't in the list: every ticked
+    /// control has an index (axes by their ids, buttons and hats by their numbers, with gaps),
+    /// and the id is the stick's own, in the form a live stick has. Fails on the old code,
+    /// which answered `None` for any stick not in the list.
+    #[test]
+    fn an_unplugged_stick_is_answered_from_its_module() {
+        let (controls, modules) = rig("module", false);
+        let devices = devices_of(&controls);
+        let facts = devices.device(&STICK.to_lowercase()).expect("answered");
+        assert_eq!(facts.uuid.as_deref(), Some(STICK.to_lowercase().as_str()));
+        let info = facts.info;
+        assert_eq!(info.axis_indices, [2, 5]);
+        let indices: Vec<i64> = [("axis", 2), ("axis", 5), ("button", 3), ("button", 17), ("hat", 1)]
+            .iter()
+            .map(|(kind, id)| device_index(&info, kind, *id))
+            .collect();
+        assert!(indices.iter().all(|i| *i >= 0), "every ticked control: {indices:?}");
+        let mut unique = indices.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(unique.len(), indices.len(), "one place each: {indices:?}");
+        // The braces form of the id asks the same device.
+        assert!(devices.device(&format!("{{{STICK}}}")).is_some());
+        let _ = std::fs::remove_dir_all(modules);
+    }
+
+    /// A stick with no module that is not plugged in has nothing to edit; a stick that is plugged
+    /// in is answered from the list, as before.
+    #[test]
+    fn no_module_and_not_plugged_in_is_no_device_and_a_plugged_stick_is_unchanged() {
+        let (controls, modules) = rig("none", false);
+        let devices = devices_of(&controls);
+        assert!(devices.device(NO_MODULE).is_none());
+        assert!(devices.device("").is_none());
+        let _ = std::fs::remove_dir_all(modules);
+        let (controls, modules) = rig("live", true);
+        let devices = devices_of(&controls);
+        let info = devices.device(STICK).unwrap().info;
+        assert_eq!(info.axis_indices, [1, 2, 3]);
+        assert_eq!((info.button_count, info.hat_count), (6, 1));
+        assert_eq!(device_index(&info, "button", 6), 3 + 5);
+        let _ = std::fs::remove_dir_all(modules);
+    }
+}

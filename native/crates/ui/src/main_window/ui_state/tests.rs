@@ -18,12 +18,17 @@ fn golden() -> Value {
 struct Facts {
     physical: RefCell<Vec<String>>,
     calls: RefCell<Vec<String>>,
+    /// The devices that have a module here (they can be edited unplugged).
+    with_module: Vec<String>,
 }
 
 impl UiFacts for Facts {
     fn physical_devices(&self) -> Result<Vec<String>, PyError> {
         self.calls.borrow_mut().push("physical_devices".to_owned());
         Ok(self.physical.borrow().clone())
+    }
+    fn has_module(&self, guid: &str) -> Result<bool, PyError> {
+        Ok(self.with_module.iter().any(|g| g == guid))
     }
 }
 
@@ -53,6 +58,7 @@ fn ui_state_matches_python_op_by_op() {
     let facts = Facts {
         physical: RefCell::new(Vec::new()),
         calls: RefCell::new(Vec::new()),
+        with_module: Vec::new(),
     };
     let mut state = UiStateRules::new();
     let mut made: BTreeMap<String, (Handle, InputIdentifier)> = BTreeMap::new();
@@ -174,4 +180,38 @@ fn python_uuid_reading() {
     );
     assert_eq!(read("1__2"), None);
     assert_eq!(read(&"g".repeat(32)), None);
+}
+
+/// 02 S33 (D-OFFLINE-EDIT): an unplugged device that has a module keeps the page; one with none
+/// moves it (fails on the old code, which moved on any unplugged device).
+#[test]
+fn the_page_stays_on_an_unplugged_device_that_has_a_module() {
+    const A: &str = "11111111-1111-1111-1111-111111111111";
+    const B: &str = "22222222-2222-2222-2222-222222222222";
+    let facts = Facts {
+        physical: RefCell::new(vec![A.to_owned(), B.to_owned()]),
+        calls: RefCell::new(Vec::new()),
+        with_module: vec![B.to_owned()],
+    };
+    let mut state = UiStateRules::new();
+    state.set_current_room("device");
+    state.set_current_device(B);
+    let _ = state.take_emits();
+    // B is unplugged: it has a module, so the page stays on it.
+    *facts.physical.borrow_mut() = vec![A.to_owned()];
+    state.device_change(&facts).unwrap();
+    assert_eq!(state.current_device(), B, "stays on B");
+    assert!(state.take_emits().is_empty());
+    // Plugged in again: still there, nothing moved.
+    *facts.physical.borrow_mut() = vec![A.to_owned(), B.to_owned()];
+    state.device_change(&facts).unwrap();
+    assert!(state.take_emits().is_empty());
+    // A device with no module is moved away from.
+    let none = Facts {
+        physical: RefCell::new(vec![A.to_owned()]),
+        calls: RefCell::new(Vec::new()),
+        with_module: Vec::new(),
+    };
+    state.device_change(&none).unwrap();
+    assert_eq!(state.current_device(), A, "moved to the first device");
 }

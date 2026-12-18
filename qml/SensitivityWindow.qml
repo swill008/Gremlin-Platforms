@@ -101,6 +101,15 @@ ApplicationWindow {
         return _ownLayout
     }
 
+    // The device is a card of Home that isn't plugged in.
+    readonly property bool _notPluggedIn: {
+        var main = Helpers.mainWindow()
+        if (!main || typeof main._cardForGuid !== "function" || !deviceGuid.length)
+            return false
+        var card = main._cardForGuid(deviceGuid)
+        return !!card && card.connected === false
+    }
+
     // The shown axis's name: the list's, or the row's title.
     readonly property string _axisName: {
         var rows = _model.axes
@@ -700,6 +709,14 @@ ApplicationWindow {
         // Right-click anywhere (A29); text boxes and the Response Curve
         // editor's chart keep their own menus (the nearest one opens).
         ContextMenu.menu: _menu
+
+        // The device isn't plugged in (03 S150): its axes can be edited and saved; the
+        // Stick and Output bars stay empty.
+        NotConnectedNote {
+            Layout.fillWidth: true
+            Layout.margins: _root._notPluggedIn ? _root._margin : 0
+            shown: _root._notPluggedIn
+        }
 
         RowLayout {
             id: _body
