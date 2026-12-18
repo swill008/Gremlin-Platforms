@@ -229,8 +229,8 @@ Item {
                             _side.changed()
                         }
                         ToolTip.visible: area.containsMouse
-                        ToolTip.text: _side.pinned ? "Unpin: slides out over the map and folds when you click the map"
-                                                   : "Pin: stays out beside the map"
+                        ToolTip.text: _side.pinned ? "Unpin it and it slides over the map, then folds when you click the map"
+                                                   : "Pin it to keep it beside the map"
                     }
                     HeaderIcon {
                         objectName: "sideFold"
@@ -353,8 +353,8 @@ Item {
                             }
                         }
                         ToolTip.visible: _pinArea.containsMouse
-                        ToolTip.text: _side.pinned ? "Unpin: slides out over the map and folds when you click the map"
-                                                   : "Pin: stays out beside the map"
+                        ToolTip.text: _side.pinned ? "Unpin it and it slides over the map, then folds when you click the map"
+                                                   : "Pin it to keep it beside the map"
                     }
                 }
             }

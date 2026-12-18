@@ -31,9 +31,9 @@ Item {
             return s.substring(Math.max(s.lastIndexOf("/"), s.lastIndexOf("\\")) + 1)
         }
         var what = profile && program
-            ? "Profile " + name(profile) + " will no longer load for " + name(program) + "."
-            : profile ? "Profile " + name(profile) + " goes from the list."
-            : "Program " + name(program) + " goes from the list."
+            ? "Profile " + name(profile) + " won't load for " + name(program) + " any more."
+            : profile ? "Profile " + name(profile) + " is removed from the list."
+            : "Program " + name(program) + " is removed from the list."
         Confirm.ask(_root, {
             title: "Remove auto-load entry?",
             text: what,

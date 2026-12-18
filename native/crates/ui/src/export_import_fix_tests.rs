@@ -800,7 +800,7 @@ fn the_message_line_height_is_settable_and_the_window_sets_it() {
 fn the_running_note_has_two_sentences_and_no_unused_options() {
     let note = src(include_str!("../../../../qml/RunningNote.qml"));
     assert!(note.contains("\"The profile is running.\""));
-    assert!(note.contains("\"The profile is running. Saved changes work at once.\""));
+    assert!(note.contains("\"The profile is running. Changes you save take effect right away.\""));
     assert!(!note.contains("next time it starts"));
     assert!(!note.contains("whenApplies"));
     assert!(!note.contains("onlyRunning"));

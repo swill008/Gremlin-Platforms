@@ -40,7 +40,7 @@ Flickable {
         Label {
             objectName: "oscDiscoveryUnavailable"
             visible: !_root.server.discoveryAvailable
-            text: "Discovery is not available on this PC."
+            text: "Discovery isn't available on this PC."
             color: Style.fgMuted
         }
 
@@ -63,7 +63,7 @@ Flickable {
             checked: _root.server.findDevices
             onClicked: _root.server.setValue("find_devices", checked)
             PointerTip {
-                text: "Lists OSC apps on your network that announce themselves."
+                text: "Shows the OSC apps on your network that announce themselves."
                 show: parent.hovered
             }
         }
@@ -90,7 +90,8 @@ Flickable {
                 Label {
                     objectName: "oscFoundEmpty"
                     visible: _root.server.foundDevices.length === 0
-                    text: "No OSC devices found yet."
+                    text: _root.server.findDevices ? "No OSC devices found yet."
+                                                    : "No OSC devices found yet. Turn on Find OSC devices above to look for apps on your network."
                     color: Style.fgMuted
                     Layout.margins: Style.dp(4)
                 }

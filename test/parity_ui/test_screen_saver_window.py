@@ -497,8 +497,8 @@ def test_window_devices_tab_texts(ui: Ui) -> None:
     items = ss.open_tab(ui, "ssmTabDevices")
     assert ss.text_of(items, "ssmDevicesHeading") == "Devices that never go quiet"
     assert ss.text_of(items, "ssmDevicesDescription") == (
-        "Automatic devices are switched off while the displays are off. "
-        "Manual devices stay on the list and are left alone."
+        "The program switches off Automatic devices while the displays are off. "
+        "Manual devices stay on the list and it leaves them alone."
     )
     assert ss.text_of(items, "ssmRefreshDevices") == "Refresh Devices"
     # The Refresh button is on this page, not on the Settings tab.
@@ -618,12 +618,12 @@ def test_window_three_sections_stacked_each_with_its_button(ui: Ui) -> None:
     assert ss.text_of(items, "ssmRefreshPrograms") == "🛡 Refresh Programs"
     assert ss.text_of(items, "ssmRefreshSystem") == "🛡 Refresh System"
     assert (
-        "Programs keeping the display on. These hold Screen Saver Mode off "
-        "until they stop. Needs administrator rights."
+        "These programs keep the display on, which holds Screen Saver Mode off "
+        "until they stop. This needs administrator rights."
     ) in texts
     assert (
-        "Programs, drivers and services keeping the PC awake. They stop "
-        "sleep, not the screens. Needs administrator rights."
+        "These programs, drivers and services keep the PC awake. They stop "
+        "sleep, not the screens. This needs administrator rights."
     ) in texts
     # Devices' own list and its Refresh button are on the Devices tab.
     assert not ss.has(items, "ssmRefreshDevices") and not ss.has(items, "ssmDeviceList")
@@ -747,7 +747,7 @@ def test_window_s28_three_tabs_and_the_wake_pc_list(ui: Ui) -> None:
     items = ss.open_tab(ui, "ssmTabWake")
     assert ss.text_of(items, "ssmWakeHeading") == "Allow this device to wake the PC"
     assert ss.text_of(items, "ssmWakeProgramsNote") == (
-        "Input sent by programs (RustDesk, remote desktop) always counts."
+        "Input sent by programs, such as RustDesk or remote desktop, always counts."
     )
     # Nothing of Settings shows on this tab, the header stays.
     assert not ss.has(items, "ssmStatusGrid") and ss.has(items, "ssmEnabled")

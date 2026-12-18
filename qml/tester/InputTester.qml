@@ -367,7 +367,7 @@ Window {
                                 width: parent.width
                                 row: ({
                                     name: "All devices",
-                                    sub: "Every device this program sees, live, at a glance",
+                                    sub: "Every device the program sees, updated live",
                                     icon: "▦", iconStyle: "", live: false
                                 })
                                 selected: _win.showAll
@@ -510,7 +510,7 @@ Window {
                                         Text {
                                             objectName: "hidSkippedLabel"
                                             width: parent.width - parent.leftPadding - parent.rightPadding
-                                            text: modelData.label || ("left out: " + (modelData.reason || ""))
+                                            text: modelData.label || ("Left out: " + (modelData.reason || ""))
                                             elide: Text.ElideRight
                                             font.family: Style.uiFont
                                             font.pixelSize: Style.dp(11.5)
@@ -540,9 +540,9 @@ Window {
                         Layout.fillWidth: true
                         Layout.margins: Style.dp(8)
                         Layout.leftMargin: Style.dp(14)
-                        text: "Reads only: never writes vJoy, ViGEm, HidHide or settings."
+                        text: "It only reads. It never changes vJoy, ViGEm, HidHide or your settings."
                             + (tester.compareMode ? ""
-                               : " Opened on its own (without Gremlin-Platforms), it lists what it sees with no ✓/✗.")
+                               : " If you open it on its own, without Gremlin-Platforms, it lists what it sees without ✓ or ✗ marks.")
                         wrapMode: Text.Wrap
                         font.family: Style.uiFont
                         font.pixelSize: Style.dp(11.5)
@@ -600,7 +600,7 @@ Window {
                     }
                     Text {
                         visible: _win.compactDevices.length === 0
-                        text: "This program sees no game devices."
+                        text: "No game devices found. Plug one in, then choose Refresh."
                         font.family: Style.uiFont
                         font.pixelSize: Style.dp(13)
                         color: Style.fgMuted
@@ -672,6 +672,19 @@ Window {
                             visible: _win.sel.seen === false
                             Layout.fillWidth: true
                             text: _win.sel.detail || ""
+                            wrapMode: Text.Wrap
+                            font.family: Style.uiFont
+                            font.pixelSize: Style.dp(13)
+                            color: Style.fgMuted
+                        }
+
+                        Text {
+                            objectName: "noControlsDetail"
+                            visible: _win.sel.seen !== false && tester.selectedKey !== ""
+                                     && tester.axes.length === 0 && tester.buttons.length === 0
+                                     && tester.hats.length === 0
+                            Layout.fillWidth: true
+                            text: "This device isn't reporting any controls. If it's a stick, check that Windows can see it in Set up USB game controllers."
                             wrapMode: Text.Wrap
                             font.family: Style.uiFont
                             font.pixelSize: Style.dp(13)

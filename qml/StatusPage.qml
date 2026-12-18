@@ -509,8 +509,8 @@ Item {
             return
         // It changes the running profile: refused while running (03 Q6).
         if (typeof backend !== "undefined" && backend && backend.gremlinActive) {
-            _doneTitle = "Delete stopped"
-            _doneMessage = "Stop the profile first. A device can't be deleted while the profile is running."
+            _doneTitle = "Couldn't delete the device"
+            _doneMessage = "The profile is still running. Stop it, then delete the device."
             _doneDialog.open()
             return
         }
@@ -533,29 +533,29 @@ Item {
     function explainBody() {
         var lines = ["Delete " + _deleteName + "."]
         if (_deleteKeepModule)
-            lines.push("This does not delete the vJoy or Xbox module file. Only actions stored on this device are removed. Actions from input devices stay.")
+            lines.push("This doesn't delete the vJoy or Xbox module file. It removes only the actions stored on this device, and actions from input devices stay.")
         else
-            lines.push("This removes this device's folder (its settings, device map, images and recovery copy) and its actions in every mode. The card's size and stack are cleared.")
+            lines.push("This removes this device's folder (its settings, device map, images and recovery copy) and its actions in every mode. It also clears the card's size and stack.")
         if (!_deleteKeepModule)
-            lines.push("vJoy and Xbox module files stay. Other input devices that use them are not changed.")
+            lines.push("The vJoy and Xbox module files stay, and other input devices that use them don't change.")
         if (!_deleteKeepModule && _deleteListed)
             lines.push("The Windows device stays, and its card stays without a module.")
         else if (!_deleteListed)
-            lines.push("This device is not connected, so no card will remain.")
+            lines.push("This device isn't connected, so no card will be left.")
         // 03 S90, 10 S21: always kept; the user is not asked.
-        lines.push("An autosave of this device is kept in the Device Library first, so it can be copied back. If the autosave can't be kept, nothing is deleted.")
+        lines.push("The program first keeps an autosave of this device in the Device Library, so you can copy it back. If it can't keep the autosave, nothing is deleted.")
         return lines.join("\n\n")
     }
 
     // The red confirm's text (step 2 of 3, 03 S90).
     function confirmBody() {
-        var line = "An autosave is kept in the Device Library first."
+        var line = "The program keeps an autosave in the Device Library first."
         if (_deleteKeepModule)
-            line += " The output module file stays. Only this device's actions are removed."
+            line += " The output module file stays, and only this device's actions are removed."
         else if (_deleteListed)
-            line += " Its card will stay, without a module."
+            line += " Its card stays, without a module."
         else
-            line += " No card will remain."
+            line += " No card is left."
         return line
     }
 
@@ -576,15 +576,15 @@ Item {
         var name = String(card.rawName || card.cardName || card.name || "")
         var guid = String(card.guid || "")
         _startFreshGate.confirmThen("Start Fresh?",
-            name + "'s module file is damaged and can't be read. Start Fresh moves it"
-                + " aside, keeping it as a copy, and starts an empty setup for this device:"
+            name + "'s module file is damaged and can't be read. Start Fresh keeps it"
+                + " as a copy and begins an empty setup for this device, so"
                 + " its device map, claims and calibration start over. Nothing is deleted.",
             "Start Fresh", function() {
                 var copy = model ? model.startFresh(name, guid) : ""
-                _doneTitle = copy ? "Started fresh" : "Start Fresh stopped"
+                _doneTitle = copy ? "Started fresh" : "Couldn't start fresh"
                 _doneMessage = copy
                     ? "The damaged file was kept as:\n" + copy
-                    : "The file could not be moved. It may be open in another program."
+                    : "The program couldn't move the file. It may be open in another program. Close it and try again."
                 _doneDialog.open()
             }, null, true)
     }
@@ -600,11 +600,11 @@ Item {
         try {
             result = JSON.parse(rawResult)
         } catch (err) {
-            result = { ok: false, error: "The delete could not be read." }
+            result = { ok: false, error: "The program couldn't read the result of the delete. Check the device list before you try again." }
         }
         if (!result.ok) {
-            _doneTitle = "Delete stopped"
-            _doneMessage = String(result.error || "The device was not deleted.")
+            _doneTitle = "Couldn't delete the device"
+            _doneMessage = String(result.error || "The device wasn't deleted.")
             _doneDialog.open()
             return
         }
@@ -618,7 +618,7 @@ Item {
         else
             done += " No card remains."
         if (result.profileSaved === false)
-            done += " Save the profile to keep the removal of those actions."
+            done += " Save the profile to keep this removal."
         _doneTitle = "Device deleted"
         _doneMessage = done
         _doneDialog.open()
@@ -895,7 +895,7 @@ Item {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     color: Style.fg
-                    text: "HidHide update not finished: devices aren't hidden"
+                    text: "HidHide didn't finish updating, so your devices aren't hidden yet."
                 }
                 Button {
                     objectName: "homeFinishUpdate"
@@ -1445,7 +1445,7 @@ Item {
 
         background: Rectangle {
             color: Style.background
-            border.color: _doneTitle === "Delete stopped" ? Style.danger : Style.accent
+            border.color: _doneTitle === "Couldn't delete the device" ? Style.danger : Style.accent
             border.width: Style.dp(1)
             radius: Style.dp(4)
         }
@@ -1478,7 +1478,7 @@ Item {
     Label {
         anchors.centerIn: parent
         visible: model !== null && shownCount === 0
-        text: "No devices to show. Plug in hardware, or right-click here › Hidden Cards to show one again."
+        text: "No devices to show. Plug one in, or right-click here and choose Hidden Cards to show a card again."
         color: Style.fgMuted
     }
 }

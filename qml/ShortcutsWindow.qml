@@ -93,7 +93,7 @@ Window {
             onClicked: _win.pinned = !_win.pinned
         }
         ToolTip.visible: _pinArea.containsMouse
-        ToolTip.text: _win.pinned ? "Unpin: closes when you click elsewhere" : "Pin: stays open when you click elsewhere"
+        ToolTip.text: _win.pinned ? "Unpin it and it closes when you click elsewhere" : "Pin it to keep it open when you click elsewhere"
     }
 
     ShortcutList {

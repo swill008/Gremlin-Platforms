@@ -83,7 +83,7 @@ ApplicationWindow {
                 return
             _win._waitingStop = false
             _win._waitingInUse = false
-            _win._note = "Run did not stop, so nothing was started."
+            _win._note = "The profile didn't stop, so nothing was started. Stop it, then try again."
         }
     }
 
@@ -137,8 +137,8 @@ ApplicationWindow {
                 return
             _win._finishing = false
             _win._promptMode = "restart"
-            _prompt.title = "HidHide is installed: one more restart"
-            _prompt.body = "Restart Windows to finish. Your devices aren't hidden until then."
+            _prompt.title = "HidHide is installed, but you need to restart once more."
+            _prompt.body = "Restart Windows to finish. Until then, your devices aren't hidden."
             _prompt.okText = "Restart now"
             _prompt.cancelText = "Restart later"
             _prompt.open()
@@ -169,7 +169,7 @@ ApplicationWindow {
         _note = ""
         var text = String(_drv.describe())
         if (text.length === 0) {
-            _note = "Nothing to apply."
+            _note = "There's nothing to apply."
             return
         }
         _promptMode = "apply"
@@ -189,8 +189,8 @@ ApplicationWindow {
             _promptMode = "run"
             _prompt.okText = "Yes"
             _prompt.cancelText = "No"
-            _prompt.title = "Run is on"
-            _prompt.body = "Run stops while the vJoy devices change. Continue?"
+            _prompt.title = "The profile is running"
+            _prompt.body = "The profile stops while the vJoy devices change. Continue?"
             _prompt.open()
             return
         }
@@ -541,6 +541,17 @@ ApplicationWindow {
                                 id: _rowsColumn
                                 width: _rows.width
 
+                                Label {
+                                    objectName: "vjoyNoDevices"
+                                    visible: _drv.vjoyDevices.length === 0 && _drv.vjoyLost.length === 0
+                                    x: Style.dp(6)
+                                    height: visible ? Style.dp(34) : 0
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: "No vJoy devices yet. Choose Add device to make one."
+                                    color: Style.fgMuted
+                                    font.pixelSize: Style.dp(13)
+                                }
+
                                 Repeater {
                                     id: _devRows
                                     model: _drv.vjoyDevices
@@ -579,7 +590,7 @@ ApplicationWindow {
                                                     font.bold: inUse
                                                     HoverHandler { id: _nameHover }
                                                     ToolTip.visible: inUse && _nameHover.hovered
-                                                    property string tip: inUse ? "in use by another program" : ""
+                                                    property string tip: inUse ? "In use by another program" : ""
                                                     ToolTip.text: tip
                                                 }
                                                 Repeater {
@@ -677,7 +688,7 @@ ApplicationWindow {
                                             }
                                             Label {
                                                 objectName: "vjoyLostMark_" + _lostRow.index
-                                                text: "lost in the vJoy update"
+                                                text: "Lost in the vJoy update"
                                                 color: Style.warn
                                                 font.pixelSize: Style.dp(12)
                                             }
@@ -752,7 +763,7 @@ ApplicationWindow {
                             wrapMode: Text.Wrap
                             color: Style.fgMuted
                             font.pixelSize: Style.dp(12)
-                            text: "Each device needs its own number of axes, buttons or hats, "
+                            text: "Each device needs a different number of axes, buttons or hats, "
                                   + "so Gremlin-Platforms can tell them apart."
                         }
                         Label {
@@ -836,7 +847,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     color: Style.warn
-                    text: "Restart needed to finish."
+                    text: "You need to restart to finish."
                 }
                 Button {
                     objectName: "driversRestartNow"

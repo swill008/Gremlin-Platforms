@@ -102,7 +102,7 @@ Rectangle {
         Body {
             objectName: "searchDetailEmpty"
             visible: !_detail.row
-            text: "Pick a result to see it here."
+            text: "Pick a result to see its details here."
             color: Style.fgMuted
         }
         // Nothing picked: the title stays at the top (01 S196).
@@ -227,7 +227,7 @@ Rectangle {
             text: "Undo"
             focusPolicy: Qt.NoFocus
             ToolTip.visible: hovered
-            ToolTip.text: "Undo the last change made here (Ctrl+Z)"
+            ToolTip.text: "Undo the last change you made here (Ctrl+Z)"
             onClicked: _detail.undoClicked()
         }
     }

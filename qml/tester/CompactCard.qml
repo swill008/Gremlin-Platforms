@@ -78,6 +78,17 @@ Rectangle {
             }
         }
         Text {
+            objectName: "noControlsText"
+            Layout.fillWidth: true
+            visible: (_card.device.axes || []).length === 0 && (_card.device.buttons || []).length === 0
+                     && (_card.device.hats || []).length === 0
+            wrapMode: Text.Wrap
+            text: "This device isn't reporting any controls. If it's a stick, check that Windows can see it in Set up USB game controllers."
+            font.family: Style.uiFont
+            font.pixelSize: Style.dp(11)
+            color: Style.fgMuted
+        }
+        Text {
             Layout.fillWidth: true
             visible: (_card.device.hats || []).length > 0
             text: "Hats: " + (_card.device.hats || []).map(function (h) {

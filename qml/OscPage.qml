@@ -264,7 +264,7 @@ Item {
             return true
         if (_pane.hasUnsaved()) {
             _pendingOpen = { key: key, title: title }
-            _pane.askLeave("The action editor has changes that are not saved.")
+            _pane.askLeave("You have unsaved changes in the action editor.")
             return false
         }
         if (_pane.open)
@@ -285,7 +285,7 @@ Item {
     function addFeedback(parentKey) {
         var key = String(_layout.addFeedback(parentKey) || "")
         if (!key.length) {
-            _message.show(String(_layout.feedbackMessage || "Feedback could not be added."), true)
+            _message.show(String(_layout.feedbackMessage || "The feedback couldn't be added."), true)
             return ""
         }
         _openParent(parentKey)
@@ -295,7 +295,7 @@ Item {
     function addCompanionFeedback(parentKey, kind) {
         var key = String(_layout.addCompanionFeedback(parentKey, kind) || "")
         if (!key.length) {
-            _message.show(String(_layout.feedbackMessage || "Feedback could not be added."), true)
+            _message.show(String(_layout.feedbackMessage || "The feedback couldn't be added."), true)
             return ""
         }
         _openParent(parentKey)
@@ -307,7 +307,7 @@ Item {
     function deleteFeedbackAsked(key, title) {
         Confirm.ask(_root, {
             title: "Delete this feedback?",
-            text: title + ". Nothing more is sent for it.",
+            text: "The program stops sending " + title + ".",
             undoable: true,
             action: "Delete Feedback",
             onAccept: function() {
@@ -333,7 +333,7 @@ Item {
             return
         }
         var n = Number(_layout.matchesSeen(text) || 0)
-        _addressDialog.hintText = "Matches " + n + " of the addresses seen"
+        _addressDialog.hintText = "Matches " + n + " of the addresses seen so far"
     }
 
     // Change Address… (one Undo step); the model's error shows on the message line.
@@ -372,7 +372,7 @@ Item {
             _message.show("Copied. Paste it where you set up Companion.", false)
             return true
         }
-        _message.show("Nothing to copy.", true)
+        _message.show("There's nothing to copy.", true)
         return false
     }
 
@@ -391,8 +391,8 @@ Item {
         var n = _devices.rowCount()
         return Confirm.ask(_root, {
             title: "Clear OSC inputs?",
-            text: n === 1 ? "The one OSC input goes from OSC's list, which every profile uses, with its actions."
-                : "All " + n + " OSC inputs go from OSC's list, which every profile uses, with their actions.",
+            text: n === 1 ? "This removes the OSC input and its actions from the OSC list, which every profile shares."
+                : "This removes all " + n + " OSC inputs and their actions from the OSC list, which every profile shares.",
             undoable: true,
             action: "Clear OSC Inputs",
             onAccept: function() {
@@ -407,8 +407,8 @@ Item {
         var n = keys.length
         Confirm.ask(_root, {
             title: n === 1 ? "Delete " + title + "?" : "Delete " + n + " OSC inputs?",
-            text: n === 1 ? "The OSC input goes, with its actions."
-                          : "The OSC inputs go, with their actions.",
+            text: n === 1 ? "This removes the OSC input and its actions."
+                          : "This removes the OSC inputs and their actions.",
             undoable: true,
             action: n === 1 ? "Delete Input" : "Delete " + n + " Inputs",
             onAccept: function() { _layout.deleteParents(keys) }
@@ -418,7 +418,7 @@ Item {
     function _askDeleteGroup(name) {
         Confirm.ask(_root, {
             title: "Delete group " + name + "?",
-            text: "Its inputs stay, in Ungrouped.",
+            text: "The inputs in it stay and move to Ungrouped.",
             undoable: true,
             action: "Delete Group",
             onAccept: function() { _layout.removeGroup(name) }
@@ -428,7 +428,7 @@ Item {
     function _askClearName(key, title, user) {
         Confirm.ask(_root, {
             title: "Clear the name of " + title + "?",
-            text: "Your name “" + user + "” goes; the address stays.",
+            text: "This removes your name “" + user + "”. The address itself stays.",
             undoable: true,
             action: "Clear Name",
             onAccept: function() { _layout.setUserName(key, "") }
@@ -443,9 +443,9 @@ Item {
         Confirm.ask(_root, {
             title: title ? "Delete action " + title + "?" : "Delete this action?",
             text: dirty
-                ? "The action editor is open on this input with changes that are not saved."
-                  + " Deleting the action closes it and drops those changes."
-                : "It goes from this input in this mode.",
+                ? "The action editor is open on this input and has unsaved changes."
+                  + " Deleting the action closes the editor and discards them."
+                : "This removes the action from this input in this mode.",
             undoable: true,
             action: "Delete Action",
             onAccept: function() {

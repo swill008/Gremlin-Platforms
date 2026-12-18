@@ -182,24 +182,24 @@ ApplicationWindow {
 
     // What each change says when it is done.
     readonly property var doneText: ({
-        "copy": "Copied. An autosave of the stick was kept first; Edit › Undo puts it back.",
-        "swap": "Swapped. An autosave of each stick was kept first; Edit › Undo puts them back.",
-        "output": "vJoy output changed. Edit › Undo puts it back.",
+        "copy": "Copied. The program kept an autosave of the stick first, and Edit › Undo puts it back.",
+        "swap": "Swapped. The program kept an autosave of each stick first, and Edit › Undo puts them back.",
+        "output": "The vJoy output changed. Edit › Undo puts it back.",
         "undo": "Undone.",
         "redo": "Redone.",
-        "import": "Device file added as a saved setup.",
-        "export": "Saved setup exported.",
+        "import": "The device file was added as a saved setup.",
+        "export": "The saved setup was exported.",
         "delete": "Deleted.",
-        "tidy": "Library tidied.",
+        "tidy": "The Library was tidied.",
         "save": "Saved to the Device Library.",
         "settings": "Device Library Settings saved.",
         "remove": "Removed from the Library.",
-        "deleteSetups": "Saved setups deleted. The stick keeps its settings.",
+        "deleteSetups": "The saved setups were deleted. The stick keeps its settings.",
         "deleteMany": "Deleted.",
-        "resetName": "Name reset to the device's own name. Edit › Undo puts your name back.",
-        "keep": "Kept as your own: the autosave limit never removes it.",
-        "restore": "Restored. An autosave of the stick was kept first; Edit › Undo puts it back.",
-        "exportCurrent": "Current setup exported."
+        "resetName": "The name is back to the device's own name. Edit › Undo puts your name back.",
+        "keep": "Kept as your own. The autosave limit never removes it.",
+        "restore": "Restored. The program kept an autosave of the stick first, and Edit › Undo puts it back.",
+        "exportCurrent": "The current setup was exported."
     })
 
     Connections {
@@ -247,15 +247,15 @@ ApplicationWindow {
                     : (isSetup || !deviceConnected || details.count > 0))
 
     // Why Swap, Change vJoy Output and Delete can't be used now (01 S206).
-    readonly property string busyReason: "Wait until the Library has finished."
+    readonly property string busyReason: "Wait until the Library finishes."
     readonly property string swapReason: busy ? busyReason
         : !hasSel ? "Pick a device first."
-        : "Only a stick that is plugged in can be swapped."
+        : "You can only swap a stick that's plugged in."
     readonly property string outputReason: busy ? busyReason
         : "Pick a device or one of its saved setups first."
     readonly property string deleteReason: busy ? busyReason
         : !hasSel ? "Pick a device or a saved setup first."
-        : several ? "Remove from Library works only on devices that aren't plugged in"
+        : several ? "Remove from Library only works on devices that aren't plugged in."
         : "This device has no saved setups to delete."
 
     function openCopy() {
@@ -264,7 +264,7 @@ ApplicationWindow {
         if (isDevice && details.hasCurrent !== true) {
             var newest = lib.newestSetup(details.key)
             if (!newest.length) {
-                showMessage(details.name + " has nothing to copy: it isn't set up here and has no saved setup.", true)
+                showMessage(details.name + " has nothing to copy. It isn't set up here and has no saved setup.", true)
                 return
             }
             lib.select(newest)
@@ -301,7 +301,7 @@ ApplicationWindow {
         else if (isSetup) {
             var key = details.key
             askConfirm("Delete the saved setup “" + details.name + "”?",
-                       "It is removed from the Device Library.",
+                       "The Device Library no longer keeps it.",
                        "Delete Saved Setup", function() { _lib.lib.deleteItem(key) })
         }
         else if (!deviceConnected)
@@ -327,7 +327,7 @@ ApplicationWindow {
             + (details.count > 0 ? " and " + _setupsText(details.count) : "")
             + " from the Library?"
         // Delete Device's autosave goes too; History keeps it all (S51).
-        var body = plan.module_file ? "Its folder here (settings, map, images) goes too." : ""
+        var body = plan.module_file ? "Its folder here (settings, map, images) is removed too." : ""
         askConfirm(heading, body, "Remove from Library", function() { _lib.runRemove([key]) })
     }
 
@@ -335,8 +335,8 @@ ApplicationWindow {
     function askClearSetup() {
         var key = details.key
         askConfirm("Clear the setup of " + details.name + "?",
-                   "As Delete Device on Home: an autosave is kept in the Device Library first, "
-                   + "then its module file and its bindings go. The stick stays plugged in "
+                   "This works like Delete Device on Home. The program first keeps an autosave in the Device Library, "
+                   + "then removes the module file and its bindings. The stick stays plugged in, "
                    + "with no setup.",
                    "Clear Setup", function() { _lib.runClearSetup(key) })
     }
@@ -345,7 +345,7 @@ ApplicationWindow {
         var key = details.key
         askConfirm("Delete " + details.name + "'s "
                    + (details.count === 1 ? "saved setup" : details.count + " saved setups") + "?",
-                   "They are removed from the Device Library. The stick keeps its settings.",
+                   "The Device Library no longer keeps them. The stick keeps its settings.",
                    "Delete Saved Setups", function() { _lib.lib.deleteSavedSetups(key) })
     }
 
@@ -395,15 +395,15 @@ ApplicationWindow {
         }
         if (what === "delete")
             askConfirm("Delete these " + keys.length + " saved setups?",
-                       lines.join("\n") + "\n\nThey are removed from the Device Library.",
+                       lines.join("\n") + "\n\nThe Device Library no longer keeps them.",
                        "Delete Saved Setups", function() { _lib.lib.deleteMany(keys) })
         else
             askConfirm("Remove these " + keys.length + " devices"
                        + (setups ? " and their " + (setups === 1 ? "saved setup" : setups + " saved setups") : "")
                        + " from the Library?",
                        lines.join("\n")
-                       + (files ? "\n\nA device folder still here goes too, as Delete Device on Home "
-                                  + "does: an autosave is kept first." : ""),
+                       + (files ? "\n\nA device folder that's still here is removed too, as Delete Device does on Home. "
+                                  + "The program keeps an autosave first." : ""),
                        "Remove from Library", function() { _lib.runRemove(keys) })
     }
 
@@ -442,7 +442,7 @@ ApplicationWindow {
             if (lib.removalPlan(keys[i]).module_file) {
                 lib.endRemove()
                 showMessage((plan.shown || plan.name) + "'s module file is still here"
-                            + (res.keptFile ? ": another stick uses it." : ".")
+                            + (res.keptFile ? " because another stick uses it." : ".")
                             + " Nothing was removed from the Library.", true)
                 return
             }
@@ -461,7 +461,7 @@ ApplicationWindow {
         if (!ok)
             return
         lib.refresh()
-        showMessage("Setup cleared. An autosave was kept in the Device Library first.", false, true)
+        showMessage("The setup is cleared. The program kept an autosave in the Device Library first.", false, true)
     }
 
     // S48: back on its own stick, as Copy does.
@@ -479,8 +479,8 @@ ApplicationWindow {
     function askRestore() {
         var key = details.key
         _restoreDlg.ask("Restore “" + details.name + "” to " + details.deviceName + "?",
-                        "It is put back on the stick as Copy does: an autosave of the stick is "
-                        + "kept first, and Edit › Undo puts it back.",
+                        "The program puts it back on the stick the way Copy does. It keeps an autosave of the stick "
+                        + "first, and Edit › Undo puts that back.",
                         function() { _lib.lib.restoreToStick(key) })
     }
 
@@ -534,7 +534,7 @@ ApplicationWindow {
                 what === "" && row && row.kind === "device"
                     ? MenuModel.action("Remove from Library…", function() {}, false, {
                           shownOff: true,
-                          tip: "Remove from Library works only on devices that aren't plugged in" })
+                          tip: "Remove from Library only works on devices that aren't plugged in." })
                     : null
             ], [], _lib._undoHeader())
         }
@@ -588,14 +588,14 @@ ApplicationWindow {
                 : null,
             connected ? null
                 : MenuModel.action("Remove from Library…", function() { _lib.askRemove() }, free,
-                                   { danger: true, tip: "Gone from the Library, with its saved setups" }),
+                                   { danger: true, tip: "The Library no longer keeps it or its saved setups" }),
             connected
                 ? MenuModel.action("Clear Setup…", function() { _lib.askClearSetup() }, free,
-                                   { danger: true, tip: "Its settings go; the stick stays plugged in" })
+                                   { danger: true, tip: "This removes its settings. The stick stays plugged in." })
                 : null,
             connected && d.count > 0
                 ? MenuModel.action("Delete Saved Setups…", function() { _lib.askDeleteSetups() }, free,
-                                   { danger: true, tip: "Only the saved setups go; its settings stay" })
+                                   { danger: true, tip: "This removes only the saved setups. Its settings stay." })
                 : null
         ], [], _lib._undoHeader())
     }
@@ -1634,8 +1634,8 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: _saveDlg.hasModule
-                      ? "Keeps " + _saveDlg.deviceName + "'s module file now, and its bindings from the profiles you tick: one saved setup per profile, named after the profile."
-                      : "Keeps " + _saveDlg.deviceName + "'s bindings from the profiles you tick: one saved setup per profile, named after the profile. It has no module file here."
+                      ? "Saves " + _saveDlg.deviceName + "'s module file now, plus its bindings from each profile you tick. You get one saved setup per profile, named after the profile."
+                      : "Saves " + _saveDlg.deviceName + "'s bindings from each profile you tick. You get one saved setup per profile, named after the profile. It has no module file here."
             }
             Repeater {
                 model: _saveDlg.profiles
@@ -1661,8 +1661,8 @@ ApplicationWindow {
             }
             Label {
                 visible: _saveDlg.profiles.length === 0
-                text: _saveDlg.hasModule ? "No profile has bindings for it: only the module file is kept."
-                                         : "No profile has bindings for it: there is nothing to save."
+                text: _saveDlg.hasModule ? "None of your profiles use this device yet, so only the module file is saved."
+                                         : "None of your profiles use this device yet, so there's nothing to save."
                 color: Style.fgMuted
                 font.pixelSize: Style.dp(12)
             }
