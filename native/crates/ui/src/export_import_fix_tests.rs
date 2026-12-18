@@ -141,6 +141,18 @@ fn message_line_stub() -> String {
     format!("    component MessageLine: Rectangle {{\n{body}\n    }}\n")
 }
 
+/// The real `FileLinks.qml` as an inline component, over the `_st` and `FilePicker` stand-ins.
+fn file_links_stub() -> String {
+    let text = src(include_str!("../../../../qml/FileLinks.qml"));
+    let at = text
+        .find("\nColumnLayout {\n")
+        .expect("FileLinks' ColumnLayout")
+        + "\nColumnLayout {\n".len();
+    let end = text.rfind('}').expect("FileLinks' end");
+    let body = text[at..end].replace("Style.", "_st.");
+    format!("    component FileLinks: ColumnLayout {{\n{body}\n    }}\n")
+}
+
 /// The stand-ins and helpers put into the window's root. `ANSWERS` is the backend's script.
 const STUBS: &str = r##"
     property string result: ""
@@ -219,8 +231,11 @@ const STUBS: &str = r##"
         property var nameFilters: []
         property var folder
         property var currentFile
+        property string startIn
+        property var _memory: ({ linkFolder: function(path) { return "here:" + path } })
         signal picked(var selected)
         function open() {}
+        function localPath(url) { return String(url).replace("file:///", "") }
     }
     component DismissibleDialog: QtObject {
         function confirmThen() {}
@@ -231,17 +246,20 @@ const STUBS: &str = r##"
         property string reason
     }
 MESSAGELINE
+FILELINKS
 RUNNING
     component DevicePackModel: QtObject {
         property bool packExporting: false
         signal packExported(string raw)
         property var answers: ANSWERS
         property var calls: []
+        // The selection the last import was asked with.
+        property string sent: ""
         function packDevices() { calls.push("packDevices"); return JSON.stringify({ devices: answers.devices }) }
         function peekPackDeviceById(name, guid) { calls.push("peekPackDeviceById"); return JSON.stringify(answers.peek) }
         function peekPackZip(url) { calls.push("peekPackZip"); return JSON.stringify(answers.zip) }
         function previewPackImport(url, name, sel) { calls.push("previewPackImport"); return JSON.stringify(answers.preview) }
-        function importPack(url, target, sel) { calls.push("importPack"); return JSON.stringify(answers.imp) }
+        function importPack(url, target, sel) { calls.push("importPack"); sent = sel; return JSON.stringify(answers.imp) }
         function canUndoPackImport() { return answers.canUndo === true }
         function keepPackImport() { calls.push("keepPackImport") }
         function undoPackImport(force) { calls.push("undoPackImport"); return JSON.stringify(answers.undo) }
@@ -316,7 +334,8 @@ SCRIPT
 const DEFAULTS: &str = r#"({
     devices: [{ name: "Test Stick", guid: "7e570001-0001-7e57-7e57-000000000001", label: "Test Stick", canExport: true, hasFile: true }],
     peek: { ok: true, device: "Test Stick", sizeText: "12 KB", photoUrl: "", modes: [{ name: "Default", count: 2 }, { name: "Combat", count: 1 }] },
-    zip: { ok: true, suggestedName: "Test Stick", exportedName: "Test Stick", deviceHasFolder: true, notes: {}, drivers: [], photoUrl: "",
+    zip: { ok: true, suggestedName: "Test Stick", exportedName: "Test Stick",
+           match: { name: "Test Stick", guid: "7e570001-0001-7e57-7e57-000000000001" }, notes: {}, drivers: [], photoUrl: "",
            sections: [
                { id: "in", kind: "input", title: "Input module", items: [{ id: "in/module", title: "Module file", checked: true }] },
                { id: "out:vJoy 1", kind: "output", title: "vJoy 1", target: "vJoy 1", items: [{ id: "out:vJoy 1/module", title: "Module file", checked: true }] }
@@ -374,6 +393,7 @@ fn window_qml(overrides: &str, script: &str) -> String {
         .replace("ANSWERS", &answers)
         .replace("RUNNING", &running_note_stub())
         .replace("MESSAGELINE", &message_line_stub())
+        .replace("FILELINKS", &file_links_stub())
         .replace("SCRIPT", script);
     let mut out = String::from("import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Layouts\nimport QtQuick.Window\n\n");
     out.push_str(&kept[..root]);
@@ -463,7 +483,7 @@ fn import_and_restore_import_are_grey_while_the_profile_runs() {
 fn the_name_box_takes_the_files_device_name_when_nothing_else_is_suggested() {
     let Some(got) = scenario(
         "the_name_box_takes_the_files_device_name_when_nothing_else_is_suggested",
-        r#"({ zip: { ok: true, suggestedName: "", exportedName: "Gladiator EVO", deviceHasFolder: false, notes: {}, drivers: [], photoUrl: "",
+        r#"({ zip: { ok: true, suggestedName: "", exportedName: "Gladiator EVO", match: null, notes: {}, drivers: [], photoUrl: "",
               sections: [{ id: "in", kind: "input", title: "Input module", items: [{ id: "in/module", title: "Module file", checked: true }] }] } })"#,
         r#"
         openFile("file:///C:/files/evo.gmap")
@@ -630,8 +650,8 @@ fn a_refused_import_shows_the_refusal_and_no_question() {
 // ---- what the question lists (decisions 4, 6, 7, 8, 16) --------------------------------------
 
 /// Fails on the old code: the question is made from the old preview keys only, so another
-/// device an action names, OSC inputs and targets that will be added, the sentences of what a
-/// file brings and a mode a Change Mode names that isn't here are never shown.
+/// device an action names, OSC inputs and targets that will be added and a mode a Change Mode
+/// names that isn't here are never shown.
 #[test]
 fn the_question_lists_what_the_file_brings() {
     let Some(got) = scenario(
@@ -641,11 +661,10 @@ fn the_question_lists_what_the_file_brings() {
         openFile("file:///C:/files/stick.gmap")
         _hw.answers.preview = { ok: true, device: "Test Stick", pieces: ["The input module"], modes: [], hasModuleFile: true,
                                 otherDevices: ["Throttle"], missingOsc: ["OSC Button 4"], oscTargets: ["Lights"],
-                                brings: ["Runs a program: C:\\Tools\\go.exe"], wrongModes: ["Night Flight"] }
+                                wrongModes: ["Night Flight"] }
         askImport()
         var t = _warnText.text
-        var parts = ["Uses another device: Throttle.", "Will be added to OSC:", "OSC Button 4", "Lights",
-                     "Runs a program: C:\\Tools\\go.exe", "Night Flight"]
+        var parts = ["Uses another device: Throttle.", "Will be added to OSC:", "OSC Button 4", "Lights", "Night Flight"]
         var seen = []
         for (var i = 0; i < parts.length; ++i)
             seen.push(t.indexOf(parts[i]) >= 0)
@@ -654,7 +673,111 @@ fn the_question_lists_what_the_file_brings() {
     ) else {
         return;
     };
-    assert_eq!(got, "true,true,true,true,true,true");
+    assert_eq!(got, "true,true,true,true,true");
+}
+
+/// 08 S137, S139. Fails on the old code: a program was one line of text with nothing to link it
+/// by, and keys, addresses, sounds and missing vJoy controls were not said at all.
+#[test]
+fn the_question_links_programs_and_says_what_the_file_does() {
+    let Some(got) = scenario(
+        "the_question_links_programs_and_says_what_the_file_does",
+        "({})",
+        r#"
+        openFile("file:///C:/files/stick.gmap")
+        var program = { kind: "program", path: "<user>\\tools\\hello.exe", arguments: "--quiet", inputs: ["Button 20 in Keys"] }
+        function asked(links, does) {
+            return { ok: true, device: "Test Stick", pieces: ["The input module"], modes: [], hasModuleFile: true,
+                     facts: { links: links, does: does } }
+        }
+        _hw.answers.preview = asked([program], ["Types keys: Button 1 in Keys", "Brings 1 sound: beep.wav"])
+        askImport()
+        var shown = [xNamed("packLinksTitle").text, xNamed("fileLinkTitle").text, xNamed("fileLinkPath").text,
+                     xNamed("fileLinkState").text, xNamed("packFacts").text]
+        // Nothing is linked until the user does it.
+        runImport()
+        shown.push(JSON.stringify(JSON.parse(_hw.sent).links))
+        askImport()
+        var link = xWhere(function(o) { return o.objectName === "fileLinkButton" })
+        link[link.length - 1].clicked()
+        var picker = xNamed("fileLinkPicker")
+        shown.push(picker.startIn)
+        picker.picked("file:///C:/Apps/hello.exe")
+        runImport()
+        shown.push(JSON.stringify(JSON.parse(_hw.sent).links))
+        // Another question starts with nothing linked, and an empty one shows no titles.
+        _hw.answers.preview = asked([], [])
+        askImport()
+        shown.push(JSON.stringify(_links.chosen), _links.visible, xNamed("packFactsTitle").visible)
+        return shown.join("|")
+        "#,
+    ) else {
+        return;
+    };
+    assert_eq!(
+        got,
+        "Starts programs|Button 20 in Keys starts this program with “--quiet”|\
+         <user>\\tools\\hello.exe|Not linked|\
+         \u{2022} Types keys: Button 1 in Keys\n\u{2022} Brings 1 sound: beep.wav|{}|\
+         here:<user>\\tools\\hello.exe|{\"<user>\\\\tools\\\\hello.exe\":\"C:/Apps/hello.exe\"}|\
+         {}|false|false"
+    );
+}
+
+/// 08 S59a. Fails on the old code: a file from another PC opened with As a new device, and the
+/// device was looked for by name alone, so a twin's file went onto the first of the two.
+#[test]
+fn a_file_goes_onto_the_one_device_it_is_for() {
+    let Some(got) = scenario(
+        "a_file_goes_onto_the_one_device_it_is_for",
+        "({})",
+        r#"
+        _hw.answers.devices = [
+            { name: "Gladiator", guid: "{AAAA}", label: "Gladiator", canExport: true, hasFile: true },
+            { name: "Gladiator", guid: "{BBBB}", label: "Gladiator (2)", canExport: false, hasFile: false }
+        ]
+        reloadDevices()
+        function opened(match) {
+            _hw.answers.zip = { ok: true, suggestedName: "", exportedName: "Gladiator", match: match, notes: {}, drivers: [],
+                                photoUrl: "", sections: [] }
+            openFile("file:///C:/files/evo.gmap")
+            return [importTarget, _saveAs.text, importGuid, xNamed("packImportDevice").currentIndex].join(",")
+        }
+        var all = [opened({ name: "Gladiator", guid: "{BBBB}" })]
+        // There and back keeps the twin.
+        setTarget("new")
+        setTarget("existing")
+        all.push([importGuid, JSON.parse(selectionJson()).targetGuid].join(","))
+        all.push(opened(null))
+        // A Home card's own Import goes onto that card's device, whatever the file says.
+        openFor("import", "Gladiator", "{AAAA}")
+        all.push(opened({ name: "Gladiator", guid: "{BBBB}" }))
+        return all.join("|")
+        "#,
+    ) else {
+        return;
+    };
+    assert_eq!(
+        got,
+        "existing,Gladiator,{BBBB},1|{BBBB},{BBBB}|new,Gladiator,,-1|existing,Gladiator,{AAAA},0"
+    );
+}
+
+/// A name or a note in the file is shown as it is, never read as markup (picture 1). Fails on
+/// the old code: no text of the window said so, and "<b>Bold</b>" came out bold.
+#[test]
+fn texts_from_the_file_are_plain_text() {
+    let Some(got) = scenario(
+        "texts_from_the_file_are_plain_text",
+        "({})",
+        r#"
+        var plain = ["packNotes", "packWarningText", "packFacts", "packIgnoredText"]
+        return plain.map(function(name) { return xNamed(name).textFormat === Text.PlainText }).join(",")
+        "#,
+    ) else {
+        return;
+    };
+    assert_eq!(got, "true,true,true,true");
 }
 
 // ---- decision 8: what Export left out is said ------------------------------------------------

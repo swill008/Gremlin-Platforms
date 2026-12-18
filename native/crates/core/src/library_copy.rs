@@ -618,7 +618,7 @@ fn prop_vjoy(element: &Element, name: &str) -> i64 {
 
 /// What an action sends to a vJoy: (vjoy, kind word, control number) of a Map to vJoy action
 /// and of each Macro vJoy step.
-fn vjoy_sends(action: &Element) -> Vec<(i64, String, i64)> {
+pub(crate) fn vjoy_sends(action: &Element) -> Vec<(i64, String, i64)> {
     let mut sends = Vec::new();
     match action.attribute("type") {
         Some("map-to-vjoy") => sends.push((

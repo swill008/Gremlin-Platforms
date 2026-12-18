@@ -488,7 +488,11 @@ fn known_devices_and_matches_match_python() {
         .iter()
         .map(|r| r["name"].as_str().unwrap().to_owned())
         .collect();
-    assert_eq!(PackStore::known_device_names(&rig.store), want);
+    let names: Vec<String> = PackStore::known_devices(&rig.store)
+        .into_iter()
+        .map(|known| known.name)
+        .collect();
+    assert_eq!(names, want);
     let have: Vec<(String, bool, bool)> = rig
         .store
         .known_devices()

@@ -850,8 +850,13 @@ impl PackStore for LibraryStore {
         Ok(())
     }
 
-    fn known_device_names(&self) -> Vec<String> {
-        self.known_devices().into_iter().map(|r| r.name).collect()
+    fn known_devices(&self) -> Vec<KnownDevice> {
+        let row = |r: KnownRow| KnownDevice {
+            name: r.name,
+            guid: r.guid,
+            connected: r.connected,
+        };
+        self.known_devices().into_iter().map(row).collect()
     }
 
     fn makes_device_photo(&self, doc: &Doc) -> bool {

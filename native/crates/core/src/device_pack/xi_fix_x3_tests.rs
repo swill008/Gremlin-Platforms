@@ -11,7 +11,7 @@ use std::fs;
 use serde_json::json;
 
 use super::*;
-use crate::device_pack::describe::{brings, control_lines, moved_actions, wire_lines, zoom_text};
+use crate::device_pack::describe::{control_lines, moved_actions, wire_lines, zoom_text};
 use crate::library_build::{gmap_name, readable_pack, DiskExport};
 
 fn left_plan(fx: &Fixture) -> ExportPlan {
@@ -272,19 +272,5 @@ fn a_wire_sentence_follows_the_output_when_it_moves() {
     assert_eq!(
         wire_lines(&mode, &library, &NoWorld),
         vec!["Button 1 \u{2192} vJoy 4 B3"]
-    );
-}
-
-#[test]
-fn the_window_says_what_a_file_runs_plays_and_loads() {
-    // Old code said nothing about them. (Needs `pack_refs::refs_of` from the merge.)
-    let run = "<action id=\"11111111-0000-0000-0000-000000000001\" type=\"run-command\">\
-               <property type=\"string\"><name>executable</name><value>C:\\Tools\\light.exe</value></property>\
-               </action>"
-        .to_owned();
-    let said = brings(&[run]);
-    assert_eq!(
-        said,
-        vec!["Runs a program: C:\\Tools\\light.exe".to_owned()]
     );
 }
