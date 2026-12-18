@@ -21,7 +21,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 
 from . import pack_helpers as ph
 from . import wtools
-from .harness import WAIT_S, Item, Ui
+from .harness import WAIT_S, Item, Ui, named
 
 LIBRARY = "Device Library"
 
@@ -241,6 +241,14 @@ def test_a_second_stick_imported_as_new_gets_its_own_card(
     ph.export_to(ui, program, files / "pilot.gmap")
     ph.with_other_id(files / "pilot.gmap", files / "second.gmap", ph.device_hex(second))
     ph.open_file(ui, program, files / "second.gmap")
+    # One device here has the file's name, so Onto an existing device is
+    # chosen at first (08 S59a); this test imports a second stick as new.
+    ui.press(ph.TITLE, "packTargetNew")
+    ph.wait_rows(
+        ui,
+        lambda r: named(r, "packTargetNew")["checked"] is True,  # type: ignore[index]
+        "As a new device",
+    )
     ph.press_import(ui)
     ui.press(ph.TITLE, "packReplace")
     ph.wait_message(ui, "Saved")
