@@ -96,6 +96,8 @@ impl Fake {
                             check: f[0].as_str().unwrap().to_owned(),
                             why: f[1].as_str().unwrap().to_owned(),
                             fix: f[2].as_str().unwrap().to_owned(),
+                            detail: String::new(),
+                            path: String::new(),
                         })
                         .collect()
                 })
@@ -265,6 +267,16 @@ impl HealthBackend for Fake {
             .push(json!(["change", row.input_label, vjoy_id, kind, control]));
         st.pending.push(Record {
             name: format!("change {}", row.input_label),
+            done: false,
+        });
+        Ok(())
+    }
+
+    fn link_file(&self, row: &WindowRow, path: &str) -> Result<(), EditFailure> {
+        let mut st = self.inner.lock().unwrap();
+        st.edits.push(json!(["link", row.input_label, path]));
+        st.pending.push(Record {
+            name: format!("link {}", row.input_label),
             done: false,
         });
         Ok(())
@@ -549,4 +561,73 @@ fn the_picked_line_as_text() {
         "Elite \u{203a} Stick \u{203a} Default \u{203a} Gear (Button 2): vJoy 3 Button 2 \u{2192} \
          vJoy 3 Button 2, Key B \u{b7} Gone. Twice."
     );
+}
+
+/// 01 S208: "Not linked" is a check of its own. The top line counts it by itself, the Why
+/// panel gives the path as it came and Link…, and Link… is one change with one Undo. Fails on
+/// the old code: there was no such check, no `detail`, no `canLink`, no `link_file`.
+#[test]
+fn a_file_waiting_to_be_linked_is_counted_by_itself_and_linked_with_one_undo() {
+    let row = Arc::new(WindowRow {
+        source: "open".into(),
+        source_name: "shots".into(),
+        source_path: "C:/p/shots.xml".into(),
+        device_guid: "G".into(),
+        device_name: "Test Stick".into(),
+        mode: "Default".into(),
+        input_label: "Button 20".into(),
+        action_tag: "run-command".into(),
+        ..WindowRow::default()
+    });
+    let be = Fake::new(&json!({}), &json!([]));
+    {
+        let mut st = be.inner.lock().unwrap();
+        st.rows = vec![row.clone()];
+        st.findings.insert(
+            fkey(&row),
+            vec![HealthFinding {
+                check: "notLinked".into(),
+                why: "Button 20 starts a program.".into(),
+                fix: "You don't have to link it.".into(),
+                detail: "<user>\\tools\\hello.exe --quiet".into(),
+                path: "<user>\\tools\\hello.exe".into(),
+            }],
+        );
+    }
+    let mut win = HealthWindow::default();
+    let mut log = Vec::new();
+    let started = win.start(&be);
+    apply(&mut win, &started, &mut log);
+    assert_eq!(
+        win.status_text(),
+        "0 problems and 1 file not linked in 1 profile"
+    );
+    assert_eq!(win.problem_count(), 0);
+    // Rows: the profile, the device, the line.
+    let why = win.why(2);
+    assert_eq!(why["findings"][0]["canLink"], json!(true));
+    assert_eq!(
+        why["findings"][0]["detail"],
+        json!("<user>\\tools\\hello.exe --quiet")
+    );
+    assert_eq!(
+        why["findings"][0]["path"],
+        json!("<user>\\tools\\hello.exe")
+    );
+    assert!(!win.link_file(&be, 1, "C:\\x\\hello.exe").0, "a header");
+    let (done, changes) = win.link_file(&be, 2, "C:\\x\\hello.exe");
+    apply(&mut win, &changes, &mut log);
+    assert!(done);
+    assert_eq!(
+        be.inner.lock().unwrap().edits,
+        [json!(["link", "Button 20", "C:\\x\\hello.exe"])]
+    );
+    assert!(win.undo(&be).0, "one Undo takes the link back");
+    assert_eq!(be.inner.lock().unwrap().edits.len(), 2);
+}
+
+#[test]
+fn the_top_line_is_unchanged_when_nothing_waits_for_a_link() {
+    let win = HealthWindow::default();
+    assert_eq!(win.status_text(), "0 problems in 0 profiles");
 }

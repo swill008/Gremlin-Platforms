@@ -160,7 +160,10 @@ fn warnings(model: &ProfileModel, action: &Element, facts: &dyn FeedbackFacts) -
         }
         "load-profile" => {
             let path = text(action, "load-profile");
-            if missing_file(&path, facts) {
+            // 05 S184: waiting to be linked is no fault, the editor says so itself.
+            if gremlin_core::file_refs::is_unlinked(&path) {
+                Vec::new()
+            } else if missing_file(&path, facts) {
                 vec![Feedback::warning(format!(
                     "The profile file '{path}' doesn't exist, or the program can't open it. Choose another file."
                 ))]

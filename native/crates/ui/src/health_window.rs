@@ -112,6 +112,10 @@ pub struct HealthFinding {
     pub check: String,
     pub why: String,
     pub fix: String,
+    /// "Not linked": the path as it came and the arguments ("" for the other checks).
+    pub detail: String,
+    /// "Not linked": the path as it came, marked ("" for the other checks): where Link… opens.
+    pub path: String,
 }
 
 /// A row as one line of text (Copy as text): where, what, and why.
@@ -181,6 +185,9 @@ pub trait HealthBackend: Send + Sync {
     fn describe(&self, row: &WindowRow) -> String;
     /// `binding_edit.remove_binding(row)`; the backend keeps the record for the change.
     fn remove_binding(&self, row: &WindowRow) -> Result<(), EditFailure>;
+    /// Link… of a "Not linked" line: writes the picked file's path into the row's program or
+    /// profile in the open profile; the backend keeps the record for the change.
+    fn link_file(&self, row: &WindowRow, path: &str) -> Result<(), EditFailure>;
     /// `binding_edit.change_vjoy_target(row, vjoy_id, kind, control)`.
     fn change_vjoy_target(
         &self,
@@ -375,6 +382,8 @@ pub struct HealthWindow {
     staged: Option<Vec<Item>>,
     counts: BTreeMap<String, i64>,
     problem_count: i64,
+    /// Lines that wait to be linked (no fault, counted by themselves).
+    unlinked_count: i64,
     profile_count: i64,
     selected: HashSet<String>,
     anchor: i64,
@@ -394,6 +403,7 @@ impl Default for HealthWindow {
             staged: None,
             counts: BTreeMap::new(),
             problem_count: 0,
+            unlinked_count: 0,
             profile_count: 0,
             selected: HashSet::new(),
             anchor: -1,
@@ -518,7 +528,12 @@ impl HealthWindow {
                 shown.push((row.clone(), found));
             }
         }
-        self.problem_count = shown.len() as i64;
+        let waiting = |found: &[HealthFinding]| found.iter().all(|f| f.check == "notLinked");
+        self.problem_count = shown.iter().filter(|(_, f)| !waiting(f)).count() as i64;
+        self.unlinked_count = shown
+            .iter()
+            .filter(|(_, f)| f.iter().any(|f| f.check == "notLinked"))
+            .count() as i64;
         self.profile_count = shown
             .iter()
             .map(|(r, _)| (r.source.clone(), r.source_path.clone()))
@@ -620,14 +635,19 @@ impl HealthWindow {
         self.profile_count
     }
 
-    /// `statusText`: "N problem(s) in N profile(s)".
+    /// `statusText`: "N problem(s) in N profile(s)"; with files that wait to be linked:
+    /// "N problem(s) and N file(s) not linked in N profile(s)" (01 S208).
     pub fn status_text(&self) -> String {
         let (n, p) = (self.problem_count, self.profile_count);
-        format!(
-            "{n} {} in {p} {}",
-            if n == 1 { "problem" } else { "problems" },
-            if p == 1 { "profile" } else { "profiles" }
-        )
+        let problems = if n == 1 { "problem" } else { "problems" };
+        let profiles = if p == 1 { "profile" } else { "profiles" };
+        match self.unlinked_count {
+            0 => format!("{n} {problems} in {p} {profiles}"),
+            u => format!(
+                "{n} {problems} and {u} {} not linked in {p} {profiles}",
+                if u == 1 { "file" } else { "files" }
+            ),
+        }
     }
 
     /// `toggleFold`.
@@ -674,6 +694,9 @@ impl HealthWindow {
                     "why": f.why,
                     "fix": f.fix,
                     "fixHtml": fix_html(&f.fix),
+                    "detail": f.detail,
+                    "path": f.path,
+                    "canLink": f.check == "notLinked",
                 })).collect::<Vec<_>>(),
             }),
             _ => json!({}),
@@ -865,6 +888,21 @@ impl HealthWindow {
         let mut picked = self.picked();
         picked.sort_by(|a, b| (b.binding_index, &b.path).cmp(&(a.binding_index, &a.path)));
         self.edited(be, picked, |be, row| be.remove_binding(row))
+    }
+
+    /// Link… on the line `row`: its program or profile becomes the file at `path`, as one
+    /// change (one Undo).
+    pub fn link_file(&mut self, be: &dyn HealthBackend, row: i64, path: &str) -> (bool, Changes) {
+        let Some(Item::Result { row, found, .. }) =
+            usize::try_from(row).ok().and_then(|i| self.rows.get(i))
+        else {
+            return (false, Changes::default());
+        };
+        if path.is_empty() || !found.iter().any(|f| f.check == "notLinked") {
+            return (false, Changes::default());
+        }
+        let row = row.clone();
+        self.edited(be, vec![row], |be, row| be.link_file(row, path))
     }
 
     /// `changeTargetStart`: {vjoyId, inputType, inputId} ({} when it can't be changed).

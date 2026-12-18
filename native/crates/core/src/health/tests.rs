@@ -193,6 +193,7 @@ fn row(input_id: i64) -> Row {
         targets: vec![display(&target, &Fake::default(), &Profile::default())],
         target_keys: vec![target.clone()],
         references: vec![Reference::sends(target)],
+        unlinked: None,
     }
 }
 
@@ -387,6 +388,58 @@ fn counts_and_broken_count() {
     assert_eq!(total["notPlugged"], 0);
     assert_eq!(broken_count(&rows), 1, "the open profile only");
     assert_eq!(checks(&rows, &found, 3), Vec::<&str>::new());
+}
+
+/// 01 S208: a program that waits to be linked is its own check, with the words of the
+/// picture; it is no fault: not in the toolbar's number, and no other check sees it.
+#[test]
+fn a_program_waiting_to_be_linked_is_its_own_check() {
+    let waiting = Unlinked {
+        kind: "program",
+        path: "<user>\\tools\\hello.exe".to_owned(),
+        arguments: "--quiet --demo".to_owned(),
+    };
+    let linked = Row {
+        action_tag: "run-command".to_owned(),
+        input_id: "20".to_owned(),
+        references: Vec::new(),
+        target_keys: Vec::new(),
+        targets: Vec::new(),
+        unlinked: Some(waiting.clone()),
+        ..row(20)
+    };
+    let rows = [linked, row(4)];
+    let found = compute(&rows, &Fake::default());
+    assert_eq!(checks(&rows, &found, 0), ["notLinked"]);
+    assert_eq!(
+        found[0].findings[0].why,
+        "Button 20 starts a program that came with a device file. It isn't linked to a program on this PC, so the button does nothing."
+    );
+    assert_eq!(found[0].findings[0].fix, "You don't have to link it.");
+    assert_eq!(counts(&rows, &found)["notLinked"], 1);
+    assert_eq!(broken_count(&rows), 0);
+    assert_eq!(
+        link_detail(&waiting),
+        "<user>\\tools\\hello.exe --quiet --demo"
+    );
+    assert_eq!(label("notLinked"), "Not linked");
+}
+
+#[test]
+fn rows_of_marks_a_run_command_and_a_load_profile_that_wait_for_a_link() {
+    let text = "<profile version=\"16\"><inputs>\
+        <input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>20</input-id>\
+        <action-configuration><root-action>r</root-action><behavior>button</behavior></action-configuration></input></inputs><library>\
+        <action id=\"a\" type=\"run-command\"><property type=\"string\"><name>executable</name><value>&lt;unlinked&gt;C:\\t\\hello.exe</value></property>\
+        <property type=\"string\"><name>arguments</name><value>--quiet</value></property></action>\
+        <action id=\"r\" type=\"root\"><actions><action-id>a</action-id></actions></action></library>\
+        <modes><mode>Default</mode></modes></profile>";
+    let profile = crate::profile_xml::read(text).unwrap();
+    let rows = rows_of(&profile, "open", "p", "", &Fake::default());
+    let link = rows[0].unlinked.clone().expect("waits for a link");
+    assert_eq!(link.kind, "program");
+    assert_eq!(link.arguments, "--quiet");
+    assert!(rows[0].references.is_empty(), "no missing-file reference");
 }
 
 #[test]

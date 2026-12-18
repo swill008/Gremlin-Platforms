@@ -139,3 +139,32 @@ fn json_entries_carry_the_number_and_the_message() {
     let entry = Feedback::warning("x").to_json();
     assert_eq!(entry, serde_json::json!({"type": 2, "message": "x"}));
 }
+
+/// 05 S184: a Load Profile that waits to be linked is no fault and no warning, though the
+/// file is not on this PC.
+#[test]
+fn an_unlinked_profile_has_no_warning() {
+    let prop = "<property type=\"string\"><name>load-profile</name><value>";
+    let make = |path: &str| {
+        let path = path.replace('<', "&lt;").replace('>', "&gt;");
+        format!(
+            "<profile version=\"16\"><library><action id=\"u\" type=\"load-profile\">{prop}{path}</value></property></action></library></profile>"
+        )
+    };
+    let facts = Facts {
+        files: HashSet::new(),
+        xbox: true,
+        speech: true,
+        keys: KeyService::new(Arc::new(FakeKeyLayout)),
+    };
+    for (path, warned) in [("<unlinked>C:\\p\\b.xml", false), ("C:\\p\\b.xml", true)] {
+        let mut model = ProfileModel::load(&make(path), None, &LoadContext::default()).unwrap();
+        model.set_rules(Some(Arc::new(crate::validity::rules())));
+        let action = model.action("u").unwrap();
+        assert_eq!(
+            feedback(&model, action, &facts).is_empty(),
+            !warned,
+            "{path}"
+        );
+    }
+}

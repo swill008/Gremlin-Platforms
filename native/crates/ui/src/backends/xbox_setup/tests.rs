@@ -175,6 +175,7 @@ fn usage(role: &'static str, label: &str, mode: &str) -> Usage {
         action_tag: String::new(),
         own: true,
         texts: Vec::new(),
+        unlinked: None,
     }
 }
 

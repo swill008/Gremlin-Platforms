@@ -307,3 +307,37 @@ fn xbox_target_defaults_to_a_and_normalises_a_good_one() {
     );
     assert_eq!(actions::xbox_target_of(&action(&string("DPAD"))), "dpad");
 }
+
+/// 05 S184, 01 S208: a Run Command or Load Profile that waits to be linked shows its file
+/// name (never the mark) in the Bindings text and in Search, says what it waits for, and
+/// declares no missing file. Fails on the old code: the text showed `<unlinked>...`, a Load
+/// Profile declared a missing profile.
+#[test]
+fn a_file_waiting_for_a_link_shows_its_name_and_is_no_missing_file() {
+    let text = "<profile version=\"16\"><inputs>\
+        <input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
+        <action-configuration><root-action>r</root-action><behavior>button</behavior></action-configuration></input></inputs><library>\
+        <action id=\"a\" type=\"run-command\"><property type=\"string\"><name>executable</name><value>&lt;unlinked&gt;C:\\t\\hello.exe</value></property>\
+        <property type=\"string\"><name>arguments</name><value>--quiet</value></property></action>\
+        <action id=\"p\" type=\"load-profile\"><property type=\"string\"><name>load-profile</name><value>&lt;user&gt;\\flying.xml</value></property></action>\
+        <action id=\"r\" type=\"root\"><actions><action-id>a</action-id><action-id>p</action-id></actions></action></library>\
+        <modes><mode>Default</mode></modes></profile>";
+    let profile = crate::profile_xml::read(text).unwrap();
+    let uses = iter_usages(&profile, &Fake::default());
+    let acts: Vec<&Ref> = uses
+        .iter()
+        .filter(|r| r.usage.role == "uses-action")
+        .collect();
+    assert_eq!(acts.len(), 2);
+    assert_eq!(acts[0].usage.text, "Run Command: hello.exe");
+    assert_eq!(acts[0].usage.texts, ["hello.exe", "--quiet"]);
+    let waiting = acts[0].usage.unlinked.clone().unwrap();
+    assert_eq!(waiting.kind, "program");
+    assert_eq!(waiting.path, "<unlinked>C:\\t\\hello.exe");
+    assert_eq!(acts[1].usage.text, "Load Profile: flying.xml");
+    assert_eq!(acts[1].usage.unlinked.clone().unwrap().kind, "profile");
+    assert!(
+        !uses.iter().any(|r| r.usage.role == "loads-profile"),
+        "no missing-file reference"
+    );
+}

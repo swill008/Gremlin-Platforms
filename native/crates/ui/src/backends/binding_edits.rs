@@ -62,6 +62,11 @@ pub fn row_ref(row: &SearchRow) -> RowRef {
         action_name: row.action_name.clone(),
         input_label: row.input_label.clone(),
         custom_name: row.custom_name.clone(),
+        file: row
+            .unlinked
+            .as_ref()
+            .map(|u| u.path.clone())
+            .unwrap_or_default(),
     }
 }
 
@@ -178,6 +183,11 @@ impl Edits {
         self.edit(&mut |model, env| {
             binding_edit::change_vjoy_target(model, env, row, vjoy_id, kind, control)
         })
+    }
+
+    /// `binding_edit::link_file(row, path)`: Health's Link….
+    pub fn link_file(&self, row: &RowRef, path: &str) -> Result<(), EditFailure> {
+        self.edit(&mut |model, env| binding_edit::link_file(model, env, row, path))
     }
 
     /// What was done becomes one Undo step (`finish_edits`; Search calls it after each edit).
