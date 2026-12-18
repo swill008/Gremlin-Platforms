@@ -2892,3 +2892,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-18 | Release 2.0.5 prep (lead): version, notes, map check by script, package, installer, install and check, quick tests | lead release prep + map check | ~10 min | 8 min | 12:56-13:01 plus 2.0.4 put back on the PC |
 | 2026-12-18 | CI run 50366802432 (2.0.5): check, package, rust all green | CI | 37 min | 31 min | 13:01-13:32 |
 | 2026-12-18 | Release workflow 50372473525 (publish): 2.0.5 published, Setup 65.6 MB + zip 51.3 MB, tag on cd2b09dd4 | release workflow | 18 min | 19 min | 13:33-13:52 |
+| 2026-12-18 | Audit for editing unplugged devices: 4 read-only agents + lead checks + plan file | review / read-only study | 5-10 min | 3 min (agents), ~12 min with the lead | Explore agents, Sonnet |
+| 2026-12-18 | Four pictures for editing unplugged devices, on real screenshots (Device Bindings, Module Setup x2, card menu) + Sensitivity fault confirmed on screen | lead mock-up | ~5 min | ~8 min | |
