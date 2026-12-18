@@ -684,6 +684,15 @@ pub struct Engine {
     me: Weak<Engine>,
 }
 
+/// The seed of a fake stick's id (`gremlin_drivers::fakes::test_guid`), so it can come back.
+fn stick_seed(guid: &str) -> Option<u32> {
+    let first = guid.trim_start_matches('{').split('-').next()?;
+    u32::from_str_radix(first, 16)
+        .ok()?
+        .checked_sub(0x7E57_0000)
+        .filter(|seed| *seed <= 0xFFFF)
+}
+
 impl Engine {
     /// The fakes, the test clock, the input and output modules and the input thread
     /// (started). vJoy devices are opened at Run start (06 S106) and released at Stop.
@@ -2442,7 +2451,12 @@ impl Engine {
                 .and_then(|n| u32::try_from(n).ok())
                 .unwrap_or(0)
         };
-        let seed = NEXT_PLUG_SEED.fetch_add(1, Ordering::SeqCst);
+        let seed = match args.get("device").and_then(Value::as_str) {
+            Some(text) => {
+                stick_seed(text).ok_or_else(|| CallError::new("test.plug: bad device id.", Code::BadArgs))?
+            }
+            None => NEXT_PLUG_SEED.fetch_add(1, Ordering::SeqCst),
+        };
         let Some(fakes) = &self.fakes else {
             return Err(CallError::new("test.plug: test mode only.", Code::Failed));
         };
@@ -3363,14 +3377,18 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
     };
     add(
         "test.plug",
-        CallSpec::new("Test mode: plugs in a fake stick {name, axes, buttons, hats}.")
+        CallSpec::new("Test mode: plugs in a fake stick {name, axes, buttons, hats, device}.")
             .arg(
                 "name",
                 Arg::new(ArgType::Str).required().help("Its shown name."),
             )
             .arg("axes", count("Axes, 0-8.", 8.0))
             .arg("buttons", count("Buttons, 0-128.", 128.0))
-            .arg("hats", count("Hats, 0-4.", 4.0)),
+            .arg("hats", count("Hats, 0-4.", 4.0))
+            .arg(
+                "device",
+                Arg::new(ArgType::Str).help("The id of a fake stick unplugged before: it comes back."),
+            ),
         Engine::plug,
     );
     add(
