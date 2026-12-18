@@ -123,18 +123,18 @@ function topics() {
             body: "<p>Groups keep related controls together on the page.</p>"
                 + "<h4>How to</h4>"
                 + "<ul>"
-                + "<li>New group: right-click empty space, open <b>Groups</b>, type a name in <b>New Group</b>, then press <b>Enter</b>.</li>"
-                + "<li>Put controls in a group: select them, right-click and open <b>Group</b>. Type a name in <b>Group as</b>, or choose a group under <b>Move to</b>.</li>"
-                + "<li>Rename a group: right-click its header and choose <b>Rename Group</b>.</li>"
-                + "<li>Move or delete a group: open <b>Groups</b> and choose <b>Move Group Up</b>, <b>Move Group Down</b> or <b>Delete Group</b>.<ul>"
-                + "<li>Delete Group asks first. Its controls stay, in Ungrouped.</li>"
+                + "<li>To make a new group, right-click empty space, open <b>Groups</b>, type a name in <b>New Group</b>, then press <b>Enter</b>.</li>"
+                + "<li>To put controls in a group, select them, right-click and open <b>Group</b>. Then type a name in <b>Group as</b>, or choose a group under <b>Move to</b>.</li>"
+                + "<li>To rename a group, right-click its header and choose <b>Rename Group</b>.</li>"
+                + "<li>To move or delete a group, open <b>Groups</b> and choose <b>Move Group Up</b>, <b>Move Group Down</b> or <b>Delete Group</b>.<ul>"
+                + "<li><b>Delete Group</b> asks first. Its controls stay, and move to <b>Ungrouped</b>.</li>"
                 + "</ul></li>"
-                + "<li>Fold a group: click its header.</li>"
-                + "<li>Drag a control by its grey handle onto another control or onto a group header.<ul>"
-                + "<li>Drop on the top half to put it before, the bottom half to put it after.</li>"
-                + "<li>Drag a header to move the whole group.</li>"
+                + "<li>To fold a group, click its header.</li>"
+                + "<li>To move a control, drag it by its gray handle onto another control or onto a group header.<ul>"
+                + "<li>Drop on the top half to put it before, or on the bottom half to put it after.</li>"
+                + "<li>To move a whole group, drag its header.</li>"
                 + "</ul></li>"
-                + "<li>Sort: right-click empty space, open <b>Order</b>, then choose <b>By System Name</b>, <b>By Your Name</b> or <b>Group Names A to Z</b>.</li>"
+                + "<li>To sort the list, right-click empty space, open <b>Order</b>, then choose <b>By System Name</b>, <b>By Your Name</b> or <b>Group Names A to Z</b>.</li>"
                 + "</ul>",
             related: ["logical-device-find-control", "logical-device-menus"]
         },
@@ -165,11 +165,11 @@ function topics() {
             id: "logical-device-undo",
             section: main,
             title: "Undo a change on the Logical Device",
-            body: "<p><b>Undo</b> and <b>Redo</b> step back and forward through changes to the controls and groups. Up to 50 steps are kept.</p>"
+            body: "<p><b>Undo</b> and <b>Redo</b> step back and forward through changes to the controls and groups. The program keeps up to 50 steps.</p>"
                 + "<h4>How to</h4>"
                 + "<ul>"
                 + "<li>Choose <b>Undo</b> or <b>Redo</b> under the Find filters, or beside the right-click menu's title.</li>"
-                + "<li>Keys: <b>Ctrl+Z</b> to undo; <b>Ctrl+Y</b> or <b>Ctrl+Shift+Z</b> to redo.</li>"
+                + "<li>Press <b>Ctrl+Z</b> to undo, and <b>Ctrl+Y</b> or <b>Ctrl+Shift+Z</b> to redo.</li>"
                 + "</ul>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
@@ -178,9 +178,9 @@ function topics() {
                 + "</ul>"
                 + _good([
                     "To see a control's saved changes, right-click it and choose <b>History</b>; see <a href=\"topic:tools-history\">History</a>.",
-                    "Undo steps stay when you load another profile. Steps that changed the old profile's actions or hardware links are dropped.",
-                    "All Undo steps are cleared when a mode is deleted or when you <b>Discard</b> unsaved changes.",
-                    "They are also cleared when the Logical Device is reloaded: a Device Library <b>Restore…</b>, an import, or a History restore."
+                    "Undo steps stay when you load another profile. The program drops steps that changed the old profile's actions or hardware links.",
+                    "Deleting a mode, or choosing <b>Discard</b> on unsaved changes, clears all Undo steps.",
+                    "Reloading the Logical Device clears them too, for example with a Device Library <b>Restore…</b>, an import or a History restore."
                 ]),
             related: ["logical-device-menus"]
         },
@@ -201,12 +201,12 @@ function topics() {
                 + "<h4>What you see</h4>"
                 + "<p>The control shows its source on a row under it. Turn on <b>Show written by</b> in <b>Appearance…</b> to see it.</p>"
                 + "<ul>"
-                + "<li>On that row, an axis can be set to absolute or relative and given a scale.</li>"
-                + "<li>A button can be inverted with <b>Invert</b>.</li>"
+                + "<li>On that row, you can set an axis to absolute or relative and give it a scale.</li>"
+                + "<li>You can invert a button with <b>Invert</b>.</li>"
                 + "</ul>"
                 + _good([
                     "To remove the link, untick the control.",
-                    "You can tick two physical controls for one Logical Device control. Their values are not added up: the newest one wins. An axis takes whichever stick moved last; a button is released when either source is released.",
+                    "You can tick two physical controls for one Logical Device control. Their values aren't added up, because the newest one wins. An axis takes whichever stick moved last, and a button is released when either source is released.",
                     "To combine two axes into one value, put a " + _link("device-bindings-actions-merge-axis", "Merge Axis") + " on one of the stick axes, and add Map to Logical Device inside it.",
                     "Assign Hardware only picks what feeds the control; it never lists vJoy or Xbox. To send on, see " + _link("logical-device-send-to-xbox-vjoy", "Send a control to Xbox or vJoy") + "."
                 ]),
@@ -237,7 +237,7 @@ function topics() {
             section: main,
             title: "Send a control to Xbox or vJoy",
             body: "<p>A Logical Device control sends on to the Xbox controller or vJoy through an action, not through Assign Hardware.</p>"
-                + "<p>The whole path: physical control → Assign Hardware → Logical Device control → Map to Xbox or Map to vJoy → Xbox 360 Controller or vJoy device.</p>"
+                + "<p>Here's the whole path: physical control → Assign Hardware → Logical Device control → Map to Xbox or Map to vJoy → Xbox 360 Controller or vJoy device.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Right-click the control (for example Hat 1) and choose <b>Add Action</b>.</li>"
@@ -268,11 +268,11 @@ function topics() {
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Choose <b>Appearance…</b> on the page or in its right-click menu.</li>"
-                + "<li>Change the sections: <b>Shown</b>, <b>Handles</b>, <b>List</b>, <b>Group</b>, <b>Parent Row</b>, <b>Action Row</b>, <b>Text</b> and <b>Selection</b>.</li>"
+                + "<li>Change any of the sections: <b>Shown</b>, <b>Handles</b>, <b>List</b>, <b>Group</b>, <b>Parent Row</b>, <b>Action Row</b>, <b>Text</b> and <b>Selection</b>.</li>"
                 + "<li>Choose <b>Save Appearance</b>.</li>"
                 + "</ol>"
                 + _good([
-                    "The look is saved for this page, in the program settings.",
+                    "The program saves the look for this page, in its settings.",
                     "<b>Reset Appearance</b> restores the built-in look."
                 ]),
             related: ["device-bindings-actions-appearance"]
@@ -281,7 +281,7 @@ function topics() {
             id: "logical-device-menus",
             section: main,
             title: "Logical Device menus",
-            body: "<p>What each right-click menu on the Logical Device page holds.</p>"
+            body: "<p>Each right-click menu on the Logical Device page holds different commands. Here's what's in each.</p>"
                 + "<h4>What you see</h4>"
                 + "<table>"
                 + "<tr><th>Right-click on</th><th>Menu</th></tr>"
@@ -306,7 +306,7 @@ function topics() {
             id: "logical-device-q-locked",
             section: questions,
             title: "Why can't I change the Logical Device?",
-            body: "<p>The profile is running, and editing is locked while it runs. Choose <b>Stop</b> <a href=\"show:toolbar/Stop\">Show me ›</a>, then edit. See <a href=\"topic:getting-started-run\">Run and Stop</a>.</p>",
+            body: "<p>You can edit the Logical Device only while the profile is stopped. Choose <b>Stop</b> <a href=\"show:toolbar/Stop\">Show me ›</a>, then edit. See <a href=\"topic:getting-started-run\">Run and Stop</a>.</p>",
             related: ["logical-device-about"]
         },
         {
@@ -320,7 +320,7 @@ function topics() {
             id: "logical-device-q-loop",
             section: questions,
             title: "Why was a loop between controls stopped?",
-            body: "<p>A control's actions sent back to itself, directly or through other controls (for example Axis 1 → Axis 2 → Axis 1). A macro's Logical Device step can do the same to the control the macro sits on.</p>"
+            body: "<p>A loop happens when a control's actions send back to the same control, directly or through other controls (for example Axis 1 → Axis 2 → Axis 1). A macro's Logical Device step can do the same to the control the macro sits on.</p>"
                 + "<p>The program stops a loop after 8 hops so it can't freeze. One hop is one control sending to the next.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
@@ -328,7 +328,7 @@ function topics() {
                 + "<li>Change the Map to Logical Device action or macro step that sends back along the loop.</li>"
                 + "</ol>"
                 + _good([
-                    "The count follows each input through the chain, so a slow loop is stopped too, even through a macro.",
+                    "The count follows each input through the chain, so the program stops a slow loop too, even one that runs through a macro.",
                     "Fast presses on a button that isn't in a loop are never stopped.",
                     "The notice names the loop, for example \"Axis 1 → Axis 1\". It shows once per Run, and one warning goes to <b>user.log</b>.",
                     "Map to Logical Device never offers the control it sits on; see " + _link("device-bindings-actions-map-to-logical-device", "Map to Logical Device") + ".",
@@ -340,7 +340,7 @@ function topics() {
             id: "logical-device-q-no-controls",
             section: questions,
             title: "Why is the Logical Device page empty?",
-            body: "<p>It has no buttons, axes or hats yet. Right-click empty space and use <b>Add Inputs</b>.</p>",
+            body: "<p>It has no buttons, axes or hats yet. To add some, right-click empty space and choose <b>Add Inputs</b>.</p>",
             related: ["logical-device-add-controls"]
         },
         {

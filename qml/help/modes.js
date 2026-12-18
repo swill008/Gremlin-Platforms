@@ -68,7 +68,7 @@ function topics() {
                 + "<ol>"
                 + "<li>Open " + _manageModes + ".</li>"
                 + "<li>Choose the bin beside the mode.</li>"
-                + "<li>A question names the mode and says how many bindings go with it. Choose the red <b>Delete Mode</b>.</li>"
+                + "<li>A question names the mode and says how many bindings will be removed with it. Choose the red <b>Delete Mode</b>.</li>"
                 + "</ol>"
                 + _good([
                     "Modes under it move up one level and keep their bindings.",
@@ -85,7 +85,7 @@ function topics() {
             id: "modes-undo-delete",
             section: "Modes",
             title: "Undo and redo changes to modes",
-            body: "<p>The <b>Undo</b> and <b>Redo</b> buttons in <b>Manage Modes</b> take back and put back adding a mode, renaming a mode, changing <b>Inherits from</b> and deleting a mode. Each change is one step. Undo after a delete brings back the mode you deleted last; choose it again to go one step further back.</p>"
+            body: "<p>In <b>Manage Modes</b>, <b>Undo</b> and <b>Redo</b> take back and put back four kinds of change: adding, renaming and deleting a mode, and changing <b>Inherits from</b>. Each change is one step. After a delete, Undo brings back the mode you deleted last. Choose it again to go one step further back.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Open " + _manageModes + ".</li>"
@@ -104,7 +104,7 @@ function topics() {
                     "Undo works while the same profile is open.",
                     "Pointing at Undo or Redo names the change it takes back or puts back.",
                     "<b>Redo</b> puts back a change you took back with Undo. A new change clears what Redo could put back.",
-                    "Adding, renaming, changing <b>Inherits from</b> and deleting are refused while a profile runs, so there is nothing to undo then. Stop the profile first.",
+                    "You can't add, rename, delete or change <b>Inherits from</b> while a profile runs, so there's nothing to undo then. Stop the profile first.",
                     "If a mode can't come back, a notice says why."
                 ]),
             related: ["modes-delete", "modes-manage"]
@@ -140,9 +140,9 @@ function topics() {
                 + "<li><b>Previous</b>: goes back to the mode you were in before this one. Press it again to swap back.</li>"
                 + "<li><b>Unwind</b>: steps back one mode along your path and forgets the mode you leave. Press it again to go further back.</li>"
                 + "<li><b>Cycle</b>: goes to the next mode in its list, and to the first after the last.</li>"
-                + "<li><b>Temporary</b>: stays in a mode while you hold the input. Letting go returns to the mode before, whatever the held mode does with that input.</li>"
+                + "<li><b>Temporary</b>: stays in a mode while you hold the input. When you let go, you return to the previous mode, whatever the held mode does with that input.</li>"
                 + "</ul>"
-                + "<p>For example, you went from Flight to Combat to Landing. Previous goes to Combat, and pressed again back to Landing. Unwind goes to Combat, and pressed again to Flight.</p>"
+                + "<p>For example, you went from Flight to Combat to Landing. Previous goes to Combat, and pressing it again goes back to Landing. Unwind goes to Combat, and pressing it again goes to Flight.</p>"
                 + "<p>To go back, use Unwind. Previous swaps between the last two modes.</p>"
                 + "<p>To set up the action, see <a href=\"topic:device-bindings-actions-change-mode\">Change Mode</a>.</p>"
                 + _good([
@@ -151,12 +151,12 @@ function topics() {
                     "At the start of a Run there is nowhere to go back to, so Previous and Unwind do nothing.",
                     "An input with no actions in the running mode uses its parent's actions, through any number of levels.",
                     "A switch to a mode the profile doesn't have is ignored. The mode stays, and the log notes it once.",
-                    "Whatever an input holds is let go when you release the input, even after a mode change. That covers keys, mouse buttons, vJoy, Xbox and Logical Device buttons, and Hold macros. It covers Tempo, Smart Toggle, Double Tap, Chain and Hat Buttons too. A script gets that release once. The new mode's actions for the input get the release too. The exception is a Smart Toggle that is on: it keeps going until a quick press in its own mode, or Stop.",
-                    "Only the letting go happens in the mode you pressed in. Actions set to act on press only or on release only don't run there. Axis moves go to the new mode only.",
+                    "When you release an input, the program lets go of whatever it held, even after a mode change:<ul><li>That covers keys, mouse buttons, vJoy, Xbox and Logical Device buttons, and Hold macros.</li><li>It covers Tempo, Smart Toggle, Double Tap, Chain and Hat Buttons too.</li><li>A script gets the release once.</li><li>The new mode's actions for that input get the release too.</li><li>A Smart Toggle that's on is the exception. It keeps going until you press it briefly in its own mode, or choose <b>Stop</b>.</li></ul>",
+                    "Only the letting go happens in the mode you pressed in. Actions set to run on press only, or on release only, don't run there. Axis moves go to the new mode only.",
                     "Map to Mouse motion stops on a mode change, unless the input has the same binding in the new mode.",
                     "With <b>Refresh axis on mode change</b> <a href=\"show:option/Refresh axis on mode change\">Show me ›</a> on, each axis's position is sent again after a mode change.",
                     "At <b>Stop</b>, a Temporary mode ends, and the mode you were in before the Temporary mode becomes the mode shown.",
-                    "The mode the profile last ran in is kept for <b>Last Active</b>. Picking a mode in the Mode box while stopped doesn't count. See <a href=\"topic:options-profile-profile-settings\">Profile Settings</a>.",
+                    "The program remembers the mode the profile last ran in for <b>Last Active</b>. Picking a mode in the <b>Mode</b> box while the profile is stopped doesn't count. See <a href=\"topic:options-profile-profile-settings\">Profile Settings</a>.",
                     "When you come back to a mode on your path, see <a href=\"topic:modes-cycle-resolution\">Come back to a mode you passed</a>."
                 ]),
             related: ["modes-modes", "modes-mode-box", "modes-cycle-resolution", "device-bindings-actions-change-mode", "getting-started-what-stop-releases"]
@@ -165,15 +165,15 @@ function topics() {
             id: "modes-cycle-resolution",
             section: "Modes",
             title: "Come back to a mode you passed",
-            body: "<p>Sometimes you make the same mode change twice in one Run: into the same mode, from the same mode. <b>Mode cycle resolution</b> <a href=\"show:option/Mode cycle resolution\">Show me ›</a> then decides how your path is shortened.</p>"
+            body: "<p>Sometimes you make the same mode change twice in one Run, going into the same mode from the same mode. <b>Mode cycle resolution</b> <a href=\"show:option/Mode cycle resolution\">Show me ›</a> decides how the program shortens your path.</p>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
-                + "<li><b>Oldest</b> (the default): your path goes back to the first time you made that change. Everything after it is forgotten.</li>"
-                + "<li><b>Newest</b>: the first time and everything before it are forgotten. The modes you came through since then stay.</li>"
+                + "<li><b>Oldest</b> (the default): your path goes back to the first time you made that change. The program forgets everything after it.</li>"
+                + "<li><b>Newest</b>: the program forgets the first time and everything before it. The modes you came through since then stay.</li>"
                 + "</ul>"
                 + "<p>For example, you went Flight → Combat → Landing → Flight → Combat. With Oldest your path is now Flight, Combat. With Newest it is Landing, Flight, Combat.</p>"
                 + _good([
-                    "Previous and Unwind then step along the shortened path. In the example, Unwind after Newest goes to Flight, then to Landing. How they step: see <a href=\"topic:modes-while-running\">How modes change while the profile runs</a>.",
+                    "Previous and Unwind then step along the shortened path. In the example, Unwind after Newest goes to Flight, then to Landing. To see how they step, read <a href=\"topic:modes-while-running\">How modes change while the profile runs</a>.",
                     "It also applies to loops made by Temporary modes."
                 ]),
             related: ["modes-while-running", "device-bindings-actions-change-mode"]
@@ -190,14 +190,14 @@ function topics() {
             id: "modes-q-undo-delete",
             section: "Common questions",
             title: "I deleted a mode. Can I get it back?",
-            body: "<p>Yes, while the same profile is open. The <b>Undo</b> button in Manage Modes brings it back with its bindings. See <a href=\"topic:modes-undo-delete\">Bring back a deleted mode</a>.</p>",
+            body: "<p>Yes, while the same profile is open. The <b>Undo</b> button in Manage Modes brings it back with its bindings. See <a href=\"topic:modes-undo-delete\">Undo and redo changes to modes</a>.</p>",
             related: ["modes-undo-delete"]
         },
         {
             id: "modes-q-cannot-delete",
             section: "Common questions",
             title: "Why can't I delete a mode?",
-            body: "<p>It is the profile's only mode, and a profile always has at least one. Add another mode first. See <a href=\"topic:modes-delete\">Delete a mode</a>.</p>",
+            body: "<p>It's the profile's only mode, and a profile always has at least one. Add another mode first. See <a href=\"topic:modes-delete\">Delete a mode</a>.</p>",
             related: ["modes-delete", "modes-manage"]
         },
         {
