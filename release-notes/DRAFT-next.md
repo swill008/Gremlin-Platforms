@@ -15,3 +15,4 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 - **Buttons work after you import a device file.** Importing a file onto a stick with the same name used to make a second stick, and the buttons did nothing. The program now picks the matching stick, or asks when you plug it in later.
 - **Restore brings the bindings back too.** Restoring a setup that came in a device file used to leave its bindings out. They now go into the open profile, and the question says so.
 - **Copy waits while a profile runs.** Copy, Restore, Swap and Change vJoy Output are refused until you stop the profile, so a running profile can't be changed halfway.
+- **A new Logical Device input works right away.** Before, an input you added or imported did nothing until you restarted the program, and Health said it wasn't found.

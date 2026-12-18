@@ -104,7 +104,13 @@ def test_many_modes_stay_inside_the_copy_window(program: Program, ui: Ui) -> Non
         program.call("test.plug", name="Copy Stick", axes=6, buttons=64, hats=2)
     modes = (("Default", ""),) + tuple((f"A long mode {n}", "") for n in range(40))
     _open_profile(program, "many", modes)
-    items = _open_copy(ui)
+    _open_copy(ui)
+    items = wtools.wait(
+        ui,
+        LIBRARY,
+        lambda r: wtools.first(r, "libraryCopyModeBox")["width"] > 100,
+        "the window's layout",
+    )
     box = wtools.first(items, "libraryCopyModeBox")
     right = box["x"] + box["width"]
     ticks = [i for i in items if str(i["name"]).startswith("libraryCopyMode:")]

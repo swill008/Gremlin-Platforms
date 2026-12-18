@@ -1295,7 +1295,6 @@ def test_8_health_lists_not_linked_and_link_points_the_program_at_the_file(
     import_asking(pc, sent.window_file)
     import_done(pc)
     ui.close_all()
-    number = pc.p.call("state")["health"]
     target = pc.home / "linked" / "hello.exe"
     target.parent.mkdir()
     target.write_bytes(b"MZ")
@@ -1314,6 +1313,9 @@ def test_8_health_lists_not_linked_and_link_points_the_program_at_the_file(
         ),
         "the Not linked check and the count in the top line",
     )
+    # The toolbar's number, once the program has counted: vJoy 2 is missing here.
+    wait_until("the toolbar's number", lambda: pc.p.call("state")["health"] > 0)
+    number = pc.p.call("state")["health"]
     count = int(re.search(r"(\d+) files? not linked", status(items)).group(1))  # type: ignore[union-attr]
     assert count == 2, status(items)  # Run Command and Load Profile
     # Find the line of the program (its Why says so) and press Link….

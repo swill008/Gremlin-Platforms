@@ -20,9 +20,10 @@ ColumnLayout {
     // [{kind, path, arguments, inputs}], see `device_pack::Facts`.
     property var links: []
     // The path in the file -> the file here the user picked.
-    property var chosen: ({})
+    property var chosen
 
-    onLinksChanged: chosen = ({})
+    onLinksChanged: chosen = {}
+    Component.onCompleted: chosen = {}
 
     visible: links.length > 0
     spacing: Style.dp(6)
@@ -56,7 +57,7 @@ ColumnLayout {
             id: _row
             required property int index
             required property var modelData
-            readonly property string here: _root.chosen[modelData.path] || ""
+            readonly property string here: (_root.chosen || {})[modelData.path] || ""
 
             Layout.fillWidth: true
             implicitHeight: _line.implicitHeight + Style.dp(16)
