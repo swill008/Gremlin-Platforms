@@ -73,8 +73,10 @@ pub trait ModulesWorld: Send + Sync {
     fn joystick_devices(&self) -> Vec<(String, String)>;
     /// `device_aliases.display_name(key, raw)`.
     fn display_name(&self, key: &str, raw: &str) -> String;
-    /// `hardware.device_info(guid)`; `None` where it raised or knows no such device.
-    fn device_info(&self, guid: &str) -> Option<DeviceInfo>;
+    /// The device's controls (03 S151): its live list when plugged in, else the folder's;
+    /// `None` for a device that is neither plugged in nor set up here. `name` ("" when not
+    /// known) finds the folder of a device whose id changed (03 S109).
+    fn device_info(&self, guid: &str, name: &str) -> Option<DeviceInfo>;
     /// `hardware.plugged_in(guid, name)`.
     fn device_connected(&self, guid: &str, name: &str) -> bool;
     // ---- the open profile and the output module ----
@@ -1505,8 +1507,8 @@ impl ModulesBackend for RustModulesBackend {
         doc
     }
 
-    fn device_info(&self, guid: &str) -> Option<DeviceInfo> {
-        self.world.device_info(guid)
+    fn device_info(&self, guid: &str, name: &str) -> Option<DeviceInfo> {
+        self.world.device_info(guid, name)
     }
 
     fn device_connected(&self, guid: &str, name: &str) -> bool {

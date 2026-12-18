@@ -353,6 +353,8 @@ pub mod qobject {
         #[qproperty(bool, can_undo, READ = get_can_undo, NOTIFY = undo_changed)]
         #[qproperty(bool, can_redo, READ = get_can_redo, NOTIFY = undo_changed)]
         #[qproperty(bool, is_osc, READ = get_is_osc, NOTIFY = changed)]
+        #[qproperty(bool, not_connected, READ = get_not_connected, NOTIFY = changed)]
+        #[qproperty(bool, list_complete, READ = get_list_complete, NOTIFY = changed)]
         type DriverInputModel = super::DriverInputModelRust;
 
         #[qsignal]
@@ -367,6 +369,8 @@ pub mod qobject {
         fn get_can_undo(self: &DriverInputModel) -> bool;
         fn get_can_redo(self: &DriverInputModel) -> bool;
         fn get_is_osc(self: &DriverInputModel) -> bool;
+        fn get_not_connected(self: &DriverInputModel) -> bool;
+        fn get_list_complete(self: &DriverInputModel) -> bool;
 
         #[cxx_override]
         fn row_count(self: &DriverInputModel, parent: &QModelIndex) -> i32;
@@ -1965,11 +1969,18 @@ impl qobject::DriverInputModel {
 
     /// `_device_list_changed`.
     fn device_list_changed(mut self: Pin<&mut Self>) {
-        let action = self
-            .as_mut()
-            .rules(|m, be| m.device_list_changed(&|g| be.device_connected(g, "")));
-        if let Some(DeviceListAction::Reload { guid, device_name }) = action {
-            self.load(&guid, &device_name);
+        let action = self.as_mut().rules(|m, be| {
+            let name = m.device_name.clone();
+            m.device_list_changed(&|g| be.device_connected(g, &name))
+        });
+        if let Some(DeviceListAction::Merge { guid, device_name }) = action {
+            // Plugged in while the setup is open: the live list joins the work on screen.
+            self.rules(|m, be| {
+                let claim = Claim::read(&be.open_module(&device_name, &guid));
+                if let Some(info) = be.device_info(&guid, &device_name) {
+                    m.merge_live(&info, &claim);
+                }
+            });
         }
     }
 
@@ -2055,7 +2066,7 @@ impl qobject::DriverInputModel {
             let info = if guid.is_empty() {
                 None
             } else {
-                be.device_info(guid)
+                be.device_info(guid, device_name)
             };
             if m.is_keyboard() {
                 let listed = be.keyboard_listed();
@@ -2105,6 +2116,14 @@ impl qobject::DriverInputModel {
 
     fn get_can_redo(&self) -> bool {
         self.input.can_redo()
+    }
+
+    fn get_not_connected(&self) -> bool {
+        self.input.shows_not_connected()
+    }
+
+    fn get_list_complete(&self) -> bool {
+        self.input.list_complete
     }
 
     fn get_is_osc(&self) -> bool {
@@ -2179,7 +2198,7 @@ impl qobject::DriverInputModel {
                 "save claim refused",
                 &[
                     ("name", str_repr(&device_name)),
-                    ("reason", str_repr(&self.input.not_connected)),
+                    ("reason", str_repr(self.input.save_blocked_reason())),
                 ],
             );
             return false;

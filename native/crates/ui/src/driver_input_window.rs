@@ -23,7 +23,7 @@ use gremlin_core::modules::{self, Claim};
 use gremlin_core::references::{axis_long_name, IdKey};
 use serde_json::{json, Map, Value};
 
-use crate::module_window::{osc_friendly_key, unplugged_reason};
+use crate::module_window::osc_friendly_key;
 
 /// The roles, in the order of their ids (`UserRole + 1 + index`).
 pub const ROLES: [&str; 6] = ["kind", "hwId", "label", "claimed", "friendly", "lit"];
@@ -89,13 +89,28 @@ impl InputRow {
     }
 }
 
-/// What `hardware.device_info(guid)` says of a stick: each axis's number in the order the
-/// stick lists them (`axis_map[i].axis_index`), and its button and hat counts.
+/// What the program knows of a stick's controls (03 S151): the ids of its axes, buttons and
+/// hats in the order they are listed. Plugged in, it is what Windows lists. Not plugged in, it
+/// is what the device's folder keeps, and `complete` says whether that is the whole list.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DeviceInfo {
     pub axis_ids: Vec<i64>,
-    pub button_count: i64,
-    pub hat_count: i64,
+    pub button_ids: Vec<i64>,
+    pub hat_ids: Vec<i64>,
+    /// The list is whole: false when only the ticked and named controls are known.
+    pub complete: bool,
+}
+
+impl DeviceInfo {
+    /// A whole list: these axes, buttons 1..=`buttons` and hats 1..=`hats`.
+    pub fn full(axis_ids: Vec<i64>, buttons: i64, hats: i64) -> Self {
+        Self {
+            axis_ids,
+            button_ids: (1..=buttons).collect(),
+            hat_ids: (1..=hats).collect(),
+            complete: true,
+        }
+    }
 }
 
 /// A friendly name as Python's row held it: `claim["friendly"].get(key, "")`, the module
@@ -124,7 +139,7 @@ pub fn text_or_empty(value: &Value) -> String {
     }
 }
 
-/// The rows of a plugged-in stick (`loadDevice`): its axes, then buttons 1..n, then hats 1..n.
+/// The rows of a stick (`loadDevice`): its axes, then its buttons, then its hats, as listed.
 pub fn hardware_rows(info: &DeviceInfo, claim: &Claim) -> Vec<InputRow> {
     let mut rows = Vec::new();
     for &hid in &info.axis_ids {
@@ -137,7 +152,7 @@ pub fn hardware_rows(info: &DeviceInfo, claim: &Claim) -> Vec<InputRow> {
             friendly_of(claim, &format!("axis:{hid}")),
         ));
     }
-    for hid in 1..=info.button_count {
+    for &hid in &info.button_ids {
         rows.push(InputRow::new(
             "button",
             hid,
@@ -146,7 +161,7 @@ pub fn hardware_rows(info: &DeviceInfo, claim: &Claim) -> Vec<InputRow> {
             friendly_of(claim, &format!("button:{hid}")),
         ));
     }
-    for hid in 1..=info.hat_count {
+    for &hid in &info.hat_ids {
         rows.push(InputRow::new(
             "hat",
             hid,
@@ -373,8 +388,9 @@ pub type Marks = BTreeMap<(String, i64), (bool, String)>;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeviceListAction {
     Nothing,
-    /// The stick is back and was never read: load it now.
-    Reload {
+    /// The stick is plugged in and its rows came from the folder: take the live list in
+    /// around the work on screen ([`Input::merge_live`]).
+    Merge {
         guid: String,
         device_name: String,
     },
@@ -387,12 +403,15 @@ pub struct Input {
     undo: Vec<Marks>,
     redo: Vec<Marks>,
     pub guid: String,
-    /// Why Save is refused for the loaded device ("" when it isn't).
-    pub not_connected: String,
+    /// The loaded device is plugged in (a device with no id counts as plugged in).
+    pub connected: bool,
+    /// The rows are the device's whole list (03 S151); false when only the ticked and named
+    /// controls are known. Keyboard, OSC and Xbox lists are always whole.
+    pub list_complete: bool,
     pub device_name: String,
     /// The names as read at load (by friendly key).
     pub names_loaded: BTreeMap<String, String>,
-    /// The device's controls were read (it was plugged in at load).
+    /// The rows are the live device's list (it is, or was, plugged in with them on screen).
     pub read_from_device: bool,
     lit_index: i64,
     pub last_saved_path: String,
@@ -407,6 +426,8 @@ fn same_guid(a: &str, b: &str) -> bool {
 impl Input {
     pub fn new() -> Self {
         Self {
+            connected: true,
+            list_complete: true,
             lit_index: -1,
             ..Self::default()
         }
@@ -440,42 +461,51 @@ impl Input {
     }
 
     /// `_device_list_changed`: the stick came or went while its setup is open. `connected`
-    /// is `_device_connected(guid)` (asked only where Python asked).
+    /// is `_device_connected(guid)` (asked only where Python asked). Unplugged: everything on
+    /// screen stays and Save still works (03 S150). Plugged in with rows from its folder: the
+    /// live list comes in around the work on screen.
     pub fn device_list_changed(&mut self, connected: &dyn Fn(&str) -> bool) -> DeviceListAction {
         if self.guid.is_empty() || self.is_keyboard() || self.is_osc() || self.is_xbox() {
             return DeviceListAction::Nothing;
         }
-        if connected(&self.guid) {
-            if self.not_connected.is_empty() {
-                return DeviceListAction::Nothing;
-            }
-            if self.read_from_device {
-                self.not_connected.clear();
-                return DeviceListAction::Nothing;
-            }
-            return DeviceListAction::Reload {
+        let now = connected(&self.guid);
+        if now != self.connected {
+            self.connected = now;
+            self.fx(Effect::Changed);
+        }
+        if now && !self.read_from_device {
+            return DeviceListAction::Merge {
                 guid: self.guid.clone(),
                 device_name: self.device_name.clone(),
             };
         }
-        if self.not_connected.is_empty() {
-            self.not_connected = unplugged_reason(&self.device_name);
-        }
         DeviceListAction::Nothing
+    }
+
+    /// The device's setup shows the line "This device isn't connected." (03 S150): a stick
+    /// with a list that isn't plugged in.
+    pub fn shows_not_connected(&self) -> bool {
+        !self.connected
+            && !self.rows.is_empty()
+            && !self.is_keyboard()
+            && !self.is_osc()
+            && !self.is_xbox()
     }
 
     /// The start of `loadDevice`: the device it loads.
     pub fn begin_load(&mut self, guid: &str, device_name: &str) {
         self.guid = guid.to_string();
         self.device_name = device_name.to_string();
-        self.not_connected.clear();
+        self.connected = true;
+        self.list_complete = true;
         self.read_from_device = false;
     }
 
     /// `loadDevice` for a stick or the Xbox output: the rows are `hardware_rows` of the
-    /// stick's info (none for an unplugged one, and none for the Xbox output, which has no
-    /// claims). `connected` is `_device_connected(guid, name)`, asked here only for a device
-    /// that has an id or a name. Keyboard and OSC load through [`Input::set_rows`] directly.
+    /// stick's controls (03 S151: plugged in or not; none for a device the program knows
+    /// nothing of, and none for the Xbox output, which has no claims). `connected` is
+    /// `_device_connected(guid, name)`, asked here only for a device that has an id or a name.
+    /// Keyboard and OSC load through [`Input::set_rows`] directly.
     pub fn load_device(
         &mut self,
         info: Option<&DeviceInfo>,
@@ -486,17 +516,71 @@ impl Input {
             self.set_rows(Vec::new());
             return;
         }
-        if (!self.guid.is_empty() || !self.device_name.is_empty())
-            && !connected(&self.guid, &self.device_name)
-        {
-            self.not_connected = unplugged_reason(&self.device_name);
-        }
+        self.connected = (self.guid.is_empty() && self.device_name.is_empty())
+            || connected(&self.guid, &self.device_name);
         let mut rows = Vec::new();
         if let Some(info) = info {
-            self.read_from_device = true;
+            self.read_from_device = self.connected;
+            self.list_complete = info.complete;
             rows = hardware_rows(info, claim);
         }
         self.set_rows(rows);
+    }
+
+    /// The stick was plugged in while its setup was open: its live list replaces the folder's
+    /// around the work on screen (03 S46). Ticks, names and Undo steps not saved yet stay;
+    /// a row the device doesn't list stays when it is ticked or named. `saved` is the module
+    /// file's claim, for the rows that are new.
+    pub fn merge_live(&mut self, info: &DeviceInfo, saved: &Claim) {
+        let old = std::mem::take(&mut self.rows);
+        let same = |a: &InputRow, b: &InputRow| a.kind == b.kind && a.hw_id == b.hw_id;
+        let mut added: Vec<InputRow> = Vec::new();
+        let mut rows: Vec<InputRow> = hardware_rows(info, saved)
+            .into_iter()
+            .map(|mut row| {
+                match old.iter().find(|o| same(o, &row)) {
+                    Some(mine) => {
+                        row.claimed = mine.claimed;
+                        row.friendly = mine.friendly.clone();
+                    }
+                    None => added.push(row.clone()),
+                }
+                row
+            })
+            .collect();
+        for mine in &old {
+            let worth_keeping = mine.claimed || !text_or_empty(&mine.friendly).is_empty();
+            if worth_keeping && !rows.iter().any(|r| same(r, mine)) {
+                let mut kept = mine.clone();
+                kept.lit = false;
+                rows.push(kept);
+            }
+        }
+        // What the file says of the new rows is what they were "loaded" as, and what an Undo
+        // step from before them puts back.
+        for row in &added {
+            self.names_loaded
+                .entry(Self::name_key(row))
+                .or_insert_with(|| text_or_empty(&row.friendly));
+        }
+        let claimed = |row: &InputRow| (row.claimed, text_or_empty(&row.friendly));
+        for steps in [&mut self.undo, &mut self.redo] {
+            for marks in steps.iter_mut() {
+                for row in &added {
+                    marks
+                        .entry((row.kind.clone(), row.hw_id))
+                        .or_insert_with(|| claimed(row));
+                }
+            }
+        }
+        self.fx(Effect::BeginReset);
+        self.rows = rows;
+        self.lit_index = -1;
+        self.connected = true;
+        self.read_from_device = true;
+        self.list_complete = info.complete;
+        self.fx(Effect::EndReset);
+        self.fx(Effect::Changed);
     }
 
     /// The end of every load: the rows are replaced, `_loaded_now`, `changed`.
@@ -735,9 +819,14 @@ impl Input {
         self.mark_pressed("key", hid);
     }
 
-    /// `saveBlockedReason`.
+    /// Why Save writes nothing, "" when it may: a stick with an empty list would save an
+    /// empty claim and wipe its ticks (DEV10). Keyboard, OSC and Xbox may have no rows.
     pub fn save_blocked_reason(&self) -> &str {
-        &self.not_connected
+        if self.rows.is_empty() && !self.is_keyboard() && !self.is_osc() && !self.is_xbox() {
+            "This device has no controls listed, so nothing was saved."
+        } else {
+            ""
+        }
     }
 
     /// What `saveClaim` reads from the rows.
@@ -862,7 +951,11 @@ pub fn apply_claim(
         .filter(|(k, _)| input.claimed_keys.contains(k))
         .collect();
     doc.insert("kind".into(), json!("control.hardware"));
-    doc.insert("device".into(), json!(p.name));
+    // A device that isn't plugged in keeps the name and id its file has (03 S109, S150).
+    let unplugged = !p.guid.is_empty() && !p.connected;
+    if !unplugged || !doc.contains_key("device") {
+        doc.insert("device".into(), json!(p.name));
+    }
     let output = modules::is_output_name(&p.name);
     if output {
         doc.insert("direction".into(), json!("dest"));
@@ -882,9 +975,13 @@ pub fn apply_claim(
         doc.insert("direction".into(), json!(direction));
     }
     if !p.guid.is_empty() {
-        doc.insert("boundName".into(), json!(p.name));
         // The id stays local-only; stored for this machine's bind, not exported.
-        doc.insert("boundGuidLocal".into(), json!(p.guid));
+        if !unplugged || !doc.contains_key("boundName") {
+            doc.insert("boundName".into(), json!(p.name));
+        }
+        if !unplugged || !doc.contains_key("boundGuidLocal") {
+            doc.insert("boundGuidLocal".into(), json!(p.guid));
+        }
     }
     let mut claim = Map::new();
     claim.insert("buttons".into(), json!(input.buttons));
