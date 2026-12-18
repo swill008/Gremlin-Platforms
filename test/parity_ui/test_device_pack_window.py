@@ -437,11 +437,11 @@ def test_import_onto_existing_merges_after_the_warning_and_restore_puts_it_back(
     assert "Default" in text, text
     assert "Import replaces these on Test Stick:" in text
     assert (
-        "The wires and actions of Test Stick in Default: 3 here, 2 from the file."
+        "The actions of Test Stick in Default: 3 here, 2 from the file."
         in text
     )
     assert (
-        "The wires and actions of Test Stick in Combat: 0 here, 1 from the file."
+        "The actions of Test Stick in Combat: 0 here, 1 from the file."
         in text
     )
     assert "Logical Device inputs that don't exist here: Button 9" in text

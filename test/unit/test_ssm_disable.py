@@ -680,7 +680,7 @@ def test_a_failed_handshake_from_the_helper_is_reported(env: Env) -> None:
 
     disabler._listener_factory = listen
     ok, error = _start(disabler)
-    assert not ok and error.startswith("The helper didn't connect (")
+    assert not ok and error.startswith("The helper did not connect (")
 
 
 def test_launched_venv_python_has_no_pid_to_check(

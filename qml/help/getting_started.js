@@ -16,7 +16,7 @@ function topics() {
             id: "getting-started-overview",
             section: "Getting started",
             title: "How Gremlin-Platforms works",
-            body: "<p>Games can't read your stick the way you want, so Gremlin-Platforms sits between them. It turns your controllers into virtual devices a game can read. Every input follows one path:</p>"
+            body: "<p>Gremlin-Platforms sits between your controllers and your games. When you press a button or move a stick, the program passes it on to a virtual joystick or Xbox controller that your game reads. Every input takes the same path:</p>"
                 + "<p>Your stick → input module → actions → output module → vJoy or Xbox driver → game</p>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
