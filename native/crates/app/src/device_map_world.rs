@@ -11,7 +11,7 @@ use std::sync::{Arc, Weak};
 
 use gremlin_core::dest_text::DestFacts;
 use gremlin_core::device_pack::PackStore;
-use gremlin_core::modules::guid_key;
+use gremlin_core::modules::{guid_key, KnownControls};
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::usages::UsageFacts;
 use gremlin_ui::backends::device_map_pairing::{DeviceMapWorld, IdSets};
@@ -31,6 +31,8 @@ pub(crate) struct ProgramDeviceMapWorld {
     profile: Arc<ProfileHost>,
     store: Arc<LibraryStore>,
     owners: Arc<crate::program_owners::ProgramOwners>,
+    /// Which controls a device has, plugged in or not (03 S151).
+    controls: Arc<crate::known_controls::DeviceControls>,
 }
 
 impl ProgramDeviceMapWorld {
@@ -44,6 +46,7 @@ impl ProgramDeviceMapWorld {
         Self {
             engine: Arc::downgrade(engine),
             facts: engine.program_facts(),
+            controls: engine.device_controls(Arc::clone(&devices)),
             devices,
             profile,
             store,
@@ -72,6 +75,12 @@ impl ProgramDeviceMapWorld {
             (1..=i64::from(info.hat_count)).collect(),
         )
     }
+}
+
+/// The pool's buttons, axes and hats of a device's known controls (07 S46, 03 S151).
+fn known_id_sets(known: KnownControls) -> IdSets {
+    let ids = |list: Vec<u32>| list.into_iter().map(i64::from).collect();
+    (ids(known.buttons), ids(known.axes), ids(known.hats))
 }
 
 impl DeviceMapWorld for ProgramDeviceMapWorld {
@@ -120,9 +129,17 @@ impl DeviceMapWorld for ProgramDeviceMapWorld {
         PackStore::module_file(&*self.store, name, guid)
     }
 
+    /// The device's controls for the pool (07 S46): what the device reports; when it isn't
+    /// plugged in, what its folder knows of it (03 S151). Live input stays with
+    /// [`Self::connected_ids`].
     fn reported_ids(&self, guid: &str) -> IdSets {
-        self.connected(guid)
-            .map(|info| Self::ids_of(&info))
+        if let Some(info) = self.connected(guid) {
+            return Self::ids_of(&info);
+        }
+        let name = self.profile.device_name(guid, "");
+        self.controls
+            .of(guid, &name)
+            .map(known_id_sets)
             .unwrap_or_default()
     }
 
@@ -157,5 +174,30 @@ impl DeviceMapWorld for ProgramDeviceMapWorld {
         // The notices that change what drives what (`hardware_world`'s hook), and the profile
         // that is open.
         crate::hardware_world::profile_generation().wrapping_add(self.profile.serial())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gremlin_core::modules::known_controls;
+
+    /// 07 S46 (D-OFFLINE-EDIT): a device that isn't plugged in fills the pool from what its
+    /// folder knows (device.json's counts and axis ids), not from nothing. Fails on the old
+    /// code: `reported_ids` answered only from the live list, so the pool was empty.
+    #[test]
+    fn the_pool_of_an_unplugged_device_is_its_known_controls() {
+        let dir = std::env::temp_dir().join(format!("map-pool-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("device.json"),
+            serde_json::json!({"format": 1, "id": "AAAA", "name": "Pilot", "controls":
+                {"buttons": 3, "axes": 2, "hats": 1, "axisIds": [1, 7]}})
+            .to_string(),
+        )
+        .unwrap();
+        let sets = known_id_sets(known_controls(&dir));
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(sets, (vec![1, 2, 3], vec![1, 7], vec![1]));
     }
 }

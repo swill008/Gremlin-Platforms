@@ -16,7 +16,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
 use gremlin_core::event::{HatDirection, InputType};
 use gremlin_core::health::Facts;
-use gremlin_core::module_pairing::{device_rows, module_pair_rows, viewer_device_rows};
+use gremlin_core::module_pairing::{
+    device_map_rows, device_rows, module_pair_rows, viewer_device_rows,
+};
 use gremlin_core::modules::{ConnectedDevice, ConnectedVJoy, OutputModule, UUID_OSC};
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::MainThread;
@@ -37,6 +39,9 @@ const VJOY: &str = "33333333-3333-3333-3333-333333333333";
 const PROFILE: &[u8] = include_bytes!("../library_store/testdata/e2e_in.xml");
 /// The name the open profile stored for Left stick (the one naming rule's stored step).
 const STORED: &str = "Left stick (stored)";
+/// A stick that is not plugged in: it has a module folder and a name in the profile.
+const RIGHT: &str = "97B77B40-07D8-11F0-8028-444553540002";
+const RIGHT_STORED: &str = "Right stick (stored)";
 
 /// The fake joystick driver and the program's side of the device scan.
 struct Drivers {
@@ -279,6 +284,13 @@ fn rig_with(tag: &str, devices: Vec<DeviceInfo>) -> Rig {
     );
     write(
         &modules,
+        "right_stick",
+        Some(&RIGHT.to_lowercase()),
+        json!({"device": "Right stick", "boundGuidLocal": RIGHT.to_lowercase(),
+               "claim": {"axes": [1], "buttons": [1, 2]}}),
+    );
+    write(
+        &modules,
         "vJoy 1",
         None,
         json!({"device": "vJoy 1", "direction": "dest",
@@ -329,8 +341,10 @@ fn rig_with(tag: &str, devices: Vec<DeviceInfo>) -> Rig {
         "<devices/>",
         &format!(
             "<devices><device><device-id>{}</device-id><device-name>{STORED}</device-name>\
+             </device><device><device-id>{}</device-id><device-name>{RIGHT_STORED}</device-name>\
              </device></devices>",
-            LEFT.to_lowercase()
+            LEFT.to_lowercase(),
+            RIGHT.to_lowercase()
         ),
     );
     assert!(text.contains(STORED), "the fixture has a devices section");
@@ -429,6 +443,43 @@ fn the_three_lists_come_from_the_device_list_the_store_and_the_output_module() {
         axes.len()
     );
     assert_eq!(viewer.watched_vjoy(LEFT), vec![(guid_key(VJOY), 1)]);
+}
+
+/// 07 S5 (D-OFFLINE-EDIT): the Device Mapping Editor lists a device that is only a module
+/// folder after the connected ones, ending in "(Not connected)", by the one naming rule; the
+/// vJoy Viewer's list (03 S122) keeps only what is plugged in. Fails on the old code: the
+/// list left the stick out.
+#[test]
+fn the_editors_list_ends_with_the_devices_that_are_not_plugged_in() {
+    let r = rig("viewer-owners-unplugged");
+    let owners = &*r.owners;
+    let key = RIGHT.to_lowercase();
+    let viewer = viewer_device_rows(owners).unwrap();
+    assert!(
+        viewer.iter().all(|d| d.connected && d.guid != key),
+        "the vJoy Viewer's rule lists the plugged-in ones only"
+    );
+    let rows = device_map_rows(owners).unwrap();
+    let at = rows.iter().position(|d| d.guid == key).expect("listed");
+    assert_eq!(at, rows.len() - 1, "after every connected device");
+    assert!(rows[..at].iter().all(|d| d.connected));
+    assert!(!rows[at].connected);
+    assert_eq!(rows[at].name, RIGHT_STORED, "the naming rule's name");
+    // The window's rows: the label ends in the suffix, the name stays the device's own.
+    let installed = install_program(Arc::clone(&r.owners));
+    let shown = installed.viewer_device_rows();
+    let row = shown.iter().find(|d| d.guid == key).unwrap();
+    assert_eq!(row.label(), format!("{RIGHT_STORED} (Not connected)"));
+    assert!(shown.iter().filter(|d| d.connected).all(|d| d.label() == d.name));
+    // Plugged in, it is an ordinary row again (no second row, no suffix).
+    let mut right = stick();
+    right.guid = RIGHT.to_owned();
+    right.name = "Right stick".to_owned();
+    let both = rig_with("viewer-owners-plugged", vec![stick(), right, vjoy_device()]);
+    let rows = device_map_rows(&*both.owners).unwrap();
+    let mine: Vec<_> = rows.iter().filter(|d| d.guid.eq_ignore_ascii_case(&key)).collect();
+    assert_eq!(mine.len(), 1);
+    assert!(mine[0].connected);
 }
 
 #[test]

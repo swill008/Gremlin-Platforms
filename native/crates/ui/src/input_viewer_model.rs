@@ -1066,6 +1066,11 @@ impl qobject::ViewerDeviceModel {
                 QVariant::from(&QString::from(row.pair_label.as_str())),
             );
             map.insert(QString::from("mapped"), QVariant::from(&row.mapped));
+            map.insert(QString::from("connected"), QVariant::from(&row.connected));
+            map.insert(
+                QString::from("label"),
+                QVariant::from(&QString::from(row.label().as_str())),
+            );
             out.append(QVariant::from(&map));
         }
         out

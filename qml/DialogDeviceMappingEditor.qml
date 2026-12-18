@@ -84,16 +84,19 @@ ApplicationWindow {
     // Device list changes (plugged in, unplugged): bindings that ask the list
     // follow this.
     property int devTick: 0
-    // The device can show: outputs, Keyboard, Logical Device and OSC always,
-    // a stick only while connected.
+    // The device is plugged in now (outputs, Keyboard, Logical Device and OSC
+    // always; a stick only while connected). Live values and recording ask this.
     readonly property bool targetConnected: {
         devTick
         return targetName.length > 0 && _devices.available(targetGuid, targetName)
     }
-    // The map shows while the device is there, and an edit stays on screen
-    // (so it can be saved or cancelled) when its stick is unplugged. Hidden,
-    // it is still there under a cover: Export still works without the stick.
-    readonly property bool mapShown: targetName.length > 0 && (targetConnected || editing)
+    // The map shows while the device is plugged in, or has a module (it is in the
+    // device list then, 07 S5), and an edit stays on screen (so it can be saved or
+    // cancelled) when its stick is unplugged. A device with no module and no
+    // stick is covered: Export still works without the stick.
+    readonly property bool mapShown: targetName.length > 0 && (targetConnected || editing || targetRow !== null)
+    // The line at the top of the map (07 S5, S8): the device isn't plugged in.
+    readonly property bool notConnected: targetName.length > 0 && !targetConnected && (editing || targetRow !== null)
     // One card per device: devices coming and going leave it (and its undo
     // history) alone.
     readonly property string cardKey: targetName.length ? (targetGuid + "|" + targetName) : ""
@@ -192,7 +195,8 @@ ApplicationWindow {
         delegate: ThemedMenuItem {
             required property string name
             required property string guid
-            text: name
+            required property string label
+            text: label
             // Listed during an edit too: switching asks to save first.
             checkable: true
             checked: name === _editorWin.targetName
@@ -4569,8 +4573,8 @@ ApplicationWindow {
                     }
                 }
 
-                // The stick is unplugged: its map is covered (Export still
-                // draws it), and comes back by itself when the stick does.
+                // A device with no module and no stick: its map is covered (Export
+                // still draws it), and comes back by itself when the stick does.
                 Rectangle {
                     anchors.fill: parent
                     visible: _editorWin.targetName.length > 0 && !_editorWin.mapShown
@@ -4589,25 +4593,15 @@ ApplicationWindow {
                     }
                 }
 
-                // The stick was unplugged during an edit: the work stays.
-                Rectangle {
-                    visible: _editorWin.editing && !_editorWin.targetConnected
+                // The stick isn't plugged in: its map can be edited all the same, and
+                // an edit stays on screen when it is unplugged (07 S5, S8).
+                NotConnectedNote {
                     z: 45
                     anchors.top: parent.top
                     anchors.topMargin: Style.dp(8)
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.min(parent.width - Style.dp(32), _offNote.implicitWidth + Style.dp(24))
-                    height: _offNote.implicitHeight + Style.dp(12)
-                    radius: Style.dp(4)
-                    color: Style.bgRaised
-                    border.color: Style.warn
-                    JGText {
-                        id: _offNote
-                        anchors.centerIn: parent
-                        width: Math.min(implicitWidth, parent.parent.width - Style.dp(56))
-                        wrapMode: Text.WordWrap
-                        text: _editorWin.targetName + " is disconnected. You can still save or cancel this edit."
-                    }
+                    width: Math.min(parent.width - Style.dp(32), implicitWidth)
+                    shown: _editorWin.notConnected
                 }
 
                 // Drop picture files anywhere on the map to add them as layers.
