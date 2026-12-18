@@ -916,9 +916,10 @@ function topics() {
                     "If a profile is running, the program reads the new file first. Only when it can be read does it stop the old one, load the new one and run that.",
                     "It won't load over unsaved changes. Instead, a notice called <b>Load Profile Waited</b> asks you to save or discard them first.",
                     "If the file is missing or can't be read, the program loads nothing and shows the error. The profile that's running keeps running.",
-                    "A profile whose Load Profile file is missing still opens. The action shows a warning."
+                    "A profile whose Load Profile file is missing still opens. The action shows a warning.",
+                    "A profile that came in a device file isn't linked. Choose <b>Link…</b> and pick the profile on this PC. Until then the action does nothing."
                 ]),
-            related: ["device-bindings-actions-change-mode", "getting-started-run"]
+            related: ["device-bindings-actions-change-mode", "getting-started-run", "tools-health"]
         },
         {
             id: "device-bindings-actions-pause-and-resume",
@@ -946,16 +947,20 @@ function topics() {
             id: "device-bindings-actions-play-sound",
             section: actions,
             title: "Play Sound",
-            body: "<p>Use Play Sound to play a WAV, MP3 or OGG file when you press an input. Type the file's path in the box, or pick the file, and set the <b>Volume</b>.</p>"
+            body: "<p>Use Play Sound to play a WAV, MP3 or OGG file when you press an input. Choose <b>Select File</b> to pick the sound, and set the <b>Volume</b>.</p>"
                 + _good([
+                    "The program copies the sound into the stick's own folder. The editor shows <b>Kept in this stick's folder, so it travels with the stick.</b> under the name.",
+                    "The Keyboard, OSC and the Logical Device keep their sounds in their own folders, so it says \"this device's folder\" there.",
+                    "A sound stays in the folder when you delete the action, so Undo still works. If the program can't copy a sound, it says so and nothing changes.",
                     "<b>Playback mode</b> in Options <a href=\"show:option/Playback mode\">Show me ›</a> sets what happens when sounds overlap:<ul>"
                         + "<li><b>Sequential</b> plays them one after another.</li>"
                         + "<li><b>Interrupt</b> stops the one playing.</li>"
                         + "<li><b>Overlap</b> plays them together.</li></ul>",
                     "Sounds play only while the profile runs, and <b>Stop</b> cuts them off.",
-                    "If the file is missing, the action shows a warning and pressing the input plays nothing."
+                    "If the file is missing, the action shows a warning and pressing the input plays nothing.",
+                    "A device file carries its sounds, so they work on the stick that imports it. See <a href=\"topic:home-devices-share-device\">Share a device with someone</a>."
                 ]),
-            related: ["device-bindings-actions-text-to-speech"]
+            related: ["device-bindings-actions-text-to-speech", "home-devices-share-device"]
         },
         {
             id: "device-bindings-actions-text-to-speech",
@@ -1016,9 +1021,12 @@ function topics() {
                 + _good([
                     "The program splits arguments on spaces, so put quotes around any value that contains spaces.",
                     "The other program runs with your own permissions.",
-                    "If it can't start, the log says so once and nothing else happens."
+                    "If it can't start, the log says so once and nothing else happens.",
+                    "A program that came in a device file isn't linked. The editor shows its path as it came, with <code>&lt;user&gt;</code> where the sender's user folder was, and <b>Link…</b> instead of <b>Select File</b>.",
+                    "Until you choose <b>Link…</b> and pick the program on this PC, pressing the input does nothing. There's no error and no log line, and you can leave it that way.",
+                    "A program stays unlinked even when the same path exists on your PC, so you decide what runs. You can also link it in Health. See <a href=\"topic:tools-health\">Find problems with Health</a>."
                 ]),
-            related: ["device-bindings-actions-load-profile"]
+            related: ["device-bindings-actions-load-profile", "tools-health"]
         },
         {
             id: "device-bindings-actions-description",
