@@ -43,6 +43,8 @@ mod history_host; // J3-ASM: History's host (what the History owner asks of the 
 )]
 mod hook_host; // HOOK-B: the keyboard and mouse hooks' one owner
 mod host;
+#[cfg(feature = "qt")]
+mod imported_setups; // 03 S153: the question whether an imported setup is for this stick
 #[cfg_attr(
     not(any(test, feature = "qt")),
     allow(dead_code, reason = "built by the Qt program (feature qt)")

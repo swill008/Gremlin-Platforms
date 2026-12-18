@@ -65,6 +65,7 @@ const QT_FILES: &[&str] = &[
     "src/space_key_model.rs",
     "src/folder_memory_model.rs",
     "src/input_tester_link_model.rs",
+    "src/imported_setup_model.rs", // 03 S153
     // J3 WIRE-PAGES: the four binding pages' models over the Rust backends
     "src/control_layout_model.rs",
     "src/hardware_layout_model.rs",

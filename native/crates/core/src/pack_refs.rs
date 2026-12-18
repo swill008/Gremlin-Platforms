@@ -389,7 +389,7 @@ fn set_value(node: &mut Element, name: &str, text: &str) -> bool {
 }
 
 /// `new` (lower case, with dashes) in the spelling of `old`: braces, dashes and case.
-fn spelled_like(old: &str, new: &str) -> String {
+pub(crate) fn spelled_like(old: &str, new: &str) -> String {
     let mut text = new.to_owned();
     if !old.contains('-') {
         text.retain(|c| c != '-');

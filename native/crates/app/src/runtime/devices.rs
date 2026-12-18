@@ -791,20 +791,9 @@ impl DeviceList {
         let Some(numbered) = self.env.numbered_name(driver_name, guid) else {
             return false;
         };
-        let key = plugged.as_ref().map_or_else(
-            || {
-                let up = plain.to_uppercase();
-                format!(
-                    "{}-{}-{}-{}-{}",
-                    &up[..8],
-                    &up[8..12],
-                    &up[12..16],
-                    &up[16..20],
-                    &up[20..]
-                )
-            },
-            |(k, _)| k.clone(),
-        );
+        let key = plugged
+            .as_ref()
+            .map_or_else(|| list_id(&plain), |(k, _)| k.clone());
         stored.insert(key.clone(), numbered.clone());
         if plugged.is_some() {
             self.rename_plugged(&key, &numbered);
@@ -838,6 +827,24 @@ impl DeviceList {
         self.rename_plugged(&key, base);
         self.save_twins(stored);
         true
+    }
+
+    /// An imported setup moved from the id `old` to the plugged-in stick `new` (03 S153): the
+    /// name stored for the old id is the stick's now. With none, the number the stick had only
+    /// because the setup's folder was there goes.
+    pub(crate) fn note_id_moved(&self, old: &str, new: &str) {
+        let (old, new) = (guid_key(old), guid_key(new));
+        let mut stored = self.stored_twins();
+        let held = stored.keys().find(|k| guid_key(k) == old).cloned();
+        let Some(name) = held.and_then(|key| stored.remove(&key)) else {
+            self.note_folder_gone(&new);
+            return;
+        };
+        stored.retain(|k, _| guid_key(k) != new);
+        let key = list_id(&new);
+        stored.insert(key.clone(), name.clone());
+        self.rename_plugged(&key, &name);
+        self.save_twins(stored);
     }
 
     fn is_plugged(&self, plain: &str) -> bool {
@@ -945,6 +952,19 @@ impl DeviceList {
             env.forget_hidhide(&label_gone);
         }));
     }
+}
+
+/// An id (32 hex digits) as the list has it: upper case with dashes.
+fn list_id(plain: &str) -> String {
+    let up = plain.to_uppercase();
+    format!(
+        "{}-{}-{}-{}-{}",
+        &up[..8],
+        &up[8..12],
+        &up[12..16],
+        &up[16..20],
+        &up[20..]
+    )
 }
 
 /// `_describe`.
@@ -1138,6 +1158,15 @@ impl HotPlug {
     /// The folder an undone import made is gone (02 S13): its numbered name goes.
     pub(crate) fn folder_gone(&self, id_key: &str) {
         if !self.closed.load(Ordering::SeqCst) && self.list.note_folder_gone(id_key) {
+            self.sink.device_change();
+        }
+    }
+
+    /// An imported setup is the stick's now (03 S153): its name goes with it and the listeners
+    /// read everything about the devices again.
+    pub(crate) fn id_moved(&self, old: &str, new: &str) {
+        if !self.closed.load(Ordering::SeqCst) {
+            self.list.note_id_moved(old, new);
             self.sink.device_change();
         }
     }

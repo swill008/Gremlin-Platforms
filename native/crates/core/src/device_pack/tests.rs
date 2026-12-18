@@ -2556,6 +2556,48 @@ fn a_pack_of_only_bindings_makes_no_folder_and_a_nothing_ticked_is_refused() {
     );
 }
 
+/// 03 S153: the new folder of a stick that isn't here waits for one of its kind: who made the
+/// file, its name and the day. Not for a stick plugged in now, nor a device of the program.
+/// Fails on the old code: `device.json` said nothing of the import.
+#[test]
+fn an_import_as_new_marks_the_folder_of_a_stick_that_is_not_here() {
+    let label = LABEL.replace("\"parts\"", "\"madeBy\":\"Sam\",\"parts\"");
+    let pack = pack_bytes(&[
+        ("gmap.json", &label),
+        ("module.json", SIMPLE_MODULE),
+        ("bindings/wires.json", &simple_wires()),
+    ]);
+    let (_d, path) = write_pack_file(&pack);
+    let import = |here: bool, kind: &str| -> Option<crate::imported_setup::Mark> {
+        let dir = Dir::new();
+        let mut store = FakeStore::new(&dir.0);
+        let own = "97B77B40-07D8-11F0-8028-444553540000";
+        if here {
+            store.live[0].guid = own.to_owned();
+        }
+        store.kinds = [own.to_owned(), format!("{{{own}}}")]
+            .map(|id| (id, kind.to_owned()))
+            .into();
+        let importer = PackImport::new(&store, &NoWorld);
+        let mut undo = ImportUndo::new();
+        let (out, folder) =
+            importer.import_as_new(&mut undo, "p", &path, "", &selection(&["in.checks"]), None);
+        assert!(out.ok, "{}", out.error);
+        let home = dir.0.join(folder);
+        let mark = crate::imported_setup::mark_of(&home);
+        assert!(undo.undo_import(false, &store, &NoWorld, None).ok);
+        assert!(!home.exists(), "Restore Import takes it with the folder");
+        mark
+    };
+    let mark = import(false, "").expect("the mark");
+    assert_eq!(
+        (mark.from.as_str(), mark.file.as_str(), mark.at.as_str()),
+        ("Sam", "pack.gmap", "2026-01-JAN")
+    );
+    assert_eq!(import(true, ""), None, "the stick is plugged in");
+    assert_eq!(import(false, "keyboard"), None, "a device of the program");
+}
+
 #[test]
 fn peek_says_whether_the_device_has_a_folder() {
     // test_peek_says_whether_the_device_has_a_folder: deviceHasFolder follows the module

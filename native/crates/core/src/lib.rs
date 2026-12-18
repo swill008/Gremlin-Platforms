@@ -34,6 +34,7 @@ pub mod held_layouts; // PG-H: the Device Bindings page's unsaved layouts (store
 pub mod history;
 pub mod history_modules;
 pub mod history_profile;
+pub mod imported_setup; // 03 S153: an imported setup moved to the stick plugged in later
 pub mod input_monitor; // J2W5-FEED-OWNER: gremlin/input_monitor.py (the Input Monitor capture)
 pub mod input_thread;
 pub mod keys;

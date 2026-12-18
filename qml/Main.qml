@@ -84,6 +84,16 @@ ApplicationWindow {
         onConfirmed: backend.restoreRecovery(recoveryPath)
         onDiscarded: backend.discardRecovery(recoveryPath)
     }
+    // A setup imported as a new device, when a stick of its kind is plugged in
+    // (03 S153). Looked for once the start's own questions had their turn.
+    readonly property ImportedSetup _importedSetup:
+        ModelFactory.create("ImportedSetup", _root, {})
+    property bool _startAsked: false
+    DialogImportedSetup {
+        setups: _importedSetup
+        windowShown: _root._startAsked && _root.visible && !_root.trayed
+        running: !!(backend && backend.gremlinActive)
+    }
     // The toolbar's width with or without the captions. When the window is
     // narrower than the toolbar with captions, the buttons show their icons
     // only (the tooltips still name them). Worked out from the parts, not the
@@ -255,6 +265,7 @@ ApplicationWindow {
         Style.helpLinks = { check: _helpLinkCheck, reveal: _helpLinkReveal }
         Qt.callLater(offerProfileRecovery)
         Qt.callLater(offerHidHideFinish)
+        Qt.callLater(function() { _root._startAsked = true })
     }
 
     Component.onDestruction: () => {

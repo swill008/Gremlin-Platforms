@@ -21,6 +21,7 @@ use crate::clock::Clock;
 use crate::device_zip::dumps_indent2;
 use crate::history::History;
 use crate::history_modules::{truthy, ModuleHistory};
+use crate::imported_setup::IMPORT_MARK;
 use crate::module_file_io::{self, Encoding, ModuleFileDamaged, Newline, WriteError};
 use crate::modules::{guid_key, plain_slug, stored_guid_key, ID_FILE};
 use crate::py_repr::value_str;
@@ -475,11 +476,37 @@ impl ModuleStore {
     /// `_write_id`: a device folder's `device.json`.
     pub fn write_id(&self, folder: &Path, key: &str, shown: &str) -> Result<(), WriteError> {
         let mut doc = json!({"format": 1, "id": key, "name": shown});
-        // The stick's real control numbers stay (03 S109, list 10).
-        if let Some(controls) = read_json(&folder.join(ID_FILE)).remove("controls") {
-            doc["controls"] = controls;
+        // The stick's real control numbers (03 S109, list 10) and the mark of an imported
+        // setup (03 S153) stay.
+        let mut held = read_json(&folder.join(ID_FILE));
+        for kept in ["controls", IMPORT_MARK] {
+            if let Some(value) = held.remove(kept) {
+                doc[kept] = value;
+            }
         }
         self.put_id_doc(folder, &doc)
+    }
+
+    /// The stick `guid` was answered Not Now for this imported setup (03 S153): its mark says
+    /// so under `key`.
+    pub fn note_not_now(&self, folder: &Path, key: &str, guid: &str) -> Result<(), WriteError> {
+        let mut doc = read_json(&folder.join(ID_FILE));
+        let Some(mark) = doc.get_mut(IMPORT_MARK).and_then(Value::as_object_mut) else {
+            return Ok(());
+        };
+        if let Value::Array(sticks) = mark.entry(key).or_insert_with(|| json!([])) {
+            sticks.push(guid.into());
+        }
+        self.put_id_doc(folder, &Value::Object(doc))
+    }
+
+    /// An imported setup was applied or left (03 S153): its mark goes.
+    pub fn clear_import_mark(&self, folder: &Path) -> Result<(), WriteError> {
+        let mut doc = read_json(&folder.join(ID_FILE));
+        if doc.shift_remove(IMPORT_MARK).is_none() {
+            return Ok(());
+        }
+        self.put_id_doc(folder, &Value::Object(doc))
     }
 
     /// Stores the real numbers of buttons, axes and hats (and which axes) of the stick this folder belongs to

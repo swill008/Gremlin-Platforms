@@ -127,6 +127,7 @@ pub fn install(hosts: Hosts) {
     *HOSTS.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(hosts));
     crate::folder_memory_model::register();
     crate::input_tester_link_model::register();
+    crate::imported_setup_model::register();
     // MH-OUTDEV
     crate::output_devices_model::register();
     // QML-TYPES: `DeviceNames`, `OscDeviceManagementModel`, `OscBulkCapture`

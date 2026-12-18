@@ -707,6 +707,7 @@ impl AppProgram {
                     );
                 }
                 crate::program_screens::install_device_map_pairing(runtime, profile, &library);
+                crate::imported_setups::install(runtime, &library, config, notices);
                 if !crate::program_screens::install_library_model(
                     engine_address,
                     runtime,

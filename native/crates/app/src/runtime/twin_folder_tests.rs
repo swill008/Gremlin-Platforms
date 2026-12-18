@@ -306,6 +306,44 @@ fn an_undone_import_leaves_two_plugged_sticks_named_apart() {
     assert_eq!(lock(&rig.twins)[HIGH], "Pilot (2)");
 }
 
+/// 03 S153: an imported setup moved to the stick: the name stored for its old id is the
+/// stick's, plugged in as it is, and the listeners are told. With none stored, the number the
+/// stick had only because the setup's folder was there goes. New: `id_moved` did not exist.
+#[test]
+fn a_setup_moved_to_a_stick_brings_its_name() {
+    for (stored, want) in [
+        (vec![(LOW, "Pilot (2)")], "Pilot (2)"),
+        (Vec::new(), "Pilot"),
+    ] {
+        let rig = Rig::new(&format!("moved-{}", stored.len()));
+        for (id, name) in &stored {
+            lock(&rig.twins).insert((*id).to_owned(), (*name).to_owned());
+        }
+        rig.folder("Pilot", LOW, "Pilot");
+        rig.folder("Pilot (3)", HIGH, "Pilot (3)");
+        rig.plug(HIGH, "Pilot");
+        let list = rig.list();
+        list.initialize().unwrap();
+        assert_eq!(Rig::names(&list)[HIGH], "Pilot (3)");
+        let sink = Arc::new(Told::default());
+        let hot = HotPlug::with_delay(
+            Arc::clone(&list),
+            Arc::clone(&sink) as Arc<dyn HotPlugSink>,
+            Duration::from_secs(60),
+        );
+        hot.id_moved(&LOW.replace('-', ""), HIGH);
+        assert_eq!(Rig::names(&list)[HIGH], want);
+        let twins = lock(&rig.twins).clone();
+        assert!(!twins.contains_key(LOW));
+        assert_eq!(
+            twins.get(HIGH).map(String::as_str),
+            stored.first().map(|s| s.1)
+        );
+        assert_eq!(sink.0.load(Ordering::SeqCst), 1);
+        hot.terminate();
+    }
+}
+
 /// 03 S151: one owner answers which controls a device has. Unplugged it is what the device's
 /// own folder keeps (found by its id in any spelling, also without a name, and never a twin's);
 /// plugged in it is the live list; a device with no module here has none.
