@@ -20,10 +20,18 @@ use crate::modules::{guid_key, Claim, Kind};
 use crate::profile_model::actions::child_ids;
 use crate::profile_model::ProfileModel;
 use crate::profile_xml::{Element, Input, Profile};
+use crate::usages::Unlinked;
 use crate::wiring::LogicalDevice;
 
-/// The checks, in the order they are shown (`CHECKS`).
-pub const CHECKS: [&str; 4] = ["notFound", "usedTwice", "noBindings", "notPlugged"];
+/// The checks, in the order they are shown (`CHECKS`). "notLinked" is no fault: it is not in
+/// the toolbar's number and the window's top line counts it by itself (01 S208).
+pub const CHECKS: [&str; 5] = [
+    "notFound",
+    "usedTwice",
+    "noBindings",
+    "notPlugged",
+    "notLinked",
+];
 
 /// A check's label (`LABELS`).
 pub fn label(check: &str) -> &'static str {
@@ -32,6 +40,7 @@ pub fn label(check: &str) -> &'static str {
         "usedTwice" => "Used twice",
         "noBindings" => "No bindings",
         "notPlugged" => "Not plugged in",
+        "notLinked" => "Not linked",
         _ => "",
     }
 }
@@ -49,6 +58,7 @@ pub fn fix(check: &str) -> &'static str {
         "notPlugged" => {
             "Plug the device in, or move its bindings to a device you have. The bindings stay in the profile and work again when the device is plugged in."
         }
+        "notLinked" => "You don't have to link it.",
         _ => "",
     }
 }
@@ -126,6 +136,8 @@ pub struct Row {
     pub targets: Vec<String>,
     pub target_keys: Vec<Target>,
     pub references: Vec<Reference>,
+    /// The program or profile the action waits to have linked (05 S184).
+    pub unlinked: Option<Unlinked>,
 }
 
 /// The row's stable key (`row_key`).
@@ -791,6 +803,7 @@ pub fn rows_of(
                             tag,
                             path,
                             &declared,
+                            crate::usages::actions::unlinked(action),
                         ));
                     }
                 },
@@ -831,6 +844,7 @@ fn row_for(
     tag: &str,
     path: &[String],
     declared: &[Reference],
+    unlinked: Option<Unlinked>,
 ) -> Row {
     let name = crate::references::device_name(facts, &item.device_id, Some(profile));
     Row {
@@ -852,6 +866,7 @@ fn row_for(
             .collect(),
         target_keys: declared.iter().map(|r| r.target.clone()).collect(),
         references: declared.to_vec(),
+        unlinked,
     }
 }
 
@@ -1000,14 +1015,54 @@ fn not_plugged(rows: &[Row], facts: &dyn Facts) -> Hits {
     found
 }
 
-/// The four rules over rows: each row's findings in [`CHECKS`] order; rows with none are
+/// A program or profile that came in a device file and isn't linked to a file on this PC
+/// (01 S208). Said as a line of its own: it is no fault.
+fn not_linked(rows: &[Row]) -> Hits {
+    let mut found = Hits::new();
+    for (i, row) in rows.iter().enumerate() {
+        let Some(link) = &row.unlinked else {
+            continue;
+        };
+        let input = row.input_id.parse().map_or_else(
+            |_| format!("{} {}", capitalize(&row.input_type), row.input_id),
+            |id| input_label(&row.input_type, id),
+        );
+        let (what, goal) = if link.kind == "profile" {
+            ("opens a profile", "a profile")
+        } else {
+            ("starts a program", "a program")
+        };
+        found.insert(
+            i,
+            format!(
+                "{input} {what} that came with a device file. It isn't linked to {goal} on this PC, so the {} does nothing.",
+                row.input_type
+            ),
+        );
+    }
+    found
+}
+
+/// What the Why panel shows under a "Not linked" line: the path as it came, and a program's
+/// arguments.
+pub fn link_detail(link: &Unlinked) -> String {
+    let path = crate::file_refs::shown(&link.path);
+    if link.arguments.trim().is_empty() {
+        path
+    } else {
+        format!("{path} {}", link.arguments)
+    }
+}
+
+/// The rules over rows: each row's findings in [`CHECKS`] order; rows with none are
 /// left out.
 pub fn compute(rows: &[Row], facts: &dyn Facts) -> Vec<RowFindings> {
-    let rules: [(&'static str, Hits); 4] = [
+    let rules: [(&'static str, Hits); 5] = [
         ("notFound", not_found(rows)),
         ("usedTwice", used_twice(rows)),
         ("noBindings", no_bindings(rows)),
         ("notPlugged", not_plugged(rows, facts)),
+        ("notLinked", not_linked(rows)),
     ];
     let mut per_row: BTreeMap<usize, Vec<Finding>> = BTreeMap::new();
     for (check, hits) in rules {

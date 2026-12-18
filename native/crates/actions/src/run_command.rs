@@ -5,6 +5,7 @@
 
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, Value};
+use gremlin_core::file_refs;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
 
@@ -100,6 +101,12 @@ fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Ac
     if !crate::validity::run_command(element).is_empty() {
         return Ok(None);
     }
+    // 05 S184: a program that waits to be linked does nothing: no error, no log line.
+    let executable = if file_refs::is_unlinked(&executable) {
+        String::new()
+    } else {
+        executable
+    };
     Ok(Some(Box::new(RunCommand {
         executable,
         arguments,
@@ -183,6 +190,31 @@ mod tests {
         let (mut w, host) = wiring("", "--flag");
         button(&mut w, true);
         assert!(host.take().is_empty());
+    }
+
+    /// 05 S184: a program that waits to be linked is skipped in a Run: nothing starts, no log
+    /// line, and the action still counts as finished (the old code started the text as a path).
+    #[test]
+    fn an_unlinked_program_does_nothing_and_says_nothing() {
+        capture_logs();
+        for path in [
+            "<unlinked>C:\\unlinked-quiet\\hello.exe",
+            "<user>\\unlinked-quiet\\hello.exe",
+        ] {
+            let (mut w, host) = wiring(&path.replace('<', "&lt;").replace('>', "&gt;"), "--quiet");
+            button(&mut w, true);
+            button(&mut w, false);
+            assert!(host.take().is_empty(), "{path}");
+        }
+        assert!(!logged().iter().any(|l| l.contains("unlinked-quiet")));
+        let element = read(&format!(
+            "<profile version=\"16\"><library><action id=\"a\" type=\"run-command\">{}{}</action></library></profile>",
+            prop("executable", "&lt;unlinked&gt;C:\\x\\hello.exe"),
+            prop("arguments", "")
+        ))
+        .unwrap();
+        let action = element.action("a").unwrap();
+        assert!(crate::validity::run_command(action).is_empty());
     }
 
     /// Mirrors `test_functor_skips_when_not_pressed`.

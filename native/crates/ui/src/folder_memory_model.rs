@@ -31,6 +31,16 @@ pub mod qobject {
         fn last_folder(self: &FolderMemory, kind: &QString) -> QString;
         #[qinvokable]
         fn remember(self: &FolderMemory, kind: &QString, url: &QString) -> bool;
+        /// Link… (05 S184): the folder URL where the file `path` (as the device file gave it)
+        /// would be on this PC; "" when that folder isn't here.
+        #[qinvokable]
+        fn link_folder(self: &FolderMemory, path: &QString) -> QString;
+        /// Whether the path waits to be linked (`file_refs::is_unlinked`).
+        #[qinvokable]
+        fn is_unlinked(self: &FolderMemory, path: &QString) -> bool;
+        /// The path as windows show it (`file_refs::shown`): no mark.
+        #[qinvokable]
+        fn shown(self: &FolderMemory, path: &QString) -> QString;
         #[qinvokable]
         fn kinds(self: &FolderMemory) -> QStringList;
         #[qinvokable]
@@ -76,6 +86,25 @@ impl qobject::FolderMemory {
         store().is_some_and(|store| {
             rules::remember(&*store, &kind.to_string(), &url.to_string(), &local_file)
         })
+    }
+
+    fn link_folder(&self, path: &QString) -> QString {
+        let Some(store) = store() else {
+            return QString::default();
+        };
+        let folder = rules::link_folder(&*store, &path.to_string());
+        if folder.is_empty() {
+            return QString::default();
+        }
+        QUrl::from_local_file(&QString::from(folder.as_str())).to_qstring()
+    }
+
+    fn is_unlinked(&self, path: &QString) -> bool {
+        gremlin_core::file_refs::is_unlinked(&path.to_string())
+    }
+
+    fn shown(&self, path: &QString) -> QString {
+        QString::from(gremlin_core::file_refs::shown(&path.to_string()).as_str())
     }
 
     /// A chooser's file URL as the local path text (the shared converter).

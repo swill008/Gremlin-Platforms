@@ -88,6 +88,20 @@ pub struct Usage {
     pub own: bool,
     /// User-entered text of the action (`search_texts()`), on its uses-action.
     pub texts: Vec<String>,
+    /// The program or profile the action waits to have linked (05 S184), on its uses-action.
+    pub unlinked: Option<Unlinked>,
+}
+
+/// A Run Command or Load Profile that came in a device file and isn't linked to a file on
+/// this PC yet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Unlinked {
+    /// "program" or "profile".
+    pub kind: &'static str,
+    /// The path as it came, marked.
+    pub path: String,
+    /// A program's arguments, as they came.
+    pub arguments: String,
 }
 
 impl Usage {
@@ -520,6 +534,7 @@ fn item_usages_in(
             action_tag: tag.to_owned(),
             own,
             texts: Vec::new(),
+            unlinked: None,
         }
     };
     let own_modes = bound
@@ -571,6 +586,7 @@ fn item_usages_in(
                     true,
                 );
                 use_.texts = actions::search_texts(action);
+                use_.unlinked = actions::unlinked(action);
                 found.push(Ref {
                     target: refs::action(tag),
                     usage: use_,

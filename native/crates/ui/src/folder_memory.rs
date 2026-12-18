@@ -6,6 +6,7 @@
 //! to local folder is the setting global/internal/last-folders, through a [`FolderStore`].
 //! The `FolderMemory` QML object (`folder_memory_model.rs`) adds Qt's URL handling.
 
+use gremlin_core::file_refs::Places;
 use serde_json::{Map, Value};
 
 /// `KINDS`.
@@ -28,6 +29,9 @@ pub trait FolderStore: Send + Sync {
     fn folders(&self) -> Map<String, Value>;
     /// `cfg.set(SECTION, GROUP, KEY, folders)`.
     fn set_folders(&self, folders: Map<String, Value>);
+    /// The folders whose names a path in a device file hides (`<user>`, `<profiles>`), as
+    /// they are on this PC (05 S184).
+    fn places(&self) -> Places;
 }
 
 /// `os.path.normpath(path)` on Windows: separators made `\`, `.` and `..` parts folded; a
@@ -100,6 +104,12 @@ pub fn folder_of(path: &str) -> String {
     } else {
         String::new()
     }
+}
+
+/// The folder Link… opens in for a path as the file gave it: where that file would be on
+/// this PC; "" when that folder isn't here (the chooser then opens where it last did) (05 S184).
+pub fn link_folder(store: &dyn FolderStore, path: &str) -> String {
+    folder_of(&store.places().show(path))
 }
 
 /// `last_folder(kind)`: the remembered folder as a local path; "" for an unknown kind, none

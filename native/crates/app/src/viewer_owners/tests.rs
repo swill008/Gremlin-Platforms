@@ -791,6 +791,7 @@ fn a_map_to_xbox_target_is_never_labelled_and_a_valid_one_logs_nothing() {
                 action_tag: "map-to-xbox".to_owned(),
                 own: true,
                 texts: Vec::new(),
+                unlinked: None,
             },
             target: Target::Xbox(1, value.to_owned()),
         };

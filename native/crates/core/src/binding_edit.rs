@@ -191,6 +191,9 @@ pub struct RowRef {
     pub action_name: String,
     pub input_label: String,
     pub custom_name: String,
+    /// A Run Command's program or a Load Profile's profile as the action holds it ("" for
+    /// the others): tells two of them on one input apart.
+    pub file: String,
 }
 
 impl RowRef {
@@ -432,10 +435,11 @@ fn locate(model: &ProfileModel, env: &dyn EditEnv, row: &RowRef) -> Result<Locat
         return Err(gone());
     }
     let exact = found.iter().find(|(id, _, _, _)| {
-        !row.target_keys.is_empty()
-            && model
-                .action(id)
-                .is_some_and(|a| env.targets(a) == row.target_keys)
+        let Some(action) = model.action(id) else {
+            return false;
+        };
+        (!row.target_keys.is_empty() && env.targets(action) == row.target_keys)
+            || (!row.file.is_empty() && file_of(action).as_deref() == Some(row.file.as_str()))
     });
     let (id, parent, selector, _) = exact.copied().unwrap_or(found[0]);
     Ok(Located {
@@ -649,6 +653,72 @@ fn kind_type(kind: &str) -> Option<InputType> {
         "hat" => Some(InputType::JoystickHat),
         _ => None,
     }
+}
+
+/// The path property of a Run Command or a Load Profile.
+fn file_property(action: &Element) -> Option<&'static str> {
+    match action.attribute("type") {
+        Some("run-command") => Some("executable"),
+        Some("load-profile") => Some("load-profile"),
+        _ => None,
+    }
+}
+
+fn file_of(action: &Element) -> Option<String> {
+    property_value(action, file_property(action)?)
+}
+
+/// Writes `text` as the value of the action's property `name`.
+fn set_property_text(action: &mut Element, name: &str, text: &str) {
+    for node in &mut action.children {
+        let Node::Element(property) = node else {
+            continue;
+        };
+        if property.tag != "property"
+            || property.child("name").and_then(Element::text).as_deref() != Some(name)
+        {
+            continue;
+        }
+        for part in &mut property.children {
+            if let Node::Element(value) = part {
+                if value.tag == "value" {
+                    value.set_text(text);
+                }
+            }
+        }
+    }
+}
+
+/// Link… of Health (01 S208, 05 S184): the row's Run Command or Load Profile now names the
+/// file at `path` on this PC. Undo puts the action back as it was.
+///
+/// # Errors
+/// The row can't be edited, `path` is empty, the binding is gone, or its action is neither
+/// a Run Command nor a Load Profile.
+pub fn link_file(
+    model: &mut ProfileModel,
+    env: &dyn EditEnv,
+    row: &RowRef,
+    path: &str,
+) -> Result<Undo, EditError> {
+    check_editable(row, env)?;
+    if path.trim().is_empty() {
+        return fail("Choose the file to link.");
+    }
+    let at = locate(model, env, row)?;
+    let Some(name) = model.action(&at.action).and_then(file_property) else {
+        return fail("Link\u{2026} is only for a Run Command or a Load Profile.");
+    };
+    let mut record = Undo::new(
+        UndoKind::Target,
+        describe(row, Some(model), env),
+        at.key.clone(),
+    );
+    record.action = at.action.clone();
+    record.before = model.action(&at.action).cloned();
+    model.edit_action(&at.action, |action| set_property_text(action, name, path));
+    changed(model, env);
+    Ok(record)
 }
 
 fn property_named<'a>(action: &'a Element, name: &str) -> Option<&'a Element> {

@@ -52,7 +52,7 @@ use crate::search_query::{display, value_str, Labels, QueryRow, TargetKey};
 use crate::stores::PACK_MAX_UNPACKED;
 use crate::sync::{lock, Event};
 use crate::threads::{self, Registry, ThreadHandle, TimerHandle};
-use crate::usages::{iter_usages, Ref, Usage, UsageFacts};
+use crate::usages::{iter_usages, Ref, Unlinked, Usage, UsageFacts};
 
 /// The Bindings text's can't-send mark (`wiring.CANT_SEND`).
 pub const CANT_SEND: &str = "\u{26a0}";
@@ -109,6 +109,8 @@ pub struct SearchRow {
     pub inherited_from: String,
     /// What the action declared it uses; Health reads them.
     pub references: Vec<Reference>,
+    /// The program or profile the action waits to have linked (05 S184); Health reads it.
+    pub unlinked: Option<Unlinked>,
     /// `target_keys` as the query reads them (JSON tuples).
     key_values: Vec<TargetKey>,
 }
@@ -419,6 +421,7 @@ pub fn profile_rows(
                     binding_index: action.binding_index,
                     path: action.path.clone(),
                     notes: action.texts.clone(),
+                    unlinked: action.unlinked.clone(),
                     inherited_from: String::new(),
                     references: declared
                         .iter()

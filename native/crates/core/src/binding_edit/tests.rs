@@ -87,6 +87,7 @@ fn row_of(value: &Value) -> RowRef {
         action_name: text(value, "action_name"),
         input_label: text(value, "input_label"),
         custom_name: text(value, "custom_name"),
+        file: String::new(),
     }
 }
 
@@ -355,4 +356,70 @@ fn a_replaced_action_forgets_the_settings_of_the_types_it_left() {
             "replace {replace}"
         );
     }
+}
+
+/// 01 S208: Link… writes the picked path into the row's own Run Command (the one whose path
+/// is the row's `file`, not the first of the input) and Undo puts the old text back. Fails
+/// on the old code: there was no `link_file`.
+#[test]
+fn link_file_writes_the_path_into_the_right_action_and_undoes() {
+    let prop = |name: &str, value: &str| {
+        format!("<property type=\"string\"><name>{name}</name><value>{value}</value></property>")
+    };
+    let run = |id: &str, exe: &str| {
+        format!(
+            "<action id=\"{id}\" type=\"run-command\">{}{}</action>",
+            prop("executable", exe),
+            prop("arguments", "--quiet")
+        )
+    };
+    let xml = format!(
+        "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>\
+         <input-type>button</input-type><mode>Default</mode><input-id>20</input-id>\
+         <action-configuration><root-action>r</root-action><behavior>button</behavior>\
+         </action-configuration></input></inputs><library>{}{}\
+         <action id=\"r\" type=\"root\"><actions><action-id>a1</action-id>\
+         <action-id>a2</action-id></actions></action></library>\
+         <modes><mode>Default</mode></modes></profile>",
+        run("a1", "&lt;unlinked&gt;C:\\a.exe"),
+        run("a2", "&lt;unlinked&gt;C:\\b.exe"),
+    );
+    let mut model = ProfileModel::load(&xml, None, &LoadContext::default()).unwrap();
+    model.mark_clean();
+    let env = TestEnv {
+        locked: Cell::new(false),
+        notices: Cell::new(0),
+        targets: HashMap::new(),
+        labels: HashMap::new(),
+        internal: HashMap::new(),
+    };
+    let row = RowRef {
+        device_guid: STICK.into(),
+        mode: "Default".into(),
+        input_type: Some(InputType::JoystickButton),
+        input_id: InputId::Number(20),
+        action_tag: "run-command".into(),
+        source: "open".into(),
+        input_label: "Button 20".into(),
+        file: "<unlinked>C:\\b.exe".into(),
+        ..RowRef::default()
+    };
+    let exe =
+        |model: &ProfileModel, id: &str| property_value(model.action(id).unwrap(), "executable");
+    let mut record = link_file(&mut model, &env, &row, "C:\\here\\b.exe").unwrap();
+    assert_eq!(exe(&model, "a2").as_deref(), Some("C:\\here\\b.exe"));
+    assert_eq!(exe(&model, "a1").as_deref(), Some("<unlinked>C:\\a.exe"));
+    assert!(model.has_unsaved_changes());
+    assert_eq!(env.notices.get(), 1);
+    undo(&mut model, &env, &mut record).unwrap();
+    assert_eq!(exe(&model, "a2").as_deref(), Some("<unlinked>C:\\b.exe"));
+    // Nothing to link, and nothing else to link.
+    let error = link_file(&mut model, &env, &row, " ").unwrap_err();
+    assert_eq!(error.0, "Choose the file to link.");
+    let other = RowRef {
+        action_tag: "map-to-vjoy".into(),
+        file: String::new(),
+        ..row
+    };
+    assert!(link_file(&mut model, &env, &other, "C:\\x.exe").is_err());
 }

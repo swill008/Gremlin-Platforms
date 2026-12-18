@@ -125,6 +125,11 @@ pub mod qobject {
             control: i32,
         ) -> bool;
 
+        /// Link… on a "Not linked" line: its program or profile becomes the file at `path` (a
+        /// local path, as `FilePicker.localPath` gives it).
+        #[qinvokable]
+        fn link_file(self: Pin<&mut HealthModel>, row: i32, path: &QString) -> bool;
+
         /// Takes back the last change, all its lines (Ctrl+Z).
         #[qinvokable]
         fn undo(self: Pin<&mut HealthModel>) -> bool;
@@ -528,6 +533,19 @@ impl qobject::HealthModel {
             &kind.to_string(),
             i64::from(control),
         );
+        self.apply(changes);
+        done
+    }
+
+    fn link_file(mut self: Pin<&mut Self>, row: i32, path: &QString) -> bool {
+        let Some(be) = win::backend() else {
+            return false;
+        };
+        let (done, changes) =
+            self.as_mut()
+                .rust_mut()
+                .st
+                .link_file(be.as_ref(), i64::from(row), &path.to_string());
         self.apply(changes);
         done
     }

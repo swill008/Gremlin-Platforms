@@ -88,6 +88,7 @@ pub fn health_row(row: &SearchRow) -> Row {
                 why: r.why.clone(),
             })
             .collect(),
+        unlinked: row.unlinked.clone(),
     }
 }
 
@@ -315,6 +316,18 @@ impl HealthBackend for RustHealthBackend {
                     .findings(&found)
                     .into_iter()
                     .map(|f| HealthFinding {
+                        detail: found
+                            .unlinked
+                            .as_ref()
+                            .filter(|_| f.check == "notLinked")
+                            .map(core_health::link_detail)
+                            .unwrap_or_default(),
+                        path: found
+                            .unlinked
+                            .as_ref()
+                            .filter(|_| f.check == "notLinked")
+                            .map(|u| u.path.clone())
+                            .unwrap_or_default(),
                         check: f.check.to_owned(),
                         why: f.why,
                         fix: f.fix.to_owned(),
@@ -386,6 +399,13 @@ impl HealthBackend for RustHealthBackend {
             Some(found) => self
                 .edits
                 .change_vjoy_target(&row_ref(&found), vjoy_id, kind, control),
+            None => Err(self.edits.row_gone()),
+        }
+    }
+
+    fn link_file(&self, row: &WindowRow, path: &str) -> Result<(), EditFailure> {
+        match self.row_of(row) {
+            Some(found) => self.edits.link_file(&row_ref(&found), path),
             None => Err(self.edits.row_gone()),
         }
     }

@@ -7,6 +7,7 @@
 
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, Value};
+use gremlin_core::file_refs;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{
     Action, ActionContext, ActionFactory, Activation, BuildContext, Request,
@@ -24,6 +25,10 @@ impl Action for LoadProfile {
     /// `LoadProfileFunctor.__call__` (action_plugins/load_profile/__init__.py:48).
     fn process(&mut self, _: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         if !self.activation.should_execute(value, false) {
+            return false;
+        }
+        // 05 S184: a profile that waits to be linked does nothing, quietly.
+        if self.path.is_empty() {
             return false;
         }
         ctx.request(Request::LoadProfile(self.path.clone()));
@@ -49,6 +54,11 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
     if path.is_empty() {
         return Ok(None);
     }
+    let path = if file_refs::is_unlinked(&path) {
+        String::new()
+    } else {
+        path
+    };
     Ok(Some(Box::new(LoadProfile { activation, path })))
 }
 
@@ -135,6 +145,17 @@ mod tests {
         w.process_event(button(STICK, 2, false));
         w.process_event(button(STICK, 2, true));
         assert_eq!(w.take_profile_loads(), ["b.xml"]);
+    }
+
+    /// 05 S184: a profile that waits to be linked is never asked for, on press or release.
+    #[test]
+    fn an_unlinked_profile_asks_for_nothing() {
+        for path in ["<unlinked>C:/p/b.xml", "<profiles>\\b.xml"] {
+            let (mut w, _) = setup(&path.replace('<', "&lt;").replace('>', "&gt;"));
+            w.process_event(button(STICK, 2, true));
+            w.process_event(button(STICK, 2, false));
+            assert!(w.take_profile_loads().is_empty(), "{path}");
+        }
     }
 
     #[test]
