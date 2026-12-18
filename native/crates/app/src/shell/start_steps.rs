@@ -351,11 +351,11 @@ pub(crate) fn process_cmd_args(
             let instead = if last_profile(config).is_empty() {
                 "A new profile is open."
             } else {
-                "The last profile used was opened instead."
+                "The program opened the last profile you used instead."
             };
             notices.send(
                 Notice::ShowError {
-                    message: "Profile not found.".to_owned(),
+                    message: "That profile wasn't found. Check the path and try again.".to_owned(),
                     details: format!("{path}\n\n{instead}"),
                 },
                 Origin::Rust,
@@ -417,7 +417,7 @@ pub(crate) fn register_settings(
     folders: &DataFolders,
 ) -> Result<(), StartupError> {
     gremlin_core::settings_registry::register_all(config, folders).map_err(|error| {
-        StartupError::new("The settings could not be registered.", error.to_string())
+        StartupError::new("The program couldn't set up its settings.", error.to_string())
     })?;
     folders.ensure_data_folders();
     Ok(())
@@ -433,7 +433,7 @@ pub(crate) fn tidy_settings(
     tracer.attach_config(Arc::clone(config));
     // Python let an error here end the start (it raised inside the app's construction).
     config.purge_unused(version).map_err(|error| {
-        StartupError::new("The settings could not be tidied.", error.to_string())
+        StartupError::new("The program couldn't tidy up its settings.", error.to_string())
     })?;
     update_action_priorities(config);
     Ok(())

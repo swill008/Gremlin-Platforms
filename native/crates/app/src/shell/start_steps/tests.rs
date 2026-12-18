@@ -383,8 +383,8 @@ fn a_profile_that_is_not_there_says_so_and_the_last_profile_opens_instead() {
     assert_eq!(
         hub.all(),
         vec![Notice::ShowError {
-            message: "Profile not found.".to_owned(),
-            details: format!("{path}\n\nThe last profile used was opened instead."),
+            message: "That profile wasn't found. Check the path and try again.".to_owned(),
+            details: format!("{path}\n\nThe program opened the last profile you used instead."),
         }]
     );
     // With no last profile the new one stays open (04 Q16).
@@ -403,7 +403,7 @@ fn a_profile_that_is_not_there_says_so_and_the_last_profile_opens_instead() {
     assert_eq!(
         hub.all(),
         vec![Notice::ShowError {
-            message: "Profile not found.".to_owned(),
+            message: "That profile wasn't found. Check the path and try again.".to_owned(),
             details: format!("{path}\n\nA new profile is open."),
         }]
     );

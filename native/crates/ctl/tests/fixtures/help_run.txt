@@ -1,6 +1,6 @@
 usage: gremlin-ctl run [-h] {start,stop}
 
-start or stop the profile
+starts or stops the profile
 
 positional arguments:
   {start,stop}

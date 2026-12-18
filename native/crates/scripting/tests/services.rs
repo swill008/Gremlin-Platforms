@@ -299,7 +299,7 @@ fn top_level_code_over_the_limit_fails_the_load() {
         .expect("the load must fail");
     assert_eq!(
         err.to_string(),
-        "Script: Its top-level code did not finish within 0.3 s (it may loop or wait)"
+        "Script: Its top-level code didn't finish within 0.3 s. It may loop or wait."
     );
     // The program is not frozen: another script loads while the first one still runs, and
     // what the first registers when it ends is not in this one.

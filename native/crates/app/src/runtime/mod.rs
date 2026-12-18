@@ -153,11 +153,11 @@ impl Step {
     /// The log line when its start fails (only the steps of [`Step::AFTER_WINDOW`]).
     pub(crate) fn start_failure(self) -> &'static str {
         match self {
-            Step::OscDiscovery => "Could not start OSC discovery",
-            Step::OscAlwaysListen => "Could not start OSC listening",
-            Step::ScreenSaverMode => "Could not start Screen Saver Mode",
-            Step::ControlApi => "Could not start the control API",
-            _ => "Could not start",
+            Step::OscDiscovery => "The program couldn't start OSC discovery.",
+            Step::OscAlwaysListen => "The program couldn't start OSC listening.",
+            Step::ScreenSaverMode => "The program couldn't start Screen Saver Mode.",
+            Step::ControlApi => "The program couldn't start control from other programs.",
+            _ => "The program couldn't start.",
         }
     }
 

@@ -474,7 +474,7 @@ impl AppHistoryHost {
         word: &str,
     ) -> Result<(bool, String), String> {
         let Some(text) = side.get("text").filter(|v| !v.is_null()) else {
-            return Ok((false, "There is no file to restore.".into()));
+            return Ok((false, "There's no file to restore.".into()));
         };
         let empty = Map::new();
         let subject = entry
@@ -741,7 +741,7 @@ impl HistoryHost for AppHistoryHost {
             return (false, STARTING.into());
         };
         let Some(side) = side.filter(|s| !s.is_empty()) else {
-            return (false, "There is nothing to restore.".into());
+            return (false, "There's nothing to restore.".into());
         };
         // `which = "before" if side is entry.get("before") else "after"`.
         let before = entry.get("before").and_then(Value::as_object);

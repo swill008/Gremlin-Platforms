@@ -1,6 +1,6 @@
 usage: gremlin-ctl profile [-h] {load,save} [file]
 
-load or save the profile
+loads or saves the profile
 
 positional arguments:
   {load,save}

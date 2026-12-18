@@ -143,12 +143,12 @@ pub(crate) fn xbox_driver_problem(bus: &dyn XboxOutput, driver_file: &Path) -> (
     }
     if driver_file.is_file() {
         return (
-            "ViGEmBus is installed but not running".to_owned(),
-            "Restart Windows, or reinstall ViGEmBus 1.22, then restart the program.".to_owned(),
+            "ViGEmBus is installed but isn't running.".to_owned(),
+            "Restart Windows, or reinstall ViGEmBus 1.22 and then restart the program.".to_owned(),
         );
     }
     (
-        "ViGEmBus is not installed".to_owned(),
+        "ViGEmBus isn't installed.".to_owned(),
         VIGEM_INSTALL.to_owned(),
     )
 }

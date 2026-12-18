@@ -1,6 +1,6 @@
 usage: gremlin-ctl log [-h] [-n LINES] [{system,trace}]
 
-the last lines of the system or trace log
+shows the last lines of the system or trace log
 
 positional arguments:
   {system,trace}     which log (default system)

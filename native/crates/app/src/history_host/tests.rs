@@ -884,11 +884,11 @@ fn a_library_restore_knows_which_side_it_puts_back() {
     let entry = entry_of(&json!({"before": {}, "after": {}}));
     assert_eq!(
         r.host.restore_library(&entry, entry["before"].as_object()),
-        (false, "There is nothing to restore.".to_owned())
+        (false, "There's nothing to restore.".to_owned())
     );
     assert_eq!(
         r.host.restore_library(&entry, None),
-        (false, "There is nothing to restore.".to_owned())
+        (false, "There's nothing to restore.".to_owned())
     );
     // The side that is the entry's "before" is put back as "Restored", the other as
     // "Reapplied" (`which = "before" if side is entry.get("before") else "after"`).

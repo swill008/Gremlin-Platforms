@@ -365,7 +365,7 @@ impl<'a> Setup<'a> {
     }
 
     fn write_failed(&self, why: &str) {
-        let message = format!("Could not save the HidHide settings: {why}");
+        let message = format!("The program couldn't save the HidHide settings: {why}");
         if let Ok(mut error) = self.settings_error.lock() {
             error.clone_from(&message);
         }

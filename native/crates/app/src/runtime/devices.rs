@@ -693,7 +693,7 @@ impl DeviceList {
         self.notices.send(
             Notice::ShowError {
                 message: format!("Gremlin-Platforms is running without {names}."),
-                details: format!("{}\n\nThen restart the program.", texts.join("\n\n")),
+                details: format!("{}\n\nRestart the program after you fix this.", texts.join("\n\n")),
             },
             Origin::Rust,
         );
@@ -1078,7 +1078,7 @@ impl HotPlug {
                 .log(Level::Error, &format!("Device update failed: {text}"));
             self.list.notices.send(
                 Notice::ShowError {
-                    message: "The device list could not be updated.".to_owned(),
+                    message: "The program couldn't update the device list.".to_owned(),
                     details: text,
                 },
                 Origin::Rust,

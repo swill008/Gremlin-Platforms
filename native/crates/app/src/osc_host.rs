@@ -1605,7 +1605,7 @@ fn round_half_even(value: f64) -> i64 {
 }
 
 impl OscHost for AppOscHost {
-    /// `showError`: "Could not start OSC listener." and a bind failure reach the window.
+    /// `showError`: "The program couldn't start the OSC listener." and a bind failure reach the window.
     fn show_error(&self, title: &str, detail: &str) {
         let hub = lock(&self.notices).clone();
         if let Some(hub) = hub {

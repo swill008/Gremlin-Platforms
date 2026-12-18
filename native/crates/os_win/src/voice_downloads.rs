@@ -289,7 +289,7 @@ impl VoiceDownloads {
         let end = panic::catch_unwind(AssertUnwindSafe(|| self.run(manifest, &**events)))
             .unwrap_or_else(|_| {
                 self.remove_download_dir();
-                DownloadEvent::Failed("The download stopped unexpectedly.".to_owned())
+                DownloadEvent::Failed("The download stopped unexpectedly. Try again.".to_owned())
             });
         drop(guard);
         (**events)(end);
