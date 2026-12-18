@@ -66,6 +66,8 @@ pub(crate) struct Env {
     pub(crate) outside: std::cell::RefCell<Option<(String, Vec<u8>)>>,
     /// Why Left stick's module file can't be read (None: it can).
     pub(crate) damage: std::cell::RefCell<Option<String>>,
+    /// The sounds this PC can read: (stored path, bytes).
+    pub(crate) sounds: std::cell::RefCell<Vec<(String, Vec<u8>)>>,
 }
 
 impl Env {
@@ -77,6 +79,7 @@ impl Env {
                 .to_owned(),
             outside: std::cell::RefCell::new(None),
             damage: std::cell::RefCell::new(None),
+            sounds: std::cell::RefCell::new(Vec::new()),
         }
     }
 
@@ -183,6 +186,11 @@ impl GmapEnv for Env {
             }
             _ => return None,
         })
+    }
+    fn sound(&self, stored: &str) -> Option<Vec<u8>> {
+        let sounds = self.sounds.borrow();
+        let found = sounds.iter().find(|(path, _)| path == stored);
+        found.map(|(_, bytes)| bytes.clone())
     }
     fn source_picture(&self, _name: &str, _guid: &str, stored: &str) -> Option<Vec<u8>> {
         self.outside

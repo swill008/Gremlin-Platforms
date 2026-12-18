@@ -68,6 +68,7 @@ fn ref_of(spec: &Value) -> Ref {
             action_tag: spec["tag"].as_str().unwrap().to_owned(),
             own: spec["own"].as_bool().unwrap(),
             texts: Vec::new(),
+            unlinked: None,
         },
     }
 }

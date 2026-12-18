@@ -14,11 +14,13 @@ use std::sync::{Arc, Mutex};
 
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
+use gremlin_core::event::UUID_LOGICAL_DEVICE;
+use gremlin_core::modules::UUID_OSC;
 use gremlin_core::notices::{Notice, NoticeHub, Origin};
-use gremlin_core::owners::{ConfigOwner, OscFilesOwner};
+use gremlin_core::owners::{ConfigOwner, ModuleStoreOwner, OscFilesOwner};
 use gremlin_core::wiring::KeyService;
 
-use crate::editor_world::{EditorSources, LaterFn, QtEditorUi};
+use crate::editor_world::{EditorSources, LaterFn, QtEditorUi, SoundKeeper};
 use crate::editor_worlds::claims::{AppOutputClaims, EngineClaims};
 use crate::editor_worlds::condition_world::InputNamesPort;
 use crate::editor_worlds::creation::AppCreation;
@@ -78,6 +80,33 @@ fn speech_source(host: Host) -> Arc<dyn Fn() -> bool + Send + Sync> {
     Arc::new(move || host.speech_available())
 }
 
+/// Copies a chosen sound into the `sounds` folder of the device's own folder, made through the
+/// module store like any other save makes it (03 S152). The Logical Device and OSC have the
+/// names their files use; a stick or the Keyboard has its shown name.
+fn sound_keeper(
+    store: Option<Arc<dyn ModuleStoreOwner>>,
+    clock: Arc<dyn Clock>,
+    profile: std::sync::Weak<ProfileHost>,
+) -> SoundKeeper {
+    Arc::new(move |device, source| {
+        let Some(store) = &store else {
+            return Err("The device folders aren't available. Nothing was changed.".to_owned());
+        };
+        let name = match device {
+            UUID_LOGICAL_DEVICE => gremlin_core::logical_store::WHO.to_owned(),
+            UUID_OSC => gremlin_core::osc_files::WHO.to_owned(),
+            _ => profile
+                .upgrade()
+                .map(|profile| profile.device_name(device, ""))
+                .unwrap_or_default(),
+        };
+        let folder = store.ensure_device_dir(&name, device).map_err(|e| {
+            format!("The device's folder couldn't be made: {e}. Nothing was changed.")
+        })?;
+        gremlin_core::device_sounds::keep(&folder, source, &*clock)
+    })
+}
+
 /// Installs the action editors over the program. `None` (logged) when the runtime has no
 /// engine or OSC file owner (the start has failed). Otherwise the program's profile port,
 /// which the main window's `Gremlin.Profile` models take through `profile_qml::install`.
@@ -113,6 +142,11 @@ pub(crate) fn install_program(parts: EditorInstallParts<'_>) -> Option<Arc<AppPr
     // device's): the one naming rule (02 S151), no holding profile. A Weak link: the editors
     // never keep the profile's owner alive.
     let named = Arc::downgrade(&profile);
+    let sounds = sound_keeper(
+        runtime.module_store().cloned(),
+        Arc::clone(&clock),
+        named.clone(),
+    );
     let src = Arc::new(EditorSources {
         host: profile,
         config: Arc::clone(&config) as Arc<dyn ConfigOwner>,
@@ -126,6 +160,7 @@ pub(crate) fn install_program(parts: EditorInstallParts<'_>) -> Option<Arc<AppPr
         claims: Arc::new(AppOutputClaims::new(Arc::new(EngineClaims::new(engine)))),
         speech: speech_source(engine.host()),
         plugins_dir,
+        sounds,
     });
     let output = Arc::downgrade(engine);
     let installed = install_editors(

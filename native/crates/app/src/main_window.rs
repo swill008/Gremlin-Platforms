@@ -559,6 +559,8 @@ impl DeviceSource for NoDevices {
 /// holds, a dictionary of kind to folder).
 struct AppFolders {
     config: Arc<Config>,
+    /// `<user>` and `<profiles>` as they are on this PC (05 S184).
+    places: gremlin_core::file_refs::Places,
 }
 
 impl AppFolders {
@@ -597,6 +599,9 @@ impl gremlin_ui::folder_memory::FolderStore for AppFolders {
         ) {
             ::log::error!(target: "system", "last-folders not written: {error}");
         }
+    }
+    fn places(&self) -> gremlin_core::file_refs::Places {
+        self.places.clone()
     }
 }
 
@@ -652,6 +657,7 @@ pub(crate) fn install_program_types(
     main_window: &Arc<std::sync::atomic::AtomicUsize>,
     notices: Arc<dyn NoticeHub>,
     tester: gremlin_os_win::input_tester_link::TesterLink,
+    places: gremlin_core::file_refs::Places,
 ) {
     // The `Gremlin.Profile` models follow the program's notices for the program's life (the
     // hub closes at quit, S13); their port over the open profile is installed later by the
@@ -671,6 +677,7 @@ pub(crate) fn install_program_types(
     gremlin_ui::program_types::install(gremlin_ui::program_types::Hosts {
         folders: Arc::new(AppFolders {
             config: Arc::clone(config),
+            places,
         }),
         tester: Arc::new(AppTester(tester)),
         notices,

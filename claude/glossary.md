@@ -250,6 +250,11 @@ Tracker refs in brackets.
 | A device that is connected [D-WRITING-GUIDE, 2026-12-18; added 2026-12-18] | **plugged in** in sentences; **Connected** / **Not connected** only for the card tag | attached, present, online |
 | The profile while Run is on, in sentences [D-WRITING-GUIDE, 2026-12-18; added 2026-12-18] | **the profile is running** / **stop the profile**; **Run** and **Stop** only for the buttons and states | the program is running, Gremlin is active, execution |
 | A file you bring in or send out [D-WRITING-GUIDE, 2026-12-18; added 2026-12-18] | **file** for a .gmap, Logical Device or OSC file; **device file** when the kind matters | pack, package, bundle, archive |
+| The question when a stick is plugged in after a setup was imported for its kind (03 S153) [D-SHARE-DEVICES, 2026-12-18; added 2026-12-18] | **Apply the imported setup?** with **Not Now** and **Apply** | Use the imported setup for this stick?, Yes / No, Adopt, Claim |
+| Choosing a program or profile on this PC for an action that came in a device file (05 S184, 08 S137, 01 S208) [D-SHARE-DEVICES, 2026-12-18; added 2026-12-18] | button **Link…**; state **Linked** / **Not linked**; "This program isn't linked, so <input> doesn't start it."; Health's check **Not linked** | Attach, Browse, Relink, Unresolved, Missing |
+| What a sound shows under its name (05 S183, 03 S152) [D-SHARE-DEVICES, 2026-12-18; added 2026-12-18] | **Kept in this stick's folder, so it travels with the stick.** ("this device's folder" for the Keyboard, OSC and the Logical Device) | Embedded, Bundled, Copied |
+| The user folder and the profiles folder in a path that leaves the PC (08 S138) [D-SHARE-DEVICES, 2026-12-18; added 2026-12-18] | **<user>** and **<profiles>**, as in `<user>\tools\hello.exe` | %USERPROFILE%, a real user name, [home] |
+| The warning box in the Device Library's Copy and Restore windows (10 S69) [D-SHARE-DEVICES, 2026-12-18; added 2026-12-18] | **Before you copy** / **Before you restore**; the vJoy choice under it: **Send them to** | Warnings, Notes, Checks, Remap |
 
 ## Core terms
 

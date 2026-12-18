@@ -7,6 +7,7 @@
 
 use super::UsageFacts;
 use crate::event::InputType;
+use crate::file_refs;
 use crate::health::{action_name, osc_cant_send, vjoy_cant_send, xbox_cant_send, Facts};
 use crate::modules::{guid_key, kind_of, Kind, UUID_OSC};
 use crate::profile_xml::{Element, Profile};
@@ -162,7 +163,8 @@ fn change_mode(action: &Element) -> Vec<Reference> {
 
 fn load_profile(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
     let file = prop(action, "load-profile").unwrap_or_default();
-    if file.is_empty() {
+    // A profile waiting to be linked isn't a missing file (05 S184; Health says it itself).
+    if file.is_empty() || file_refs::is_unlinked(&file) {
         return Vec::new();
     }
     let mut found = Reference::new("loads-profile", refs::profile(&file));
@@ -532,9 +534,30 @@ pub(super) fn search_texts(action: &Element) -> Vec<String> {
     };
     names
         .iter()
-        .filter_map(|name| prop(action, name))
+        .filter_map(|name| prop(action, name).map(|t| (name, t)))
+        // A program waiting for its link and a kept sound by what windows show, never by the
+        // mark or the device's id (03 S152, 05 S184).
+        .map(|(name, text)| match *name {
+            "executable" | "filename" => file_refs::shown(&text),
+            _ => text,
+        })
         .filter(|t| !t.is_empty())
         .collect()
+}
+
+/// The program or profile this action waits to have linked to a file on this PC (05 S184).
+pub(crate) fn unlinked(action: &Element) -> Option<super::Unlinked> {
+    let (kind, name) = match tag_of(action) {
+        "run-command" => ("program", "executable"),
+        "load-profile" => ("profile", "load-profile"),
+        _ => return None,
+    };
+    let path = prop(action, name)?;
+    file_refs::is_unlinked(&path).then(|| super::Unlinked {
+        kind,
+        path,
+        arguments: prop(action, "arguments").unwrap_or_default(),
+    })
 }
 
 // ---- Bindings text (binding_summary.py) ----------------------------------------------------
@@ -707,7 +730,7 @@ pub(crate) fn summarize(facts: &dyn UsageFacts, action: &Element) -> (String, St
             if path.is_empty() {
                 "Profile".to_owned()
             } else {
-                basename(&path)
+                basename(&file_refs::shown(&path))
             }
         }
         "text-to-speech" => {
@@ -724,7 +747,7 @@ pub(crate) fn summarize(facts: &dyn UsageFacts, action: &Element) -> (String, St
             if exe.is_empty() {
                 "Command".to_owned()
             } else {
-                basename(&exe)
+                basename(&file_refs::shown(&exe))
             }
         }
         "play-sound" => {
@@ -754,5 +777,23 @@ mod py_text_tests {
     fn wide_id_is_read_as_python_int() {
         assert_eq!(wide_id("1_0"), Some(IdKey::Num(10)));
         assert_eq!(wide_id("\u{ff17}"), Some(IdKey::Num(7)));
+    }
+
+    fn sound(path: &str) -> Element {
+        crate::profile_xml::parse_element(&format!(
+            "<action id=\"a\" type=\"play-sound\"><property type=\"string\"><name>filename</name><value>{path}</value></property></action>"
+        ))
+        .unwrap()
+    }
+
+    /// 03 S152: Search finds a kept sound by its file name, never by its device's id.
+    #[test]
+    fn a_kept_sound_is_searched_by_its_file_name() {
+        let kept = sound("&lt;device 03357ca0-a6e3-11f1-8001-444553540000&gt;\\sounds\\beep.wav");
+        assert_eq!(search_texts(&kept), ["beep.wav"]);
+        assert_eq!(
+            search_texts(&sound("C:\\Sounds\\horn.wav")),
+            ["C:\\Sounds\\horn.wav"]
+        );
     }
 }

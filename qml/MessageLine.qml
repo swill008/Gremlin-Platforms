@@ -80,6 +80,8 @@ Rectangle {
                 // Room for the scroll bar, so it never covers the text.
                 width: _flick.width - Style.dp(14)
                 wrapMode: Text.Wrap
+                // Names from a device file are shown as they are written.
+                textFormat: Text.PlainText
                 text: _state.text
                 color: _state.failed ? Style.dangerText : Style.fg
             }

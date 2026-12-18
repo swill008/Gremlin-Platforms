@@ -761,7 +761,7 @@ fn collapsed(text: &str) -> String {
 }
 
 /// `store._same_name`: spaces collapsed, case ignored.
-fn same_name(left: &str, right: &str) -> bool {
+pub(crate) fn same_name(left: &str, right: &str) -> bool {
     collapsed(left).to_lowercase() == collapsed(right).to_lowercase()
 }
 
@@ -1054,7 +1054,7 @@ pub fn or_unnamed(name: &str) -> String {
 }
 
 /// `store._TWIN_NUMBER.sub("", twin)`: " (n)" at the end removed.
-fn strip_twin_number(twin: &str) -> &str {
+pub(crate) fn strip_twin_number(twin: &str) -> &str {
     if let Some(head) = twin.strip_suffix(')') {
         if let Some(open) = head.rfind(" (") {
             let digits = &head[open + 2..];
@@ -1280,10 +1280,17 @@ fn may_use(folder: &FolderEntry, key: &str) -> bool {
 /// A folder of the device's name that another stick's id holds may still be taken by a stick
 /// with a new id (03 S109), when its real numbers are known: [`fits_stick`] then decides, by
 /// the folder's stick being unplugged and the numbers of buttons, axes and hats being the same.
-/// Without numbers a folder of another id stays refused, as in Python.
+/// Without numbers a folder of another id stays refused, as in Python. So does an imported
+/// setup that waits for the user's answer (03 S153): no stick takes it by its name.
 fn may_take(folder: &FolderEntry, key: &str, ctx: &DeviceContext, guid: &str) -> bool {
     let held = norm_id(&folder.id);
     let want = norm_id(key);
+    if held != want
+        && !want.starts_with("name:")
+        && crate::imported_setup::mark_of(&folder.path).is_some()
+    {
+        return false;
+    }
     may_use(folder, key)
         || (!held.starts_with("name:")
             && !want.starts_with("name:")
@@ -1409,7 +1416,7 @@ fn named_controls(folder: &FolderEntry) -> (usize, usize, usize) {
 /// of the stick the folder belongs to. A folder that stored none is refused only when it
 /// claims or names a control this stick doesn't have; a stick whose numbers aren't known
 /// can't contradict.
-fn fits_stick(folder: &FolderEntry, ctx: &DeviceContext, guid: &str) -> bool {
+pub(crate) fn fits_stick(folder: &FolderEntry, ctx: &DeviceContext, guid: &str) -> bool {
     let held = norm_id(&folder.id);
     if held.is_empty() || held.starts_with("name:") {
         return true;

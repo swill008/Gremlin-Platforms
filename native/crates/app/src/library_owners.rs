@@ -24,8 +24,9 @@ use gremlin_core::library::{
     os_strerror, DeviceRow, HistoryPort, LibResult, LibraryRoot, OsStyle, GMAP_EXT,
 };
 use gremlin_core::library_build::{as_uri, DiskExport, Exported};
-use gremlin_core::library_copy::OpResult;
+use gremlin_core::library_copy::{Choices, OpResult};
 use gremlin_core::library_profiles::{background, ProfileRow};
+use gremlin_core::modules::{guid_key, plain_slug};
 use gremlin_core::stores::{DevicePack, PackMembers};
 use gremlin_ui::backends::device_library::{LibraryOwners, Settings, SettingsChange};
 use serde_json::{json, Map, Value};
@@ -46,6 +47,8 @@ pub trait LibraryOs: Send + Sync {
     /// `device_library._move_to(target)`: Move… (S36): the Library goes into a new folder;
     /// `Err((kind, message))` as Python raised it.
     fn move_folder(&self, target: &str) -> Result<(), (String, String)>;
+    /// A Copy, Restore or Undo added or removed Logical Device inputs: the pages follow.
+    fn logical_changed(&self);
 }
 
 /// The Device Library window's owners over the app's.
@@ -85,6 +88,7 @@ impl AppLibraryOwners {
             history,
             export: DiskExport {
                 modules: modules.clone(),
+                ..DiskExport::default()
             },
             clock,
             modules,
@@ -92,6 +96,17 @@ impl AppLibraryOwners {
             photo_cache,
             os,
         }
+    }
+
+    /// The folders hidden in a device file Export Saved Setup or Export Current Setup writes.
+    #[must_use]
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the program's Library wiring (feature qt)")
+    )]
+    pub fn places(mut self, places: gremlin_core::file_refs::Places) -> Self {
+        self.export.places = places;
+        self
     }
 
     /// The folder the Library's files are read from, shared with them: Move… switches it.
@@ -115,6 +130,14 @@ impl AppLibraryOwners {
             gmap: &*self.store,
         };
         f(&world)
+    }
+
+    /// The answer, after the rest of the program heard what it changed.
+    fn told(&self, out: OpResult) -> OpResult {
+        if out.logical_changed {
+            self.os.logical_changed();
+        }
+        out
     }
 
     /// `_counts(buttons, axes, hats, source)`.
@@ -181,6 +204,7 @@ impl AppLibraryOwners {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 impl LibraryOwners for AppLibraryOwners {
     fn has(&self, name: &str) -> bool {
         matches!(
@@ -478,10 +502,11 @@ impl LibraryOwners for AppLibraryOwners {
         parts: &[String],
         paths: &[String],
         modes: &[String],
+        choices: &Choices,
     ) -> OpResult {
         self.with_world(|world| {
             self.host
-                .plan_copy(world, source, name, guid, parts, paths, modes)
+                .plan_copy(world, source, name, guid, parts, paths, modes, choices)
         })
     }
 
@@ -493,11 +518,12 @@ impl LibraryOwners for AppLibraryOwners {
         parts: &[String],
         paths: &[String],
         modes: &[String],
+        choices: &Choices,
     ) -> OpResult {
-        self.with_world(|world| {
+        self.told(self.with_world(|world| {
             self.host
-                .copy(world, source, name, guid, parts, paths, modes)
-        })
+                .copy(world, source, name, guid, parts, paths, modes, choices)
+        }))
     }
 
     fn plan_output(
@@ -528,12 +554,16 @@ impl LibraryOwners for AppLibraryOwners {
         })
     }
 
-    fn restore_to_stick(&self, key: &str) -> OpResult {
-        self.with_world(|world| self.host.restore_to_stick(world, key))
+    fn plan_restore(&self, key: &str, choices: &Choices) -> OpResult {
+        self.with_world(|world| self.host.plan_restore(world, key, choices))
+    }
+
+    fn restore_to_stick(&self, key: &str, choices: &Choices) -> OpResult {
+        self.told(self.with_world(|world| self.host.restore_to_stick(world, key, choices)))
     }
 
     fn undo_change(&self, change: Option<&Map<String, Value>>) -> OpResult {
-        self.with_world(|world| self.host.undo_change(world, change))
+        self.told(self.with_world(|world| self.host.undo_change(world, change)))
     }
 
     fn follow_profiles(&self, paths: &[String], last: &Map<String, Value>) -> Vec<String> {
@@ -541,7 +571,7 @@ impl LibraryOwners for AppLibraryOwners {
     }
 
     fn undo_last(&self) -> OpResult {
-        self.with_world(|world| self.host.undo_change(world, None))
+        self.undo_change(None)
     }
 
     fn plan_swap(
@@ -582,8 +612,16 @@ impl LibraryOwners for AppLibraryOwners {
         gremlin_core::library_profiles::responsive_exit();
     }
 
+    /// Home's card settings go by the device's name: a stick here with the same name keeps
+    /// them (10 S70).
     fn forget(&self, name: &str, guid: &str) {
-        self.os.forget(name, guid);
+        let card = plain_slug(name);
+        let shared = self.host.library().devices().iter().any(|row| {
+            (row.state == "connected" || !row.module.is_empty())
+                && guid_key(&row.guid) != guid_key(guid)
+                && plain_slug(&row.own_name) == card
+        });
+        self.os.forget(if shared { "" } else { name }, guid);
     }
 
     fn vjoy_ids(&self) -> Vec<i64> {

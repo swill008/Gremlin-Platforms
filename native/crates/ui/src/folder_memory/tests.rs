@@ -13,6 +13,7 @@ use super::*;
 struct Store {
     map: Mutex<Map<String, Value>>,
     writes: Mutex<usize>,
+    places: Mutex<Places>,
 }
 
 impl FolderStore for Store {
@@ -22,6 +23,9 @@ impl FolderStore for Store {
     fn set_folders(&self, folders: Map<String, Value>) {
         *self.map.lock().unwrap() = folders;
         *self.writes.lock().unwrap() += 1;
+    }
+    fn places(&self) -> Places {
+        self.places.lock().unwrap().clone()
     }
 }
 
@@ -93,5 +97,35 @@ fn the_rules_match_python() {
         *store.writes.lock().unwrap(),
         g["writes"].as_u64().unwrap() as usize
     );
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// 05 S184: Link… opens where the file would be on this PC: `<user>` and `<profiles>` become
+/// this PC's folders, the mark goes, and a folder that isn't here gives "" (the chooser then
+/// opens where it last did). Fails on the old code: there was no `link_folder`.
+#[test]
+fn link_folder_is_where_the_file_would_be_here() {
+    let root = std::env::temp_dir().join(format!("link_folder_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let user = root.join("Sam");
+    std::fs::create_dir_all(user.join("tools")).unwrap();
+    std::fs::create_dir_all(root.join("Profiles")).unwrap();
+    let store = Store::default();
+    *store.places.lock().unwrap() = Places::new(
+        &user.display().to_string(),
+        &root.join("Profiles").display().to_string(),
+    );
+    let tools = user.join("tools").display().to_string();
+    assert_eq!(link_folder(&store, "<user>\\tools\\hello.exe"), tools);
+    assert_eq!(
+        link_folder(&store, "<unlinked><user>\\tools\\hello.exe"),
+        tools
+    );
+    assert_eq!(
+        link_folder(&store, "<profiles>\\flying.xml"),
+        root.join("Profiles").display().to_string()
+    );
+    assert_eq!(link_folder(&store, "<user>\\nowhere\\a.exe"), "");
+    assert_eq!(link_folder(&store, ""), "");
     let _ = std::fs::remove_dir_all(&root);
 }

@@ -316,6 +316,10 @@ impl AppProgram {
             &self.main_window_address,
             Arc::clone(&notices),
             tester.link,
+            gremlin_core::file_refs::Places::new(
+                &self.user_profile.to_string_lossy(),
+                &folders.profiles_dir().to_string_lossy(),
+            ),
         );
         // MH-OUTDEV: the vJoy selector's port over the engine's output module.
         if let Some(engine) = runtime.engine() {
@@ -707,6 +711,7 @@ impl AppProgram {
                     );
                 }
                 crate::program_screens::install_device_map_pairing(runtime, profile, &library);
+                crate::imported_setups::install(runtime, &library, config, notices);
                 if !crate::program_screens::install_library_model(
                     engine_address,
                     runtime,

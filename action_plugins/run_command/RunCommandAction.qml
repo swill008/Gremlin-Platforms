@@ -17,7 +17,12 @@ Item {
 
     property RunCommandModel action
 
-    implicitHeight: _content.height
+    // 05 S184: a program that came in a device file waits to be linked: its box shows the
+    // file name read-only and the button is Link…. Picking a file writes the plain local path.
+    readonly property string _path: null !== _root.action ? _root.action.executable : ""
+    readonly property bool unlinked: _linkPick._memory.isUnlinked(_path)
+
+    implicitHeight: _content.height + (_note.visible ? _note.height + Style.dp(8) : 0)
 
     // Labels in the first column; too narrow for a label beside its box,
     // each box goes under its label.
@@ -52,7 +57,9 @@ Item {
             // The hint's width plus the field's side padding (20 px in this style).
             Layout.minimumWidth: Math.ceil(_executableHint.advanceWidth) + Style.dp(24)
 
-            text: null !== _root.action ? _root.action.executable : ""
+            text: _root.unlinked ? _linkPick._memory.shown(_root._path) : _root._path
+            readOnly: _root.unlinked
+            objectName: "runCommandExecutable"
             placeholderText: null !== _root.action
                 ? "Choose the program to run."
                 : null
@@ -66,7 +73,7 @@ Item {
             selectByMouse: true
 
             onTextChanged: () => {
-                if (null !== _root.action && _root.action.executable !== text) {
+                if (!_root.unlinked && null !== _root.action && _root.action.executable !== text) {
                     _root.action.executable = text
                 }
             }
@@ -78,9 +85,18 @@ Item {
             Layout.row: _content.wide ? 0 : 1
             Layout.column: 2
 
-            text: "Select File"
+            objectName: "runCommandSelectFile"
+            text: _root.unlinked ? "Link…" : "Select File"
+            highlighted: _root.unlinked
 
-            onClicked: () => { _fileDialog.open() }
+            onClicked: () => {
+                if (_root.unlinked) {
+                    _linkPick.startIn = _linkPick._memory.linkFolder(_root._path)
+                    _linkPick.open()
+                } else {
+                    _fileDialog.open()
+                }
+            }
         }
 
         Label {
@@ -121,6 +137,30 @@ Item {
                     _root.action.arguments = text
                 }
             }
+        }
+    }
+
+    UnlinkedNote {
+        id: _note
+        kind: "program"
+        visible: _root.unlinked
+        anchors.top: _content.bottom
+        anchors.topMargin: Style.dp(8)
+        anchors.left: parent.left
+        anchors.right: parent.right
+    }
+
+    FilePicker {
+        id: _linkPick
+        objectName: "runCommandLinkPicker"
+        kind: "other"
+        mode: "open"
+        title: "Link a Program"
+        nameFilters: ["Programs (*.exe *.bat *.cmd)", "All files (*)"]
+        onPicked: (selected) => {
+            var path = _linkPick.localPath(selected)
+            _root.action.executable = path
+            _executable.text = path
         }
     }
 

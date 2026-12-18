@@ -138,6 +138,7 @@ fn tts_warnings(host: Host) -> Vec<serde_json::Value> {
         claims: Arc::new(AppOutputClaims::new(Arc::new(EngineClaims::new(engine)))),
         speech: speech_source(host),
         plugins_dir: kit.dir.join("action_plugins"),
+        sounds: Arc::new(|_, _| Err(String::new())),
     });
     let text = ACTIONS_ALL.strip_prefix('\u{feff}').unwrap_or(ACTIONS_ALL);
     let mut model = ProfileModel::load(text, None, &LoadContext::default()).unwrap();

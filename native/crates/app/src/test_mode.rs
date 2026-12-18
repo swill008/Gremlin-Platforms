@@ -900,7 +900,7 @@ impl Engine {
                 spoken_on,
             )
         };
-        let host = Host::new(hosts);
+        let host = Host::new(hosts).with_modules(modules_folder.clone());
         // OSC's inputs: read from the module file, applied on the input thread's timers.
         let osc_modules = modules_folder.clone();
         let osc_mode = Arc::clone(&me_cell);
@@ -926,15 +926,7 @@ impl Engine {
         live_osc.attach(osc_manager.shared().clone());
         let _ = loopback_of.set(osc_manager.clone());
         let logical = read_logical_device(user_folder);
-        let feedback = osc_feedback(
-            &me_cell,
-            &modules_folder,
-            &input,
-            &host,
-            &osc,
-            &output,
-            &logical,
-        );
+        let feedback = osc_feedback(&me_cell, &modules_folder, &input, &host, &osc, &output);
         let mut factory = ActionFactory::new();
         // Python's test mode fakes only keybd_event: key lookups (`key_from_code`) still
         // ask this PC's keyboard layout, so the keys of a profile resolve the same way.
@@ -1197,7 +1189,7 @@ impl Engine {
         use gremlin_core::rules;
         let mut out = Vec::new();
         let keys = gremlin_core::wiring::KeyService::new(crate::program_key_layout::key_layout());
-        let logical = self.logical.clone();
+        let logical = self.logical_now();
         let logical_has = move |uid: Option<&str>, kind: Option<InputType>, id: Option<i64>| {
             let (Some(kind), Some(id)) = (kind, id.and_then(|i| u32::try_from(i).ok())) else {
                 return false;
@@ -1864,6 +1856,7 @@ impl Engine {
         // Options > Action > Macro > Default delay, read when the Run starts
         // (`profile.options_macro_delay`, `code_runner._start`).
         lock(&self.factory).set_options_macro_delay(macro_delay(self.sources.config()));
+        let logical = self.logical_now();
         // The user scripts load first (`_setup_user_scripts`): their callbacks become
         // bindings of the profile this Run is built from.
         let loading = gremlin_core::trace_response::timed("run.scripts_load", || {
@@ -1872,7 +1865,7 @@ impl Engine {
                 &scripts::LoadWith {
                     user_folder: self.user_folder.clone(),
                     clock: Arc::clone(&self.time),
-                    logical: self.logical.clone(),
+                    logical: logical.clone(),
                     layout: crate::program_key_layout::key_layout(),
                     inputs: self.app_inputs(),
                     output: self.output.clone(),
@@ -1894,11 +1887,7 @@ impl Engine {
         }
         scripts::set_active(Some(Arc::clone(&loading.run)));
         let built = gremlin_core::trace_response::timed("run.build", || {
-            Wiring::build_with_logical_device(
-                &loading.profile,
-                &lock(&self.factory),
-                self.logical.clone(),
-            )
+            Wiring::build_with_logical_device(&loading.profile, &lock(&self.factory), logical)
         });
         scripts::set_active(None);
         let mut wiring = built.map_err(|e| e.to_string())?;
@@ -2709,6 +2698,18 @@ impl Engine {
         }
     }
 
+    /// An imported setup moved to a plugged-in stick's id (03 S153).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the imported setups' question (feature qt)")
+    )]
+    pub(crate) fn id_moved(&self, old: &str, new: &str) {
+        let hot_plug = lock(&self.hot_plug).clone();
+        if let Some(hot_plug) = hot_plug {
+            hot_plug.id_moved(old, new);
+        }
+    }
+
     /// The event listener's hot-plug: the driver's device events reach it.
     pub(crate) fn set_hot_plug(&self, hot_plug: Arc<HotPlug>) {
         *lock(&self.hot_plug) = Some(hot_plug);
@@ -2886,10 +2887,10 @@ fn osc_feedback(
     host: &Host,
     osc: &Arc<AppOscHost>,
     output: &OutputModule,
-    logical: &LogicalDevice,
 ) -> Arc<OscFeedback> {
     let folder = modules_folder.to_path_buf();
     let cell = Arc::clone(me);
+    let engine_of = Arc::clone(me);
     let poster = input.clone();
     let feedback = OscFeedback::new(
         Arc::new(move || Ok(read_osc_doc(&folder))),
@@ -2904,7 +2905,7 @@ fn osc_feedback(
                     .unwrap_or_default()
             }),
             vjoy: Arc::new(ModuleReader(output.clone())),
-            logical: logical.clone(),
+            logical: Arc::new(move |key| engine_of.get()?.upgrade()?.logical_value(key)),
             osc: Arc::downgrade(osc),
         }),
         Arc::new(input.clone()),
@@ -3097,11 +3098,11 @@ impl Facts for TestFacts<'_> {
     }
 
     fn file_accessible(&self, path: &str) -> bool {
-        !path.is_empty() && Path::new(path).is_file() && fs::File::open(path).is_ok()
+        file_accessible(path, &self.engine.modules_folder)
     }
 
     fn logical(&self) -> LogicalDevice {
-        self.engine.logical.clone()
+        self.engine.logical_now()
     }
 
     fn key_name(&self, scan_code: u32, extended: bool) -> String {
@@ -3120,6 +3121,13 @@ impl gremlin_core::usages::UsageFacts for TestFacts<'_> {
     fn vjoy_module_name(&self, vjoy_id: u32) -> String {
         self.engine.output.vjoy_module_name(vjoy_id)
     }
+}
+
+/// Whether the file a path names can be opened; a kept sound is in its device's folder in
+/// `modules` (03 S152).
+fn file_accessible(path: &str, modules: &Path) -> bool {
+    gremlin_core::device_sounds::resolve(path, modules)
+        .is_some_and(|file| !path.is_empty() && file.is_file() && fs::File::open(&file).is_ok())
 }
 
 /// The program's facts for Search and Health: [`TestFacts`] over the engine, made afresh for
@@ -3200,8 +3208,11 @@ impl Facts for EngineFacts {
         self.ask(None, |f| f.osc_input(uid))
     }
 
+    /// Not asked of a fresh [`TestFacts`]: that lists the devices, and a file needs no list.
     fn file_accessible(&self, path: &str) -> bool {
-        !path.is_empty() && Path::new(path).is_file() && fs::File::open(path).is_ok()
+        self.0
+            .upgrade()
+            .is_some_and(|engine| file_accessible(path, &engine.modules_folder))
     }
 
     fn logical(&self) -> LogicalDevice {

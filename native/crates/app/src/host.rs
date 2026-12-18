@@ -32,6 +32,8 @@ pub struct Host {
     hosts: Hosts,
     /// A Run is on (`AudioPlayer._is_ready`, `osc_output`'s Run check).
     run_on: Arc<AtomicBool>,
+    /// The modules folder: a kept sound is in its device's folder in it (03 S152).
+    modules: Option<Arc<std::path::PathBuf>>,
 }
 
 impl Host {
@@ -39,7 +41,14 @@ impl Host {
         Self {
             hosts,
             run_on: Arc::new(AtomicBool::new(false)),
+            modules: None,
         }
+    }
+
+    /// The host finds the kept sounds of the devices in this modules folder.
+    pub(crate) fn with_modules(mut self, folder: std::path::PathBuf) -> Self {
+        self.modules = Some(Arc::new(folder));
+        self
     }
 
     /// A Run starts (true) or has ended (false): `AudioPlayer` and `TTSManager` start/stop.
@@ -99,6 +108,13 @@ impl Host {
 impl SoundPlayer for Host {
     fn set_playback_mode(&mut self, mode: PlaybackMode) {
         (self.hosts.sound)().set_playback_mode(mode);
+    }
+
+    fn resolve(&self, path: &str) -> Option<std::path::PathBuf> {
+        match &self.modules {
+            Some(folder) => gremlin_core::device_sounds::resolve(path, folder),
+            None => gremlin_core::device_sounds::sound_file(path, &|_| None),
+        }
     }
 
     fn play(&mut self, request: SoundRequest) -> std::result::Result<(), String> {

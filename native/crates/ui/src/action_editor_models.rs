@@ -2133,6 +2133,8 @@ pub mod qobject {
         #[qml_uncreatable]
         #[qproperty(QString, sound_filename, cxx_name = "soundFilename", READ = sound_filename_get, WRITE = sound_filename_set, NOTIFY = sound_filename_changed)]
         #[qproperty(i32, sound_volume, cxx_name = "soundVolume", READ = sound_volume_get, WRITE = sound_volume_set, NOTIFY = sound_volume_changed)]
+        #[qproperty(QString, sound_shown, cxx_name = "soundShown", READ = sound_shown_get, NOTIFY = sound_filename_changed)]
+        #[qproperty(QString, sound_note, cxx_name = "soundNote", READ = sound_note_get, NOTIFY = sound_filename_changed)]
         // BEGIN BASE PlaySoundModel (gen_bridge.py)
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
@@ -2230,6 +2232,15 @@ pub mod qobject {
 
         fn sound_volume_get(self: &PlaySoundModel) -> i32;
         fn sound_volume_set(self: Pin<&mut PlaySoundModel>, value: i32);
+
+        /// The file name the box shows (a kept sound by its name alone).
+        fn sound_shown_get(self: &PlaySoundModel) -> QString;
+        /// The line under the box for a kept sound; "" for any other path.
+        fn sound_note_get(self: &PlaySoundModel) -> QString;
+        /// Select File: copies the chosen sound into the folder of the input's device and
+        /// makes it the action's sound. "" when done, else why nothing was changed.
+        #[qinvokable]
+        fn keep_sound(self: Pin<&mut PlaySoundModel>, url: &QString) -> QString;
         // END EDITOR PlaySoundModel
         // BEGIN EDITOR RunCommandModel (gen_bridge.py)
         #[qobject]
@@ -5672,6 +5683,41 @@ impl qobject::PlaySoundModel {
             "soundFilename",
             Val::S(value.to_string()),
         );
+    }
+    fn sound_shown_get(&self) -> QString {
+        QString::from(
+            gremlin_core::file_refs::shown(&self.sound_filename_get().to_string()).as_str(),
+        )
+    }
+    fn sound_note_get(&self) -> QString {
+        QString::from(
+            gremlin_core::device_sounds::kept_note(&self.sound_filename_get().to_string()).as_str(),
+        )
+    }
+    fn keep_sound(mut self: Pin<&mut Self>, url: &QString) -> QString {
+        let source = crate::backends::scripts::to_local_path(&url.to_string());
+        let outcome = host::try_call(self.handle(), "keep_sound", vec![json!(source)]);
+        let why = match outcome {
+            Ok(answer) => match answer["path"].as_str() {
+                Some(path) => {
+                    self.as_mut().sound_filename_set(&QString::from(path));
+                    return QString::default();
+                }
+                None => answer["error"]
+                    .as_str()
+                    .unwrap_or("Nothing was changed.")
+                    .to_owned(),
+            },
+            Err(e) => {
+                log::error!("keep_sound raised: {e}");
+                format!(
+                    "The sound couldn't be kept: {}. Nothing was changed.",
+                    e.text
+                )
+            }
+        };
+        log::warn!(target: "user", "{why}");
+        QString::from(why.as_str())
     }
     fn sound_volume_get(&self) -> i32 {
         let (h, _a) = (self.handle(), self.rust().address);

@@ -850,8 +850,13 @@ impl PackStore for LibraryStore {
         Ok(())
     }
 
-    fn known_device_names(&self) -> Vec<String> {
-        self.known_devices().into_iter().map(|r| r.name).collect()
+    fn known_devices(&self) -> Vec<KnownDevice> {
+        let row = |r: KnownRow| KnownDevice {
+            name: r.name,
+            guid: r.guid,
+            connected: r.connected,
+        };
+        self.known_devices().into_iter().map(row).collect()
     }
 
     fn makes_device_photo(&self, doc: &Doc) -> bool {
@@ -1322,6 +1327,16 @@ impl GmapEnv for LibraryStore {
         path.is_file().then(|| fs::read(path).ok()).flatten()
     }
 
+    /// A sound an action plays: a kept one from its device's folder, any other from its path.
+    fn sound(&self, stored: &str) -> Option<Vec<u8>> {
+        let dir_of = |id: &str| {
+            let folders = modules::read_folders(&self.folder);
+            modules::dir_of_id(&folders, id).map(|f| f.path.clone())
+        };
+        let path = gremlin_core::device_sounds::sound_file(stored, &dir_of)?;
+        path.is_file().then(|| fs::read(path).ok()).flatten()
+    }
+
     /// `device_library._with_folder`'s listing: every file of the module file's folder.
     fn folder_files(&self, name: &str, guid: &str) -> Result<Members, String> {
         let base = self
@@ -1497,7 +1512,18 @@ impl LibraryEnv for LibraryStore {
         if name.is_empty() && guid.is_empty() {
             return String::new();
         }
-        if !self.dir_for(name, guid).is_dir() {
+        let dir = self.dir_for(name, guid);
+        if !dir.is_dir() {
+            return String::new();
+        }
+        // Found by its name, it can be the folder of another stick (10 S70).
+        let held = modules::norm_id(&module_folders::dir_id(&dir));
+        let own = if guid_key(guid).is_empty() {
+            held.is_empty() || held.starts_with("name:")
+        } else {
+            held == modules::norm_id(&self.ctx().id_key(name, guid))
+        };
+        if !own {
             return String::new();
         }
         let failed = module_folders::delete(

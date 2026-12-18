@@ -139,3 +139,65 @@ fn json_entries_carry_the_number_and_the_message() {
     let entry = Feedback::warning("x").to_json();
     assert_eq!(entry, serde_json::json!({"type": 2, "message": "x"}));
 }
+
+/// 05 S184: a Load Profile that waits to be linked is no fault and no warning, though the
+/// file is not on this PC.
+#[test]
+fn an_unlinked_profile_has_no_warning() {
+    let prop = "<property type=\"string\"><name>load-profile</name><value>";
+    let make = |path: &str| {
+        let path = path.replace('<', "&lt;").replace('>', "&gt;");
+        format!(
+            "<profile version=\"16\"><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id=\"u\" type=\"load-profile\">{prop}{path}</value></property></action></library></profile>"
+        )
+    };
+    let facts = Facts {
+        files: HashSet::new(),
+        xbox: true,
+        speech: true,
+        keys: KeyService::new(Arc::new(FakeKeyLayout)),
+    };
+    for (path, warned) in [("<unlinked>C:\\p\\b.xml", false), ("C:\\p\\b.xml", true)] {
+        let mut model = ProfileModel::load(&make(path), None, &LoadContext::default()).unwrap();
+        model.set_rules(Some(Arc::new(crate::validity::rules())));
+        let action = model.action("u").unwrap();
+        assert_eq!(
+            feedback(&model, action, &facts).is_empty(),
+            !warned,
+            "{path}"
+        );
+    }
+}
+
+/// 03 S152: the warning for a kept sound that is gone names the file, never the device's id.
+#[test]
+fn a_missing_kept_sound_is_named_by_its_file() {
+    let path = gremlin_core::file_refs::Kept {
+        device: "03357ca0-a6e3-11f1-8001-444553540000".into(),
+        file: "beep.wav".into(),
+    }
+    .path();
+    let id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    let xml = format!(
+        "<profile version=\"16\"><inputs></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id=\"{id}\" type=\"play-sound\">\
+         <property type=\"string\"><name>filename</name><value>{}</value></property>\
+         <property type=\"int\"><name>volume</name><value>50</value></property></action>\
+         </library><modes><mode>Default</mode></modes></profile>",
+        path.replace('<', "&lt;").replace('>', "&gt;")
+    );
+    let mut model = ProfileModel::load(&xml, None, &LoadContext::default()).unwrap();
+    model.set_rules(Some(Arc::new(crate::validity::rules())));
+    let facts = Facts {
+        files: HashSet::new(),
+        xbox: true,
+        speech: true,
+        keys: KeyService::new(Arc::new(FakeKeyLayout)),
+    };
+    let action = model.action(id).unwrap();
+    let said = pairs(&feedback(&model, action, &facts));
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(
+        said[0].1.contains("'beep.wav'") && !said[0].1.contains("<device"),
+        "{said:?}"
+    );
+}

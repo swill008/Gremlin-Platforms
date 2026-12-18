@@ -670,6 +670,19 @@ fn redo_runs_again_on_the_profiles_the_undo_changed() {
     let copy = [&n, &n, &n, &e, &old, &e];
     let output = [&n, &n, &e, &n, &old];
     let swap = [&e, &e, &e, &old];
+    // A Restore finds its profiles itself, so they go with its choices (10 S48). Old code: it
+    // ran again into whatever profile was open.
+    let restore = call(
+        "restore_to_stick",
+        vec![n.clone(), json!({"createLogical": true})],
+    );
+    let Work::Call { args: got, .. } = followed(&be, restore, &undone) else {
+        panic!("a Restore is one call");
+    };
+    assert_eq!(
+        got[1],
+        json!({"createLogical": true, "profiles": ["b.xml", "c.xml"]})
+    );
     for (method, args, at) in [
         ("copy", &copy[..], 4),
         ("change_output", &output[..], 4),

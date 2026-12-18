@@ -557,6 +557,7 @@ fn exporter(dir: &Dir) -> DiskExport {
     std::fs::create_dir_all(dir.0.join("out")).unwrap();
     DiskExport {
         modules: dir.0.join("modules"),
+        ..DiskExport::default()
     }
 }
 
@@ -652,6 +653,9 @@ impl ExportPort for Garbled {
     fn write_problem(&self, dest: &Path, fallback: &str) -> String {
         self.0.write_problem(dest, fallback)
     }
+    fn places(&self) -> crate::file_refs::Places {
+        self.0.places()
+    }
 }
 
 #[test]
@@ -677,6 +681,8 @@ fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
     assert_eq!(out.device, "Left stick");
     let written = std::fs::read(dir.0.join("out").join("now.gmap")).unwrap();
     let want = build.current_pack(&key, Some(&profile())).unwrap().data;
+    // What goes out has no exact copy of the folder (10 S14).
+    let want = crate::share_file::clean(&want, &port.places()).unwrap();
     assert_eq!(written, want);
     assert_eq!(out.size_text, size_text(written.len()));
     assert!(
@@ -721,4 +727,74 @@ fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
         "{}",
         out.error
     );
+}
+
+/// 08 S138: an export leaves the Library's exact copy of the folder behind. On the old code
+/// the exported file held `exact/`.
+#[test]
+fn an_exported_setup_has_no_exact_copy_and_the_autosave_keeps_it() {
+    let dir = Dir::new("export-exact");
+    let lib = library(&dir, true, true);
+    let store = Store;
+    let build = LibraryBuild {
+        lib: &lib,
+        env: &store,
+        profiles: &Profiles,
+    };
+    let paths = vec!["C:/profiles/Flight Profile.xml".to_owned()];
+    let made = build.autosave(LEFT, BRACED, "copy", "before Copy", &paths);
+    assert!(made.ok, "{}", made.error);
+    let key = made.setups[0].key.clone();
+    let stored = lib.pack_bytes(&key).unwrap();
+    assert!(PackMembers::read(&stored)
+        .unwrap()
+        .names()
+        .iter()
+        .any(|n| n.starts_with("exact/")));
+    let file = dir.0.join("out").join("shared.gmap");
+    let out = build.export_setup(&key, &file, &exporter(&dir));
+    assert!(out.ok, "{}", out.error);
+    let sent = PackMembers::read(&std::fs::read(&file).unwrap()).unwrap();
+    assert!(sent.names().iter().all(|n| !n.starts_with("exact/")));
+    assert!(sent.names().contains(&"gmap.json"));
+    assert!(sent.names().contains(&"module.json"));
+    assert_eq!(
+        lib.pack_bytes(&key).unwrap(),
+        stored,
+        "the Library's copy stays"
+    );
+}
+
+/// A file with no `exact/` is read back as any other, and a setup that came in from a file goes
+/// out as it came (08 S138).
+#[test]
+fn a_cleaned_file_imports_as_a_setup_and_goes_out_as_it_came() {
+    let dir = Dir::new("export-import");
+    let lib = library(&dir, true, true);
+    let store = Store;
+    let build = LibraryBuild {
+        lib: &lib,
+        env: &store,
+        profiles: &Profiles,
+    };
+    let made = build.autosave(LEFT, BRACED, "copy", "before Copy", &[]);
+    assert!(made.ok, "{}", made.error);
+    let file = dir.0.join("out").join("shared.gmap");
+    assert!(
+        build
+            .export_setup(&made.setups[0].key, &file, &exporter(&dir))
+            .ok
+    );
+    let sent = std::fs::read(&file).unwrap();
+    let came = lib.import_pack("shared.gmap", "shared", &sent);
+    assert!(came.ok, "{}", came.error);
+    let setup = &came.setups[0];
+    assert_eq!(
+        (setup.origin.as_str(), setup.module_file.as_str()),
+        ("pack", "")
+    );
+    assert_eq!(lib.pack_bytes(&setup.key).unwrap(), sent);
+    let again = dir.0.join("out").join("again.gmap");
+    assert!(build.export_setup(&setup.key, &again, &exporter(&dir)).ok);
+    assert_eq!(std::fs::read(&again).unwrap(), sent);
 }

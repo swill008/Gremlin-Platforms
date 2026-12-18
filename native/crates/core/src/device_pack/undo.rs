@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 
 use super::*;
 use crate::event::UUID_LOGICAL_DEVICE;
+use crate::file_refs::{kept, SOUNDS};
 
 /// The last import: the files it replaced (with their previous bytes, None for a new
 /// file), what it wrote in them (`written`: a file changed since is asked about, 08 Q5),
@@ -56,6 +57,63 @@ impl LastImport {
         let rel = path.strip_prefix(folder).ok()?;
         Some(now.join(rel))
     }
+
+    /// Puts one file back as it was before the import (through the store: History shows a
+    /// removal once it went through; the old bytes go back as they were, also over a file
+    /// damaged since). What could not be put back goes to `failed` and is said in `notes`.
+    fn put_file_back(
+        &self,
+        store: &dyn PackStore,
+        (path, previous): &Written,
+        notes: &mut Vec<String>,
+        failed: &mut Vec<Written>,
+    ) {
+        let Some(now) = self.resolve(store, path) else {
+            if previous.is_some() {
+                notes.push(format!(
+                    "{} couldn't be restored because the device's folder is gone.",
+                    shown_path(path)
+                ));
+            }
+            return;
+        };
+        let done = match previous {
+            None => store.delete_path(&now),
+            Some(bytes) => store.replace(&now, bytes, WHO, true),
+        };
+        if done.is_err() {
+            notes.push(format!("{} couldn't be restored.", shown_path(&now)));
+            failed.push((path.clone(), previous.clone()));
+        }
+        drop_empty_sounds(&now);
+    }
+}
+
+/// Whether the file is in a device's `sounds` folder.
+fn is_sound(path: &Path) -> bool {
+    path.parent()
+        .and_then(Path::file_name)
+        .is_some_and(|folder| folder == SOUNDS)
+}
+
+/// Removes the `sounds` folder this file was in, when nothing is left in it.
+pub(super) fn drop_empty_sounds(path: &Path) {
+    if let Some(folder) = path.parent().filter(|_| is_sound(path)) {
+        // Windows removes only an empty folder.
+        let _ = std::fs::remove_dir(folder);
+    }
+}
+
+/// Whether one of these actions (their `refs_of`) plays the kept sound at `file`.
+fn is_played(store: &dyn PackStore, played: &[String], file: &Path) -> bool {
+    let name = file_name_of(file).to_lowercase();
+    let home = file.parent().and_then(Path::parent);
+    played.iter().filter_map(|path| kept(path)).any(|sound| {
+        sound.file.to_lowercase() == name
+            && store
+                .dir_of_id(&sound.device)
+                .is_none_or(|dir| Some(dir.as_path()) == home)
+    })
 }
 
 /// `undo_import`'s answer.
@@ -306,40 +364,14 @@ impl ImportUndo {
         let mut notes: Vec<String> = Vec::new();
         // What could not be put back stays in the record, so Restore Import can be tried again.
         let mut failed_files: Vec<Written> = Vec::new();
-        for (path, previous) in record.files.iter().rev() {
-            let Some(now) = record.resolve(store, path) else {
-                if previous.is_some() {
-                    notes.push(format!(
-                        "{} couldn't be restored because the device's folder is gone.",
-                        shown_path(path)
-                    ));
-                }
-                continue;
-            };
-            // Through the store, as every other put-back: History shows a removal once it
-            // went through; the old bytes go back as they were, also over a file damaged
-            // since.
-            let done = match previous {
-                None => store.delete_path(&now),
-                Some(bytes) => store.replace(&now, bytes, WHO, true),
-            };
-            if done.is_err() {
-                notes.push(format!("{} couldn't be restored.", shown_path(&now)));
-                failed_files.push((path.clone(), previous.clone()));
-            }
+        // The sounds wait until the actions are back: one that is still played stays.
+        let (sounds, files): (Vec<&Written>, Vec<&Written>) =
+            record.files.iter().partition(|(path, _)| is_sound(path));
+        for file in files.into_iter().rev() {
+            record.put_file_back(store, file, &mut notes, &mut failed_files);
         }
-        // The folders the import made go once their files are back; with a file left they stay
-        // until the next try.
-        if failed_files.is_empty() {
-            for folder in &record.dirs {
-                if let Some(now) = record
-                    .resolve(store, &folder.join("x"))
-                    .map(|p| p.parent().map(Path::to_path_buf).unwrap_or_default())
-                {
-                    remove_made_dir(store, &now);
-                }
-            }
-        }
+        // The sounds the open profile plays (None: the import's profile isn't open).
+        let mut played: Option<Vec<String>> = Some(Vec::new());
         let mut failed_wires: Option<WiresUndo> = None;
         let mut logical_changed = false;
         let mut osc_changed = false;
@@ -431,6 +463,15 @@ impl ImportUndo {
                             world.osc_target_remove(id);
                         }
                     }
+                    let plays = |action: &Element| {
+                        refs_of(&et_tostring(action))
+                            .into_iter()
+                            .filter_map(|named| match named {
+                                PackRef::Sound(path) => Some(path),
+                                _ => None,
+                            })
+                    };
+                    played = Some(profile.library().iter().flat_map(plays).collect());
                     if !osc_kept.is_empty() {
                         notes.push(format!(
                             "These stay on OSC because they have actions now: {}.",
@@ -444,9 +485,44 @@ impl ImportUndo {
                         ));
                     }
                 }
-                _ => notes.push(
-                    "A different profile is open now, so the actions weren't restored.".into(),
-                ),
+                _ => {
+                    // Its imported actions still play the sounds.
+                    played = None;
+                    notes.push(
+                        "A different profile is open now, so the actions weren't restored.".into(),
+                    );
+                }
+            }
+        }
+        let mut sounds_kept: Vec<String> = Vec::new();
+        for file in sounds.into_iter().rev() {
+            let Some(played) = &played else {
+                continue;
+            };
+            let now = record.resolve(store, &file.0);
+            if now.is_some_and(|now| is_played(store, played, &now)) {
+                sounds_kept.push(file_name_of(&file.0));
+                continue;
+            }
+            record.put_file_back(store, file, &mut notes, &mut failed_files);
+        }
+        if !sounds_kept.is_empty() {
+            sounds_kept.reverse();
+            notes.push(format!(
+                "These sounds stay because actions play them now: {}.",
+                sounds_kept.join(", ")
+            ));
+        }
+        // The folders the import made go once their files are back; with a file left they stay
+        // until the next try.
+        if failed_files.is_empty() {
+            for folder in &record.dirs {
+                if let Some(now) = record
+                    .resolve(store, &folder.join("x"))
+                    .map(|p| p.parent().map(Path::to_path_buf).unwrap_or_default())
+                {
+                    remove_made_dir(store, &now);
+                }
             }
         }
         if osc_changed {

@@ -59,11 +59,27 @@ impl AppPackOwners {
         Self {
             store,
             profile,
-            export: DiskExport { modules },
+            export: DiskExport {
+                modules,
+                ..DiskExport::default()
+            },
             export_dir,
             install_root,
             os,
         }
+    }
+}
+
+impl AppPackOwners {
+    /// The folders hidden in a device file Tools > Export writes.
+    #[must_use]
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the program's Library wiring (feature qt)")
+    )]
+    pub fn places(mut self, places: gremlin_core::file_refs::Places) -> Self {
+        self.export.places = places;
+        self
     }
 }
 

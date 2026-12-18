@@ -17,17 +17,20 @@
 //! `library.module_bytes` / `folder_files` (Undo) are ported here. Change vJoy Output moves
 //! what an action names through `pack_refs::rewrite` (10 S30).
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::io;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 
+use crate::device_pack::{Facts, PackWorld, Selection};
+use crate::device_zip::WIRES_ENTRY;
 use crate::event::InputType;
 use crate::fingerprint::stored_guid_key;
 use crate::library::{built_in_refusal, DeviceRow, LibResult, Library, SetupRow, PARTS, TRIGGERS};
+use crate::library_made::{Made, TakenBack};
 use crate::pack_refs::{refs_of, rewrite, PackRef, RefMoves};
 use crate::profile_model::{
     actions, normalize_uuid, Controls, InputKey, LoadContext, ProfileModel,
@@ -58,6 +61,11 @@ const DAMAGED_SUFFIX: &str = "_damaged";
 /// An autosave's whole folder, exactly (`device_library.EXACT_ENTRY`).
 pub const EXACT_ENTRY: &str = "exact/";
 const PICTURES: &str = "pictures";
+/// Why nothing is changed while a Run is going (10 S71), in Import's words (08 S118).
+pub const RUNNING: &str = "The profile is running.";
+/// The origin of a setup that came as a device file (S35).
+const FROM_FILE: &str = "pack";
+const VJOYS: std::ops::RangeInclusive<i64> = 1..=16;
 
 // ---- results ---------------------------------------------------------------------
 
@@ -89,6 +97,70 @@ pub struct OtherRow {
     pub inputs: usize,
 }
 
+/// An output the bindings use (10 S69).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct OutputUse {
+    /// "vJoy 2", "Xbox 1".
+    pub name: String,
+    /// How many actions use it.
+    pub actions: usize,
+    /// This PC has it.
+    pub here: bool,
+    /// Where they go: what the user chose, else a free vJoy for one that isn't here.
+    pub to: String,
+    /// What "Send them to" offers: the vJoys of this PC, those the setup doesn't use first.
+    pub choices: Vec<String>,
+    /// How many other actions of the setup go to that output too: two may share a button.
+    pub shared: usize,
+}
+
+/// What a Copy or Restore would do besides the stick's own settings: the window says it
+/// before anything changes (10 S69).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Before {
+    pub facts: Facts,
+    pub outputs: Vec<OutputUse>,
+    /// Logical Device inputs that are missing here ("Button 3").
+    pub missing_logical: Vec<String>,
+    /// Each profile's name and the modes it gets.
+    pub makes_modes: Vec<(String, Vec<String>)>,
+    pub osc_inputs: Vec<String>,
+    pub osc_targets: Vec<String>,
+    pub other_devices: Vec<String>,
+    /// Why it can't be done now ("" when it can).
+    pub refused: String,
+}
+
+impl Before {
+    pub fn json(&self) -> Map<String, Value> {
+        let outputs: Vec<Value> = self
+            .outputs
+            .iter()
+            .map(|o| {
+                json!({"name": o.name, "actions": o.actions, "here": o.here, "to": o.to,
+                       "choices": o.choices, "shared": o.shared})
+            })
+            .collect();
+        let modes: Vec<Value> = self
+            .makes_modes
+            .iter()
+            .map(|(profile, modes)| json!({"profile": profile, "modes": modes}))
+            .collect();
+        let mut map = Map::new();
+        map.insert("facts".into(), self.facts.to_value());
+        map.insert("outputs".into(), outputs.into());
+        map.insert("missingLogical".into(), json!(self.missing_logical));
+        map.insert("makesModes".into(), modes.into());
+        map.insert(
+            "addsOsc".into(),
+            json!({"inputs": self.osc_inputs, "targets": self.osc_targets}),
+        );
+        map.insert("otherDevices".into(), json!(self.other_devices));
+        map.insert("refused".into(), json!(self.refused));
+        map
+    }
+}
+
 /// What each operation answers (Python `_result`, plus the fields the plans add).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct OpResult {
@@ -112,6 +184,12 @@ pub struct OpResult {
     pub moves: BTreeMap<i64, i64>,
     /// A swap's label (library_swap).
     pub label: String,
+    /// A plan's: what the window says before a Copy or Restore.
+    pub before: Before,
+    /// What it made outside the stick, for its Undo.
+    pub made: Made,
+    /// The Logical Device got or lost inputs.
+    pub logical_changed: bool,
 }
 
 impl OpResult {
@@ -141,6 +219,8 @@ impl OpResult {
         self.warnings.extend(answer.warnings.iter().cloned());
         self.changed.extend(answer.changed.iter().cloned());
         self.failed.extend(answer.failed.iter().cloned());
+        self.made.add(&answer.made);
+        self.logical_changed |= answer.logical_changed;
         if !answer.ok {
             self.warnings.push(answer.error.clone());
         }
@@ -214,6 +294,14 @@ pub trait ProfilePort {
     fn is_the_open_profile(&self, _path: &str) -> bool {
         true
     }
+    /// The open profile's path, "" while it was never saved; None: no profile is open.
+    fn open_path(&self) -> Option<String> {
+        None
+    }
+    /// A Run is going: profiles are not edited (04 S49).
+    fn running(&self) -> bool {
+        false
+    }
     /// The open profile as a change just left it (10 S41): its path, what its file holds
     /// (the change is only in memory until it is saved) and which loaded profile it is.
     fn open_mark(&self) -> Option<Value> {
@@ -236,15 +324,195 @@ pub struct PackIds {
 /// A Logical Device input the bindings send to that the profile lacks: (kind, number, uid).
 pub type MissingLogical = (String, i64, String);
 
-/// `device_pack._plan_wires`'s answer.
+/// What the user chose before a Copy or Restore (10 S69): the window's one JSON, {links,
+/// outputs, createLogical}.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Choices {
+    /// A program or profile of the setup (`file_refs::shown`) -> the file here.
+    pub links: BTreeMap<String, String>,
+    /// "vJoy 2" -> "vJoy 1".
+    pub outputs: BTreeMap<String, String>,
+    pub create_logical: bool,
+    /// Redo of a Restore: the profiles its Undo changed, under the names they have now.
+    pub profiles: Option<Vec<String>>,
+}
+
+fn output_number(name: &str, word: &str) -> Option<i64> {
+    name.strip_prefix(word)?.trim().parse().ok()
+}
+
+impl Choices {
+    pub fn of(value: Option<&Value>) -> Choices {
+        let pairs = |key: &str| -> BTreeMap<String, String> {
+            value
+                .and_then(|v| v.get(key))
+                .and_then(Value::as_object)
+                .into_iter()
+                .flatten()
+                .filter_map(|(from, to)| Some((from.clone(), to.as_str()?.to_owned())))
+                .filter(|(_, to)| !to.trim().is_empty())
+                .collect()
+        };
+        Choices {
+            links: pairs("links"),
+            outputs: pairs("outputs"),
+            create_logical: value
+                .and_then(|v| v.get("createLogical"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            profiles: value
+                .and_then(|v| v.get("profiles"))
+                .and_then(Value::as_array)
+                .map(|list| {
+                    list.iter()
+                        .filter_map(|p| p.as_str().map(str::to_owned))
+                        .collect()
+                }),
+        }
+    }
+
+    /// The device file `bytes` with its actions on the outputs chosen: every output at once, so
+    /// also one the file has no output module for.
+    pub fn on_outputs(&self, bytes: Vec<u8>) -> Result<Vec<u8>, String> {
+        let numbers = |word: &str| -> BTreeMap<i64, i64> {
+            self.outputs
+                .iter()
+                .filter_map(|(from, to)| {
+                    Some((output_number(from, word)?, output_number(to, word)?))
+                })
+                .filter(|(from, to)| from != to)
+                .collect()
+        };
+        let moves = RefMoves {
+            vjoys: numbers("vJoy "),
+            xboxes: numbers("Xbox "),
+            ..RefMoves::default()
+        };
+        if moves == RefMoves::default() {
+            return Ok(bytes);
+        }
+        let mut pack = PackMembers::read(&bytes).map_err(|e| e.to_string())?;
+        for (_, data) in pack.members.iter_mut().filter(|(n, _)| n == WIRES_ENTRY) {
+            let mut wires: Value = serde_json::from_slice(data).map_err(|e| e.to_string())?;
+            for block in wires
+                .get_mut("actions")
+                .and_then(Value::as_array_mut)
+                .into_iter()
+                .flatten()
+            {
+                if let Some(text) = block.as_str() {
+                    *block = rewrite(text, &moves).into();
+                }
+            }
+            *data = serde_json::to_vec(&wires).map_err(|e| e.to_string())?;
+        }
+        pack.write().map_err(|e| e.to_string())
+    }
+}
+
+/// The outputs these actions use, with what this PC has and where each goes.
+pub fn output_uses(actions: &[String], choices: &Choices, world: &dyn PackWorld) -> Vec<OutputUse> {
+    // (a pad, its number) -> how many actions.
+    let mut counts: BTreeMap<(bool, i64), usize> = BTreeMap::new();
+    for found in actions.iter().flat_map(|block| refs_of(block)) {
+        match found {
+            PackRef::Vjoy(n) => *counts.entry((false, n)).or_default() += 1,
+            PackRef::Xbox(n) => *counts.entry((true, n)).or_default() += 1,
+            _ => {}
+        }
+    }
+    let vjoys: Vec<i64> = if counts.keys().any(|(pad, _)| !pad) {
+        VJOYS.filter(|n| world.vjoy_exists(*n)).collect()
+    } else {
+        Vec::new()
+    };
+    // Every pad is there once its driver is.
+    let pads = counts.keys().any(|(pad, _)| *pad) && world.xbox_driver_problem().0.is_empty();
+    let (used, free): (Vec<i64>, Vec<i64>) = vjoys
+        .iter()
+        .partition(|n| counts.contains_key(&(false, **n)));
+    let on_offer: Vec<String> = free
+        .iter()
+        .chain(&used)
+        .map(|n| format!("vJoy {n}"))
+        .collect();
+    let of = |name: &str| {
+        counts
+            .get(&(false, crate::device_pack::vjoy_number(name)))
+            .copied()
+    };
+    let mut given: Vec<String> = choices.outputs.values().cloned().collect();
+    let mut uses = Vec::new();
+    for ((pad, number), actions) in &counts {
+        let (pad, number, actions) = (*pad, *number, *actions);
+        let name = format!("{} {number}", if pad { "Xbox" } else { "vJoy" });
+        let here = if pad { pads } else { vjoys.contains(&number) };
+        let offered = if pad || here {
+            Vec::new()
+        } else {
+            on_offer.clone()
+        };
+        let to = choices.outputs.get(&name).cloned().unwrap_or_else(|| {
+            let next = offered.iter().find(|o| !given.contains(o));
+            let next = next.or(offered.first()).cloned();
+            next.unwrap_or_else(|| name.clone())
+        });
+        let shared = if to == name {
+            0
+        } else {
+            of(&to).unwrap_or_default()
+        };
+        given.push(to.clone());
+        uses.push(OutputUse {
+            name,
+            actions,
+            here,
+            to,
+            choices: offered,
+            shared,
+        });
+    }
+    uses
+}
+
+/// The stick a setup goes onto, and how.
+#[derive(Debug, Clone, Copy)]
+pub struct Onto<'a> {
+    pub guid: &'a str,
+    pub choices: &'a Choices,
+    /// The user's own setup: its programs and profiles stay linked (08 S137).
+    pub keep_links: bool,
+}
+
+impl Onto<'_> {
+    /// What the import is asked for these pieces; the outputs are moved by
+    /// [`Choices::on_outputs`].
+    pub fn selection(&self, items: &[String]) -> Selection {
+        Selection {
+            items: items.to_vec(),
+            create_logical: self.choices.create_logical,
+            links: self.choices.links.clone(),
+            keep_links: self.keep_links,
+            ..Selection::default()
+        }
+    }
+}
+
+/// `device_pack._plan_wires`'s answer, and what the bindings do besides.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WirePlan {
     pub left_out: Vec<String>,
     pub modes: Vec<String>,
     pub counts: HashMap<String, i64>,
-    /// (kind, number, uid) of Logical Device inputs the bindings send to that the
-    /// profile lacks.
+    /// (kind, number, uid) of Logical Device inputs the bindings name that aren't here.
     pub missing_logical: Vec<MissingLogical>,
+    pub facts: Facts,
+    pub outputs: Vec<OutputUse>,
+    /// The modes the profile gets.
+    pub makes_modes: Vec<String>,
+    pub osc_inputs: Vec<String>,
+    pub osc_targets: Vec<String>,
+    pub other_devices: Vec<String>,
 }
 
 /// `device_pack.apply_zip`'s answer.
@@ -253,6 +521,7 @@ pub struct ApplyAnswer {
     pub ok: bool,
     pub error: String,
     pub report: String,
+    pub made: Made,
 }
 
 /// Device Pack import (RUST-PACK-IMPORT).
@@ -267,12 +536,15 @@ pub trait PackPort {
     fn axis_name(&self, _pack: &str, number: i64) -> String {
         crate::references::axis_name_in(&Map::new(), number)
     }
-    /// `_plan_wires(_read_zip(pack)["wires"], wires, limits)`.
+    /// What importing these wires would do, from the importer's own plan. `profile`: the one
+    /// they would go into (None: not asked for a profile).
     fn plan_wires(
         &self,
         pack: &str,
         wires: &[String],
         limits: Option<&Controls>,
+        onto: &Onto<'_>,
+        profile: Option<&ProfileModel>,
     ) -> Result<WirePlan, String>;
     /// `_device_limits(guid)`: what the connected stick has (None: not known).
     fn device_limits(&self, guid: &str) -> Option<Controls>;
@@ -285,8 +557,12 @@ pub trait PackPort {
         items: &[String],
         profile: Option<&mut ProfileModel>,
         fresh: bool,
-        target_guid: &str,
+        onto: &Onto<'_>,
     ) -> ApplyAnswer;
+    /// What of `made` the profile uses now.
+    fn used_by(&self, made: &Made, profile: &ProfileModel) -> BTreeSet<String>;
+    /// Takes back what a change made (its modes go with the bindings), but for what is `used`.
+    fn take_back(&self, made: &Made, used: &BTreeSet<String>) -> TakenBack;
 }
 
 /// A stick's current settings as a pack in memory (`library.current_pack`).
@@ -421,6 +697,28 @@ pub fn profile_name(path: &str) -> String {
     match name.rfind('.') {
         Some(i) if i > 0 => name[..i].to_owned(),
         _ => name.to_owned(),
+    }
+}
+
+/// The path of a profile as a change records it: "" while it was never saved.
+fn path_of(profile: &ProfileModel) -> String {
+    profile
+        .fpath()
+        .map(|f| f.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+fn same_file(a: &str, b: &str) -> bool {
+    let plain = |p: &str| p.replace('/', "\\").to_lowercase();
+    plain(a) == plain(b)
+}
+
+/// "a, b and c".
+fn listed(names: &[String]) -> String {
+    match names.split_last() {
+        None => String::new(),
+        Some((last, [])) => last.clone(),
+        Some((last, first)) => format!("{} and {last}", first.join(", ")),
     }
 }
 
@@ -618,7 +916,7 @@ fn prop_vjoy(element: &Element, name: &str) -> i64 {
 
 /// What an action sends to a vJoy: (vjoy, kind word, control number) of a Map to vJoy action
 /// and of each Macro vJoy step.
-fn vjoy_sends(action: &Element) -> Vec<(i64, String, i64)> {
+pub(crate) fn vjoy_sends(action: &Element) -> Vec<(i64, String, i64)> {
     let mut sends = Vec::new();
     match action.attribute("type") {
         Some("map-to-vjoy") => sends.push((
@@ -856,6 +1154,194 @@ pub fn exact_folder_files(pack: &[u8]) -> BTreeMap<String, Vec<u8>> {
 
 // ---- Copy to Another Stick --------------------------------------------------------
 
+/// What the bindings of a plan do, over every profile they go into.
+#[derive(Default)]
+struct Gather {
+    /// The packs counted so far: one setup into several profiles does one thing.
+    packs: Vec<String>,
+    left_out: Vec<String>,
+    counts: HashMap<String, i64>,
+    modes: Vec<String>,
+    items: Vec<String>,
+    source_modes: Vec<String>,
+    before: Before,
+}
+
+impl Gather {
+    fn take(&mut self, pack: &str, plan: &WirePlan, profile: &str) {
+        for x in &plan.left_out {
+            push_new(&mut self.left_out, x.clone());
+        }
+        for mode in &plan.modes {
+            push_new(&mut self.modes, mode.clone());
+            *self.counts.entry(mode.clone()).or_insert(0) +=
+                plan.counts.get(mode).copied().unwrap_or(0);
+        }
+        if !plan.makes_modes.is_empty() {
+            self.before
+                .makes_modes
+                .push((profile.to_owned(), plan.makes_modes.clone()));
+        }
+        if self.packs.iter().any(|p| p == pack) {
+            return;
+        }
+        self.packs.push(pack.to_owned());
+        let before = &mut self.before;
+        for (kind, number, _) in &plan.missing_logical {
+            push_new(
+                &mut before.missing_logical,
+                format!("{} {number}", capitalize(kind)),
+            );
+        }
+        for (into, from) in [
+            (&mut before.osc_inputs, &plan.osc_inputs),
+            (&mut before.osc_targets, &plan.osc_targets),
+            (&mut before.other_devices, &plan.other_devices),
+            (&mut before.facts.does, &plan.facts.does),
+        ] {
+            for x in from {
+                push_new(into, x.clone());
+            }
+        }
+        for link in &plan.facts.links {
+            let held = before.facts.links.iter_mut().find(|l| {
+                l.kind == link.kind && l.path == link.path && l.arguments == link.arguments
+            });
+            match held {
+                Some(held) => {
+                    for x in &link.inputs {
+                        push_new(&mut held.inputs, x.clone());
+                    }
+                }
+                None => before.facts.links.push(link.clone()),
+            }
+        }
+        for output in &plan.outputs {
+            match before.outputs.iter_mut().find(|o| o.name == output.name) {
+                Some(held) => held.actions += output.actions,
+                None => before.outputs.push(output.clone()),
+            }
+        }
+    }
+
+    fn mode_counts(&self) -> Vec<ModeCount> {
+        self.modes
+            .iter()
+            .map(|m| ModeCount {
+                name: m.clone(),
+                count: self.counts.get(m).copied().unwrap_or(0),
+            })
+            .collect()
+    }
+}
+
+/// Where a Restore puts the bindings (10 S48).
+#[derive(Default)]
+struct GoesInto {
+    /// The setup holds bindings.
+    bindings: bool,
+    profiles: Vec<String>,
+    /// The profiles they came from that are no longer there, by name.
+    gone: Vec<String>,
+    /// The open profile, for bindings that came from no saved profile.
+    open: Option<String>,
+    /// They would go into the open profile, and there is none.
+    none_open: bool,
+}
+
+impl GoesInto {
+    /// The bindings that stay behind, in words (`verb`: "weren't", "won't be").
+    fn left_out(&self, verb: &str) -> Vec<String> {
+        let mut said = Vec::new();
+        if !self.gone.is_empty() {
+            said.push(format!(
+                "The profiles this setup came from are no longer there, so their bindings {verb} restored: {}.",
+                self.gone.join(", ")
+            ));
+        }
+        if self.none_open {
+            said.push(format!(
+                "No profile is open, so its bindings {verb} restored."
+            ));
+        }
+        if said.is_empty() && self.bindings && self.profiles.is_empty() {
+            said.push(format!(
+                "None of its profiles is here, so its bindings {verb} restored."
+            ));
+        }
+        said
+    }
+
+    /// Where they go; `what` is what they are replaced on.
+    fn said(&self, modes: usize, what: &str) -> String {
+        let names: Vec<String> = self.profiles.iter().map(|p| profile_name(p)).collect();
+        let names = listed(&names);
+        let modes = format!("{modes} {}", if modes == 1 { "mode" } else { "modes" });
+        if self.open.is_some() && self.profiles.len() == 1 {
+            format!(
+                "Its bindings go into the open profile, {names}, and replace the ones of {what} in {modes}."
+            )
+        } else {
+            format!("Its bindings go into {names} and replace the ones of {what} in {modes}.")
+        }
+    }
+}
+
+/// How a saved setup is put back on its own stick.
+struct PutBack<'a> {
+    module: bool,
+    bindings: bool,
+    last: Option<&'a Map<String, Value>>,
+    choices: Choices,
+    keep_links: bool,
+    /// The modes the change made, per profile: they go once nothing is bound in them.
+    modes: Vec<(String, Vec<String>)>,
+    /// The device's bindings in modes the setup doesn't have stay: a setup of no saved
+    /// profile, put in the open one.
+    others_stay: bool,
+}
+
+impl Default for PutBack<'_> {
+    fn default() -> Self {
+        PutBack {
+            module: true,
+            bindings: true,
+            last: None,
+            choices: Choices::default(),
+            keep_links: true,
+            modes: Vec::new(),
+            others_stay: false,
+        }
+    }
+}
+
+impl PutBack<'_> {
+    fn onto<'b>(&'b self, guid: &'b str) -> Onto<'b> {
+        Onto {
+            guid,
+            choices: &self.choices,
+            keep_links: self.keep_links,
+        }
+    }
+}
+
+/// The modes a change made go again, each once nothing is bound in it (08 S79).
+fn drop_empty_modes(profile: &mut ProfileModel, modes: &[String]) {
+    for mode in modes.iter().rev() {
+        if profile.mode_exists(mode)
+            && profile.bindings_in_mode(mode) == 0
+            && profile.mode_names().len() > 1
+        {
+            let _ = profile.delete_mode(mode);
+        }
+    }
+}
+
+/// The user's own setup: one that didn't come as a device file (08 S137).
+fn keeps_links(setup: &SetupRow) -> bool {
+    setup.origin != FROM_FILE
+}
+
 struct Checked {
     source: DeviceRow,
     setup: SetupRow,
@@ -1027,7 +1513,8 @@ impl Copier<'_> {
         })
     }
 
-    /// `plan_copy`: what Copy would do (S23).
+    /// `plan_copy`: what Copy would do (S23, S69).
+    #[allow(clippy::too_many_arguments)]
     pub fn plan_copy(
         &self,
         setup_key: &str,
@@ -1036,6 +1523,102 @@ impl Copier<'_> {
         parts: &[String],
         profiles: &[String],
         modes: &[String],
+        choices: &Choices,
+    ) -> OpResult {
+        self.plan_inner(
+            setup_key,
+            target_name,
+            target_guid,
+            parts,
+            profiles,
+            Some(modes),
+            choices,
+        )
+    }
+
+    /// What the bindings would do in each profile they go into.
+    #[allow(clippy::too_many_arguments, clippy::result_large_err)]
+    fn gather(
+        &self,
+        setup_key: &str,
+        checked: &Checked,
+        profiles: &[String],
+        modes: Option<&[String]>,
+        onto: &Onto<'_>,
+        limits: Option<&Controls>,
+        scratch: &mut Scratch,
+        warnings: &mut Vec<String>,
+    ) -> Result<Gather, OpResult> {
+        let mut got = Gather::default();
+        let mut plan = |pack: &str, pack_modes: &[String], into: Option<&ProfileModel>| {
+            let wires = wire_items(pack_modes, &checked.parts, modes);
+            for w in &wires {
+                push_new(&mut got.items, w.clone());
+            }
+            let plan = self.packs.plan_wires(pack, &wires, limits, onto, into)?;
+            let name = into.map(|p| profile_name(&path_of(p))).unwrap_or_default();
+            got.take(pack, &plan, &name);
+            Ok::<(), String>(())
+        };
+        let mut source_modes: Vec<String> = Vec::new();
+        let mut asked = false;
+        let mut failed = String::new();
+        let bindings = checked.current || is_setup_part(&checked.parts, "bindings");
+        for path in profiles.iter().filter(|_| bindings) {
+            let read = self.profiles.read(path, &mut |p| {
+                asked = true;
+                let done = if checked.current {
+                    match self.current_wires(setup_key, Some(p), scratch) {
+                        Ok((pack, _)) if self.packs.readable(&pack).is_err() => Ok(()),
+                        Ok((pack, pack_modes)) => {
+                            for m in &pack_modes {
+                                push_new(&mut source_modes, m.clone());
+                            }
+                            plan(&pack, &pack_modes, Some(p))
+                        }
+                        Err(why) => {
+                            warnings.push(format!("{}: {why}", profile_name(path)));
+                            Ok(())
+                        }
+                    }
+                } else {
+                    plan(&checked.pack, &checked.ids.modes, Some(p))
+                };
+                if let Err(why) = done {
+                    failed = why;
+                }
+            });
+            if let (Err(why), true) = (read, checked.current) {
+                warnings.push(why);
+            }
+        }
+        if !asked && !checked.current {
+            if let Err(why) = plan(&checked.pack, &checked.ids.modes, None) {
+                failed = why;
+            }
+        }
+        if !failed.is_empty() {
+            return Err(OpResult::fail(format!(
+                "The saved setup couldn't be read: {failed}"
+            )));
+        }
+        got.source_modes = source_modes;
+        if self.profiles.running() {
+            RUNNING.clone_into(&mut got.before.refused);
+        }
+        Ok(got)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn plan_inner(
+        &self,
+        setup_key: &str,
+        target_name: &str,
+        target_guid: &str,
+        parts: &[String],
+        profiles: &[String],
+        modes: Option<&[String]>,
+        choices: &Choices,
     ) -> OpResult {
         let mut scratch = match Scratch::new() {
             Ok(s) => s,
@@ -1081,96 +1664,25 @@ impl Copier<'_> {
                 }
             }
         }
-        // Each source: (pack, its modes, the profile's name it goes into).
-        let mut sources: Vec<(String, Vec<String>, Option<String>)> = Vec::new();
-        let mut source_modes: Vec<String> = Vec::new();
-        if checked.current {
-            for path in profiles {
-                let mut got: Option<Result<(String, Vec<String>), String>> = None;
-                let mut where_name = String::new();
-                let read = self.profiles.read(path, &mut |p| {
-                    where_name = p
-                        .fpath()
-                        .map(|f| profile_name(&f.to_string_lossy()))
-                        .unwrap_or_default();
-                    got = Some(self.current_wires(setup_key, Some(p), &mut scratch));
-                });
-                if let Err(why) = read {
-                    warnings.push(why);
-                    continue;
-                }
-                match got {
-                    Some(Ok((pack, pack_modes))) => {
-                        if self.packs.readable(&pack).is_err() {
-                            continue;
-                        }
-                        for m in &pack_modes {
-                            push_new(&mut source_modes, m.clone());
-                        }
-                        sources.push((pack, pack_modes, Some(where_name)));
-                    }
-                    Some(Err(why)) => warnings.push(format!("{}: {why}", profile_name(path))),
-                    None => {}
-                }
-            }
-        } else {
-            if is_setup_part(&parts, "bindings") {
-                for path in profiles {
-                    let mut name = String::new();
-                    if self
-                        .profiles
-                        .read(path, &mut |p| {
-                            name = p
-                                .fpath()
-                                .map(|f| profile_name(&f.to_string_lossy()))
-                                .unwrap_or_default();
-                        })
-                        .is_ok()
-                    {
-                        sources.push((checked.pack.clone(), checked.ids.modes.clone(), Some(name)));
-                    }
-                }
-            }
-            if sources.is_empty() {
-                sources.push((checked.pack.clone(), checked.ids.modes.clone(), None));
-            }
-        }
-        let mut left_out: Vec<String> = Vec::new();
-        let mut counts: HashMap<String, i64> = HashMap::new();
-        let mut plan_modes: Vec<String> = Vec::new();
-        let mut logical: Vec<(String, Vec<MissingLogical>)> = Vec::new();
-        let mut items: Vec<String> = Vec::new();
-        for (pack, pack_modes, into) in &sources {
-            let wires = wire_items(pack_modes, &parts, Some(modes));
-            for w in &wires {
-                push_new(&mut items, w.clone());
-            }
-            let plan = match self.packs.plan_wires(pack, &wires, limits.as_ref()) {
-                Ok(p) => p,
-                Err(e) => return OpResult::fail(format!("The saved setup couldn't be read: {e}")),
-            };
-            for x in &plan.left_out {
-                push_new(&mut left_out, x.clone());
-            }
-            for mode in &plan.modes {
-                push_new(&mut plan_modes, mode.clone());
-                *counts.entry(mode.clone()).or_insert(0) +=
-                    plan.counts.get(mode).copied().unwrap_or(0);
-            }
-            let where_name = into.clone().unwrap_or_default();
-            let at = match logical.iter().position(|(w, _)| *w == where_name) {
-                Some(i) => i,
-                None => {
-                    logical.push((where_name.clone(), Vec::new()));
-                    logical.len() - 1
-                }
-            };
-            for x in &plan.missing_logical {
-                if !logical[at].1.contains(x) {
-                    logical[at].1.push(x.clone());
-                }
-            }
-        }
+        let onto = Onto {
+            guid: target_guid,
+            choices,
+            keep_links: keeps_links(&checked.setup),
+        };
+        let got = match self.gather(
+            setup_key,
+            &checked,
+            profiles,
+            modes,
+            &onto,
+            limits.as_ref(),
+            &mut scratch,
+            &mut warnings,
+        ) {
+            Ok(g) => g,
+            Err(e) => return e,
+        };
+        let left_out = &got.left_out;
         if !left_out.is_empty() {
             warnings.push(format!(
                 "Bindings for controls that {target} doesn't have won't be copied: {}.",
@@ -1189,20 +1701,15 @@ impl Copier<'_> {
             );
         }
         let mut all_items = module_items(&checked.ids.input, &parts, false, false);
-        all_items.extend(items);
+        all_items.extend(got.items.iter().cloned());
         let mut out = OpResult {
             ok: true,
             target: target.clone(),
             source: checked.source.name.clone(),
             items: all_items,
-            modes: plan_modes
-                .iter()
-                .map(|m| ModeCount {
-                    name: m.clone(),
-                    count: counts.get(m).copied().unwrap_or(0),
-                })
-                .collect(),
+            modes: got.mode_counts(),
             profiles: profiles.to_vec(),
+            before: got.before,
             ..OpResult::default()
         };
         if checked.current {
@@ -1213,36 +1720,20 @@ impl Copier<'_> {
                 .filter(|h| *h != "bindings")
                 .cloned()
                 .collect();
-            if !source_modes.is_empty() {
+            if !got.source_modes.is_empty() {
                 holds.push("bindings".to_owned());
             }
             out.holds = Some(holds);
-            out.source_modes = Some(source_modes);
+            out.source_modes = Some(got.source_modes);
         }
         out.warnings = warnings;
-        for (where_name, lacking) in &logical {
-            if !lacking.is_empty() {
-                out.notes.push(format!(
-                    "These bindings send to Logical Device inputs that aren't {}: {}.",
-                    if where_name.is_empty() {
-                        "here".to_owned()
-                    } else {
-                        format!("in {where_name}")
-                    },
-                    lacking
-                        .iter()
-                        .map(|(k, n, _)| format!("{} {n}", capitalize(k)))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                ));
-            }
-        }
         out
     }
 
     /// `copy`: puts a saved setup, or a device's current settings (`setup_key` a device
     /// key), on a stick plugged in now (S22-S25): the target's autosave first, then the
     /// import. The source never changes.
+    #[allow(clippy::too_many_arguments)]
     pub fn copy(
         &self,
         setup_key: &str,
@@ -1251,7 +1742,11 @@ impl Copier<'_> {
         parts: &[String],
         profiles: &[String],
         modes: &[String],
+        choices: &Choices,
     ) -> OpResult {
+        if self.profiles.running() {
+            return OpResult::fail(RUNNING);
+        }
         self.copy_inner(
             setup_key,
             target_name,
@@ -1259,65 +1754,245 @@ impl Copier<'_> {
             parts,
             profiles,
             Some(modes),
+            choices,
             false,
         )
     }
 
-    /// `restore_to_stick` (S48): the saved setup back on its own stick as Copy does.
-    pub fn restore_to_stick(&self, setup_key: &str) -> OpResult {
-        let Some((dev, setup)) = self.find_setup(setup_key) else {
-            return OpResult::fail("This saved setup isn't in the Device Library.");
+    /// Where a Restore of this setup puts its bindings (S48): into the profiles they came
+    /// from; those of a device file or of a profile that was never saved into the open one.
+    fn goes_into(&self, setup: &SetupRow, choices: &Choices) -> GoesInto {
+        let mut into = GoesInto {
+            bindings: is_setup_part(&setup.holds, "bindings"),
+            ..GoesInto::default()
         };
-        let (guid, name) = (dev.guid.clone(), dev.name.clone());
-        if self.sticks.is_built_in_guid(&guid) {
-            return self.restore_built_in(setup_key, &dev, &setup);
+        if !into.bindings {
+            return into;
         }
-        if !self.sticks.copy_target_ok(&guid) {
-            let who = if name.is_empty() { "Its stick" } else { &name };
-            return OpResult::fail(format!(
+        let open = self.profiles.open_path();
+        if let Some(asked) = &choices.profiles {
+            into.profiles = asked
+                .iter()
+                .filter(|p| open.as_ref() == Some(*p) || self.profiles.exists(p))
+                .cloned()
+                .collect();
+            return into;
+        }
+        let mut to_open = setup.origin == FROM_FILE;
+        if !to_open {
+            for row in &setup.profiles {
+                let Some(stored) = row_path(row) else {
+                    continue;
+                };
+                if stored.trim().is_empty() {
+                    to_open = true;
+                } else if self.profiles.exists(&stored) {
+                    push_new(&mut into.profiles, stored);
+                } else {
+                    let n = text_of(row, "name");
+                    into.gone.push(if n.is_empty() {
+                        profile_name(&stored)
+                    } else {
+                        n
+                    });
+                }
+            }
+        }
+        if to_open {
+            match &open {
+                Some(path) => push_new(&mut into.profiles, path.clone()),
+                None => into.none_open = true,
+            }
+            into.open = open;
+        }
+        into
+    }
+
+    /// The parts a Restore puts back, or why there is nothing to restore.
+    #[allow(clippy::result_large_err)]
+    fn restore_parts(
+        &self,
+        dev: &DeviceRow,
+        setup: &SetupRow,
+        into: &GoesInto,
+    ) -> Result<Vec<String>, OpResult> {
+        if !self.sticks.copy_target_ok(&dev.guid) {
+            let who = if dev.name.is_empty() {
+                "Its stick"
+            } else {
+                &dev.name
+            };
+            return Err(OpResult::fail(format!(
                 "{who} isn't set up on this PC. Plug it in once, and you can restore a saved setup to it."
+            )));
+        }
+        if damaged(setup) && !into.bindings {
+            return Err(OpResult::fail(
+                "This saved setup's module file is damaged and it has no bindings, so there's nothing to restore.",
             ));
         }
         let parts: Vec<String> = PARTS
             .iter()
             .filter(|p| setup.holds.iter().any(|h| h == *p))
+            .filter(|p| **p != "bindings" || !into.profiles.is_empty())
             .map(|p| (*p).to_owned())
             .collect();
-        if damaged(&setup) && !is_setup_part(&parts, "bindings") {
-            return OpResult::fail(
-                "This saved setup's module file is damaged and it has no bindings, so there's nothing to restore.",
-            );
+        if parts.is_empty() {
+            return Err(OpResult::fail(if into.bindings {
+                into.left_out("can't be").join(" ")
+            } else {
+                "This saved setup is empty, so there's nothing to restore.".to_owned()
+            }));
         }
-        let mut profiles: Vec<String> = Vec::new();
-        let mut gone: Vec<String> = Vec::new();
-        for row in &setup.profiles {
-            let Some(stored) = row_path(row) else {
-                continue;
-            };
-            if self.profiles.exists(&stored) {
-                push_new(&mut profiles, stored);
-            } else if !stored.trim().is_empty() {
-                let n = text_of(row, "name");
-                gone.push(if n.is_empty() {
-                    profile_name(&stored)
-                } else {
-                    n
-                });
+        Ok(parts)
+    }
+
+    /// What Restore to This Stick would do (S48, S69); `notes` says where the bindings go.
+    pub fn plan_restore(&self, setup_key: &str, choices: &Choices) -> OpResult {
+        let Some((dev, setup)) = self.find_setup(setup_key) else {
+            return OpResult::fail("This saved setup isn't in the Device Library.");
+        };
+        let into = self.goes_into(&setup, choices);
+        let built_in = self.sticks.is_built_in_guid(&dev.guid);
+        let mut out = if built_in {
+            self.plan_built_in(&dev, &setup, &into, choices)
+        } else {
+            match self.restore_parts(&dev, &setup, &into) {
+                Ok(parts) => self.plan_inner(
+                    setup_key,
+                    &dev.name,
+                    &dev.guid,
+                    &parts,
+                    &into.profiles,
+                    None,
+                    choices,
+                ),
+                Err(e) => e,
             }
+        };
+        if !out.ok {
+            return out;
         }
-        let mut out = self.copy_inner(setup_key, &name, &guid, &parts, &profiles, None, true);
-        if !gone.is_empty() && is_setup_part(&parts, "bindings") {
-            out.warnings.push(format!(
-                "The profiles this setup came from are no longer there, so their bindings weren't restored: {}.",
-                gone.join(", ")
-            ));
+        let what = if built_in { "this input" } else { "this stick" };
+        out.notes.push(if into.profiles.is_empty() {
+            format!("Its settings replace the ones of {what}.")
+        } else {
+            into.said(out.modes.len(), what)
+        });
+        out.notes.extend(into.left_out("won't be"));
+        out
+    }
+
+    /// `restore_to_stick` (S48): the saved setup back on its own stick as Copy does.
+    pub fn restore_to_stick(&self, setup_key: &str, choices: &Choices) -> OpResult {
+        if self.profiles.running() {
+            return OpResult::fail(RUNNING);
+        }
+        let Some((dev, setup)) = self.find_setup(setup_key) else {
+            return OpResult::fail("This saved setup isn't in the Device Library.");
+        };
+        let into = self.goes_into(&setup, choices);
+        let mut out = if self.sticks.is_built_in_guid(&dev.guid) {
+            self.restore_built_in(setup_key, &dev, &setup, &into, choices)
+        } else {
+            let parts = match self.restore_parts(&dev, &setup, &into) {
+                Ok(p) => p,
+                Err(e) => return e,
+            };
+            self.copy_inner(
+                setup_key,
+                &dev.name,
+                &dev.guid,
+                &parts,
+                &into.profiles,
+                None,
+                choices,
+                true,
+            )
+        };
+        if out.ok {
+            out.warnings.extend(into.left_out("weren't"));
+            if let Some(open) = into.open.filter(|p| out.changed.contains(p)) {
+                out.notes.push(format!(
+                    "Its bindings are in the open profile, {}.",
+                    profile_name(&open)
+                ));
+            }
         }
         out
     }
 
+    /// [`plan_restore`](Self::plan_restore) of a built-in input: no stick to check.
+    fn plan_built_in(
+        &self,
+        dev: &DeviceRow,
+        setup: &SetupRow,
+        into: &GoesInto,
+        choices: &Choices,
+    ) -> OpResult {
+        let unread = |e: String| OpResult::fail(format!("The saved setup couldn't be read: {e}"));
+        let mut scratch = match Scratch::new() {
+            Ok(s) => s,
+            Err(e) => return unread(e.to_string()),
+        };
+        let pack = self.lib.pack_path(&setup.key).unwrap_or_default();
+        let ids = match self.packs.item_ids(&pack) {
+            Ok(i) => i,
+            Err(e) => return unread(e),
+        };
+        let checked = Checked {
+            source: dev.clone(),
+            setup: setup.clone(),
+            target: dev.name.clone(),
+            own: dev.name.clone(),
+            pack,
+            ids,
+            parts: if into.profiles.is_empty() {
+                Vec::new()
+            } else {
+                vec!["bindings".to_owned()]
+            },
+            current: false,
+        };
+        let onto = Onto {
+            guid: &dev.guid,
+            choices,
+            keep_links: keeps_links(setup),
+        };
+        let got = match self.gather(
+            &setup.key,
+            &checked,
+            &into.profiles,
+            None,
+            &onto,
+            None,
+            &mut scratch,
+            &mut Vec::new(),
+        ) {
+            Ok(g) => g,
+            Err(e) => return e,
+        };
+        OpResult {
+            ok: true,
+            target: dev.name.clone(),
+            source: dev.name.clone(),
+            modes: got.mode_counts(),
+            profiles: into.profiles.clone(),
+            before: got.before,
+            ..OpResult::default()
+        }
+    }
+
     /// `_restore_built_in` (10 S6, S6a): always there, so no plugged-in check and no
     /// Copy; put back as the Library's own put-back does, after an autosave.
-    fn restore_built_in(&self, setup_key: &str, dev: &DeviceRow, setup: &SetupRow) -> OpResult {
+    fn restore_built_in(
+        &self,
+        setup_key: &str,
+        dev: &DeviceRow,
+        setup: &SetupRow,
+        into: &GoesInto,
+        choices: &Choices,
+    ) -> OpResult {
         let (guid, name) = (dev.guid.clone(), dev.name.clone());
         let shown = {
             let s = self.lib.shown(&name, &guid);
@@ -1327,53 +2002,35 @@ impl Copier<'_> {
                 s
             }
         };
-        let rows: Vec<&Value> = setup.profiles.iter().filter(|r| r.is_object()).collect();
-        let here: Vec<&Value> = rows
-            .iter()
-            .copied()
-            .filter(|r| self.profiles.exists(&text_of(r, "path")))
-            .collect();
-        let gone: Vec<String> = rows
-            .iter()
-            .filter(|r| !here.contains(r) && !text_of(r, "path").trim().is_empty())
-            .map(|r| {
-                let n = text_of(r, "name");
-                if n.is_empty() {
-                    profile_name(&text_of(r, "path"))
-                } else {
-                    n
-                }
-            })
-            .collect();
-        let profiles = dedupe(here.iter().map(|r| text_of(r, "path")).collect());
         let keys = match self.autosave(
             &self.lib.own_name(&name, &guid),
             &guid,
             "copy",
             &restore_reason(&setup.name),
-            &profiles,
+            &into.profiles,
         ) {
             Ok(k) => k,
             Err(e) => return e,
         };
         let mut narrowed = setup.clone();
-        narrowed.profiles = here.iter().map(|r| (*r).clone()).collect();
-        let mut out = self.restore_one(dev, &narrowed, true, true, None);
+        narrowed.profiles = into.profiles.iter().map(|p| json!({"path": p})).collect();
+        let how = PutBack {
+            choices: choices.clone(),
+            keep_links: keeps_links(setup),
+            others_stay: into.open.is_some(),
+            ..PutBack::default()
+        };
+        let mut out = self.restore_one(dev, &narrowed, &how);
         out.autosaves = keys.clone();
         if !out.ok {
             return out;
         }
-        if !gone.is_empty() && is_setup_part(&setup.holds, "bindings") {
-            out.warnings.push(format!(
-                "The profiles this setup came from are no longer there, so their bindings weren't restored: {}.",
-                gone.join(", ")
-            ));
-        }
+        out.logical_changed |= !out.made.logical.is_empty();
         let label = format!("Restore {} to {shown}", setup.name);
         let history = self
             .lib
             .add_history(setup_key, &format!("Restored to {shown}"));
-        let last = self.record_change("copy", &keys, &label, None, false);
+        let last = self.record_change("copy", &keys, &label, out.made.detail(), false);
         for r in [history, last] {
             if !r.ok {
                 out.warnings.push(format!(
@@ -1394,6 +2051,7 @@ impl Copier<'_> {
         parts: &[String],
         profiles: &[String],
         modes: Option<&[String]>,
+        choices: &Choices,
         restore: bool,
     ) -> OpResult {
         let mut scratch = match Scratch::new() {
@@ -1424,6 +2082,11 @@ impl Copier<'_> {
         if module.is_empty() && !(bind && !profiles.is_empty()) {
             return OpResult::fail("The saved setup has none of the parts you ticked.");
         }
+        let onto = Onto {
+            guid: target_guid,
+            choices,
+            keep_links: keeps_links(&checked.setup),
+        };
         let reason = if restore {
             restore_reason(&checked.setup.name)
         } else {
@@ -1435,9 +2098,8 @@ impl Copier<'_> {
         };
         let mut out = OpResult::good().with_autosaves(&keys);
         if !module.is_empty() {
-            let answer = self
-                .packs
-                .apply(&pack, &own, &module, None, false, target_guid);
+            let answer = self.packs.apply(&pack, &own, &module, None, false, &onto);
+            out.made.add(&answer.made);
             if !answer.ok {
                 let why = if answer.error.is_empty() {
                     "The module file couldn't be written.".to_owned()
@@ -1450,6 +2112,7 @@ impl Copier<'_> {
         }
         if bind && !profiles.is_empty() {
             let label = format!("Copy to {target}");
+            let mut made = Made::default();
             let done = self
                 .profiles
                 .batch(profiles, &label, &mut |profile, _open| {
@@ -1467,9 +2130,10 @@ impl Copier<'_> {
                     } else {
                         (pack.clone(), wires.clone())
                     };
-                    let done =
-                        self.packs
-                            .apply(&source, &own, &these, Some(profile), false, target_guid);
+                    let done = self
+                        .packs
+                        .apply(&source, &own, &these, Some(profile), false, &onto);
+                    made.add(&done.made);
                     if !done.ok {
                         return BatchAnswer::fail(if done.error.is_empty() {
                             "the bindings couldn't be written".to_owned()
@@ -1479,10 +2143,14 @@ impl Copier<'_> {
                     }
                     BatchAnswer::done()
                 });
+            out.made.add(&made);
             out.warnings.extend(done.warnings.iter().cloned());
             out.changed = done.changed.clone();
             out.failed = done.failed.clone();
             if module.is_empty() && !done.ok {
+                // No Undo is kept for this, so what it made goes at once.
+                let made = std::mem::take(&mut out.made);
+                self.take_back(&made, &[], &mut out);
                 out.ok = false;
                 out.error = if done.error.is_empty() {
                     "None of the ticked profiles could be changed.".to_owned()
@@ -1523,7 +2191,8 @@ impl Copier<'_> {
                 ),
             ));
         }
-        recorded.push(self.record_change("copy", &keys, &label, None, false));
+        out.logical_changed |= !out.made.logical.is_empty();
+        recorded.push(self.record_change("copy", &keys, &label, out.made.detail(), false));
         for r in recorded {
             if !r.ok {
                 out.warnings.push(format!(
@@ -1825,6 +2494,9 @@ impl Copier<'_> {
         if !self.sticks.copyable(guid) {
             return OpResult::fail(built_in_refusal(device_name, "Change vJoy Output"));
         }
+        if self.profiles.running() {
+            return OpResult::fail(RUNNING);
+        }
         let Some(uid) = uid(guid) else {
             return OpResult::fail(format!("{device_name} has no device id."));
         };
@@ -1937,11 +2609,12 @@ impl Copier<'_> {
         &self,
         setup: &SetupRow,
         own: &str,
-        guid: &str,
         pack: &str,
         items: &[String],
+        onto: &Onto<'_>,
         out: &mut OpResult,
     ) -> String {
+        let guid = onto.guid;
         let kept = setup.module_file.clone();
         if kept.is_empty() {
             if self.sticks.module_file_exists(own, guid) {
@@ -1960,7 +2633,8 @@ impl Copier<'_> {
             .and_then(|b| exact_module_bytes(&b, &kept))
             .filter(|_| kept != "damaged");
         if !items.is_empty() {
-            let answer = self.packs.apply(pack, own, items, None, true, guid);
+            let answer = self.packs.apply(pack, own, items, None, true, onto);
+            out.made.add(&answer.made);
             if !answer.ok {
                 return if answer.error.is_empty() {
                     format!("{own}'s module file couldn't be put back.")
@@ -2007,14 +2681,8 @@ impl Copier<'_> {
     /// `_restore`: a saved setup back onto its own stick: every part it holds, into the
     /// profiles it came from. Its modes replace the stick's; modes it has no bindings in
     /// are emptied. An autosave also knows what the stick didn't have ("covers").
-    fn restore_one(
-        &self,
-        dev: &DeviceRow,
-        setup: &SetupRow,
-        module: bool,
-        bindings: bool,
-        last: Option<&Map<String, Value>>,
-    ) -> OpResult {
+    fn restore_one(&self, dev: &DeviceRow, setup: &SetupRow, how: &PutBack<'_>) -> OpResult {
+        let (module, bindings) = (how.module, how.bindings);
         let guid = dev.guid.clone();
         let own = self.lib.own_name(&dev.name, &guid);
         let name = self.lib.shown(&dev.name, &guid);
@@ -2058,7 +2726,8 @@ impl Copier<'_> {
             ));
         }
         if module && exact {
-            let failed = self.put_module_back(setup, &own, &guid, &pack, &items, &mut out);
+            let onto = how.onto(&guid);
+            let failed = self.put_module_back(setup, &own, &pack, &items, &onto, &mut out);
             if !failed.is_empty() {
                 return OpResult::fail(failed);
             }
@@ -2067,7 +2736,10 @@ impl Copier<'_> {
             }
         } else if !items.is_empty() {
             let fresh = MODULE_PARTS.iter().all(|p| holds.iter().any(|h| h == p));
-            let answer = self.packs.apply(&pack, &own, &items, None, fresh, &guid);
+            let answer = self
+                .packs
+                .apply(&pack, &own, &items, None, fresh, &how.onto(&guid));
+            out.made.add(&answer.made);
             if !answer.ok {
                 return OpResult::fail(if answer.error.is_empty() {
                     format!("{name}'s module file couldn't be put back.")
@@ -2077,7 +2749,10 @@ impl Copier<'_> {
             }
             out.notes.push(format!("Restored {name}'s module file."));
         }
-        let paths = self.follow(setup.profiles.iter().filter_map(row_path).collect(), last);
+        let paths = self.follow(
+            setup.profiles.iter().filter_map(row_path).collect(),
+            how.last,
+        );
         let uid = uid(&guid);
         let wanted = is_setup_part(&holds, "bindings") || is_setup_part(&covers, "bindings");
         if let (true, true, false, Some(uid)) = (bindings, wanted, paths.is_empty(), uid) {
@@ -2087,22 +2762,30 @@ impl Copier<'_> {
                 Vec::new()
             };
             let wires: Vec<String> = pack_modes.iter().map(|m| format!("wire:{m}")).collect();
+            let mut made = Made::default();
             let done = self.profiles.batch(
                 &paths,
                 &format!("Undo for {name}"),
                 &mut |profile, _open| {
                     let doomed: Vec<InputKey> = inputs_of(profile, &uid)
                         .iter()
-                        .filter(|i| !pack_modes.contains(&mode_of(i)))
+                        .filter(|i| !how.others_stay && !pack_modes.contains(&mode_of(i)))
                         .map(key_of)
                         .collect();
                     if !doomed.is_empty() {
                         profile.drop_inputs(&uid, &doomed);
                     }
                     if !wires.is_empty() {
-                        let got =
-                            self.packs
-                                .apply(&pack, &own, &wires, Some(profile), false, &guid);
+                        let onto = how.onto(&guid);
+                        let got = self.packs.apply(
+                            &pack,
+                            &own,
+                            &wires,
+                            Some(&mut *profile),
+                            false,
+                            &onto,
+                        );
+                        made.add(&got.made);
                         if !got.ok {
                             return BatchAnswer::fail(if got.error.is_empty() {
                                 "the bindings couldn't be put back".to_owned()
@@ -2111,9 +2794,14 @@ impl Copier<'_> {
                             });
                         }
                     }
+                    let at = path_of(profile);
+                    for (_, modes) in how.modes.iter().filter(|(p, _)| same_file(p, &at)) {
+                        drop_empty_modes(profile, modes);
+                    }
                     BatchAnswer::done()
                 },
             );
+            out.made.add(&made);
             out.warnings.extend(done.warnings.iter().cloned());
             out.changed = done.changed.clone();
             out.failed = done.failed.clone();
@@ -2133,7 +2821,7 @@ impl Copier<'_> {
     pub fn restore(&self, setup_key: &str) -> OpResult {
         match self.find_setup(setup_key) {
             None => OpResult::fail("This saved setup isn't in the Device Library."),
-            Some((dev, setup)) => self.restore_one(&dev, &setup, true, true, None),
+            Some((dev, setup)) => self.restore_one(&dev, &setup, &PutBack::default()),
         }
     }
 
@@ -2231,13 +2919,9 @@ impl Copier<'_> {
         for path in &out.changed {
             push_new(&mut names, profile_name(path));
         }
-        if let Some((last, first)) = names.split_last() {
-            let list = if first.is_empty() {
-                last.clone()
-            } else {
-                format!("{} and {last}", first.join(", "))
-            };
-            out.notes.push(format!("Bindings put back in {list}."));
+        if !names.is_empty() {
+            out.notes
+                .push(format!("Bindings put back in {}.", listed(&names)));
         } else if !out.failed.is_empty() {
             out.warnings
                 .push("No profile's bindings could be put back.".to_owned());
@@ -2268,7 +2952,34 @@ impl Copier<'_> {
         self.undo_inner(last)
     }
 
+    /// Takes back what a change made outside the stick (S41). What one of the change's profiles
+    /// or the open one uses now stays.
+    fn take_back(&self, made: &Made, profiles: &[String], out: &mut OpResult) {
+        if made.is_empty() {
+            return;
+        }
+        let mut look = profiles.to_vec();
+        if let Some(open) = self.profiles.open_path() {
+            push_new(&mut look, open);
+        }
+        let mut used: BTreeSet<String> = BTreeSet::new();
+        for path in &look {
+            let read = self.profiles.read(path, &mut |p| {
+                used.extend(self.packs.used_by(made, p));
+            });
+            if let Err(why) = read {
+                push_new(&mut out.warnings, why);
+            }
+        }
+        let back = self.packs.take_back(made, &used);
+        out.notes.extend(back.notes);
+        out.logical_changed |= back.logical;
+    }
+
     fn undo_inner(&self, last: Option<Map<String, Value>>) -> OpResult {
+        if self.profiles.running() {
+            return OpResult::fail(RUNNING);
+        }
         let Some(last) = last else {
             return OpResult::fail("There's nothing to undo.");
         };
@@ -2338,8 +3049,19 @@ impl Copier<'_> {
                 None => by_device.push((dev.key.clone(), vec![(dev, setup)])),
             }
         }
+        let made = Made::of_change(&last);
+        let made_modes: Vec<(String, Vec<String>)> = made
+            .modes
+            .iter()
+            .flat_map(|(path, modes)| {
+                self.follow(vec![path.clone()], Some(&last))
+                    .into_iter()
+                    .map(move |p| (p, modes.clone()))
+            })
+            .collect();
         let mut keys: Vec<String> = Vec::new();
         let mut asked: Vec<String> = Vec::new();
+        let mut followed: Vec<String> = Vec::new();
         for (_, pairs) in &by_device {
             let dev = &pairs[0].0;
             let mut paths: Vec<String> = Vec::new();
@@ -2355,6 +3077,9 @@ impl Copier<'_> {
             }
             // Undo's own autosave covers the followed profiles too, so Redo reaches them.
             let paths = self.follow(paths, Some(&last));
+            for path in &paths {
+                push_new(&mut followed, path.clone());
+            }
             match self.autosave(
                 &dev.name,
                 &dev.guid,
@@ -2370,16 +3095,29 @@ impl Copier<'_> {
         for (_, pairs) in &by_device {
             for (index, (dev, setup)) in pairs.iter().enumerate() {
                 // The module file once per stick; the bindings per autosave.
-                let answer = self.restore_one(dev, setup, index == 0, true, Some(&last));
+                let how = PutBack {
+                    module: index == 0,
+                    last: Some(&last),
+                    // Redo from the autosaves makes the Logical Device inputs again.
+                    choices: Choices {
+                        create_logical: undone,
+                        ..Choices::default()
+                    },
+                    modes: made_modes.clone(),
+                    ..PutBack::default()
+                };
+                let answer = self.restore_one(dev, setup, &how);
                 out.merge(&answer);
             }
         }
+        self.take_back(&made, &followed, &mut out);
         self.say_never_saved(&mut out, &asked, &last);
         if out.notes.is_empty() && out.changed.is_empty() {
             return nothing_put_back(out);
         }
         Self::say_bindings(&mut out);
-        let rec = self.record_change(&op, &keys, &label, None, !undone);
+        out.logical_changed |= !out.made.logical.is_empty();
+        let rec = self.record_change(&op, &keys, &label, out.made.detail(), !undone);
         if !rec.ok {
             out.warnings.push(format!(
                 "The Device Library couldn't record the undo ({}).",
@@ -2463,7 +3201,12 @@ impl Copier<'_> {
                         self.lib.shown(&here.0, &here.1)
                     )),
                     Some((dev, setup)) => {
-                        let answer = self.restore_one(dev, setup, true, false, last);
+                        let how = PutBack {
+                            bindings: false,
+                            last,
+                            ..PutBack::default()
+                        };
+                        let answer = self.restore_one(dev, setup, &how);
                         out.merge(&answer);
                     }
                 }
@@ -2896,6 +3639,8 @@ pub(crate) mod support {
         pub profile: bool,
         pub fresh: bool,
         pub target_guid: String,
+        pub choices: Choices,
+        pub keep_links: bool,
     }
 
     pub struct FakePacks {
@@ -2905,6 +3650,11 @@ pub(crate) mod support {
         pub checked: Controls,
         pub applied: Mutex<Vec<ApplyCall>>,
         pub fail_apply: Mutex<bool>,
+        /// What an import into a profile makes (its modes are really added).
+        pub makes: Made,
+        /// What the profiles use of it later.
+        pub used: Vec<String>,
+        pub taken: Mutex<Vec<(Made, BTreeSet<String>)>>,
     }
 
     impl FakePacks {
@@ -2931,6 +3681,9 @@ pub(crate) mod support {
                 checked: Controls::new(),
                 applied: Mutex::new(Vec::new()),
                 fail_apply: Mutex::new(false),
+                makes: Made::default(),
+                used: Vec::new(),
+                taken: Mutex::new(Vec::new()),
             }
         }
         pub fn applied(&self) -> Vec<ApplyCall> {
@@ -2953,8 +3706,16 @@ pub(crate) mod support {
             _pack: &str,
             _wires: &[String],
             _limits: Option<&Controls>,
+            onto: &Onto<'_>,
+            _profile: Option<&ProfileModel>,
         ) -> Result<WirePlan, String> {
-            Ok(self.plan.clone())
+            let mut plan = self.plan.clone();
+            for output in &mut plan.outputs {
+                if let Some(to) = onto.choices.outputs.get(&output.name) {
+                    output.to.clone_from(to);
+                }
+            }
+            Ok(plan)
         }
         fn device_limits(&self, _guid: &str) -> Option<Controls> {
             self.limits.clone()
@@ -2966,30 +3727,48 @@ pub(crate) mod support {
             items: &[String],
             profile: Option<&mut ProfileModel>,
             fresh: bool,
-            target_guid: &str,
+            onto: &Onto<'_>,
         ) -> ApplyAnswer {
             lock(&self.applied).push(ApplyCall {
                 own: own.to_owned(),
                 items: items.to_vec(),
                 profile: profile.is_some(),
                 fresh,
-                target_guid: target_guid.to_owned(),
+                target_guid: onto.guid.to_owned(),
+                choices: onto.choices.clone(),
+                keep_links: onto.keep_links,
             });
             if *lock(&self.fail_apply) {
                 return ApplyAnswer {
-                    ok: false,
                     error: "the pack broke".to_owned(),
-                    report: String::new(),
+                    ..ApplyAnswer::default()
                 };
             }
+            let mut made = Made::default();
             if let Some(p) = profile {
                 // Something the profile's text shows, so a batch saves it.
-                p.remember_device(target_guid, own);
+                p.remember_device(onto.guid, own);
+                made = self.makes.clone();
+                for (path, modes) in &mut made.modes {
+                    *path = path_of(p);
+                    modes.retain(|mode| p.add_mode(mode).is_ok());
+                }
             }
             ApplyAnswer {
                 ok: true,
                 error: String::new(),
                 report: "Imported.\nTwo lines.".to_owned(),
+                made,
+            }
+        }
+        fn used_by(&self, _made: &Made, _profile: &ProfileModel) -> BTreeSet<String> {
+            self.used.iter().cloned().collect()
+        }
+        fn take_back(&self, made: &Made, used: &BTreeSet<String>) -> TakenBack {
+            lock(&self.taken).push((made.clone(), used.clone()));
+            TakenBack {
+                logical: !made.logical.is_empty(),
+                ..TakenBack::default()
             }
         }
     }
@@ -3508,6 +4287,7 @@ mod tests {
             &parts(&["setup", "bindings"]),
             std::slice::from_ref(&profile),
             &parts(&["Default"]),
+            &Choices::default(),
         );
         assert!(r.ok, "{}", r.error);
         let calls = rig.build.calls();
@@ -3547,13 +4327,23 @@ mod tests {
         let lib = library(&dir, &["{BUILT-IN}"]);
         let (mut rig, key) = copy_rig(&lib);
         let p = parts(&["setup"]);
-        let r = rig.copier().copy("nope", "Stick B", B, &p, &[], &[]);
-        assert_eq!(r.error, "This saved setup isn't in the Device Library.");
-        let r = rig.copier().copy(&key, "  ", B, &p, &[], &[]);
-        assert_eq!(r.error, "Choose the stick to copy to.");
         let r = rig
             .copier()
-            .copy(&key, "Stick B", "{BUILT-IN}", &p, &[], &[]);
+            .copy("nope", "Stick B", B, &p, &[], &[], &Choices::default());
+        assert_eq!(r.error, "This saved setup isn't in the Device Library.");
+        let r = rig
+            .copier()
+            .copy(&key, "  ", B, &p, &[], &[], &Choices::default());
+        assert_eq!(r.error, "Choose the stick to copy to.");
+        let r = rig.copier().copy(
+            &key,
+            "Stick B",
+            "{BUILT-IN}",
+            &p,
+            &[],
+            &[],
+            &Choices::default(),
+        );
         assert_eq!(
             r.error,
             "Stick B is an internal input, so Copy isn't available for it."
@@ -3565,14 +4355,21 @@ mod tests {
             &p,
             &[],
             &[],
+            &Choices::default(),
         );
         assert_eq!(
             r.error,
             "Stick C isn't set up on this PC. Plug it in once, and you can copy a setup to it."
         );
-        let r = rig
-            .copier()
-            .copy(&key, "Stick B", B, &parts(&["nonsense"]), &[], &[]);
+        let r = rig.copier().copy(
+            &key,
+            "Stick B",
+            B,
+            &parts(&["nonsense"]),
+            &[],
+            &[],
+            &Choices::default(),
+        );
         assert_eq!(r.error, "Tick at least one part to copy.");
         // Only bindings and no profile: nothing of what was ticked.
         let r = rig.copier().copy(
@@ -3582,11 +4379,14 @@ mod tests {
             &parts(&["bindings"]),
             &[],
             &parts(&["Default"]),
+            &Choices::default(),
         );
         assert_eq!(r.error, "The saved setup has none of the parts you ticked.");
         // The autosave fails: nothing is changed.
         lock(&rig.build.fail).push("Stick B".to_owned());
-        let r = rig.copier().copy(&key, "Stick B", B, &p, &[], &[]);
+        let r = rig
+            .copier()
+            .copy(&key, "Stick B", B, &p, &[], &[], &Choices::default());
         assert_eq!(
             r.error,
             "The autosave of Stick B couldn't be kept (disk full), so nothing was changed."
@@ -3596,11 +4396,15 @@ mod tests {
         // The pack breaks: its error comes back with the autosave kept.
         lock(&rig.build.fail).clear();
         *lock(&rig.packs.fail_apply) = true;
-        let r = rig.copier().copy(&key, "Stick B", B, &p, &[], &[]);
+        let r = rig
+            .copier()
+            .copy(&key, "Stick B", B, &p, &[], &[], &Choices::default());
         assert!(!r.ok);
         assert_eq!((r.error.as_str(), r.autosaves.len()), ("the pack broke", 1));
         rig.sticks.plugged.clear();
-        let r = rig.copier().copy(&key, "Stick B", B, &p, &[], &[]);
+        let r = rig
+            .copier()
+            .copy(&key, "Stick B", B, &p, &[], &[], &Choices::default());
         assert_eq!(
             r.error,
             "Stick B isn't set up on this PC. Plug it in once, and you can copy a setup to it."
@@ -3631,6 +4435,7 @@ mod tests {
             &parts(&["setup", "device_map"]),
             &[],
             &[],
+            &Choices::default(),
         );
         assert_eq!(
             r.error,
@@ -3644,6 +4449,7 @@ mod tests {
             &all,
             std::slice::from_ref(&profile),
             &parts(&["Default"]),
+            &Choices::default(),
         );
         assert!(plan.ok);
         assert!(plan.warnings.contains(
@@ -3651,9 +4457,15 @@ mod tests {
                 .to_owned()
         ));
         assert_eq!(plan.items, vec!["wire:Default"]);
-        let r = rig
-            .copier()
-            .copy(&key, "Stick B", B, &all, &[profile], &parts(&["Default"]));
+        let r = rig.copier().copy(
+            &key,
+            "Stick B",
+            B,
+            &all,
+            &[profile],
+            &parts(&["Default"]),
+            &Choices::default(),
+        );
         assert!(r.ok, "{}", r.error);
         assert!(rig
             .packs
@@ -3694,6 +4506,7 @@ mod tests {
             modes: vec!["Default".into()],
             counts: HashMap::from([("Default".to_owned(), 4)]),
             missing_logical: vec![("button".into(), 3, "u".into())],
+            ..WirePlan::default()
         };
         let profile = write(&dir, "pp.xml", XML.as_bytes());
         let plan = rig.copier().plan_copy(
@@ -3703,6 +4516,7 @@ mod tests {
             &parts(&["setup", "bindings"]),
             &[profile],
             &parts(&["Default"]),
+            &Choices::default(),
         );
         assert!(plan.ok);
         assert_eq!(
@@ -3712,10 +4526,7 @@ mod tests {
                 "Bindings for controls that Stick B doesn't have won't be copied: Button 9.",
             ]
         );
-        assert_eq!(
-            plan.notes,
-            vec!["These bindings send to Logical Device inputs that aren't in pp: Button 3."]
-        );
+        assert_eq!(plan.before.missing_logical, vec!["Button 3"]);
         assert_eq!(
             plan.modes,
             vec![ModeCount {
@@ -3734,9 +4545,15 @@ mod tests {
         // Limits not known: said.
         rig.packs.limits = None;
         rig.packs.plan = WirePlan::default();
-        let plan = rig
-            .copier()
-            .plan_copy(&key, "Stick B", B, &parts(&["setup"]), &[], &[]);
+        let plan = rig.copier().plan_copy(
+            &key,
+            "Stick B",
+            B,
+            &parts(&["setup"]),
+            &[],
+            &[],
+            &Choices::default(),
+        );
         assert_eq!(
             plan.warnings,
             vec!["The program can't tell which controls Stick B has, so it couldn't check the bindings."]
@@ -3768,6 +4585,7 @@ mod tests {
             &both,
             std::slice::from_ref(&profile),
             &parts(&["Default"]),
+            &Choices::default(),
         );
         assert!(plan.ok, "{}", plan.error);
         assert_eq!(plan.holds, Some(both.clone()));
@@ -3779,6 +4597,7 @@ mod tests {
             &both,
             &[profile],
             &parts(&["Default"]),
+            &Choices::default(),
         );
         assert!(r.ok, "{}", r.error);
         let applied = rig.packs.applied();
@@ -3790,9 +4609,15 @@ mod tests {
             "Copy Stick A to Stick B"
         );
         // The stick can't be copied onto itself.
-        let r = rig
-            .copier()
-            .copy(&dev_key, "Stick A", A, &parts(&["setup"]), &[], &[]);
+        let r = rig.copier().copy(
+            &dev_key,
+            "Stick A",
+            A,
+            &parts(&["setup"]),
+            &[],
+            &[],
+            &Choices::default(),
+        );
         assert!(!r.ok);
     }
 
@@ -3816,7 +4641,7 @@ mod tests {
             "",
             &[there, gone],
         );
-        let r = rig.copier().restore_to_stick(&key);
+        let r = rig.copier().restore_to_stick(&key, &Choices::default());
         assert!(r.ok, "{}", r.error);
         assert_eq!(
             rig.build.calls()[0].reason,
@@ -3849,7 +4674,7 @@ mod tests {
         );
         // Not plugged in.
         rig.sticks.plugged.clear();
-        let r = rig.copier().restore_to_stick(&key);
+        let r = rig.copier().restore_to_stick(&key, &Choices::default());
         assert_eq!(
             r.error,
             "Stick A isn't set up on this PC. Plug it in once, and you can restore a saved setup to it."
@@ -3868,11 +4693,13 @@ mod tests {
         );
         rig.sticks.plugged.push(A.to_owned());
         assert_eq!(
-            rig.copier().restore_to_stick(&bad).error,
+            rig.copier().restore_to_stick(&bad, &Choices::default()).error,
             "This saved setup's module file is damaged and it has no bindings, so there's nothing to restore."
         );
         assert_eq!(
-            rig.copier().restore_to_stick("nope").error,
+            rig.copier()
+                .restore_to_stick("nope", &Choices::default())
+                .error,
             "This saved setup isn't in the Device Library."
         );
     }
@@ -3894,7 +4721,7 @@ mod tests {
             "",
             &[there],
         );
-        let r = rig.copier().restore_to_stick(&key);
+        let r = rig.copier().restore_to_stick(&key, &Choices::default());
         assert!(r.ok, "{}", r.error);
         let calls = rig.build.calls();
         assert_eq!(calls[0].reason, "Autosave: before Restore of Kept");
@@ -4555,6 +5382,422 @@ mod tests {
         assert_eq!(profile_name(""), "Untitled");
         assert!(uid("{97B77B40-07D8-11F0-8028-444553540000}").is_some());
         assert!(uid("nope").is_none());
+    }
+
+    // ---- What somebody else's setup does, and a Run that is going (10 S41, S48, S69, S71) ----
+
+    /// Files as `DiskProfiles` has them, one of them open (None: no profile is).
+    #[derive(Default)]
+    struct Opened {
+        inner: DiskProfiles,
+        open: Option<String>,
+        running: bool,
+    }
+
+    impl ProfilePort for Opened {
+        fn read(&self, path: &str, f: &mut dyn FnMut(&ProfileModel)) -> Result<(), String> {
+            self.inner.read(path, f)
+        }
+        fn batch(&self, paths: &[String], label: &str, change: &mut ChangeFn<'_>) -> BatchResult {
+            self.inner.batch(paths, label, change)
+        }
+        fn exists(&self, stored: &str) -> bool {
+            self.inner.exists(stored)
+        }
+        fn open_path(&self) -> Option<String> {
+            self.open.clone()
+        }
+        fn running(&self) -> bool {
+            self.running
+        }
+    }
+
+    /// A saved setup of Stick A that came as a device file (its profile row has no path).
+    fn from_file(lib: &Library, holds: &[&str]) -> String {
+        let draft = crate::library::SetupDraft {
+            name: "friend1".to_owned(),
+            origin: FROM_FILE.to_owned(),
+            own: false,
+            reason: "From Sam's device file".to_owned(),
+            holds: parts(holds),
+            profiles: vec![json!({"name": "", "path": "", "modes": ["Default", "Landing"]})],
+            vjoys: Map::new(),
+            covers: None,
+            module_file: String::new(),
+            pack: GMAP.to_vec(),
+            entry: None,
+        };
+        let answer = lib.keep_setups("Stick A", A, &[draft], false, "kept");
+        assert!(answer.ok, "{}", answer.error);
+        answer.setups[0].key.clone()
+    }
+
+    fn own_stick(lib: &Library) -> Rig<'_> {
+        let mut rig = Rig::new(lib);
+        rig.sticks.plugged.push(A.to_owned());
+        rig.sticks.known.push(("Stick A".to_owned(), A.to_owned()));
+        rig
+    }
+
+    /// Old code: the stick's module changed, the open profile refused, and it said "Copied.".
+    #[test]
+    fn nothing_is_written_or_kept_while_the_profile_runs() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let (mut rig, key) = copy_rig(&lib);
+        rig.sticks.plugged.push(A.to_owned());
+        rig.sticks.known.push(("Stick A".to_owned(), A.to_owned()));
+        let path = write(&dir, "p.xml", CO1_IN);
+        let profiles = Opened {
+            open: Some(path.clone()),
+            running: true,
+            ..Opened::default()
+        };
+        let copier = rig.copier_over(&profiles);
+        let none = Choices::default();
+        let both = parts(&["setup", "bindings"]);
+        let files = std::slice::from_ref(&path);
+        let answers = [
+            copier.copy(
+                &key,
+                "Stick B",
+                B,
+                &both,
+                files,
+                &parts(&["Default"]),
+                &none,
+            ),
+            copier.restore_to_stick(&key, &none),
+            copier.change_output("Left stick", LEFT_ID, &moves(&[(1, 2)]), false, files),
+            copier.undo_last(),
+        ];
+        for r in answers {
+            assert_eq!((r.ok, r.error.as_str()), (false, "The profile is running."));
+        }
+        assert!(rig.build.calls().is_empty(), "no autosave was kept");
+        assert!(rig.packs.applied().is_empty());
+        assert!(lib.last_change().is_none());
+        assert_eq!(fs::read(&path).unwrap(), CO1_IN);
+        // The window can say it before.
+        let plan = copier.plan_copy(&key, "Stick B", B, &both, files, &[], &none);
+        assert_eq!(plan.before.refused, "The profile is running.");
+        assert_eq!(
+            copier.plan_restore(&key, &none).before.refused,
+            "The profile is running."
+        );
+    }
+
+    /// Old code: its empty profile path was skipped, so only the module came back and the
+    /// answer was "Restored." with no word about the bindings.
+    #[test]
+    fn a_device_files_setup_is_restored_into_the_open_profile() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let mut rig = own_stick(&lib);
+        rig.packs.plan.modes = parts(&["Default", "Landing"]);
+        let key = from_file(&lib, &["setup", "bindings"]);
+        let open = write(&dir, "b profile.xml", XML.as_bytes());
+        let profiles = Opened {
+            open: Some(open.clone()),
+            ..Opened::default()
+        };
+        let choices = Choices::of(Some(&json!({
+            "links": {"<user>\\a.exe": "D:\\a.exe"},
+            "createLogical": true,
+        })));
+        let plan = rig
+            .copier_over(&profiles)
+            .plan_restore(&key, &Choices::default());
+        assert!(plan.ok, "{}", plan.error);
+        assert_eq!(
+            plan.notes,
+            vec!["Its bindings go into the open profile, b profile, and replace the ones of this stick in 2 modes."]
+        );
+        let r = rig.copier_over(&profiles).restore_to_stick(&key, &choices);
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(r.changed, vec![open.clone()]);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        assert_eq!(
+            r.notes.last().unwrap(),
+            "Its bindings are in the open profile, b profile."
+        );
+        assert_eq!(rig.build.calls()[0].profiles, vec![open]);
+        let applied = rig.packs.applied();
+        assert!(applied[1].profile);
+        for call in applied {
+            assert!(!call.keep_links, "somebody else's programs wait for a link");
+            assert_eq!(call.choices, choices);
+        }
+    }
+
+    /// Old code: "Restored.", and the bindings were nowhere.
+    #[test]
+    fn with_no_profile_open_the_bindings_left_behind_are_said() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = own_stick(&lib);
+        let key = from_file(&lib, &["setup", "bindings"]);
+        let profiles = Opened::default();
+        let none = Choices::default();
+        let copier = rig.copier_over(&profiles);
+        let plan = copier.plan_restore(&key, &none);
+        assert_eq!(
+            plan.notes,
+            vec![
+                "Its settings replace the ones of this stick.",
+                "No profile is open, so its bindings won't be restored.",
+            ]
+        );
+        let r = copier.restore_to_stick(&key, &none);
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(
+            r.warnings,
+            vec!["No profile is open, so its bindings weren't restored."]
+        );
+        // Nothing but bindings: nothing to restore.
+        let only = from_file(&lib, &["bindings"]);
+        let calls = rig.build.calls().len();
+        let r = copier.restore_to_stick(&only, &none);
+        assert_eq!(
+            (r.ok, r.error.as_str()),
+            (
+                false,
+                "No profile is open, so its bindings can't be restored."
+            )
+        );
+        assert_eq!(rig.build.calls().len(), calls, "no autosave for nothing");
+    }
+
+    /// Old code: a setup of a profile that was never saved lost its bindings the same way; one
+    /// the user saved keeps its programs linked.
+    #[test]
+    fn a_setup_of_a_never_saved_profile_goes_into_the_open_one_and_keeps_its_links() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = own_stick(&lib);
+        let key = keep(
+            &lib,
+            "Stick A",
+            A,
+            "Evening",
+            false,
+            &["setup", "bindings"],
+            None,
+            "",
+            &[String::new()],
+        );
+        let open = write(&dir, "open.xml", XML.as_bytes());
+        let profiles = Opened {
+            open: Some(open.clone()),
+            ..Opened::default()
+        };
+        let r = rig
+            .copier_over(&profiles)
+            .restore_to_stick(&key, &Choices::default());
+        assert_eq!(r.changed, vec![open]);
+        assert!(rig.packs.applied().iter().all(|a| a.keep_links));
+        // Redo goes where its Undo went, not into whatever is open.
+        let other = write(&dir, "other.xml", XML.as_bytes());
+        let choices = Choices::of(Some(&json!({"profiles": [other]})));
+        let r = rig.copier_over(&profiles).restore_to_stick(&key, &choices);
+        assert_eq!(r.changed, choices.profiles.unwrap());
+    }
+
+    /// Old code: a Copy passed no choices on. A missing vJoy's actions may go to a vJoy the
+    /// setup uses already: on a PC with one vJoy there is no other way.
+    #[test]
+    fn the_choice_of_an_output_reaches_the_import() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let (mut rig, key) = copy_rig(&lib);
+        let output = |name: &str| OutputUse {
+            name: name.to_owned(),
+            to: name.to_owned(),
+            actions: 2,
+            ..OutputUse::default()
+        };
+        rig.packs.plan.outputs = vec![output("vJoy 1"), output("vJoy 2")];
+        let profile = write(&dir, "p.xml", XML.as_bytes());
+        for to in ["vJoy 1", "vJoy 3"] {
+            let r = rig.copier().copy(
+                &key,
+                "Stick B",
+                B,
+                &parts(&["setup", "bindings"]),
+                std::slice::from_ref(&profile),
+                &parts(&["Default"]),
+                &Choices::of(Some(&json!({"outputs": {"vJoy 2": to}}))),
+            );
+            assert!(r.ok, "{}", r.error);
+            let applied = rig.packs.applied();
+            assert_eq!(applied.last().unwrap().choices.outputs["vJoy 2"], to);
+        }
+    }
+
+    /// The plan counts what isn't per profile once, and names the modes of each profile.
+    #[test]
+    fn a_plan_over_two_profiles_says_each_thing_once() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let (mut rig, key) = copy_rig(&lib);
+        let link = crate::device_pack::LinkFact {
+            kind: "program".to_owned(),
+            path: "<user>\\a.exe".to_owned(),
+            arguments: "--quiet".to_owned(),
+            inputs: parts(&["Button 20 in Keys"]),
+        };
+        rig.packs.plan = WirePlan {
+            modes: parts(&["Landing"]),
+            missing_logical: vec![("button".into(), 3, "u".into())],
+            facts: Facts {
+                links: vec![link],
+                does: parts(&["Types keys: Button 1 in Keys"]),
+            },
+            outputs: vec![OutputUse {
+                name: "vJoy 2".to_owned(),
+                actions: 36,
+                to: "vJoy 1".to_owned(),
+                choices: parts(&["vJoy 1"]),
+                ..OutputUse::default()
+            }],
+            makes_modes: parts(&["Landing"]),
+            osc_inputs: parts(&["Fader"]),
+            osc_targets: parts(&["Desk"]),
+            other_devices: parts(&["Throttle"]),
+            ..WirePlan::default()
+        };
+        let files = [
+            write(&dir, "a.xml", XML.as_bytes()),
+            write(&dir, "b.xml", XML.as_bytes()),
+        ];
+        let plan = rig.copier().plan_copy(
+            &key,
+            "Stick B",
+            B,
+            &parts(&["bindings"]),
+            &files,
+            &parts(&["Landing"]),
+            &Choices::default(),
+        );
+        assert!(plan.ok, "{}", plan.error);
+        assert_eq!(
+            Value::Object(plan.before.json()),
+            json!({
+                "facts": {
+                    "links": [{"kind": "program", "path": "<user>\\a.exe",
+                               "arguments": "--quiet", "inputs": ["Button 20 in Keys"]}],
+                    "does": ["Types keys: Button 1 in Keys"],
+                },
+                "outputs": [{"name": "vJoy 2", "actions": 36, "here": false, "to": "vJoy 1",
+                             "choices": ["vJoy 1"], "shared": 0}],
+                "missingLogical": ["Button 3"],
+                "makesModes": [{"profile": "a", "modes": ["Landing"]},
+                               {"profile": "b", "modes": ["Landing"]}],
+                "addsOsc": {"inputs": ["Fader"], "targets": ["Desk"]},
+                "otherDevices": ["Throttle"],
+                "refused": "",
+            })
+        );
+    }
+
+    /// Old code: Undo put the stick back and left the new modes and Logical Device inputs. The
+    /// record is read from `library.json`, as after a restart.
+    #[test]
+    fn undo_takes_back_what_the_copy_made_outside_the_stick() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let (mut rig, key) = copy_rig(&lib);
+        rig.packs.makes = Made {
+            logical: parts(&["uid-7"]),
+            modes: vec![(String::new(), parts(&["Flight", "Landing"]))],
+            ..Made::default()
+        };
+        rig.packs.used = parts(&["in-use"]);
+        let profile = write(&dir, "p.xml", XML.as_bytes());
+        let modes_of = |path: &str| model_of(path).mode_names();
+        let before = modes_of(&profile);
+        let r = rig.copier().copy(
+            &key,
+            "Stick B",
+            B,
+            &parts(&["setup", "bindings"]),
+            std::slice::from_ref(&profile),
+            &parts(&["Default"]),
+            &Choices::default(),
+        );
+        assert!(r.ok, "{}", r.error);
+        assert!(r.logical_changed);
+        assert!(modes_of(&profile).contains(&"Flight".to_owned()));
+        // Saved under another name since: its modes are taken back there too.
+        let renamed = write(&dir, "renamed.xml", &fs::read(&profile).unwrap());
+        assert!(lib.note_profile_renamed(&profile, &renamed).ok);
+
+        rig.packs.makes = Made::default();
+        let r = rig.copier().undo_last();
+        assert!(r.ok, "{}", r.error);
+        assert!(r.logical_changed);
+        assert_eq!(modes_of(&profile), before);
+        assert_eq!(modes_of(&renamed), before);
+        let taken = lock(&rig.packs.taken).clone();
+        assert_eq!(taken.len(), 1);
+        assert_eq!(taken[0].0.logical, parts(&["uid-7"]));
+        assert!(taken[0].1.contains("in-use"), "what is used is told");
+        // Undo doesn't make Logical Device inputs; Redo from the autosaves does.
+        assert!(rig
+            .packs
+            .applied()
+            .iter()
+            .all(|a| !a.choices.create_logical));
+        let done = rig.packs.applied().len();
+        let r = rig.copier().undo_last();
+        assert!(r.ok, "{}", r.error);
+        assert!(rig.packs.applied()[done..]
+            .iter()
+            .all(|a| a.choices.create_logical && a.keep_links));
+    }
+
+    /// No Undo is kept for a Copy that changed nothing, so what it made goes at once.
+    #[test]
+    fn a_copy_that_fails_leaves_nothing_behind() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let (mut rig, key) = copy_rig(&lib);
+        rig.packs.makes = Made {
+            logical: parts(&["uid-7"]),
+            ..Made::default()
+        };
+        // The change itself goes through and the file can't be saved.
+        struct Unsaved(DiskProfiles);
+        impl ProfilePort for Unsaved {
+            fn read(&self, path: &str, f: &mut dyn FnMut(&ProfileModel)) -> Result<(), String> {
+                self.0.read(path, f)
+            }
+            fn batch(&self, paths: &[String], _: &str, change: &mut ChangeFn<'_>) -> BatchResult {
+                let mut profile = self.0.load(&paths[0]).unwrap();
+                assert!(!change(&mut profile, false).failed);
+                BatchResult {
+                    failed: paths.to_vec(),
+                    error: "no profile could be changed.".to_owned(),
+                    ..BatchResult::default()
+                }
+            }
+            fn exists(&self, stored: &str) -> bool {
+                self.0.exists(stored)
+            }
+        }
+        let profile = write(&dir, "p.xml", XML.as_bytes());
+        let r = rig.copier_over(&Unsaved(DiskProfiles::default())).copy(
+            &key,
+            "Stick B",
+            B,
+            &parts(&["bindings"]),
+            &[profile],
+            &parts(&["Default"]),
+            &Choices::default(),
+        );
+        assert!(!r.ok);
+        assert_eq!(lock(&rig.packs.taken)[0].0.logical, parts(&["uid-7"]));
+        assert!(lib.last_change().is_none());
     }
 
     // ---- Change vJoy Output moves every action that names the vJoy (10 S30, decision 18) ----

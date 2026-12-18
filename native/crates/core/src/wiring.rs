@@ -940,6 +940,15 @@ impl LogicalDevice {
         self.labels.get(label).copied()
     }
 
+    /// A control's value by its uid, else its label (`_logical`); None: there is none.
+    pub fn value_by_name(&self, key: &str) -> Option<InputValue> {
+        let (input_type, id) = match self.controls.iter().find(|c| c.uid == key) {
+            Some(control) => (control.input_type, control.id),
+            None => self.by_label(key)?,
+        };
+        self.value(input_type, id)
+    }
+
     pub fn controls(&self) -> &[LogicalControl] {
         &self.controls
     }

@@ -676,6 +676,12 @@ pub(crate) struct ProgramLibraryOs {
 }
 
 impl LibraryOs for ProgramLibraryOs {
+    fn logical_changed(&self) {
+        self.forget
+            .notices
+            .send(Notice::Plain(Topic::LogicalDeviceModified), Origin::Rust);
+    }
+
     /// `device_forget.forget_device(name, guid)`.
     fn forget(&self, name: &str, guid: &str) {
         if let Err(error) = device_forget::forget_device(&self.forget, name, guid) {
@@ -876,6 +882,13 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
     let photo_cache = std::env::temp_dir()
         .join("Gremlin Platforms")
         .join("device library photos");
+    // What a device file must not name: the user's folder and the profiles folder (08 S138).
+    let data_root = parts.folders.userprofile_path();
+    let user = data_root.parent().unwrap_or(&data_root);
+    let places = gremlin_core::file_refs::Places::new(
+        &user.to_string_lossy(),
+        &parts.folders.profiles_dir().to_string_lossy(),
+    );
     let library_owners = Arc::new(
         AppLibraryOwners::new(
             Arc::clone(&host),
@@ -902,23 +915,27 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
                 },
             }),
         )
-        .sharing_root(root),
+        .sharing_root(root)
+        .places(places.clone()),
     );
     store.set_install_root(parts.install_root.clone());
-    let pack_owners = Arc::new(AppPackOwners::new(
-        Arc::clone(&store),
-        parts.profile,
-        parts.modules,
-        parts.folders.export_dir(),
-        parts.install_root,
-        Arc::new(ProgramPackOs {
-            host: Arc::clone(&host),
-            store: Arc::clone(&store),
-            notices: parts.notices,
-            activity: parts.activity,
-            desktop: parts.desktop,
-        }),
-    ));
+    let pack_owners = Arc::new(
+        AppPackOwners::new(
+            Arc::clone(&store),
+            parts.profile,
+            parts.modules,
+            parts.folders.export_dir(),
+            parts.install_root,
+            Arc::new(ProgramPackOs {
+                host: Arc::clone(&host),
+                store: Arc::clone(&store),
+                notices: parts.notices,
+                activity: parts.activity,
+                desktop: parts.desktop,
+            }),
+        )
+        .places(places),
+    );
     ProgramLibrary {
         owners: parts_owners,
         store,

@@ -382,6 +382,8 @@ impl PackExport<'_> {
         let data = crate::stores::PackMembers { members }
             .write()
             .map_err(|e| e.to_string())?;
+        // Nothing that names the user leaves, and no image keeps hidden details (08 S138).
+        let data = crate::share_file::clean(&data, &self.port.places())?;
         let mut left_out = plan.left_out.clone();
         left_out.extend(lost);
         let info = ExportInfo {

@@ -6,6 +6,7 @@
 
 use super::undo::remove_made_dir;
 use super::*;
+use crate::imported_setup::{Mark, IMPORT_MARK};
 
 /// Who `device_zip.import_device` names in History (`_WHO`).
 const IMPORT_WHO: &str = "Device Export";
@@ -249,6 +250,46 @@ impl<'a> PackImport<'a> {
         }
     }
 
+    /// The setup of a stick that isn't plugged in here waits for one of its kind (03 S153): its
+    /// folder says who made the file, the file's name and today's date. A device of the program
+    /// (OSC, the Logical Device, a vJoy) and one with no id are never marked.
+    fn mark_imported(&self, folder: &Path, pack: &str, name: &str, guid: &str) {
+        let here = |live: &LiveDevice| guid_key(&live.guid) == guid_key(guid);
+        if !guid_like(guid)
+            || !self.store.device_kind(guid, name).is_empty()
+            || is_output_name(name)
+            || self.store.live_devices().iter().any(here)
+        {
+            return;
+        }
+        let from = self
+            .load(pack)
+            .map(|loaded| first_text(&[pack_label(&loaded.doc).get("author")]))
+            .unwrap_or_default();
+        let stamp = self.store.archive_stamp();
+        let mark = Mark {
+            from,
+            file: path_name(pack),
+            at: stamp.split('_').next().unwrap_or_default().to_owned(),
+        };
+        let id_file = folder.join(crate::modules::ID_FILE);
+        let mut doc = crate::modules::read_json_quiet(&id_file);
+        if doc.is_empty() {
+            return;
+        }
+        doc.insert(IMPORT_MARK.into(), mark.to_value());
+        let mut text = crate::device_zip::dumps_indent2(&Value::Object(doc));
+        text.push('\n');
+        if let Err(error) = self.store.write_file(&id_file, text.as_bytes()) {
+            log::warn!(
+                target: "system",
+                "{} could not be written: {error}",
+                id_file.display()
+            );
+        }
+        self.store.dirs_changed();
+    }
+
     /// `_new_target`: the "As a new device" target: (name, id); the file's device unless
     /// `target_name` / the selection's `target_guid` name another (its id is the file's:
     /// the wires come along even when the device isn't connected).
@@ -388,6 +429,7 @@ impl<'a> PackImport<'a> {
             .folder
             .clone()
             .unwrap_or_else(|| self.store.device_dir(&name, &guid));
+        self.mark_imported(&folder, pack, &name, &guid);
         let shown = folder
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())

@@ -108,6 +108,29 @@ impl Engine {
         let _ = self.logical_rows.set(rows);
     }
 
+    /// The Logical Device as it is now: the program's rows, so an input added while the
+    /// program runs is there for the next Run, Health and Feedback; without them (no
+    /// screens), the file as it was read at the start.
+    pub(crate) fn logical_now(&self) -> LogicalDevice {
+        self.logical_rows
+            .get()
+            .map_or_else(|| self.logical.clone(), |rows| rows.run_device())
+    }
+
+    /// A Logical Device input's value by its uid, else its label (Feedback's source).
+    pub(crate) fn logical_value(&self, key: &str) -> Option<InputValue> {
+        use gremlin_core::logical_rows::Ref;
+        let Some(rows) = self.logical_rows.get() else {
+            return self.logical.value_by_name(key);
+        };
+        rows.read(|rows| {
+            let what = rows
+                .by_uid(key)
+                .map_or(Ref::Label(key), |r| Ref::Ident(r.ident()));
+            rows.value(what).ok()
+        })
+    }
+
     /// Hands the engine OSC's targets from the program's file owner (once): a script's
     /// `osc.send` finds its target by name there (`osc_output._settings()` targets).
     #[cfg_attr(

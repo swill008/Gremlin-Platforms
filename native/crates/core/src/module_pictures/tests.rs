@@ -949,3 +949,15 @@ fn a_file_that_is_not_a_picture_is_refused_by_content_wherever_a_picture_is_adde
     )
     .unwrap();
 }
+
+/// 03 S152: the clean-up of unused pictures looks in `pictures` only; the sounds a device keeps
+/// in its folder stay.
+#[test]
+fn removing_unused_pictures_leaves_the_kept_sounds_alone() {
+    let rig = device_rig("unused-leaves-sounds");
+    rig.write("Stick A/pictures/old.png", b"old");
+    rig.write("Stick A/sounds/beep.wav", b"RIFF");
+    rig.host().remove_unused_pictures("Stick A", GUID, None);
+    assert!(!rig.abs("Stick A/pictures/old.png").exists());
+    assert!(rig.abs("Stick A/sounds/beep.wav").is_file());
+}

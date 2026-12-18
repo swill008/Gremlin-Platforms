@@ -106,7 +106,8 @@ fn read_doc(path: &Path) -> Doc {
 }
 
 /// The window's selection document as `apply_zip` reads it: `items`, `outputs`
-/// (slug to module name), `createLogical`, `targetGuid`.
+/// (slug to module name), `createLogical`, `targetGuid`, `links` (a program or profile by its
+/// path in the file, to the file here).
 pub fn selection_of(chosen: &Doc) -> Selection {
     let text = |v: &Value| match v {
         Value::String(s) => s.clone(),
@@ -125,6 +126,15 @@ pub fn selection_of(chosen: &Doc) -> Selection {
             .unwrap_or_default(),
         create_logical: device_zip::truthy(chosen.get("createLogical")),
         target_guid: chosen.get("targetGuid").map(text).unwrap_or_default(),
+        links: chosen
+            .get("links")
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+            .filter_map(|(path, here)| Some((path.clone(), here.as_str()?.to_owned())))
+            .collect(),
+        // What comes in a file waits until the user links it (08 S137).
+        keep_links: false,
     }
 }
 
@@ -140,7 +150,10 @@ impl RustPackBackend {
     }
 
     fn importer(&self) -> PackImport<'_> {
-        PackImport::new(self.owners.store(), self.owners.world())
+        PackImport {
+            places: self.owners.export_port().places(),
+            ..PackImport::new(self.owners.store(), self.owners.world())
+        }
     }
 
     fn exporter(&self) -> PackExport<'_> {

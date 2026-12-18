@@ -40,6 +40,7 @@ struct Os {
 }
 
 impl LibraryOs for Os {
+    fn logical_changed(&self) {}
     fn forget(&self, name: &str, guid: &str) {
         self.forgotten
             .lock()
@@ -387,6 +388,22 @@ fn steady(method: &str, value: &mut Value) {
             change.remove("open");
         }
     }
+    // What a Copy would do besides (10 S69): not in the Python program.
+    if method == "plan_copy" {
+        if let Some(plan) = value.as_object_mut() {
+            for key in [
+                "facts",
+                "outputs",
+                "missingLogical",
+                "makesModes",
+                "addsOsc",
+                "otherDevices",
+                "refused",
+            ] {
+                plan.remove(key);
+            }
+        }
+    }
     // The Python run's clock gave a whole number of seconds; the program's gives a float.
     if method == "started" {
         *value = json!(value.as_f64().unwrap());
@@ -510,6 +527,53 @@ const RIGHT_ID: &str = "12345678-1234-1234-1234-1234567890ab";
 
 fn call(rig: &Rig, method: &str, args: Vec<Value>) -> Value {
     rig.backend.call(method, args).unwrap()
+}
+
+/// 10 S70: a device file's device has the name of the user's own stick. Fails on the old code:
+/// removing it from the Library forgot the Home card of that stick, which goes by the name.
+#[test]
+fn forgetting_a_device_of_the_same_name_keeps_the_sticks_own_card() {
+    let rig = Rig::new();
+    let other = "cccccccc-0000-0000-0000-0000000000c1";
+    rig.owners.forget("Left stick", other);
+    rig.owners.forget("Left stick", LEFT_ID);
+    assert_eq!(
+        *rig.os.forgotten.lock().unwrap(),
+        [
+            (String::new(), other.to_owned()),
+            ("Left stick".to_owned(), LEFT_ID.to_owned()),
+        ]
+    );
+}
+
+/// 10 S48, S69: the window asks for a Restore's plan by name and gets the question's facts.
+#[test]
+fn a_restores_plan_reaches_the_window() {
+    let rig = Rig::new();
+    let saved = call(
+        &rig,
+        "save_setup",
+        vec![json!("Left stick"), json!(LEFT_ID), json!([])],
+    );
+    let plan = call(
+        &rig,
+        "plan_restore",
+        vec![saved["keys"][0].clone(), json!({"outputs": {}})],
+    );
+    assert_eq!(plan["ok"], true, "{plan}");
+    assert_eq!(
+        plan["notes"],
+        json!(["Its settings replace the ones of this stick."])
+    );
+    for key in [
+        "facts",
+        "outputs",
+        "missingLogical",
+        "makesModes",
+        "addsOsc",
+    ] {
+        assert!(plan.get(key).is_some(), "{key}: {plan}");
+    }
 }
 
 /// Two saves at once, each stick three times: every saved setup lands, the keys are

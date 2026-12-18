@@ -5,6 +5,7 @@
 #include "gremlin_ui/src/program_types.cxxqt.h"
 #include "gremlin_ui/src/folder_memory_model.cxxqt.h"
 #include "gremlin_ui/src/input_tester_link_model.cxxqt.h"
+#include "gremlin_ui/src/imported_setup_model.cxxqt.h"
 #include "gremlin_ui/src/output_devices_model.cxxqt.h" // MH-OUTDEV
 #include "gremlin_ui/src/device_names_model.cxxqt.h" // QML-TYPES
 #include "gremlin_ui/src/osc_device_model_qt.cxxqt.h" // QML-TYPES
@@ -53,6 +54,11 @@ FolderMemory* gremlin_ui_new_folder_memory(std::size_t parent)
 InputTesterLink* gremlin_ui_new_input_tester_link(std::size_t parent)
 {
     return made<InputTesterLink>(parent);
+}
+
+ImportedSetup* gremlin_ui_new_imported_setup(std::size_t parent)
+{
+    return made<ImportedSetup>(parent);
 }
 
 // MH-OUTDEV
@@ -165,6 +171,8 @@ void gremlin_ui_register_program_types()
                                              uncreatable("FolderMemory"));
     qmlRegisterUncreatableType<InputTesterLink>("Gremlin.UI", 1, 0, "InputTesterLink",
                                                 uncreatable("InputTesterLink"));
+    qmlRegisterUncreatableType<ImportedSetup>("Gremlin.UI", 1, 0, "ImportedSetup",
+                                              uncreatable("ImportedSetup"));
     // MH-OUTDEV: `Gremlin.Device`'s one type (VJoySelector.qml).
     qmlRegisterUncreatableType<OutputModuleDevices>("Gremlin.Device", 1, 0, "OutputModuleDevices",
                                                     uncreatable("OutputModuleDevices"));

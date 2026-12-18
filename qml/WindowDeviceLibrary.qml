@@ -477,11 +477,7 @@ ApplicationWindow {
     }
 
     function askRestore() {
-        var key = details.key
-        _restoreDlg.ask("Restore “" + details.name + "” to " + details.deviceName + "?",
-                        "The program puts it back on the stick the way Copy does. It keeps an autosave of the stick "
-                        + "first, and Edit › Undo puts that back.",
-                        function() { _lib.lib.restoreToStick(key) })
+        _restoreDlg.openFor(details)
     }
 
     function editDescription() {
@@ -523,6 +519,8 @@ ApplicationWindow {
             ], [], _lib._undoHeader())
         var d = details
         var row = _rowOf(menuKey)
+        // Its own stick is here: plugged in, or a module file (S48, D-OFFLINE-EDIT).
+        var stickHere = d.connected === true || d.builtIn === true || (d.module || "").length > 0
         if (several) {
             var what = manyAction()
             var title = picked.length + (row && row.kind === "device" ? " devices" : " saved setups")
@@ -544,10 +542,13 @@ ApplicationWindow {
             return MenuModel.menu("library-setup", d.name, [
                 ownBuiltIn ? null
                     : MenuModel.action("Copy to Another Stick…", function() { _lib.openCopy() }, free),
-                // Plugged in, or set up here (a module file): a stick that isn't plugged in
-                // can be restored to too (10 S48, D-OFFLINE-EDIT).
+                // A device file's stick that isn't here: greyed, and the tooltip says the way
+                // (S70).
                 MenuModel.action("Restore to This Stick…", function() { _lib.askRestore() },
-                                 free && (d.connected === true || ownBuiltIn || (d.module || "").length > 0)),
+                                 free && stickHere,
+                                 stickHere || d.origin !== "pack" ? undefined : {
+                                     shownOff: true,
+                                     tip: "This stick isn't on this PC. Use Copy to Another Stick instead." }),
                 MenuModel.action("Export…", function() { _lib.exportSaved() }, free),
                 MenuModel.action("Rename…", function() { _lib.startRename() }, free, { hint: "F2" }),
                 MenuModel.action("Edit Description", function() { _lib.editDescription() }, free),
@@ -1534,43 +1535,11 @@ ApplicationWindow {
     // | Dialogs
 
     DialogLibraryCopy { id: _copyDlg; lib: _lib.lib }
+    DialogLibraryRestore { id: _restoreDlg; lib: _lib.lib }
     DialogLibrarySwap { id: _swapDlg; lib: _lib.lib }
     DialogLibraryOutput { id: _outputDlg; lib: _lib.lib }
     DialogLibrarySettings { id: _settingsDlg; lib: _lib.lib }
     DialogLibraryTidy { id: _tidyDlg; lib: _lib.lib }
-
-    // S48: Restore asks first (not a delete: the shared red question is
-    // for deletes, 01 S140).
-    Dialog {
-        id: _restoreDlg
-        objectName: "libraryRestoreDialog"
-        property string body: ""
-        property var go: null
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(_lib.width - Style.dp(40), Style.dp(520))
-        modal: true
-        function ask(heading, text, run) {
-            title = heading
-            body = text
-            go = run
-            open()
-        }
-        Label { width: parent.width; wrapMode: Text.Wrap; text: _restoreDlg.body }
-        footer: DialogButtonBox {
-            Button { text: "Cancel"; DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
-            Button {
-                objectName: "libraryRestoreDialogGo"
-                text: "Restore"
-                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
-            }
-        }
-        onAccepted: {
-            var run = go
-            go = null
-            if (typeof run === "function")
-                run()
-        }
-    }
 
     // S12: Save to Device Library…: the module file now, and one saved
     // setup per ticked profile.

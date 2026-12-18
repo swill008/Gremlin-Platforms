@@ -41,6 +41,7 @@ use std::time::Duration;
 
 use crate::error::GremlinError;
 use crate::library_copy::{profile_name, uid, BatchResult, ChangeFn, ProfilePort};
+use crate::module_store::text_of;
 use crate::profile_model::actions::reachable;
 use crate::profile_model::{InputKey, InputSnapshot, LoadContext, ProfileModel};
 use crate::sync::{lock, Event};
@@ -356,6 +357,13 @@ fn action_count(profile: &ProfileModel, wanted: &HashSet<String>) -> i64 {
     count
 }
 
+/// The text names one of these devices, in any spelling of its id.
+fn text_names(text: &str, wanted: &HashSet<String>) -> bool {
+    let flat = |text: &str| text.to_lowercase().replace(['{', '}', '-'], "");
+    let text = flat(text);
+    wanted.iter().any(|id| text.contains(&flat(id)))
+}
+
 fn file_name_of(path: &str) -> String {
     path.rsplit(['/', '\\']).next().unwrap_or(path).to_owned()
 }
@@ -509,12 +517,54 @@ impl Profiles {
 
     /// The file's raw text names one of the devices (a damaged file can't be asked).
     fn mentions(&self, path: &str, wanted: &HashSet<String>) -> bool {
-        let flat = |text: &str| text.to_lowercase().replace(['{', '}', '-'], "");
-        let Ok(bytes) = self.files.read(path) else {
-            return false;
-        };
-        let text = flat(&String::from_utf8_lossy(&bytes));
-        wanted.iter().any(|id| text.contains(&flat(id)))
+        self.files
+            .read(path)
+            .is_ok_and(|bytes| text_names(&String::from_utf8_lossy(&bytes), wanted))
+    }
+
+    /// The saved profiles that name the device anywhere: its inputs, another device's actions,
+    /// a script, a kept sound (03 S153). The open one is left out.
+    pub fn saved_profiles_naming(&self, guid: &str) -> Vec<String> {
+        let wanted = ids(&[guid.to_owned()]);
+        self.candidates()
+            .into_iter()
+            .filter(|path| !self.is_open_path(path) && self.mentions(path, &wanted))
+            .collect()
+    }
+
+    /// The open profile's path ("" when it was never saved) when it names the device anywhere.
+    pub fn open_profile_naming(&self, guid: &str) -> Option<String> {
+        let wanted = ids(&[guid.to_owned()]);
+        let mut found = None;
+        self.open.with(&mut |current| {
+            let Some(current) = current else { return };
+            if text_names(&current.xml_text_keeping_unfinished(), &wanted) {
+                found = Some(
+                    current
+                        .fpath()
+                        .map(|p| p.to_string_lossy().into_owned())
+                        .unwrap_or_default(),
+                );
+            }
+        });
+        found
+    }
+
+    /// A saved profile's file as it is, for [`put_back_file`](Self::put_back_file).
+    pub fn file_bytes(&self, path: &str) -> io::Result<Vec<u8>> {
+        self.files.read(path)
+    }
+
+    /// A saved profile's file goes back to what it was, with its own History entry.
+    pub fn put_back_file(&self, path: &str, bytes: &[u8]) -> io::Result<()> {
+        let now = self.files.read(path)?;
+        self.files.write(path, bytes)?;
+        self.history.note_saved(path);
+        if let Some(text) = text_of(bytes) {
+            self.history
+                .record_save(path, text_of(&now).as_deref(), &text);
+        }
+        Ok(())
     }
 
     /// `saved_profiles_using`: the saved profiles (profiles folder, Recent list) with
@@ -825,14 +875,29 @@ impl Profiles {
 }
 
 impl ProfilePort for Profiles {
+    fn open_path(&self) -> Option<String> {
+        let mut path = None;
+        self.open.with(&mut |current| {
+            path = current.map(|c| {
+                c.fpath()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_default()
+            });
+        });
+        path
+    }
+
+    fn running(&self) -> bool {
+        let mut running = false;
+        self.open.with(&mut |current| {
+            running = current.is_some_and(|c| c.edits_locked());
+        });
+        running
+    }
+
     fn open_mark(&self) -> Option<Value> {
         let model = self.open_model()?;
-        let mut path = String::new();
-        self.open.with(&mut |current| {
-            if let Some(file) = current.and_then(|c| c.fpath().map(Path::to_path_buf)) {
-                path = file.to_string_lossy().into_owned();
-            }
-        });
+        let path = self.open_path()?;
         let disk = if path.is_empty() {
             String::new()
         } else {
@@ -1580,6 +1645,30 @@ mod tests {
             assert_eq!(p.xml_text(), before);
             assert!(!p.has_unsaved_changes());
         });
+    }
+
+    /// 10 S48, S71: what Restore and the refusal while a Run goes ask of the open profile.
+    #[test]
+    fn the_open_profiles_path_and_whether_it_runs() {
+        let none = rig(FakeFiles::default(), None);
+        assert_eq!(none.profiles.open_path(), None);
+        assert!(!none.profiles.running());
+        let blank = rig(FakeFiles::default(), Some(model(None)));
+        assert_eq!(blank.profiles.open_path(), Some(String::new()));
+        let mut open = model(Some("profiles/a.xml"));
+        let running = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let seen = Arc::clone(&running);
+        open.set_edit_lock(Some(Box::new(move || {
+            seen.load(std::sync::atomic::Ordering::SeqCst)
+        })));
+        let saved = rig(FakeFiles::default(), Some(open));
+        assert_eq!(
+            saved.profiles.open_path(),
+            Some("profiles/a.xml".to_owned())
+        );
+        assert!(!saved.profiles.running());
+        running.store(true, std::sync::atomic::Ordering::SeqCst);
+        assert!(saved.profiles.running());
     }
 
     #[test]

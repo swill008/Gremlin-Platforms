@@ -328,6 +328,11 @@ function topics() {
             + "<li>If the program can't read a profile, it names it in the list and leaves it unchanged.</li>"
             + "<li>A long list of missing controls or results scrolls by itself, and the buttons stay in view.</li>"
             + "<li>The saved setup and the stick it came from never change.</li>"
+            + "<li>A box called <b>Before you copy</b> lists what the copy brings or makes. That includes programs with <b>Link…</b>, keys it types and network addresses it sends to.</li>"
+            + "<li>It also lists sounds, new modes, other devices, and Logical Device and OSC inputs that are missing here. A tick box offers to create the missing Logical Device inputs.</li>"
+            + "<li>If an output goes to a vJoy this PC doesn't have, <b>Send them to</b> lets you pick another vJoy or an Xbox pad.</li>"
+            + "<li>A setup you saved yourself keeps its links. A setup that came in a device file starts unlinked, and you can link a program here or later in Health.</li>"
+            + "<li>Copy is refused while a profile runs, and nothing is written. Stop the profile first.</li>"
             + "<li>You can copy from a stick that was never plugged in here, but not to it.</li>"
             + "</ul>",
             ["device-library-restore", "device-library-profiles", "device-library-undo", "home-devices-edit-unplugged"]),
@@ -342,6 +347,10 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>It works like Copy and restores every part the saved setup holds. That includes Calibration, because it's the same stick.</li>"
+            + "<li>A box called <b>Before you restore</b> lists what the restore brings or makes, as Copy does. Programs have <b>Link…</b> too.</li>"
+            + "<li>A setup that came in a device file puts its bindings into the open profile. The question says so, for example \"Its bindings go into the open profile.\"</li>"
+            + "<li>With no profile open, the bindings aren't restored, and the question and the message say so.</li>"
+            + "<li>Restore is refused while a profile runs.</li>"
             + "<li>The bindings go back into the profiles they came from, if those profiles still exist, in every mode that was saved.</li>"
             + "<li>The program keeps an autosave of the stick first (\"Autosave: before Restore of DCS F-16\"), and <b>Edit › Undo</b> puts it back.</li>"
             + "<li>To choose the parts, profiles and modes, or to use another stick, see <a href=\"topic:device-library-copy\">Copy a setup to another stick</a>.</li>"
@@ -431,6 +440,7 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>Undo again to go further back through this session's Library changes, newest first. Redo goes forward again.</li>"
+            + "<li>Undo takes back what a change made outside the stick too. That includes Logical Device and OSC inputs, OSC targets, modes, sounds and an output module it replaced. Redo makes them again.</li>"
             + "<li>Suppose you saved the open profile under a new name after a Copy, Swap or Change vJoy Output. <b>Undo</b> then puts the bindings back in both files, and the message names the profiles.</li>"
             + "<li>If the change was never saved in a profile, for example because you chose <b>Discard</b>, that profile stays as it is. The message says so.</li>"
             + "<li>A new change clears Redo.</li>"
@@ -544,6 +554,7 @@ function topics() {
             + "<li>The program refuses a file it can't read, and the message says why. That includes a file with damaged parts.</li>"
             + "<li>If the file needs vJoy and the vJoy driver is missing, the message names the driver as soon as you open the file.</li>"
             + "<li>A file that unpacks to more than 64 MB is refused too.</li>"
+            + "<li>Programs and profiles in the file stay unlinked. Link them when you copy the setup, or later in Health.</li>"
             + "<li>A very long device name is cut to 80 characters in the library's folder and file names. The list shows the full name.</li>"
             + "</ul>",
             ["device-library-share-which", "device-library-export", "device-library-copy"]),
@@ -656,7 +667,8 @@ function topics() {
             + "<li>Send the .gmap file to your friend.</li>"
             + "<li>Your friend chooses <b>File › Import Device…</b>, or drops the file on their Device Library, and copies it onto their stick.</li>"
             + "</ol>"
-            + "<p>To share the stick's settings as they are now, right-click the device and choose <b>Export Current Setup…</b>. See <a href=\"topic:device-library-export\">Export a saved setup</a>.</p>",
+            + "<p>To share the stick's settings as they are now, right-click the device and choose <b>Export Current Setup…</b>. See <a href=\"topic:device-library-export\">Export a saved setup</a>.</p>"
+            + "<p>The file holds your sounds and pictures, never your user name. Programs travel as a path only, so your friend links them.</p>",
             ["device-library-share-which", "device-library-export", "device-library-import"]),
         t("device-library-qa-cant-copy", "Common questions", "Why can't I copy to this stick?",
             "<p>The To list shows sticks that are set up here, plugged in or not. A stick that isn't plugged in ends in <b>(Not connected)</b>. Swap needs both sticks plugged in.</p>"

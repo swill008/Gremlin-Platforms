@@ -309,8 +309,11 @@ def gmap(path: Path) -> dict[str, Any]:
     }
 
 
-def with_other_id(source: Path, target: Path, new_id: str) -> None:
-    """A copy of a .gmap whose label names another device id."""
+def with_other_id(
+    source: Path, target: Path, new_id: str, name: str | None = None
+) -> None:
+    """A copy of a .gmap whose label names another device id (and, with
+    `name`, another device name)."""
     import zipfile
 
     with zipfile.ZipFile(source) as src, zipfile.ZipFile(target, "w") as dst:
@@ -319,7 +322,13 @@ def with_other_id(source: Path, target: Path, new_id: str) -> None:
             if item == "gmap.json":
                 label = json.loads(data)
                 label["id"] = new_id
+                if name is not None:
+                    label["device"] = label["deviceName"] = name
                 data = json.dumps(label).encode()
+            elif item == "module.json" and name is not None:
+                doc = json.loads(data)
+                doc["device"] = name
+                data = json.dumps(doc).encode()
             dst.writestr(item, data)
 
 
@@ -522,6 +531,12 @@ def section_tick(items: list[Item], title: str) -> Item:
 
 def untick(ui: Ui, title: str) -> None:
     check = section_tick(rows(ui), title)
+    while True:  # the list moves when the target above it changes
+        time.sleep(POLL_S * 2)
+        now = section_tick(rows(ui), title)
+        if now["y"] == check["y"]:
+            break
+        check = now
     assert check["checked"], title
     wt.click(ui, TITLE, centre(check))
     deadline = time.monotonic() + WAIT_S

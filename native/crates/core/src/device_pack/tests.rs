@@ -58,7 +58,7 @@ pub(super) struct FakeStore {
     pub(super) unplugged: Vec<(String, Controls)>,
     kinds: HashMap<String, String>,
     fail_replace: Mutex<Vec<String>>,
-    fail_pictures: Mutex<Vec<String>>,
+    pub(super) fail_pictures: Mutex<Vec<String>>,
     history: Mutex<Vec<String>>,
 }
 
@@ -198,8 +198,8 @@ impl PackStore for FakeStore {
     fn write_device_photo(&self, _base: &Path, _data: &[u8]) -> io::Result<()> {
         Ok(())
     }
-    fn known_device_names(&self) -> Vec<String> {
-        self.known.iter().map(|k| k.name.clone()).collect()
+    fn known_devices(&self) -> Vec<KnownDevice> {
+        self.known.clone()
     }
     fn makes_device_photo(&self, doc: &Doc) -> bool {
         doc.get("direction").and_then(Value::as_str) != Some("dest")
@@ -527,6 +527,7 @@ fn run_golden(
         store: &store,
         world: &NoWorld,
         new_id: &next,
+        places: Places::default(),
     };
     // item_ids, device_limits and plan_wires agree with Python on the same pack.
     let loaded = read_zip(g.pack).unwrap();
@@ -1454,8 +1455,20 @@ fn the_library_port_reads_a_pack_file() {
     assert!(checked["axis"].is_empty());
     let limits = port.device_limits(RIGHT).unwrap();
     assert_eq!(limits["button"], HashSet::from([1, 2, 3, 4]));
+    let choices = Choices::default();
+    let onto = Onto {
+        guid: RIGHT,
+        choices: &choices,
+        keep_links: true,
+    };
     let plan = port
-        .plan_wires(&pack, &["wire:Default".to_owned()], Some(&limits))
+        .plan_wires(
+            &pack,
+            &["wire:Default".to_owned()],
+            Some(&limits),
+            &onto,
+            None,
+        )
         .unwrap();
     assert_eq!(plan.modes, ["Default"]);
     assert_eq!(plan.counts["Default"], 1);
@@ -1471,7 +1484,7 @@ fn the_library_port_reads_a_pack_file() {
         &["in.checks".to_owned()],
         None,
         false,
-        RIGHT,
+        &onto,
     );
     assert!(applied.ok, "{}", applied.error);
     assert!(applied
@@ -1637,7 +1650,8 @@ fn without_new_keys(value: &Value) -> Value {
             "missingOsc",
             "oscTargets",
             "otherDevices",
-            "brings",
+            "facts",
+            "match",
             "wrongModes",
             "wireLines",
         ] {
@@ -1669,7 +1683,12 @@ fn in_this_programs_words(value: &Value) -> Value {
 }
 
 fn same_json(name: &str, got: &Value, want: &Value) {
-    let (got, want) = (&without_new_keys(got), &in_this_programs_words(want));
+    let mut want = in_this_programs_words(want);
+    if let Some(map) = want.as_object_mut() {
+        // The device the file goes onto at first is in "match" (08 S59a).
+        map.remove("deviceHasFolder");
+    }
+    let (got, want) = (&without_new_keys(got), &want);
     if got != want {
         panic!(
             "{name}: differs\n got: {}\nwant: {}",
@@ -1859,6 +1878,7 @@ fn run_undo(
         store: &store,
         world: &world,
         new_id: &next,
+        places: Places::default(),
     };
     let mut undo = ImportUndo::new();
     assert!(!undo.can_undo());
@@ -1956,6 +1976,7 @@ fn an_import_and_a_restore_that_edit_modes_are_refused_while_a_run_goes() {
         store: &store,
         world: &world,
         new_id: &next,
+        places: Places::default(),
     };
     let mut undo = ImportUndo::new();
     let sel = selection_for(&ALL_ITEMS, &[]);
@@ -2403,6 +2424,7 @@ fn run_new(name: &'static str, items: &[&str], taken: bool, json: &str, pack: &[
         store: &store,
         world: &world,
         new_id: &next,
+        places: Places::default(),
     };
     let (_pd, path) = write_pack_file(pack);
     let sel = selection_for(items, &[]);
@@ -2556,23 +2578,84 @@ fn a_pack_of_only_bindings_makes_no_folder_and_a_nothing_ticked_is_refused() {
     );
 }
 
+/// 03 S153: the new folder of a stick that isn't here waits for one of its kind: who made the
+/// file, its name and the day. Not for a stick plugged in now, nor a device of the program.
+/// Fails on the old code: `device.json` said nothing of the import.
 #[test]
-fn peek_says_whether_the_device_has_a_folder() {
-    // test_peek_says_whether_the_device_has_a_folder: deviceHasFolder follows the module
-    // file, by the id when the file names one.
+fn an_import_as_new_marks_the_folder_of_a_stick_that_is_not_here() {
+    let label = LABEL.replace("\"parts\"", "\"madeBy\":\"Sam\",\"parts\"");
+    let pack = pack_bytes(&[
+        ("gmap.json", &label),
+        ("module.json", SIMPLE_MODULE),
+        ("bindings/wires.json", &simple_wires()),
+    ]);
+    let (_d, path) = write_pack_file(&pack);
+    let import = |here: bool, kind: &str| -> Option<crate::imported_setup::Mark> {
+        let dir = Dir::new();
+        let mut store = FakeStore::new(&dir.0);
+        let own = "97B77B40-07D8-11F0-8028-444553540000";
+        if here {
+            store.live[0].guid = own.to_owned();
+        }
+        store.kinds = [own.to_owned(), format!("{{{own}}}")]
+            .map(|id| (id, kind.to_owned()))
+            .into();
+        let importer = PackImport::new(&store, &NoWorld);
+        let mut undo = ImportUndo::new();
+        let (out, folder) =
+            importer.import_as_new(&mut undo, "p", &path, "", &selection(&["in.checks"]), None);
+        assert!(out.ok, "{}", out.error);
+        let home = dir.0.join(folder);
+        let mark = crate::imported_setup::mark_of(&home);
+        assert!(undo.undo_import(false, &store, &NoWorld, None).ok);
+        assert!(!home.exists(), "Restore Import takes it with the folder");
+        mark
+    };
+    let mark = import(false, "").expect("the mark");
+    assert_eq!(
+        (mark.from.as_str(), mark.file.as_str(), mark.at.as_str()),
+        ("Sam", "pack.gmap", "2026-01-JAN")
+    );
+    assert_eq!(import(true, ""), None, "the stick is plugged in");
+    assert_eq!(import(false, "keyboard"), None, "a device of the program");
+}
+
+#[test]
+fn peek_says_which_device_the_file_goes_onto_at_first() {
+    // 08 S59a: the file's own device when its id has a folder here, else the one device of its
+    // name. Fails on the old code: it answered only whether the id has a folder, so a file from
+    // another PC never found the stick here.
     let dir = Dir::new();
-    let store = FakeStore::new(&dir.0);
-    let importer = PackImport::new(&store, &NoWorld);
+    let mut store = FakeStore::new(&dir.0);
     let (_d, path) = write_pack_file(&simple_pack(SIMPLE_MODULE, &simple_wires()));
-    let before = importer.describe(&path).unwrap();
-    assert_eq!(before["deviceHasFolder"], Value::Bool(false));
+    let matched = |store: &FakeStore| {
+        let importer = PackImport::new(store, &NoWorld);
+        importer.describe(&path).unwrap()["match"].clone()
+    };
+    let row = |name: &str, guid: &str| serde_json::json!({"name": name, "guid": guid});
+    assert_eq!(matched(&store), Value::Null, "no device of that name");
+    // One plugged in and never set up; the spaces and the case of its name don't matter.
+    let twin = |guid: &str, connected: bool| KnownDevice {
+        name: "left  Stick".into(),
+        guid: guid.into(),
+        connected,
+    };
+    store.known = vec![twin(RIGHT, true)];
+    assert_eq!(matched(&store), row("left  Stick", RIGHT));
+    // One only the open profile remembers isn't here.
+    store.known.push(twin(THIRD, false));
+    assert_eq!(matched(&store), row("left  Stick", RIGHT));
+    // Two of the name: the user picks.
+    store.known[1].connected = true;
+    assert_eq!(matched(&store), Value::Null);
+    // The file's own id with a folder here wins, by its id.
     let folder = dir.0.join("Left stick");
     fs::create_dir_all(&folder).unwrap();
     fs::write(folder.join("module.json"), "{}").unwrap();
-    // The pack names its device by id: a folder without that id is not it.
     assert_eq!(
-        importer.describe(&path).unwrap()["deviceHasFolder"],
-        Value::Bool(false)
+        matched(&store),
+        Value::Null,
+        "a folder without the id isn't it"
     );
     fs::write(
         folder.join("device.json"),
@@ -2580,8 +2663,8 @@ fn peek_says_whether_the_device_has_a_folder() {
     )
     .unwrap();
     assert_eq!(
-        importer.describe(&path).unwrap()["deviceHasFolder"],
-        Value::Bool(true)
+        matched(&store),
+        row("Left stick", "{97B77B40-07D8-11F0-8028-444553540000}")
     );
 }
 

@@ -15,10 +15,12 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::device_zip::{self, GmapEnv, KeepRequest};
+use crate::file_refs::Places;
 use crate::library::{LibResult, Library, GMAP_EXT};
 use crate::library_copy::{BuildPort, CurrentPack, ProfilePort};
 use crate::library_profiles::background;
 use crate::profile_model::ProfileModel;
+use crate::share_file;
 
 /// The Device Library with what builds a stick's `.gmap`.
 pub struct LibraryBuild<'a> {
@@ -192,6 +194,9 @@ pub trait ExportPort {
     /// `write_failure._write_problem(dest, fallback)`: why a file can't be written
     /// there, in a few words (probes the folder; `fallback` when nothing is wrong).
     fn write_problem(&self, dest: &Path, fallback: &str) -> String;
+    /// The folders whose names give the user away: a device file leaves with none of them in
+    /// it (`share_file::clean`).
+    fn places(&self) -> Places;
 }
 
 /// Why [`ExportPort::write_checked`] kept nothing.
@@ -406,13 +411,24 @@ impl LibraryBuild<'_> {
             return fail("A device file can't be saved inside the modules folder. Choose a different folder.");
         }
         // The device's name (`found[0].get("name")`: the list's record, not the setup's).
-        let name = self
+        let found = self
             .lib
             .devices()
             .into_iter()
-            .find(|d| d.setups.iter().any(|s| s.key == key))
-            .map(|d| d.name)
-            .unwrap_or_default();
+            .find(|d| d.setups.iter().any(|s| s.key == key));
+        let came_in = found
+            .as_ref()
+            .is_some_and(|d| d.setups.iter().any(|s| s.key == key && s.origin == "pack"));
+        let name = found.map(|d| d.name).unwrap_or_default();
+        // A setup that came in from a file goes out as it came (08 S138); any other is cleaned.
+        let data = if came_in {
+            data
+        } else {
+            match share_file::clean(&data, &port.places()) {
+                Ok(clean) => clean,
+                Err(why) => return fail(&format!("Export failed. {why}")),
+            }
+        };
         let out = save_pack(port, &data, &name, &size_text(data.len()), &dest);
         if out.ok {
             let file = dest
@@ -457,21 +473,26 @@ impl LibraryBuild<'_> {
             .device(device_key)
             .map(|r| r.name)
             .unwrap_or_default();
-        save_pack(
-            port,
-            &built.data,
-            &name,
-            &size_text(built.data.len()),
-            &dest,
-        )
+        let data = match share_file::clean(&built.data, &port.places()) {
+            Ok(clean) => clean,
+            Err(why) => {
+                return Exported {
+                    error: format!("Export failed. {why}"),
+                    ..Exported::default()
+                }
+            }
+        };
+        save_pack(port, &data, &name, &size_text(data.len()), &dest)
     }
 }
 
 /// [`ExportPort`] over the disk: `modules` is the modules folder (what Export must not
 /// write into).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct DiskExport {
     pub modules: PathBuf,
+    /// The user's folder and the profiles folder, hidden in what leaves.
+    pub places: Places,
 }
 
 /// `Path.resolve()`, as far as the path exists: the folder resolved, the name kept.
@@ -491,6 +512,10 @@ fn resolved(path: &Path) -> PathBuf {
 impl ExportPort for DiskExport {
     fn is_inside_modules(&self, dest: &Path) -> bool {
         resolved(dest).starts_with(resolved(&self.modules))
+    }
+
+    fn places(&self) -> Places {
+        self.places.clone()
     }
 
     fn write_checked(

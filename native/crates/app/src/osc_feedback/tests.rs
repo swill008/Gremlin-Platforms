@@ -15,6 +15,8 @@ use gremlin_os_win::osc_manager::OscManager;
 use gremlin_os_win::osc_net::Received;
 use serde_json::json;
 
+use gremlin_core::wiring::LogicalDevice;
+
 use super::*;
 
 /// The bound on a test's wait for the input thread (a sync point, not a timing): generous, so
@@ -643,7 +645,7 @@ fn the_manager_hands_the_sync_to_feedback_and_notes_the_traffic() {
         Arc::new(AppFeedbackSources {
             run: Arc::new(|| ("Default".to_owned(), Some(false))),
             vjoy: Arc::new(gremlin_core::output::Recorder::new()),
-            logical: LogicalDevice::default(),
+            logical: Arc::new(|_| None),
             osc: Arc::downgrade(&host),
         }),
         Arc::new(input.clone()),
@@ -818,7 +820,7 @@ fn a_logical_device_source_is_found_by_uid_or_label() {
     let sources = AppFeedbackSources {
         run: Arc::new(|| ("Default".to_owned(), Some(false))),
         vjoy: Arc::new(gremlin_core::output::Recorder::new()),
-        logical,
+        logical: Arc::new(move |key| logical.value_by_name(key)),
         osc: Weak::new(),
     };
     assert_eq!(sources.logical("u1"), Some(InputValue::Button(true)));

@@ -53,8 +53,8 @@ ApplicationWindow {
     property var sections: []
     property var checks: null
     property var targets: null
-    // The "Put this pack on" row's id when a row was chosen; "" when the
-    // target was typed or suggested by name (08 S106a).
+    // The "Put it on" row's id when a row was chosen; "" when the target was
+    // typed (08 S106a).
     property string importGuid: ""
     // Where Import puts the file (D-FIXLIST-B2 3a): "new" makes a new device
     // folder ("(2)" for a taken name); "existing" merges onto a device here.
@@ -562,6 +562,7 @@ ApplicationWindow {
         _importing = true
         _importStarted = false
         var chosen = JSON.parse(selectionJson())
+        chosen.links = _links.chosen
         // Read from the preview: the warning has closed by now.
         chosen.createLogical = (preview.missingLogical || []).length > 0 && _createLogical.checked
         var target = _saveAs.text
@@ -645,10 +646,15 @@ ApplicationWindow {
         var wrong = p.wrongModes || []
         if (wrong.length)
             lines.push("A Change Mode goes to a mode that isn't here: " + wrong.join(", ") + ".")
-        var brings = p.brings || []
-        for (var b = 0; b < brings.length; ++b)
-            lines.push(brings[b])
         return lines
+    }
+
+    // The title over the programs and profiles the file only has the paths of (08 S137).
+    function linksTitle(links) {
+        var profiles = links.filter(function(link) { return link.kind === "profile" }).length
+        if (!profiles)
+            return "Starts programs"
+        return profiles === links.length ? "Opens profiles" : "Starts programs and opens profiles"
     }
 
     // The warning before Import: what will be replaced, and what is kept.
@@ -808,15 +814,6 @@ ApplicationWindow {
         return importRowOf(String(name || ""))
     }
 
-    // Whether this machine already has a folder for the device: the file's
-    // own answer when it gives one, else a row of that name with a module file.
-    function hasFolderFor(info, name) {
-        if (info && info.deviceHasFolder !== undefined)
-            return info.deviceHasFolder === true
-        var i = importRowOf(name)
-        return i >= 0 && _deviceModel.get(i).hasFile === true
-    }
-
     // The As a new device / Onto an existing device choice.
     function setTarget(target) {
         importTarget = target === "existing" ? "existing" : "new"
@@ -827,6 +824,10 @@ ApplicationWindow {
             if (packInfo.ok === true)
                 _saveAs.text = packInfo.suggestedName || importName
         } else {
+            // The device the file goes onto at first, while the name still names it.
+            var here = packInfo.match
+            if (!importGuid.length && here && foldName(here.name) === foldName(_saveAs.text))
+                importGuid = String(here.guid || "")
             var row = rowFor(_saveAs.text.trim(), importGuid)
             _importDevice.currentIndex = row
             if (row >= 0)
@@ -834,9 +835,10 @@ ApplicationWindow {
         }
     }
 
-    // Opens a .gmap on the Import tab: As a new device when its device has
-    // no folder here, else Onto an existing device (D-FIXLIST-B2 3a); a
-    // device suggested by openFor wins for the first file only.
+    // Opens a .gmap on the Import tab: Onto an existing device when the file's
+    // own device has a folder here or exactly one device has its name, else As
+    // a new device (08 S59a); a device suggested by openFor wins for the first
+    // file only.
     function openFile(url) {
         fileUrl = String(url)
         var info = _parse(_hw.peekPackZip(fileUrl))
@@ -872,13 +874,13 @@ ApplicationWindow {
             _importDevice.currentIndex = rowFor(hint.name, hint.guid)
             return
         }
+        var here = info.match
+        importTarget = here ? "existing" : "new"
         // The name box holds the file's device name also when this PC has no such device.
-        var suggested = info.suggestedName || info.exportedName || ""
-        importTarget = hasFolderFor(info, suggested) ? "existing" : "new"
-        _saveAs.text = suggested
-        importGuid = ""
-        _importDevice.currentIndex = importTarget === "existing" && suggested.length
-                ? importRowOf(suggested) : -1
+        _saveAs.text = here ? here.name : (info.suggestedName || info.exportedName || "")
+        // The row's own id: a twin has the same name (08 S106a).
+        importGuid = here ? String(here.guid || "") : ""
+        _importDevice.currentIndex = here ? rowFor(here.name, here.guid) : -1
     }
 
     // The chosen device isn't in the list (a card whose file is gone): say so
@@ -994,6 +996,7 @@ ApplicationWindow {
         contentItem: Label {
             id: _ignoredText
             objectName: "packIgnoredText"
+            textFormat: Text.PlainText
             wrapMode: Text.WordWrap
             color: Style.fg
         }
@@ -1018,27 +1021,67 @@ ApplicationWindow {
         }
         contentItem: ColumnLayout {
             spacing: Style.dp(12)
-            // A long list scrolls (one line per mode); what follows it stays in view.
+            // A long list scrolls (a line per mode, what the file brings); what follows it
+            // stays in view.
             Flickable {
                 id: _warnScroll
                 objectName: "packWarningScroll"
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(_warnText.implicitHeight, _win.height * 0.45)
+                Layout.preferredHeight: Math.min(_warnList.implicitHeight, _win.height * 0.45)
                 contentWidth: width
-                contentHeight: _warnText.implicitHeight
+                contentHeight: _warnList.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar {
                     policy: _warnScroll.contentHeight > _warnScroll.height + 1
                             ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
                 }
-                Label {
-                    id: _warnText
-                    objectName: "packWarningText"
+                ColumnLayout {
+                    id: _warnList
+                    readonly property var facts: (_win.preview || {}).facts || {}
                     // Room for the scroll bar, also when it isn't shown.
                     width: _warnScroll.width - Style.dp(14)
-                    wrapMode: Text.WordWrap
-                    color: Style.fg
+                    spacing: Style.dp(8)
+                    // The texts name things of the file: never read as markup.
+                    Label {
+                        id: _warnText
+                        objectName: "packWarningText"
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        wrapMode: Text.WordWrap
+                        color: Style.fg
+                    }
+                    Label {
+                        objectName: "packLinksTitle"
+                        visible: _links.links.length > 0
+                        text: _win.linksTitle(_links.links)
+                        font.bold: true
+                        color: Style.fg
+                    }
+                    FileLinks {
+                        id: _links
+                        Layout.fillWidth: true
+                        links: _warnList.facts.links || []
+                    }
+                    Label {
+                        objectName: "packFactsTitle"
+                        visible: _facts.text.length > 0
+                        text: "Also in this file"
+                        font.bold: true
+                        color: Style.fg
+                    }
+                    Label {
+                        id: _facts
+                        objectName: "packFacts"
+                        visible: text.length > 0
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        text: (_warnList.facts.does || []).map(function(line) {
+                            return "\u2022 " + line
+                        }).join("\n")
+                        wrapMode: Text.WordWrap
+                        color: Style.fg
+                    }
                 }
             }
             Rectangle {
@@ -1375,6 +1418,7 @@ ApplicationWindow {
                     ColumnLayout {
                         Layout.fillWidth: true
                         Label {
+                            textFormat: Text.PlainText
                             text: importName.length ? importName : "No file open"
                             color: Style.foreground
                             font.pixelSize: Style.dp(18)
@@ -1394,6 +1438,7 @@ ApplicationWindow {
                         // Who made the pack, when, and their note.
                         Label {
                             objectName: "packNotes"
+                            textFormat: Text.PlainText
                             visible: text.length > 0
                             text: {
                                 var n = _win.packNotes || {}
@@ -1559,6 +1604,7 @@ ApplicationWindow {
                                                     font.pixelSize: Style.dp(10)
                                                 }
                                                 Label {
+                                                    textFormat: Text.PlainText
                                                     text: modelData.title || ""
                                                     color: Style.fg
                                                     font.pixelSize: Style.dp(13)
@@ -1636,6 +1682,7 @@ ApplicationWindow {
                                                                 font.pixelSize: Style.dp(10)
                                                             }
                                                             Label {
+                                                                textFormat: Text.PlainText
                                                                 text: modelData.title || ""
                                                                 color: Style.fg
                                                                 Layout.fillWidth: true
@@ -1671,6 +1718,7 @@ ApplicationWindow {
                                                 }
                                                 Label {
                                                     visible: modelData.kind !== "image"
+                                                    textFormat: Text.PlainText
                                                     text: modelData.body || ""
                                                     color: Style.fg
                                                     wrapMode: Text.WordWrap

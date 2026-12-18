@@ -23,15 +23,19 @@ pub mod device_database; // DEV-DB: the device database (names of known sticks' 
 pub mod device_forget; // J1-D1: Remove from Library forgets a device's settings
 pub mod device_helper_protocol;
 pub mod device_pack;
+pub mod device_sounds;
 pub mod device_zip;
 pub mod error;
 pub mod event;
+pub mod file_refs;
 pub mod fingerprint;
 pub mod health;
 pub mod held_layouts; // PG-H: the Device Bindings page's unsaved layouts (store.py _pending)
 pub mod history;
 pub mod history_modules;
 pub mod history_profile;
+pub mod image_details; // 08 S138: a picture without its hidden details
+pub mod imported_setup; // 03 S153: an imported setup moved to the stick plugged in later
 pub mod input_monitor; // J2W5-FEED-OWNER: gremlin/input_monitor.py (the Input Monitor capture)
 pub mod input_thread;
 pub mod keys;
@@ -40,6 +44,7 @@ pub mod library;
 pub mod library_build;
 pub mod library_copy;
 pub mod library_json; // LIB-VIEW: the Library's answers as the window backend's JSON
+pub mod library_made;
 pub mod library_profiles;
 pub mod library_swap;
 pub mod log;
@@ -90,6 +95,7 @@ pub mod search_index;
 pub mod search_query;
 pub mod search_tags;
 pub mod settings_registry; // SET-REG: every registered setting
+pub mod share_file;
 pub mod store_host;
 pub mod stores;
 pub mod sync;

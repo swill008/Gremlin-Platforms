@@ -15,7 +15,9 @@ use serde_json::{json, Map, Value};
 
 use crate::event::InputType;
 use crate::library::Library;
-use crate::library_copy::{profile_name, uid, BatchAnswer, BuildPort, OpResult, ProfilePort};
+use crate::library_copy::{
+    profile_name, uid, BatchAnswer, BuildPort, OpResult, ProfilePort, RUNNING,
+};
 use crate::profile_model::{Controls, ProfileModel};
 use crate::references::{axis_name_in, control_word};
 
@@ -756,6 +758,9 @@ impl Swapper<'_> {
         parts: &[String],
         profiles: &[String],
     ) -> OpResult {
+        if self.profiles.running() {
+            return OpResult::fail(RUNNING);
+        }
         let refused = self.refusal(&self.shown(first), &self.shown(second));
         if !refused.is_empty() {
             return OpResult::fail(refused);
@@ -1387,6 +1392,52 @@ mod tests {
             r.error,
             "This device has no device id, so only a stick that's plugged in right now can be swapped."
         );
+    }
+
+    /// 10 S71. Old code: both module files were swapped and the open profile refused.
+    #[test]
+    fn swap_is_refused_while_the_profile_runs() {
+        use crate::library_copy::{BatchResult, ChangeFn};
+        struct Running(DiskProfiles);
+        impl ProfilePort for Running {
+            fn read(&self, path: &str, f: &mut dyn FnMut(&ProfileModel)) -> Result<(), String> {
+                self.0.read(path, f)
+            }
+            fn batch(&self, p: &[String], label: &str, change: &mut ChangeFn<'_>) -> BatchResult {
+                self.0.batch(p, label, change)
+            }
+            fn exists(&self, stored: &str) -> bool {
+                self.0.exists(stored)
+            }
+            fn running(&self) -> bool {
+                true
+            }
+        }
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = Rig::new(&lib, &dir);
+        let path = write(&dir, "sw1.xml", PROFILE_IN);
+        let before = (rig.store.read("Left stick"), rig.store.read("Right stick"));
+        let profiles = Running(DiskProfiles::default());
+        let r = Swapper {
+            lib: &lib,
+            profiles: &profiles,
+            build: &rig.build,
+            store: &rig.store,
+        }
+        .swap(
+            &stick(LEFT),
+            &stick(RIGHT),
+            &all(),
+            std::slice::from_ref(&path),
+        );
+        assert_eq!((r.ok, r.error.as_str()), (false, "The profile is running."));
+        assert!(rig.build.calls().is_empty(), "no autosave was kept");
+        assert_eq!(
+            (rig.store.read("Left stick"), rig.store.read("Right stick")),
+            before
+        );
+        assert_eq!(fs::read(&path).unwrap(), PROFILE_IN);
     }
 
     #[test]

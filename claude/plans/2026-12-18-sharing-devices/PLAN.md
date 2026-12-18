@@ -1,6 +1,6 @@
 # Sharing devices between people: plan (2026-12-18)
 
-Status: answers approved; pictures 1-8 sent, waiting for the user's approval; nothing built. Audit: `claude/audits/2026-12-18-sharing-devices/` (REPORT.md, AUDIT-BEFORE-FIXES.md).
+Status: BUILT 2026-12-18 (D-SHARE-DEVICES), not released. Audit: `claude/audits/2026-12-18-sharing-devices/` (REPORT.md, AUDIT-BEFORE-FIXES.md).
 
 ## Approved (user, 2026-12-18)
 "approve all" (first six, all a):

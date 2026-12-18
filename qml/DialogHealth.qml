@@ -132,6 +132,26 @@ ApplicationWindow {
         _targetBox.open()
     }
 
+    // Link… (01 S208, 05 S184): the file chooser opens where the file would be on this PC; the
+    // picked file is written into the line's action in the open profile (Undo takes it back).
+    function startLink(path) {
+        var roles = _model.get(current) || {}
+        var profile = roles.actionTag === "load-profile"
+        _linkPick.kind = profile ? "profile" : "other"
+        _linkPick.title = profile ? "Link a Profile" : "Link a Program"
+        _linkPick.nameFilters = profile ? ["Profiles (*.xml)"]
+                                        : ["Programs (*.exe *.bat *.cmd)", "All files (*)"]
+        _linkPick.startIn = _linkPick._memory.linkFolder(path)
+        _linkPick.open()
+    }
+
+    FilePicker {
+        id: _linkPick
+        objectName: "healthLinkPicker"
+        mode: "open"
+        onPicked: (selected) => _model.linkFile(_root.current, _linkPick.localPath(selected))
+    }
+
     function undo() {
         return _model.undo()
     }
@@ -402,7 +422,24 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     wrapMode: Text.Wrap
                                     text: String(modelData.why)
-                                    color: Style.danger
+                                    // "Not linked" is no fault (01 S208).
+                                    color: modelData.canLink ? Style.fg : Style.danger
+                                }
+                                Label {
+                                    objectName: "healthWhyDetail:" + index
+                                    Layout.fillWidth: true
+                                    visible: !!modelData.detail
+                                    wrapMode: Text.WrapAnywhere
+                                    textFormat: Text.PlainText
+                                    text: String(modelData.detail || "")
+                                    color: Style.fgMuted
+                                }
+                                Button {
+                                    objectName: "healthWhyLink:" + index
+                                    visible: !!modelData.canLink
+                                    text: "Link…"
+                                    highlighted: true
+                                    onClicked: _root.startLink(String(modelData.path || ""))
                                 }
                                 Label {
                                     objectName: "healthWhyFix:" + index
