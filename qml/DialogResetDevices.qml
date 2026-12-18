@@ -171,7 +171,7 @@ ApplicationWindow {
                         anchors.centerIn: parent
                         visible: _m.rowCount === 0
                         color: Style.fgMuted
-                        text: "No USB game controllers are plugged in."
+                        text: "No USB game controllers are plugged in right now. Plug one in and it appears here."
                     }
 
                     delegate: Rectangle {

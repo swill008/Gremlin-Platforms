@@ -116,7 +116,7 @@ RowLayout {
             return
         }
         _leavingPage = true
-        askLeave("The action editor has changes that are not saved.")
+        askLeave("You have unsaved changes in the action editor.")
     }
 
     function _finishLeave(resolved) {
@@ -171,7 +171,7 @@ RowLayout {
             if (!editor && !isNew && !_paneNew && key === paneKey && seq === _paneSeq)
                 return
             _pendingOpen = { key: key, seq: seq, title: title, isNew: isNew }
-            askLeave("The action editor has changes that are not saved.")
+            askLeave("You have unsaved changes in the action editor.")
             return
         }
         if (open && editor)
@@ -227,7 +227,7 @@ RowLayout {
 
     function requestClose() {
         if (_dirty()) {
-            askLeave("The action editor has changes that are not saved.")
+            askLeave("You have unsaved changes in the action editor.")
             return
         }
         finishClose()
@@ -352,7 +352,7 @@ RowLayout {
             Label {
                 objectName: _pane.namePrefix + "PaneLocked"
                 visible: _pane.locked && !_pane.lockExempt
-                text: "Profile running: stop it to edit"
+                text: "Stop the profile to edit."
                 color: Style.fgMuted
                 Layout.fillWidth: true
                 elide: Text.ElideRight

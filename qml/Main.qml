@@ -66,10 +66,10 @@ ApplicationWindow {
         var when = String(offer.savedAt || "").replace("T", " at ")
         _profileRecoveryGate.choose("Unsaved Edits Found",
                                     "The profile " + offer.name + " has edits" + (when.length ? " from " + when : "")
-                                    + " that were never saved, probably because the program closed unexpectedly.
+                                    + " that you never saved, probably because the program closed unexpectedly.
 
 "
-                                    + "Restore opens them; save to keep them. Discard deletes them.",
+                                    + "Restore opens them, and you save to keep them. Discard deletes them.",
                                     "Restore", "Discard")
         _profileRecoveryGate.cancelText = "Not now"
     }
@@ -747,7 +747,7 @@ ApplicationWindow {
     function continueDisplayLeave() {
         var output = outputPane()
         if (output)
-            output.leaveMessage = _quitPending ? "Appearance changes are not saved. Quit and they will be lost." : ""
+            output.leaveMessage = _quitPending ? "You haven't saved your Appearance changes. If you quit now, they'll be lost." : ""
         var pages = _leavePages()
         for (var i = 0; i < pages.length; ++i) {
             var page = pages[i]
@@ -808,7 +808,7 @@ ApplicationWindow {
             return
         }
         _actionPaneGate.confirmThen("Unsaved Changes",
-                                    "The action editor has changes that are not saved.",
+                                    "You have unsaved changes in the action editor.",
                                     "Discard", go, null, true)
     }
 
@@ -1560,8 +1560,8 @@ ApplicationWindow {
             _saveBeforeContinueDialog.pendingAction = action
             _saveBeforeContinueDialog.quitting = !!quitting
             _saveBeforeContinueDialog.detail = quitting
-                ? "There are unsaved changes in the current profile. Save them before quitting, or they will be lost."
-                : "There are unsaved changes in the current profile. Save them before continuing, or they will be lost."
+                ? "You have unsaved changes in the current profile. If you quit now, they'll be lost."
+                : "You have unsaved changes in the current profile. If you continue now, they'll be lost."
             _saveBeforeContinueDialog.ask()
         } else {
             action()
@@ -1579,7 +1579,7 @@ ApplicationWindow {
             // not (04 S13): that message names the file.
             var problem = backend ? backend.saveProblem() : ""
             _saveResultDialog.announce(false, problem !== ""
-                ? problem : "Not written. It is still only on this screen.")
+                ? problem : "This isn't saved yet. It's only on this screen until you save.")
             if (backend)
                 backend.noteSave(problem !== "" ? problem : "The profile was not written.")
         }
@@ -2277,7 +2277,7 @@ ApplicationWindow {
                         text: "\uF2D6"
                         caption: "Logical Device"
                         color: (uiState && uiState.currentRoom === "configuration" && uiState.currentTab === "logical") ? Style.accent : Style.foreground
-                        tooltip: qsTr("Open the Logical Device configuration")
+                        tooltip: qsTr("Open the Logical Device page")
 
                         onClicked: () => { openLogicalDevice() }
                     }

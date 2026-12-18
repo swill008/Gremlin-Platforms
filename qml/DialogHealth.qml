@@ -348,7 +348,7 @@ ApplicationWindow {
                     width: Math.min(parent.width - Style.dp(40), Style.dp(420))
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    text: "No problems found."
+                    text: "No problems found. Bindings with a problem would be listed here."
                     color: Style.fgMuted
                 }
             }
@@ -387,7 +387,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             visible: !(_why.info.findings || []).length
                             wrapMode: Text.Wrap
-                            text: "Pick a line to see why it is listed and what you can do."
+                            text: "Pick a line to see why it's here and what you can do about it."
                             color: Style.fgMuted
                         }
                         Repeater {
@@ -430,7 +430,7 @@ ApplicationWindow {
         Label {
             objectName: "healthHints"
             Layout.fillWidth: true
-            text: "Ctrl+click or Shift+click picks several · right-click to fix · Ctrl+Z undo · Esc close"
+            text: "Ctrl+click or Shift+click to pick several · Right-click to fix · Ctrl+Z to undo · Esc to close"
             color: Style.fgMuted
             font.pixelSize: Style.menuTextPx
         }

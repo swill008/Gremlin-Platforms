@@ -126,7 +126,7 @@ Dialog {
                 }
             }
             Label {
-                text: _dlg.sticks.length ? "Both sticks must be plugged in. Each one gets the other's settings." : "No other stick is plugged in now."
+                text: _dlg.sticks.length ? "Both sticks must be plugged in. Each one gets the other's settings." : "There's no other stick plugged in right now."
                 font.pixelSize: Style.dp(12)
                 color: _dlg.sticks.length ? Style.fgMuted : Style.warn
             }
@@ -191,7 +191,7 @@ Dialog {
                     }
                 }
                 Label {
-                    text: "Profiles that aren't open are changed and saved; History keeps each save."
+                    text: "Profiles that aren't open are changed and saved, and History keeps each save."
                     font.pixelSize: Style.dp(12)
                     color: Style.fgMuted
                 }
@@ -235,7 +235,7 @@ Dialog {
                 }
             }
             Label {
-                text: "An autosave of each stick is kept first, and Undo puts both back."
+                text: "The program keeps an autosave of each stick first, and Undo puts both back."
                 font.pixelSize: Style.dp(12)
                 color: Style.fgMuted
             }

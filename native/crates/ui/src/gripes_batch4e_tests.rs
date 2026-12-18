@@ -13,8 +13,8 @@ fn src(text: &str) -> String {
 #[test]
 fn deleting_a_logical_control_names_the_bindings_that_use_it() {
     let qml = src(include_str!("../../../../qml/LogicalPage.qml"));
-    assert!(qml.contains("\"Its actions and the bindings that use it go with it.\""));
-    assert!(qml.contains("\"Their actions and the bindings that use them go with them.\""));
+    assert!(qml.contains("\"This also removes its actions and the bindings that use it.\""));
+    assert!(qml.contains("\"This also removes their actions and the bindings that use them.\""));
     assert!(!qml.contains("hardware links and"));
 }
 

@@ -196,7 +196,7 @@ fn greyed_controls_name_their_reason_through_the_shared_handler() {
     // Reset Devices (both buttons), Test now, Library Export.
     let hide = src(include_str!("../../../../qml/DialogHardwareHide.qml"));
     assert_eq!(
-        hide.matches("reason: \"No USB game controller is plugged in to reset.\"")
+        hide.matches("reason: \"No USB game controller is plugged in, so there's nothing to reset.\"")
             .count(),
         2
     );

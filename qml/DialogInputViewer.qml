@@ -66,7 +66,7 @@ ApplicationWindow {
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
                 opacity: 0.65
-                text: "No connected device sends to vJoy."
+                text: "None of your connected devices send to vJoy yet."
             }
 
             Repeater {
