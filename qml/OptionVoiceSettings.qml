@@ -39,7 +39,7 @@ Item {
         var asked = Confirm.ask(_root, {
             title: "Use Microsoft online voices?",
             text: _confirmText,
-            note: "You can pick another engine at any time.",
+            note: "You can pick another engine whenever you like.",
             action: "Use Microsoft online",
             onAccept: function() { _model.confirmOnline(true) },
             onCancel: function() { _model.confirmOnline(false) }

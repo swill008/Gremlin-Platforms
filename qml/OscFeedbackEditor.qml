@@ -211,7 +211,7 @@ Item {
 
             Item { implicitWidth: 1 }
             Label {
-                text: "Off and On are sent instead of Min and Max for an on/off source; a color (#rrggbb) to a key color goes as r g b."
+                text: "For an on/off source, the program sends Off and On instead of Min and Max. A color (#rrggbb) sent to a key color goes out as three numbers: r g b."
                 font.pixelSize: Style.dp(11)
                 color: Style.fgMuted
                 wrapMode: Text.WordWrap

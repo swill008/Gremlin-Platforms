@@ -86,8 +86,8 @@ Flickable {
             checked: _root.server.replyToSender
             onClicked: _root.server.setValue("reply_to_sender", checked)
             PointerTip {
-                text: "The \"Reply\" target sends to the computer the last "
-                      + "OSC message came from."
+                text: "The \"Reply\" target sends to the computer that "
+                      + "sent the last OSC message."
                 show: parent.hovered
             }
         }
@@ -138,7 +138,7 @@ Flickable {
                         onClicked: _check.run()
                         PointerTip {
                             text: "Checks, line by line, what Companion needs "
-                                  + "from OSC here. Changes nothing."
+                                  + "from OSC here. It doesn't change anything."
                             show: parent.hovered
                         }
                     }
@@ -179,7 +179,7 @@ Flickable {
                 EmptyState {
                     objectName: "oscTargetsEmpty"
                     visible: _root.server.targets.length === 0
-                    text: "No targets yet. Add one below."
+                    text: "No targets yet. Fill in the form below and choose Add Target."
                     Layout.fillWidth: true
                 }
 
@@ -234,8 +234,8 @@ Flickable {
                                     var form = _targetForm
                                     Confirm.ask(_root, {
                                         title: "Remove target " + target.name + "?",
-                                        text: "Send OSC actions and feedback rows that "
-                                              + "use it will have no target.",
+                                        text: "Any Send OSC actions and feedback rows that "
+                                              + "use it will be left without a target.",
                                         undoable: true,
                                         action: "Remove",
                                         onAccept: function() {

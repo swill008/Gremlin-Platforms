@@ -251,7 +251,7 @@ ApplicationWindow {
             : (_axisName.length ? _axisName : "this axis")
         Confirm.ask(_root, {
             title: "Discard your changes to " + what + "?",
-            text: "The window has changes that aren't saved.",
+            text: "You have unsaved changes in this window.",
             action: "Discard",
             onAccept: go
         })
@@ -500,13 +500,13 @@ ApplicationWindow {
 
     // Tooltips (S136: the program's one tooltip and delay).
     readonly property string _previewTip: !_model.running
-        ? "Preview only: nothing is sent to vJoy until Run." : ""
-    readonly property string _dotTip: "Filled dot: the curve in use. Hollow: the other curve."
+        ? "This is a preview. Nothing is sent to vJoy until you press Run." : ""
+    readonly property string _dotTip: "A filled dot is the curve in use. A hollow dot is the other curve."
     readonly property string _curvatureTip: _model.shape === "one-end"
-        ? "0 is unchanged. Above 0: gentler near the gentle end, quicker at the other end. "
-          + "Below 0: quicker near the gentle end. ±100 is the strongest."
-        : "0 is unchanged. Above 0: gentler near the center, quicker at the edges. "
-          + "Below 0: quicker near the center. ±100 is the strongest."
+        ? "At 0 the curve is unchanged. Above 0 it's gentler near the gentle end and quicker at the other end. "
+          + "Below 0 it's quicker near the gentle end. ±100 is the strongest."
+        : "At 0 the curve is unchanged. Above 0 it's gentler near the center and quicker at the edges. "
+          + "Below 0 it's quicker near the center. ±100 is the strongest."
     readonly property string _outputTip: _model.shape === "one-end"
         ? "Full throttle gives this much output."
         : "Full stick gives this much output."
@@ -792,7 +792,7 @@ ApplicationWindow {
                     }
                     Label {
                         objectName: "sensitivityAxisKey"
-                        text: "has sensitivity"
+                        text: "Has sensitivity settings"
                         color: Style.fgMuted
                     }
                 }
@@ -805,7 +805,7 @@ ApplicationWindow {
                     }
                     Label {
                         objectName: "sensitivityAxisEditedKey"
-                        text: "not saved yet"
+                        text: "Not saved yet"
                         color: Style.fgMuted
                     }
                 }
@@ -859,7 +859,7 @@ ApplicationWindow {
                             implicitHeight: _copyButton.implicitHeight
                             HoverHandler { id: _copyHover }
                             ToolTip.visible: _copyHover.hovered && _root._otherAxes.length === 0
-                            ToolTip.text: "no other axes"
+                            ToolTip.text: "No other axes"
                             Button {
                                 id: _copyButton
                                 objectName: "sensitivityCopyButton"
@@ -982,7 +982,7 @@ ApplicationWindow {
                                 Layout.leftMargin: Style.dp(56)
                                 spacing: Style.dp(12)
                                 readonly property string tip:
-                                    "Which curve the Curve step changes. Or click a curve on the chart."
+                                    "Choose which curve the Curve step changes, or click a curve on the chart."
                                 Label {
                                     text: "Editing"
                                     color: Style.fgMuted
@@ -1152,7 +1152,7 @@ ApplicationWindow {
                                     z: -1
                                     HoverHandler { id: _chartHover }
                                     ToolTip.visible: _chartHover.hovered
-                                    ToolTip.text: "Move the stick: the gold dot shows where it is on the curve right now."
+                                    ToolTip.text: "Move the stick and the gold dot shows where it is on the curve."
                                 }
 
                                 // Advanced: the Response Curve editor's grid
@@ -1359,7 +1359,7 @@ ApplicationWindow {
                                     checked: _model.precisionOn
                                     onToggled: _root._choose("precisionOn", checked)
                                     ToolTip.visible: hovered
-                                    ToolTip.text: "Optional. A second curve, used while the precision button is on."
+                                    ToolTip.text: "This is optional. It adds a second curve that's used while the precision button is on."
                                 }
                                 Item { Layout.fillWidth: true }
                             }
@@ -1421,7 +1421,7 @@ ApplicationWindow {
                                     Choice {
                                         id: _holdRadio
                                         objectName: "sensitivityWorksHeld"
-                                        tip: "Hold: precision while the button is down. Toggle: one press on, the next press off."
+                                        tip: "Hold gives precision while you hold the button down. Toggle turns it on with one press and off with the next."
                                         text: "Hold"
                                         checked: _model.works === "held"
                                         onClicked: _root._choose("works", "held")
@@ -1476,7 +1476,7 @@ ApplicationWindow {
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
-                text: _root._saveNote.length ? _root._saveNote : "Save writes every edited axis."
+                text: _root._saveNote.length ? _root._saveNote : "Save saves every axis you've edited."
                 color: _root._saveNote.length ? Style.warn : Style.fgMuted
             }
             // Grey when the axis has no saved sensitivity or the profile runs.
@@ -1570,7 +1570,7 @@ ApplicationWindow {
                     Label {
                         objectName: "sensitivityCopyReplaced_" + modelData.key
                         visible: !!modelData.has
-                        text: "● its own settings are replaced"
+                        text: "● Its own settings will be replaced"
                         color: Style.fgMuted
                         font.pixelSize: Math.round(Style.fontSize * 0.85)
                     }
@@ -1586,7 +1586,7 @@ ApplicationWindow {
                 implicitHeight: _copyGo.implicitHeight
                 HoverHandler { id: _copyGoHover }
                 ToolTip.visible: _copyGoHover.hovered
-                ToolTip.text: "Copied axes become edited until Save."
+                ToolTip.text: "Axes you copy to count as edited until you choose Save."
                 Button {
                     id: _copyGo
                     objectName: "sensitivityCopyGo"
@@ -1685,7 +1685,7 @@ ApplicationWindow {
                     objectName: "sensitivityPressPrompt"
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: "Press a key or button. Hold Esc to stop."
+                    text: "Press a key or button. To stop, hold Esc."
                 }
                 Button {
                     objectName: "sensitivityPressCancel"

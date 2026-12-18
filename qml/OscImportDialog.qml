@@ -92,7 +92,7 @@ Popup {
         if (/\.tosc$/i.test(text))
             return previewTouchOsc(text)
         if (!deviceModel || typeof deviceModel.readImportText !== "function") {
-            _error.show("This file can't be read here. Paste its lines into the box.", true)
+            _error.show("The program can't read this file. Paste its lines into the box instead.", true)
             return false
         }
         var got = deviceModel.readImportText(text) || {}
@@ -205,12 +205,14 @@ Popup {
                 wrapMode: Text.WordWrap
                 color: Style.noteText
                 objectName: "oscImportHelp"
-                text: "Enter new OSC messages one per line.\n" +
-                      "Messages must start with a forward slash (/).\n" +
-                      "Add a suffix after a space or a comma to set the type, such as /osc_msg A or /osc_msg, A. " +
-                      "A: axis. B: button (0 = released, not 0 = pressed). BNP: button that presses on each message and releases after the delay. " +
-                      "C: change (presses when the value changes). E: encoder, added as an encoder axis (format Auto). " +
-                      "No suffix: button. An unknown suffix is added as a button and named in the result.\n" +
+                text: "Type one OSC message per line. Each must start with a forward slash (/).\n" +
+                      "To set the type, add a suffix after a space or comma, such as /osc_msg A or /osc_msg, A.\n" +
+                      "A: axis\n" +
+                      "B: button (0 releases, anything else presses)\n" +
+                      "BNP: button that presses on each message and releases after the delay\n" +
+                      "C: change (presses when the value changes)\n" +
+                      "E: encoder, added as an encoder axis with format Auto\n" +
+                      "With no suffix, you get a button. The result names any unknown suffix and adds it as a button.\n" +
                       "Messages already in the list are skipped."
             }
         }
@@ -298,7 +300,7 @@ Popup {
                             Layout.fillWidth: true
                         }
                         Label {
-                            text: _toscRow.modelData.exists ? "already in the list"
+                            text: _toscRow.modelData.exists ? "Already in the list"
                                                             : _toscRow.modelData.kindText
                             color: Style.fgMuted
                             font.italic: _toscRow.modelData.exists
@@ -311,7 +313,7 @@ Popup {
             EmptyState {
                 anchors.centerIn: parent
                 visible: _root.toscRows.length === 0
-                text: "This layout has no controls that send OSC."
+                text: "This layout has no controls that send OSC, so there's nothing to add."
             }
         }
 

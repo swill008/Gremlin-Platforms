@@ -63,9 +63,9 @@ def test_the_source_card_counts_bindings_it_cant_send_in_words(
 ) -> None:
     # vJoy 1 has 128 buttons: 200 and 201 are not found.
     ph.load_profile(program, [(1, "Default", "vjoy", 200)])
-    wait_line(ui, program, "⚠ 1 binding output not found")
+    wait_line(ui, program, "⚠ 1 binding output couldn't be found")
     ph.load_profile(program, [(1, "Default", "vjoy", 200), (2, "Default", "vjoy", 201)])
-    wait_line(ui, program, "⚠ 2 binding outputs not found")
+    wait_line(ui, program, "⚠ 2 binding outputs couldn't be found")
     # Bindings that can be sent show nothing; the other cards never show one.
     ph.load_profile(program, [(1, "Default", "vjoy", 5)])
     wait_line(ui, program, "")

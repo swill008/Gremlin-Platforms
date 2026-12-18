@@ -22,7 +22,7 @@ import sys
 import pytest
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
-MESSAGE = "The Device Mapping Editor could not load."
+MESSAGE = "The Device Mapping Editor couldn't load. Close it and open it again."
 
 _HOST = r"""
 import QtQuick

@@ -49,7 +49,7 @@ Item {
             objectName: "stylesEmpty"
             visible: _opts.styles.length === 0
             Layout.fillWidth: true
-            text: "None yet. Right-click a chip, shape, line or text box in the Device Mapping Editor › Saved styles › Save this style."
+            text: "No saved styles yet. To make one, right-click a chip, shape, line or text box in the Device Mapping Editor and choose Saved styles › Save this style."
         }
         Repeater {
             model: _opts.styles
@@ -101,7 +101,7 @@ Item {
                         var kind = modelData.kind
                         Confirm.ask(_library, {
                             title: "Delete saved style “" + name + "”?",
-                            text: "Items that use it keep their look.",
+                            text: "Anything that uses this style keeps its look.",
                             undoable: false,
                             action: "Delete Style",
                             onAccept: function() { _opts.deleteStyle(name, kind) }
@@ -139,9 +139,9 @@ Item {
                     onRenamed: (newName) => {
                         if (!_hw.renameTemplate(modelData.name, newName)) {
                             _failNotice.announce(false, _hw.templateExists(newName)
-                                ? "A template called " + newName + " exists already."
-                                : (backend ? backend.lastWriteFailure() : "The file wasn't saved: it couldn't be written. Your changes are still open."))
-                            _failNotice.titleText = "Rename Failed"
+                                ? "A template called " + newName + " already exists. Pick a different name."
+                                : (backend ? backend.lastWriteFailure() : "The file couldn't be saved. Your changes are still open, so you can try again."))
+                            _failNotice.titleText = "Couldn't Rename"
                         }
                     }
                     onEnded: {
@@ -168,7 +168,7 @@ Item {
                         var name = modelData.name
                         Confirm.ask(_library, {
                             title: "Delete template “" + name + "”?",
-                            text: "Layouts made from it are not changed.",
+                            text: "Layouts you already made from it don't change.",
                             undoable: false,
                             action: "Delete Template",
                             onAccept: function() {

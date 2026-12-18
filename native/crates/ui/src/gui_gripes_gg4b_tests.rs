@@ -55,7 +55,7 @@ fn macro_record_row_wraps_when_it_does_not_fit() {
 #[test]
 fn recording_an_input_has_a_cancel_button_and_the_new_words() {
     let src = qml(include_str!("../../../../qml/InputListener.qml"));
-    assert!(src.contains("Press a key or button. Hold Esc to stop."));
+    assert!(src.contains("Press a key or button. To stop, hold Esc."));
     assert!(!src.contains("Waiting for user input"));
     let button = &src[src.find("objectName: \"inputListenerCancel\"").unwrap_or(0)..];
     let cancel = cut(button, "text: \"Cancel\"", "onClicked: _popup.close()");

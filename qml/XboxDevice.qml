@@ -165,7 +165,7 @@ Item {
 
                     JGText {
                         objectName: "xboxDriverMissing"
-                        text: "ViGEmBus driver not found: the Xbox pads can't be sent."
+                        text: "The ViGEmBus driver wasn't found, so the Xbox pads can't be sent."
                         color: Style.danger
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
@@ -192,7 +192,7 @@ Item {
                 JGText {
                     objectName: "xboxOutputEmpty"
                     visible: _sections.count === 0
-                    text: "No Xbox controller has a binding yet. Add a Map to Xbox action on Device Bindings to see it here."
+                    text: "No Xbox controller has a binding yet. To see one here, add a Map to Xbox action in Device Bindings."
                     opacity: 0.65
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true

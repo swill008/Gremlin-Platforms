@@ -127,7 +127,7 @@ Item {
                     color: Style.fgMuted
                     font.pixelSize: Style.dp(12)
                     text: "Scripts are Python files that run with the profile. They can react to "
-                        + "inputs and do what actions can't. Add one with Add Script."
+                        + "inputs and do things actions can't. To add one, choose Add Script."
                 }
 
                 Label {
@@ -159,7 +159,7 @@ Item {
                             Layout.fillWidth: true
                             Layout.margins: Style.dp(14)
                             visible: !_scripts.count
-                            text: "No scripts yet."
+                            text: "No scripts yet. Choose Add Script to add one."
                             color: Style.fgMuted
                             font.pixelSize: Style.dp(14)
                         }
@@ -361,7 +361,7 @@ Item {
                     objectName: "scriptLoadError"
                     Layout.fillWidth: true
                     visible: _item.loadError !== ""
-                    text: "Can't load: " + _item.loadError + ". Fix the script; it is tried again at Run."
+                    text: "This script couldn't load: " + _item.loadError + ". Fix the script and it will be tried again when you press Run."
                     color: Style.dangerText
                     font.pixelSize: Style.dp(12)
                     wrapMode: Text.Wrap
@@ -426,8 +426,8 @@ Item {
                         // 04 S85, 01 S140: the shared question.
                         Confirm.ask(_root, {
                             title: "Remove script " + n + "?",
-                            text: "It leaves this profile with its settings here."
-                                + " The script file itself is not deleted.",
+                            text: "This removes the script and its settings from this profile."
+                                + " The script file itself isn't deleted.",
                             undoable: false,
                             action: "Remove Script",
                             onAccept: function() {

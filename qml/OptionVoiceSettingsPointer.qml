@@ -25,7 +25,7 @@ Item {
 
         Label {
             Layout.fillWidth: true
-            text: "Voice settings are in Voice Settings."
+            text: "You'll find the voice settings in Voice Settings."
             wrapMode: Text.WordWrap
         }
 

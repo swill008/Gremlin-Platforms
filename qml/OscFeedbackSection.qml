@@ -115,7 +115,7 @@ Item {
                 }
             }
             Label {
-                text: "Create the custom variable in Companion first."
+                text: "Create the custom variable in Companion first, then come back here."
                 font.pixelSize: Style.dp(11)
                 color: Style.fgMuted
             }
@@ -215,7 +215,7 @@ Item {
         Label {
             objectName: "oscFeedbackNone"
             visible: _rows.count === 0
-            text: "No feedback rows. Add them on the OSC page: right-click an input, Add Feedback."
+            text: "No feedback rows yet. To add one, go to the OSC page, right-click an input and choose Add Feedback."
             color: Style.fgMuted
             wrapMode: Text.WordWrap
             Layout.fillWidth: true

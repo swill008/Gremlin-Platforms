@@ -394,10 +394,10 @@ ApplicationWindow {
             Layout.rightMargin: Style.dp(16)
             wrapMode: Text.Wrap
             color: Style.fgMuted
-            text: "Keeps its own idle time from your keyboard and mouse only, so sticks "
+            text: "The program tracks idle time from your keyboard and mouse only, so sticks "
                   + "and other devices that never go quiet can't keep your screens on. "
-                  + "Works only while Gremlin-Platforms is open. "
-                  + "Test now runs the whole sequence after 5 s."
+                  + "It works only while Gremlin-Platforms is open. "
+                  + "Test now runs the whole sequence after 5 seconds."
         }
 
         TabBar {
@@ -505,7 +505,7 @@ ApplicationWindow {
                                 wrapMode: Text.Wrap
                                 color: Style.fgMuted
                                 font.pixelSize: Style.dp(12)
-                                text: "at most; the displays go off as soon as they're done"
+                                text: "at most. The displays go off as soon as the devices are done."
                             }
                         }
                         Label {
@@ -587,7 +587,7 @@ ApplicationWindow {
                                 wrapMode: Text.Wrap
                                 color: Style.fgMuted
                                 font.pixelSize: Style.dp(12)
-                                text: "% of the axis range, within 1 s"
+                                text: "% of the axis range, within 1 second"
                             }
                         }
                         RowLayout {
@@ -622,7 +622,7 @@ ApplicationWindow {
                                 wrapMode: Text.Wrap
                                 color: Style.fgMuted
                                 font.pixelSize: Style.dp(12)
-                                text: "min after the last button press or movement"
+                                text: "minutes after the last button press or movement"
                             }
                         }
                         Label {
@@ -726,8 +726,8 @@ ApplicationWindow {
                         AwakeSection {
                             objectName: "ssmSectionPrograms"
                             title: "Programs"
-                            description: "Programs keeping the display on. These hold Screen Saver Mode "
-                                         + "off until they stop. Needs administrator rights."
+                            description: "These programs keep the display on, which holds Screen Saver Mode "
+                                         + "off until they stop. This needs administrator rights."
                             buttonName: "ssmRefreshPrograms"
                             buttonText: _ssm.scanningPrograms ? "Checking…" : "🛡 Refresh Programs"
                             buttonEnabled: !_ssm.scanningPrograms
@@ -746,8 +746,8 @@ ApplicationWindow {
                         AwakeSection {
                             objectName: "ssmSectionSystem"
                             title: "System"
-                            description: "Programs, drivers and services keeping the PC awake. They stop "
-                                         + "sleep, not the screens. Needs administrator rights."
+                            description: "These programs, drivers and services keep the PC awake. They stop "
+                                         + "sleep, not the screens. This needs administrator rights."
                             buttonName: "ssmRefreshSystem"
                             buttonText: _ssm.scanningSystem ? "Checking…" : "🛡 Refresh System"
                             buttonEnabled: !_ssm.scanningSystem
@@ -813,8 +813,8 @@ ApplicationWindow {
                         wrapMode: Text.Wrap
                         color: Style.fgMuted
                         font.pixelSize: Style.dp(12)
-                        text: "Automatic devices are switched off while the displays are off. "
-                              + "Manual devices stay on the list and are left alone."
+                        text: "The program switches off Automatic devices while the displays are off. "
+                              + "Manual devices stay on the list and it leaves them alone."
                     }
                     RowLayout {
                         objectName: "ssmDeviceHeader"
@@ -1013,7 +1013,7 @@ ApplicationWindow {
                         wrapMode: Text.Wrap
                         color: Style.fgMuted
                         font.pixelSize: Style.dp(12)
-                        text: "Input sent by programs (RustDesk, remote desktop) always counts."
+                        text: "Input sent by programs, such as RustDesk or remote desktop, always counts."
                     }
                     ListView {
                         objectName: "ssmWakeList"
