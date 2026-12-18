@@ -1334,29 +1334,32 @@ impl KnownControls {
 /// The controls of the device a folder belongs to, while it isn't plugged in (03 S151): the
 /// stored numbers and axis ids (`device.json`), else what the module file ticks and names.
 pub fn known_controls(folder: &Path) -> KnownControls {
-    let named = named_ids(folder);
-    let Some((buttons, axes, hats)) = stored_controls(folder) else {
-        return KnownControls {
-            axes: named.1.into_iter().collect(),
-            buttons: named.0.into_iter().collect(),
-            hats: named.2.into_iter().collect(),
-            complete: false,
+    let (ticked_buttons, ticked_axes, ticked_hats) = named_ids(folder);
+    let mut known = KnownControls::default();
+    if let Some((buttons, axes, hats)) = stored_controls(folder) {
+        let count = |n: usize| u32::try_from(n).unwrap_or(0);
+        let ids = match stored_axis_ids(folder) {
+            Some(ids) if ids.len() == axes => Some(ids),
+            _ if axes == ALL_AXES => Some((1..=count(ALL_AXES)).collect()),
+            _ if axes == ticked_axes.len() => Some(ticked_axes.iter().copied().collect()),
+            _ => None,
         };
-    };
-    let count = |n: usize| u32::try_from(n).unwrap_or(0);
-    let ids = match stored_axis_ids(folder) {
-        Some(ids) if ids.len() == axes => Some(ids),
-        _ if axes == ALL_AXES => Some((1..=count(ALL_AXES)).collect()),
-        _ if axes == named.1.len() => Some(named.1.iter().copied().collect()),
-        _ => None,
-    };
-    let complete = ids.is_some();
-    let mut known = KnownControls::full(
-        ids.unwrap_or_else(|| named.1.into_iter().collect()),
-        count(buttons),
-        count(hats),
-    );
-    known.complete = complete;
+        let complete = ids.is_some();
+        known = KnownControls::full(ids.unwrap_or_default(), count(buttons), count(hats));
+        known.complete = complete;
+    }
+    // What is ticked or named is always listed, so a save can't drop it.
+    for (list, ticked) in [
+        (&mut known.axes, ticked_axes),
+        (&mut known.buttons, ticked_buttons),
+        (&mut known.hats, ticked_hats),
+    ] {
+        for id in ticked {
+            if !list.contains(&id) {
+                list.push(id);
+            }
+        }
+    }
     known
 }
 
@@ -4127,6 +4130,9 @@ mod tests {
             known_controls(&folder),
             KnownControls::full(vec![1, 2, 7], 12, 1)
         );
+        // A ticked or named control the stored numbers leave out is listed all the same.
+        store_controls(&base, "Stick", &a, "Stick", (3, 8, 1));
+        assert_eq!(known_controls(&folder).buttons, vec![1, 2, 3, 4, 9]);
     }
 
     /// GC-MODULES-2-1 (list 10, 03 S109), through `find_device_dir`: a stick with a new id takes
