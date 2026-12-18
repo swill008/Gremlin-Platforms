@@ -2889,3 +2889,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-18 | Language rewrite: 10 rewrite agents (Sonnet), then fix-up, guard test, long-sentence pass | agent rewrite | 10-25 min each (rough guess) | ~2-9 min each by agent clock | 09:26-09:46; 9 of 10 restarted once (worktrees cut from an old commit) |
 | 2026-12-18 | Language rewrite: stored answers and frozen copies, 4 crate fixers, full runs (4,524 Rust, 1,838 Python, ~120 window tests), leftover strings | batch build | 20-45 min | ~165 min | 09:46-12:30; stored answers can't be regenerated (the Python program is gone), and three more wording sweeps each cost a rerun |
 | 2026-12-18 | Lead: package + installer + backup + install of 2.0.4, twice (first, then with two texts corrected) | lead package + installer + install | ~6 min | 8 min + 5 min | 12:24-12:40 |
+| 2026-12-18 | Release 2.0.5 prep (lead): version, notes, map check by script, package, installer, install and check, quick tests | lead release prep + map check | ~10 min | 8 min | 12:56-13:01 plus 2.0.4 put back on the PC |
+| 2026-12-18 | CI run 50366802432 (2.0.5): check, package, rust all green | CI | 37 min | 31 min | 13:01-13:32 |
+| 2026-12-18 | Release workflow 50372473525 (publish): 2.0.5 published, Setup 65.6 MB + zip 51.3 MB, tag on cd2b09dd4 | release workflow | 18 min | 19 min | 13:33-13:52 |
