@@ -170,7 +170,7 @@ ApplicationWindow {
         if (!row || !main)
             return
         pick(index)
-        // An unplugged device has no page (01 S195): say so instead.
+        // A device that isn't plugged in and has no module has no page (01 S195): say so.
         var why = String(_model.openMessage(index) || "")
         if (why.length) {
             _root.tell("", why)
@@ -1021,7 +1021,7 @@ ApplicationWindow {
         }
     }
 
-    // Open on an unplugged device, a refused edit (01 S195).
+    // Open on a device with no page (not plugged in, no module), a refused edit (01 S195).
     Popup {
         id: _openMessage
         objectName: "searchOpenMessage"

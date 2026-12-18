@@ -8,7 +8,7 @@
 //!   where the index stands;
 //! - **remembered state**: the window's state in the settings, as `window_placement` keeps it
 //!   (`tool_row_state("search")`, over the settings owner);
-//! - **device facts** for Open: plugged in now, a device's name, the modes a mode inherits
+//! - **device facts** for Open: plugged in or has a module, a device's name, the modes a mode inherits
 //!   from (the open profile's);
 //! - **fixing a binding**: Remove and Change target on the open profile, each one Undo step
 //!   ([`Edits`]);
@@ -18,7 +18,7 @@
 //!
 //! The window's rules are `search_window.rs`; the index is `gremlin_core::search_index`. The
 //! open profile ([`EditHost`]), the controls' and devices' names ([`SearchLabels`]), the
-//! plugged-in check ([`PluggedDevices`]), the clipboard and Listen are ports the app
+//! can-open check ([`OpenablePages`]), the clipboard and Listen are ports the app
 //! implements (groups D and C); the settings are the app context's [`ConfigOwner`].
 
 use std::sync::Arc;
@@ -46,9 +46,10 @@ pub const STATE_NAME: &str = "search";
 pub trait SearchLabels: Labels + Send + Sync {}
 impl<T: Labels + Send + Sync> SearchLabels for T {}
 
-/// Whether a device is there now (`hardware.plugged_in`): a device fact for Open.
-pub trait PluggedDevices: Send + Sync {
-    fn plugged(&self, guid: &str, name: &str) -> bool;
+/// Whether Open can go to a device's page: it is plugged in, or it has a module here
+/// (`DeviceControls::of` is Some; 03 S151, D-OFFLINE-EDIT).
+pub trait OpenablePages: Send + Sync {
+    fn can_open(&self, guid: &str, name: &str) -> bool;
 }
 
 /// The input listener and OSC for Listen (`InputListenerModel`, `OscRuntime`).
@@ -121,7 +122,7 @@ pub struct RustSearchBackend {
     snapshots: Snapshots,
     labels: Arc<dyn SearchLabels>,
     store: ConfigStore,
-    plugged: Arc<dyn PluggedDevices>,
+    pages: Arc<dyn OpenablePages>,
     clipboard: Arc<dyn Clipboard>,
     listen: Arc<dyn ListenPort>,
 }
@@ -136,7 +137,7 @@ impl RustSearchBackend {
         host: Arc<dyn EditHost>,
         labels: Arc<dyn SearchLabels>,
         config: Arc<dyn ConfigOwner>,
-        plugged: Arc<dyn PluggedDevices>,
+        pages: Arc<dyn OpenablePages>,
         clipboard: Arc<dyn Clipboard>,
         listen: Arc<dyn ListenPort>,
     ) -> Self {
@@ -147,7 +148,7 @@ impl RustSearchBackend {
             snapshots: Snapshots::new(),
             labels,
             store: ConfigStore::new(config),
-            plugged,
+            pages,
             clipboard,
             listen,
         }
@@ -189,8 +190,8 @@ impl SearchBackend for RustSearchBackend {
         self.clipboard.set_text(text);
     }
 
-    fn plugged(&self, row: &WindowRow) -> bool {
-        self.plugged.plugged(&row.device_guid, &row.device_name)
+    fn can_open(&self, row: &WindowRow) -> bool {
+        self.pages.can_open(&row.device_guid, &row.device_name)
     }
 
     fn device_name(&self, guid: &str) -> Option<String> {

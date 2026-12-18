@@ -474,7 +474,7 @@ ApplicationWindow {
         }
     }
 
-    // Open on an unplugged device, a refused edit.
+    // Open on a device with no page (not plugged in, no module), a refused edit.
     Popup {
         id: _message
         objectName: "healthMessage"
