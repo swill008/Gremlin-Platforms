@@ -900,7 +900,7 @@ impl Engine {
                 spoken_on,
             )
         };
-        let host = Host::new(hosts);
+        let host = Host::new(hosts).with_modules(modules_folder.clone());
         // OSC's inputs: read from the module file, applied on the input thread's timers.
         let osc_modules = modules_folder.clone();
         let osc_mode = Arc::clone(&me_cell);
@@ -3097,7 +3097,7 @@ impl Facts for TestFacts<'_> {
     }
 
     fn file_accessible(&self, path: &str) -> bool {
-        !path.is_empty() && Path::new(path).is_file() && fs::File::open(path).is_ok()
+        file_accessible(path, &self.engine.modules_folder)
     }
 
     fn logical(&self) -> LogicalDevice {
@@ -3120,6 +3120,13 @@ impl gremlin_core::usages::UsageFacts for TestFacts<'_> {
     fn vjoy_module_name(&self, vjoy_id: u32) -> String {
         self.engine.output.vjoy_module_name(vjoy_id)
     }
+}
+
+/// Whether the file a path names can be opened; a kept sound is in its device's folder in
+/// `modules` (03 S152).
+fn file_accessible(path: &str, modules: &Path) -> bool {
+    gremlin_core::device_sounds::resolve(path, modules)
+        .is_some_and(|file| !path.is_empty() && file.is_file() && fs::File::open(&file).is_ok())
 }
 
 /// The program's facts for Search and Health: [`TestFacts`] over the engine, made afresh for
@@ -3200,8 +3207,11 @@ impl Facts for EngineFacts {
         self.ask(None, |f| f.osc_input(uid))
     }
 
+    /// Not asked of a fresh [`TestFacts`]: that lists the devices, and a file needs no list.
     fn file_accessible(&self, path: &str) -> bool {
-        !path.is_empty() && Path::new(path).is_file() && fs::File::open(path).is_ok()
+        self.0
+            .upgrade()
+            .is_some_and(|engine| file_accessible(path, &engine.modules_folder))
     }
 
     fn logical(&self) -> LogicalDevice {

@@ -171,6 +171,8 @@ fn warnings(model: &ProfileModel, action: &Element, facts: &dyn FeedbackFacts) -
         "play-sound" => {
             let path = text(action, "filename");
             if missing_file(&path, facts) {
+                // A kept sound is named by its file name, not by its device's id.
+                let path = gremlin_core::file_refs::shown(&path);
                 vec![Feedback::warning(format!(
                     "The sound file '{path}' wasn't found, so pressing the input plays nothing. \
                      Put the file back or choose another one."

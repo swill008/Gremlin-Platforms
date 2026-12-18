@@ -9,6 +9,7 @@ use std::path::Path;
 
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, Value};
+use gremlin_core::file_refs::shown;
 use gremlin_core::output::SoundRequest;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
@@ -25,8 +26,8 @@ struct PlaySound {
 }
 
 /// `util.file_exists_and_is_accessible` (gremlin/util.py:1057).
-fn file_exists_and_is_accessible(filename: &str) -> bool {
-    !filename.is_empty() && Path::new(filename).is_file() && File::open(filename).is_ok()
+fn file_exists_and_is_accessible(file: &Path) -> bool {
+    !file.as_os_str().is_empty() && file.is_file() && File::open(file).is_ok()
 }
 
 impl Action for PlaySound {
@@ -34,29 +35,36 @@ impl Action for PlaySound {
         if !self.activation.should_execute(value, false) {
             return false;
         }
-        if !file_exists_and_is_accessible(&self.filename) {
-            let message = format!("Play Sound: '{}' not found, nothing played", self.filename);
+        // A kept sound is in its device's folder: the host finds it by the device's id.
+        let file = ctx
+            .outputs
+            .sound()
+            .resolve(&self.filename)
+            .filter(|file| file_exists_and_is_accessible(file));
+        let shown = shown(&self.filename);
+        let Some(file) = file else {
+            let message = format!("Play Sound: '{shown}' not found, nothing played");
             log_once(
                 ctx,
                 "user",
                 "play-sound-missing",
-                &self.filename,
+                &shown,
                 log::Level::Warn,
                 &message,
             );
             return false;
-        }
+        };
         let request = SoundRequest {
-            file: self.filename.clone(),
+            file: file.to_string_lossy().into_owned(),
             volume: self.volume,
         };
         if let Err(error) = ctx.outputs.sound().play(request) {
-            let message = format!("Play Sound: could not play '{}': {error}", self.filename);
+            let message = format!("Play Sound: could not play '{shown}': {error}");
             log_once(
                 ctx,
                 "user",
                 "play-sound-unreadable",
-                &self.filename,
+                &shown,
                 log::Level::Warn,
                 &message,
             );
@@ -193,6 +201,49 @@ mod tests {
             host.take().as_slice(),
             [HostCall::Sound(_, PlaybackMode::Overlap)]
         ));
+    }
+
+    /// 03 S152: a kept sound is named by its device's id and played from that device's folder.
+    #[test]
+    fn a_kept_sound_plays_from_its_device_folder() {
+        let id = "03357ca0-a6e3-11f1-8001-444553540000";
+        let folder = std::env::temp_dir().join(format!("gremlin-kept-{}", std::process::id()));
+        let sounds = folder.join("sounds");
+        std::fs::create_dir_all(&sounds).unwrap();
+        std::fs::write(sounds.join("beep.wav"), b"RIFF").unwrap();
+        let path = gremlin_core::file_refs::Kept {
+            device: id.into(),
+            file: "beep.wav".into(),
+        }
+        .path();
+        let body = format!(
+            "{}{}{}",
+            prop("string", "filename", &path),
+            prop("int", "volume", "35"),
+            prop("string", "activation-mode", "press"),
+        );
+        let mut w = profile(&body).unwrap();
+        let (outputs, _rec, host) = Outputs::recording_with_host();
+        w.set_outputs(outputs);
+        w.start("Default");
+        // No folder of that device on this PC: nothing plays.
+        button(&mut w, true);
+        button(&mut w, false);
+        assert!(host.take().is_empty());
+        host.set_device_folder(id, &folder);
+        button(&mut w, true);
+        let want = sounds.join("beep.wav").to_string_lossy().into_owned();
+        assert_eq!(
+            host.take(),
+            [HostCall::Sound(
+                SoundRequest {
+                    file: want,
+                    volume: 35
+                },
+                PlaybackMode::Sequential
+            )]
+        );
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     /// Mirrors test_play_sound_missing_file.py `test_pressing_with_a_missing_file_plays_nothing`.

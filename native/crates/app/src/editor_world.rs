@@ -97,7 +97,13 @@ pub struct EditorSources {
     pub speech: Arc<dyn Fn() -> bool + Send + Sync>,
     /// The program's `action_plugins` folder (Python's `core_plugins:` search path).
     pub plugins_dir: PathBuf,
+    /// Keeps a chosen sound in a device's own folder: the device's id and the file; the name
+    /// it has there (03 S152).
+    pub sounds: SoundKeeper,
 }
+
+/// See [`EditorSources::sounds`].
+pub type SoundKeeper = Arc<dyn Fn(&str, &std::path::Path) -> Result<String, String> + Send + Sync>;
 
 /// The editors' world over the program.
 pub struct AppEditorWorld {
@@ -129,6 +135,10 @@ impl FeedbackFacts for AppFeedbackFacts<'_> {
 }
 
 impl EditorWorld for AppEditorWorld {
+    fn keep_sound(&self, device: &str, source: &std::path::Path) -> Result<String, String> {
+        (self.src.sounds)(device, source)
+    }
+
     fn device_name(&self, guid: &str) -> String {
         match self.src.host.facts() {
             Some(facts) => refs::device_name(facts.as_ref(), guid, None),

@@ -152,6 +152,15 @@ impl EditorWorld for FakeWorld {
     fn editor_objects(&self, _at: &BindingAt, nodes: &[usize]) -> Vec<u64> {
         nodes.iter().map(|n| 1000 + *n as u64).collect()
     }
+
+    fn keep_sound(&self, device: &str, source: &std::path::Path) -> Result<String, String> {
+        self.port
+            .note(format!("keep_sound:{device}|{}", source.display()));
+        Ok(source
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default())
+    }
 }
 
 /// The binding whose root is `root`, with its input.
