@@ -11,6 +11,7 @@ This is the single list of the program's documents. When a document is added, li
 | `claude/system-maps.md` | The plan for the program map and "How we work". |
 | `claude/README.md` | This index of every document. |
 | `claude/help-style.md` | The house style for writing Help topics. |
+| `claude/writing-guide.md` | APPROVED 2026-12-18: how screen text, Help and What's New are written (voice, method, sentences, before/after pairs). Replaces help-style.md at the rewrite. |
 
 ## The approved spec and map
 

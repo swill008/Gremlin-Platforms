@@ -2882,3 +2882,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-17 | Lead: release 2.0.4 prep: version, notes, full map check by script, installer (70.9 MB), install and check (What's New shows 2.0.4), lint and 1,835 Python tests in a clean checkout, push | lead release prep + map check | ~25 min | 10 min | 18:57-19:07 |
 | 2026-12-17 | CI run 50198456027 (2.0.4): check, package, rust all green | CI | 28-36 min | 37 min | 19:07-19:44 |
 | 2026-12-17 | Release workflow 50203899306 (publish): 2.0.4 published, Setup 65.6 MB + zip 51.3 MB, tag on 4ecb8e180 | release workflow | 18 min | 18 min | 19:46-20:04 |
+| 2026-12-18 | Writing guide draft (claude/writing-guide.md, 33 before/after pairs from real text; lead alone) | docs | 3-8 min | ~10 min | 09:00 start by clock; research before it ~5 min |
+| 2026-12-18 | Before/after pictures of the guide on the real screens (What's New, Help, Device Library; Qt text drawn on gremlin-ctl screenshots; lead alone) | lead mock-up | no timing data | ~5 min | 09:01-09:05 by clock |
+| 2026-12-18 | Language audit: 10 read-only agents (QML x2, Rust x3, Help x3, What's New redraft of 18 versions, glossary), Sonnet | review / read-only study | 5-10 min (15 for Help, core) | ~25 min by agent reports (lead shell clock unreliable this morning) | Help agents read whole files (~25k words each); NEWS rewrote 436 entries |
+| 2026-12-18 | Lead: brief, split, checks of 3 claims + 12-row spot check, combined README | lead docs | ~10 min | ~10 min | |
