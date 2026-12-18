@@ -24,5 +24,23 @@ Read this after a compaction; the newest handover wins over older ones.
 - "Permission denied" on a compiler file (gremlin_ui) is a passing lock: run it again.
 - The gremlin MCP tools fail while an untracked `gremlin` folder lies in the main checkout; use the installed `gremlin-ctl`.
 
-## Release
-(filled in when it is out)
+## Release 2.0.6 (user, 2026-12-18 17:33: "do a github release", "ensure all living doucments are updated and documented")
+Done: version 2.0.6, `release-notes/2.0.6.md`, map check, all living documents, commit cc6a41f94, pushed to `rust-port` at 17:39.
+CI run 50411950286 was running when this was written (check, package, rust; about 31 min). Background command of the lead: `gh run watch 50411950286`, log `E:\RustBuild\ci-206.log`.
+
+Left, in order:
+1. CI green? `gh run view 50411950286`. Red: find the cause, fix it with a test, push, wait again.
+2. `gh workflow run release-exe.yml --ref rust-port -f publish=true` (about 19 min), then `gh run watch`.
+3. Check the release: `gh release view Gremlin-Platforms-R2-2.0.6` (Latest, notes, Setup exe and zip named 2.0.6, tag on the released commit).
+4. Records: timings rows (CI, release workflow), a new `release-notes/DRAFT-next.md` ("DRAFT, not approved: ..." as the first line, see git show cc6a41f94^:release-notes/DRAFT-next.md), this section; commit locally.
+5. Tell the user it is out, with the link. DON'T install it on their PC: they test the updater (installed: the local 2.0.5 build of 17:26).
+Already authorised by the user: steps 1-4. Commits made after cc6a41f94 (records only) stay local until the next push.
+
+## New idea, planning only: a repository of devices (user, 2026-12-18 17:45)
+"can I have a reposistory of devices with decriptions so I can pick and choose which one I woudl like to install? Im curious if that woudl be difficult to implemetn with what we have now. thoughts?"
+Answered: yes, not difficult. Have: the .gmap with Made by and Note, download with a checksum (`core/src/updater.rs`, `os_win/src/http.rs`), the Library's import, warnings, Undo. Missing: a list to browse and a place for the files. Picture given: a page **Browse Devices** in the Device Library (image, name, description, maker, date, numbers of controls, what it uses; search; filters by brand, type, "fits a stick I own"; never by game); **Get** adds it to the Library; files in a public GitHub repository whose script builds the list. The hard part is who checks strangers' files.
+Asked, NOT answered (a is recommended in each):
+1. Who at first: a) anyone browses, only the user adds; b) anyone submits, the user approves each.
+2. How devices are added: a) the user uploads the .gmap on GitHub and the list updates itself; b) a Publish… button with a GitHub sign-in.
+3. A newer version of a listed device: a) "Newer version available", the user chooses; b) nothing.
+Next if they like it: code audit, a picture of Browse Devices, then spec; no code before their go.
