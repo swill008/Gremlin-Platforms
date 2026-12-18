@@ -68,7 +68,7 @@ pub const IDLE: Duration = Duration::from_secs(1);
 pub const SETTLE: Duration = Duration::from_secs(2);
 /// How much of the end of the read text is kept to tell a rewritten file (`_TAIL`).
 const TAIL: usize = 64;
-pub const REFUSED_RUNNING: &str = "Stop the running profile before clearing History.";
+pub const REFUSED_RUNNING: &str = "Stop the profile first, then clear History again.";
 pub const LIBRARY_AREA: &str = "Device Library";
 pub const LIBRARY_NOTE: &str =
     "Restoring puts back the Device Library's list and its saved setups together.";
@@ -1908,16 +1908,17 @@ impl History {
         } else if area == "profile" && kind == "input" {
             texts = (self.input_text(before), self.input_text(after));
             can = (true, true);
-            note = "Goes back into the open profile, unsaved.".into();
+            note = "Goes back into the open profile. Save the profile to keep it.".into();
             panes = true;
         } else if area == "profile" && kind == "section" {
             let show = |v: Option<&Value>| match v {
                 Some(v) if truthy(v) => py_str(v),
-                _ => "Not there.".to_string(),
+                _ => "Not in the profile.".to_string(),
             };
             texts = (show(before), show(after));
             can = (false, false);
-            note = "Put this back with Restore on the profile's save, above it in the list.".into();
+            note =
+                "To put this back, use Restore on the profile's save above it in the list.".into();
         } else if area == "profile" {
             let size: Vec<usize> = [before, after]
                 .iter()
@@ -1932,15 +1933,15 @@ impl History {
             };
             texts = (show(size[0]), show(size[1]));
             can = (size[0] > 0, size[1] > 0);
-            note =
-                "Written as a copy next to the profile, to open with File › Load Profile.".into();
+            note = "Restoring writes a copy next to the profile. Open it with File › Load Profile."
+                .into();
         } else if area == "settings" {
             texts = (self.settings_text(before), self.settings_text(after));
             can = (
                 side_of(before).is_some_and(|s| !s.is_empty()),
                 side_of(after).is_some_and(|s| !s.is_empty()),
             );
-            note = "Saved at once.".into();
+            note = "Restoring saves it right away.".into();
         } else if kind == "library" {
             let (b, a) = (side_of(before), side_of(after));
             texts = (self.host.library_text(b), self.host.library_text(a));
@@ -1959,7 +1960,7 @@ impl History {
                 side_of(s).is_some_and(|m| m.get("text").is_some_and(|t| !t.is_null()))
             };
             can = (has(before), has(after));
-            note = "Saved at once, with its images.".into();
+            note = "Restoring saves it right away, with its images.".into();
         }
         let effect = self.effect(entry, "before", can.0);
         let effect_after = self.effect(entry, "after", can.1);
@@ -2044,7 +2045,8 @@ impl History {
         let kind = str_of(entry, "kind");
         let area = str_of(entry, "area");
         if kind == CLEARED_KIND {
-            return "Nothing to restore: History before this point was deleted.".into();
+            return "There's nothing to restore, because History before this point was deleted."
+                .into();
         }
         if area == "profile" && kind == "section" {
             return "This part can't be restored on its own. Restore the profile's \
@@ -2052,7 +2054,7 @@ save above it in the list."
                 .into();
         }
         if !can {
-            return format!("There is no version from {which} this change to restore.");
+            return format!("There's no version from {which} this change to restore.");
         }
         let when = format!("as it was {which} this change");
         if kind == GROUP_KIND {
@@ -2070,16 +2072,18 @@ save above it in the list."
         if area == "profile" {
             return format!(
                 "Writes {thing} {when} as a copy next to it, to open with File › Load \
-Profile. The profile itself is not changed."
+Profile. The profile itself isn't changed."
             );
         }
         if area == "settings" {
-            return format!("Sets {thing} back {when}. Saved at once.");
+            return format!("Sets {thing} back {when} and saves it right away.");
         }
         if kind == "library" {
-            return format!("Puts {thing} back {when}. Later changes stay. Saved at once.");
+            return format!(
+                "Puts {thing} back {when} and saves it right away. Later changes stay."
+            );
         }
-        format!("Puts {thing} back {when}, with its images. Saved at once.")
+        format!("Puts {thing} back {when}, with its images, and saves it right away.")
     }
 
     // ---- restore ---------------------------------------------------------------------
@@ -2097,7 +2101,7 @@ Profile. The profile itself is not changed."
         let Some(text) = self.unpacked(side).filter(|t| !t.is_empty()) else {
             return (
                 false,
-                "That version of the profile isn't kept any more.".into(),
+                "That version of the profile isn't kept anymore.".into(),
             );
         };
         let original = Self::profile_path(entry);
@@ -2250,7 +2254,7 @@ profile until you delete it.",
                     self.host.restore_module(entry, s, self)
                 }
             }
-            _ => (false, "There is no file to restore.".into()),
+            _ => (false, "There's no file to restore.".into()),
         }
     }
 
@@ -2263,7 +2267,7 @@ profile until you delete it.",
             ask: false,
         };
         let Some(entry) = self.entry(entry_id) else {
-            return fail("That change isn't in the history any more.");
+            return fail("That change isn't in History anymore.");
         };
         let d = self.describe(&entry);
         if !(if which == "before" {
@@ -3212,7 +3216,7 @@ mod tests {
         assert_eq!(settings.title, "Changed global/general/count");
         assert_eq!(settings.before, "count: 1");
         assert_eq!(settings.after, "count: 2");
-        assert_eq!(settings.note, "Saved at once.");
+        assert_eq!(settings.note, "Restoring saves it right away.");
         assert!(settings.can_restore_before && settings.can_restore_after);
         assert_eq!(settings.area, "Settings");
         assert_eq!(settings.when, "2026-05-28 20:26");
@@ -3225,7 +3229,7 @@ mod tests {
         assert!(!profile.can_restore_before);
         assert_eq!(
             profile.effect,
-            "There is no version from before this change to restore."
+            "There's no version from before this change to restore."
         );
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -3241,7 +3245,7 @@ mod tests {
         assert!(d.danger && !d.can_restore_before);
         assert_eq!(
             d.effect,
-            "Nothing to restore: History before this point was deleted."
+            "There's nothing to restore, because History before this point was deleted."
         );
         let size = |n| size_text(n);
         assert_eq!(size(1_572_864), "2 MB");
@@ -3280,8 +3284,8 @@ mod tests {
         let d = h.describe(&module);
         assert_eq!((d.before.as_str(), d.after.as_str()), ("No file.", "Stick"));
         assert_eq!((d.can_restore_before, d.can_restore_after), (false, true));
-        assert_eq!(d.effect_after, "Puts Stick's module file back as it was after this change, with its images. Saved at once.");
-        assert_eq!(d.note, "Saved at once, with its images.");
+        assert_eq!(d.effect_after, "Puts Stick's module file back as it was after this change, with its images, and saves it right away.");
+        assert_eq!(d.note, "Restoring saves it right away, with its images.");
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -3491,7 +3495,7 @@ mod tests {
         assert!(r.ok);
         assert_eq!(*lock(&host.calls), vec!["input".to_string()]);
         let r = h.restore("nope", "after", false);
-        assert_eq!(r.message, "That change isn't in the history any more.");
+        assert_eq!(r.message, "That change isn't in History anymore.");
         let _ = std::fs::remove_dir_all(dir);
     }
 

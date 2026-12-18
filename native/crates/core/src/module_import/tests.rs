@@ -267,7 +267,7 @@ fn a_prepared_file_has_this_devices_name_and_only_its_controls() {
     );
     assert_eq!(
         left,
-        " Button 3 and Gone too were not copied. This device does not have them."
+        " Button 3 and Gone too weren't copied. This device doesn't have them."
     );
     let (_, one) = prepare_imported_doc(
         doc.as_object().unwrap(),
@@ -299,7 +299,7 @@ fn no_id_drops_the_binding_and_keys_need_a_keyboard() {
     assert_eq!(without["claim"]["keys"], json!([]));
     assert_eq!(
         left,
-        " Key 30 and Key 31 were not copied. This device does not have them."
+        " Key 30 and Key 31 weren't copied. This device doesn't have them."
     );
     let (with, left) = prepare_imported_doc(
         doc.as_object().unwrap(),
@@ -333,9 +333,9 @@ fn an_import_into_a_new_device_is_written_and_undone() {
         "Imported into My Stick.\n\
          Copied 2 buttons, and 1 axis.\n\
          1 name was copied.\n\
-         Button 3 and Gone too were not copied. This device does not have them.\n\
+         Button 3 and Gone too weren't copied. This device doesn't have them.\n\
          No background was copied from the chosen file.\n\
-         Profile wires were not changed.\n\
+         Your profile's actions weren't changed.\n\
          The chosen file was left where it was."
     );
     let written: Value =
@@ -352,7 +352,7 @@ fn an_import_into_a_new_device_is_written_and_undone() {
     assert!(!imports.can_undo("", "", "Configure Module"));
     assert_eq!(
         imports.undo(&env, "My Stick", "G", "Configure Module"),
-        "Undo failed. There is nothing to undo."
+        "There's nothing to undo."
     );
 }
 
@@ -415,11 +415,11 @@ fn the_import_refusals_say_why() {
     };
     assert_eq!(
         go(&env, "", "Other Stick", "source"),
-        "That file could not be read."
+        "That file couldn't be read."
     );
     assert_eq!(
         go(&env, "My Stick", "Missing", "source"),
-        "That file could not be read."
+        "That file couldn't be read."
     );
     assert_eq!(
         go(&env, "My Stick", "My Stick", "source"),
@@ -427,20 +427,20 @@ fn the_import_refusals_say_why() {
     );
     assert_eq!(
         go(&env, "My Stick", "Plain", "source"),
-        "That file is not a module file."
+        "That file isn't a module file."
     );
     assert_eq!(
         go(&env, "My Stick", "vJoy 1", "source"),
-        "A vJoy file cannot be copied onto a stick."
+        "This file is for a vJoy, so it can't be imported onto a stick."
     );
     assert_eq!(
         go(&env, "My Vjoy", "Other Stick", "dest"),
-        "A stick file cannot be copied onto a vJoy."
+        "This file is for a stick, so it can't be imported onto a vJoy."
     );
     env.limits = None;
     assert_eq!(
         go(&env, "My Stick", "Other Stick", "source"),
-        "This device is not connected, so the file cannot be checked."
+        "This device isn't connected, so the file can't be checked."
     );
     // A built-in with no hardware has no limits to check against.
     env.kind = "logical_device".into();
@@ -451,7 +451,7 @@ fn the_import_refusals_say_why() {
     fs::write(&own, "{ not json").unwrap();
     assert_eq!(
         go(&env, "My Stick", "Other Stick", "source"),
-        "The current file could not be read, so it was not replaced."
+        "The current file couldn't be read, so it wasn't replaced."
     );
     assert_eq!(fs::read_to_string(&own).unwrap(), "{ not json");
 }

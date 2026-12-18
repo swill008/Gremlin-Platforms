@@ -122,7 +122,7 @@ impl<'a> PackImport<'a> {
             }
         });
         if name.is_empty() {
-            return refuse("This file has no device name.".into());
+            return refuse("This file has no device name, so it can't be imported.".into());
         }
         let mut guid = target_guid.trim().to_owned();
         if guid.is_empty() && target_name.is_empty() {
@@ -196,7 +196,7 @@ impl<'a> PackImport<'a> {
                 .new_device_folder(&name, &guid, &key, existing.as_deref())
             {
                 Ok(done) => done,
-                Err(e) => return refuse(format!("The device folder could not be made: {e}.")),
+                Err(e) => return refuse(format!("The device folder couldn't be created: {e}.")),
             };
         let pictures = base.join(PICTURES);
         // Every file this import writes, for Undo Import (none was there before).
@@ -235,7 +235,7 @@ impl<'a> PackImport<'a> {
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
             return ImportDevice {
-                error: format!("The device folder {folder_name} could not be written: {e}."),
+                error: format!("The device folder {folder_name} couldn't be written: {e}."),
                 folder: made,
                 written,
                 ..ImportDevice::default()
@@ -267,7 +267,7 @@ impl<'a> PackImport<'a> {
         };
         let name = collapse(&given);
         if name.is_empty() {
-            return Err("This file has no device name.".into());
+            return Err("This file has no device name, so it can't be imported.".into());
         }
         let own = selection.target_guid.trim();
         let guid = if own.is_empty() {
@@ -335,7 +335,7 @@ impl<'a> PackImport<'a> {
             Err(e) => return fail(e),
         };
         if selection.items.is_empty() {
-            return fail("Choose at least one piece to import.".into());
+            return fail("Tick at least one piece to import.".into());
         }
         let bytes = match std::fs::read(pack) {
             Ok(b) => b,

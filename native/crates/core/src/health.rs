@@ -43,11 +43,11 @@ pub fn fix(check: &str) -> &'static str {
             "Change the target to a vJoy you have, remove the binding, or set up the vJoy in Tools › Drivers."
         }
         "usedTwice" => {
-            "Change the target of one of the bindings, or remove the one you don't need. Two inputs sending to one output fight over it."
+            "Two inputs send to the same output, so they compete for it. Change the target of one binding, or remove the one you don't need."
         }
         "noBindings" => "Add an action to this input, or leave it if you don't need it.",
         "notPlugged" => {
-            "Plug the device in, or move its bindings to a device you have. The bindings stay in the profile and work again when it is plugged in."
+            "Plug the device in, or move its bindings to a device you have. The bindings stay in the profile and work again when the device is plugged in."
         }
         _ => "",
     }
@@ -977,7 +977,7 @@ fn no_bindings(rows: &[Row]) -> Hits {
     rows.iter()
         .enumerate()
         .filter(|(_, row)| row.action_tag.is_empty())
-        .map(|(i, _)| (i, "This input has no action.".to_owned()))
+        .map(|(i, _)| (i, "This input has no actions.".to_owned()))
         .collect()
 }
 

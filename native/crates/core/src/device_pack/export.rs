@@ -99,14 +99,14 @@ impl ExportInfo {
 fn too_big_text(unpacked: u64) -> String {
     let mb = 1024 * 1024;
     format!(
-        "This device is too big for one file: {} MB, and the most is {} MB. {NOT_WRITTEN}",
+        "This device is too big for one file: {} MB, and the limit is {} MB. {NOT_WRITTEN}",
         unpacked.div_ceil(mb),
         crate::stores::PACK_MAX_UNPACKED / mb
     )
 }
 
 /// What a build says when nothing was written (it needs no "Export failed." before it).
-const NOT_WRITTEN: &str = "Nothing was written.";
+const NOT_WRITTEN: &str = "Nothing was exported.";
 
 /// The vJoy number of an output module name ("vJoy 3"); 0 for any other.
 fn vjoy_number_of(name: &str) -> i64 {
@@ -117,8 +117,8 @@ fn vjoy_number_of(name: &str) -> i64 {
     }
 }
 
-const NO_FILE: &str = "This device has no module file yet.";
-const TWINS_TAIL: &str = ": export it from the Device Library, where each has its own id.";
+const NO_FILE: &str = "This device has no module file yet, so there's nothing to export.";
+const TWINS_TAIL: &str = ". Export it from the Device Library, where each one has its own id.";
 
 /// `" ".join(text.split())`.
 fn fold(text: &str) -> String {

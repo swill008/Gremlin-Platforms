@@ -246,11 +246,11 @@ fn filter_friendly(
 fn left_out_text(labels: &[String]) -> String {
     match labels {
         [] => String::new(),
-        [one] => format!(" {one} was not copied. This device does not have {one}."),
+        [one] => format!(" {one} wasn't copied. This device doesn't have {one}."),
         _ => {
             let n = labels.len();
             format!(
-                " {} and {} were not copied. This device does not have them.",
+                " {} and {} weren't copied. This device doesn't have them.",
                 labels[..n - 1].join(", "),
                 labels[n - 1]
             )
@@ -667,7 +667,7 @@ impl ModuleImport {
             }
         };
         let Some(record) = record else {
-            return "Undo failed. There is nothing to undo.".to_owned();
+            return "There's nothing to undo.".to_owned();
         };
         let note = match &record.previous {
             None => match env.delete_path(&record.dest, "Configure Module") {
@@ -697,7 +697,7 @@ impl ModuleImport {
         direction: &str,
         window: &str,
     ) -> String {
-        const UNREADABLE: &str = "That file could not be read.";
+        const UNREADABLE: &str = "That file couldn't be read.";
         let name = device_name.trim();
         if name.is_empty() {
             return UNREADABLE.to_owned();
@@ -716,7 +716,7 @@ impl ModuleImport {
         };
         env.trace("READ", window, "import_file", &src, "ok");
         if doc.get("kind").and_then(Value::as_str) != Some("control.hardware") {
-            return "That file is not a module file.".to_owned();
+            return "That file isn't a module file.".to_owned();
         }
         let target = if direction.trim().to_lowercase() == "dest" {
             "dest"
@@ -725,10 +725,10 @@ impl ModuleImport {
         };
         let source_direction = file_direction(&doc, &src);
         if target == "source" && source_direction == Direction::Dest {
-            return "A vJoy file cannot be copied onto a stick.".to_owned();
+            return "This file is for a vJoy, so it can't be imported onto a stick.".to_owned();
         }
         if target == "dest" && source_direction == Direction::Source {
-            return "A stick file cannot be copied onto a vJoy.".to_owned();
+            return "This file is for a stick, so it can't be imported onto a vJoy.".to_owned();
         }
         // Built-ins without hardware (Keyboard, Logical Device) have no plugged-in buttons,
         // axes and hats to check against: by class (03 S90b).
@@ -741,9 +741,9 @@ impl ModuleImport {
             env.connected_limits(guid)
         };
         let Some(limits) = limits else {
-            return "This device is not connected, so the file cannot be checked.".to_owned();
+            return "This device isn't connected, so the file can't be checked.".to_owned();
         };
-        const CURRENT_BAD: &str = "The current file could not be read, so it was not replaced.";
+        const CURRENT_BAD: &str = "The current file couldn't be read, so it wasn't replaced.";
         let mut previous_background: Vec<Value> = Vec::new();
         let mut previous_bytes: Option<Vec<u8>> = None;
         if dest.is_file() {
@@ -775,7 +775,7 @@ impl ModuleImport {
             keep_keys,
             &previous_background,
         );
-        const NOT_WRITTEN: &str = "The module file could not be written.";
+        const NOT_WRITTEN: &str = "The module file couldn't be written.";
         let Ok(folder) = env.ensure_device_dir(name, guid) else {
             return NOT_WRITTEN.to_owned();
         };
@@ -850,7 +850,7 @@ impl ModuleImport {
         } else {
             lines.push("This device's background was kept.".to_owned());
         }
-        lines.push("Profile wires were not changed.".to_owned());
+        lines.push("Your profile's actions weren't changed.".to_owned());
         lines.push("The chosen file was left where it was.".to_owned());
         if let Some(bytes) = &previous_bytes {
             let backup = unique_archive(env, &folder, "module");
@@ -859,9 +859,8 @@ impl ModuleImport {
                     lines.push("The previous file was saved as".to_owned());
                     lines.push(name_of(&backup).replace('-', "\u{2011}"));
                 }
-                Err(_) => {
-                    lines.push("The previous file could not be saved to imported.".to_owned())
-                }
+                Err(_) => lines
+                    .push("The previous file couldn't be saved in the imported folder.".to_owned()),
             }
         }
         let mut book = lock(&self.book);
@@ -879,7 +878,7 @@ impl ModuleImport {
     }
 }
 
-const UNDO_FAILED: &str = "Undo failed. The previous module file could not be put back.";
+const UNDO_FAILED: &str = "Undo failed. The previous module file couldn't be put back.";
 
 #[cfg(test)]
 mod tests;

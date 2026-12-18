@@ -144,7 +144,7 @@ impl BuildPort for LibraryBuild<'_> {
             true,
         );
         if !out.ok {
-            out.error = format!("The autosave could not be kept: {}", out.error);
+            out.error = format!("The autosave couldn't be kept: {}", out.error);
         }
         out
     }
@@ -396,14 +396,14 @@ impl LibraryBuild<'_> {
             None => return fail("That saved setup is no longer in the Device Library."),
             Some(Err(why)) => {
                 return fail(&format!(
-                    "The saved setup's pack could not be read ({why})."
+                    "The saved setup's device file couldn't be read ({why})."
                 ))
             }
             Some(Ok(data)) => data,
         };
         let dest = export_name(dest);
         if port.is_inside_modules(&dest) {
-            return fail("A device file can't be saved inside the modules folder.");
+            return fail("A device file can't be saved inside the modules folder. Choose a different folder.");
         }
         // The device's name (`found[0].get("name")`: the list's record, not the setup's).
         let name = self
@@ -447,7 +447,8 @@ impl LibraryBuild<'_> {
         let dest = export_name(dest);
         if port.is_inside_modules(&dest) {
             return Exported {
-                error: "A device file can't be saved inside the modules folder.".to_owned(),
+                error: "A device file can't be saved inside the modules folder. Choose a different folder."
+                    .to_owned(),
                 ..Exported::default()
             };
         }

@@ -83,7 +83,7 @@ pub const GMAP_EXT: &str = ".gmap";
 /// The longest folder or file name the Library makes from a name (S57).
 pub const NAME_MAX: usize = 80;
 const FORMAT: i64 = 1;
-const GONE: &str = "That is no longer in the Device Library.";
+const GONE: &str = "That's no longer in the Device Library.";
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -747,7 +747,7 @@ fn write_and_read_back(
 ) -> String {
     let leaf = rel.rsplit('/').next().unwrap_or(rel);
     if let Err(e) = fs.write(rel, data) {
-        return format!("{leaf} could not be written ({e}).");
+        return format!("{leaf} couldn't be written ({e}).");
     }
     let back = fs.read(rel).ok().flatten();
     let same = |bytes: &[u8]| match entry {
@@ -762,7 +762,7 @@ fn write_and_read_back(
         != Some(true)
     {
         let _ = fs.remove_file(rel);
-        return format!("{leaf} was written but could not be read back.");
+        return format!("{leaf} was written but couldn't be read back.");
     }
     String::new()
 }
@@ -942,7 +942,8 @@ impl Library {
         let out = f(&mut doc)?;
         self.save(&doc).map_err(|e| {
             format!(
-                "The Device Library list could not be written ({}).",
+                "The Device Library list couldn't be saved ({}). Close any program that has it open, \
+                 then try again.",
                 fail_text(&e)
             )
         })?;
@@ -1427,7 +1428,9 @@ impl Library {
             if !row.guid.is_empty() {
                 let alias_before = self.env.alias(&row.guid, "");
                 if reset && alias_before.is_empty() {
-                    return LibResult::bad("This device has no name of yours to reset.");
+                    return LibResult::bad(
+                        "This device hasn't been renamed, so there's nothing to reset.",
+                    );
                 }
                 // An unplugged device has only its folder to say its name, and the rename gave
                 // the folder the user's: it takes the device's own name first (S68).
@@ -1460,10 +1463,12 @@ impl Library {
                     name_after: name.clone(),
                 });
             } else if reset {
-                return LibResult::bad("This device has no name of yours to reset.");
+                return LibResult::bad(
+                    "This device hasn't been renamed, so there's nothing to reset.",
+                );
             }
         } else if reset {
-            return LibResult::bad("Only a device has a name to reset.");
+            return LibResult::bad("Only a device can have its name reset.");
         }
         self.changing("", false, || {
             // S67a: the entry holds the name before and after, so Undo puts it back.
@@ -1616,7 +1621,7 @@ impl Library {
             };
             let setup = &mut setups_mut(&mut devices_mut(doc)[d])[s];
             if st(setup, "origin") != "autosave" {
-                return Err("Only an autosave can be kept this way.".to_owned());
+                return Err("Only an autosave can use Keep This Autosave.".to_owned());
             }
             if !truthy(setup.get("own")) {
                 titles.push(format!(
@@ -1672,7 +1677,8 @@ impl Library {
         let out = f(&mut doc)?;
         self.save(&doc).map_err(|e| {
             format!(
-                "The Device Library list could not be written ({}).",
+                "The Device Library list couldn't be saved ({}). Close any program that has it open, \
+                 then try again.",
                 fail_text(&e)
             )
         })?;
@@ -1830,7 +1836,7 @@ impl Library {
         background("write device file", move || {
             write_and_read_back(&*fs, &owned, &data, entry.as_ref())
         })
-        .unwrap_or_else(|why| format!("{leaf} could not be written ({why})."))
+        .unwrap_or_else(|why| format!("{leaf} couldn't be written ({why})."))
     }
 
     fn remove_files(&self, rels: &[String]) {
@@ -1948,7 +1954,8 @@ impl Library {
         if let Err(e) = self.save(&doc) {
             self.remove_files(&written);
             return LibResult::bad(format!(
-                "The Device Library list could not be written ({}).",
+                "The Device Library list couldn't be saved ({}). Close any program that has it open, \
+                 then try again.",
                 fail_text(&e)
             ));
         }
@@ -1957,7 +1964,7 @@ impl Library {
         let found: Vec<(usize, usize)> =
             keys.iter().filter_map(|k| find_setup(&saved, k)).collect();
         if found.len() != keys.len() {
-            return LibResult::bad("The Device Library list could not be read back.");
+            return LibResult::bad("The Device Library list couldn't be read back.");
         }
         let rows: Vec<SetupRow> = found
             .iter()
@@ -1977,7 +1984,7 @@ impl Library {
                     Ok(()) => gone,
                     Err(e) => {
                         warnings.push(format!(
-                            "Old autosaves were not removed ({}).",
+                            "Old autosaves weren't removed ({}).",
                             fail_text(&e)
                         ));
                         Vec::new()
@@ -1986,7 +1993,7 @@ impl Library {
             }
             Err(e) => {
                 warnings.push(format!(
-                    "Old autosaves were not removed ({}).",
+                    "Old autosaves weren't removed ({}).",
                     fail_text(&e)
                 ));
                 Vec::new()
@@ -2013,7 +2020,9 @@ impl Library {
         if !data.starts_with(b"PK") {
             // Gripe 92: plain words in the window, the exact cause in the log.
             log::warn!(target: "system", "{file_name} could not be read (File is not a zip file).");
-            return LibResult::bad("This file can't be read.");
+            return LibResult::bad(
+                "This file can't be read. Check that it's the right file and try again.",
+            );
         }
         // `_bg("read device file", _read_pack, data)`: read on a program thread inside the
         // Device Library's changes (10 section 6).
@@ -2148,7 +2157,8 @@ impl Library {
         if let Err(e) = self.save(&doc) {
             self.remove_files(std::slice::from_ref(&dest));
             return LibResult::bad(format!(
-                "The Device Library list could not be written ({}).",
+                "The Device Library list couldn't be saved ({}). Close any program that has it open, \
+                 then try again.",
                 fail_text(&e)
             ));
         }
@@ -2343,7 +2353,8 @@ impl Library {
         }
         if let Err(e) = self.save(&doc) {
             return LibResult::bad(format!(
-                "The Device Library list could not be written ({}).",
+                "The Device Library list couldn't be saved ({}). Close any program that has it open, \
+                 then try again.",
                 fail_text(&e)
             ));
         }
@@ -2437,7 +2448,7 @@ impl Library {
         }
         if row.state != "connected" && row.module.is_empty() {
             return LibResult::bad(format!(
-                "{} isn't plugged in: use Remove from Library… instead.",
+                "{} isn't plugged in, so use Remove from Library… instead.",
                 row.name
             ));
         }
@@ -2600,7 +2611,7 @@ impl Library {
         let which = if which == "before" { "before" } else { "after" };
         let side = match entry.get(which) {
             Some(Value::Object(o)) if !o.is_empty() => o,
-            _ => return (false, "There is nothing to put back.".to_owned()),
+            _ => return (false, "There's nothing to put back.".to_owned()),
         };
         let other_key = if which == "before" { "after" } else { "before" };
         let other = match entry.get(other_key) {
@@ -2634,12 +2645,12 @@ impl Library {
                     };
                     if let Err(e) = self.fs.write(&rel, &bytes) {
                         let why = os_error_text(&e, &self.fs.display(&rel), OsStyle::Errno);
-                        return (false, format!("{name} could not be put back. {why}"));
+                        return (false, format!("{name} couldn't be put back. {why}"));
                     }
                 } else if self.fs.exists(&rel) {
                     if let Err(e) = self.fs.remove_file(&rel) {
                         let why = os_error_text(&e, &self.fs.display(&rel), OsStyle::WinError);
-                        return (false, format!("{name} could not be put back. {why}"));
+                        return (false, format!("{name} couldn't be put back. {why}"));
                     }
                 }
             }
@@ -2687,7 +2698,7 @@ impl Library {
                     let why = os_error_text(&e, &self.fs.display(LIST_NAME), style);
                     return (
                         false,
-                        format!("The Device Library list could not be put back. {why}"),
+                        format!("The Device Library list couldn't be put back. {why}"),
                     );
                 }
             }
@@ -2859,11 +2870,11 @@ fn py_int(v: &Value) -> Option<i64> {
 /// Why an action isn't offered for a built-in input (S6).
 pub fn built_in_refusal(name: &str, what: &str) -> String {
     let who = if name.is_empty() { "This" } else { name };
-    format!("{who} is a built-in input: {what} isn't offered for it.")
+    format!("{who} is an internal input, so {what} isn't available for it.")
 }
 
 fn plugged_in(name: &str) -> String {
-    format!("{name} is plugged in: use Clear Setup… or Delete Saved Setups… instead.")
+    format!("{name} is plugged in, so use Clear Setup… or Delete Saved Setups… instead.")
 }
 
 /// What a part is called (`PART_LABELS`).
@@ -3359,7 +3370,7 @@ impl Steps {
     pub fn undo(&self) -> LibResult {
         let step = lock(&self.state).0.last().cloned();
         let Some(step) = step else {
-            return LibResult::bad("There is nothing to undo.");
+            return LibResult::bad("There's nothing to undo.");
         };
         let out = self.run(&step, "before");
         if out.ok {
@@ -3377,7 +3388,7 @@ impl Steps {
     pub fn redo(&self) -> LibResult {
         let step = lock(&self.state).1.last().cloned();
         let Some(step) = step else {
-            return LibResult::bad("There is nothing to redo.");
+            return LibResult::bad("There's nothing to redo.");
         };
         let out = self.run(&step, "after");
         if out.ok {
@@ -4177,13 +4188,13 @@ mod tests {
         // Never offered Remove from Library.
         let out = f.lib.remove_device(&rows[1].key);
         assert!(
-            !out.ok && out.error.contains("built-in input"),
+            !out.ok && out.error.contains("internal input"),
             "{}",
             out.error
         );
         assert_eq!(
             built_in_refusal("", "X"),
-            "This is a built-in input: X isn't offered for it."
+            "This is an internal input, so X isn't available for it."
         );
     }
 
@@ -4380,7 +4391,7 @@ mod tests {
         f.fail.store(true, Ordering::SeqCst);
         let out = autosave(&f, "stick deleted");
         assert!(!out.ok);
-        assert!(out.error.contains("could not be written"), "{}", out.error);
+        assert!(out.error.contains("couldn't be written"), "{}", out.error);
         assert!(f.lib.devices().iter().all(|r| r.setups.is_empty()));
         assert_eq!(f.gmaps(), 0);
     }
@@ -4393,11 +4404,7 @@ mod tests {
         f.garble.store(true, Ordering::SeqCst);
         let out = autosave(&f, "before Copy");
         assert!(!out.ok);
-        assert!(
-            out.error.contains("could not be read back"),
-            "{}",
-            out.error
-        );
+        assert!(out.error.contains("couldn't be read back"), "{}", out.error);
         assert!(f.first().setups.is_empty());
         assert_eq!(f.gmaps(), 0);
         // The second of two profiles failing leaves none of the first.
@@ -4501,7 +4508,7 @@ mod tests {
         );
         let gone = f.lib.rename("dev-nope", "X");
         assert!(!gone.ok);
-        assert_eq!(gone.error, "That is no longer in the Device Library.");
+        assert_eq!(gone.error, "That's no longer in the Device Library.");
     }
 
     #[test]
@@ -5536,7 +5543,7 @@ mod tests {
         let kept = KeptMap(HashMap::from([("k".to_owned(), b"x".to_vec())]));
         assert_eq!(
             f.lib.restore_history(&entry, "before", &kept),
-            (false, "There is nothing to put back.".to_owned())
+            (false, "There's nothing to put back.".to_owned())
         );
         let (ok, _) = f.lib.restore_history(&entry, "after", &kept);
         assert!(ok);

@@ -314,7 +314,7 @@ pub fn plain_read_reason(kind: FileKind, reason: &str) -> String {
                 return "This isn't a profile file.".to_owned();
             }
             if newer_profile_version(reason) {
-                return "This profile was made by a newer version of the program.".to_owned();
+                return "This profile was made by a newer version of Gremlin-Platforms. Update the program to open it.".to_owned();
             }
         }
         FileKind::DeviceFile => {
@@ -327,7 +327,7 @@ pub fn plain_read_reason(kind: FileKind, reason: &str) -> String {
             }
         }
     }
-    "This file can't be read.".to_owned()
+    "This file can't be read. Check that it's the right file and try again.".to_owned()
 }
 
 /// "This profile is of version N; only versions ... can be read." with N above every
