@@ -2901,3 +2901,9 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-18 | Two-PC sharing test (6 routes, 2 scripts) + report | lead test | ~15-20 min (guess) | ~11 min | 15:23-15:34 |
 | 2026-12-18 | Code audit before the sharing fixes: 3 read-only agents (Sonnet) + lead checks and 2 more PC B tests | review / read-only study | 5-10 min | 2-3 min (agents), ~7 min with the lead | 15:39-15:46, approximate |
 | 2026-12-18 | Eight pictures for sharing devices, on real screenshots | lead mock-up | 5-10 min | ~10 min | approximate |
+| 2026-12-18 | Sharing devices: spec, shared core and contract (lead) | lead planning + code | - | ~11 min | 16:02-16:12 |
+| 2026-12-18 | Sharing devices: 8 agents side by side (3 Opus, 5 Sonnet) | agent feature / docs | 5-10 min each | 6-21 min each, 22 min in all | 16:12-16:34; S-LIB longest |
+| 2026-12-18 | Sharing devices: merge, test fixes, two-PC test to green, Logical Device fault | lead merge + fixes | ~15 min | ~45 min | 16:22-17:13 |
+| 2026-12-18 | Sharing devices: full suites (Rust 4648, Python 1838, windows 144 + audit 5), pictures | full test run | ~15 min | ~18 min | 17:05-17:23 |
+| 2026-12-18 | Sharing devices: package, installer, backup, install, check | installer and install | ~6 min | ~5 min | 17:23-17:28 |
+| 2026-12-18 | Sharing devices, the whole batch | whole batch | 75-100 min (estimate) | ~86 min | 16:02-17:28 |
