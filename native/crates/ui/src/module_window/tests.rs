@@ -1043,10 +1043,11 @@ fn the_home_band_has_show_disconnected_right_after_compact_view() {
     assert!(page.contains("card.connected = info.connected !== false"));
 }
 
-/// Fails on the old source: no Sensitivity… on the card, no greyed items with a reason, no
-/// tag, and Enter and a double-click opened Device Bindings of any card.
+/// Fails on the old source: Open Device Bindings, Device Mapping Editor, Auto Mapping Tool,
+/// Search, Copy Setup, Change vJoy Output, Export and Import were greyed on an unplugged card
+/// and Enter and a double-click left Device Bindings shut (D-OFFLINE-EDIT, 03 S88, S150).
 #[test]
-fn the_card_menu_has_sensitivity_and_greys_what_an_unplugged_device_cannot_do() {
+fn the_card_menu_has_sensitivity_and_greys_only_what_needs_the_device_itself() {
     let card = qml(include_str!("../../../../../qml/StatusCard.qml"));
     assert!(card.contains("import \"sensitivity_open.js\" as SensitivityOpen"));
     assert!(card.contains("SensitivityOpen.forDevice(_card.guid,"));
@@ -1058,23 +1059,38 @@ fn the_card_menu_has_sensitivity_and_greys_what_an_unplugged_device_cannot_do() 
     // unavailable items are hidden.
     assert!(card.contains("o.tip = _card.notConnectedWhy"));
     assert!(card.contains("o.shownOff = true"));
-    assert!(card.contains("_needsDevice(dest ? \"Output View\" : \"Open Device Bindings\""));
     for item in [
-        "Device Mapping Editor",
-        "Auto Mapping Tool",
         "Calibration",
         "vJoy Viewer",
         "Device Information",
-        "Search this device",
-        "Copy Setup to Another Stick\u{2026}",
-        "Export Device\u{2026}",
-        "Import Device\u{2026}",
+        "Swap with Another Stick\u{2026}",
     ] {
         assert!(
             card.contains(&format!("_needsDevice(\"{item}\"")),
             "{item} is greyed on an unplugged card"
         );
     }
+    assert_eq!(
+        card.matches("_needsDevice(\"").count(),
+        4,
+        "no other item is greyed on an unplugged card"
+    );
+    for item in [
+        "dest ? \"Output View\" : \"Open Device Bindings\"",
+        "\"Device Mapping Editor\"",
+        "\"Auto Mapping Tool\"",
+        "\"Search this device\"",
+        "\"Copy Setup to Another Stick\u{2026}\"",
+        "\"Change vJoy Output\u{2026}\"",
+        "\"Import Device\u{2026}\"",
+    ] {
+        assert!(
+            card.contains(&format!("MenuModel.action({item}")),
+            "{item} works on an unplugged card"
+        );
+    }
+    // Export Device… still needs the module file.
+    assert!(card.contains("MenuModel.action(\"Export Device\u{2026}\", function() { _card.exportDevice() }, _card.isModule)"));
     // What it keeps.
     // The layout items work on an unplugged card too (D-NF2-DC-DETAILS 1).
     for item in [
@@ -1111,7 +1127,7 @@ fn the_card_menu_has_sensitivity_and_greys_what_an_unplugged_device_cannot_do() 
         "MenuModel.action(_card.hasImage ? \"Change Device Image\u{2026}\" : \"Add Device Image\u{2026}\","
     ));
     assert!(card.contains("MenuModel.action(\"Remove Device Image\""));
-    // The tag, and Enter / double-click leave Device Bindings shut.
+    // The tag, and Enter / double-click open Device Bindings, plugged in or not.
     assert!(card.contains("text: \"Not connected\""));
     assert!(card.contains("opacity: _card.connected ? 1 : 0.55"));
     assert!(card.contains("Keys.onReturnPressed: _openBindings()"));

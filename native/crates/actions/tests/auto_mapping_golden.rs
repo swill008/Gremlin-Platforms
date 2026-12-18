@@ -83,6 +83,7 @@ impl MapperWorld for World {
                 slug: s["slug"].as_str().unwrap().into(),
                 name: s["name"].as_str().unwrap().into(),
                 guid: s["guid"].as_str().unwrap().into(),
+                folder_id: String::new(),
                 dir: s["dir"].as_str().unwrap().into(),
                 claim: claim_of(&s["claim"]),
             })

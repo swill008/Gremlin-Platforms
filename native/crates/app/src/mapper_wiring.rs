@@ -161,6 +161,7 @@ impl MapperWorld for AppMapperWorld {
                 slug: m.slug,
                 name: m.name,
                 guid: norm_guid(&m.bound_guid),
+                folder_id: m.folder_id,
                 dir: m.dir,
                 claim: m.claim,
             })

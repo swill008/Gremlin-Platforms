@@ -49,6 +49,9 @@ pub struct SourceRow {
     pub name: String,
     /// The bound device id, braces removed (may be empty).
     pub guid: String,
+    /// The id key the device's folder holds (`Module::folder_id`, may be empty): names the
+    /// device of a module that is not plugged in and has no bound id (D-OFFLINE-EDIT).
+    pub folder_id: String,
     pub dir: PathBuf,
     pub claim: Claim,
 }
@@ -145,11 +148,17 @@ fn parse_uuid(text: &str) -> Option<String> {
 }
 
 /// `_source_uuid`: the input module's device by id, never by its name (twins share a name,
-/// 03 S90a): its bound id; else the one plugged-in device whose folder is this module's.
+/// 03 S90a): its bound id; else the id its folder holds, so a device that is not plugged in
+/// gets its bindings under its own id (03 S150); else the one plugged-in device whose folder
+/// is this module's.
 fn source_device(world: &dyn MapperWorld, source: &SourceRow) -> Option<String> {
     let text = source.guid.trim();
     if !text.is_empty() {
         return parse_uuid(text);
+    }
+    let folder_id = source.folder_id.trim();
+    if !folder_id.is_empty() {
+        return parse_uuid(folder_id);
     }
     if source.dir.as_os_str().is_empty() {
         return None;

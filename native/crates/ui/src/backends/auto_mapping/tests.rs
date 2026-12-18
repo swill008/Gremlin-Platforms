@@ -56,6 +56,8 @@ struct FakeRegistry {
     inputs: Result<Vec<Module>, String>,
     own: BTreeMap<String, PathBuf>,
     vjoy: Result<Vec<(u32, Module)>, String>,
+    /// The slugs of the modules whose device is not plugged in.
+    gone: Vec<String>,
 }
 
 impl ModuleRegistry for FakeRegistry {
@@ -72,6 +74,10 @@ impl ModuleRegistry for FakeRegistry {
 
     fn vjoy_modules(&self) -> Result<Vec<(u32, Module)>, String> {
         self.vjoy.clone()
+    }
+
+    fn connected(&self, module: &Module) -> bool {
+        !self.gone.contains(&module.slug)
     }
 }
 
@@ -115,6 +121,7 @@ fn rows_match_what_python_gives_for_every_golden_case() {
                 .iter()
                 .map(|pair| (pair[0].as_u64().unwrap() as u32, module_of(&pair[1])))
                 .collect()),
+            gone: Vec::new(),
         };
         let backend = RustAutoMappingBackend::new(Arc::new(registry));
         assert_eq!(
@@ -136,6 +143,7 @@ fn a_read_that_raised_carries_its_text_for_the_list_to_log() {
         inputs: Err("OSError: no modules folder".into()),
         own: BTreeMap::new(),
         vjoy: Err("RuntimeError: no output layer".into()),
+        gone: Vec::new(),
     }));
     assert_eq!(
         backend.modules(Kind::Input),
@@ -145,6 +153,39 @@ fn a_read_that_raised_carries_its_text_for_the_list_to_log() {
         backend.modules(Kind::Output),
         Err("RuntimeError: no output layer".to_owned())
     );
+}
+
+/// Fails on the old code: the input list gave an unplugged device's name as it was, so
+/// nothing told it from a plugged-in one (D-OFFLINE-EDIT, 03 S150).
+#[test]
+fn an_input_module_of_a_device_that_is_not_plugged_in_ends_in_not_connected() {
+    let stick = |slug: &str, name: &str| Module {
+        slug: slug.into(),
+        dir: PathBuf::from(format!("M/{slug}")),
+        name: name.into(),
+        bound_guid: String::new(),
+        direction: Direction::Source,
+        claim: Claim {
+            buttons: [1].into_iter().collect(),
+            ..Claim::default()
+        },
+        calibration: BTreeMap::new(),
+        folder_id: String::new(),
+    };
+    let registry = FakeRegistry {
+        inputs: Ok(vec![stick("here", "Here"), stick("gone", "Gone")]),
+        own: BTreeMap::new(),
+        vjoy: Ok(Vec::new()),
+        gone: vec!["gone".to_owned()],
+    };
+    let backend = RustAutoMappingBackend::new(Arc::new(registry));
+    let names: Vec<String> = backend
+        .modules(Kind::Input)
+        .unwrap()
+        .into_iter()
+        .map(|row| row.name)
+        .collect();
+    assert_eq!(names, ["Gone (Not connected)", "Here"]);
 }
 
 struct CountSink(AtomicUsize);
