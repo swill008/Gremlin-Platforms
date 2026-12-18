@@ -1020,7 +1020,12 @@ fn not_plugged(rows: &[Row], facts: &dyn Facts) -> Hits {
 fn not_linked(rows: &[Row]) -> Hits {
     let mut found = Hits::new();
     for (i, row) in rows.iter().enumerate() {
-        let Some(link) = &row.unlinked else {
+        // Said once, where the action is, not again in every mode that inherits it.
+        let Some(link) = row
+            .unlinked
+            .as_ref()
+            .filter(|_| row.inherited_from.is_empty())
+        else {
             continue;
         };
         let input = row.input_id.parse().map_or_else(

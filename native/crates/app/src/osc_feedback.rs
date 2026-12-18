@@ -48,7 +48,6 @@ use gremlin_core::py_repr::{float_repr, str_repr};
 use gremlin_core::run_scope::HostTimer;
 use gremlin_core::sync::lock;
 use gremlin_core::trace::{OscArea, OscOpts, Tracer};
-use gremlin_core::wiring::LogicalDevice;
 use gremlin_os_win::osc_net::OscServerSettings;
 use serde_json::Value as Json;
 
@@ -1136,12 +1135,14 @@ impl OscFeedback {
 /// The engine's mode and Run state: (mode name, Some(paused) while a Run is on, else None).
 pub type RunState = Arc<dyn Fn() -> (String, Option<bool>) + Send + Sync>;
 
-/// The sources as the test-mode app has them (the Logical Device with its labels from its
-/// module file, `LogicalDevice::with_labels`).
+/// The value of a Logical Device input by its uid, else its label; None: there is none now.
+pub type LogicalValue = Arc<dyn Fn(&str) -> Option<InputValue> + Send + Sync>;
+
+/// The sources as the test-mode app has them.
 pub struct AppFeedbackSources {
     pub run: RunState,
     pub vjoy: Arc<dyn VJoyReader>,
-    pub logical: LogicalDevice,
+    pub logical: LogicalValue,
     pub osc: Weak<AppOscHost>,
 }
 
@@ -1154,13 +1155,8 @@ impl FeedbackSources for AppFeedbackSources {
         self.vjoy.vjoy_value(device, input_type, input)
     }
 
-    /// `_logical`: `by_uid(key)`, else `device[key]` (the label).
     fn logical(&self, key: &str) -> Option<InputValue> {
-        let (input_type, id) = match self.logical.controls().iter().find(|c| c.uid == key) {
-            Some(control) => (control.input_type, control.id),
-            None => self.logical.by_label(key)?,
-        };
-        self.logical.value(input_type, id)
+        (self.logical)(key)
     }
 
     fn osc_input(&self, key: &str) -> Option<(String, InputValue)> {

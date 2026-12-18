@@ -179,7 +179,10 @@ fn the_setup_becomes_the_sticks() {
 
         let device = rig.device(NAME);
         assert!(device.get("imported").is_none(), "{device}");
-        assert_eq!(device["id"], json!(rig.here.replace(['-', '{', '}'], "")));
+        assert_eq!(
+            device["id"],
+            json!(rig.here.replace(['-', '{', '}'], "").to_uppercase())
+        );
         assert!(rig.bound(&rig.here) && !rig.bound(&rig.sams));
         let text = std::fs::read_to_string(&saved).unwrap().to_uppercase();
         assert!(text.contains(HERE) && !text.contains(SAMS), "{text}");
@@ -204,7 +207,7 @@ fn not_now_leaves_both_devices() {
         assert!(rig.setups.answer(false));
         assert!(rig.bound(&rig.sams) && !rig.bound(&rig.here));
         assert!(rig.device(NAME).get("imported").is_none());
-        let id = |guid: &str| json!(guid.replace(['-', '{', '}'], ""));
+        let id = |guid: &str| json!(guid.replace(['-', '{', '}'], "").to_uppercase());
         assert_eq!(rig.device(NAME)["id"], id(&rig.sams));
         assert_eq!(rig.device("Pilot (2)")["id"], id(&rig.here));
         assert!(rig.setups.next().is_none());

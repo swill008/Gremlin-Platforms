@@ -622,7 +622,7 @@ function topics() {
                 + "<li>If the name is already taken, the new one gets \"(2)\". It keeps that name and has its own card on Home.</li>"
                 + "<li>If the file's device already has a folder here, you can't use <b>As a new device</b>. <b>Import</b> stays gray and says why, so choose <b>Onto an existing device</b>.</li>"
                 + "</ul></li>"
-                + "<li>If the file's device isn't here and no stick here has its name, <b>As a new device</b> is already selected, and the name box starts with the file's device name.</li>"
+                + "<li><b>As a new device</b> is already selected when no stick here has the file's id or name. The name box then starts with the file's device name.</li>"
                 + "<li>If exactly one stick here has the file's name, <b>Onto an existing device</b> is chosen with that stick. That holds even for a stick you never set up. With two or more of that name, <b>As a new device</b> stays chosen and you pick.</li>"
                 + "<li>A program from the file does nothing until you link it, even when the same path exists on your PC. Link it in the warning or later in Health.</li>"
                 + "<li>The file's sounds go into the target device's own folder, so they travel with the stick. A sound whose name is taken by a different sound gets a free name.</li>"

@@ -1357,7 +1357,7 @@ pub fn device_limits(live: &[LiveDevice], guid: &str) -> Option<Controls> {
 }
 
 /// `_vjoy_number`: N of "vJoy N" (0: not a vJoy name).
-fn vjoy_number(name: &str) -> i64 {
+pub(crate) fn vjoy_number(name: &str) -> i64 {
     let lower = name.trim().to_lowercase();
     let Some(rest) = lower.strip_prefix("vjoy") else {
         return 0;

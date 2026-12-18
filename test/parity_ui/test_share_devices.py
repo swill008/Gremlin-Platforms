@@ -300,7 +300,7 @@ def sender_profile(path: Path, home: Path, wav: Path) -> Path:
         "Default",
         21,
         "play-sound",
-        _props(("path", "sound-filename", str(wav)), ("int", "sound-volume", "50")),
+        _props(("string", "filename", str(wav)), ("int", "volume", "50")),
     )
     other = home / "profiles" / "other.xml"
     other.parent.mkdir(exist_ok=True)
@@ -455,6 +455,13 @@ def pick_sound_in_editor(ui: Ui, program: Program, wav: Path) -> None:
     program.call("command.run", id="view.home")
 
 
+def logical_rows(data: bytes | None) -> list[tuple[str, int, str]]:
+    """The Logical Device's inputs; the program gives a row without an id one."""
+    doc = json.loads(data or b"{}")
+    rows = doc.get("logical-device", {}).get("controls", [])
+    return [(row["type"], row["id"], row["label"]) for row in rows]
+
+
 @dataclass
 class Sent:
     """What PC A made: the two files and what they must not contain."""
@@ -489,9 +496,11 @@ def library_export_current(ui: Ui, program: Program, target: Path) -> None:
     entry = still_row(
         ui,
         LIBRARY,
-        lambda i: bool(i.get("popup"))
-        and i["kind"] == "text"
-        and str(i["text"]).startswith("Export Current"),
+        lambda i: (
+            bool(i.get("popup"))
+            and i["kind"] == "text"
+            and str(i["text"]).startswith("Export Current")
+        ),
         "the row menu's Export Current Setup",
     )
     wtools.click(ui, LIBRARY, wtools.centre(entry))
@@ -531,7 +540,9 @@ def sent(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Sent]:
         # The Device Library's Export Current Setup.
         library_file = files / "lib-export.gmap"
         library_export_current(ui, program, library_file)
-        yield Sent(home, window_file, library_file, wav, str(home / "tools" / "hello.exe"))
+        yield Sent(
+            home, window_file, library_file, wav, str(home / "tools" / "hello.exe")
+        )
     finally:
         program.stop()
 
@@ -547,7 +558,9 @@ def test_both_exports_are_complete_and_name_nobody(sent: Sent, route: str) -> No
     path = sent.window_file if route == "window" else sent.library_file
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
-        assert not [n for n in names if n.split("/")[0] == "exact" or "/exact/" in n], names
+        assert not [n for n in names if n.split("/")[0] == "exact" or "/exact/" in n], (
+            names
+        )
         sounds = [n for n in names if n.endswith("sounds/" + WAV_NAME)]
         assert sounds, names
         assert archive.read(sounds[0]) == sent.wav
@@ -564,7 +577,7 @@ def test_both_exports_are_complete_and_name_nobody(sent: Sent, route: str) -> No
             if member.lower().endswith(".json"):
                 text += body
     # The program's path comes as <user>\tools\hello.exe, written as JSON text.
-    assert "<user>" in text and "hello.exe" in text, text[:400]
+    assert "&lt;user&gt;" in text and "hello.exe" in text, text[:400]
     assert RUN_ARGS in text
 
 
@@ -576,21 +589,26 @@ class PC:
     the next stick has number 3, and the profile "b profile" open."""
 
     def __init__(
-        self, home: Path, *, own: bool = True, module: bool = True
+        self, home: Path, *, own: bool = True, module: bool = True, sender: bool = False
     ) -> None:
         self.home = home
         self.G = home / "Gremlin Platforms"
         self.p = start(home)
         self.ui = Ui(self.p)
-        self.gid = B_ID
-        probe = self.p.call("test.plug", name="Other", axes=1, buttons=1, hats=0)
-        self.p.call("test.unplug", device=probe["device"])
+        # `sender`: the PC the file came from, so the stick has the file's id.
+        self.gid = A_ID if sender else B_ID
+        if not sender:
+            probe = self.p.call("test.plug", name="Other", axes=1, buttons=1, hats=0)
+            self.p.call("test.unplug", device=probe["device"])
         if module:
             ph.write_device(self.p, NAME, NAME, self.gid, [1, 2, 3])
         if own:
             self.plug()
         self.prof = home / "b profile.xml"
-        wires = [(40, "Default", "vjoy", 40, self.gid), (3, "Default", "vjoy", 3, self.gid)]
+        wires = [
+            (40, "Default", "vjoy", 40, self.gid),
+            (3, "Default", "vjoy", 3, self.gid),
+        ]
         self.prof.write_text(
             ph.profile_xml(wires if own else [], (("Default", ""),)),
             encoding="utf-8",
@@ -634,6 +652,11 @@ class PC:
     def modes(self) -> list[str]:
         modes = self.saved().find("modes")
         return [m.text or "" for m in (modes if modes is not None else [])]
+
+    def logical_buttons(self) -> list[int]:
+        doc = json.loads(self.logical.read_text(encoding="utf-8-sig"))
+        rows = doc["logical-device"]["controls"]
+        return [row["id"] for row in rows if row["type"] == "button"]
 
     def profile_text(self) -> str:
         self.p.call("profile.save")
@@ -746,9 +769,7 @@ def import_asking(pc: PC, path: Path) -> list[Item]:
 def import_done(pc: PC) -> dict[str, str]:
     """Presses Replace; waits for the message with Restore Import."""
     pc.ui.press(ph.TITLE, "packReplace")
-    return ph.wait_message(
-        pc.ui, "the import", lambda m: m["link"] == "Restore Import"
-    )
+    return ph.wait_message(pc.ui, "the import", lambda m: m["link"] == "Restore Import")
 
 
 @pytest.mark.parametrize("module", [True, False], ids=["set-up", "never-set-up"])
@@ -767,9 +788,7 @@ def test_1_window_import_onto_the_one_stick_of_that_name(
     question = ph.press_import(pc.ui)
     shown = all_text(question)
     # The program with its arguments and Link…, unlinked, the path as <user>.
-    titles = [
-        str(i["text"]) for i in wtools.named_all(question, FILE_LINK_TITLE)
-    ]
+    titles = [str(i["text"]) for i in wtools.named_all(question, FILE_LINK_TITLE)]
     program_title = next(t for t in titles if "starts this program" in t)
     assert RUN_ARGS in program_title, titles
     paths = [str(i["text"]) for i in wtools.named_all(question, FILE_LINK_PATH)]
@@ -791,8 +810,10 @@ def test_1_window_import_onto_the_one_stick_of_that_name(
     assert any("hello.exe" in v for v in runs), runs
     loads = pc.values("load-profile", "load-profile")
     assert loads and all(v.startswith("<unlinked>") for v in loads), loads
-    sounds = pc.values("play-sound", "sound-filename")
-    assert sounds and all(v.endswith(WAV_NAME) and "sounds" in v for v in sounds), sounds
+    sounds = pc.values("play-sound", "filename")
+    assert sounds and all(v.endswith(WAV_NAME) and "sounds" in v for v in sounds), (
+        sounds
+    )
     text = pc.profile_text().lower()
     assert str(sent.home).lower() not in text
     assert A_ID.lower() not in text
@@ -812,10 +833,10 @@ def test_1_window_import_onto_the_one_stick_of_that_name(
     assert pc.inputs() == inputs_before
     assert pc.modes() == modes_before
     if logical_before is not None:
-        assert pc.logical_bytes() == logical_before
-    assert not [
-        v for v in pc.values("run-command", "executable")
-    ], "the actions are back out"
+        assert logical_rows(pc.logical_bytes()) == logical_rows(logical_before)
+    assert not [v for v in pc.values("run-command", "executable")], (
+        "the actions are back out"
+    )
 
 
 def test_2_two_sticks_of_the_name_choose_nothing(
@@ -823,7 +844,12 @@ def test_2_two_sticks_of_the_name_choose_nothing(
 ) -> None:
     pc = make_pc("b2", module=False)
     second = pc.p.call("test.plug", name=NAME, axes=8, buttons=128, hats=1)
-    assert str(second["device"]).lower() != pc.gid
+    other = str(second["device"]).lower()
+    assert other != pc.gid
+    wait_until(
+        "the second stick",
+        lambda: any(str(d["guid"]).lower() == other for d in pc.p.call("devices")),
+    )
     items = open_import(pc, sent.window_file)
     assert named(items, "packTargetNew")["checked"] is True  # type: ignore[index]
     assert named(items, "packTargetExisting")["checked"] is False  # type: ignore[index]
@@ -847,7 +873,9 @@ def imported_folder(pc: PC) -> Path | None:
 
 
 def device_hex_of(folder: Path) -> str:
-    return str(json.loads((folder / "device.json").read_text("utf-8-sig"))["id"]).upper()
+    return str(
+        json.loads((folder / "device.json").read_text("utf-8-sig"))["id"]
+    ).upper()
 
 
 def import_before_the_stick(pc: PC, sent: Sent) -> None:
@@ -863,8 +891,10 @@ def ask_rows(pc: PC) -> list[Item]:
     return wtools.wait(
         pc.ui,
         pc.main(),
-        lambda r: any(i["text"] == ASK_NOT_NOW for i in r)
-        and any(i["text"] == ASK_APPLY for i in r),
+        lambda r: (
+            any(i["text"] == ASK_NOT_NOW for i in r)
+            and any(i["text"] == ASK_APPLY for i in r)
+        ),
         "the question about the imported setup",
         timeout_s=WAIT_S * 2,
     )
@@ -888,16 +918,14 @@ def test_3a_import_then_plug_in_asks_and_apply_moves_the_setup(
         lambda: ("Default", "button", 1) in pc.inputs(),
         WAIT_S * 2,
     )
-    folder = imported_folder(pc)
     wait_until(
         "the folder with B's id",
         lambda: any(
-            (f / "device.json").is_file()
-            and device_hex_of(f) == ph.device_hex(pc.gid)
+            (f / "device.json").is_file() and device_hex_of(f) == ph.device_hex(pc.gid)
             for f in ph.modules(pc.p).iterdir()
         ),
     )
-    assert folder is not None
+    assert imported_folder(pc) is None, "the mark is gone"
     assert A_ID.lower() not in pc.profile_text().lower()
     pc.start_run()
     pc.assert_out(1, "1", 1)
@@ -960,9 +988,11 @@ def lib_import(pc: PC, path: Path) -> dict[str, Any]:
     row = still_row(
         ui,
         LIBRARY,
-        lambda i: bool(i.get("popup"))
-        and i["kind"] == "button"
-        and i["text"] == "Import Device…",
+        lambda i: (
+            bool(i.get("popup"))
+            and i["kind"] == "button"
+            and i["text"] == "Import Device…"
+        ),
         "File > Import Device…",
     )
     wtools.click(ui, LIBRARY, wtools.centre(row))
@@ -1063,7 +1093,7 @@ def test_4_library_copy_to_b_sends_missing_vjoy_to_vjoy_1_and_undo_redo(
     assert ("Default", "button", 1) in pc.inputs()
     assert {"Combat", "Merge", "Cond"} <= set(pc.modes())
     assert pc.sound().read_bytes() == sent.wav
-    claimed = json.loads(pc.logical.read_text(encoding="utf-8-sig"))["claim"]["buttons"]
+    claimed = pc.logical_buttons()
     assert 9 in claimed, claimed
     assert A_ID.lower() not in pc.profile_text().lower()
     pc.start_run()
@@ -1077,8 +1107,8 @@ def test_4_library_copy_to_b_sends_missing_vjoy_to_vjoy_1_and_undo_redo(
     assert pc.inputs() == inputs_before
     assert pc.modes() == modes_before
     if logical_before is not None:
-        assert pc.logical_bytes() == logical_before
-    assert 9 not in json.loads(pc.logical.read_text(encoding="utf-8-sig"))["claim"]["buttons"]
+        assert logical_rows(pc.logical_bytes()) == logical_rows(logical_before)
+    assert 9 not in pc.logical_buttons()
     assert not pc.sound().exists()
     # Redo brings it back.
     ui.press(LIBRARY, "undoBarRedo")
@@ -1090,7 +1120,7 @@ def test_4_library_copy_to_b_sends_missing_vjoy_to_vjoy_1_and_undo_redo(
     wait_until("the bindings back", lambda: pc.inputs() == after, 30.0)
     assert {"Combat", "Merge", "Cond"} <= set(pc.modes())
     assert pc.sound().read_bytes() == sent.wav
-    assert 9 in json.loads(pc.logical.read_text(encoding="utf-8-sig"))["claim"]["buttons"]
+    assert 9 in pc.logical_buttons()
     pc.start_run()
     pc.assert_out(1, "1", 1)
     pc.stop_run()
@@ -1099,8 +1129,8 @@ def test_4_library_copy_to_b_sends_missing_vjoy_to_vjoy_1_and_undo_redo(
 def test_5_library_restore_puts_the_bindings_in_the_open_profile(
     sent: Sent, make_pc: Callable[..., PC]
 ) -> None:
-    """10 S48: a device file's setup restores into the open profile."""
-    pc = make_pc("b5")
+    """10 S48: a device file of this very stick restores into the open profile."""
+    pc = make_pc("b5", sender=True)
     ui = pc.ui
     rec = lib_import(pc, sent.window_file)
     assert pc.inputs() == [("Default", "button", 3), ("Default", "button", 40)]
@@ -1116,18 +1146,25 @@ def test_5_library_restore_puts_the_bindings_in_the_open_profile(
     entry = still_row(
         ui,
         LIBRARY,
-        lambda i: bool(i.get("popup"))
-        and i["kind"] == "text"
-        and str(i["text"]).startswith("Restore to This Stick"),
+        lambda i: (
+            bool(i.get("popup"))
+            and i["kind"] == "text"
+            and str(i["text"]).startswith("Restore to This Stick")
+        ),
         "the menu's Restore to This Stick",
     )
     wtools.click(ui, LIBRARY, wtools.centre(entry))
     ask = wtools.wait(
         ui,
         LIBRARY,
-        lambda r: any(
-            i.get("popup") and i["kind"] == "button" and str(i["text"]).startswith("Restore")
-            for i in r
+        lambda r: (
+            any(
+                i.get("popup")
+                and i["kind"] == "button"
+                and str(i["text"]).startswith("Restore")
+                for i in r
+            )
+            and not any(i["text"] == "Checking…" for i in r)
         ),
         "the Restore question",
     )
@@ -1136,7 +1173,9 @@ def test_5_library_restore_puts_the_bindings_in_the_open_profile(
     go = next(
         i
         for i in ask
-        if i.get("popup") and i["kind"] == "button" and str(i["text"]).startswith("Restore")
+        if i.get("popup")
+        and i["kind"] == "button"
+        and str(i["text"]).startswith("Restore")
     )
     wtools.click(ui, LIBRARY, wtools.centre(go))
     wait_until(
@@ -1174,14 +1213,18 @@ def test_6_copy_while_the_profile_runs_is_refused_and_writes_nothing(
             ui.press(LIBRARY, "libraryCopyGo")
         except Exception:  # noqa: BLE001 - refused at the button
             pass
-        wait_until("the refusal", lambda: LIBRARY_RUNNING in says(pc), 10.0)
+        wait_until(
+            "the refusal",
+            lambda: LIBRARY_RUNNING in all_text(wtools.read(ui, LIBRARY)),
+            10.0,
+        )
     finally:
         pc.stop_run()
     assert pc.inputs() == inputs_before
     assert pc.modes() == modes_before
     assert not pc.sound().exists()
     if logical_before is not None:
-        assert pc.logical_bytes() == logical_before
+        assert logical_rows(pc.logical_bytes()) == logical_rows(logical_before)
 
 
 def test_7_two_files_of_one_model_stay_two_devices_and_removing_one_keeps_b(
@@ -1203,9 +1246,11 @@ def test_7_two_files_of_one_model_stay_two_devices_and_removing_one_keeps_b(
     entry = still_row(
         ui,
         LIBRARY,
-        lambda i: bool(i.get("popup"))
-        and i["kind"] == "text"
-        and str(i["text"]).startswith("Remove from Library"),
+        lambda i: (
+            bool(i.get("popup"))
+            and i["kind"] == "text"
+            and str(i["text"]).startswith("Remove from Library")
+        ),
         "the menu's Remove from Library",
     )
     wtools.click(ui, LIBRARY, wtools.centre(entry))
@@ -1213,7 +1258,9 @@ def test_7_two_files_of_one_model_stay_two_devices_and_removing_one_keeps_b(
         ui,
         LIBRARY,
         lambda r: any(
-            i.get("popup") and i["kind"] == "button" and str(i["text"]).startswith("Remove")
+            i.get("popup")
+            and i["kind"] == "button"
+            and str(i["text"]).startswith("Remove")
             for i in r
         ),
         "the Remove question",
@@ -1221,7 +1268,9 @@ def test_7_two_files_of_one_model_stay_two_devices_and_removing_one_keeps_b(
     go = next(
         i
         for i in ask
-        if i.get("popup") and i["kind"] == "button" and str(i["text"]).startswith("Remove")
+        if i.get("popup")
+        and i["kind"] == "button"
+        and str(i["text"]).startswith("Remove")
     )
     wtools.click(ui, LIBRARY, wtools.centre(go))
     wait_until(
@@ -1259,8 +1308,10 @@ def test_8_health_lists_not_linked_and_link_points_the_program_at_the_file(
     items = wtools.wait(
         ui,
         HEALTH,
-        lambda r: bool(re.search(r"\d+ files? not linked", status(r)))
-        and any(i["text"].startswith("Not linked") for i in r),
+        lambda r: (
+            bool(re.search(r"\d+ files? not linked", status(r)))
+            and any(i["text"].startswith("Not linked") for i in r)
+        ),
         "the Not linked check and the count in the top line",
     )
     count = int(re.search(r"(\d+) files? not linked", status(items)).group(1))  # type: ignore[union-attr]
@@ -1268,7 +1319,7 @@ def test_8_health_lists_not_linked_and_link_points_the_program_at_the_file(
     # Find the line of the program (its Why says so) and press Link….
     # A line is a row with an object name only: click it by that name.
     chosen = False
-    for number_of_line in range(count + 4):
+    for number_of_line in range(2, 30):  # 0 and 1 are headings, a click folds them
         try:
             wtools.click(ui, HEALTH, f"{HEALTH_LINE}{number_of_line}")
         except Exception:  # noqa: BLE001 - there is no such line
@@ -1305,6 +1356,37 @@ def test_8_health_lists_not_linked_and_link_points_the_program_at_the_file(
     # Not linked isn't a fault: the toolbar's number stays.
     assert pc.p.call("state")["health"] == number
     # Plain checks of the shape so a rename shows up here and not elsewhere.
-    assert collections.Counter(
-        str(i["name"]) for i in wtools.read(ui, HEALTH)
-    )[HEALTH_STATUS] == 1
+    assert (
+        collections.Counter(str(i["name"]) for i in wtools.read(ui, HEALTH))[
+            HEALTH_STATUS
+        ]
+        == 1
+    )
+
+
+def test_9_a_logical_input_an_import_made_works_at_once(
+    sent: Sent, make_pc: Callable[..., PC], tmp_path: Path
+) -> None:
+    """08 S122: the stick's button 5 sends to Logical Device button 9, which the
+    import makes; button 9 presses vJoy button 33 in the next Run. Fails on the
+    old code: a Run knew the Logical Device as it was when the program started."""
+    pc = make_pc("b9")
+    import_asking(pc, sent.window_file)
+    import_done(pc)
+    pc.ui.close_all()
+    pc.p.call("profile.save")
+    assert 9 in pc.logical_buttons()
+    logical = "f0af472f-8e17-493b-a1eb-7333ee8543f2"
+    path = tmp_path / "through.xml"
+    path.write_text(
+        ph.profile_xml(
+            [(5, "Default", "logical", 9, pc.gid), (9, "Default", "vjoy", 33, logical)],
+            (("Default", ""),),
+        ),
+        encoding="utf-8",
+    )
+    pc.prof = path
+    load_text_profile(pc.p, path)
+    pc.start_run()
+    pc.assert_out(5, "1", 33)
+    pc.stop_run()

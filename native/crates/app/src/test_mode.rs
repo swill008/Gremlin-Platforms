@@ -926,15 +926,7 @@ impl Engine {
         live_osc.attach(osc_manager.shared().clone());
         let _ = loopback_of.set(osc_manager.clone());
         let logical = read_logical_device(user_folder);
-        let feedback = osc_feedback(
-            &me_cell,
-            &modules_folder,
-            &input,
-            &host,
-            &osc,
-            &output,
-            &logical,
-        );
+        let feedback = osc_feedback(&me_cell, &modules_folder, &input, &host, &osc, &output);
         let mut factory = ActionFactory::new();
         // Python's test mode fakes only keybd_event: key lookups (`key_from_code`) still
         // ask this PC's keyboard layout, so the keys of a profile resolve the same way.
@@ -1197,7 +1189,7 @@ impl Engine {
         use gremlin_core::rules;
         let mut out = Vec::new();
         let keys = gremlin_core::wiring::KeyService::new(crate::program_key_layout::key_layout());
-        let logical = self.logical.clone();
+        let logical = self.logical_now();
         let logical_has = move |uid: Option<&str>, kind: Option<InputType>, id: Option<i64>| {
             let (Some(kind), Some(id)) = (kind, id.and_then(|i| u32::try_from(i).ok())) else {
                 return false;
@@ -1864,6 +1856,7 @@ impl Engine {
         // Options > Action > Macro > Default delay, read when the Run starts
         // (`profile.options_macro_delay`, `code_runner._start`).
         lock(&self.factory).set_options_macro_delay(macro_delay(self.sources.config()));
+        let logical = self.logical_now();
         // The user scripts load first (`_setup_user_scripts`): their callbacks become
         // bindings of the profile this Run is built from.
         let loading = gremlin_core::trace_response::timed("run.scripts_load", || {
@@ -1872,7 +1865,7 @@ impl Engine {
                 &scripts::LoadWith {
                     user_folder: self.user_folder.clone(),
                     clock: Arc::clone(&self.time),
-                    logical: self.logical.clone(),
+                    logical: logical.clone(),
                     layout: crate::program_key_layout::key_layout(),
                     inputs: self.app_inputs(),
                     output: self.output.clone(),
@@ -1894,11 +1887,7 @@ impl Engine {
         }
         scripts::set_active(Some(Arc::clone(&loading.run)));
         let built = gremlin_core::trace_response::timed("run.build", || {
-            Wiring::build_with_logical_device(
-                &loading.profile,
-                &lock(&self.factory),
-                self.logical.clone(),
-            )
+            Wiring::build_with_logical_device(&loading.profile, &lock(&self.factory), logical)
         });
         scripts::set_active(None);
         let mut wiring = built.map_err(|e| e.to_string())?;
@@ -2898,10 +2887,10 @@ fn osc_feedback(
     host: &Host,
     osc: &Arc<AppOscHost>,
     output: &OutputModule,
-    logical: &LogicalDevice,
 ) -> Arc<OscFeedback> {
     let folder = modules_folder.to_path_buf();
     let cell = Arc::clone(me);
+    let engine_of = Arc::clone(me);
     let poster = input.clone();
     let feedback = OscFeedback::new(
         Arc::new(move || Ok(read_osc_doc(&folder))),
@@ -2916,7 +2905,7 @@ fn osc_feedback(
                     .unwrap_or_default()
             }),
             vjoy: Arc::new(ModuleReader(output.clone())),
-            logical: logical.clone(),
+            logical: Arc::new(move |key| engine_of.get()?.upgrade()?.logical_value(key)),
             osc: Arc::downgrade(osc),
         }),
         Arc::new(input.clone()),
@@ -3113,7 +3102,7 @@ impl Facts for TestFacts<'_> {
     }
 
     fn logical(&self) -> LogicalDevice {
-        self.engine.logical.clone()
+        self.engine.logical_now()
     }
 
     fn key_name(&self, scan_code: u32, extended: bool) -> String {

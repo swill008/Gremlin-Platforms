@@ -147,6 +147,15 @@ ColumnLayout {
                             onActivated: (index) => _root._pick(_output.modelData.name, _output.targets[index])
                         }
                     }
+                    Label {
+                        objectName: "libraryBeforeShared"
+                        visible: (_output.modelData.shared || 0) > 0
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Style.dp(14)
+                        wrapMode: Text.Wrap
+                        text: "Other actions of this setup use " + _output.modelData.to + " too, so two inputs may press the same button."
+                        color: Style.fgMuted
+                    }
                 }
             }
             Repeater {

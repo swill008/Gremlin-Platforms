@@ -108,8 +108,10 @@ pub struct OutputUse {
     pub here: bool,
     /// Where they go: what the user chose, else a free vJoy for one that isn't here.
     pub to: String,
-    /// What "Send them to" offers.
+    /// What "Send them to" offers: the vJoys of this PC, those the setup doesn't use first.
     pub choices: Vec<String>,
+    /// How many other actions of the setup go to that output too: two may share a button.
+    pub shared: usize,
 }
 
 /// What a Copy or Restore would do besides the stick's own settings: the window says it
@@ -136,7 +138,7 @@ impl Before {
             .iter()
             .map(|o| {
                 json!({"name": o.name, "actions": o.actions, "here": o.here, "to": o.to,
-                       "choices": o.choices})
+                       "choices": o.choices, "shared": o.shared})
             })
             .collect();
         let modes: Vec<Value> = self
@@ -426,25 +428,40 @@ pub fn output_uses(actions: &[String], choices: &Choices, world: &dyn PackWorld)
     };
     // Every pad is there once its driver is.
     let pads = counts.keys().any(|(pad, _)| *pad) && world.xbox_driver_problem().0.is_empty();
-    let free: Vec<String> = vjoys
+    let (used, free): (Vec<i64>, Vec<i64>) = vjoys
         .iter()
-        .filter(|n| !counts.contains_key(&(false, **n)))
+        .partition(|n| counts.contains_key(&(false, **n)));
+    let on_offer: Vec<String> = free
+        .iter()
+        .chain(&used)
         .map(|n| format!("vJoy {n}"))
         .collect();
+    let of = |name: &str| {
+        counts
+            .get(&(false, crate::device_pack::vjoy_number(name)))
+            .copied()
+    };
     let mut given: Vec<String> = choices.outputs.values().cloned().collect();
     let mut uses = Vec::new();
-    for ((pad, number), actions) in counts {
+    for ((pad, number), actions) in &counts {
+        let (pad, number, actions) = (*pad, *number, *actions);
         let name = format!("{} {number}", if pad { "Xbox" } else { "vJoy" });
         let here = if pad { pads } else { vjoys.contains(&number) };
         let offered = if pad || here {
             Vec::new()
         } else {
-            free.clone()
+            on_offer.clone()
         };
         let to = choices.outputs.get(&name).cloned().unwrap_or_else(|| {
-            let next = offered.iter().find(|o| !given.contains(o)).cloned();
+            let next = offered.iter().find(|o| !given.contains(o));
+            let next = next.or(offered.first()).cloned();
             next.unwrap_or_else(|| name.clone())
         });
+        let shared = if to == name {
+            0
+        } else {
+            of(&to).unwrap_or_default()
+        };
         given.push(to.clone());
         uses.push(OutputUse {
             name,
@@ -452,26 +469,10 @@ pub fn output_uses(actions: &[String], choices: &Choices, world: &dyn PackWorld)
             here,
             to,
             choices: offered,
+            shared,
         });
     }
     uses
-}
-
-/// Why the outputs can't go where they are put: two of them on one, as Import refuses it
-/// (08 S118). "" when they can.
-fn clash(outputs: &[OutputUse]) -> String {
-    for (at, one) in outputs.iter().enumerate() {
-        let other = outputs[..at]
-            .iter()
-            .find(|o| o.to == one.to && (o.to != o.name || one.to != one.name));
-        if let Some(other) = other {
-            return format!(
-                "{} and {} can't both go onto {}. Choose another output for one of them.",
-                other.name, one.name, one.to
-            );
-        }
-    }
-    String::new()
 }
 
 /// The stick a setup goes onto, and how.
@@ -1602,11 +1603,9 @@ impl Copier<'_> {
             )));
         }
         got.source_modes = source_modes;
-        got.before.refused = if self.profiles.running() {
-            RUNNING.to_owned()
-        } else {
-            clash(&got.before.outputs)
-        };
+        if self.profiles.running() {
+            RUNNING.clone_into(&mut got.before.refused);
+        }
         Ok(got)
     }
 
@@ -2088,24 +2087,6 @@ impl Copier<'_> {
             choices,
             keep_links: keeps_links(&checked.setup),
         };
-        if bind && !choices.outputs.is_empty() {
-            // Refused before anything is written, as Import is.
-            let got = self.gather(
-                setup_key,
-                &checked,
-                profiles,
-                modes,
-                &onto,
-                None,
-                &mut scratch,
-                &mut Vec::new(),
-            );
-            match got {
-                Ok(g) if !g.before.refused.is_empty() => return OpResult::fail(g.before.refused),
-                Ok(_) => {}
-                Err(e) => return e,
-            }
-        }
         let reason = if restore {
             restore_reason(&checked.setup.name)
         } else {
@@ -5622,9 +5603,10 @@ mod tests {
         assert_eq!(r.changed, choices.profiles.unwrap());
     }
 
-    /// Old code: a Copy passed no choices on, and two outputs on one were never refused.
+    /// Old code: a Copy passed no choices on. A missing vJoy's actions may go to a vJoy the
+    /// setup uses already: on a PC with one vJoy there is no other way.
     #[test]
-    fn two_outputs_on_one_are_refused_before_the_autosave() {
+    fn the_choice_of_an_output_reaches_the_import() {
         let dir = Dir::new();
         let lib = library(&dir, &[]);
         let (mut rig, key) = copy_rig(&lib);
@@ -5636,8 +5618,8 @@ mod tests {
         };
         rig.packs.plan.outputs = vec![output("vJoy 1"), output("vJoy 2")];
         let profile = write(&dir, "p.xml", XML.as_bytes());
-        let copy = |to: &str| {
-            rig.copier().copy(
+        for to in ["vJoy 1", "vJoy 3"] {
+            let r = rig.copier().copy(
                 &key,
                 "Stick B",
                 B,
@@ -5645,20 +5627,11 @@ mod tests {
                 std::slice::from_ref(&profile),
                 &parts(&["Default"]),
                 &Choices::of(Some(&json!({"outputs": {"vJoy 2": to}}))),
-            )
-        };
-        let r = copy("vJoy 1");
-        assert_eq!(
-            (r.ok, r.error.as_str()),
-            (
-                false,
-                "vJoy 1 and vJoy 2 can't both go onto vJoy 1. Choose another output for one of them."
-            )
-        );
-        assert!(rig.build.calls().is_empty() && rig.packs.applied().is_empty());
-        let r = copy("vJoy 3");
-        assert!(r.ok, "{}", r.error);
-        assert_eq!(rig.packs.applied()[1].choices.outputs["vJoy 2"], "vJoy 3");
+            );
+            assert!(r.ok, "{}", r.error);
+            let applied = rig.packs.applied();
+            assert_eq!(applied.last().unwrap().choices.outputs["vJoy 2"], to);
+        }
     }
 
     /// The plan counts what isn't per profile once, and names the modes of each profile.
@@ -5716,7 +5689,7 @@ mod tests {
                     "does": ["Types keys: Button 1 in Keys"],
                 },
                 "outputs": [{"name": "vJoy 2", "actions": 36, "here": false, "to": "vJoy 1",
-                             "choices": ["vJoy 1"]}],
+                             "choices": ["vJoy 1"], "shared": 0}],
                 "missingLogical": ["Button 3"],
                 "makesModes": [{"profile": "a", "modes": ["Landing"]},
                                {"profile": "b", "modes": ["Landing"]}],

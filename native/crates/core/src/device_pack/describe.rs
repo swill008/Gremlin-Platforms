@@ -1111,10 +1111,15 @@ impl<'a> PackImport<'a> {
                 connected: false,
             }));
         }
-        let want = collapse(exported).to_lowercase();
+        // The second of two sticks is "<name> (2)": the same name all the same (02 S13).
+        let plain = |name: &str| {
+            let name = collapse(name);
+            crate::modules::strip_twin_number(&name).to_lowercase()
+        };
+        let want = plain(exported);
         // A device only the open profile remembers isn't here.
         let mut here = self.store.known_devices().into_iter().filter(|known| {
-            collapse(&known.name).to_lowercase() == want
+            plain(&known.name) == want
                 && (known.connected || self.has_module_file(&known.name, &known.guid))
         });
         let only = here.next()?;
