@@ -984,9 +984,12 @@ impl DeviceJournal {
 
 /// Most a pack may unpack to, all members together (`pack_checks.MAX_UNPACKED`).
 pub const PACK_MAX_UNPACKED: u64 = 64 * 1024 * 1024;
+/// Most members a pack may hold: a file with more is refused before any is read.
+pub const PACK_MAX_ENTRIES: usize = 10_000;
 /// The zip reader's cause for bytes that are no zip; the window shows the plain sentence.
 const NOT_A_ZIP: &str = "Not a valid zip.";
 const TOO_BIG: &str = "This file is too big to read.";
+const TOO_MANY: &str = "This file has too many parts to read.";
 const GMAP_JSON: &str = "gmap.json";
 const GMAP_FORMAT: &str = "gremlin-device";
 const GMAP_VERSION: i64 = 1;
@@ -1009,6 +1012,9 @@ impl PackMembers {
         use std::io::Read;
         let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes))
             .map_err(|_| bad("pack", NOT_A_ZIP))?;
+        if zip.len() > PACK_MAX_ENTRIES {
+            return Err(bad("pack", TOO_MANY));
+        }
         let mut total: u64 = 0;
         for i in 0..zip.len() {
             let file = zip
@@ -1455,6 +1461,9 @@ pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
         Ok(zip) => zip,
         Err(error) => return could_not(&error.to_string()),
     };
+    if zip.len() > PACK_MAX_ENTRIES {
+        return Some(TOO_MANY.to_owned());
+    }
     let mut names: Vec<String> = Vec::new();
     let mut total: u64 = 0;
     for i in 0..zip.len() {
@@ -1485,7 +1494,14 @@ pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
             .by_name(name)
             .map_err(|e| format!("It couldn't be read ({e})."))?;
         let mut data = Vec::new();
-        match file.read_to_end(&mut data) {
+        // A member may be bigger than its header says: read no more than the limit.
+        let read = (&mut file)
+            .take(PACK_MAX_UNPACKED + 1)
+            .read_to_end(&mut data);
+        if data.len() as u64 > PACK_MAX_UNPACKED {
+            return Err(TOO_BIG.to_owned());
+        }
+        match read {
             Ok(_) => Ok(data),
             Err(e) if e.to_string().to_lowercase().contains("checksum") => Err(format!(
                 "It couldn't be read (Bad CRC-32 for file '{name}')."
@@ -2389,3 +2405,7 @@ mod save_notice_belongs_to_its_save_tests {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "stores_limits_tests.rs"]
+mod stores_limits_tests;

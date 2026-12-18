@@ -1322,6 +1322,16 @@ impl GmapEnv for LibraryStore {
         path.is_file().then(|| fs::read(path).ok()).flatten()
     }
 
+    /// A sound an action plays: a kept one from its device's folder, any other from its path.
+    fn sound(&self, stored: &str) -> Option<Vec<u8>> {
+        let dir_of = |id: &str| {
+            let folders = modules::read_folders(&self.folder);
+            modules::dir_of_id(&folders, id).map(|f| f.path.clone())
+        };
+        let path = gremlin_core::device_sounds::sound_file(stored, &dir_of)?;
+        path.is_file().then(|| fs::read(path).ok()).flatten()
+    }
+
     /// `device_library._with_folder`'s listing: every file of the module file's folder.
     fn folder_files(&self, name: &str, guid: &str) -> Result<Members, String> {
         let base = self

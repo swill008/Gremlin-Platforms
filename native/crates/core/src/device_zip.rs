@@ -29,9 +29,10 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use serde_json::{json, Map, Value};
 
+use crate::file_refs::{kept, Kept, SOUNDS};
 use crate::library::{clean, SetupDraft, DAMAGED_PART, HOLDS, PARTS};
 use crate::library_copy::{with_folder, CurrentPack, ProfilePort};
-use crate::pack_refs::{refs_of, PackRef};
+use crate::pack_refs::{refs_of, rewrite, FileMoves, PackRef, RefMoves};
 use crate::profile_model::actions::{child_ids, et_tostring, property};
 use crate::profile_model::{normalize_uuid, ActionRules, ProfileModel, WriteCtx, Written};
 use crate::profile_xml::{input_element, Element, Input, Node};
@@ -1857,6 +1858,11 @@ pub fn gmap_members_report(
         part = p;
         outputs = o;
     }
+    // The sounds the actions play go into the file and the actions name them there (08 S136).
+    let (sounds, lost_sounds) = match part.as_mut() {
+        Some(part) => carry_sounds(part, env),
+        None => (Vec::new(), Vec::new()),
+    };
     let mut members: Members = Vec::new();
     let mut unread: Vec<String> = Vec::new();
     match module {
@@ -1890,6 +1896,9 @@ pub fn gmap_members_report(
     }
     if let Some(part) = part {
         members.push((WIRES_ENTRY.into(), entry_json(&part)));
+    }
+    for (file, bytes) in sounds {
+        members.push((format!("{SOUNDS}/{file}"), bytes));
     }
     for (title, looked_up, module) in outputs {
         let fetch = |normal: &str, stored: &str| {
@@ -1925,12 +1934,107 @@ pub fn gmap_members_report(
     }
     unread.sort();
     unread.dedup();
-    let left_out = if unread.is_empty() {
-        Vec::new()
-    } else {
-        vec![unread_text(&unread)]
-    };
+    let mut left_out = Vec::new();
+    if !unread.is_empty() {
+        left_out.push(unread_text(&unread));
+    }
+    if !lost_sounds.is_empty() {
+        left_out.push(left_out_text(
+            &lost_sounds,
+            "sound that couldn't be read, so it isn't in the file",
+            "sounds that couldn't be read, so they aren't in the file",
+        ));
+    }
     Ok((members, left_out))
+}
+
+/// Every sound the actions of the bindings play, as the files to pack (`sounds/<file>`) and the
+/// names of those that couldn't be read. The actions are rewritten to name each packed sound
+/// as `<device>\sounds\<file>`; an unread sound stays as it is. The same sound twice is
+/// packed once; two different sounds with one file name get a free name (08 S136).
+fn carry_sounds(part: &mut Value, env: &dyn GmapEnv) -> (Vec<(String, Vec<u8>)>, Vec<String>) {
+    let Some(blocks) = part.get_mut("actions").and_then(Value::as_array_mut) else {
+        return (Vec::new(), Vec::new());
+    };
+    let mut stored: Vec<String> = Vec::new();
+    for block in blocks.iter().filter_map(Value::as_str) {
+        for named in refs_of(block) {
+            if let PackRef::Sound(path) = named {
+                if !stored.contains(&path) {
+                    stored.push(path);
+                }
+            }
+        }
+    }
+    let mut files: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut unread: Vec<String> = Vec::new();
+    let mut moved = std::collections::BTreeMap::new();
+    for path in stored {
+        let name = sound_member_name(&path);
+        let Some(bytes) = env.sound(&path) else {
+            unread.push(name);
+            continue;
+        };
+        let file = free_sound_member(&name, &bytes, &files);
+        if !files.iter().any(|(f, _)| f.eq_ignore_ascii_case(&file)) {
+            files.push((file.clone(), bytes));
+        }
+        let packed = Kept {
+            device: String::new(),
+            file,
+        };
+        moved.insert(path, packed.path());
+    }
+    if !moved.is_empty() {
+        let moves = RefMoves {
+            files: FileMoves {
+                sounds: moved,
+                ..FileMoves::default()
+            },
+            ..RefMoves::default()
+        };
+        for block in blocks.iter_mut() {
+            if let Value::String(text) = block {
+                *text = rewrite(text, &moves);
+            }
+        }
+    }
+    unread.sort();
+    unread.dedup();
+    (files, unread)
+}
+
+/// The plain file name a sound is packed under: its own, with no folder.
+fn sound_member_name(stored: &str) -> String {
+    let name = match kept(stored) {
+        Some(sound) => sound.file,
+        None => stored
+            .rsplit(['\\', '/'])
+            .next()
+            .unwrap_or_default()
+            .to_owned(),
+    };
+    safe_picture_file(&name)
+}
+
+/// `name` when no packed sound has it, or the one that has it is the same sound; else
+/// "name (2).ext", "name (3).ext" and so on.
+fn free_sound_member(name: &str, bytes: &[u8], files: &[(String, Vec<u8>)]) -> String {
+    let (stem, ext) = match name.rfind('.') {
+        Some(i) if i > 0 => (&name[..i], &name[i..]),
+        _ => (name, ""),
+    };
+    let mut file = name.to_owned();
+    let mut number = 2;
+    loop {
+        match files.iter().find(|(f, _)| f.eq_ignore_ascii_case(&file)) {
+            Some((_, held)) if held != bytes => {
+                file = format!("{stem} ({number}){ext}");
+                number += 1;
+            }
+            _ => return file,
+        }
+    }
 }
 
 /// `device_zip.build_gmap`: the `.gmap` bytes, or why it can't be made.
@@ -2245,6 +2349,8 @@ pub fn current_pack(
 
 pub mod template;
 
+#[cfg(test)]
+mod share_sounds_tests;
 #[cfg(test)]
 mod template_tests;
 #[cfg(test)]
