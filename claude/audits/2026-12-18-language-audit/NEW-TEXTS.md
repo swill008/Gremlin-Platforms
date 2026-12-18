@@ -28,3 +28,4 @@ Dropped after checking:
 - History "Not there." cell: not an empty list; moved to the rewrite as
   wording ("Not in the profile").
 - RS-REST N1: a pointer to an existing finding.
+- Device Library hint "You haven't saved a setup for this stick yet…" (shown in a picture, never in the 15): not added (user, 2026-12-18: "if not, leave it").
