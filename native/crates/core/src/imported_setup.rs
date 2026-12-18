@@ -184,12 +184,13 @@ pub fn waiting(modules: &Path, ctx: &DeviceContext) -> Option<Offer> {
 fn is_for(folder: &FolderEntry, name: &str) -> bool {
     let module = read_json_quiet(&folder.path.join(MODULE_FILE));
     let plain = |text: &str| strip_twin_number(text.trim()).to_owned();
-    ["device", "boundName"]
+    let matches = ["device", "boundName"]
         .into_iter()
         .filter_map(|key| module.get(key).and_then(Json::as_str))
         .chain([folder.shown.as_str()])
         .filter(|own| !own.trim().is_empty())
-        .any(|own| same_name(own, name) || same_name(&plain(own), &plain(name)))
+        .any(|own| same_name(own, name) || same_name(&plain(own), &plain(name)));
+    matches
 }
 
 /// Not Now: the stick gets a folder of its own, so it never takes the imported one by its

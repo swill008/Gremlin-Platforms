@@ -408,6 +408,11 @@ Item {
     Component.onCompleted: result = run()
 STYLE
     component SectionHeading: Label { font.bold: true }
+    component LibraryBefore: Item {
+        property string title
+        property var plan: null
+        signal outputsPicked()
+    }
     DIALOG
     function run() {
         try {

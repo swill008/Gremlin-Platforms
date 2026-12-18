@@ -379,7 +379,8 @@ pub trait LibraryEnv: Send + Sync {
     /// Sets the Home card's name; "" when done, else why it was refused.
     fn set_alias(&self, guid: &str, name: &str) -> String;
     /// Removes the device's folder whole; "" when done or it has none, else
-    /// why not (`_remove_folder`).
+    /// why not (`_remove_folder`). Only a folder that holds this device's id: one
+    /// found by its name can be another stick's (S70).
     fn remove_device_folder(&self, name: &str, guid: &str) -> String;
 }
 
@@ -581,7 +582,8 @@ fn find_record(doc: &Map<String, Value>, key: &str) -> Option<usize> {
         .position(|r| r.get("key").and_then(Value::as_str) == Some(key))
 }
 
-/// `_match`: the record for a device by id, else by name (S7).
+/// `_match`: the record for a device by id, else by name (S7). The device of a device file is
+/// a stick only by its id, never by its name (S70).
 fn match_record(records: &[Value], name: &str, guid: &str) -> Option<usize> {
     let want = stored_guid_key(guid);
     if !want.is_empty() {
@@ -601,6 +603,9 @@ fn match_record(records: &[Value], name: &str, guid: &str) -> Option<usize> {
         }
         let rg = st(rec, "guid");
         if !want.is_empty() && !rg.is_empty() && stored_guid_key(&rg) != want {
+            continue;
+        }
+        if st(rec, "kind") == "pack" && want.is_empty() != rg.is_empty() {
             continue;
         }
         if collapsed(&st(rec, "name")) == named || collapsed(&st(rec, "ownName")) == named {
@@ -1287,10 +1292,12 @@ impl Library {
     }
 
     /// `_pack_record`: a Not connected device for a pack whose device isn't in
-    /// the Library (S35), a record of its own.
-    pub fn pack_record(&self, doc: &mut Map<String, Value>, name: &str) -> usize {
+    /// the Library (S35), a record of its own, known by the id in the file: the sticks of
+    /// two people stay apart (S70). `guid` "": the file has none, and the name decides.
+    pub fn pack_record(&self, doc: &mut Map<String, Value>, name: &str, guid: &str) -> usize {
         let existing = devices_of(doc).iter().position(|r| {
-            st(r, "kind") == "pack"
+            guid.is_empty()
+                && st(r, "kind") == "pack"
                 && !truthy(r.get("guid"))
                 && collapsed(&st(r, "name")) == collapsed(name)
         });
@@ -1299,7 +1306,7 @@ impl Library {
         }
         let mut taken: HashSet<String> = devices_of(doc).iter().map(|r| st(r, "key")).collect();
         taken.extend(self.view(doc).into_iter().map(|r| r.key));
-        let key = library_device_key(name, "");
+        let key = library_device_key(name, guid);
         let key = if taken.contains(&key) {
             (self.new_key)("dev")
         } else {
@@ -1310,7 +1317,7 @@ impl Library {
             "name": clean(name),
             "ownName": clean(name),
             "description": "",
-            "guid": "",
+            "guid": stored_guid_key(guid),
             "kind": "pack",
             "seen": "",
             "setups": [],
@@ -2092,7 +2099,7 @@ impl Library {
             });
             match &row {
                 Some(row) => self.record(doc, &row.name, &row.guid),
-                None => self.pack_record(doc, &made_from),
+                None => self.pack_record(doc, &made_from, guid),
             }
         };
         // Under the lock only to find the device's folder; the pack is written without it
@@ -4142,6 +4149,78 @@ mod tests {
         assert_eq!(plugged.state, "connected");
         assert!(plugged.key != "dev-pack" && plugged.key != "dev-foreign");
         assert!(!f.lib.removal_plan("dev-pack").removal.unwrap().connected);
+    }
+
+    /// A device file of "Stick A" made on another PC, where the stick has the id `guid`.
+    fn device_file(guid: &str) -> Vec<u8> {
+        crate::stores::PackMembers {
+            members: vec![
+                (
+                    "gmap.json".to_owned(),
+                    json!({"format": "gremlin-device", "version": 1, "device": NAME,
+                           "deviceName": NAME, "id": guid, "parts": ["folder"]})
+                    .to_string()
+                    .into_bytes(),
+                ),
+                (
+                    "module.json".to_owned(),
+                    json!({"device": NAME}).to_string().into_bytes(),
+                ),
+            ],
+        }
+        .write()
+        .unwrap()
+    }
+
+    /// S70. Old code: the record kept no id, so two people's files fell together, and the
+    /// user's own stick of that name took the record over once it was set up.
+    #[test]
+    fn device_files_of_two_people_and_the_users_own_stick_stay_apart() {
+        let f = fx();
+        let mut records = Vec::new();
+        for (file, id) in [
+            ("no id.gmap", "name:stick_a"),
+            ("sam.gmap", TWIN_1),
+            ("kim.gmap", TWIN_2),
+        ] {
+            let out = f.lib.import_pack(file, file, &device_file(id));
+            assert!(out.ok, "{}", out.error);
+            records.push(out.device);
+        }
+        f.module(NAME, GUID);
+        f.plug(NAME, GUID);
+        let rows = f.lib.devices();
+        let ids: Vec<(String, usize)> = rows
+            .iter()
+            .filter(|r| r.name == NAME)
+            .map(|r| (stored_guid_key(&r.guid), r.setups.len()))
+            .collect();
+        assert_eq!(ids.len(), 4, "{ids:?}");
+        for guid in [TWIN_1, TWIN_2] {
+            assert!(ids.contains(&(stored_guid_key(guid), 1)), "{ids:?}");
+        }
+        assert!(ids.contains(&(stored_guid_key(GUID), 0)), "{ids:?}");
+        assert_eq!(f.row(&records[0]).state, "not_connected");
+        // Saving the own stick's setup makes its own record.
+        let saved = save(&f, "Mine");
+        assert_eq!(
+            stored_guid_key(&f.row(&saved.device).guid),
+            stored_guid_key(GUID)
+        );
+        // A file of a stick that is here goes under it.
+        let out = f.lib.import_pack("mine.gmap", "mine", &device_file(GUID));
+        assert_eq!(out.device, saved.device);
+    }
+
+    /// S70. Once the stick itself is here, its id finds the record.
+    #[test]
+    fn a_device_files_device_becomes_connected_by_its_id() {
+        let f = fx();
+        let out = f.lib.import_pack("sam.gmap", "sam", &device_file(TWIN_1));
+        assert_eq!(f.row(&out.device).state, "not_connected");
+        f.plug("Stick A (Sam)", TWIN_1);
+        let row = f.row(&out.device);
+        assert_eq!((row.state.as_str(), row.setups.len()), ("connected", 1));
     }
 
     #[test]

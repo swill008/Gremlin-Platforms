@@ -1512,7 +1512,18 @@ impl LibraryEnv for LibraryStore {
         if name.is_empty() && guid.is_empty() {
             return String::new();
         }
-        if !self.dir_for(name, guid).is_dir() {
+        let dir = self.dir_for(name, guid);
+        if !dir.is_dir() {
+            return String::new();
+        }
+        // Found by its name, it can be the folder of another stick (10 S70).
+        let held = modules::norm_id(&module_folders::dir_id(&dir));
+        let own = if guid_key(guid).is_empty() {
+            held.is_empty() || held.starts_with("name:")
+        } else {
+            held == modules::norm_id(&self.ctx().id_key(name, guid))
+        };
+        if !own {
             return String::new();
         }
         let failed = module_folders::delete(

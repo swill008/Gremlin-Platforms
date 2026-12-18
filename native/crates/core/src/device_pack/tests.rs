@@ -1455,8 +1455,20 @@ fn the_library_port_reads_a_pack_file() {
     assert!(checked["axis"].is_empty());
     let limits = port.device_limits(RIGHT).unwrap();
     assert_eq!(limits["button"], HashSet::from([1, 2, 3, 4]));
+    let choices = Choices::default();
+    let onto = Onto {
+        guid: RIGHT,
+        choices: &choices,
+        keep_links: true,
+    };
     let plan = port
-        .plan_wires(&pack, &["wire:Default".to_owned()], Some(&limits))
+        .plan_wires(
+            &pack,
+            &["wire:Default".to_owned()],
+            Some(&limits),
+            &onto,
+            None,
+        )
         .unwrap();
     assert_eq!(plan.modes, ["Default"]);
     assert_eq!(plan.counts["Default"], 1);
@@ -1472,7 +1484,7 @@ fn the_library_port_reads_a_pack_file() {
         &["in.checks".to_owned()],
         None,
         false,
-        RIGHT,
+        &onto,
     );
     assert!(applied.ok, "{}", applied.error);
     assert!(applied

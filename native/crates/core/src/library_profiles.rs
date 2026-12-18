@@ -875,14 +875,29 @@ impl Profiles {
 }
 
 impl ProfilePort for Profiles {
+    fn open_path(&self) -> Option<String> {
+        let mut path = None;
+        self.open.with(&mut |current| {
+            path = current.map(|c| {
+                c.fpath()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_default()
+            });
+        });
+        path
+    }
+
+    fn running(&self) -> bool {
+        let mut running = false;
+        self.open.with(&mut |current| {
+            running = current.is_some_and(|c| c.edits_locked());
+        });
+        running
+    }
+
     fn open_mark(&self) -> Option<Value> {
         let model = self.open_model()?;
-        let mut path = String::new();
-        self.open.with(&mut |current| {
-            if let Some(file) = current.and_then(|c| c.fpath().map(Path::to_path_buf)) {
-                path = file.to_string_lossy().into_owned();
-            }
-        });
+        let path = self.open_path()?;
         let disk = if path.is_empty() {
             String::new()
         } else {
@@ -1630,6 +1645,30 @@ mod tests {
             assert_eq!(p.xml_text(), before);
             assert!(!p.has_unsaved_changes());
         });
+    }
+
+    /// 10 S48, S71: what Restore and the refusal while a Run goes ask of the open profile.
+    #[test]
+    fn the_open_profiles_path_and_whether_it_runs() {
+        let none = rig(FakeFiles::default(), None);
+        assert_eq!(none.profiles.open_path(), None);
+        assert!(!none.profiles.running());
+        let blank = rig(FakeFiles::default(), Some(model(None)));
+        assert_eq!(blank.profiles.open_path(), Some(String::new()));
+        let mut open = model(Some("profiles/a.xml"));
+        let running = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let seen = Arc::clone(&running);
+        open.set_edit_lock(Some(Box::new(move || {
+            seen.load(std::sync::atomic::Ordering::SeqCst)
+        })));
+        let saved = rig(FakeFiles::default(), Some(open));
+        assert_eq!(
+            saved.profiles.open_path(),
+            Some("profiles/a.xml".to_owned())
+        );
+        assert!(!saved.profiles.running());
+        running.store(true, std::sync::atomic::Ordering::SeqCst);
+        assert!(saved.profiles.running());
     }
 
     #[test]

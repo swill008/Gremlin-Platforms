@@ -676,6 +676,12 @@ pub(crate) struct ProgramLibraryOs {
 }
 
 impl LibraryOs for ProgramLibraryOs {
+    fn logical_changed(&self) {
+        self.forget
+            .notices
+            .send(Notice::Plain(Topic::LogicalDeviceModified), Origin::Rust);
+    }
+
     /// `device_forget.forget_device(name, guid)`.
     fn forget(&self, name: &str, guid: &str) {
         if let Err(error) = device_forget::forget_device(&self.forget, name, guid) {
