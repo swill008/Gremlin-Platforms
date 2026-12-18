@@ -5,8 +5,9 @@
 //! ports; this file implements them over the Rust owners and installs both:
 //!
 //! - [`ProgramLabels`] (`SearchLabels`: `references.input_label`, `search_query._device_name`)
-//!   and [`ProgramPlugged`] (`PluggedDevices`: `hardware.plugged_in`) over the program's
-//!   facts ([`crate::test_mode::EngineFacts`], read live);
+//!   (facts: [`crate::test_mode::EngineFacts`], read live) and [`ProgramPages`]
+//!   (`OpenablePages`: plugged in or has a module here, 03 S151) over the one owner
+//!   [`DeviceControls`];
 //! - [`EngineDeviceChanges`] (`DeviceChanges`: `device_change_event`) over the engine's hot-plug;
 //! - [`AppEditHost`] (`EditHost`: `shared_state.current_profile` and the edit environment)
 //!   over the [`ProfileHost`] and its [`HostEditEnv`];
@@ -27,7 +28,6 @@ use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::device_aliases::DeviceAliases;
 use gremlin_core::event::InputType;
-use gremlin_core::health::Facts;
 use gremlin_core::history::History;
 use gremlin_core::library_profiles::ProfileHistory;
 use gremlin_core::modules;
@@ -44,11 +44,12 @@ use gremlin_core::store_host::StoreHost;
 use gremlin_core::usages::UsageFacts;
 use gremlin_ui::backends::binding_edits::EditHost;
 use gremlin_ui::backends::health::{DeviceChanges, HealthFacts, HealthResults, RustHealthBackend};
-use gremlin_ui::backends::search::{PluggedDevices, RustSearchBackend, SearchSink};
+use gremlin_ui::backends::search::{OpenablePages, RustSearchBackend, SearchSink};
 use gremlin_ui::backends::{health, search, Clipboard};
 use serde_json::Value;
 
 use crate::editor_worlds::creation::CreationSlot;
+use crate::known_controls::DeviceControls;
 use crate::library_store::is_module_file_in;
 use crate::profile_host::{
     AppProfileFiles, HistoryRecorder, HostEditEnv, OtherFile, ProfileEnv, ProfileHost, StepFailure,
@@ -73,12 +74,13 @@ impl<F: UsageFacts + Send + Sync> Labels for ProgramLabels<F> {
     }
 }
 
-/// `hardware.plugged_in` over the program's facts.
-pub(crate) struct ProgramPlugged<F>(pub Arc<F>);
+/// Open's check (03 S150, S151): a device's page opens when the one owner of its controls has
+/// them, from the live list or from its module folder (D-OFFLINE-EDIT).
+pub(crate) struct ProgramPages(pub Arc<DeviceControls>);
 
-impl<F: Facts + Send + Sync> PluggedDevices for ProgramPlugged<F> {
-    fn plugged(&self, guid: &str, name: &str) -> bool {
-        self.0.plugged(guid, name)
+impl OpenablePages for ProgramPages {
+    fn can_open(&self, guid: &str, name: &str) -> bool {
+        self.0.of(guid, name).is_some()
     }
 }
 
@@ -625,9 +627,10 @@ pub(crate) fn follow_osc(profile: &Arc<ProfileHost>, hub: &dyn NoticeHub) -> Vec
 
 /// Installs the Search and Health backends (before any QML loads).
 pub(crate) fn install(parts: Parts<'_>) {
-    let Some(engine) = parts.runtime.engine() else {
+    let (Some(engine), Some(devices)) = (parts.runtime.engine(), parts.runtime.devices()) else {
         return;
     };
+    let pages = Arc::new(ProgramPages(engine.device_controls(Arc::clone(devices))));
     let index = program_index(&parts);
     let edit: Arc<dyn EditHost> = Arc::new(AppEditHost::new(Arc::clone(&parts.profile)));
     let clipboard: Arc<dyn Clipboard> = Arc::new(QtClipboard);
@@ -637,7 +640,7 @@ pub(crate) fn install(parts: Parts<'_>) {
         Arc::clone(&edit),
         Arc::new(ProgramLabels(Arc::clone(&parts.facts))),
         Arc::clone(parts.config) as Arc<dyn ConfigOwner>,
-        Arc::new(ProgramPlugged(Arc::clone(&parts.facts))),
+        pages.clone(),
         Arc::clone(&clipboard),
         Arc::new(ProgramListen::new(
             Arc::new(ProgramWords {
@@ -669,6 +672,7 @@ pub(crate) fn install(parts: Parts<'_>) {
         edit,
         clipboard,
         Arc::new(EngineDeviceChanges(Arc::downgrade(engine))),
+        pages,
         Arc::new(health::QtHealthSink),
     );
     health::install(backend, parts.notices.as_ref());

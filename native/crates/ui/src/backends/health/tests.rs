@@ -61,6 +61,15 @@ struct Made {
     clipboard: Arc<FakeClipboard>,
 }
 
+/// No device has a module here: Open can't go to an unplugged device's page.
+struct NoPages;
+
+impl crate::backends::search::OpenablePages for NoPages {
+    fn can_open(&self, _: &str, _: &str) -> bool {
+        false
+    }
+}
+
 fn made_with(plugged: bool, profile: Arc<FakeProfile>, source: &str) -> Made {
     let facts = QuietFacts::new(plugged);
     let (index, registry) = index_over_in(facts.clone(), fixture_rows(source, facts.as_ref()));
@@ -74,6 +83,7 @@ fn made_with(plugged: bool, profile: Arc<FakeProfile>, source: &str) -> Made {
         profile.clone(),
         clipboard.clone(),
         devices.clone(),
+        Arc::new(NoPages),
         sink.clone(),
     );
     Made {

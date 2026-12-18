@@ -28,6 +28,7 @@ use gremlin_core::sync::lock;
 
 use crate::backends::binding_edits::{row_ref, EditHost, Edits};
 use crate::backends::rows::Snapshots;
+use crate::backends::search::OpenablePages;
 use crate::backends::Clipboard;
 use crate::health_window::{HealthBackend, HealthFinding};
 use crate::search_window::{input_type_name, EditFailure, UndoOutcome, WindowRow};
@@ -261,6 +262,7 @@ pub struct RustHealthBackend {
     snapshots: Snapshots,
     clipboard: Arc<dyn Clipboard>,
     devices: Arc<dyn DeviceChanges>,
+    pages: Arc<dyn OpenablePages>,
     /// Health's change listener: the same callback for every window (adding it twice
     /// changes nothing).
     changed: Callback,
@@ -274,6 +276,7 @@ impl RustHealthBackend {
         host: Arc<dyn EditHost>,
         clipboard: Arc<dyn Clipboard>,
         devices: Arc<dyn DeviceChanges>,
+        pages: Arc<dyn OpenablePages>,
         sink: Arc<dyn HealthSink>,
     ) -> Self {
         Self {
@@ -284,6 +287,7 @@ impl RustHealthBackend {
             snapshots: Snapshots::new(),
             clipboard,
             devices,
+            pages,
             changed: Arc::new(move || sink.health_changed()),
             following: Mutex::new(Following {
                 windows: 0,
@@ -348,6 +352,10 @@ impl HealthBackend for RustHealthBackend {
 
     fn device_name(&self, guid: &str) -> Option<String> {
         self.edits.device_name(guid)
+    }
+
+    fn can_open(&self, guid: &str, name: &str) -> bool {
+        self.pages.can_open(guid, name)
     }
 
     fn describe(&self, row: &WindowRow) -> String {

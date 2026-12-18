@@ -174,6 +174,9 @@ pub trait HealthBackend: Send + Sync {
     fn set_clipboard(&self, text: &str);
     /// `binding_edit.device_name(guid)`; `None` when it can't say.
     fn device_name(&self, guid: &str) -> Option<String>;
+    /// Whether Open can go to the device's page: it is plugged in, or it has a module here
+    /// (03 S151, D-OFFLINE-EDIT).
+    fn can_open(&self, guid: &str, name: &str) -> bool;
     /// `binding_edit.describe(row)`.
     fn describe(&self, row: &WindowRow) -> String;
     /// `binding_edit.remove_binding(row)`; the backend keeps the record for the change.
@@ -801,7 +804,9 @@ impl HealthWindow {
         else {
             return String::new();
         };
-        if !facts.iter().any(|f| f.check == "notPlugged") {
+        if !facts.iter().any(|f| f.check == "notPlugged")
+            || be.can_open(&found.device_guid, &found.device_name)
+        {
             return String::new();
         }
         let mut name = found.device_name.clone();

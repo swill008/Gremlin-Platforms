@@ -491,8 +491,9 @@ pub trait SearchBackend: Send + Sync {
     fn save_state(&self, state: &Value);
     /// Text on the clipboard (the GUI thread only).
     fn set_clipboard(&self, text: &str);
-    /// Whether the row's device is there now (a device fact for Open, not a health check).
-    fn plugged(&self, row: &WindowRow) -> bool;
+    /// Whether Open can go to the row's device page: it is plugged in, or it has a module
+    /// here (03 S151, D-OFFLINE-EDIT).
+    fn can_open(&self, row: &WindowRow) -> bool;
     /// `binding_edit.device_name(guid)`; `None` when it can't say.
     fn device_name(&self, guid: &str) -> Option<String>;
     /// The modes the open profile's `mode` inherits from, nearest first (the hidden root
@@ -1719,12 +1720,12 @@ impl SearchWindow {
     }
 
     /// `openMessage`: why Open can't go to the row's page ("" when it can): its device isn't
-    /// plugged in.
+    /// plugged in and has no module here.
     pub fn open_message(&self, be: &dyn SearchBackend, row: i64) -> String {
         let Some(found) = self.found(row) else {
             return String::new();
         };
-        if found.source == "library" || be.plugged(&found) {
+        if found.source == "library" || be.can_open(&found) {
             return String::new();
         }
         let mut name = found.device_name.clone();

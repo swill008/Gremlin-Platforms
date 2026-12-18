@@ -195,10 +195,8 @@ fn the_facts_know_the_plugged_in_stick_and_its_name() {
     let w = world("facts");
     let facts = w.engine().program_facts();
     let stick = guid_text(&stick_guid());
-    assert!(ProgramPlugged(Arc::clone(&facts)).plugged(&stick, STICK_NAME));
-    assert!(
-        !ProgramPlugged(Arc::clone(&facts)).plugged("00000000-0000-0000-0000-000000000000", "x")
-    );
+    assert!(facts.plugged(&stick, STICK_NAME));
+    assert!(!facts.plugged("00000000-0000-0000-0000-000000000000", "x"));
     assert_eq!(facts.device_name(&stick.to_uppercase(), ""), STICK_NAME);
     // The one rule (`binding_edit::device_name`) answers a non-guid with its own text; the
     // facts no longer answer "" (02 S151).
@@ -212,6 +210,27 @@ fn the_facts_know_the_plugged_in_stick_and_its_name() {
         .input_label(3, &json!(2))
         .is_some_and(|t| t.contains('2')));
     assert_eq!(labels.input_label(99, &json!(1)), None);
+    w.finish();
+}
+
+/// D-OFFLINE-EDIT (03 S150, S151, 01 S195). Fails on the old code: Open's check was only
+/// "plugged in", so a device with a module folder and no stick could not open its page.
+#[test]
+fn open_goes_to_a_plugged_in_device_or_one_with_a_module_and_to_no_other() {
+    let w = world("pages");
+    let devices = w.runtime.devices().expect("the device list");
+    let pages = ProgramPages(w.engine().device_controls(Arc::clone(devices)));
+    let stick = guid_text(&stick_guid());
+    assert!(pages.can_open(&stick, STICK_NAME), "plugged in");
+    let away = "00000000-0000-0000-0000-0000000000e5";
+    assert!(!pages.can_open(away, "Pedals"), "not plugged in, no module");
+    let folder = w.engine().modules_dir().join("Pedals");
+    std::fs::create_dir_all(&folder).unwrap();
+    let id = json!({"format": 1, "id": stored_guid_key(away), "name": "Pedals"});
+    std::fs::write(folder.join("device.json"), id.to_string()).unwrap();
+    assert!(!pages.can_open(away, "Pedals"), "a folder with no module file");
+    std::fs::write(folder.join(gremlin_core::modules::MODULE_FILE), "{}").unwrap();
+    assert!(pages.can_open(away, "Pedals"), "not plugged in, has a module");
     w.finish();
 }
 
