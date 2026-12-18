@@ -2900,3 +2900,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-18 | Audit: sharing devices between people, 3 read-only agents (Sonnet) | review / read-only study | 5-10 min | 2, 2 and 3 min | 15:23-15:27 |
 | 2026-12-18 | Two-PC sharing test (6 routes, 2 scripts) + report | lead test | ~15-20 min (guess) | ~11 min | 15:23-15:34 |
 | 2026-12-18 | Code audit before the sharing fixes: 3 read-only agents (Sonnet) + lead checks and 2 more PC B tests | review / read-only study | 5-10 min | 2-3 min (agents), ~7 min with the lead | 15:39-15:46, approximate |
+| 2026-12-18 | Eight pictures for sharing devices, on real screenshots | lead mock-up | 5-10 min | ~10 min | approximate |
