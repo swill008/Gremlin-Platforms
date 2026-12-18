@@ -117,7 +117,7 @@ espeak-ng is GPL-3.0."
 espeak-ng GPL-3.0."
         }
         EngineId::Edge => {
-            "Online: every phrase is sent to Microsoft. If it fails, a Windows voice speaks."
+            "Online: sends each phrase to Microsoft. If that fails, a Windows voice speaks instead."
         }
     }
 }

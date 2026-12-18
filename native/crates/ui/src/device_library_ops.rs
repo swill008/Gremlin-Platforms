@@ -717,7 +717,7 @@ impl Steps {
     /// The newest step's "before"; it moves to Redo. The lock is let go while it runs.
     pub fn undo(&self, be: &dyn Backend) -> Result<Value, Failure> {
         let Some(step) = self.lists().done.last().cloned() else {
-            return Ok(json!({"ok": false, "error": "There is nothing to undo."}));
+            return Ok(json!({"ok": false, "error": "There's nothing to undo."}));
         };
         let out = Self::run(&step, "before", be)?;
         if truthy(get(&out, "ok")) {
@@ -734,7 +734,7 @@ impl Steps {
     /// The last undone step's "after"; it moves back to Undo.
     pub fn redo(&self, be: &dyn Backend) -> Result<Value, Failure> {
         let Some(step) = self.lists().undone.last().cloned() else {
-            return Ok(json!({"ok": false, "error": "There is nothing to redo."}));
+            return Ok(json!({"ok": false, "error": "There's nothing to redo."}));
         };
         let out = Self::run(&step, "after", be)?;
         if truthy(get(&out, "ok")) {
@@ -982,7 +982,7 @@ impl Ops {
         if name.is_empty() {
             self.result(
                 "rename",
-                &json!({"ok": false, "error": "A name can't be empty."}),
+                &json!({"ok": false, "error": "The name can't be empty. Type a name and try again."}),
             );
             return Ok(Now::Refused);
         }

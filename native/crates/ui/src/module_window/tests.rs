@@ -54,7 +54,7 @@ fn small_texts_match_python() {
     assert_eq!(default_view(), g["pure"]["default_view"]);
     assert_eq!(
         DAMAGED_STATUS,
-        "Module file damaged \u{2013} inputs blocked"
+        "This module file is damaged, so its inputs are blocked."
     );
     for case in g["pure"]["takes_image"].as_array().unwrap() {
         let card = Card {

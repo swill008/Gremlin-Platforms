@@ -994,7 +994,7 @@ impl BackendRules {
         let path = host.to_local_path(qml_url);
         if path.is_empty() || path == "." {
             *self.save_failure.borrow_mut() =
-                "The profile wasn't saved: it has no file.".to_owned();
+                "The profile wasn't saved because it has no file yet. Save it with a file name first.".to_owned();
             return false;
         }
         // Written first: a save that fails leaves the profile on its file.
@@ -1021,7 +1021,7 @@ impl BackendRules {
                 );
                 *self.save_notice.borrow_mut() =
                     gremlin_core::stores::plain_save_failure(&path, &error.class, &error.message);
-                *self.save_failure.borrow_mut() = format!("The profile wasn't saved: {exact}.");
+                *self.save_failure.borrow_mut() = format!("The profile wasn't saved. {exact}. Check the folder and try again.");
                 return false;
             }
         }
@@ -1033,7 +1033,7 @@ impl BackendRules {
                 str_repr(&path.replace('\\', "/"))
             ));
             *self.save_failure.borrow_mut() =
-                format!("The profile wasn't saved: '{path}' isn't there after writing.");
+                format!("The profile wasn't saved: the file '{path}' isn't there after saving. Try saving again.");
             return false;
         }
         self.record_profile_use(host, &path);
@@ -1219,7 +1219,7 @@ impl BackendRules {
     ) -> Result<bool, PyError> {
         *self.load_problem.borrow_mut() = String::new();
         if !host.isfile(fpath) {
-            *self.load_problem.borrow_mut() = "The file isn't there any more.".to_owned();
+            *self.load_problem.borrow_mut() = "That file isn't there anymore.".to_owned();
             if report {
                 host.display_error(
                     &format!("Could not load the profile {fpath}: the file does not exist."),
@@ -1373,7 +1373,7 @@ impl BackendRules {
             return Ok(false);
         }
         if !host.isfile(&local) {
-            *self.load_problem.borrow_mut() = "The file isn't there any more.".to_owned();
+            *self.load_problem.borrow_mut() = "That file isn't there anymore.".to_owned();
             host.display_error(
                 &format!("Could not load the profile {local}: the file does not exist."),
                 "",

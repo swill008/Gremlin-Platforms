@@ -276,7 +276,7 @@ impl qobject::UpdateModel {
             Some(Box::new(move || stop.store(true, Ordering::SeqCst))),
         );
         if let Err(e) = started {
-            let text = format!("Could not start the download: {e}");
+            let text = format!("The program couldn't start the download: {e}. Try again.");
             let effects = self.as_mut().rust_mut().st.finish_download(
                 &spare,
                 &TransferEnd::NetworkError(text),

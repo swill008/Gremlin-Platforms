@@ -1299,7 +1299,7 @@ pub fn hold_text(status: &Status) -> String {
             )
         }
         "locked" => {
-            "On hold: the PC is locked. Windows looks after the screens while it is locked.".into()
+            "On hold: the PC is locked. Windows looks after the screens while it's locked.".into()
         }
         HOLD_NO_WAKE_DEVICE => WAITING_TEXT.into(),
         _ => String::new(),
@@ -1347,7 +1347,7 @@ pub fn last_reset_text(status: &Status) -> String {
 /// `_problem_text` (S9): the problem that stops both timers.
 pub fn problem_text(problem: &str) -> &'static str {
     if problem == "not_listening" {
-        "The keyboard and mouse can't be listened to, so Screen Saver Mode does nothing."
+        "Screen Saver Mode can't listen to the keyboard and mouse, so it does nothing."
     } else {
         ""
     }
@@ -1357,7 +1357,7 @@ pub fn problem_text(problem: &str) -> &'static str {
 pub fn saver_problem_text(problem: &str) -> &'static str {
     match problem {
         "no_screen_saver" => "No screen saver is chosen in Windows.",
-        "windows_never" => "Windows never starts the screen saver: type a time to use this timer.",
+        "windows_never" => "Windows never starts the screen saver. Type a time to use this timer.",
         _ => "",
     }
 }
@@ -1365,7 +1365,7 @@ pub fn saver_problem_text(problem: &str) -> &'static str {
 /// `_off_problem_text` (S5).
 pub fn off_problem_text(problem: &str) -> &'static str {
     if problem == "windows_never" {
-        "Windows never turns the display off: type a time to use this timer."
+        "Windows never turns the display off. Type a time to use this timer."
     } else {
         ""
     }
@@ -1722,7 +1722,7 @@ impl View<'_> {
             format!("{wakes} times")
         };
         format!(
-            "Windows turned the displays back on {times}: devices that never go quiet (see Refresh Devices)."
+            "Windows turned the displays back on {times}, because of devices that never go quiet. See Refresh Devices."
         )
     }
 
@@ -2314,7 +2314,7 @@ impl Lists {
             (which, message, None)
         } else {
             let message = if error.is_empty() {
-                "The change wasn't made.".to_owned()
+                "The change wasn't made. Try again.".to_owned()
             } else {
                 error.to_owned()
             };

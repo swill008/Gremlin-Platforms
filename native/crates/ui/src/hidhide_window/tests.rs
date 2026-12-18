@@ -292,7 +292,7 @@ fn result_line_texts() {
     };
     assert_eq!(
         result_line(&read),
-        ("Nothing to compare".to_string(), false)
+        ("There's nothing to compare yet.".to_string(), false)
     );
 }
 

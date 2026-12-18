@@ -504,7 +504,7 @@ impl BackendLink for RustBackendLink {
             Restored::Unreadable => {
                 self.send(Notice::ShowNotification {
                     title: "Unsaved Edits Found".to_owned(),
-                    text: "The unsaved edits could not be read.".to_owned(),
+                    text: "The program couldn't read your unsaved edits.".to_owned(),
                 });
                 false
             }
