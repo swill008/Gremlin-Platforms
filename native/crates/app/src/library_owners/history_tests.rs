@@ -70,6 +70,7 @@ impl HistoryWorld for Place {
 struct Os;
 
 impl LibraryOs for Os {
+    fn logical_changed(&self) {}
     fn forget(&self, _name: &str, _guid: &str) {}
     fn vjoy_ids(&self) -> Vec<i64> {
         vec![1, 2, 3]

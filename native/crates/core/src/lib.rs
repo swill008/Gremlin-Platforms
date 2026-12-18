@@ -42,6 +42,7 @@ pub mod library;
 pub mod library_build;
 pub mod library_copy;
 pub mod library_json; // LIB-VIEW: the Library's answers as the window backend's JSON
+pub mod library_made;
 pub mod library_profiles;
 pub mod library_swap;
 pub mod log;

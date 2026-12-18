@@ -277,8 +277,8 @@ fn last_change(be: &dyn Backend) -> Value {
 /// What an Undo put back: the profiles it changed, and the change as it recorded itself.
 type PutBack = Option<(Value, Value)>;
 
-/// A Copy, Swap or Change vJoy Output run again (Redo, 10 S41): in the profiles its Undo
-/// changed, under the names they have now. A file the change was never in stays as it is.
+/// A Copy, Restore, Swap or Change vJoy Output run again (Redo, 10 S41): in the profiles its
+/// Undo changed, under the names they have now. A file the change was never in stays as it is.
 fn followed(be: &dyn Backend, work: Work, undone: &PutBack) -> Work {
     let Work::Call { method, mut args } = work else {
         return work;
@@ -286,10 +286,11 @@ fn followed(be: &dyn Backend, work: Work, undone: &PutBack) -> Work {
     let at = match method.as_str() {
         "copy" | "change_output" => 4,
         "swap" => 3,
+        "restore_to_stick" => 1,
         _ => return Work::Call { method, args },
     };
     if let (Some((changed, last)), true) = (undone, args.len() > at) {
-        args[at] = match be.call("follow_profiles", vec![changed.clone(), last.clone()]) {
+        let now = match be.call("follow_profiles", vec![changed.clone(), last.clone()]) {
             Ok(now @ Value::Array(_)) => now,
             Ok(_) => changed.clone(),
             Err(f) => {
@@ -297,6 +298,13 @@ fn followed(be: &dyn Backend, work: Work, undone: &PutBack) -> Work {
                 changed.clone()
             }
         };
+        // A Restore finds its profiles itself: they are one of its choices.
+        match args[at].as_object_mut() {
+            Some(choices) => {
+                choices.insert("profiles".to_owned(), now);
+            }
+            None => args[at] = now,
+        }
     }
     Work::Call { method, args }
 }

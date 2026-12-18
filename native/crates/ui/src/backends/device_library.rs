@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 use gremlin_core::library::{DeviceRow, LibResult};
 use gremlin_core::library_build::Exported;
-use gremlin_core::library_copy::OpResult;
+use gremlin_core::library_copy::{Choices, OpResult};
 use gremlin_core::library_json::{device_json, profile_json, removal_json, setup_json};
 use gremlin_core::library_profiles::ProfileRow;
 use serde_json::{json, Map, Value};
@@ -95,6 +95,7 @@ pub trait LibraryOwners: Send + Sync {
     fn tidy(&self, keys: &[String]) -> LibResult;
 
     // Copy, Swap and Change vJoy Output (`library_copy`, `library_swap`)
+    #[allow(clippy::too_many_arguments)]
     fn plan_copy(
         &self,
         source: &str,
@@ -103,7 +104,9 @@ pub trait LibraryOwners: Send + Sync {
         parts: &[String],
         paths: &[String],
         modes: &[String],
+        choices: &Choices,
     ) -> OpResult;
+    #[allow(clippy::too_many_arguments)]
     fn copy(
         &self,
         source: &str,
@@ -112,6 +115,7 @@ pub trait LibraryOwners: Send + Sync {
         parts: &[String],
         paths: &[String],
         modes: &[String],
+        choices: &Choices,
     ) -> OpResult;
     fn plan_output(
         &self,
@@ -129,7 +133,9 @@ pub trait LibraryOwners: Send + Sync {
         other: bool,
         paths: &[String],
     ) -> OpResult;
-    fn restore_to_stick(&self, key: &str) -> OpResult;
+    /// What Restore to This Stick would do (10 S48, S69).
+    fn plan_restore(&self, key: &str, choices: &Choices) -> OpResult;
+    fn restore_to_stick(&self, key: &str, choices: &Choices) -> OpResult;
     fn undo_change(&self, change: Option<&Map<String, Value>>) -> OpResult;
     /// The profiles of the change `last`, under the names they have now (10 S41).
     fn follow_profiles(&self, paths: &[String], last: &Map<String, Value>) -> Vec<String>;
@@ -297,6 +303,7 @@ impl RustLibraryBackend {
                 ),
             );
             map.insert("profiles".into(), list_of(&out.profiles));
+            map.extend(out.before.json());
             if let Some(holds) = &out.holds {
                 map.insert("holds".into(), list_of(holds));
                 map.insert(
@@ -534,6 +541,7 @@ impl RustLibraryBackend {
                 &texts(args, 3),
                 &texts(args, 4),
                 &texts(args, 5),
+                &Choices::of(args.get(6)),
             )),
             "copy" => Self::done(&o.copy(
                 &text(args, 0),
@@ -542,6 +550,7 @@ impl RustLibraryBackend {
                 &texts(args, 3),
                 &texts(args, 4),
                 &texts(args, 5),
+                &Choices::of(args.get(6)),
             )),
             "plan_output" => Self::plan_of_output(&o.plan_output(
                 &text(args, 0),
@@ -557,7 +566,12 @@ impl RustLibraryBackend {
                 flag(args, 3),
                 &texts(args, 4),
             )),
-            "restore_to_stick" => Self::done(&o.restore_to_stick(&text(args, 0))),
+            "plan_restore" => {
+                Self::plan_of_copy(&o.plan_restore(&text(args, 0), &Choices::of(args.get(1))))
+            }
+            "restore_to_stick" => {
+                Self::done(&o.restore_to_stick(&text(args, 0), &Choices::of(args.get(1))))
+            }
             "undo_change" => {
                 let change = match args.first() {
                     Some(Value::Object(m)) => Some(m),

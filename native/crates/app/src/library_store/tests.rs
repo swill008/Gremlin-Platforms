@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex};
 
 use gremlin_core::clock::SystemClock;
 use gremlin_core::fingerprint::sha1_hex;
+use gremlin_core::library_copy::Choices;
 use gremlin_core::module_store::ModuleHistoryPort;
 use gremlin_core::modules::{ConnectedDevice, ConnectedVJoy};
 use gremlin_core::store_host::StoreEnv;
@@ -1053,7 +1054,9 @@ fn swap_then_restore_match_pythons_whole_run() {
         swap: &*fix.store,
         gmap: &*fix.store,
     };
-    let back = fix.library.restore_to_stick(&world, &r.autosaves[0]);
+    let back = fix
+        .library
+        .restore_to_stick(&world, &r.autosaves[0], &Choices::default());
     let want = &g["e2e_restore"];
     assert_eq!(back.ok, want["ok"].as_bool().unwrap(), "{}", back.error);
     assert_eq!(back.error, want["error"].as_str().unwrap());
@@ -1099,6 +1102,7 @@ fn swap_then_restore_match_pythons_whole_run() {
         &parts,
         &[fix.profile.to_string_lossy().into_owned()],
         &[],
+        &Choices::default(),
     );
     let want = &g["e2e_copy"];
     assert_eq!(done.ok, want["ok"].as_bool().unwrap(), "{}", done.error);
@@ -1183,6 +1187,7 @@ fn a_copy_while_a_profile_loads_and_a_folder_sync_runs_gives_pythons_answer() {
         &parts,
         &[fix.profile.to_string_lossy().into_owned()],
         &[],
+        &Choices::default(),
     );
     loader.join().unwrap();
     syncer.join();
@@ -1334,6 +1339,7 @@ fn copy_to_a_stick_that_isnt_plugged_in_writes_its_module_and_bindings_and_undoe
             &parts,
             &[fix.profile.to_string_lossy().into_owned()],
             &["Default".to_owned()],
+            &Choices::default(),
         )
     });
     assert!(done.ok, "{}", done.error);
@@ -1367,8 +1373,16 @@ fn restore_to_a_stick_that_isnt_plugged_in_puts_its_setup_back() {
     let (fix, source, module) = away_fix("libstore-away-restore");
     let parts: Vec<String> = ["setup"].iter().map(|s| (*s).to_owned()).collect();
     let done = with_world(&fix, |world| {
-        fix.library
-            .copy(world, &source, "Away stick", AWAY_ID, &parts, &[], &[])
+        fix.library.copy(
+            world,
+            &source,
+            "Away stick",
+            AWAY_ID,
+            &parts,
+            &[],
+            &[],
+            &Choices::default(),
+        )
     });
     assert!(done.ok, "{}", done.error);
     // The Copy kept the stick's own autosave first, with button 7 ticked. Restore adds saved
@@ -1379,11 +1393,41 @@ fn restore_to_a_stick_that_isnt_plugged_in_puts_its_setup_back() {
     )
     .unwrap();
     let back = with_world(&fix, |world| {
-        fix.library.restore_to_stick(world, &done.autosaves[0])
+        fix.library
+            .restore_to_stick(world, &done.autosaves[0], &Choices::default())
     });
     assert!(back.ok, "{}", back.error);
     let now = as_json(&std::fs::read_to_string(&module).unwrap());
     assert_eq!(now["claim"]["buttons"], serde_json::json!([7]));
+}
+
+/// 10 S70: Remove from Library of a device file's device. Fails on the old code: the folder was
+/// found by its name, so the user's own stick of that name lost its folder.
+#[test]
+fn a_folder_found_by_its_name_for_another_id_is_never_removed() {
+    let fix = Fix::new("libstore-remove-other");
+    let own = fix.store.dir_for("Left stick", LEFT_ID);
+    assert!(own.join("module.json").is_file());
+    let remove = |name: &str, guid: &str| LibraryEnv::remove_device_folder(&*fix.store, name, guid);
+    // The same name with another id, and with none.
+    for guid in [PACK_ID, ""] {
+        assert_eq!(remove("Left stick", guid), "");
+        assert!(own.join("module.json").is_file(), "{guid:?}");
+    }
+    // A folder that says only a name isn't the other stick's either.
+    let named = fix.rig.modules.join("Old stick");
+    std::fs::create_dir_all(&named).unwrap();
+    std::fs::write(
+        named.join("device.json"),
+        r#"{"id": "name:old_stick", "name": "Old stick"}"#,
+    )
+    .unwrap();
+    assert_eq!(remove("Old stick", PACK_ID), "");
+    assert!(named.is_dir());
+    assert_eq!(remove("Old stick", ""), "");
+    assert!(!named.is_dir(), "known by its name only, it is its own");
+    assert_eq!(remove("Left stick", LEFT_ID), "");
+    assert!(!own.is_dir(), "its own folder goes");
 }
 
 /// A stick only seen in a pack (no module here, never plugged in) is still refused, in words
@@ -1393,8 +1437,16 @@ fn copy_to_a_stick_with_no_module_here_is_refused() {
     let (fix, source, _) = away_fix("libstore-away-none");
     let parts: Vec<String> = ["setup"].iter().map(|s| (*s).to_owned()).collect();
     let done = with_world(&fix, |world| {
-        fix.library
-            .copy(world, &source, "Pack stick", PACK_ID, &parts, &[], &[])
+        fix.library.copy(
+            world,
+            &source,
+            "Pack stick",
+            PACK_ID,
+            &parts,
+            &[],
+            &[],
+            &Choices::default(),
+        )
     });
     assert!(!done.ok);
     assert_eq!(

@@ -29,7 +29,7 @@ use gremlin_core::library::{
     HistoryPort, HistoryRecorder, HistoryRef, LibResult, Library, LibraryEnv, LibraryFs, Steps,
 };
 use gremlin_core::library_build::{DiskExport, Exported, LibraryBuild};
-use gremlin_core::library_copy::{BuildPort, Copier, OpResult, PackPort, StickPort};
+use gremlin_core::library_copy::{BuildPort, Choices, Copier, OpResult, PackPort, StickPort};
 use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory, Profiles};
 use gremlin_core::library_swap::{Stick, SwapStore, Swapper};
 use serde_json::{json, Map, Value};
@@ -257,29 +257,41 @@ impl LibraryHost {
         parts: &[String],
         profiles: &[String],
         modes: &[String],
+        choices: &Choices,
     ) -> OpResult {
         let build = self.build(world);
-        Copier {
-            lib: &self.library,
-            profiles: &self.profiles,
-            packs: world.packs,
-            build: &build,
-            sticks: world.sticks,
-        }
-        .copy(setup_key, target_name, target_guid, parts, profiles, modes)
+        self.copier(world, &build).copy(
+            setup_key,
+            target_name,
+            target_guid,
+            parts,
+            profiles,
+            modes,
+            choices,
+        )
+    }
+
+    /// What Restore to This Stick would do (S48, S69).
+    pub fn plan_restore(
+        &self,
+        world: &StoreWorld<'_>,
+        setup_key: &str,
+        choices: &Choices,
+    ) -> OpResult {
+        let build = self.build(world);
+        self.copier(world, &build).plan_restore(setup_key, choices)
     }
 
     /// Restore to This Stick (S48): `library_copy.restore_to_stick`.
-    pub fn restore_to_stick(&self, world: &StoreWorld<'_>, setup_key: &str) -> OpResult {
+    pub fn restore_to_stick(
+        &self,
+        world: &StoreWorld<'_>,
+        setup_key: &str,
+        choices: &Choices,
+    ) -> OpResult {
         let build = self.build(world);
-        Copier {
-            lib: &self.library,
-            profiles: &self.profiles,
-            packs: world.packs,
-            build: &build,
-            sticks: world.sticks,
-        }
-        .restore_to_stick(setup_key)
+        self.copier(world, &build)
+            .restore_to_stick(setup_key, choices)
     }
 
     /// Swap with Another Stick (S26-S28): `library_swap.swap`.
@@ -335,6 +347,7 @@ impl LibraryHost {
         parts: &[String],
         profiles: &[String],
         modes: &[String],
+        choices: &Choices,
     ) -> OpResult {
         let build = self.build(world);
         self.copier(world, &build).plan_copy(
@@ -344,6 +357,7 @@ impl LibraryHost {
             parts,
             profiles,
             modes,
+            choices,
         )
     }
 

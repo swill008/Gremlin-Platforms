@@ -8,7 +8,7 @@ import QtQuick.Layouts
 import Gremlin.Style
 
 // Copy to Another Stick (10 S22-S25): From, To (sticks plugged in now),
-// What to copy, the profiles and modes, and what won't copy.
+// What to copy, the profiles and modes, what won't copy, and what the copy does besides (S69).
 Dialog {
     id: _dlg
     objectName: "libraryCopyDialog"
@@ -39,6 +39,13 @@ Dialog {
                                                  .map(p => p.name + " can't be read, so it stays as it is.")
                                                  .concat(warnings)
     property bool planned: false
+    // The setup came as a device file: what it does is read before Copy can be pressed.
+    property bool fromFile: false
+    readonly property bool running: typeof backend !== "undefined" && !!backend && backend.gremlinActive === true
+    // Why it can't be copied now (S71, 08 S118).
+    readonly property string refused: running ? "The profile is running."
+        : _before.plan ? _before.plan.refused : ""
+    onRunningChanged: replan()
     property int profileTicket: 0
     property int planTicket: 0
 
@@ -54,6 +61,8 @@ Dialog {
         sourceDevice = d.deviceKey
         sourceGuid = d.guid || ""
         fromText = isCurrent ? d.name + "  ›  current settings" : d.deviceName + "  ›  " + d.name
+        fromFile = d.origin === "pack"
+        _before.reset()
         holds = isCurrent ? lib.partList.map(p => p.key) : (d.holds || [])
         var m = []
         for (var i = 0; i < (d.modes || []).length; i++)
@@ -146,7 +155,8 @@ Dialog {
         if (!visible || !target || !lib)
             return
         planned = false
-        planTicket = lib.planCopy(sourceKey, target.key, chosenParts(), chosenProfiles(), chosenModes())
+        planTicket = lib.planCopy(sourceKey, target.key, chosenParts(), chosenProfiles(), chosenModes(),
+                                  _before.planChoices())
     }
 
     Connections {
@@ -164,6 +174,7 @@ Dialog {
                 if (res.ok && _dlg.isCurrent && _dlg.takeCurrent(res))
                     return
                 _dlg.warnings = res.ok ? (res.warnings || []) : [res.error]
+                _before.take(res.ok ? res : null)
                 _dlg.planned = true
             }
         }
@@ -381,11 +392,25 @@ Dialog {
                     }
                 }
             }
+            LibraryBefore {
+                id: _before
+                Layout.fillWidth: true
+                title: "Before you copy"
+                onOutputsPicked: _dlg.replan()
+            }
+            Label {
+                objectName: "libraryCopyRefused"
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                visible: _dlg.refused.length > 0
+                text: _dlg.refused
+                color: Style.warn
+            }
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 visible: _dlg.target !== null
-                text: (_dlg.target ? _dlg.target.name : "") + "'s settings are replaced. The program keeps an autosave of them first, and Undo puts them back."
+                text: (_dlg.target ? _dlg.target.name : "") + "'s settings are replaced. The program keeps an autosave of them first, and Undo puts everything back."
                 font.pixelSize: Style.dp(12)
                 color: Style.fgMuted
             }
@@ -399,10 +424,11 @@ Dialog {
             text: "Copy"
             highlighted: true
             enabled: _dlg.target !== null && _dlg.chosenParts().length > 0 && _dlg.lib && !_dlg.lib.busy
+                     && _dlg.refused.length === 0 && (_dlg.planned || !_dlg.fromFile)
             DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
         }
     }
-    onAccepted: lib.copy(sourceKey, target.key, chosenParts(), chosenProfiles(), chosenModes())
+    onAccepted: lib.copy(sourceKey, target.key, chosenParts(), chosenProfiles(), chosenModes(), _before.choices())
 
     Component.onCompleted: {
         parts = {}

@@ -129,6 +129,7 @@ pub mod qobject {
             parts: &QList_QVariant,
             profiles: &QList_QVariant,
             modes: &QList_QVariant,
+            choices: &QMap_QString_QVariant,
         ) -> i32;
         #[qinvokable]
         fn copy(
@@ -138,6 +139,7 @@ pub mod qobject {
             parts: &QList_QVariant,
             profiles: &QList_QVariant,
             modes: &QList_QVariant,
+            choices: &QMap_QString_QVariant,
         ) -> i32;
         #[qinvokable]
         fn plan_swap(
@@ -196,7 +198,17 @@ pub mod qobject {
         #[qinvokable]
         fn keep(self: Pin<&mut DeviceLibraryModel>, key: &QString) -> bool;
         #[qinvokable]
-        fn restore_to_stick(self: Pin<&mut DeviceLibraryModel>, key: &QString) -> i32;
+        fn plan_restore(
+            self: Pin<&mut DeviceLibraryModel>,
+            key: &QString,
+            choices: &QMap_QString_QVariant,
+        ) -> i32;
+        #[qinvokable]
+        fn restore_to_stick(
+            self: Pin<&mut DeviceLibraryModel>,
+            key: &QString,
+            choices: &QMap_QString_QVariant,
+        ) -> i32;
         #[qinvokable]
         fn export_current(self: Pin<&mut DeviceLibraryModel>, key: &QString, url: &QString) -> i32;
         #[qinvokable]
@@ -856,9 +868,11 @@ impl qobject::DeviceLibraryModel {
         parts: &QList<QVariant>,
         profiles: &QList<QVariant>,
         modes: &QList<QVariant>,
+        choices: &VariantMap,
     ) -> i32 {
         let (source, target) = (source_key.to_string(), target_key.to_string());
         let (parts, modes, chosen) = (json_list(parts), json_list(modes), paths(profiles));
+        let choices = json_map(choices);
         let (s2, t2) = (source.clone(), target.clone());
         self.start(
             "copy",
@@ -873,6 +887,7 @@ impl qobject::DeviceLibraryModel {
                         parts,
                         chosen,
                         modes,
+                        choices,
                     ],
                 )
             },
@@ -888,9 +903,11 @@ impl qobject::DeviceLibraryModel {
         parts: &QList<QVariant>,
         profiles: &QList<QVariant>,
         modes: &QList<QVariant>,
+        choices: &VariantMap,
     ) -> i32 {
         let (source, target) = (source_key.to_string(), target_key.to_string());
         let (parts, modes, chosen) = (json_list(parts), json_list(modes), paths(profiles));
+        let choices = json_map(choices);
         self.step(0, |st, _| {
             let (name, guid) = st.lib.target(&target);
             ticket(st.plan(
@@ -903,6 +920,7 @@ impl qobject::DeviceLibraryModel {
                     parts,
                     chosen,
                     modes,
+                    choices,
                 ],
             ))
         })
@@ -1120,13 +1138,22 @@ impl qobject::DeviceLibraryModel {
         })
     }
 
+    /// S48, S69: what Restore to This Stick would do.
+    fn plan_restore(self: Pin<&mut Self>, key: &QString, choices: &VariantMap) -> i32 {
+        let args = vec![json!(key.to_string()), json_map(choices)];
+        self.step(0, |st, _| {
+            ticket(st.plan("planRestore", "plan_restore", args))
+        })
+    }
+
     /// S48: a saved setup back on its own stick, as Copy does (autosave first, Undo).
-    fn restore_to_stick(self: Pin<&mut Self>, key: &QString) -> i32 {
+    fn restore_to_stick(self: Pin<&mut Self>, key: &QString, choices: &VariantMap) -> i32 {
         let key = key.to_string();
+        let choices = json_map(choices);
         let (k2, k3) = (key.clone(), key.clone());
         self.start(
             "restore",
-            move |_, _| call("restore_to_stick", vec![json!(k2)]),
+            move |_, _| call("restore_to_stick", vec![json!(k2), choices]),
             vec![key],
             move |st| {
                 let stick = st

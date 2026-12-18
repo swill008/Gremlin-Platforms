@@ -27,7 +27,10 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 use crate::event::InputType;
-use crate::library_copy::{ApplyAnswer, MissingLogical, PackIds, PackPort, WirePlan};
+use crate::library_copy::{
+    output_uses, ApplyAnswer, Choices, MissingLogical, Onto, PackIds, PackPort, WirePlan,
+};
+use crate::library_made::{Made, TakenBack};
 use crate::modules::{
     guid_key, is_gremlin_xbox_name, is_output_name, xbox_pad_of, Curve, UUID_OSC,
 };
@@ -4270,14 +4273,57 @@ impl PackPort for PackImport<'_> {
         pack: &str,
         wires: &[String],
         limits: Option<&Controls>,
+        onto: &Onto<'_>,
+        profile: Option<&ProfileModel>,
     ) -> Result<WirePlan, String> {
-        let loaded = self.load(pack)?;
+        let bytes = std::fs::read(pack).map_err(|e| read_failure(&e, pack))?;
+        let mut loaded = read_zip(&bytes)?;
         let chosen: HashSet<String> = wires.iter().cloned().collect();
-        let plan = PackImport::plan_wires(self, &loaded, &chosen, limits);
+        let mut plan = PackImport::plan_wires(self, &loaded, &chosen, limits);
+        let outputs = output_uses(&plan.actions, onto.choices, self.world);
+        // What it does here is said of the outputs it would send to.
+        let put = Choices {
+            outputs: outputs
+                .iter()
+                .map(|o| (o.name.clone(), o.to.clone()))
+                .collect(),
+            ..Choices::default()
+        };
+        if outputs.iter().any(|o| o.to != o.name) {
+            loaded = read_zip(&put.on_outputs(bytes)?)?;
+            plan = PackImport::plan_wires(self, &loaded, &chosen, limits);
+        }
+        let mut makes_modes: Vec<String> = Vec::new();
+        if let Some(open) = profile {
+            let (here, tree) = match_modes(open, &plan, &tree_of(&loaded.wires));
+            for mode in &here.modes {
+                // Its parents come with it (`ensure_modes`).
+                let mut at = mode.clone();
+                while !at.is_empty() && !open.mode_exists(&at) && !makes_modes.contains(&at) {
+                    makes_modes.push(at.clone());
+                    let parent = tree_get(&tree, &at).unwrap_or_default().to_owned();
+                    if !here.modes.contains(&parent) && tree_get(&tree, &parent).is_none() {
+                        break;
+                    }
+                    at = parent;
+                }
+            }
+        }
+        let labels = |rows: &[Doc], keys: [&str; 2]| -> Vec<String> {
+            rows.iter()
+                .map(|row| first_text(&keys.map(|key| row.get(key))))
+                .collect()
+        };
         Ok(WirePlan {
-            left_out: plan.left_out.clone(),
-            modes: plan.modes.clone(),
-            counts: plan.counts.iter().cloned().collect(),
+            facts: self.facts(&loaded, &plan, &onto.selection(wires)),
+            outputs,
+            makes_modes,
+            osc_inputs: labels(&plan.missing_osc, ["label", "uid"]),
+            osc_targets: labels(&plan.osc_targets, ["name", "id"]),
+            other_devices: self.other_device_names(&plan, onto.guid),
+            left_out: plan.left_out,
+            modes: plan.modes,
+            counts: plan.counts.into_iter().collect(),
             missing_logical: plan.missing_logical,
         })
     }
@@ -4293,28 +4339,42 @@ impl PackPort for PackImport<'_> {
         items: &[String],
         profile: Option<&mut ProfileModel>,
         fresh: bool,
-        target_guid: &str,
+        onto: &Onto<'_>,
     ) -> ApplyAnswer {
-        let bytes = match std::fs::read(pack) {
+        let read = std::fs::read(pack)
+            .map_err(|e| read_failure(&e, pack))
+            .and_then(|bytes| onto.choices.on_outputs(bytes));
+        let bytes = match read {
             Ok(b) => b,
-            Err(e) => {
+            Err(error) => {
                 return ApplyAnswer {
-                    ok: false,
-                    error: read_failure(&e, pack),
-                    report: String::new(),
+                    error,
+                    ..ApplyAnswer::default()
                 }
             }
         };
-        let selection = Selection {
-            items: items.to_vec(),
-            ..Selection::default()
-        };
-        let out = self.apply_zip(&bytes, own, &selection, profile, fresh, target_guid);
+        let into = profile
+            .as_deref()
+            .and_then(ProfileModel::fpath)
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let selection = onto.selection(items);
+        let out = self.apply_zip(&bytes, own, &selection, profile, fresh, onto.guid);
+        let made = Made::of(&out, &self.store.device_dir(own, onto.guid), &into);
         ApplyAnswer {
             ok: out.ok,
             error: out.error,
             report: out.report,
+            made,
         }
+    }
+
+    fn used_by(&self, made: &Made, profile: &ProfileModel) -> BTreeSet<String> {
+        made.used_by(profile, self.world)
+    }
+
+    fn take_back(&self, made: &Made, used: &BTreeSet<String>) -> TakenBack {
+        made.take_back(used, self.store, self.world)
     }
 }
 
@@ -4331,6 +4391,8 @@ pub use facts::{Facts, LinkFact};
 pub use new_device::{ImportDevice, ImportPieces, ModulePiece};
 pub use undo::{has_actions, ImportUndo, LastImport, UndoOutcome};
 
+#[cfg(test)]
+mod library_port_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
