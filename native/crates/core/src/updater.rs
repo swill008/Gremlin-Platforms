@@ -427,22 +427,28 @@ pub fn install_kind(lister: &dyn DirLister, exe_dir: &Path) -> InstallKind {
     }
 }
 
-/// True when the bytes read have exactly the size and SHA-256 reported.
-fn digest_matches(mut reader: impl std::io::Read, size: u64, sha256: &str) -> bool {
+/// The byte count and lower-case SHA-256 of everything `reader` gives (streamed, 1 MiB at a time).
+pub fn reader_digest(mut reader: impl std::io::Read) -> std::io::Result<(u64, String)> {
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; 1 << 20];
     let mut total = 0u64;
     loop {
-        match reader.read(&mut buf) {
-            Ok(0) => break,
-            Ok(n) => {
-                total += n as u64;
-                hasher.update(&buf[..n]);
-            }
-            Err(_) => return false,
+        let n = reader.read(&mut buf)?;
+        if n == 0 {
+            break;
         }
+        total += n as u64;
+        hasher.update(&buf[..n]);
     }
-    total == size && hex::encode(hasher.finalize()) == sha256.to_ascii_lowercase()
+    Ok((total, hex::encode(hasher.finalize())))
+}
+
+/// True when the bytes read have exactly the size and SHA-256 reported.
+fn digest_matches(reader: impl std::io::Read, size: u64, sha256: &str) -> bool {
+    match reader_digest(reader) {
+        Ok((total, hex)) => total == size && hex == sha256.to_ascii_lowercase(),
+        Err(_) => false,
+    }
 }
 
 /// True when the file has exactly the size and SHA-256 GitHub reported.

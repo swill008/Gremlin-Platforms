@@ -75,6 +75,7 @@ pub mod output;
 pub mod output_devices; // MH-OUTDEV: gremlin/ui/output_modules.py (the Map to vJoy selector's rules)
 pub mod owners; // J0: the file owner traits (one writer per file)
 pub mod pack_refs; // 08 S117-S120: what an action names outside itself
+pub mod plugins; // 15 S1-S10: program plugins (manifest, state, protocol, binding requests)
 pub mod pairing; // J1-D1: what drives what, the bindings-changed notice
 pub mod process_monitor; // FG-WATCH: gremlin/process_monitor.py (the foreground-program watcher)
 pub mod profile_model;
