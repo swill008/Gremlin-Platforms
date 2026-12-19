@@ -21,6 +21,7 @@
 //! rebuild racing an explicit one). A problem found by a read that lost is dropped too,
 //! and a file's or source's problem replaces its earlier one rather than listing it twice.
 
+pub mod control_facts;
 #[cfg(test)]
 mod tests;
 
@@ -45,6 +46,7 @@ use crate::log::panic_text;
 use crate::modules::{guid_key, UUID_OSC};
 use crate::profile_model::{normalize_uuid, LoadContext, ProfileModel};
 use crate::profile_xml::Profile;
+use crate::plugins::bindings::Link;
 use crate::py_repr::str_repr;
 use crate::pyjson::{self, utf8_error_text};
 use crate::references::{self as refs, IdKey, Reference, Target};
@@ -111,6 +113,16 @@ pub struct SearchRow {
     pub references: Vec<Reference>,
     /// The program or profile the action waits to have linked (05 S184); Health reads it.
     pub unlinked: Option<Unlinked>,
+    /// The program command the binding is linked to: the binding root's `plugin-command`
+    /// property (15 S10, S24). Neutral data: the index never reads a game's meaning. Not in
+    /// [`SearchRow::to_value`] (Python has no such field).
+    pub link: Option<Link>,
+    /// The device's USB vendor and product id, when the program knew them as the rows were
+    /// made (the device was plugged in); `None` otherwise. Not in `to_value`.
+    pub vid_pid: Option<(u16, u16)>,
+    /// When the place the row came from last changed (file modified time, milliseconds since
+    /// 1970); `None` when it has no file or the time is unknown. Not in `to_value`.
+    pub stamp_ms: Option<u64>,
     /// `target_keys` as the query reads them (JSON tuples).
     key_values: Vec<TargetKey>,
 }
@@ -330,6 +342,41 @@ fn custom_names(profile: &Profile) -> HashMap<NameKey, String> {
     names
 }
 
+/// The root property that links a binding to a program command (`plugin-command`, 15 S10).
+const PLUGIN_COMMAND: &str = "plugin-command";
+
+type LinkKey = (String, i64, IdKey, String, usize);
+
+/// Each binding's plugin link, by device, input type, input id, mode and binding index: the
+/// key a row has, so a row finds its binding's link without the walk knowing of links.
+fn plugin_links(profile: &Profile) -> HashMap<LinkKey, Link> {
+    let mut links = HashMap::new();
+    for item in &profile.inputs {
+        let Ok(kind) = InputType::from_name(&item.input_type) else {
+            continue;
+        };
+        for (index, binding) in item.bindings.iter().enumerate() {
+            let link = profile
+                .action(&binding.root_action)
+                .and_then(|root| crate::usages::actions::prop(root, PLUGIN_COMMAND))
+                .and_then(|value| Link::from_property(value.trim()));
+            if let Some(link) = link {
+                links.insert(
+                    (
+                        guid_key(&item.device_id),
+                        refs::type_number(kind),
+                        crate::usages::input_id_of(item),
+                        item.mode.clone(),
+                        index,
+                    ),
+                    link,
+                );
+            }
+        }
+    }
+    links
+}
+
 /// Every action of every binding in a profile as rows (`profile_rows`). The usages walk
 /// yields, per binding, each action's declared uses followed by its uses-action, then the
 /// binding's reads-input and one inherited use per child mode that runs it: those rows
@@ -344,6 +391,8 @@ pub fn profile_rows(
     device_name: &str,
 ) -> Vec<SearchRow> {
     let custom = custom_names(profile);
+    let links = plugin_links(profile);
+    let mut ids: HashMap<String, Option<(u16, u16)>> = HashMap::new();
     let labels = HeldLabels {
         facts,
         held: profile,
@@ -392,7 +441,22 @@ pub fn profile_rows(
                 let role = declared
                     .first()
                     .map_or(action.role, |first| first.usage.role);
+                let link = links
+                    .get(&(
+                        guid_key(&action.device_guid),
+                        action.input_type,
+                        action.input_id.clone(),
+                        action.mode.clone(),
+                        action.binding_index,
+                    ))
+                    .cloned();
+                let vid_pid = *ids
+                    .entry(guid_key(&action.device_guid))
+                    .or_insert_with(|| facts.device_ids(&action.device_guid));
                 rows.push(SearchRow {
+                    link,
+                    vid_pid,
+                    stamp_ms: None,
                     source: source.to_owned(),
                     source_name: source_name.to_owned(),
                     source_path: source_path.to_owned(),
@@ -683,13 +747,19 @@ pub fn library_rows(library: &Library, facts: &dyn UsageFacts) -> Result<Vec<Sea
             } else {
                 &setup.name
             };
-            rows.extend(profile_rows(
-                made.document(),
-                facts,
-                "library",
-                name,
-                &setup.pack,
-                &device.name,
+            let stamp = library
+                .pack_path(&setup.key)
+                .and_then(|path| stamp_ms_of(Path::new(&path)));
+            rows.extend(stamped(
+                profile_rows(
+                    made.document(),
+                    facts,
+                    "library",
+                    name,
+                    &setup.pack,
+                    &device.name,
+                ),
+                stamp,
             ));
         }
     }
@@ -875,6 +945,20 @@ fn stamp_of(path: &Path) -> Option<FileStamp> {
         .ok()?
         .as_nanos();
     Some((meta.len(), ns))
+}
+
+/// A file's modified time as milliseconds since 1970 (what a row's `stamp_ms` holds).
+fn stamp_ms_of(path: &Path) -> Option<u64> {
+    let (_, ns) = stamp_of(path)?;
+    u64::try_from(ns / 1_000_000).ok()
+}
+
+/// Rows with the time of the place they came from.
+fn stamped(mut rows: Vec<SearchRow>, stamp_ms: Option<u64>) -> Vec<SearchRow> {
+    for row in &mut rows {
+        row.stamp_ms = stamp_ms;
+    }
+    rows
 }
 
 impl State {
@@ -1182,13 +1266,16 @@ impl SearchIndex {
         let fpath = profile.fpath().map(|p| p.to_string_lossy().into_owned());
         let key = fpath.as_deref().map(refs::path_key).unwrap_or_default();
         let name = fpath.as_deref().map_or_else(|| "Untitled".to_owned(), stem);
-        let rows = profile_rows(
-            profile.document(),
-            &*self.facts,
-            "open",
-            &name,
-            fpath.as_deref().unwrap_or(""),
-            "",
+        let rows = stamped(
+            profile_rows(
+                profile.document(),
+                &*self.facts,
+                "open",
+                &name,
+                fpath.as_deref().unwrap_or(""),
+                "",
+            ),
+            fpath.as_deref().and_then(|p| stamp_ms_of(Path::new(p))),
         );
         OpenRows {
             ticket,
@@ -1490,13 +1577,16 @@ impl SearchIndex {
         reader.ctx = self.ctx.clone();
         match reader.read_profile(&shown) {
             Ok(profile) => {
-                let rows = profile_rows(
-                    profile.document(),
-                    &*self.facts,
-                    "profile",
-                    &stem(&shown),
-                    &shown,
-                    "",
+                let rows = stamped(
+                    profile_rows(
+                        profile.document(),
+                        &*self.facts,
+                        "profile",
+                        &stem(&shown),
+                        &shown,
+                        "",
+                    ),
+                    stamp_ms_of(path),
                 );
                 (rows.into_iter().map(Arc::new).collect(), None)
             }
