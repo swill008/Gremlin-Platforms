@@ -249,7 +249,7 @@ fn index_matches_python() {
     let setups = spec["setups"].as_array().unwrap().clone();
     let setup_facts = Arc::clone(&facts);
     index.register_source(
-        "Saved setups",
+        "Configurations",
         Arc::new(move || {
             let mut rows = Vec::new();
             for s in &setups {

@@ -1560,7 +1560,7 @@
     "after": "No Device Library list.",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Restoring puts back the Device Library's list and its saved setups together.",
+    "note": "Restoring puts back the Device Library's list and its configurations together.",
     "closesPanes": false,
     "effect": "Puts the Device Library's setups and files this change touched back as it was before this change and saves it right away. Later changes stay.",
     "effectAfter": "Puts the Device Library's setups and files this change touched back as it was after this change and saves it right away. Later changes stay."
@@ -1597,7 +1597,7 @@
     "after": "The Device Library list can't be read.",
     "canRestoreBefore": true,
     "canRestoreAfter": true,
-    "note": "Restoring puts back the Device Library's list and its saved setups together.",
+    "note": "Restoring puts back the Device Library's list and its configurations together.",
     "closesPanes": false,
     "effect": "Puts the Device Library's setups and files this change touched back as it was before this change and saves it right away. Later changes stay.",
     "effectAfter": "Puts the Device Library's setups and files this change touched back as it was after this change and saves it right away. Later changes stay."
@@ -1632,7 +1632,7 @@
     "after": "Not in the profile.",
     "canRestoreBefore": true,
     "canRestoreAfter": false,
-    "note": "Restoring puts back the Device Library's list and its saved setups together.",
+    "note": "Restoring puts back the Device Library's list and its configurations together.",
     "closesPanes": false,
     "effect": "Puts the Device Library's setups and files this change touched back as it was before this change and saves it right away. Later changes stay.",
     "effectAfter": "There's no version from after this change to restore."
@@ -1665,7 +1665,7 @@
     "after": "Not in the profile.",
     "canRestoreBefore": false,
     "canRestoreAfter": true,
-    "note": "Restoring puts back the Device Library's list and its saved setups together.",
+    "note": "Restoring puts back the Device Library's list and its configurations together.",
     "closesPanes": false,
     "effect": "There's no version from before this change to restore.",
     "effectAfter": "Puts the Device Library's setups and files this change touched back as it was after this change and saves it right away. Later changes stay."
@@ -2381,7 +2381,7 @@
     "after": "Lib\nNot in the profile.",
     "canRestoreBefore": true,
     "canRestoreAfter": false,
-    "note": "Restoring puts back the Device Library's list and its saved setups together.",
+    "note": "Restoring puts back the Device Library's list and its configurations together.",
     "closesPanes": false,
     "effect": "Puts back all 1 parts of this change, as it was before this change, at once.",
     "effectAfter": "There's no version from after this change to restore."

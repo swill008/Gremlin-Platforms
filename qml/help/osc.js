@@ -151,7 +151,7 @@ function topics() {
                     "Changes take effect at once, even while the profile runs.",
                     "A change here or on the OSC page marks the profile as changed (<b>*</b> in the title).",
                     "<b>File › Save Profile</b>" + _show("menu/File/Save Profile") + " (<b>Ctrl+S</b>) saves the OSC changes too, and <b>Discard</b> throws them away.",
-                    "OSC's settings go along with Save to Device Library, Restore, Export and Export / Import Device.",
+                    "OSC's settings go along with Save Configuration to Library, Make Active, Export and Export / Import Device.",
                     "<a href=\"topic:tools-history\">History</a> keeps every save of OSC's settings."
                 ]),
             related: ["osc-server-tab", "osc-output-tab", "osc-feedback-tab", "osc-discovery-tab"]

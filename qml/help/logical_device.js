@@ -52,7 +52,7 @@ function topics() {
                 + "<h4>How to</h4>"
                 + "<ul>"
                 + "<li>Save it with <b>File › Save Profile</b> (<b>Ctrl+S</b>) <a href=\"show:menu/File/Save Profile\">Show me ›</a>. It saves the Logical Device too when it changed.</li>"
-                + "<li>Keep other layouts in the " + _link("device-library-built-in", "Device Library") + ". It lists the Logical Device under <b>Internal inputs</b>, with <b>Save to Device Library…</b>, <b>Restore…</b> and <b>Export…</b>.</li>"
+                + "<li>Keep other layouts in the " + _link("device-library-built-in", "Device Library") + ". It lists the Logical Device under <b>Internal inputs</b>, with <b>Save Configuration to Library…</b>, <b>Make Active</b> and <b>Export…</b>.</li>"
                 + "<li>Bring in a Logical Device file from someone else with the Device Library's <b>File › Import Device…</b>, then choose <b>Restore…</b>.</li>"
                 + "<li>Go back to an earlier save in <a href=\"topic:tools-history\">History</a> (<b>Tools › History</b>). You can restore the Logical Device there on its own.</li>"
                 + "</ul>"

@@ -21,7 +21,7 @@ The main features are:
 - Arbitrary number of modes with inheritance and customizable mode switching
 - Conditional execution of configured actions
 - Python scripting support for unlimited customization
-- A Device Library that keeps setups of every device, and copies them from one stick to another
+- A Device Library that keeps several configurations of every device, lets you switch between them, and copies them from one stick to another
 - Sharing a device with someone else as one file, with its images and sounds and nothing that names you
 - Editing a device while it isn't plugged in
 
