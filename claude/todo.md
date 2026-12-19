@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 13 |
+| OPEN | 14 |
 | PARTLY | 3 |
 | HANDS-ON | 2 |
 | PLANNED | 11 |
 | PARKED | 10 |
-| Total | 39 |
+| Total | 40 |
 
 ## Open concerns
 
@@ -77,6 +77,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 209. OPEN (checked 2026-12-19) After Make Active (and Restore) the Device Library's message line shows internal file names: "Saved Share Stick\module.json for Share Stick. The previous file was kept as Share Stick\imported\module 2026-12-19_06_33_32.json. ..." It wraps to 2-4 lines and squeezes the pane in a narrow window; the message of the last change also stays while a page is open. Older than D-LIB-CONFIGS (ported 2026-12-11). Found by the look check of the D-LIB-CONFIGS build.
     Proof: native/crates/core/src/device_pack.rs:4175 (`The previous file was kept as {folder_name}\imported\{backup_name}.`); pictures E:\RustBuild\cfg-shots\final\s100_7fold.png, s100_8narrow.png, s100_2save.png.
+
+210. OPEN (checked 2026-12-19) In the installed program at the user's screen scale the Device Library pane's first tab reads "Overvi…": the tab is narrower than its word (D-LIB-CONFIGS, S78). The off-screen look check at 100 % and 150 % did not show it.
+    Proof: screenshot of the installed 2.0.6 build, E:\RustBuild\cfg-shots\installed-library.png (2026-12-19 06:56); the tab row in qml/LibraryDetails.qml (objectName libraryTab_overview).
 
 ## Hands-on checks (the user)
 
