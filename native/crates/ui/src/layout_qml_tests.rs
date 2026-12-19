@@ -710,7 +710,7 @@ fn narrow_rows_stay_inside_the_window() {
     // the status was capped at a third of the width (370) and ended "Libr...".
     let real = footer_qml(1111).replace(
         "4 devices, 12 saved setups, autosaves kept 5, Library: 48 MB",
-        "7 devices \u{00b7} no saved setups     Autosaves: newest 10 per stick     Library: 1.8 KB",
+        "7 devices \u{00b7} no configurations     Autosaved: the newest 10 per stick     Library: 1.8 KB",
     );
     let got = qml_check(&real, &[]);
     let all = edges(&got);

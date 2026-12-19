@@ -115,11 +115,15 @@ pub mod qobject {
         fn reset_name(self: Pin<&mut DeviceLibraryModel>, key: &QString) -> bool;
         #[qinvokable]
         fn describe(self: Pin<&mut DeviceLibraryModel>, key: &QString, text: &QString) -> bool;
+        /// Save Configuration to Library (S75): a device's settings, or on an autosaved
+        /// configuration keep it. `profile_path`: "" no bindings, "." the open never-saved profile.
         #[qinvokable]
-        fn save_to_library(
+        fn save_configuration(
             self: Pin<&mut DeviceLibraryModel>,
             key: &QString,
-            profile_paths: &QList_QVariant,
+            profile_path: &QString,
+            name: &QString,
+            description: &QString,
         ) -> i32;
         #[qinvokable]
         fn plan_copy(
@@ -179,8 +183,35 @@ pub mod qobject {
         fn redo(self: Pin<&mut DeviceLibraryModel>) -> i32;
         #[qinvokable]
         fn export_setup(self: Pin<&mut DeviceLibraryModel>, key: &QString, url: &QString) -> i32;
+        /// Import Device (S76): the file's configuration, added to a stick (`stick_key`) or, with
+        /// no key, a separate device.
         #[qinvokable]
-        fn import_pack(self: Pin<&mut DeviceLibraryModel>, url: &QString) -> i32;
+        fn import_configuration(
+            self: Pin<&mut DeviceLibraryModel>,
+            url: &QString,
+            stick_key: &QString,
+            name: &QString,
+            made_by: &QString,
+            description: &QString,
+        ) -> i32;
+        /// What a file holds, for the Import page: answers `result` with op "lookAtFile".
+        #[qinvokable]
+        fn look_at_file(self: Pin<&mut DeviceLibraryModel>, url: &QString) -> i32;
+        /// What a configuration (or a device's settings now) holds: op "contents".
+        #[qinvokable]
+        fn contents(self: Pin<&mut DeviceLibraryModel>, key: &QString) -> i32;
+        /// The Device Map of a configuration for a mode: op "mapDoc".
+        #[qinvokable]
+        fn map_doc(
+            self: Pin<&mut DeviceLibraryModel>,
+            key: &QString,
+            mode: &QString,
+            show: &QString,
+        ) -> i32;
+        /// Every difference between two configurations (`now:<device key>` is a stick's
+        /// settings now): op "compare".
+        #[qinvokable]
+        fn compare(self: Pin<&mut DeviceLibraryModel>, left: &QString, right: &QString) -> i32;
         #[qinvokable]
         fn delete_item(self: Pin<&mut DeviceLibraryModel>, key: &QString) -> i32;
         #[qinvokable]
@@ -195,19 +226,20 @@ pub mod qobject {
         fn delete_saved_setups(self: Pin<&mut DeviceLibraryModel>, key: &QString) -> i32;
         #[qinvokable]
         fn delete_many(self: Pin<&mut DeviceLibraryModel>, keys: &QList_QVariant) -> i32;
+        /// What Make Active would do (S81): op "planActive".
         #[qinvokable]
-        fn keep(self: Pin<&mut DeviceLibraryModel>, key: &QString) -> bool;
-        #[qinvokable]
-        fn plan_restore(
+        fn plan_active(
             self: Pin<&mut DeviceLibraryModel>,
             key: &QString,
             choices: &QMap_QString_QVariant,
         ) -> i32;
+        /// Make Active (S81). `edits`: "new", "replace" or "drop" what was edited since.
         #[qinvokable]
-        fn restore_to_stick(
+        fn make_active(
             self: Pin<&mut DeviceLibraryModel>,
             key: &QString,
             choices: &QMap_QString_QVariant,
+            edits: &QString,
         ) -> i32;
         #[qinvokable]
         fn export_current(self: Pin<&mut DeviceLibraryModel>, key: &QString, url: &QString) -> i32;
@@ -223,6 +255,12 @@ pub mod qobject {
         fn connected_sticks(self: &DeviceLibraryModel) -> QList_QVariant;
         #[qinvokable]
         fn copy_targets(self: &DeviceLibraryModel) -> QList_QVariant;
+        /// A device's configurations, `[{key, title, active, autosave}]`.
+        #[qinvokable]
+        fn configurations_of(self: &DeviceLibraryModel, device_key: &QString) -> QList_QVariant;
+        /// The user's sticks an import can be added to, `[{key, label}]`.
+        #[qinvokable]
+        fn own_sticks(self: &DeviceLibraryModel) -> QList_QVariant;
         #[qinvokable]
         fn profiles_using(
             self: Pin<&mut DeviceLibraryModel>,
@@ -259,7 +297,6 @@ use serde_json::{json, Map, Value};
 
 use crate::device_library_ops::{
     self as ops, call, raised, Backend, Effect, Failure, Host, Ops, Work, GROUP_LIMIT_MS,
-    PLAN_SETTLE_MS,
 };
 use crate::device_library_window::{self as win, py_str, truthy};
 
@@ -526,11 +563,15 @@ impl Host for QtHost<'_> {
                         ops::finish(self, &spare.0, spare.1, &value, spare.2);
                     }
                 }
-                Effect::PlanTimer { op, generation } => {
+                Effect::PlanTimer {
+                    op,
+                    generation,
+                    delay_ms,
+                } => {
                     let name = op.clone();
                     let timer = self.after(
                         "Device Library plan",
-                        Duration::from_millis(PLAN_SETTLE_MS),
+                        Duration::from_millis(delay_ms),
                         move |host| ops::plan_timeout(host, &name, generation),
                     );
                     let mut timers = self.model.timers.borrow_mut();
@@ -817,13 +858,6 @@ impl qobject::DeviceLibraryModel {
         })
     }
 
-    fn keep(self: Pin<&mut Self>, key: &QString) -> bool {
-        let key = key.to_string();
-        self.now("keep", |st, be| {
-            st.now(be, "keep", "keep", vec![json!(key)])
-        })
-    }
-
     // | Changes, one at a time
 
     fn start(
@@ -843,18 +877,43 @@ impl qobject::DeviceLibraryModel {
         })
     }
 
-    fn save_to_library(
+    /// S75: a device's settings saved as a configuration, or an autosaved one kept under the
+    /// name and description typed.
+    fn save_configuration(
         self: Pin<&mut Self>,
         key: &QString,
-        profile_paths: &QList<QVariant>,
+        profile_path: &QString,
+        name: &QString,
+        description: &QString,
     ) -> i32 {
-        let key = key.to_string();
-        let chosen = paths(profile_paths);
+        let (key, profile) = (key.to_string(), profile_path.to_string());
+        let (name, description) = (name.to_string(), description.to_string());
+        let profile = if profile.is_empty() {
+            Value::Null
+        } else {
+            json!(win::to_local_path(&profile).0)
+        };
         self.start(
             "save",
             move |st, _| {
-                let (name, guid) = st.lib.target(&key);
-                call("save_setup", vec![json!(name), json!(guid), chosen])
+                let autosaved = st
+                    .lib
+                    .setup(&key)
+                    .is_some_and(|(_, setup)| win::is_autosave(&setup));
+                if autosaved {
+                    return call("keep", vec![json!(key), json!(name), json!(description)]);
+                }
+                let (stick, guid) = st.lib.target(&key);
+                call(
+                    "save_configuration",
+                    vec![
+                        json!(stick),
+                        json!(guid),
+                        profile,
+                        json!(name),
+                        json!(description),
+                    ],
+                )
             },
             Vec::new(),
             |_| String::new(),
@@ -1040,22 +1099,84 @@ impl qobject::DeviceLibraryModel {
         )
     }
 
-    /// S35, S39: a ".gmap" device file becomes a saved setup (nothing else is read).
-    fn import_pack(self: Pin<&mut Self>, url: &QString) -> i32 {
+    /// The local path of a ".gmap" device file (nothing else is read); `None` after telling
+    /// QML (op `op`) when it is another kind of file.
+    fn gmap_path(self: Pin<&mut Self>, op: &'static str, url: &QString) -> Option<String> {
         let (path, name) = win::to_local_path(&url.to_string());
-        if win_suffix(&name) != win::SETUP_SUFFIX {
-            let error = format!("{name} isn't a device file (.gmap).");
-            self.step((), |st, _| {
-                st.out_result("import", json!({"ok": false, "error": error}))
-            });
-            return 0;
+        if win_suffix(&name) == win::SETUP_SUFFIX {
+            return Some(path);
         }
+        let error = format!("{name} isn't a device file (.gmap).");
+        self.step((), |st, _| {
+            st.out_result(op, json!({"ok": false, "error": error}))
+        });
+        None
+    }
+
+    /// S35, S39, S76: a ".gmap" device file becomes a configuration of one of the user's
+    /// sticks (`stick_key`), or of a separate device (no key); the texts are the ones typed.
+    fn import_configuration(
+        mut self: Pin<&mut Self>,
+        url: &QString,
+        stick_key: &QString,
+        name: &QString,
+        made_by: &QString,
+        description: &QString,
+    ) -> i32 {
+        let (stick_key, name) = (stick_key.to_string(), name.to_string());
+        let (made_by, description) = (made_by.to_string(), description.to_string());
+        let Some(path) = self.as_mut().gmap_path("import", url) else {
+            return 0;
+        };
         self.start(
             "import",
-            move |_, _| call("import_pack", vec![json!(path)]),
+            move |st, _| {
+                let (stick, guid) = st.lib.target(&stick_key);
+                call(
+                    "import_configuration",
+                    vec![
+                        json!(path),
+                        json!(stick),
+                        json!(guid),
+                        json!(name),
+                        json!(made_by),
+                        json!(description),
+                    ],
+                )
+            },
             Vec::new(),
             |_| String::new(),
         )
+    }
+
+    fn look_at_file(mut self: Pin<&mut Self>, url: &QString) -> i32 {
+        let Some(path) = self.as_mut().gmap_path("lookAtFile", url) else {
+            return 0;
+        };
+        self.step(0, |st, _| {
+            ticket(st.read("lookAtFile", "look_at_file", vec![json!(path)]))
+        })
+    }
+
+    fn contents(self: Pin<&mut Self>, key: &QString) -> i32 {
+        let key = key.to_string();
+        self.step(0, |st, _| {
+            ticket(st.read("contents", "contents", vec![json!(key)]))
+        })
+    }
+
+    fn map_doc(self: Pin<&mut Self>, key: &QString, mode: &QString, show: &QString) -> i32 {
+        let args = vec![
+            json!(key.to_string()),
+            json!(mode.to_string()),
+            json!(show.to_string()),
+        ];
+        self.step(0, |st, _| ticket(st.read("mapDoc", "map_doc", args)))
+    }
+
+    fn compare(self: Pin<&mut Self>, left: &QString, right: &QString) -> i32 {
+        let args = vec![json!(left.to_string()), json!(right.to_string())];
+        self.step(0, |st, _| ticket(st.read("compare", "compare", args)))
     }
 
     fn delete_item(self: Pin<&mut Self>, key: &QString) -> i32 {
@@ -1138,22 +1259,29 @@ impl qobject::DeviceLibraryModel {
         })
     }
 
-    /// S48, S69: what Restore to This Stick would do.
-    fn plan_restore(self: Pin<&mut Self>, key: &QString, choices: &VariantMap) -> i32 {
+    /// S81: what Make Active would do (and what was edited since the active one was saved).
+    fn plan_active(self: Pin<&mut Self>, key: &QString, choices: &VariantMap) -> i32 {
         let args = vec![json!(key.to_string()), json_map(choices)];
         self.step(0, |st, _| {
-            ticket(st.plan("planRestore", "plan_restore", args))
+            ticket(st.plan("planActive", "plan_active", args))
         })
     }
 
-    /// S48: a saved setup back on its own stick, as Copy does (autosave first, Undo).
-    fn restore_to_stick(self: Pin<&mut Self>, key: &QString, choices: &VariantMap) -> i32 {
+    /// S81, S48: a configuration put on its stick, as Copy does (autosave first, Undo), and
+    /// then the active one. `edits` is what to do with what was edited since: "new",
+    /// "replace" or "drop".
+    fn make_active(
+        self: Pin<&mut Self>,
+        key: &QString,
+        choices: &VariantMap,
+        edits: &QString,
+    ) -> i32 {
         let key = key.to_string();
-        let choices = json_map(choices);
+        let (choices, edits) = (json_map(choices), edits.to_string());
         let (k2, k3) = (key.clone(), key.clone());
         self.start(
-            "restore",
-            move |_, _| call("restore_to_stick", vec![json!(k2), choices]),
+            "makeActive",
+            move |_, _| call("make_active", vec![json!(k2), choices, json!(edits)]),
             vec![key],
             move |st| {
                 let stick = st
@@ -1165,7 +1293,7 @@ impl qobject::DeviceLibraryModel {
                             .map(py_str)
                     })
                     .unwrap_or_else(|| "its stick".to_owned());
-                format!("Restored {} to {stick}", st.lib.shown(&k3))
+                format!("Made {} active on {stick}", st.lib.shown(&k3))
             },
         )
     }
@@ -1230,6 +1358,17 @@ impl qobject::DeviceLibraryModel {
 
     fn copy_targets(&self) -> QList<QVariant> {
         self.read(QList::default(), |st, _| list_value(&st.lib.copy_targets()))
+    }
+
+    fn configurations_of(&self, device_key: &QString) -> QList<QVariant> {
+        let key = device_key.to_string();
+        self.read(QList::default(), |st, _| {
+            list_value(&st.lib.configurations_of(&key))
+        })
+    }
+
+    fn own_sticks(&self) -> QList<QVariant> {
+        self.read(QList::default(), |st, _| list_value(&st.lib.own_sticks()))
     }
 
     fn profiles_using(self: Pin<&mut Self>, guids: &QList<QVariant>, always_open: bool) -> i32 {
@@ -1301,13 +1440,12 @@ fn removal_started(slot: &str, st: &mut Ops, be: &dyn Backend, value: Result<i64
 /// The QML slot that starts change `op`.
 fn slot_of(op: &str) -> &str {
     match op {
-        "save" => "saveToLibrary",
+        "save" => "saveConfiguration",
         "output" => "changeOutput",
         "export" => "exportSetup",
-        "import" => "importPack",
+        "import" => "importConfiguration",
         "delete" => "deleteItem",
         "deleteSetups" => "deleteSavedSetups",
-        "restore" => "restoreToStick",
         "settings" => "setSettings",
         other => other,
     }
