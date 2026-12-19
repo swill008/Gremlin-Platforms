@@ -476,6 +476,8 @@ Item {
     property string result: ""
     property bool hasSel: false
     property bool pageOpen: false
+    property bool canSave: true
+    property string saveReason: ""
     Component.onCompleted: result = run()
     property var lib: QtObject {
         property var rows: [{ key: "dev-A" }]

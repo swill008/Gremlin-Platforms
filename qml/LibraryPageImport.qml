@@ -31,6 +31,9 @@ Item {
     // The file's answer (PackLook); null until read.
     property var look: null
     property var sticks: []
+    // The stick the file was made from, by its id (-1: none of them). Such a file always goes
+    // under one of the user's sticks, so there is no separate device for it.
+    property int ownStick: -1
     property int lookTicket: 0
     property string dateText: ""
 
@@ -43,6 +46,7 @@ Item {
         looked = false
         problem = ""
         look = null
+        ownStick = -1
         sticks = lib.ownSticks()
         dateText = Qt.formatDate(new Date(), "yyyy-MM-dd")
         crumb = decodeURIComponent(url.split("/").pop())
@@ -56,6 +60,7 @@ Item {
         var stickKey = _stick.currentIndex >= 0 && _stick.currentIndex < sticks.length ? sticks[_stick.currentIndex].key : ""
         lib.importConfiguration(url, stickKey, _name.text, _madeBy.text, _description.text)
     }
+    function plainId(text) { return String(text || "").toLowerCase().replace(/[{}-]/g, "") }
     // What the file holds, by the words of the parts (the same as Copy), with the bindings' modes.
     function holdLines() {
         var out = []
@@ -96,6 +101,9 @@ Item {
             for (var i = 0; i < _page.sticks.length; i++)
                 if (_page.sticks[i].key === (res.suggested || ""))
                     at = i
+            var guid = _page.plainId(res.guid)
+            if (at < _page.sticks.length && guid.length && guid === _page.plainId(_page.sticks[at].guid))
+                _page.ownStick = at
             _stick.currentIndex = at
             _page.looked = true
         }
@@ -137,13 +145,16 @@ Item {
                     id: _stick
                     objectName: "libraryPageStick"
                     Layout.fillWidth: true
-                    model: _page.sticks.map(s => s.label).concat(["A separate device"])
+                    model: _page.sticks.map(s => s.label).concat(_page.ownStick < 0 ? ["A separate device"] : [])
                     onActivated: _page.dirty = true
                 }
                 Item { width: 1; height: 1 }
                 Label {
                     Layout.fillWidth: true
-                    text: "Your own sticks, or “A separate device”."
+                    objectName: "libraryImportHint"
+                    text: _page.ownStick < 0 ? "Your own sticks, or “A separate device”."
+                        : _stick.currentIndex === _page.ownStick ? "This file was made from this stick."
+                        : "Your own sticks."
                     font.pixelSize: Style.dp(12)
                     color: Style.fgMuted
                 }

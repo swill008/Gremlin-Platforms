@@ -16,7 +16,10 @@ ColumnLayout {
     id: _view
 
     required property var lib
+    // No page is over it: only then is anything read.
+    property bool active: false
     property string key: ""
+    property int revision: 0
     property var contents: null
     property bool narrow: false
     // The map has the whole window (Open Larger).
@@ -57,16 +60,28 @@ ColumnLayout {
         return !s.length || s.indexOf("file:") === 0 ? s : lib.fileUrl(s)
     }
 
-    function reload() {
-        if (!contents)
+    // What the map shows; it is asked for when any of it changes. The revision too: a moved
+    // chip changes nothing in the contents.
+    readonly property string _wanted: !contents ? ""
+        : [key, revision, _hasMap, _modeShown, _show].join("\n")
+    property string _asked: ""
+    on_WantedChanged: Qt.callLater(_reload)
+    onActiveChanged: Qt.callLater(_reload)
+    onKeyChanged: {
+        _asked = ""
+        _ticket = 0
+        _take({ ok: true })
+    }
+
+    function _reload() {
+        if (!active || !contents || _asked === _wanted)
             return
+        _asked = _wanted
         if (_hasMap)
             _ticket = lib.mapDoc(key, _modeShown, _show)
         else
             _take({ ok: true })
     }
-    onContentsChanged: Qt.callLater(reload)
-    Component.onCompleted: Qt.callLater(reload)
 
     function _take(res) {
         _problem = res.ok ? "" : (res.error || "")
@@ -140,7 +155,7 @@ ColumnLayout {
             enabled: _view._modeNames.length > 0 && _view._show === "does"
             model: _view._modeNames
             currentIndex: _view._modeNames.indexOf(_view._modeShown)
-            onActivated: (index) => { _view._mode = _view._modeNames[index]; _view.reload() }
+            onActivated: (index) => _view._mode = _view._modeNames[index]
         }
         Label { text: "Show"; font.bold: true; color: Style.fg }
         ComboBox {
@@ -149,7 +164,7 @@ ColumnLayout {
             Layout.maximumWidth: _view.narrow ? Number.POSITIVE_INFINITY : Style.dp(290)
             model: ["What each control does", "Names"]
             currentIndex: _view._show === "names" ? 1 : 0
-            onActivated: (index) => { _view._show = index === 1 ? "names" : "does"; _view.reload() }
+            onActivated: (index) => _view._show = index === 1 ? "names" : "does"
         }
         Item { visible: !_view.narrow; Layout.fillWidth: true }
         Button {

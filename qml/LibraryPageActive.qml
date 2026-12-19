@@ -34,6 +34,9 @@ Item {
     readonly property bool running: typeof backend !== "undefined" && !!backend && backend.gremlinActive === true
     readonly property string refused: running ? "The profile is running."
         : !plan ? "" : !plan.ok ? plan.error : (plan.refused || "")
+    // The Library's data was read again: the stick may have been edited meanwhile.
+    readonly property int revision: lib ? (lib.revision || 0) : 0
+    onRevisionChanged: replan()
     onRunningChanged: replan()
     onActiveChanged: if (active) replan()
 
@@ -63,6 +66,8 @@ Item {
     Connections {
         target: _page.lib
         function onResult(res) {
+            if (res.op === "makeActive" && !res.ok)
+                _page.replan()
             if (res.op !== "planActive" || res.ticket !== _page.planTicket)
                 return
             _page.plan = res

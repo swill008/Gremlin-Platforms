@@ -20,7 +20,8 @@ Item {
     property string crumb: ""
     property string mainText: "Save"
     property bool mainDanger: false
-    readonly property bool mainEnabled: key !== "" && !!lib && !lib.busy
+    // Not before the profiles are read: without them it would be saved with no bindings.
+    readonly property bool mainEnabled: key !== "" && (keeping || choices.length > 0) && !!lib && !lib.busy
     property bool dirty: false
     signal done()
 
@@ -35,6 +36,8 @@ Item {
         return !keeping && !!chosen && (chosen.open === true || chosen.path === "")
     }
     property var skipped: []
+    // Why the profiles couldn't be read ("": they could, or aren't yet).
+    property string problem: ""
     // [{label, detail}] from the model's contents(key): the stick with the open profile.
     property var holds: []
     // The same with the bindings of the profile chosen here.
@@ -66,6 +69,7 @@ Item {
         dateText = Qt.formatDate(new Date(), "yyyy-MM-dd")
         choices = []
         skipped = []
+        problem = ""
         holds = []
         _profile.currentIndex = -1
         contentsTicket = lib.contents(key)
@@ -85,6 +89,10 @@ Item {
         target: _page.lib
         function onResult(res) {
             if (res.op === "profiles" && res.ticket === _page.profileTicket) {
+                if (res.ok === false) {
+                    _page.problem = res.error || "Your profiles can't be read. Close this page and try again."
+                    return
+                }
                 var list = []
                 var open = -1
                 var skip = []
@@ -172,6 +180,15 @@ Item {
                 Label { text: _page.dateText; color: Style.fg }
             }
 
+            Label {
+                objectName: "librarySaveProblem"
+                Layout.fillWidth: true
+                visible: text.length > 0
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                text: _page.problem
+                color: Style.warn
+            }
             Repeater {
                 model: _page.skipped
                 delegate: Label {

@@ -64,16 +64,24 @@ ColumnLayout {
         }
         return out
     }
+    // Rows read again keep the list where it is.
+    on_RowsChanged: {
+        var at = _list.contentY
+        _list.model = _rows
+        _list.forceLayout()
+        _list.contentY = at
+        _list.returnToBounds()
+    }
+    Component.onCompleted: _list.model = _rows
+    on_ModeChanged: _list.positionViewAtBeginning()
+    // Another item: nothing of it is opened yet.
+    onContentsChanged: if (!contents) _opened = null
     readonly property int _found: _rows.filter(r => r.kind === "row" && r.key.length).length
 
     function _toggle(key) {
-        var at = _list.contentY
         var next = Object.assign({}, _opened || {})
         next[key] = next[key] !== true
         _opened = next
-        // New rows put the list back at its top.
-        _list.contentY = at
-        _list.returnToBounds()
     }
 
     GridLayout {
@@ -91,6 +99,7 @@ ColumnLayout {
             findShortcut: false
             placeholder: "Find an input or action…"
             count: _view._found
+            onQueryChanged: _list.positionViewAtBeginning()
         }
         Label {
             text: "Mode"
@@ -128,7 +137,6 @@ ColumnLayout {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             spacing: -1
-            model: _view._rows
             ScrollBar.vertical: ScrollBar {}
 
             delegate: Item {
