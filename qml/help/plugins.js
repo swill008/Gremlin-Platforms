@@ -30,17 +30,17 @@ function topics() {
             section: section,
             title: "Turn a plugin on",
             body: "<p>A plugin adds support for one other program, such as a game. It helps you make bindings for that program. It never adds an action, and it never changes your profile by itself.</p>"
-                + "<p>A plugin is a program that can do anything you can do on this PC. Every plugin starts off, and it only runs after you turn it on.</p>"
+                + "<p>A plugin is a program that can do anything you can do on this PC. Every plugin starts off, and it only runs after you enable it.</p>"
                 + _how([
                     "Choose <b>Plugins › Plugins…</b> <a href=\"open:plugins.window\">Open ›</a>.",
                     "Pick a plugin in the list.",
-                    "Choose <b>Turn On</b>. A box names the plugin, its maker, its version and its file, and asks you to confirm. <b>Cancel</b> is the main button.",
+                    "Choose <b>Enable</b>. A box names the plugin, its maker, its version and its file, and asks you to confirm. <b>Cancel</b> is the main button.",
                     "Choose <b>Open</b> to see the plugin's window. A plugin that is on also has its own item in the <b>Plugins</b> menu."
                 ])
                 + _see([
                     "<b>On</b>, <b>Off</b> or <b>Needs update</b> beside each plugin, with its name, version and maker.",
                     "Details for the plugin you picked: what it can do and which files it reads.",
-                    "<b>Turn On</b> or <b>Turn Off</b>, <b>Open</b>, <b>Open Plugins Folder</b> and <b>Remove…</b>."
+                    "<b>Enable</b> or <b>Disable</b>, <b>Open</b>, <b>Open Plugins Folder</b> and <b>Remove…</b>."
                 ])
                 + _good([
                     "<b>Needs update</b> means the plugin was made for another version of Gremlin-Platforms. It isn't loaded. Ask its maker for a new one.",

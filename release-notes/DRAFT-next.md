@@ -17,7 +17,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Choose who an imported file is for.** **Import Device…** now asks which of your sticks the file belongs to, or lets you keep it as a separate device. It's only stored until you make it active.
 
-- **Plugins add support for other programs.** The new **Plugins** menu opens the **Plugins** window, where you turn a plugin on, open its window, or remove it. Every plugin is off until you turn it on, and it asks first.
+- **Plugins add support for other programs.** The new **Plugins** menu opens the **Plugins** window, where you enable a plugin, open its window, or remove it. Every plugin is off until you enable it, and it asks first.
 
 - **Elite Dangerous: Commands.** The first plugin lists Elite's commands by area and group, and shows what each is bound to in Elite. Pick a command, press a control, and **Map to Control** adds the binding, with **Undo**. **vJoy Order…** checks that Elite's vJoy numbers match yours.
 

@@ -154,7 +154,7 @@ impl PluginHost {
                     .collect()
             };
             let text = format!(
-                "Gremlin ended while the plugin {} was working, so it is off now. Turn it on again in Plugins… if you trust it.",
+                "Gremlin ended while the plugin {} was working, so it is off now. Enable it again in Plugins… if you trust it.",
                 names.join(", ")
             );
             ::log::warn!(target: "system", "{text}");
@@ -379,7 +379,7 @@ impl PluginHost {
             inner
                 .state
                 .turn_on(id, &sha)
-                .map_err(|e| format!("The plugin could not be turned on: {e}"))?;
+                .map_err(|e| format!("The plugin could not be enabled: {e}"))?;
             inner.runtime.remove(id);
             if let Some(old) = inner.workers.remove(id) {
                 old.stop();
@@ -387,7 +387,7 @@ impl PluginHost {
         }
         clear_in_call(&self.setup.user, id);
         self.setup.world.switched(id, &found.manifest.name, true);
-        ::log::info!(target: "system", "Plugin {id} turned on ({})", found.manifest.version);
+        ::log::info!(target: "system", "Plugin {id} enabled ({})", found.manifest.version);
         self.refresh();
         plugins_port::tell(PortEvent::Changed);
         Ok(format!("{} is on.", found.manifest.name))
@@ -410,7 +410,7 @@ impl PluginHost {
             worker.stop();
         }
         self.setup.world.switched(id, &name, false);
-        ::log::info!(target: "system", "Plugin {id} turned off");
+        ::log::info!(target: "system", "Plugin {id} disabled");
         self.refresh();
         plugins_port::tell(PortEvent::Changed);
     }
@@ -480,7 +480,7 @@ impl PluginHost {
             .found(id)
             .ok_or_else(|| "That plugin is no longer in the plugins folder.".to_owned())?;
         if self.worker(id).is_none() {
-            return Err(format!("{} is off. Turn it on first.", found.manifest.name));
+            return Err(format!("{} is off. Enable it first.", found.manifest.name));
         }
         let qml = found.folder.join(&found.manifest.qml);
         self.setup.world.open_window(id, &found.manifest.name, &qml)

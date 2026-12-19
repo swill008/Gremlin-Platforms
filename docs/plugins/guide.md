@@ -12,7 +12,7 @@ A program plugin adds support for one other program to Gremlin-Platforms. It is 
 
 A plugin is not an action and not a script. The actions stay built into Gremlin-Platforms. A plugin is a way to **make bindings**: it shows the user the commands of its program, and when the user picks a command and presses a control, the plugin hands Gremlin a request ("add this binding"). Gremlin makes the binding through the same code the Device Bindings page uses.
 
-**A plugin can do anything the user can.** Its DLL is a program that runs inside Gremlin-Platforms. It can read the user's files, send keys and load other DLLs. Gremlin does not run a plugin in a sandbox and nothing in this guide makes it one: the window's limited view of Gremlin (below) stops mistakes, not a plugin that means harm. That is why every plugin is **off** until the user turns it on, and why the question that turns it on names the plugin, its maker, its version and its DLL. Write your manifest and your window so the user can see what the plugin does.
+**A plugin can do anything the user can.** Its DLL is a program that runs inside Gremlin-Platforms. It can read the user's files, send keys and load other DLLs. Gremlin does not run a plugin in a sandbox and nothing in this guide makes it one: the window's limited view of Gremlin (below) stops mistakes, not a plugin that means harm. That is why every plugin is **off** until the user enables it, and why the question that enables it names the plugin, its maker, its version and its DLL. Write your manifest and your window so the user can see what the plugin does.
 
 ## Where the files go
 
@@ -179,7 +179,7 @@ Every plugin window follows the same rules, so a user who knows one knows them a
 1. Put the plugin's folder in the plugins folder inside the data folder (Options › Folders › Plugins).
 2. Choose **Plugins › Plugins…**. The window lists every plugin it finds.
 3. In the Plugins window, pick the plugin and read what it can do and which files it reads.
-4. Choose **Turn On**. Gremlin asks first and names the plugin, its maker, its version and its DLL file. **Cancel** is the main button.
+4. Choose **Enable**. Gremlin asks first and names the plugin, its maker, its version and its DLL file. **Cancel** is the main button.
 5. A plugin that is on has its own item in the **Plugins** menu that opens its window.
 
 A plugin is off the first time Gremlin sees it. When its DLL file changes, it is off again and asks again. **Remove…** sends the plugin's folder to the Recycle Bin.
@@ -192,6 +192,6 @@ The interface version is the number `gremlin_plugin_interface_version` returns. 
 
 ## Testing your plugin
 
-- Make the DLL, put the folder where it goes and turn it on.
+- Make the DLL, put the folder where it goes and enable it.
 - Check each reply with a tool you trust before the window uses it: the Example's tests (`native/crates/plugin_example/src/tests.rs`) call each method and check the JSON that comes back.
 - Don't test against the real plugins folder. Gremlin-Platforms's own tests use a temporary folder and a switch that allows loading a test DLL only from there.

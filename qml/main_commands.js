@@ -112,7 +112,7 @@ function commandList() {
         // Plugins (15 S3, S4): the Plugins window. Each plugin that is on adds its own
         // plugin.open.<id> command, defined at run time by Main.qml (owner "plugins").
         { id: "plugins.window", text: "Plugins\u2026", group: "Plugins", window: true,
-          keywords: "plugin plugins extension add-on elite dangerous turn on off remove",
+          keywords: "plugin plugins extension add-on elite dangerous enable disable turn on off remove",
           run: function() { openToolWith("WindowPlugins.qml", { plugins: _pluginsModel }) } },
         // The OSC Monitor (D-09-OSC-MONITOR, 09 S138): the OSC page with
         // its Monitor shown.

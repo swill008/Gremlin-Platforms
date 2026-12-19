@@ -98,7 +98,7 @@ impl HostWorld for ProgramWorld {
         let Some(history) = &self.history else {
             return;
         };
-        let title = format!("Plugin {name} turned {}", if on { "on" } else { "off" });
+        let title = format!("Plugin {name} {}", if on { "enabled" } else { "disabled" });
         // Nothing to restore: the entry says what was done (01 S34).
         let _entry = history.record(
             "settings",

@@ -241,13 +241,13 @@ def ask_turn_on(rig: Rig, plugin_id: str) -> list[Item]:
     rig.wait(
         PLUGINS,
         lambda i: (named(i, "libraryButton_on") or {}).get("enabled") is True,
-        "the Turn On button",
+        "the Enable button",
     )
     rig.ui.press(PLUGINS, "libraryButton_on")
     return rig.wait(
         PLUGINS,
         lambda items: named(items, "confirmTitle") is not None,
-        "the Turn On question",
+        "the Enable question",
     )
 
 
@@ -311,7 +311,7 @@ def test_the_plugins_window_lists_the_example_plugin_off(rig: Rig) -> None:
     assert has_text(
         details, "Offer three keyboard shortcuts (Select All, Copy, Paste) as commands."
     )
-    assert (named(details, "libraryButton_on") or {}).get("text") == "Turn On"
+    assert (named(details, "libraryButton_on") or {}).get("text") == "Enable"
     # Off: nothing is loaded and no menu item is made (S3).
     assert (named(details, "libraryButton_open") or {}).get("enabled") is False
     assert "plugin.open.example" not in commands(rig)
@@ -319,7 +319,7 @@ def test_the_plugins_window_lists_the_example_plugin_off(rig: Rig) -> None:
 
 
 def test_turn_on_asks_first_and_cancel_keeps_it_off(rig: Rig) -> None:
-    """S5: Turn On asks, naming the plugin, its maker, version and DLL file;
+    """S5: Enable asks, naming the plugin, its maker, version and DLL file;
     Cancel changes nothing."""
     items = ask_turn_on(rig, "example")
     title = named(items, "confirmTitle")
@@ -350,7 +350,7 @@ def test_turn_on_and_confirm_turns_it_on(rig: Rig) -> None:
     assert re.fullmatch(r"[0-9a-f]{64}", str(state["sha256"])), state
     wait_until("the Plugins menu item", lambda: "plugin.open.example" in commands(rig))
     after = rig.read(PLUGINS)
-    assert (named(after, "libraryButton_off") or {}).get("text") == "Turn Off"
+    assert (named(after, "libraryButton_off") or {}).get("text") == "Disable"
     assert (named(after, "libraryButton_open") or {}).get("enabled") is True
 
 

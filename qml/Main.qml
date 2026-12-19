@@ -1341,7 +1341,7 @@ ApplicationWindow {
     }
 
     // The Plugins window's list and the Plugins menu's (15 S3, S4). One model for both, so a
-    // plugin turned on in the window shows in the menu at once.
+    // plugin enabled in the window shows in the menu at once.
     readonly property PluginsModel _pluginsModel: PluginsModel {
         onChanged: _root.refreshPluginCommands()
     }

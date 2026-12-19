@@ -39,7 +39,7 @@ Written from the contract (`claude/plans/2026-12-19-program-plugins/CONTRACT.md`
 | Data | Owner | Written by | Read by |
 |---|---|---|---|
 | The manifest `plugin.json` (S1, S4) | `gremlin_core::plugins::manifest` | the plugin's maker | the Plugins window, the loader |
-| Which plugins are on (S5) | `<data folder>\plugins\plugins-state.json`, `gremlin_core::plugins::StateFile` | Turn On / Turn Off (atomic write); a changed DLL hash turns a plugin off | the host at start |
+| Which plugins are on (S5) | `<data folder>\plugins\plugins-state.json`, `gremlin_core::plugins::StateFile` | Enable / Disable (atomic write); a changed DLL hash turns a plugin off | the host at start |
 | The in-call marker (S7) | `<data folder>\plugins\<id>.in-call` | the host before each call, removed after | the next start (`crashed_at_last_run`) |
 | A plugin's own data (S2) | `<data folder>\plugins\<id>\data\` | the plugin | the plugin |
 | The plugins folder (S2) | the setting `global/files/plugins-folder` | Options › Folders | the host at the next start |
@@ -52,7 +52,7 @@ Written from the contract (`claude/plans/2026-12-19-program-plugins/CONTRACT.md`
 |---|---|---|
 | **Plugins › Plugins…** (S3) | command `plugins.window` | opens `WindowPlugins.qml` |
 | **Plugins › <plugin>** (S3) | commands `plugin.open.<id>`, owner `plugins` | `PluginsModel.open(id)` opens the plugin's window |
-| Turn On / Turn Off / Remove (S4, S5) | `PluginsModel` | the question, the state file, History (S5) |
+| Enable / Disable / Remove (S4, S5) | `PluginsModel` | the question, the state file, History (S5) |
 | Program start | `shell/program.rs` | creates the plugins folder, finds plugins, turns off those with a crash marker (S7), starts the plugins that are on |
 | A plugin window's `plugin.call(...)` (S7, S8) | `PluginBridge` | one request on the plugin's thread, bounded by `timeout_ms` |
 | `previewBindings` / `addBindings` / `undo` (S9) | `PluginBridge` → the host | the profile's own owner makes (or takes back) the bindings |
@@ -74,7 +74,7 @@ Written from the contract (`claude/plans/2026-12-19-program-plugins/CONTRACT.md`
 
 | Thread | Started by | Does | Ends |
 |---|---|---|---|
-| One thread per loaded plugin | the host through `core::threads` | runs that plugin's calls one at a time; a call over `timeout_ms` (default 2000, at most 30000) is reported and the program carries on | Turn Off, Remove, or quit (`stop`, then shutdown) |
+| One thread per loaded plugin | the host through `core::threads` | runs that plugin's calls one at a time; a call over `timeout_ms` (default 2000, at most 30000) is reported and the program carries on | Disable, Remove, or quit (`stop`, then shutdown) |
 
 No call runs on the Qt thread.
 
@@ -89,8 +89,8 @@ No call runs on the Qt thread.
 - **S1** **What a plugin is.** A program plugin adds support for one other program (a game) to Gremlin. It is a folder in the plugins folder holding a DLL with a small public C interface (JSON in and out), its window's QML files, and a manifest (name, version, maker, interface version, what it can do, which files it reads). One plugin per program. A program plugin is not an action and not a script: actions stay built in (01 S13). [user 2026-12-19, answers 1-2, STUDY.md]
 - **S2** **The plugins folder.** `<data folder>\plugins`, created at start, with a row **Plugins** in Options › Folders like the other folders; a change takes effect on the next start (01 S124, S125). Each plugin keeps its own data (imported keybinds, its settings) in its own folder inside it. [lead decision, reported; D-PROGRAM-PLUGINS]
 - **S3** **The Plugins menu.** A top-level **Plugins** menu between Tools and Debug: **Plugins…** (the Plugins window), then one item per plugin that is on, which opens that plugin's window. Menus, shortcuts and the palette still come from the one command list (01 S65). [user 2026-12-19, design section 1]
-- **S4** **The Plugins window** (drawing 1) lists every plugin found with name, version, maker and state: **On**, **Off** or **Needs update**. The details of the picked plugin say what it can do and which files it reads. Buttons: Open, Turn On / Turn Off, Open Plugins Folder, Remove…. Remove asks first and deletes the plugin's folder to the Recycle Bin. [user 2026-12-19, "the windows look ok"]
-- **S5** **Off until turned on.** Every plugin is off when it is first found. Turn On asks first (drawing 2): a plugin is a program that can do anything the user can; the question names the plugin, its maker, version and DLL file; **Cancel** is the main button. When a plugin's DLL changes (its hash), it is off again and asks again. Turn on and off go into History, titled with the plugin's name (01 S34). [user 2026-12-19, answer 2; History: part D, 3a]
+- **S4** **The Plugins window** (drawing 1) lists every plugin found with name, version, maker and state: **On**, **Off** or **Needs update**. The details of the picked plugin say what it can do and which files it reads. Buttons: Open, Enable / Disable, Open Plugins Folder, Remove…. [wording changed 2026-12-19, D-PLUGINS-ENABLE-WORD: was Turn On / Turn Off] Remove asks first and deletes the plugin's folder to the Recycle Bin. [user 2026-12-19, "the windows look ok"]
+- **S5** **Off until enabled.** Every plugin is off when it is first found. **Enable** asks first (drawing 2): the question is **Enable “<name>”?** with the button **Enable**: a plugin is a program that can do anything the user can; the question names the plugin, its maker, version and DLL file; **Cancel** is the main button. When a plugin's DLL changes (its hash), it is off again and asks again. Enabling and disabling go into History ("Plugin <name> enabled" / "disabled", 01 S34). The state shown stays **On** / **Off**. [wording changed 2026-12-19, D-PLUGINS-ENABLE-WORD] [user 2026-12-19, answer 2; History: part D, 3a]
 - **S6** **Interface version.** A plugin made for another interface version is not loaded and shows **Needs update** with the version it needs and the one Gremlin has. [design section 1]
 - **S7** **A plugin can't stop Gremlin.** Each plugin runs its calls on its own thread with a time limit; a call over its limit is reported in the plugin's window and the log, and the program carries on. Before each call Gremlin writes a marker; a plugin that was in a call when Gremlin crashed is off at the next start, and Gremlin says so once in the message line. Tests and test mode never load a plugin from the real plugins folder (the real-mode guard). [design section 1; code study risk 1]
 - **S8** **The plugin's window** is drawn by Gremlin from the plugin's QML, in its own context that sees only the plugin's bridge object and the shared pieces Gremlin offers plugins (buttons, fields, the amber box, cards, pills, the "?", the folding list). A plugin's QML that fails to load shows a message in the window naming the file and line, not only the log. It opens where tool windows open, remembers its place and closes with Esc. [design sections 1 and 5; code study "What has to be built"]
@@ -131,7 +131,7 @@ None open. Part D of the spec (five choices) was answered "approve as recommende
 - PLG-STEP2 (2026-12-19, open, planned): S22-S27 (shared keybinds) are specified, not built. They wait for the in-game checks.
 - PLG-HELPTXT (2026-12-19, open): S21's key table (`plugins/elite-dangerous/data/keys.json`) is written from DirectInput's key codes and tested name by name against a hand-written list, not yet against the game's own `Help.txt` (not in the repo; the user's game folder is never read by tests). Check it once against `Help.txt`, and a non-US keyboard layout.
 - PLG-AREA-GUESS (2026-12-19, open, lead's small decision, reported): a command not in the table (since PLG-CATALOGUE closed, only one a later game version adds) gets its tab from its id (`Humanoid` On Foot, `Buggy` SRV, some camera, map and interface names General, the rest Ship); some may land in the wrong tab.
-- PLG-TURN-ON-LOOK (2026-12-19, open): the turn-on question uses the program's one question box (red frame, Cancel focused); drawing 2 has an amber "A plugin is a program" box and a blue Cancel. To show the user both.
+- PLG-TURN-ON-LOOK (2026-12-19, open; wording changed to Enable 2026-12-19, the look still open): the Enable question uses the program's one question box (red frame, Cancel focused); drawing 2 has an amber "A plugin is a program" box and a blue Cancel. To show the user both.
 - PLG-PANE-CHECK (2026-12-19, closed 2026-12-19, commit e4f863ba7): a plugin's add is refused while any live page's action pane has unsaved edits: `control_layout_model.rs` installs `plugins_port::install_pane_check` over the weak registry of live page drivers in `binding_pages/qt_base.rs` (`register_live`, `any_pane_has_edits`, `LayoutDriver::pane_has_edits`).
 - PLG-HAT-PRESS (2026-12-19, closed 2026-12-19, commit e4f863ba7): the shared listener's `Heard` keeps the hat direction (`direction`, set in `relay.rs` `heard_of`, not part of its equality); `plugin_bridge.rs` puts it in `controlPressed` as `"direction"` (north ... north-west) for a hat.
 - PLG-RUNNING (2026-12-19, closed 2026-12-19, commit e4f863ba7): the Run's own start/stop hook (`main_window.rs` `program_run_watch`, the one owner) tells `PortEvent::RunningChanged`, so the bridge's `profileRunning` signals on start and stop; no polling.
@@ -148,7 +148,7 @@ Written from the contract (CONTRACT.md section 7); checked against the code at t
 - Elite: key-name table against `Help.txt` (a test for every name), area files read from a fake Elite folder, `list_commands`, `make_binding`.
 - The link (S10): survives load, save, Undo, Export / Import Device, the Library's Copy, Swap and configurations.
 - Map to vJoy: hat direction, diagonals, half axis, release on stop and mode change (05 S185, S186, 06 S195).
-- End to end (after the merge): the program in test mode with `GREMLIN_TEST_PLUGINS=1`, a temporary plugins folder holding the example and Elite plugins and a fake Elite folder: turn on, open, map a command, Undo, save, reload, check the link.
+- End to end (after the merge): the program in test mode with `GREMLIN_TEST_PLUGINS=1`, a temporary plugins folder holding the example and Elite plugins and a fake Elite folder: enable, open, map a command, Undo, save, reload, check the link.
 - Guards: `HelpMark` is the one "?"; `plugins.window` is in the window audit; the program-map and `Spec:` guards cover `plugins/`.
 
 ## 12. Review
@@ -156,5 +156,6 @@ Written from the contract (CONTRACT.md section 7); checked against the code at t
 | Decision | Summary |
 |---|---|
 | D-PROGRAM-PLUGINS (2026-12-19, user: "approve as recommended") | Program plugins as on this page: a DLL with a C interface and a QML window, anyone's plugins, off until turned on, two steps (step 1 Commands, step 2 shared keybinds). Part D: 1a no game fields in profiles, the Library or Search (S13); 2a, 2b the Map to vJoy details (05 S185, S186); 3a History for turning a plugin on or off (S5); 4a the Elite folder is a plugin setting (S14); 5a the example plugin ships inside the plugins folder, off (S12). |
+| D-PLUGINS-ENABLE-WORD (2026-12-19, user: "Ok, so suggest the new wording to use", then "ok, thats approved") | A plugin is **enabled** / **disabled**, not turned on / off: buttons **Enable** / **Disable**, the question **Enable “<name>”?** with "Enable it only if you trust where it came from." and the button **Enable**, the program's messages and History ("Plugin <name> enabled"). The state shown stays **On** / **Off** (lead's small decision, reported). S4, S5. |
 | D-VJOY-BUTTON-HAT-AXIS (2026-12-19, user: "approve as recommended", "include the half axis command too") | Map to vJoy presses a hat direction and holds half an axis from a button (05 S185, S186; 06 S195). |
 | Lead decisions, reported (2026-12-19) | The loader lives in `drivers`; plugin state is its own file `plugins-state.json`; a plugin's data is in its own folder; shipped plugins are in `<program folder>\plugins\<id>\`, the user's in `<data folder>\plugins\<id>\` (the same id twice: the shipped one is used and the Plugins window says so); each plugin has a `plugin.json`; a turned-off or removed plugin leaves its bindings working; the "?" on a section may hold up to three short sentences (writing guide). |

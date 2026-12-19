@@ -353,7 +353,7 @@ fn examine(folder: PathBuf, shipped: bool, state: &StateFile) -> Found {
     } else {
         if state.changed_since_on(&manifest.id, &sha256) {
             note = Some(format!(
-                "{} changed since you turned this plugin on, so it is off. Turn it on again to use it.",
+                "{} changed since you enabled this plugin, so it is off. Enable it again to use it.",
                 manifest.dll
             ));
         }

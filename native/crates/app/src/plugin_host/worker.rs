@@ -412,7 +412,7 @@ fn not_sent(id: u64) -> Reply {
     Reply::error(
         id,
         "not_answering",
-        "The plugin is not answering. It is off from the next start; turn it on again in Plugins… to try again.",
+        "The plugin is not answering. It is off from the next start; enable it again in Plugins… to try again.",
     )
 }
 

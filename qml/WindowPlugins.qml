@@ -13,7 +13,7 @@ import Gremlin.Style
 import "confirm.js" as Confirm
 
 // Plugins (15 S3-S5, S8, S11; drawings 1 and 2): every plugin found, its state, what it can do
-// and which files it reads, and the buttons Open, Turn On / Turn Off, Open Plugins Folder and
+// and which files it reads, and the buttons Open, Enable / Disable, Open Plugins Folder and
 // Remove. Its list is the PluginsModel (Gremlin.Backend) Main.qml makes and passes in as
 // `plugins`; Main.qml also builds the Plugins menu from it. Opened by the command plugins.window.
 ApplicationWindow {
@@ -43,7 +43,7 @@ ApplicationWindow {
 
     // The plugin picked in the list, by id so a refresh keeps it.
     property string pickedId: ""
-    // What the last Open, Turn On or Remove said when it didn't work.
+    // What the last Open, Enable or Remove said when it didn't work.
     property string problem: ""
     readonly property var picked: _list.currentItem ? _list.currentItem.info : null
 
@@ -84,7 +84,7 @@ ApplicationWindow {
         return String(text || "").split("\n").filter(l => l.length > 0)
     }
 
-    // Turn On asks first (15 S5, drawing 2); Cancel has the focus.
+    // Enable asks first (15 S5, drawing 2); Cancel has the focus.
     function turnOn(info) {
         if (!plugins || !info)
             return
@@ -95,12 +95,12 @@ ApplicationWindow {
             q = { name: info.name, maker: info.maker, version: info.version, dllPath: info.dllFile }
         }
         Confirm.ask(_win, {
-            title: "Turn on \u201C" + q.name + "\u201D?",
+            title: "Enable \u201C" + q.name + "\u201D?",
             text: "A plugin is a program. It can do anything on this PC that you can, such as "
-                + "read and change your files. Turn it on only if you trust where it came from."
+                + "read and change your files. Enable it only if you trust where it came from."
                 + "\n\nMade by: " + q.maker + "\nVersion: " + q.version + "\nFile: " + q.dllPath,
             note: "If this file changes later, the program asks again.",
-            action: "Turn on",
+            action: "Enable",
             cancelText: "Cancel",
             onAccept: function() { _win._tell(_win.plugins.turnOn(info.pluginId)) }
         })
@@ -118,7 +118,7 @@ ApplicationWindow {
             return
         // The same command the Plugins menu runs, so there is one way in.
         if (!Commands.trigger("plugin.open." + info.pluginId))
-            problem = "This plugin has no window to open yet. Turn it on first."
+            problem = "This plugin has no window to open yet. Enable it first."
         else
             problem = ""
     }
@@ -167,7 +167,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.margins: Style.dp(12)
             Layout.bottomMargin: 0
-            title: "A plugin was turned off"
+            title: "A plugin was disabled"
             lines: _win.plugins && _win.plugins.notice ? [_win.plugins.notice] : []
         }
 
@@ -192,7 +192,7 @@ ApplicationWindow {
                     SectionHeading {
                         Layout.fillWidth: true
                         text: "Plugins"
-                        help: "A plugin adds commands for a game or a program. Pick one to see what it can do, then turn it on."
+                        help: "A plugin adds commands for a game or a program. Pick one to see what it can do, then enable it."
                     }
 
                     Rectangle {
@@ -407,7 +407,7 @@ ApplicationWindow {
                                 SectionHeading {
                                     Layout.fillWidth: true
                                     text: "What it can do"
-                                    help: "What the plugin says it can do. A plugin is a program, so turn it on only if you trust it."
+                                    help: "What the plugin says it can do. A plugin is a program, so enable it only if you trust it."
                                 }
                                 LibraryCard {
                                     objectName: "pluginCan"
@@ -465,7 +465,7 @@ ApplicationWindow {
                     }
                     }
 
-                    // What the last Open, Turn On or Remove said when it didn't work (15 S8: a
+                    // What the last Open, Enable or Remove said when it didn't work (15 S8: a
                     // plugin's window that fails to load names its file and line here).
                     LibraryWarnings {
                         objectName: "pluginProblem"
@@ -491,10 +491,10 @@ ApplicationWindow {
                               enabled: _win.picked.state === "on",
                               tip: "Turn the plugin on first." },
                             { id: _win.picked.state === "on" ? "off" : "on",
-                              text: _win.picked.state === "on" ? "Turn Off" : "Turn On",
+                              text: _win.picked.state === "on" ? "Disable" : "Enable",
                               kind: "plain",
                               enabled: _win.picked.state !== "needsUpdate",
-                              tip: "This plugin needs an update before it can be turned on." },
+                              tip: "This plugin needs an update before it can be enabled." },
                             { id: "remove", text: "Remove\u2026", kind: "danger" }
                         ]
                         onChosen: (id) => {
