@@ -18,7 +18,9 @@ Steps (claude/plans/rust-port-packaging.md section 2, decisions 1a, 4a, 5a):
    plugins in qt/plugins, QML modules in qt/qml, a qt.conf naming both), then
    trim to tools/package/qt_keep.txt. tools/qt_fetch.py installs that Qt when
    it is missing (--fetch-qt).
-4. Copy the program's data, driver DLLs and licences (loose QML, decision 3a).
+4. Copy the program's data, driver DLLs and licences (loose QML, decision 3a), and the
+   shipped plugins: plugins/<id>/ from the repository plus each plugin's DLL from cargo's
+   output (copy_plugin_dlls; the example and the Elite plugin, 15-plugins S12).
 5. Unpack the pinned Python embeddable package (size and SHA-256 checked the
    way tools/fetch_drivers.py pins downloads), keep python313.dll, the
    allow-listed standard library in python313.zip, the allow-listed .pyd
@@ -38,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -106,10 +109,30 @@ MAX_INSTALLED_PATH = 240
 
 # action_plugins: the action editors' QML, JS and SVG, read from <root>/action_plugins at run
 # time (app/src/shell/program.rs "core_plugins" path); no Python file is used from it.
-DATA_DIRS = ("gfx", "qml", "theme", "action_plugins", "licenses", "release-notes")
+# plugins: the program plugins that ship with the program (one folder each: plugin.json,
+# ui/, data/; their DLLs are added by copy_plugin_dlls), read from <root>/plugins at run time.
+DATA_DIRS = (
+    "gfx",
+    "qml",
+    "theme",
+    "action_plugins",
+    "plugins",
+    "licenses",
+    "release-notes",
+)
 DATA_FILES = ("device_db.json", "version.json")
 # Loaded by full path (libloading); no root copies (those existed for PATH lookup).
 DRIVER_DLLS = ("dill/dill.dll", "vjoy/vJoyInterface.dll", "vigem/ViGEmClient.dll")
+
+# Shipped program plugins (15-plugins S1, S12; decision 5a: the example ships in the
+# install, off). plugin id -> (cargo package, DLL file name). The DLL is the cargo
+# output name and is copied into plugins/<id>/ under the same name; plugin.json "dll"
+# names it. The plugins/<id>/ folders themselves come from DATA_DIRS.
+PLUGIN_DLLS: dict[str, tuple[str, str]] = {
+    "example": ("gremlin_plugin_example", "gremlin_plugin_example.dll"),
+    "elite-dangerous": ("gremlin_plugin_elite", "elite_dangerous.dll"),
+}
+PLUGIN_PACKAGES = tuple(package for package, _ in PLUGIN_DLLS.values())
 
 LISTS = ROOT / "tools" / "package"
 
@@ -257,7 +280,7 @@ def unpack_python(embed_zip: Path, out: Path, full_stdlib: bool = False) -> None
 
 def cargo_command() -> list[str]:
     """The one build of the four shipped programs (Qt side on where they have it)."""
-    packages = [arg for p in PACKAGES for arg in ("-p", p)]
+    packages = [arg for p in (*PACKAGES, *PLUGIN_PACKAGES) for arg in ("-p", p)]
     features = ",".join(f"{p}/qt" for p in QT_PACKAGES)
     return [
         "cargo",
@@ -282,6 +305,39 @@ def cargo_build(qt_dir: Path) -> Path:
 def copy_binaries(release: Path, out: Path) -> None:
     for built, installed in BINARIES.items():
         shutil.copy2(release / built, out / installed)
+
+
+def copy_plugin_dlls(release: Path, out: Path) -> None:
+    """Each shipped plugin's DLL, from cargo's output into its own folder."""
+    for plugin_id, (_package, dll) in PLUGIN_DLLS.items():
+        folder = out / "plugins" / plugin_id
+        folder.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(release / dll, folder / dll)
+
+
+def plugin_problems(out: Path) -> list[str]:
+    """Each folder in plugins/ has a plugin.json that names its own id and a DLL that is
+    there (the Plugins window reads exactly this; a missing DLL shows as failed)."""
+    problems: list[str] = []
+    root = out / "plugins"
+    if not root.is_dir():
+        return problems
+    for folder in sorted(p for p in root.iterdir() if p.is_dir()):
+        manifest = folder / "plugin.json"
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            problems.append(f"plugins/{folder.name}: no readable plugin.json ({e})")
+            continue
+        if data.get("id") != folder.name:
+            problems.append(f"plugins/{folder.name}: plugin.json id is {data.get('id')!r}")
+        dll = data.get("dll")
+        if not isinstance(dll, str) or not (folder / dll).is_file():
+            problems.append(f"plugins/{folder.name}: dll {dll!r} is missing")
+        qml = data.get("qml")
+        if not isinstance(qml, str) or not (folder / qml).is_file():
+            problems.append(f"plugins/{folder.name}: qml {qml!r} is missing")
+    return problems
 
 
 def copy_pdb(release: Path, pdb_dir: Path) -> list[str]:
@@ -563,6 +619,7 @@ def check_folder(
             problems.append(f"{rel.as_posix()}: PySide6 file")
         elif name.startswith("qt6") and len(rel.parts) > 1:
             problems.append(f"{rel.as_posix()}: a second Qt DLL")
+    problems += plugin_problems(out)
     problems += pe_problems(out)
     problems += long_paths(out)
     listed = out / "program-files.txt"
@@ -620,6 +677,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.skip_qt:
         deploy_qt(args.qt_dir, out, args.fetch_qt)
     copy_data(out)
+    copy_plugin_dlls(release, out)
 
     embed = args.python_zip or fetch_python(args.python_cache)
     if not matches(embed, PYTHON):

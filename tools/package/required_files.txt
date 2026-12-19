@@ -45,6 +45,7 @@ dir theme
 dir action_plugins
 file action_plugins/chain/ChainAction.qml
 dir licenses
+dir plugins
 dir release-notes
 file device_db.json
 file version.json
@@ -53,3 +54,13 @@ file version.json
 dll dill/dill.dll
 dll vjoy/vJoyInterface.dll
 dll vigem/ViGEmClient.dll
+
+# Program plugins that ship with the program, off until the user turns them on (15-plugins S12).
+# Each folder holds plugin.json, its DLL (copied from cargo's output) and its window's QML.
+file plugins/example/plugin.json
+file plugins/example/ui/Main.qml
+dll plugins/example/gremlin_plugin_example.dll
+file plugins/elite-dangerous/plugin.json
+dir plugins/elite-dangerous/ui
+dir plugins/elite-dangerous/data
+dll plugins/elite-dangerous/elite_dangerous.dll
