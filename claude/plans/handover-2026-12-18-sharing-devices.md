@@ -29,4 +29,5 @@ Published from cc6a41f94, marked Latest, Setup exe and zip attached: https://git
 CI run 50411950286 and release run 50416891631 are green. Not installed on the user's PC: they test the updater (installed: the local 2.0.5 build of 17:26). Commits after cc6a41f94 are records only and stay local until the next push.
 
 ## BUILDING: several configurations per device in the Library (D-LIB-CONFIGS, user 2026-12-19: "go ahead and build it")
+**Continued in `handover-2026-12-19-library-configurations.md`** (stopped and saved 2026-12-19 06:13). Program plugins (to-do 205): branch `plan/program-plugins`, `handover-2026-12-19-program-plugins.md` there.
 Decisions, pictures and what is left out: `claude/plans/2026-12-19-library-configurations/PLAN.md` (read it first). Order: code analysis (audit folder of the same name), spec (10, 03, 08, glossary), contract, parallel build, one batch build and suites, pictures against the mock-ups, map and living documents, installer, install, live test, commit. No push or release without the user's word.
