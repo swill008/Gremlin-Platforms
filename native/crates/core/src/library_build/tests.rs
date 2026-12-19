@@ -370,7 +370,7 @@ fn the_autosave_answers_as_python_when_it_cannot_go_on() {
 }
 
 #[test]
-fn a_user_save_names_the_setup_after_the_profile_and_keeps_no_exact_folder() {
+fn a_user_save_has_the_name_and_description_typed_and_keeps_no_exact_folder() {
     let dir = Dir::new("user");
     let lib = library(&dir, true, true);
     let store = Store;
@@ -379,12 +379,21 @@ fn a_user_save_names_the_setup_after_the_profile_and_keeps_no_exact_folder() {
         env: &store,
         profiles: &Profiles,
     };
-    let paths = vec!["C:/profiles/Flight Profile.xml".to_owned()];
-    let out = build.save_setup(LEFT, BRACED, &paths, true, "", None);
+    let path = Some("C:/profiles/Flight Profile.xml");
+    // A draft is the same thing, not kept.
+    let draft = build
+        .draft(LEFT, BRACED, path, "Combat", "For the F-16")
+        .unwrap();
+    assert_eq!(draft.name, "Combat");
+    assert!(lib.devices().iter().all(|d| d.setups.is_empty()));
+    let out = build.save_configuration(LEFT, BRACED, path, "Combat", "For the F-16");
     assert!(out.ok, "{}", out.error);
     assert_eq!(out.titles, ["Saved Left stick to the Device Library"]);
     let row = &out.setups[0];
-    assert_eq!(row.name, "Flight Profile");
+    assert_eq!(row.name, "Combat");
+    assert_eq!(row.description, "For the F-16");
+    assert_eq!(row.holds, draft.holds);
+    assert_eq!(row.profiles[0]["name"], "Flight Profile");
     assert_eq!(row.origin, "user");
     assert!(row.own);
     assert_eq!(row.covers, None);
@@ -398,10 +407,10 @@ fn a_user_save_names_the_setup_after_the_profile_and_keeps_no_exact_folder() {
             "{name}"
         );
     }
-    // No profile: the module file only, named after the device.
-    let out = build.save_setup(LEFT, BRACED, &[], true, "", None);
+    // No profile: the module file only. No name: none is made up (S73).
+    let out = build.save_configuration(LEFT, BRACED, None, "", "");
     assert!(out.ok, "{}", out.error);
-    assert_eq!(out.setups[0].name, "Left stick");
+    assert_eq!(out.setups[0].name, "");
     assert!(out.setups[0].profiles.is_empty());
 }
 
@@ -427,8 +436,8 @@ fn current_pack_checks_the_device_then_builds_its_settings() {
         build.current_pack("dev-nope", None).unwrap_err(),
         "That device is no longer in the Device Library."
     );
-    // Not set up and not plugged in: a saved setup is all that is left.
-    let out = build.save_setup(LEFT, BRACED, &[], true, "", None);
+    // Not set up and not plugged in: a configuration is all that is left.
+    let out = build.save_configuration(LEFT, BRACED, None, "", "");
     assert!(out.ok);
     let gone = library(&dir, false, false);
     let build = LibraryBuild {
@@ -440,7 +449,7 @@ fn current_pack_checks_the_device_then_builds_its_settings() {
     assert_eq!(
         build.current_pack(&rows[0].key, None).unwrap_err(),
         format!(
-            "{} has no settings here now: copy one of its saved setups instead.",
+            "{} has no settings here now: copy one of its configurations instead.",
             rows[0].name
         )
     );
@@ -457,6 +466,7 @@ fn a_pack_whose_module_entry_differs_from_the_one_built_is_refused_and_removed()
         reason: "x",
         parts: None,
         name: "",
+        description: "",
         keep_damaged: true,
     };
     let mut drafts = device_zip::keep_drafts(&store, &Profiles, LEFT, BRACED, &[], &req).unwrap();
@@ -500,7 +510,7 @@ fn a_damaged_list_is_reported_before_a_profile_that_cant_be_read() {
         profiles: &Profiles,
     };
     let bad = vec!["missing.xml".to_owned()];
-    let out = build.save_setup(LEFT, BRACED, &bad, true, "", None);
+    let out = build.save_configuration(LEFT, BRACED, Some("missing.xml"), "", "");
     assert!(!out.ok);
     assert!(
         out.error
@@ -572,10 +582,11 @@ fn export_setup_writes_the_pack_where_picked_and_logs_it() {
         profiles: &Profiles,
     };
     let port = exporter(&dir);
-    let saved = build.save_setup(LEFT, BRACED, &[], true, "", None);
+    let saved = build.save_configuration(LEFT, BRACED, None, "", "");
     assert!(saved.ok, "{}", saved.error);
     let key = saved.setups[0].key.clone();
-    let want = lib.pack_bytes(&key).unwrap();
+    // The file says when it was saved (S73); the Library's own copy stays as it was.
+    let want = labelled(&lib.pack_bytes(&key).unwrap(), &saved.setups[0]).unwrap();
     // ".gmap" is added when missing (S60).
     let out = build.export_setup(&key, &dir.0.join("out").join("shared"), &port);
     assert!(out.ok, "{}", out.error);
@@ -588,7 +599,7 @@ fn export_setup_writes_the_pack_where_picked_and_logs_it() {
     let row = lib.devices().into_iter().next().unwrap();
     let log = &row.setups[0].history;
     assert_eq!(log.last().unwrap()["text"], "Exported to shared.gmap");
-    // Not inside the modules folder (08 S57); and the saved setup must exist.
+    // Not inside the modules folder (08 S57); and the configuration must exist.
     let inside = build.export_setup(&key, &dir.0.join("modules").join("x.gmap"), &port);
     assert_eq!(
         (inside.ok, inside.error.as_str()),
@@ -601,7 +612,7 @@ fn export_setup_writes_the_pack_where_picked_and_logs_it() {
     let gone = build.export_setup("set-nope", &dir.0.join("out").join("y.gmap"), &port);
     assert_eq!(
         gone.error,
-        "That saved setup is no longer in the Device Library."
+        "That configuration is no longer in the Device Library."
     );
 }
 
@@ -616,7 +627,7 @@ fn export_says_which_file_which_folder_and_why_when_it_cannot_write() {
         profiles: &Profiles,
     };
     let port = exporter(&dir);
-    let saved = build.save_setup(LEFT, BRACED, &[], true, "", None);
+    let saved = build.save_configuration(LEFT, BRACED, None, "", "");
     let key = saved.setups[0].key.clone();
     // The folder is made when missing, as `module_file.write_bytes` does.
     let made = dir.0.join("made").join("x.gmap");
@@ -687,7 +698,7 @@ fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
     assert_eq!(out.size_text, size_text(written.len()));
     assert!(
         lib.devices().into_iter().next().unwrap().setups.is_empty(),
-        "no saved setup is kept"
+        "no configuration is kept"
     );
     // The device checks come first; the modules folder is refused.
     let none = build.export_current(
@@ -786,7 +797,14 @@ fn a_cleaned_file_imports_as_a_setup_and_goes_out_as_it_came() {
             .ok
     );
     let sent = std::fs::read(&file).unwrap();
-    let came = lib.import_pack("shared.gmap", "shared", &sent);
+    let look = lib.look_at_pack("shared.gmap", "shared", &sent).unwrap();
+    let texts = crate::library::ImportTexts {
+        name: look.name,
+        made_by: look.made_by,
+        description: look.description,
+        onto: None,
+    };
+    let came = lib.import_pack("shared.gmap", "shared", &sent, &texts);
     assert!(came.ok, "{}", came.error);
     let setup = &came.setups[0];
     assert_eq!(
@@ -797,4 +815,57 @@ fn a_cleaned_file_imports_as_a_setup_and_goes_out_as_it_came() {
     let again = dir.0.join("out").join("again.gmap");
     assert!(build.export_setup(&setup.key, &again, &exporter(&dir)).ok);
     assert_eq!(std::fs::read(&again).unwrap(), sent);
+}
+
+/// S73: name, description, Made by and the date travel in the file, as they are now. The old
+/// code wrote none of them.
+#[test]
+fn an_exported_configuration_carries_its_name_description_maker_and_date() {
+    let dir = Dir::new("export-label");
+    let lib = library(&dir, true, true);
+    let store = Store;
+    let build = LibraryBuild {
+        lib: &lib,
+        env: &store,
+        profiles: &Profiles,
+    };
+    let head = |file: &Path| -> Value {
+        let pack = PackMembers::read(&std::fs::read(file).unwrap()).unwrap();
+        serde_json::from_slice(pack.get("gmap.json").unwrap()).unwrap()
+    };
+    let saved = build.save_configuration(LEFT, BRACED, None, "Combat", "Two\nlines");
+    let key = saved.setups[0].key.clone();
+    assert!(lib.rename(&key, "Landing").ok);
+    let file = dir.0.join("out").join("one.gmap");
+    let out = build.export_setup(&key, &file, &exporter(&dir));
+    assert!(out.ok, "{}", out.error);
+    let one = head(&file);
+    assert_eq!(one["name"], "Landing");
+    assert_eq!(one["note"], "Two\nlines");
+    assert_eq!(one["madeBy"], "");
+    assert_eq!(one["savedAt"], json!(saved.setups[0].made));
+
+    // One that came in from a file too, with what the user typed on the import page.
+    let texts = crate::library::ImportTexts {
+        name: String::new(),
+        made_by: "Sam".to_owned(),
+        description: "Edited".to_owned(),
+        onto: None,
+    };
+    let came = lib.import_pack("one.gmap", "one", &std::fs::read(&file).unwrap(), &texts);
+    assert!(came.ok, "{}", came.error);
+    let again = dir.0.join("out").join("two.gmap");
+    assert!(
+        build
+            .export_setup(&came.setups[0].key, &again, &exporter(&dir))
+            .ok
+    );
+    let two = head(&again);
+    assert_eq!(two["name"], "");
+    assert_eq!(two["note"], "Edited");
+    assert_eq!(two["madeBy"], "Sam");
+    assert_eq!(
+        two["savedAt"], one["savedAt"],
+        "the date it was saved stays"
+    );
 }
