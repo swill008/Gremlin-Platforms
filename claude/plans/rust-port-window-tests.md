@@ -67,6 +67,7 @@ not add (this group changes no program code). Each is a proposal for J2/J3 or th
 | W12 | Step the QML timers (debounce, recovery timer, search delay, `Timer` items); `test.step_clock` moves only the program's clock | `test_j05` (recovery timer), `test_find_*`, `test_trace_*` | B F J | until then: bounded real waits (`Ui.wait`, at most 10 s) |
 | W13 | Read the tray (icon state, menu, tooltip) | `test_tray_memory.py`, `test_tray_window_sync.py` (use `fake_tray.py`) | M | `test.read_tray` in test mode |
 | W14 | Memory release (object counts after a window closes) | `test_memory_release.py` | M | not a window test: a Rust drop or leak test; retires with the Python internals |
+| W15 | Make a plugin call from outside its window (a `plugin.call {plugin, method, args}` test call), or press a row of a plugin window by name | `test_plugins_window.py::test_a_call_over_its_limit_marks_the_plugin_not_answering` needs the test-only method `sleep`; the example plugin's own window has no button for it, so the test copies the example as "Slow example" with a one-button window of its own. The Elite window's command rows have no objectName (clicked by position from `window.read` details) | plugins | `test.plugin_call {id, method, args}` (test mode only) |
 
 Window tools that exist and are enough for a large part of E, H, L: `window.open/read/press/type/screenshot/close`,
 `window.list`, `option.*`, `trace.*`, `log`, `profile.*`, `run.*`, `commands`, `state`.

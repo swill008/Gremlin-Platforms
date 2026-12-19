@@ -60,3 +60,5 @@ Helpers beyond `Ui`: `wtools.py` (`key`, `click`, `drag`, `resize`, `set_value`,
 `wait`) and `help_view.py` (the Help window as chapters, folds and topics).
 
 Family C, first half (FAM-4): `test_device_image.py` (10: Home card Add / Change / Remove Image, Undo / Redo, Module Setup Save and Cancel; from `test_device_image_e2e.py`, `test_device_image_setup.py`), `test_home_cards.py` (2: the red line's words, Export / Import Device in the card menu); helper `card_helpers.py` (Home cards, their menu and submenus). Left in the old files: TMP-60.
+
+Program plugins (15 S1-S21): `test_plugins_window.py` (9 + 1 xfail): a temp copy of the resource folder (`GREMLIN_RESOURCE_DIR`) is named in `GREMLIN_TEST_PLUGINS_DIR` with `GREMLIN_TEST_PLUGINS=1`; the Plugins window (Off, Turn On question, Cancel, confirm, menu item), the example and Elite windows (fake Elite folder from the plugin's fixtures), Map to Control, Undo, save and reload with the link, and a call over its limit (Not answering). Needs the built program's resource folder with `plugins/`; skips otherwise. Tool missing: W15.
