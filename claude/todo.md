@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 6 |
+| OPEN | 10 |
 | PARTLY | 3 |
 | HANDS-ON | 2 |
 | PLANNED | 10 |
 | PARKED | 10 |
-| Total | 31 |
+| Total | 35 |
 
 ## Open concerns
 
@@ -52,6 +52,20 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 196. OPEN (checked 2026-12-16) The OSC page's "last seen" time follows the PC's uptime in test mode (09 OSC-LAST-SEEN-UPTIME-TEST-MODE). Test copies only; the real program is right.
     The rest of FULLCHECK-FIX-BATCH was built and tried on the installed build on 2026-12-14 (952c62caf).
     Proof: claude/program-map/09-osc-sound-misc.md, gap OSC-LAST-SEEN-UPTIME-TEST-MODE.
+
+201. OPEN (checked 2026-12-19) The helper `truthy` is copied into 43 files of the Rust workspace, with other small helpers copied between `device_pack.rs` and `device_zip.rs`, so a fix in one copy misses the rest (gap LIB-DUP-TRUTHY).
+    One shared helper in core would replace them; a guard test could fail on a new copy.
+    Proof: `grep -rn "fn truthy" native/crates` lists 43 definitions, among them core/src/library.rs, core/src/library/record.rs, core/src/device_zip.rs and core/src/device_pack.rs, 2026-12-19.
+
+202. OPEN (checked 2026-12-19) A configuration's vJoy counts are read back out of the stored display line, so a change of the line's words silently changes what `library.json` stores (gap LIB-VJOY-READBACK).
+    Audit: claude/audits/2026-12-19-library-configurations/pack.md section 6, item 2. The counts should come from the wires.
+    Proof: native/crates/core/src/device_zip.rs:2162 (`text.split_once('→')`, then a search for "vjoy N").
+
+203. OPEN (checked 2026-12-19) `input_word` is written three times with the same words (gap LIB-DUP-INPUT-WORD).
+    Proof: native/crates/core/src/device_zip.rs:1111, native/crates/core/src/library_copy.rs:1062, and `input_words` at native/crates/core/src/library_contents.rs:638.
+
+204. OPEN (checked 2026-12-19) A device file always says `version` 1 while the program's `PACK_FORMAT` is 2, so the check for a file from a newer program can never trigger from a real file (gap LIB-GMAP-VERSION).
+    Proof: native/crates/core/src/device_zip.rs:43 (`GMAP_VERSION` 1) against native/crates/core/src/device_pack.rs:48 (`PACK_FORMAT` 2).
 
 ## Hands-on checks (the user)
 
