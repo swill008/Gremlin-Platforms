@@ -2037,20 +2037,6 @@ fn free_sound_member(name: &str, bytes: &[u8], files: &[(String, Vec<u8>)]) -> S
     }
 }
 
-/// `device_zip.build_gmap`: the `.gmap` bytes, or why it can't be made.
-pub fn build_gmap(
-    env: &dyn GmapEnv,
-    device_name: &str,
-    guid: &str,
-    wires: Option<&Value>,
-    opts: &GmapOptions<'_>,
-) -> Result<Vec<u8>, String> {
-    let members = gmap_members(env, device_name, guid, wires, opts)?;
-    crate::stores::PackMembers { members }
-        .write()
-        .map_err(|e| e.to_string())
-}
-
 // ---- the library's _build -----------------------------------------------------------
 
 /// What `device_library._build` returns beside the bytes (`info`).
@@ -2063,7 +2049,7 @@ pub struct Built {
     pub exact: Option<(String, Vec<u8>)>,
 }
 
-/// `device_library._build`: the saved setup of a device: the `.gmap` Export makes with
+/// `device_library._build`: the configuration of a device: the `.gmap` Export makes with
 /// its wires in every mode of `wires` (None: no bindings). A stick with no module file
 /// gets a `.gmap` of its bindings only. `keep_damaged` (autosaves): a damaged module file
 /// goes in as it is, and the whole folder goes in under `exact/` (S18).
@@ -2215,8 +2201,9 @@ pub struct KeepRequest<'a> {
     pub reason: &'a str,
     /// The parts to keep (None: all of [`PARTS`]).
     pub parts: Option<&'a [String]>,
-    /// The setup's name (empty: the profile's, the reason's or the device's).
+    /// What the user called it, "" for no name; an autosave is called by its reason.
     pub name: &'a str,
+    pub description: &'a str,
     pub keep_damaged: bool,
 }
 
@@ -2277,20 +2264,6 @@ pub fn keep_drafts(
             Some(_) => "Open profile".to_owned(),
             None => String::new(),
         };
-        let title = [
-            req.name,
-            if req.origin == "autosave" {
-                req.reason
-            } else {
-                ""
-            },
-            &profile_name,
-            device_name,
-        ]
-        .into_iter()
-        .find(|t| !t.is_empty())
-        .unwrap_or_default()
-        .to_owned();
         let entry = built.damaged.as_ref().or(built.exact.as_ref());
         let profiles_json = match source {
             Some(path) => vec![json!({
@@ -2303,7 +2276,10 @@ pub fn keep_drafts(
         };
         let autosave = req.origin == "autosave";
         drafts.push(SetupDraft {
-            name: title,
+            name: if autosave { req.reason } else { req.name }.to_owned(),
+            description: req.description.to_owned(),
+            made_by: String::new(),
+            made: String::new(),
             origin: req.origin.to_owned(),
             own: req.own,
             reason: req.reason.to_owned(),

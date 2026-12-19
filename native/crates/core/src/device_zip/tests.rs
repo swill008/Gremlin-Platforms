@@ -493,7 +493,7 @@ impl ProfilePort for Profiles {
 
 #[test]
 fn keep_drafts_name_hold_and_cover_as_keep_does() {
-    // device_library._keep: one setup per profile, titled by the profile; an autosave
+    // device_library._keep: one setup per profile, called what the user typed (S73); an autosave
     // is titled by its reason and covers what it was asked to keep.
     let env = Env::new();
     let paths = vec!["C:/profiles/Flight Profile.xml".to_owned()];
@@ -503,12 +503,13 @@ fn keep_drafts_name_hold_and_cover_as_keep_does() {
         reason: "",
         parts: None,
         name: "",
+        description: "",
         keep_damaged: false,
     };
     let got = keep_drafts(&env, &Profiles, LEFT, BRACED, &paths, &user).unwrap();
     assert_eq!(got.len(), 1);
     let d = &got[0];
-    assert_eq!(d.name, "Flight Profile");
+    assert_eq!(d.name, "", "no name typed");
     assert_eq!(d.holds, ["setup", "device_map", "appearance", "bindings"]);
     assert_eq!(d.covers, None);
     assert_eq!(d.module_file, "");
@@ -526,10 +527,14 @@ fn keep_drafts_name_hold_and_cover_as_keep_does() {
     let parts = KeepRequest {
         parts: Some(&some),
         name: "Mine",
+        description: "Why",
         ..user
     };
     let got = keep_drafts(&env, &Profiles, LEFT, BRACED, &paths, &parts).unwrap();
-    assert_eq!(got[0].name, "Mine");
+    assert_eq!(
+        (got[0].name.as_str(), got[0].description.as_str()),
+        ("Mine", "Why")
+    );
     assert_eq!(got[0].holds, ["bindings"]);
 
     // An autosave of a stick with no profile: titled by its reason, the folder exact.
@@ -539,6 +544,7 @@ fn keep_drafts_name_hold_and_cover_as_keep_does() {
         reason: "Autosave: Swap",
         parts: None,
         name: "",
+        description: "",
         keep_damaged: true,
     };
     let got = keep_drafts(&env, &Profiles, LEFT, BRACED, &[], &auto).unwrap();

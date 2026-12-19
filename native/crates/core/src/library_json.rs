@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Device Library's answers as the JSON the Device Library window's backend gives
-//! (LIB-VIEW): a device row (`_view`), a saved setup (`_setup_out`), and the answers of
+//! (LIB-VIEW): a device row (`_view`), a configuration (`_setup_out`), and the answers of
 //! the operations (`_result(ok, error, **extra)`), each as the dict Python built, so a
 //! backend over the Rust owners answers as `rust_install._DeviceLibraryBackend` did.
 //! Spec: `claude/program-map/10-device-library.md`.
@@ -12,7 +12,7 @@
 
 use serde_json::{json, Map, Value};
 
-use crate::library::{DeviceRow, LibResult, RemovalPlan, SetupRow};
+use crate::library::{setup_title, DeviceRow, LibResult, RemovalPlan, SetupRow};
 use crate::library_copy::OpResult;
 use crate::library_profiles::ProfileRow;
 
@@ -20,13 +20,16 @@ fn strings(list: &[String]) -> Value {
     Value::Array(list.iter().map(|s| Value::String(s.clone())).collect())
 }
 
-/// `_setup_out(rec, setup)`: a saved setup as the window reads it.
+/// `_setup_out(rec, setup)`: a configuration as the window reads it.
 pub fn setup_json(s: &SetupRow) -> Value {
     let mut out = Map::new();
     out.insert("key".into(), json!(s.key));
     out.insert("device".into(), json!(s.device));
     out.insert("name".into(), json!(s.name));
+    out.insert("title".into(), json!(setup_title(s)));
     out.insert("description".into(), json!(s.description));
+    out.insert("madeBy".into(), json!(s.made_by));
+    out.insert("made".into(), json!(s.made));
     out.insert("created".into(), json!(s.created));
     out.insert("origin".into(), json!(s.origin));
     out.insert("own".into(), json!(s.own));
@@ -43,7 +46,7 @@ pub fn setup_json(s: &SetupRow) -> Value {
     Value::Object(out)
 }
 
-/// `_view(doc)`'s row.
+/// `_view(doc)`'s row, with the key of the active configuration ("": none).
 pub fn device_json(d: &DeviceRow) -> Value {
     json!({
         "key": d.key,
@@ -56,6 +59,7 @@ pub fn device_json(d: &DeviceRow) -> Value {
         "ownName": d.own_name,
         "renamed": d.renamed,
         "seen": d.seen,
+        "active": d.active.as_ref().map_or("", |a| a.setup.as_str()),
         "setups": d.setups.iter().map(setup_json).collect::<Vec<_>>(),
     })
 }

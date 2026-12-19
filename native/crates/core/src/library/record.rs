@@ -12,7 +12,7 @@
 //! opened around each change ([`RecordingFs::action`]); actions nest (an inner one is part of
 //! the outer, its title offered to it) and run one at a time across threads, as Python's
 //! `_LOCK` (an `RLock`) held them. A quiet action (when sticks were seen, Undo's last change,
-//! a saved setup's own log) writes no entry. Nothing changed: no entry.
+//! a configuration's own log) writes no entry. Nothing changed: no entry.
 
 use std::collections::{BTreeMap, HashSet};
 use std::io;
@@ -613,7 +613,7 @@ fn records(text: Option<&str>) -> Vec<Map<String, Value>> {
 }
 
 /// `_devices_changed` (S56: Show in History): each record the list changed, and each whose
-/// saved setups are the packs touched, as `{"guid", "name"}` (its own name).
+/// configurations are the packs touched, as `{"guid", "name"}` (its own name).
 pub fn devices_changed(before: Option<&str>, after: Option<&str>, files: &[String]) -> Vec<Value> {
     let keyed = |text| {
         let mut out: Map<String, Value> = Map::new();

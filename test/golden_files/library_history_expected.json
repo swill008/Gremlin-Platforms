@@ -485,11 +485,11 @@
     "notes": []
    },
    "noted": true,
-   "undoText": "Undo Renamed saved setup Left stick to Left base",
+   "undoText": "Undo Renamed configuration Left stick to Left base",
    "redoText": "",
    "added": [
     {
-     "title": "Renamed saved setup Left stick to Left base",
+     "title": "Renamed configuration Left stick to Left base",
      "area": "modules",
      "kind": "library",
      "at": 50.0,
@@ -534,10 +534,10 @@
    },
    "noted": null,
    "undoText": "Undo Saved Right stick to the Device Library",
-   "redoText": "Redo Renamed saved setup Left stick to Left base",
+   "redoText": "Redo Renamed configuration Left stick to Left base",
    "added": [
     {
-     "title": "Restored: Renamed saved setup Left stick to Left base",
+     "title": "Restored: Renamed configuration Left stick to Left base",
      "area": "modules",
      "kind": "library",
      "at": 52.0,
@@ -581,11 +581,11 @@
     ]
    },
    "noted": null,
-   "undoText": "Undo Renamed saved setup Left stick to Left base",
+   "undoText": "Undo Renamed configuration Left stick to Left base",
    "redoText": "",
    "added": [
     {
-     "title": "Reapplied: Renamed saved setup Left stick to Left base",
+     "title": "Reapplied: Renamed configuration Left stick to Left base",
      "area": "modules",
      "kind": "library",
      "at": 53.0,
@@ -632,7 +632,7 @@
     "notes": []
    },
    "noted": false,
-   "undoText": "Undo Renamed saved setup Left stick to Left base",
+   "undoText": "Undo Renamed configuration Left stick to Left base",
    "redoText": "",
    "added": [],
    "library": {
@@ -656,11 +656,11 @@
     "notes": []
    },
    "noted": true,
-   "undoText": "Undo Edited the description of saved setup Left base",
+   "undoText": "Undo Edited the description of configuration Left base",
    "redoText": "",
    "added": [
     {
-     "title": "Edited the description of saved setup Left base",
+     "title": "Edited the description of configuration Left base",
      "area": "modules",
      "kind": "library",
      "at": 55.0,
@@ -704,11 +704,11 @@
     ]
    },
    "noted": null,
-   "undoText": "Undo Renamed saved setup Left stick to Left base",
-   "redoText": "Redo Edited the description of saved setup Left base",
+   "undoText": "Undo Renamed configuration Left stick to Left base",
+   "redoText": "Redo Edited the description of configuration Left base",
    "added": [
     {
-     "title": "Restored: Edited the description of saved setup Left base",
+     "title": "Restored: Edited the description of configuration Left base",
      "area": "modules",
      "kind": "library",
      "at": 57.0,
@@ -752,11 +752,11 @@
     ]
    },
    "noted": null,
-   "undoText": "Undo Edited the description of saved setup Left base",
+   "undoText": "Undo Edited the description of configuration Left base",
    "redoText": "",
    "added": [
     {
-     "title": "Reapplied: Edited the description of saved setup Left base",
+     "title": "Reapplied: Edited the description of configuration Left base",
      "area": "modules",
      "kind": "library",
      "at": 58.0,
@@ -851,7 +851,7 @@
     ]
    },
    "noted": null,
-   "undoText": "Undo Edited the description of saved setup Left base",
+   "undoText": "Undo Edited the description of configuration Left base",
    "redoText": "Redo Edited the description of Left stick",
    "added": [
     {
@@ -1949,11 +1949,11 @@
     "notes": []
    },
    "noted": true,
-   "undoText": "Undo Deleted saved setup Left stick",
+   "undoText": "Undo Deleted configuration Left stick",
    "redoText": "",
    "added": [
     {
-     "title": "Deleted saved setup Left stick",
+     "title": "Deleted configuration Left stick",
      "area": "modules",
      "kind": "library",
      "at": 110.0,
@@ -2014,10 +2014,10 @@
    },
    "noted": null,
    "undoText": "Undo Tidied the Device Library",
-   "redoText": "Redo Deleted saved setup Left stick",
+   "redoText": "Redo Deleted configuration Left stick",
    "added": [
     {
-     "title": "Restored: Deleted saved setup Left stick",
+     "title": "Restored: Deleted configuration Left stick",
      "area": "modules",
      "kind": "library",
      "at": 112.0,
@@ -2078,11 +2078,11 @@
     ]
    },
    "noted": null,
-   "undoText": "Undo Deleted saved setup Left stick",
+   "undoText": "Undo Deleted configuration Left stick",
    "redoText": "",
    "added": [
     {
-     "title": "Reapplied: Deleted saved setup Left stick",
+     "title": "Reapplied: Deleted configuration Left stick",
      "area": "modules",
      "kind": "library",
      "at": 113.0,
@@ -2144,11 +2144,11 @@
     "notes": []
    },
    "noted": true,
-   "undoText": "Undo Deleted the saved setups of Right stick",
+   "undoText": "Undo Deleted the configurations of Right stick",
    "redoText": "",
    "added": [
     {
-     "title": "Deleted the saved setups of Right stick",
+     "title": "Deleted the configurations of Right stick",
      "area": "modules",
      "kind": "library",
      "at": 115.0,
@@ -2217,11 +2217,11 @@
     ]
    },
    "noted": null,
-   "undoText": "Undo Deleted saved setup Left stick",
-   "redoText": "Redo Deleted the saved setups of Right stick",
+   "undoText": "Undo Deleted configuration Left stick",
+   "redoText": "Redo Deleted the configurations of Right stick",
    "added": [
     {
-     "title": "Restored: Deleted the saved setups of Right stick",
+     "title": "Restored: Deleted the configurations of Right stick",
      "area": "modules",
      "kind": "library",
      "at": 117.0,
@@ -2292,11 +2292,11 @@
     ]
    },
    "noted": null,
-   "undoText": "Undo Deleted the saved setups of Right stick",
+   "undoText": "Undo Deleted the configurations of Right stick",
    "redoText": "",
    "added": [
     {
-     "title": "Reapplied: Deleted the saved setups of Right stick",
+     "title": "Reapplied: Deleted the configurations of Right stick",
      "area": "modules",
      "kind": "library",
      "at": 118.0,
@@ -2381,11 +2381,11 @@
     ]
    },
    "noted": true,
-   "undoText": "Undo Deleted saved setup Left base",
+   "undoText": "Undo Deleted configuration Left base",
    "redoText": "",
    "added": [
     {
-     "title": "Deleted saved setup Left base",
+     "title": "Deleted configuration Left base",
      "area": "modules",
      "kind": "library",
      "at": 120.0,
@@ -2442,11 +2442,11 @@
     ]
    },
    "noted": null,
-   "undoText": "Undo Deleted the saved setups of Right stick",
-   "redoText": "Redo Deleted saved setup Left base",
+   "undoText": "Undo Deleted the configurations of Right stick",
+   "redoText": "Redo Deleted configuration Left base",
    "added": [
     {
-     "title": "Restored: Deleted saved setup Left base",
+     "title": "Restored: Deleted configuration Left base",
      "area": "modules",
      "kind": "library",
      "at": 122.0,
@@ -2504,11 +2504,11 @@
     ]
    },
    "noted": null,
-   "undoText": "Undo Deleted saved setup Left base",
+   "undoText": "Undo Deleted configuration Left base",
    "redoText": "",
    "added": [
     {
-     "title": "Reapplied: Deleted saved setup Left base",
+     "title": "Reapplied: Deleted configuration Left base",
      "area": "modules",
      "kind": "library",
      "at": 123.0,
@@ -2627,7 +2627,7 @@
     ]
    },
    "noted": null,
-   "undoText": "Undo Deleted saved setup Left base",
+   "undoText": "Undo Deleted configuration Left base",
    "redoText": "Redo Removed Phantom stick from the Device Library",
    "added": [
     {
@@ -3055,7 +3055,7 @@
    }
   },
   {
-   "title": "Renamed saved setup Left stick to Left base",
+   "title": "Renamed configuration Left stick to Left base",
    "area": "modules",
    "kind": "library",
    "at": 50.0,
@@ -3081,7 +3081,7 @@
    }
   },
   {
-   "title": "Restored: Renamed saved setup Left stick to Left base",
+   "title": "Restored: Renamed configuration Left stick to Left base",
    "area": "modules",
    "kind": "library",
    "at": 52.0,
@@ -3107,7 +3107,7 @@
    }
   },
   {
-   "title": "Reapplied: Renamed saved setup Left stick to Left base",
+   "title": "Reapplied: Renamed configuration Left stick to Left base",
    "area": "modules",
    "kind": "library",
    "at": 53.0,
@@ -3133,7 +3133,7 @@
    }
   },
   {
-   "title": "Edited the description of saved setup Left base",
+   "title": "Edited the description of configuration Left base",
    "area": "modules",
    "kind": "library",
    "at": 55.0,
@@ -3159,7 +3159,7 @@
    }
   },
   {
-   "title": "Restored: Edited the description of saved setup Left base",
+   "title": "Restored: Edited the description of configuration Left base",
    "area": "modules",
    "kind": "library",
    "at": 57.0,
@@ -3185,7 +3185,7 @@
    }
   },
   {
-   "title": "Reapplied: Edited the description of saved setup Left base",
+   "title": "Reapplied: Edited the description of configuration Left base",
    "area": "modules",
    "kind": "library",
    "at": 58.0,
@@ -3790,7 +3790,7 @@
    }
   },
   {
-   "title": "Deleted saved setup Left stick",
+   "title": "Deleted configuration Left stick",
    "area": "modules",
    "kind": "library",
    "at": 110.0,
@@ -3830,7 +3830,7 @@
    }
   },
   {
-   "title": "Restored: Deleted saved setup Left stick",
+   "title": "Restored: Deleted configuration Left stick",
    "area": "modules",
    "kind": "library",
    "at": 112.0,
@@ -3870,7 +3870,7 @@
    }
   },
   {
-   "title": "Reapplied: Deleted saved setup Left stick",
+   "title": "Reapplied: Deleted configuration Left stick",
    "area": "modules",
    "kind": "library",
    "at": 113.0,
@@ -3910,7 +3910,7 @@
    }
   },
   {
-   "title": "Deleted the saved setups of Right stick",
+   "title": "Deleted the configurations of Right stick",
    "area": "modules",
    "kind": "library",
    "at": 115.0,
@@ -3961,7 +3961,7 @@
    }
   },
   {
-   "title": "Restored: Deleted the saved setups of Right stick",
+   "title": "Restored: Deleted the configurations of Right stick",
    "area": "modules",
    "kind": "library",
    "at": 117.0,
@@ -4012,7 +4012,7 @@
    }
   },
   {
-   "title": "Reapplied: Deleted the saved setups of Right stick",
+   "title": "Reapplied: Deleted the configurations of Right stick",
    "area": "modules",
    "kind": "library",
    "at": 118.0,
@@ -4063,7 +4063,7 @@
    }
   },
   {
-   "title": "Deleted saved setup Left base",
+   "title": "Deleted configuration Left base",
    "area": "modules",
    "kind": "library",
    "at": 120.0,
@@ -4103,7 +4103,7 @@
    }
   },
   {
-   "title": "Restored: Deleted saved setup Left base",
+   "title": "Restored: Deleted configuration Left base",
    "area": "modules",
    "kind": "library",
    "at": 122.0,
@@ -4143,7 +4143,7 @@
    }
   },
   {
-   "title": "Reapplied: Deleted saved setup Left base",
+   "title": "Reapplied: Deleted configuration Left base",
    "area": "modules",
    "kind": "library",
    "at": 123.0,
