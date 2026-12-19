@@ -203,7 +203,7 @@ ApplicationWindow {
     // For the control API (Backend.setCommandBridge): the main window's
     // commands, and running one by id as a menu click does.
     function _apiCommandList() {
-        return Commands.all().filter(function(c) { return c.owner === "main" })
+        return Commands.all().filter(function(c) { return c.owner === "main" || c.owner === "plugins" })
             .map(function(c) {
                 return { id: c.id, text: c.text, group: c.group || "", window: c.window === true }
             })
@@ -211,7 +211,7 @@ ApplicationWindow {
 
     function _apiRunCommand(id) {
         var c = Commands.get(id)
-        if (!c || c.owner !== "main")
+        if (!c || (c.owner !== "main" && c.owner !== "plugins"))
             return false
         return Commands.trigger(id)
     }
@@ -252,6 +252,8 @@ ApplicationWindow {
             Style.isDarkMode = backend.useDarkMode
         }
         Commands.defineAll(MainCommands.commandList(), "main")
+        _pluginsModel.refresh()
+        refreshPluginCommands()
         shortcutCommands = Commands.withShortcuts()
         // The control API lists and runs these commands by id, through the
         // same Commands.trigger the menus and the palette use.
@@ -1338,6 +1340,50 @@ ApplicationWindow {
         Helpers.createComponent(spec)
     }
 
+    // The Plugins window's list and the Plugins menu's (15 S3, S4). One model for both, so a
+    // plugin turned on in the window shows in the menu at once.
+    readonly property PluginsModel _pluginsModel: PluginsModel {
+        onChanged: _root.refreshPluginCommands()
+    }
+    // [{id, name}] of the plugins that are on, in the order the menu lists them.
+    property var enabledPlugins: []
+
+    // One command per plugin that is on (plugin.open.<id>, owner "plugins"): the menu, the
+    // Command Palette and the control API all read them from the one command list.
+    function refreshPluginCommands() {
+        var list = []
+        try {
+            list = JSON.parse(_pluginsModel.enabledList())
+        } catch (e) {
+            list = []
+        }
+        Commands.removeOwner("plugins")
+        Commands.defineAll(list.map(function(p) {
+            return { id: "plugin.open." + p.id, text: p.name, group: "Plugins", window: true,
+                     keywords: "plugin",
+                     run: function() { openPlugin(p.id) } }
+        }), "plugins")
+        // After the commands exist, so each menu item finds its command.
+        enabledPlugins = list
+    }
+
+    // Opens a plugin's own window; a QML file that doesn't load says which file and line.
+    function openPlugin(id) {
+        var text = ""
+        try {
+            var r = JSON.parse(_pluginsModel.open(String(id)))
+            if (r && r.ok === false)
+                text = String(r.text || "")
+        } catch (e) {
+            text = "The plugin's window could not be opened."
+        }
+        if (text.length) {
+            _notificationDialog.title = "Plugin"
+            _notificationDialog.text = text
+            _notificationDialog.open()
+        }
+    }
+
     // The Device Library window (10 S2), on a device and one of its
     // pages ("save", "copy", "swap", "output") or on nothing ("", "", "").
     function openDeviceLibrary(deviceName, guid, action) {
@@ -2113,6 +2159,24 @@ ApplicationWindow {
         }
 
         ThemedMenu {
+            id: _pluginsMenu
+            title: qsTr("Plugins")
+
+            ThemedMenuItem { command: "plugins.window" }
+            ThemedMenuSeparator { visible: _root.enabledPlugins.length > 0 }
+            Instantiator {
+                model: _root.enabledPlugins
+                delegate: ThemedMenuItem {
+                    required property var modelData
+                    command: "plugin.open." + modelData.id
+                }
+                // After Plugins… and its separator.
+                onObjectAdded: (index, object) => _pluginsMenu.insertItem(index + 2, object)
+                onObjectRemoved: (index, object) => _pluginsMenu.removeItem(object)
+            }
+        }
+
+        ThemedMenu {
             title: qsTr("Debug")
 
             ThemedMenuItem { command: "debug.liveLog" }
@@ -2143,7 +2207,7 @@ ApplicationWindow {
 
     CommandPalette {
         id: _commandPalette
-        owners: ["main"]
+        owners: ["main", "plugins"]
     }
 
     header: ColumnLayout {

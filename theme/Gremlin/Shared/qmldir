@@ -1,0 +1,19 @@
+module Gremlin.Shared
+# The pieces of the program a plugin's window may use (15 S8, CONTRACT section 5):
+#   import Gremlin.Shared
+# plus Gremlin.Style. Listed by relative path, so no file is copied. A guard test checks that
+# every file named here exists and that none uses the program's own backend objects.
+SectionHeading 1.0 ../../../qml/SectionHeading.qml
+StatePill 1.0 ../../../qml/StatePill.qml
+DangerButton 1.0 ../../../qml/DangerButton.qml
+LibraryCard 1.0 ../../../qml/LibraryCard.qml
+LibraryButtons 1.0 ../../../qml/LibraryButtons.qml
+LibraryWarnings 1.0 ../../../qml/LibraryWarnings.qml
+EmptyState 1.0 ../../../qml/EmptyState.qml
+IconButton 1.0 ../../../qml/IconButton.qml
+JGText 1.0 ../../../qml/JGText.qml
+PointerTip 1.0 ../../../qml/PointerTip.qml
+HelpMark 1.0 ../../../qml/HelpMark.qml
+FoldingList 1.0 ../../../qml/FoldingList.qml
+EscapeCloses 1.0 ../../../qml/EscapeCloses.qml
+ToolWindowMemory 1.0 ../../../qml/ToolWindowMemory.qml

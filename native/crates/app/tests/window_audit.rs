@@ -1143,3 +1143,28 @@ fn every_not_run_and_page_command_has_one_place() {
         "{PALETTE} has its own step"
     );
 }
+
+/// 15 S3, S4: `plugins.window` is a window command: the guard runs it like any other and reads
+/// the window it opens. It is in neither list above (no plugin is on in test mode, so there is no
+/// `plugin.open.<id>` command to know). The control API lists the "plugins" owner too (`Main.qml`
+/// `_apiCommandList`), or a plugin's command would be invisible to it.
+#[test]
+fn plugins_window_command_is_run_as_a_window() {
+    assert!(NOT_RUN.iter().all(|e| e.0 != "plugins.window"));
+    assert!(!PAGE_COMMANDS.contains(&"plugins.window"));
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let commands = std::fs::read_to_string(root.join("qml/main_commands.js")).unwrap_or_default();
+    let at = commands.find("id: \"plugins.window\"").unwrap_or(usize::MAX);
+    assert!(at != usize::MAX, "main_commands.js has no plugins.window");
+    assert!(
+        commands[at..].lines().take(3).any(|l| l.contains("window: true")),
+        "plugins.window must be marked window: true"
+    );
+    let main = std::fs::read_to_string(root.join("qml/Main.qml")).unwrap_or_default();
+    assert!(
+        main.matches("c.owner === \"plugins\"").count() >= 1
+            && main.contains("c.owner !== \"plugins\""),
+        "the control API must accept the plugins owner"
+    );
+    assert!(main.contains("owners: [\"main\", \"plugins\"]"));
+}
