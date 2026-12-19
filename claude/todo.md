@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 11 |
+| OPEN | 12 |
 | PARTLY | 3 |
 | HANDS-ON | 2 |
 | PLANNED | 11 |
 | PARKED | 10 |
-| Total | 37 |
+| Total | 38 |
 
 ## Open concerns
 
@@ -70,6 +70,10 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 206. OPEN (checked 2026-12-19) The Home page holds the window for about a second after a big change of the open profile: its cards walk the whole profile again for every notice (gap HOME-CARDS-REWALK).
     Measured with 1024 bindings right after Make Active: cantSendChanged handled 5 times at about 75 ms each, moduleFilesChanged 273 ms, bindingsChanged 151 ms, and after them a card reload and one walk per `bound_line`. Each walk is cheaper since (core/src/usages/ask_once.rs, not measured in the program). One walk per burst of notices, shared by the cards, would do.
     Proof: native/crates/ui/src/module_model.rs:965 (one walk per cantSendChanged); native/crates/app/src/modules_world.rs:246 (`wires`) and 273 (`cant_send_bindings`) each copy and walk the profile; ui/src/module_window/cards.rs:404 (`bound_line`). Timing log and stack samples of the built program, 2026-12-19.
+
+207. OPEN (checked 2026-12-19) Pictures are compared by name only for "edited since saved": a picture replaced under the same name does not make a configuration edited (gap LIB-PICTURE-NAME). Found by the core review of D-LIB-CONFIGS.
+    Audit: claude/audits/2026-12-19-library-configurations/REVIEWS.md.
+    Proof: native/crates/core/src/library_contents.rs about :835 (`stick_digests`: "a picture's bytes are not in them"); `picture_digest` in `library_contents/compare.rs:409` does use the bytes for Compare, so only the edited check is blind.
 
 ## Hands-on checks (the user)
 

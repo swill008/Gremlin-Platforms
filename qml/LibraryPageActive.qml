@@ -51,6 +51,7 @@ Item {
         crumb = d.deviceName + " › " + label
         edits = "new"
         _changing = false
+        plan = null
         _before.reset()
         replan()
     }
@@ -61,7 +62,8 @@ Item {
     function replan() {
         if (!active || !lib || sourceKey === "" || _changing)
             return
-        plan = null
+        // The plan shown stays until the new one is here, so a click on the main button is
+        // never lost; the core refuses edits that weren't asked about.
         planTicket = lib.planActive(sourceKey, _before.planChoices())
     }
     function accept() {

@@ -255,6 +255,7 @@ TestCase {
         function contents(key) { return _ask("contents") }
         function profilesUsing(guids, open) { return _ask("profiles") }
         function planActive(key, choices) { return _ask("planActive") }
+        function makeActive(key, choices, edits) { _ask("makeActive") }
         function lookAtFile(url) { return _ask("lookAtFile") }
         function ownSticks() {
             return [{ key: "a", label: "Left stick", guid: "{11111111-0000-0000-0000-00000000000A}" },
@@ -293,11 +294,16 @@ TestCase {
         library.planned(null)
         compare(page.mainEnabled, true)
         compare(page.edited, null)
+        var asked = library.asked.length
         library.revision += 1
-        compare(page.mainEnabled, false, "it is planned again")
+        compare(library.asked.length, asked + 1, "it is planned again")
+        compare(page.mainEnabled, true, "the plan shown stays until the new one is here")
         library.planned({ setup: "a", title: "Hat layer" })
         compare(page.edited.title, "Hat layer")
-        var asked = library.asked.length
+        page.accept()
+        asked = library.asked.length
+        library.revision += 1
+        compare(library.asked.length, asked, "its own change plans nothing")
         library.result({ op: "makeActive", ok: false, error: "Choose what to do with your edits." })
         compare(library.asked.length, asked + 1)
         page.active = false

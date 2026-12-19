@@ -2909,3 +2909,8 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-18 | Sharing devices, the whole batch | whole batch | 75-100 min (estimate) | ~86 min | 16:02-17:28 |
 | 2026-12-18 | CI run on the 2.0.6 push | ci | ~31 min | 38 min | 17:39-18:17, green |
 | 2026-12-18 | Release workflow 2.0.6 (build + publish) | release | ~19 min | 12 min | 18:17-18:29 |
+| 2026-12-19 | Library configurations: 9 builder agents side by side (approximate) | agent feature | 5-10 min each | 4-19 min each | 04:26-04:46 |
+| 2026-12-19 | Library configurations: merge and first build (approximate) | lead merge + build | - | ~7 min | 04:41-04:48 |
+| 2026-12-19 | Library configurations: 5 checking agents (reviews, look, speed, Help; approximate) | review | - | ~17 min | 05:06-05:23 |
+| 2026-12-19 | Library configurations: fixes after the checks (approximate) | agent fix | 3-8 min per agent | ~31 min in all | 05:09-05:40 |
+| 2026-12-19 | Library configurations: checks and fixes from the first build to the last fix (approximate) | whole batch step | - | ~52 min | 04:48-05:40 |
