@@ -13,6 +13,7 @@
 //! owner of the live state and faked by the tests.
 
 pub(crate) mod actions;
+mod ask_once;
 #[cfg(test)]
 pub(crate) mod tests;
 
@@ -26,6 +27,8 @@ use crate::profile_model::normalize_uuid;
 use crate::profile_xml::{Element, Input, Profile};
 use crate::pytext::casefold;
 use crate::references::{self as refs, IdKey, Reference, Target};
+
+pub(crate) use ask_once::AskOnce;
 
 /// Group order of the results (`ROLES`).
 pub const ROLES: [&str; 9] = [
@@ -431,6 +434,7 @@ fn bound_of<'a>(items: impl Iterator<Item = &'a Input>) -> Bound<'a> {
 
 /// `iter_usages`: every use in the profile, one walk.
 pub fn iter_usages(profile: &Profile, facts: &dyn UsageFacts) -> Vec<Ref> {
+    let facts = &AskOnce::new(facts);
     let children = descendants(profile);
     let mut names: HashMap<String, String> = HashMap::new();
     // Python's inputs are a dict by device: devices in the order they first appear.

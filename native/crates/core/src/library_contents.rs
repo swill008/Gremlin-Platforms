@@ -41,7 +41,7 @@ use crate::references::{
     input_to_ui_string, Target,
 };
 use crate::usages::actions::{prop, prop_int, tag_of};
-use crate::usages::{children_of, id_key, item_usages_alone, UsageFacts};
+use crate::usages::{children_of, id_key, item_usages_alone, AskOnce, UsageFacts};
 
 use canon::{digest, json_text, module_text, Actions, Doc};
 pub use compare::{compare, Counts, Diff, DiffRow, Section};
@@ -212,6 +212,7 @@ pub struct Contents {
 impl Contents {
     /// Reads a device file. An `Err` says why it can't be read.
     pub fn read(bytes: &[u8], facts: &dyn UsageFacts) -> Result<Contents, String> {
+        let facts = &AskOnce::new(facts);
         let loaded = read_zip(bytes)?;
         let newer = too_new(&loaded.doc);
         if !newer.is_empty() {
