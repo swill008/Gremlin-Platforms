@@ -19,3 +19,7 @@ workspace = true
 [dependencies]
 serde_json.workspace = true
 roxmltree.workspace = true
+
+# Registry reads for game detection (game_folder.rs); the workspace already builds `windows`.
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
