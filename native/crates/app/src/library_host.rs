@@ -31,7 +31,8 @@ use gremlin_core::library::{
 };
 use gremlin_core::library_build::{DiskExport, Exported, LibraryBuild};
 use gremlin_core::library_copy::{
-    BuildPort, Choices, Copier, CurrentPack, Edited, OpResult, PackPort, ProfilePort, StickPort,
+    bindings_home, BuildPort, Choices, Copier, CurrentPack, Edited, OpResult, PackPort, ProfilePort,
+    StickPort,
 };
 use gremlin_core::library_profiles::{
     OpenProfile, ProfileFiles, ProfileHistory, ProfileRow, Profiles,
@@ -209,11 +210,14 @@ impl LibraryHost {
     /// can't be written is logged: the Save As is never held up by it.
     fn follow_renames(&self) {
         let library = Arc::downgrade(&self.library);
+        let open = Arc::clone(&self.open);
         self.profile.on_path_renamed(move |from, to| {
             let Some(library) = library.upgrade() else {
                 return;
             };
-            let kept = library.note_profile_renamed(from, to);
+            // Told after the profile's lock is let go, so reading which one is open can't wait.
+            let model = gremlin_core::library_profiles::open_model_of(open.as_ref());
+            let kept = library.note_profile_renamed(from, to, &model.unwrap_or_default());
             if !kept.ok {
                 log::warn!(
                     target: "system",
@@ -561,14 +565,23 @@ impl LibraryHost {
             .next()
     }
 
-    /// The module and bindings digests of the stick now, for the profile `profile` ("" or
-    /// "." is the open one): what a cached read of its settings is good for.
+    /// The saved profile, other than the open one, whose bindings a stick's settings now are
+    /// read with ([`bindings_home`]); None: the open profile, also for an active mark whose own
+    /// profile is gone, unreadable or another never-saved one. For `now_stamp` and
+    /// `current_pack` alike.
+    pub(crate) fn named_profile(&self, device: &DeviceRow) -> Option<String> {
+        let home = bindings_home(&self.profiles, device.active.as_ref()?);
+        let path = home.path.filter(|_| home.own)?;
+        (!self.profiles.is_open_path(&path)).then_some(path)
+    }
+
+    /// The module and bindings digests of the stick now, with the profile `named_profile`
+    /// chooses: what a cached read of its settings is good for.
     pub fn now_stamp(&self, world: &StoreWorld<'_>, device: &DeviceRow) -> Option<String> {
         let build = self.build(world);
-        let named = match device.active.as_ref().map(|a| a.profile.as_str()) {
-            Some(p) if !p.is_empty() && p != "." => p.to_owned(),
-            _ => self.profiles.open_path().unwrap_or_default(),
-        };
+        let named = self
+            .named_profile(device)
+            .unwrap_or_else(|| self.profiles.open_path().unwrap_or_default());
         let now = self.copier(world, &build).now(device, &named)?;
         Some(format!("{}|{}", now.module, now.bindings))
     }
@@ -584,11 +597,8 @@ impl LibraryHost {
         let named = self
             .library
             .device(device_key)
-            .and_then(|row| row.active)
-            .map(|active| active.profile)
-            .unwrap_or_default();
-        let open = named.is_empty() || named == "." || self.profiles.is_open_path(&named);
-        if !open {
+            .and_then(|row| self.named_profile(&row));
+        if let Some(named) = named {
             let mut built = None;
             let read = self.profiles.read(&named, &mut |model| {
                 built = Some(build.current_pack(device_key, Some(model)));

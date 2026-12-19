@@ -26,6 +26,7 @@ use gremlin_ui::main_thread_qt::{self, QtMainThread};
 
 use crate::alias_port::AppAliasPort;
 use crate::device_names::{self, AppInputNames};
+use crate::library_owners::AppLibraryOwners;
 use crate::library_wiring::{self, LibraryParts, ProgramLibrary};
 use crate::profile_host::ProfileHost;
 use crate::program_history;
@@ -382,10 +383,27 @@ pub(crate) fn install_history_library(parts: HistoryLibraryParts<'_>) -> Option<
 /// left open kept showing a deleted device), and, bundled to one read per 300 ms, when the
 /// open profile or the bindings change (10 S82: "edited since saved" follows every change).
 /// `refresh` runs on any thread.
-fn follow_library_changes(notices: &Arc<dyn NoticeHub>, refresh: Arc<dyn Fn() + Send + Sync>) {
-    for topic in [Topic::DeviceNamesChanged, Topic::ModuleFilesChanged] {
-        let refresh = Arc::clone(&refresh);
-        notices.subscribe(topic, Delivery::Direct, Arc::new(move |_| refresh()));
+fn follow_library_changes(
+    notices: &Arc<dyn NoticeHub>,
+    refresh: Arc<dyn Fn() + Send + Sync>,
+    owners: &Arc<AppLibraryOwners>,
+) {
+    // What the Library's readings say in words of live facts (vJoy module names, control
+    // names, an unclaimed output) follows these notices; there is none for the vJoy list.
+    for topic in [
+        Topic::DeviceNamesChanged,
+        Topic::ModuleFilesChanged,
+        Topic::XboxPadsChanged,
+    ] {
+        let (refresh, owners) = (Arc::clone(&refresh), Arc::clone(owners));
+        notices.subscribe(
+            topic,
+            Delivery::Direct,
+            Arc::new(move |_| {
+                owners.forget_readings();
+                refresh();
+            }),
+        );
     }
     let bundled = crate::library_host::bundled(gremlin_core::clock::program(), refresh);
     for topic in [Topic::ProfileChanged, Topic::BindingsChanged] {
@@ -414,6 +432,7 @@ pub(crate) fn install_library_model(
     follow_library_changes(
         notices,
         Arc::new(gremlin_ui::device_library_model::refresh_all),
+        &library.library_owners,
     );
     if let Some(engine) = runtime.engine() {
         engine.follow_device_changes(Arc::new(gremlin_ui::device_library_model::refresh_all));

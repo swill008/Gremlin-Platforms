@@ -106,8 +106,7 @@ fn text(v: &Value, key: &str) -> String {
 }
 
 fn mark_json(mark: &Active) -> Value {
-    json!({"setup": mark.setup, "profile": mark.profile, "module": mark.module,
-           "bindings": mark.bindings})
+    crate::library::active_json(mark)
 }
 
 fn mark_of(v: &Value) -> Active {
@@ -116,6 +115,7 @@ fn mark_of(v: &Value) -> Active {
         profile: text(v, "profile"),
         module: text(v, "module"),
         bindings: text(v, "bindings"),
+        model: text(v, "model"),
     }
 }
 

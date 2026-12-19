@@ -327,6 +327,11 @@ pub trait ProfilePort {
     fn open_path(&self) -> Option<String> {
         None
     }
+    /// Which loaded profile is open, so that two never-saved ones are told apart; None: no
+    /// profile is open, or the port can't tell.
+    fn open_model(&self) -> Option<String> {
+        None
+    }
     /// A Run is going: profiles are not edited (04 S49).
     fn running(&self) -> bool {
         false
@@ -760,6 +765,41 @@ fn path_of(profile: &ProfileModel) -> String {
 /// `path` stands for the open profile that was never saved.
 fn never_saved(path: &str) -> bool {
     path.is_empty() || path == "."
+}
+
+/// Where a stick's bindings are read: [`bindings_home`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BindingsHome {
+    /// The profile to read; None: none can be read.
+    pub path: Option<String>,
+    /// `path` is the profile the mark was taken in (its bindings can be compared and kept as
+    /// its own); false: the open profile stands in, or the mark has no bindings.
+    pub own: bool,
+}
+
+/// The profile whose bindings the stick's settings are read with for the active mark `mark`
+/// (S82): its own while it can be read (a never-saved one only while that same loaded profile
+/// is open), else the open one, which is not its own.
+pub fn bindings_home(profiles: &dyn ProfilePort, mark: &Active) -> BindingsHome {
+    let readable = |path: &str| profiles.read(path, &mut |_| ()).is_ok();
+    let open = profiles.open_path().filter(|path| readable(path));
+    if !mark.bindings.is_empty() {
+        let own = if never_saved(&mark.profile) {
+            open.as_deref().is_some_and(never_saved)
+                && profiles.open_model().unwrap_or_default() == mark.model
+        } else {
+            readable(&mark.profile)
+        };
+        if own {
+            let path = if never_saved(&mark.profile) {
+                open
+            } else {
+                Some(mark.profile.clone())
+            };
+            return BindingsHome { path, own };
+        }
+    }
+    BindingsHome { path: open, own: false }
 }
 
 fn same_file(a: &str, b: &str) -> bool {
@@ -1907,21 +1947,22 @@ impl Copier<'_> {
     /// profile open there are none to compare (`bindings` "").
     fn mark(&self, dev: &DeviceRow, setup_key: &str, profile: Option<&str>) -> Active {
         let (module, bindings) = self.digests_of(dev, profile);
-        let profile = match profile {
+        let (profile, model) = match profile {
             Some(path) if !bindings.is_empty() => {
                 if never_saved(path) {
-                    "."
+                    (".", self.profiles.open_model().unwrap_or_default())
                 } else {
-                    path
+                    (path, String::new())
                 }
             }
-            _ => "",
+            _ => ("", String::new()),
         };
         Active {
             setup: setup_key.to_owned(),
             profile: profile.to_owned(),
             module,
             bindings,
+            model,
         }
     }
 
@@ -1938,12 +1979,15 @@ impl Copier<'_> {
         if !dev.setups.iter().any(|s| s.key == mark.setup) {
             return None;
         }
-        let tracked = !mark.bindings.is_empty();
-        let (module, bindings) = self.digests_of(dev, tracked.then_some(mark.profile.as_str()));
+        // Bindings are compared only in the mark's own profile: another never-saved one opened
+        // since, or a file that is gone, holds no edits of them.
+        let home = bindings_home(self.profiles, mark);
+        let own = home.path.as_deref().filter(|_| home.own);
+        let (module, bindings) = self.digests_of(dev, own);
         Some(Edited {
             setup: mark.setup.clone(),
             module: module != mark.module,
-            bindings: tracked && !bindings.is_empty() && bindings != mark.bindings,
+            bindings: own.is_some() && !bindings.is_empty() && bindings != mark.bindings,
         })
     }
 
@@ -2084,23 +2128,18 @@ impl Copier<'_> {
 
     /// The profile with the stick's bindings since `mark`: its own, else (gone, or none was open
     /// then) the open one. With it what to say when the mark's own is gone.
-    fn edits_profile(&self, mark: &Active) -> (Option<String>, Option<String>) {
-        let readable = |path: &str| self.profiles.read(path, &mut |_| ()).is_ok();
-        let tracked = !mark.bindings.is_empty();
-        if tracked && readable(&mark.profile) {
-            return (Some(mark.profile.clone()), None);
-        }
-        let open = self.profiles.open_path().filter(|path| readable(path));
-        if !tracked {
-            return (open, None);
+    fn edits_profile(&self, mark: &Active) -> (BindingsHome, Option<String>) {
+        let home = bindings_home(self.profiles, mark);
+        if home.own || mark.bindings.is_empty() {
+            return (home, None);
         }
         let was = profile_name(&mark.profile);
-        let why = if self.profiles.exists(&mark.profile) {
+        let why = if !never_saved(&mark.profile) && self.profiles.exists(&mark.profile) {
             "can't be read"
         } else {
             "isn't here any more"
         };
-        let kept = match &open {
+        let kept = match &home.path {
             Some(path) => format!(
                 "with the bindings of the open profile, {}",
                 profile_name(path)
@@ -2108,7 +2147,7 @@ impl Copier<'_> {
             None => "without bindings, because no profile is open".to_owned(),
         };
         let said = format!("{was} {why}, so your edits were saved {kept}.");
-        (open, Some(said))
+        (home, Some(said))
     }
 
     /// The edits since `moved.from` was saved, kept as `moved.edits` says; `moved` gets what
@@ -2126,7 +2165,7 @@ impl Copier<'_> {
         };
         let own = self.lib.own_name(&dev.name, &dev.guid);
         let (home, said) = self.edits_profile(&was.mark);
-        let profile = home.as_deref();
+        let profile = home.path.as_deref();
         match moved.edits.as_str() {
             "new" => {
                 let title = edited_name(&setup.name);
@@ -2159,9 +2198,8 @@ impl Copier<'_> {
                     .build
                     .draft(&own, &dev.guid, profile, &setup.name, &setup.description)
                     .map_err(&failed)?;
-                let own_profile = profile.is_some_and(|p| p == was.mark.profile);
                 let binds = |holds: &[String]| is_setup_part(holds, "bindings");
-                if !own_profile && binds(&setup.holds) && !binds(&draft.holds) {
+                if !home.own && binds(&setup.holds) && !binds(&draft.holds) {
                     // The stick's bindings aren't in a profile here, so none of them was edited.
                     return Err(format!(
                         "\u{201c}{title}\u{201d} would lose its bindings, because the open profile has none for it. Save your edits as a new configuration instead."
@@ -5353,6 +5391,7 @@ mod tests {
                 profile: open,
                 module: "m1".to_owned(),
                 bindings: "b1".to_owned(),
+                model: String::new(),
             })
         );
         // Not edited right after; then each part by itself.
@@ -5601,7 +5640,7 @@ mod tests {
         assert!(!rig.copier_over(&blank).edited(&dev).unwrap().any());
         // Saved for the first time: Undo goes to the file.
         let saved = write(&dir, "first.xml", XML.as_bytes());
-        assert!(lib.note_profile_renamed("", &saved).ok);
+        assert!(lib.note_profile_renamed("", &saved, "").ok);
         let spy = Spy::new(false);
         let r = rig.copier_over(&spy).undo_last();
         assert!(r.ok, "{}", r.error);
@@ -6070,7 +6109,7 @@ mod tests {
         let swapped = left_of(&pb);
         assert_ne!(swapped, before);
         // Save Profile As: the open profile is sw-after.xml now.
-        assert!(lib.note_profile_renamed(&pa, &pb).ok);
+        assert!(lib.note_profile_renamed(&pa, &pb, "").ok);
         let r = rig.copier().undo_last();
         assert!(r.ok, "{}", r.error);
         assert_eq!(left_of(&pa), before);
@@ -6108,8 +6147,8 @@ mod tests {
         );
         write(&dir, "sw.xml", XML.as_bytes());
         let before = swapped_change(&lib, &rig, &[pa.clone(), pc.clone()]);
-        lib.note_profile_renamed(&pa, &pb);
-        lib.note_profile_renamed(&pb, &pc);
+        lib.note_profile_renamed(&pa, &pb, "");
+        lib.note_profile_renamed(&pb, &pc, "");
         let r = rig.copier().undo_last();
         assert!(r.ok, "{}", r.error);
         assert_eq!(left_of(&pa), before);
@@ -6131,10 +6170,10 @@ mod tests {
             .map(|n| write(&dir, n, XML.as_bytes()))
             .collect();
         let before = swapped_change(&lib, &rig, &files);
-        lib.note_profile_renamed(&files[0], &files[1]);
-        lib.note_profile_renamed(&files[1], &files[2]);
+        lib.note_profile_renamed(&files[0], &files[1], "");
+        lib.note_profile_renamed(&files[1], &files[2], "");
         // A second record of the same rename adds nothing.
-        lib.note_profile_renamed(&files[0], &files[1]);
+        lib.note_profile_renamed(&files[0], &files[1], "");
         let r = rig.copier().undo_last();
         assert!(r.ok, "{}", r.error);
         for f in &files {
@@ -6158,7 +6197,7 @@ mod tests {
                 write(&dir, "b.xml", XML.as_bytes()),
             );
             kept_change(&lib, op, std::slice::from_ref(&pa));
-            lib.note_profile_renamed(&pa, &pb);
+            lib.note_profile_renamed(&pa, &pb, "");
             let spy = Spy::new(true);
             let r = rig.copier_over(&spy).undo_last();
             assert!(r.ok, "{op}: {}", r.error);
@@ -6175,7 +6214,7 @@ mod tests {
         let rig = Rig::new(&lib);
         let pb = write(&dir, "first.xml", XML.as_bytes());
         kept_change(&lib, "copy", &[String::new()]);
-        lib.note_profile_renamed("", &pb);
+        lib.note_profile_renamed("", &pb, "");
         let spy = Spy::new(false);
         let r = rig.copier_over(&spy).undo_last();
         assert!(r.ok, "{}", r.error);
@@ -6187,7 +6226,7 @@ mod tests {
         let rig2 = Rig::new(&lib2);
         let pb2 = write(&dir2, "first.xml", XML.as_bytes());
         kept_change(&lib2, "copy", &[String::new()]);
-        lib2.note_profile_renamed("", &pb2);
+        lib2.note_profile_renamed("", &pb2, "");
         let spy2 = Spy::new(true);
         rig2.copier_over(&spy2).undo_last();
         assert_eq!(spy2.batches(), vec![vec![String::new(), pb2]]);
@@ -6204,11 +6243,11 @@ mod tests {
             write(&dir, "y.xml", XML.as_bytes()),
             write(&dir, "z.xml", XML.as_bytes()),
         );
-        lib.note_profile_renamed(&pa, &py);
+        lib.note_profile_renamed(&pa, &py, "");
         clock.step(std::time::Duration::from_secs(10));
         kept_change(&lib, "copy", std::slice::from_ref(&pa));
         clock.step(std::time::Duration::from_secs(10));
-        lib.note_profile_renamed(&pa, &pz);
+        lib.note_profile_renamed(&pa, &pz, "");
         let spy = Spy::new(true);
         let r = rig.copier_over(&spy).undo_last();
         assert!(r.ok, "{}", r.error);
@@ -6228,7 +6267,7 @@ mod tests {
         kept_change(&lib, "copy", std::slice::from_ref(&pa));
         let kept = lib.last_change().unwrap();
         clock.step(std::time::Duration::from_secs(5));
-        lib.note_profile_renamed(&pa, &pb);
+        lib.note_profile_renamed(&pa, &pb, "");
         lib.set_last_change("copy", &["set-other".to_owned()], "newer", None, false);
         let spy = Spy::new(true);
         let r = rig.copier_over(&spy).undo_change(Some(&kept));
@@ -6267,9 +6306,9 @@ mod tests {
     fn a_rename_survives_a_restart_and_the_same_path_leaves_no_record() {
         let dir = Dir::new();
         let lib = library(&dir, &[]);
-        assert!(lib.note_profile_renamed("C:\\p\\a.xml", "C:\\p\\a.xml").ok);
+        assert!(lib.note_profile_renamed("C:\\p\\a.xml", "C:\\p\\a.xml", "").ok);
         assert!(lib.profile_renames_since("").is_empty());
-        assert!(lib.note_profile_renamed("", "C:\\p\\a.xml").ok);
+        assert!(lib.note_profile_renamed("", "C:\\p\\a.xml", "").ok);
         let again = library(&dir, &[]);
         assert_eq!(
             again.profile_renames_since(""),
@@ -6750,7 +6789,7 @@ mod tests {
         assert!(modes_of(&profile).contains(&"Flight".to_owned()));
         // Saved under another name since: its modes are taken back there too.
         let renamed = write(&dir, "renamed.xml", &fs::read(&profile).unwrap());
-        assert!(lib.note_profile_renamed(&profile, &renamed).ok);
+        assert!(lib.note_profile_renamed(&profile, &renamed, "").ok);
 
         rig.packs.makes = Made::default();
         let r = rig.copier().undo_last();
