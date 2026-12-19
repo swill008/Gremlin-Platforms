@@ -109,3 +109,10 @@ Proposed (not answered yet):
 - The list below has both names as column headings: the control on their device, the control on the user's. Suggestions look at the chosen stick. A control pressed on another of the user's sticks is taken too, and the row names that stick.
 - Keyboard and mouse need no choice. The picture of the user's stick comes from its module.
 - vJoy in somebody's keybinds means they use a remapper: the file can't say which real stick is behind it, so it is shown as "vJoy 1 (their own remapping)".
+
+## Room and help (user, 2026-12-19: "now we have a lot of room for GUI, so lets make sure not to cramp things too much. we can put help text for each section as well in the tool tips.")
+Layout rules for every plugin window we make, and for the guide for other makers:
+- The window opens large; each section has its own heading, clear space around it and one job (Hardware, then Commands). One line per row with room above and below; no second small line under a row when a "?" can hold it.
+- Every section heading has a "?" with one to three short sentences: what the section is for and what to do. Rows have one only when there is something to explain.
+- At a smaller window or a larger UI scale the sections stack and scroll; nothing shrinks to fit.
+- "Skip the Rest" moves out of the button row (the list's own menu): Continue, Use All Suggestions, Cancel stay.
