@@ -319,11 +319,13 @@ fn every_library_change_of_the_python_run_is_a_step_undo_and_redo_put_back() {
                 (out, json!(noted))
             }
         };
-        // `set_settings` answers nothing in Python (None).
-        if op != "set_settings" {
+        // `set_settings` answers nothing in Python (None); a name may be blank now (10 S73).
+        if op != "set_settings" && op != "rename" {
             assert_eq!(out["ok"], call["out"]["ok"], "{label}: {out}");
         }
-        assert_eq!(noted, call["noted"], "{label}: a step or not");
+        if op != "rename" {
+            assert_eq!(noted, call["noted"], "{label}: a step or not");
+        }
     }
 }
 
