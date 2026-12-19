@@ -131,3 +131,14 @@ Ours:
 - A closed group shows its count and what is in it ("Same", "2 different", "1 to do"). Open at first: the groups with something to do; the rest closed; what the user opened stays so while the window is open. Find opens the groups with a match. Open All / Close All as elsewhere in the program.
 - On Foot has one group of 53: split it further when the game's screen does.
 - The table takes the full width, rows about 48 dp high, the headings stay at the top while scrolling; only visible rows are made.
+
+## Answers (user, 2026-12-19)
+9. The Choose your controls page opens right after an import and can be left and finished later ("1, ok").
+10. Keybinds can be made active with commands still without a control; the warning lists them ("2, ok").
+11. Suggestions also come from bindings made by hand, and the word is RECOMMENDED, not probably ("3, yes, and lets use the word recommended, not probably"). It replaces "Use Button 12?" and "Probably Button 7" in the drawings: "Recommended: Button 12"; the "?" says how it was found; the tag "In use" stays.
+12. Areas and modes ("4, that depends in game, I dont see why that matters here"): the user is right, the question is dropped. Elite decides by where the player is which command a key or button does; one vJoy button can be bound to a command in each area in Elite's own file, so Gremlin only sends the button. Gremlin makes no modes for areas. In the copy Gremlin adds, a control chosen for commands in two areas gets the SAME vJoy button in both, so one press is right everywhere.
+- Evidence: 62 of 124 keys and buttons in the user's own file already work that way; EliteIntel's in-game tests (2026-07-30) found the rebind screen doesn't count a key used in two areas as a conflict, with one unconfirmed doubt about Ship and SRV. Within an area the game does see conflicts between groups: the page says when a control is taken in the SAME area ("In use").
+
+## Elite's own groups (found, no screenshots needed from the user)
+Source: SudoKrondor/EliteIntel `EliteDangerous-ActionCatalog.md` and `ActionCatalog.json` (GPL-3.0 like this program; made from EdBindings, MIT, and checked against screenshots of the game's Controls screen, 2026-05). It names all 422 of the user's commands with area, group, order and in-game name, so it replaces the first names table as the main source and settles the 49 without an area. Its authors call it good, not proven perfect.
+General: Interface Mode, Galaxy Map, Camera Suite, Free Camera, Holo-Me, Playlist, Store Camera, System Colonisation Facility Placement. Ship: 17 groups as listed above. SRV: 6. On Foot: On Foot, On Foot Mode Switches, On Foot Miscellaneous, On Foot Emotes.
