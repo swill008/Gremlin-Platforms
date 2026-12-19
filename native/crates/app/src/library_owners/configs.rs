@@ -7,7 +7,8 @@
 //! import.
 
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, MutexGuard};
 
 use gremlin_core::fingerprint::sha1_hex;
 use gremlin_core::library::{
@@ -32,9 +33,45 @@ const NOW: &str = "now:";
 const NOW_TITLE: &str = "The stick now";
 
 /// The last `edited` answer of a device, good while its stamp is the same.
-pub(super) struct EditedMemo {
+struct EditedMemo {
     stamp: String,
     edited: Option<(String, bool, bool)>,
+}
+
+/// What one saved profile says of some devices, good while the file's stamp is the same:
+/// per device id, its "Used in these profiles" row (None: no bindings, or unreadable).
+struct ProfileMemo {
+    stamp: String,
+    rows: HashMap<String, Option<Value>>,
+}
+
+/// How many settings-now / configuration readings are kept.
+const KEPT_CONTENTS: usize = 8;
+
+/// What the owners remember so that looking again reads nothing again: saved profiles
+/// by file (path, time, size), the parsed device files by pack or by the stick's digests
+/// (newest last), the pictures taken out and the photos shown.
+#[derive(Default)]
+pub(super) struct Memo {
+    edited: HashMap<String, EditedMemo>,
+    profiles: HashMap<String, ProfileMemo>,
+    contents: Vec<(String, Arc<Contents>)>,
+    pictures: HashMap<String, (PathBuf, String)>,
+    pub(super) photos: HashMap<String, (String, String)>,
+}
+
+impl Memo {
+    /// Forgets the readings of device files and the pictures (the Library moved).
+    pub(super) fn clear_files(&mut self) {
+        self.contents.clear();
+        self.pictures.clear();
+        self.photos.clear();
+    }
+}
+
+/// A file's size and time (the pack's) for a memo.
+pub(super) fn stamp_of_file(path: &Path) -> String {
+    file_stamp(path)
 }
 
 fn failed(key: &str, why: impl Into<String>) -> Value {
@@ -105,36 +142,54 @@ fn folder_stamp(dir: &Path, depth: u32) -> String {
     out
 }
 
+/// The Library's devices as they were when a call began: reading the list parses the whole
+/// file, so a call reads it once and hands this down.
+pub(super) struct Rows(Vec<DeviceRow>);
+
+type SetupRow = gremlin_core::library::SetupRow;
+
+impl Rows {
+    fn device(&self, key: &str) -> Option<&DeviceRow> {
+        self.0.iter().find(|d| d.key == key)
+    }
+
+    fn setup(&self, key: &str) -> Option<(&DeviceRow, &SetupRow)> {
+        self.0.iter().find_map(|device| {
+            let setup = device.setups.iter().find(|s| s.key == key)?;
+            Some((device, setup))
+        })
+    }
+
+    /// The device `key` names ("now:<device key>" or a device key).
+    fn stick<'k>(&self, key: &'k str) -> Option<&'k str> {
+        key.strip_prefix(NOW)
+            .or_else(|| self.device(key).is_some().then_some(key))
+    }
+}
+
 impl AppLibraryOwners {
-    /// The device that has the configuration `key`, and the configuration.
-    fn setup_of(&self, key: &str) -> Option<(DeviceRow, gremlin_core::library::SetupRow)> {
-        self.host
-            .library()
-            .devices()
-            .into_iter()
-            .find_map(|device| {
-                let setup = device.setups.iter().find(|s| s.key == key)?.clone();
-                Some((device, setup))
-            })
+    pub(super) fn rows(&self) -> Rows {
+        Rows(self.host.library().devices())
     }
 
     /// The shown title of a configuration; the stick's settings now have their own.
     pub(super) fn setup_title_of(&self, key: &str) -> String {
+        Self::title_in(&self.rows(), key)
+    }
+
+    fn title_in(rows: &Rows, key: &str) -> String {
         if key.starts_with(NOW) {
             return NOW_TITLE.to_owned();
         }
-        self.setup_of(key)
-            .map(|(_, setup)| setup_title(&setup))
+        rows.setup(key)
+            .map(|(_, setup)| setup_title(setup))
             .unwrap_or_default()
     }
 
     /// The device file `key` names: a configuration's, or the settings now of the device
     /// `now:<key>` or `<key>` (a device).
-    fn bytes_of(&self, world: &StoreWorld<'_>, key: &str) -> Result<Vec<u8>, String> {
-        let device = key
-            .strip_prefix(NOW)
-            .or_else(|| self.host.library().device(key).is_some().then_some(key));
-        if let Some(device) = device {
+    fn bytes_of(&self, world: &StoreWorld<'_>, rows: &Rows, key: &str) -> Result<Vec<u8>, String> {
+        if let Some(device) = rows.stick(key) {
             return self.host.current_pack(world, device).map(|pack| pack.data);
         }
         match self.host.library().pack_read(key) {
@@ -146,20 +201,73 @@ impl AppLibraryOwners {
         }
     }
 
-    fn read_contents(&self, world: &StoreWorld<'_>, key: &str) -> Result<Contents, String> {
-        let bytes = self.bytes_of(world, key)?;
+    pub(super) fn memo(&self) -> MutexGuard<'_, Memo> {
+        self.memo
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// What a reading of `key` stays good for: the pack's path, time and size, or the stick's
+    /// digests now. None: not kept.
+    fn contents_stamp(&self, world: &StoreWorld<'_>, rows: &Rows, key: &str) -> Option<String> {
+        if let Some(device) = rows.stick(key) {
+            let row = rows.device(device)?;
+            let now = self.host.now_stamp(world, row)?;
+            return Some(format!("{NOW}{device}|{now}"));
+        }
+        let pack = self.host.library().pack_path(key)?;
+        Some(format!("{pack}|{}", file_stamp(Path::new(&pack))))
+    }
+
+    /// The reading of `key` and what it stays good for; the last few are kept.
+    fn read_stamped(
+        &self,
+        world: &StoreWorld<'_>,
+        rows: &Rows,
+        key: &str,
+    ) -> Result<(Arc<Contents>, Option<String>), String> {
+        let stamp = self.contents_stamp(world, rows, key);
+        if let Some(stamp) = &stamp {
+            let mut memo = self.memo();
+            if let Some(at) = memo.contents.iter().position(|(s, _)| s == stamp) {
+                let found = memo.contents.remove(at);
+                let contents = Arc::clone(&found.1);
+                memo.contents.push(found);
+                return Ok((contents, Some(stamp.clone())));
+            }
+        }
+        let bytes = self.bytes_of(world, rows, key)?;
         let facts = self
             .host
             .profile()
             .facts()
             .ok_or_else(|| "The program can't read configurations yet.".to_owned())?;
-        Contents::read(&bytes, &*facts)
+        let contents = Arc::new(Contents::read(&bytes, &*facts)?);
+        if let Some(stamp) = &stamp {
+            let mut memo = self.memo();
+            memo.contents.push((stamp.clone(), Arc::clone(&contents)));
+            if memo.contents.len() > KEPT_CONTENTS {
+                memo.contents.remove(0);
+            }
+        }
+        Ok((contents, stamp))
+    }
+
+    fn read_contents(
+        &self,
+        world: &StoreWorld<'_>,
+        rows: &Rows,
+        key: &str,
+    ) -> Result<Arc<Contents>, String> {
+        self.read_stamped(world, rows, key)
+            .map(|(contents, _)| contents)
     }
 
     /// `contents(key)`'s answer.
     pub(super) fn contents_answer(&self, key: &str) -> Value {
         self.with_world(|world| {
-            let contents = match self.read_contents(world, key) {
+            let rows = self.rows();
+            let contents = match self.read_contents(world, &rows, key) {
                 Ok(contents) => contents,
                 Err(why) => return failed(key, why),
             };
@@ -170,9 +278,9 @@ impl AppLibraryOwners {
             map.insert("ok".into(), json!(true));
             map.insert("error".into(), json!(""));
             map.insert("key".into(), json!(key));
-            map.insert("diff".into(), self.diff_of(world, key, contents));
-            if let Some(device) = self.host.library().device(key) {
-                let (profiles, attention) = self.device_extras(&device, &map);
+            map.insert("diff".into(), self.diff_of(world, &rows, key, &contents));
+            if let Some(device) = rows.device(key) {
+                let (profiles, attention) = self.device_extras(device, &map);
                 map.insert("profiles".into(), profiles);
                 map.insert("attention".into(), attention);
             }
@@ -183,10 +291,16 @@ impl AppLibraryOwners {
     /// How `key` differs from the active configuration of its stick (S78): a configuration
     /// from the active one; a stick, or its active configuration, from the stored active one
     /// when it has been edited. Null when there is nothing to show.
-    fn diff_of(&self, world: &StoreWorld<'_>, key: &str, contents: Contents) -> Value {
-        let (device, setup) = match self.setup_of(key) {
+    fn diff_of(
+        &self,
+        world: &StoreWorld<'_>,
+        rows: &Rows,
+        key: &str,
+        contents: &Arc<Contents>,
+    ) -> Value {
+        let (device, setup) = match rows.setup(key) {
             Some((device, setup)) => (device, Some(setup)),
-            None => match self.host.library().device(key) {
+            None => match rows.device(key) {
                 Some(device) => (device, None),
                 None => return Value::Null,
             },
@@ -194,29 +308,29 @@ impl AppLibraryOwners {
         let Some(Active { setup: active, .. }) = device.active.clone() else {
             return Value::Null;
         };
-        let other = setup.as_ref().is_some_and(|s| s.key != active);
+        let other = setup.is_some_and(|s| s.key != active);
         let (left, right) = if other {
             // Another configuration: the stick as it is now is the left side, as in Compare.
-            match self.read_contents(world, &format!("{NOW}{}", device.key)) {
-                Ok(left) => (left, contents),
+            match self.read_contents(world, rows, &format!("{NOW}{}", device.key)) {
+                Ok(left) => (left, Arc::clone(contents)),
                 Err(_) => return Value::Null,
             }
         } else {
             if !self
-                .edited_of(&device)
+                .edited_of(device)
                 .is_some_and(|(_, module, bindings)| module || bindings)
             {
                 return Value::Null;
             }
             if setup.is_some() {
                 // The active configuration against the stick now.
-                match self.read_contents(world, &format!("{NOW}{}", device.key)) {
-                    Ok(now) => (contents, now),
+                match self.read_contents(world, rows, &format!("{NOW}{}", device.key)) {
+                    Ok(now) => (Arc::clone(contents), now),
                     Err(_) => return Value::Null,
                 }
             } else {
-                match self.read_contents(world, &active) {
-                    Ok(stored) => (stored, contents),
+                match self.read_contents(world, rows, &active) {
+                    Ok(stored) => (stored, Arc::clone(contents)),
                     Err(_) => return Value::Null,
                 }
             }
@@ -224,38 +338,76 @@ impl AppLibraryOwners {
         let diff = object(compare(&left, &right).json());
         json!({
             "key": active,
-            "title": self.setup_title_of(&active),
+            "title": Self::title_in(rows, &active),
             "counts": diff.get("counts").cloned().unwrap_or(Value::Null),
         })
     }
 
-    /// A device's "Used in these profiles" and "Needs attention" (S78).
-    fn device_extras(&self, device: &DeviceRow, contents: &Map<String, Value>) -> (Value, Value) {
-        let profiles = self.host.profiles();
-        let guids = [device.guid.clone()];
-        let open = profiles.open_profile_row(&guids, false);
-        let open_path = open.as_ref().map(|r| r.path.clone()).unwrap_or_default();
-        let mut rows: Vec<_> = open.into_iter().collect();
-        rows.extend(profiles.saved_profiles_using(&guids, &open_path));
-        let rows: Vec<Value> = rows
-            .into_iter()
+    /// The row of "Used in these profiles" for one saved profile, read again only when its
+    /// file (path, time, size) changed.
+    pub(super) fn saved_row(&self, path: &str, guid: &str) -> Option<Value> {
+        let stamp = file_stamp(Path::new(path));
+        let id = guid_key(guid);
+        if let Some(memo) = self.memo().profiles.get(path) {
+            if memo.stamp == stamp {
+                if let Some(row) = memo.rows.get(&id) {
+                    return row.clone();
+                }
+            }
+        }
+        let row = self
+            .host
+            .saved_profile_row(path, guid)
             .filter(|row| row.problem.is_empty())
             .map(|row| {
                 let mut modes = 0usize;
-                let read = profiles.read(&row.path, &mut |model| {
-                    modes = modes_of(model, &device.guid);
+                let read = self.host.profiles().read(&row.path, &mut |model| {
+                    modes = modes_of(model, guid);
                 });
                 if let Err(why) = read {
                     log::warn!(target: "system", "Device Library: {} not read ({why})", row.name);
                 }
-                json!({
-                    "name": row.name,
-                    "open": row.open,
-                    "modes": modes,
-                    "actions": row.actions,
-                })
-            })
-            .collect();
+                json!({"name": row.name, "open": false, "modes": modes, "actions": row.actions})
+            });
+        let mut memo = self.memo();
+        let entry = memo
+            .profiles
+            .entry(path.to_owned())
+            .or_insert_with(|| ProfileMemo {
+                stamp: stamp.clone(),
+                rows: HashMap::new(),
+            });
+        if entry.stamp != stamp {
+            entry.stamp = stamp;
+            entry.rows.clear();
+        }
+        entry.rows.insert(id, row.clone());
+        row
+    }
+
+    /// A device's "Used in these profiles" and "Needs attention" (S78): the open profile
+    /// from memory, the saved ones from their files only when a file changed.
+    fn device_extras(&self, device: &DeviceRow, contents: &Map<String, Value>) -> (Value, Value) {
+        let profiles = self.host.profiles();
+        let mut rows: Vec<Value> = Vec::new();
+        if let Some(row) = profiles.open_profile_row(&[device.guid.clone()], false) {
+            let mut modes = 0usize;
+            let read = profiles.read(&row.path, &mut |model| {
+                modes = modes_of(model, &device.guid);
+            });
+            if let Err(why) = read {
+                log::warn!(target: "system", "Device Library: {} not read ({why})", row.name);
+            }
+            rows.push(
+                json!({"name": row.name, "open": true, "modes": modes, "actions": row.actions}),
+            );
+        }
+        let saved = self.host.saved_profile_paths();
+        rows.extend(
+            saved
+                .iter()
+                .filter_map(|path| self.saved_row(path, &device.guid)),
+        );
         let attention: Vec<Value> = contents
             .get("needs")
             .and_then(Value::as_array)
@@ -274,14 +426,15 @@ impl AppLibraryOwners {
     /// the photo folder, what each control does, and the picture shown for the device.
     pub(super) fn map_answer(&self, key: &str, mode: &str, show: &str) -> Value {
         self.with_world(|world| {
-            let contents = match self.read_contents(world, key) {
-                Ok(contents) => contents,
+            let rows = self.rows();
+            let (contents, stamp) = match self.read_stamped(world, &rows, key) {
+                Ok(read) => read,
                 Err(why) => return failed(key, why),
             };
             let doc = contents.map(mode, show);
             let mut urls = HashMap::new();
             for (name, bytes) in &doc.pictures {
-                match self.cache_picture(name, bytes) {
+                match self.picture_url(stamp.as_deref(), name, bytes) {
                     Ok(url) => {
                         urls.insert(name.clone(), url);
                     }
@@ -297,14 +450,32 @@ impl AppLibraryOwners {
                 "error": "",
                 "nodes": nodes,
                 "labels": doc.labels.iter().map(MapLabel::json).collect::<Vec<_>>(),
-                "photo": self.photo_url_of(key),
+                "photo": self.photo_url_of(&rows, key),
             })
         })
     }
 
+    /// `cache_picture` unless this reading's picture was taken out already (the file is
+    /// still there): no hash, no write.
+    fn picture_url(&self, stamp: Option<&str>, name: &str, bytes: &[u8]) -> Result<String, String> {
+        let key = stamp.map(|stamp| format!("{stamp}|{name}"));
+        if let Some(key) = &key {
+            if let Some((file, url)) = self.memo().pictures.get(key) {
+                if file.is_file() {
+                    return Ok(url.clone());
+                }
+            }
+        }
+        let (file, url) = self.cache_picture(name, bytes)?;
+        if let Some(key) = key {
+            self.memo().pictures.insert(key, (file, url.clone()));
+        }
+        Ok(url)
+    }
+
     /// A picture of a device file as a file in the photo folder, named by what it holds;
-    /// its file URL.
-    fn cache_picture(&self, name: &str, bytes: &[u8]) -> Result<String, String> {
+    /// the file and its URL.
+    fn cache_picture(&self, name: &str, bytes: &[u8]) -> Result<(PathBuf, String), String> {
         let tag = sha1_hex(bytes, 40);
         let ext = Path::new(name)
             .extension()
@@ -315,20 +486,16 @@ impl AppLibraryOwners {
             std::fs::create_dir_all(&self.photo_cache).map_err(|e| e.to_string())?;
             std::fs::write(&dest, bytes).map_err(|e| e.to_string())?;
         }
-        Ok(as_uri(&dest))
+        let url = as_uri(&dest);
+        Ok((dest, url))
     }
 
     /// The photo shown for a configuration or a stick, as a file URL ("" for none).
-    fn photo_url_of(&self, key: &str) -> String {
-        let device = key
-            .strip_prefix(NOW)
-            .or_else(|| self.host.library().device(key).is_some().then_some(key));
-        if let Some(device) = device {
-            let module = self
-                .host
-                .library()
+    fn photo_url_of(&self, rows: &Rows, key: &str) -> String {
+        if let Some(device) = rows.stick(key) {
+            let module = rows
                 .device(device)
-                .map(|row| row.module)
+                .map(|row| row.module.clone())
                 .unwrap_or_default();
             return LibraryOwners::device_photo(self, &module);
         }
@@ -341,9 +508,10 @@ impl AppLibraryOwners {
     /// `compare(left, right)`'s answer.
     pub(super) fn compare_answer(&self, left: &str, right: &str) -> Value {
         self.with_world(|world| {
+            let rows = self.rows();
             let sides = (
-                self.read_contents(world, left),
-                self.read_contents(world, right),
+                self.read_contents(world, &rows, left),
+                self.read_contents(world, &rows, right),
             );
             let (l, r) = match sides {
                 (Ok(l), Ok(r)) => (l, r),
@@ -355,11 +523,11 @@ impl AppLibraryOwners {
             map.insert("error".into(), json!(""));
             map.insert(
                 "left".into(),
-                json!({"key": left, "title": self.setup_title_of(left)}),
+                json!({"key": left, "title": Self::title_in(&rows, left)}),
             );
             map.insert(
                 "right".into(),
-                json!({"key": right, "title": self.setup_title_of(right)}),
+                json!({"key": right, "title": Self::title_in(&rows, right)}),
             );
             Value::Object(map)
         })
@@ -448,65 +616,53 @@ impl AppLibraryOwners {
         self.host.library().import_pack(&file, &stem, &data, &texts)
     }
 
-    /// What a stick's saved profile and module folder look like now, so that a read of
-    /// `edited` can be kept; None while the active configuration's bindings are the open
-    /// profile's (they change in memory without a file).
-    fn edited_stamp(&self, device: &DeviceRow, active: &Active) -> Option<String> {
+    /// What the stick's settings and the profile its active configuration names look like
+    /// now, so that a read of `edited` can be kept: a saved profile by its file (path, time,
+    /// size), the open one by its identity and edit count, and the module folder's files.
+    fn edited_stamp(&self, device: &DeviceRow, active: &Active) -> String {
         let open = active.profile.is_empty()
             || active.profile == "."
             || self.host.profiles().is_open_path(&active.profile);
-        if open {
-            return None;
-        }
-        Some(format!(
-            "{}|{}|{}|{}|{}|{}|{}",
+        let bindings = if open {
+            let (id, edits) = self
+                .host
+                .profile()
+                .with_open(|model| (model.id(), model.edit_count()));
+            format!("open:{id}:{edits}")
+        } else {
+            file_stamp(Path::new(&active.profile))
+        };
+        format!(
+            "{}|{}|{}|{}|{bindings}|{}|{}",
             active.setup,
             active.profile,
             active.module,
             active.bindings,
-            file_stamp(Path::new(&active.profile)),
             device.module,
             folder_stamp(&self.modules.join(&device.module), 2),
-        ))
+        )
     }
 
-    /// `(active setup, module edited, bindings edited)` of a device; cached for a saved
-    /// profile by its path, time and size and the module folder's files.
+    /// `(active setup, module edited, bindings edited)` of a device; kept while the stamp
+    /// is the same.
     fn edited_of(&self, device: &DeviceRow) -> Option<(String, bool, bool)> {
         let active = device.active.as_ref()?;
         let stamp = self.edited_stamp(device, active);
-        if let Some(stamp) = &stamp {
-            let cache = self
-                .edited_cache
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if let Some(memo) = cache.get(&device.key) {
-                if memo.stamp == *stamp {
-                    return memo.edited.clone();
-                }
+        if let Some(memo) = self.memo().edited.get(&device.key) {
+            if memo.stamp == stamp {
+                return memo.edited.clone();
             }
         }
         let found = self
             .with_world(|world| self.host.edited(world, device))
             .map(|e| (e.setup, e.module, e.bindings));
-        let mut cache = self
-            .edited_cache
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        match stamp {
-            Some(stamp) => {
-                cache.insert(
-                    device.key.clone(),
-                    EditedMemo {
-                        stamp,
-                        edited: found.clone(),
-                    },
-                );
-            }
-            None => {
-                cache.remove(&device.key);
-            }
-        }
+        self.memo().edited.insert(
+            device.key.clone(),
+            EditedMemo {
+                stamp,
+                edited: found.clone(),
+            },
+        );
         found
     }
 

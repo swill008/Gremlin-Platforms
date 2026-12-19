@@ -12,7 +12,7 @@
     allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -65,9 +65,8 @@ pub struct AppLibraryOwners {
     /// size and Tidy never count them).
     photo_cache: PathBuf,
     os: Arc<dyn LibraryOs>,
-    /// `edited` of a device whose active configuration names a saved profile, by the
-    /// profile's and the module folder's files (path, time, size): see `configs.rs`.
-    edited_cache: Mutex<HashMap<String, configs::EditedMemo>>,
+    /// What looking again need not read again (`configs.rs`).
+    memo: Mutex<configs::Memo>,
 }
 
 impl AppLibraryOwners {
@@ -96,7 +95,7 @@ impl AppLibraryOwners {
             folder: LibraryRoot::new(folder),
             photo_cache,
             os,
-            edited_cache: Mutex::new(HashMap::new()),
+            memo: Mutex::new(configs::Memo::default()),
         }
     }
 
@@ -170,8 +169,22 @@ impl AppLibraryOwners {
     /// `photo(setup_key)`'s work: the file, or why not.
     fn take_photo(&self, key: &str) -> Result<String, String> {
         let pack = self.host.library().pack_path(key).ok_or_else(String::new)?;
-        let stamp = std::fs::metadata(&pack).map_err(|_| String::new())?;
-        let bytes = std::fs::read(&pack).map_err(|e| e.to_string())?;
+        // The same pack (path, time, size) shows the same photo: nothing is read again.
+        let seen = configs::stamp_of_file(Path::new(&pack));
+        if let Some((was, file)) = self.memo().photos.get(&pack) {
+            if *was == seen && (file.is_empty() || Path::new(file).is_file()) {
+                return Ok(file.clone());
+            }
+        }
+        let taken = self.extract_photo(&pack)?;
+        self.memo().photos.insert(pack, (seen, taken.clone()));
+        Ok(taken)
+    }
+
+    /// `take_photo`'s reading of the pack.
+    fn extract_photo(&self, pack: &str) -> Result<String, String> {
+        let stamp = std::fs::metadata(pack).map_err(|_| String::new())?;
+        let bytes = std::fs::read(pack).map_err(|e| e.to_string())?;
         let members = PackMembers::read(&bytes).map_err(|e| e.to_string())?;
         let module = members
             .get("module.json")
@@ -185,7 +198,7 @@ impl AppLibraryOwners {
         if shown.is_empty() || !names.contains(&shown.as_str()) {
             return Ok(String::new());
         }
-        let mtime = Self::mtime_ns(Path::new(&pack)).unwrap_or(0);
+        let mtime = Self::mtime_ns(Path::new(pack)).unwrap_or(0);
         let tag = sha1_hex(
             format!("{pack}|{}|{mtime}|{shown}", stamp.len()).as_bytes(),
             40,
@@ -292,6 +305,7 @@ impl LibraryOwners for AppLibraryOwners {
         if let Some(target) = &change.folder {
             if Path::new(target) != self.folder.get() {
                 self.os.move_folder(target)?;
+                self.memo().clear_files();
             }
         }
         if change.keep.is_none() && change.default_parts.is_none() {
@@ -646,5 +660,7 @@ impl LibraryOwners for AppLibraryOwners {
 mod configs;
 #[cfg(test)]
 mod history_tests;
+#[cfg(test)]
+mod memo_tests;
 #[cfg(test)]
 mod tests;
