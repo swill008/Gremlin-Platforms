@@ -2942,3 +2942,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-19 | Program plugins: full Rust run 2: all pass | full test run | ~10 min | 9 min | 07:43-07:52 |
 | 2026-12-19 | Program plugins: rebuild + Python (1851 pass, 1 QML fail) + audit + window tests (6 fail: Help chapter count) | full test run | ~25 min | 16 min | 07:52-08:08 |
 | 2026-12-19 | Lead: lint, QML test and Help count fixes; window suite again (190, all pass); screenshots vs drawings | lead fixes + full window run | - | ~14 min | 08:08-08:22 |
+| 2026-12-19 | Lead: Elite command table from EliteIntel's catalogue (download, converter rewritten for the real layout, 3 Rust tests + 1 window test updated, DLL rebuilt, plugin tests 20 + window 10 pass), rule 5 folder, records | lead fixes + targeted tests | few min (rough guess) | ~10 min | 16:09-16:19 |

@@ -48,7 +48,10 @@ def _whole_book(ui: Ui) -> list[Item]:
     # High enough that the open chapter leaves room for the rows after it.
     wtools.resize(ui, hv.TITLE, 1000, 3000)
     items = wtools.wait(
-        ui, hv.TITLE, lambda i: len(hv.chapters(i)) == 11, "all eleven chapters (Plugins added, 15 S12)"
+        ui,
+        hv.TITLE,
+        lambda i: len(hv.chapters(i)) == 11,
+        "all eleven chapters (Plugins added, 15 S12)",
     )
     return items
 

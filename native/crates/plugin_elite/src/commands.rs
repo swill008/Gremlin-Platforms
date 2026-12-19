@@ -2,9 +2,9 @@
 //! The commands table: id -> area, group, order, shown name (S14).
 //!
 //! `plugins/elite-dangerous/data/commands.json`, built into the DLL. Made by
-//! `tools/elite_catalog_to_table.py` from EliteIntel's ActionCatalog once it is downloaded; until
-//! then it holds the study's group lists and two commands. A command not in the table falls back
-//! to group "Other" and a name made from its id.
+//! `tools/elite_catalog_to_table.py` from EliteIntel's ActionCatalog (422 commands; data from
+//! ED:Bindings, MIT, `licenses/edbindings.txt`). A command not in the table (one a later game
+//! version adds) falls back to group "Other" and a name made from its id.
 
 use crate::util::spaced;
 use serde_json::Value;

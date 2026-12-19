@@ -103,8 +103,8 @@ fn an_extended_key_uses_the_directinput_rule() {
     let b = make(&mut p, "UseBoostJuice", button());
     assert_eq!(
         b["note"],
-        json!("Use Boost Juice"),
-        "a command the table lacks: name from its id"
+        json!("Engine Boost"),
+        "the shown name comes from the commands table"
     );
     assert_eq!(
         b["actions"],
@@ -232,7 +232,7 @@ fn on_foot_reads_its_own_file() {
     let list = result(&reply);
     let c = command(list, "HumanoidForwardButton");
     assert_eq!(c["offer"], json!("keyboard"));
-    assert_eq!(c["name"], json!("Humanoid Forward Button"));
+    assert_eq!(c["name"], json!("Move Forward"));
 }
 
 #[test]
@@ -357,7 +357,7 @@ fn find_looks_in_every_area() {
     assert_eq!(m.len(), 1);
     assert_eq!(m[0]["id"], json!("LandingGearToggle"));
     assert_eq!(m[0]["area"], json!("ship"));
-    assert_eq!(m[0]["group"], json!("Other"));
+    assert_eq!(m[0]["group"], json!("Miscellaneous"));
     let m = found(&mut p, "FORWARD");
     assert_eq!(m[0]["area"], json!("on-foot"));
     assert!(found(&mut p, "zzzz").is_empty());

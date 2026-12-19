@@ -14,14 +14,13 @@
 - Look: screenshots of the Plugins window, the turn-on question and the Elite window (1400x900) against drawings 1-4: match, except the turn-on question's look (PLG-TURN-ON-LOOK).
 
 ## Waiting for the user
-1. The Elite command catalogue download (EliteIntel's ActionCatalog.json, GPL-3.0); then run `tools/elite_catalog_to_table.py` and check its field names against the real file (PLG-CATALOGUE).
-2. Adding `plugins/` to the program folders in `.claude/CLAUDE.md` rule 5 (the guard test already has it).
-3. Trying it, then the merge into rust-port and the install (no install without the user's word).
-4. The in-game checks before step 2 (PLG-INGAME).
-5. The turn-on question: the program's red question box, or drawing 2's amber box and blue Cancel (PLG-TURN-ON-LOOK).
+1. Done 2026-12-19: the Elite command table is made from EliteIntel's ActionCatalog.json (422 commands; PLG-CATALOGUE closed); `plugins/` added to rule 5 of `.claude/CLAUDE.md`.
+2. Trying it, then the merge into rust-port and the install (no install without the user's word).
+3. The in-game checks before step 2 (PLG-INGAME).
+4. The turn-on question: wording changed to Enable (user, 2026-12-19); the look (red box or drawing 2's amber box) still open (PLG-TURN-ON-LOOK).
 
 ## Open gaps (page 15 section 10)
-PLG-CATALOGUE, PLG-INGAME, PLG-STEP2, PLG-HELPTXT, PLG-AREA-GUESS, PLG-TURN-ON-LOOK, PLG-MODE; note PLG-GEN-BRIDGE. Window test W15 in `claude/plans/rust-port-window-tests.md` (no API call for a plugin call from outside its window).
+PLG-INGAME, PLG-STEP2, PLG-HELPTXT, PLG-AREA-GUESS, PLG-TURN-ON-LOOK, PLG-MODE; note PLG-GEN-BRIDGE. Window test W15 in `claude/plans/rust-port-window-tests.md` (no API call for a plugin call from outside its window).
 
 ## Clean-up after the merge
 Agent worktrees `E:\RustBuild\wt\plg-*` (ffi, core, host, qml, elite, eliteui, example, vjoy, link, docs, fix, e2e) and their `plg/*` branches; `plg-merge` once merged; the `E:\RustBuild\wt\plugins-study` worktree and `plan/program-plugins` (already merged into rust-port).

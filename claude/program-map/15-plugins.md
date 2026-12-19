@@ -24,7 +24,7 @@ Written from the contract (`claude/plans/2026-12-19-program-plugins/CONTRACT.md`
 | `theme/Gremlin/Shared/` (`qmldir`) | The shared pieces a plugin's QML may import (`import Gremlin.Shared`). |
 | `native/crates/plugin_elite/` | The Elite Dangerous plugin, a `cdylib`: reads Elite's keybinds files, the key-name and command tables, makes binding requests. |
 | `plugins/elite-dangerous/` (`plugin.json`, `data/`, `ui/`) | Its manifest, tables and the Commands window's QML. |
-| `tools/elite_catalog_to_table.py` | Turns the downloaded command catalogue into our table (the download waits for the user's word, S14). |
+| `tools/elite_catalog_to_table.py` | Turns EliteIntel's `ActionCatalog.json` (downloaded by hand, 2026-12-19, with the user's OK) into our table (S14). |
 | `native/crates/plugin_example/` | The example plugin, a `cdylib`, also the test plugin (methods `echo`, `list_commands`, `make_binding`, and in test mode `sleep`). |
 | `plugins/example/` (`plugin.json`, QML) | The example's manifest and window; installed inside the plugins folder and off (spec part D, 5a). |
 | `docs/plugins/guide.md` | The guide for other makers (S12). |
@@ -126,11 +126,11 @@ None open. Part D of the spec (five choices) was answered "approve as recommende
 
 ## 10. Known gaps
 
-- PLG-CATALOGUE (2026-12-19, open): the table of Elite command ids, groups and shown names comes from EliteIntel's catalogue (GPL-3.0) and waits for the user to allow the download. Until then the table file has the format and the commands of the game's own preset files, grouped as "Other" (`tools/elite_catalog_to_table.py`).
+- PLG-CATALOGUE (2026-12-19, closed 2026-12-19): the table of Elite command ids, groups and shown names (`plugins/elite-dangerous/data/commands.json`, 422 commands in 35 groups) is made by `tools/elite_catalog_to_table.py` from EliteIntel's `ActionCatalog.json` (GPL-3.0; downloaded with the user's OK, file of commit eea09fe9eaf0, generated 2026-05-10). Its data comes from ED:Bindings by ghorsey (MIT); the licence is in `licenses/edbindings.txt`.
 - PLG-INGAME (2026-12-19, open): the in-game checks (Elite reading a binding Gremlin made, vJoy button, hat and half axis, modifier keys, vJoy Order) have not been done; they are the user's, at the PC.
 - PLG-STEP2 (2026-12-19, open, planned): S22-S27 (shared keybinds) are specified, not built. They wait for the in-game checks.
 - PLG-HELPTXT (2026-12-19, open): S21's key table (`plugins/elite-dangerous/data/keys.json`) is written from DirectInput's key codes and tested name by name against a hand-written list, not yet against the game's own `Help.txt` (not in the repo; the user's game folder is never read by tests). Check it once against `Help.txt`, and a non-US keyboard layout.
-- PLG-AREA-GUESS (2026-12-19, open, lead's small decision, reported): until the catalogue is in, a command not in the table gets its tab from its id (`Humanoid` On Foot, `Buggy` SRV, some camera, map and interface names General, the rest Ship); some may land in the wrong tab. Goes when PLG-CATALOGUE closes.
+- PLG-AREA-GUESS (2026-12-19, open, lead's small decision, reported): a command not in the table (since PLG-CATALOGUE closed, only one a later game version adds) gets its tab from its id (`Humanoid` On Foot, `Buggy` SRV, some camera, map and interface names General, the rest Ship); some may land in the wrong tab.
 - PLG-TURN-ON-LOOK (2026-12-19, open): the turn-on question uses the program's one question box (red frame, Cancel focused); drawing 2 has an amber "A plugin is a program" box and a blue Cancel. To show the user both.
 - PLG-PANE-CHECK (2026-12-19, closed 2026-12-19, commit e4f863ba7): a plugin's add is refused while any live page's action pane has unsaved edits: `control_layout_model.rs` installs `plugins_port::install_pane_check` over the weak registry of live page drivers in `binding_pages/qt_base.rs` (`register_live`, `any_pane_has_edits`, `LayoutDriver::pane_has_edits`).
 - PLG-HAT-PRESS (2026-12-19, closed 2026-12-19, commit e4f863ba7): the shared listener's `Heard` keeps the hat direction (`direction`, set in `relay.rs` `heard_of`, not part of its equality); `plugin_bridge.rs` puts it in `controlPressed` as `"direction"` (north ... north-west) for a hat.

@@ -494,14 +494,15 @@ def test_the_elite_window_lists_commands_from_the_fake_folder(rig: Rig) -> None:
     )
     open_ship_tab(rig)
     # Open at first: the group with something to do (Yaw Left, bound to a vJoy
-    # button and a key); the group "Other" is folded and says what is in it.
+    # button and a key); the group "Other" (the two ids the table lacks) is folded
+    # and says what is in it.
     items = rig.wait(
         ELITE_WINDOW,
         lambda i: has_text(i, "Yaw Left") and has_text(i, "vJoy 1 Button 5, A"),
         "Yaw Left with what Elite binds it to",
     )
     assert has_text(items, "Can map") and has_text(items, "Flight Rotation")
-    assert has_text(items, "Other") and has_text(items, "11 commands")
+    assert has_text(items, "Other") and has_text(items, "2 commands")
     # Find opens the group with a match: Landing Gear, on Left Control + L.
     rig.ui.type(ELITE_WINDOW, "eliteFind", "Landing")
     items = rig.wait(
