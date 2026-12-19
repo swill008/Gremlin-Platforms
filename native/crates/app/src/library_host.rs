@@ -13,23 +13,26 @@
 //!
 //! The module-store side of Copy, Restore and Swap (`PackPort`, `StickPort`, `SwapStore`,
 //! `GmapEnv`: the module store's folder rules, the device photos, the Logical Device and
-//! OSC rows an import adds to) is [`StoreWorld`], given by the caller for each operation.
-//! RUST-LIBRARY-PROFILE-OPS: their implementations over the module store wait for the
-//! store's folder rules (`store.module_file`, `id_key`, `dir_of_id`), which no Rust owner
-//! has yet.
+//! OSC rows an import adds to) is [`StoreWorld`], given by the caller for each operation
+//! (`LibraryStore` implements them, `library_store.rs`).
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Weak};
+use std::time::Duration;
 
 use gremlin_core::clock::Clock;
 use gremlin_core::device_zip::GmapEnv;
 use gremlin_core::history::History;
 use gremlin_core::library::{
-    HistoryPort, HistoryRecorder, HistoryRef, LibResult, Library, LibraryEnv, LibraryFs, Steps,
+    DeviceRow, HistoryPort, HistoryRecorder, HistoryRef, LibResult, Library, LibraryEnv, LibraryFs,
+    Steps,
 };
 use gremlin_core::library_build::{DiskExport, Exported, LibraryBuild};
-use gremlin_core::library_copy::{BuildPort, Choices, Copier, OpResult, PackPort, StickPort};
+use gremlin_core::library_copy::{
+    BuildPort, Choices, Copier, CurrentPack, Edited, OpResult, PackPort, ProfilePort, StickPort,
+};
 use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory, Profiles};
 use gremlin_core::library_swap::{Stick, SwapStore, Swapper};
 use serde_json::{json, Map, Value};
@@ -271,27 +274,29 @@ impl LibraryHost {
         )
     }
 
-    /// What Restore to This Stick would do (S48, S69).
-    pub fn plan_restore(
+    /// What Make Active would do (S81, S48, S69): `Copier::plan_active`.
+    pub fn plan_active(
         &self,
         world: &StoreWorld<'_>,
         setup_key: &str,
         choices: &Choices,
     ) -> OpResult {
         let build = self.build(world);
-        self.copier(world, &build).plan_restore(setup_key, choices)
+        self.copier(world, &build).plan_active(setup_key, choices)
     }
 
-    /// Restore to This Stick (S48): `library_copy.restore_to_stick`.
-    pub fn restore_to_stick(
+    /// Make Active (S81): `Copier::make_active`; `edits` is what to do with the stick's
+    /// edits since the active configuration was saved ("new", "replace", "drop" or "").
+    pub fn make_active(
         &self,
         world: &StoreWorld<'_>,
         setup_key: &str,
         choices: &Choices,
+        edits: &str,
     ) -> OpResult {
         let build = self.build(world);
         self.copier(world, &build)
-            .restore_to_stick(setup_key, choices)
+            .make_active(setup_key, choices, edits)
     }
 
     /// Swap with Another Stick (S26-S28): `library_swap.swap`.
@@ -427,17 +432,86 @@ impl LibraryHost {
             .plan_swap(first, second, parts, profiles)
     }
 
-    /// `device_library.save_setup` (S12): a saved setup of the device, one per profile in
-    /// `profiles` (none: the module file only).
-    pub fn save_setup(
+    /// Save Configuration to Library (S75): one configuration of the device with the
+    /// bindings of `profile` (None: none). It becomes the active one when its bindings
+    /// come from the open profile or it has none.
+    pub fn save_configuration(
         &self,
         world: &StoreWorld<'_>,
         name: &str,
         guid: &str,
-        profiles: &[String],
+        profile: Option<&str>,
+        title: &str,
+        description: &str,
     ) -> LibResult {
-        self.build(world)
-            .save_setup(name, guid, profiles, true, "", None)
+        let build = self.build(world);
+        let from_open = match profile {
+            None => true,
+            Some(path) => self.profiles.is_open_path(path),
+        };
+        if !from_open {
+            return build.save_configuration(name, guid, profile, title, description);
+        }
+        // The save and its mark are one History entry.
+        let mut out = LibResult::default();
+        self.library.changing_together(|| {
+            out = build.save_configuration(name, guid, profile, title, description);
+            if !out.ok {
+                return out.error.clone();
+            }
+            let (Some(device), Some(setup)) = (
+                out.setups.first().map(|s| s.device.clone()),
+                out.keys.first().cloned(),
+            ) else {
+                return String::new();
+            };
+            let open = self.profiles.open_path().unwrap_or_default();
+            let marked = self
+                .copier(world, &build)
+                .mark_active(&device, &setup, &open);
+            if !marked.ok {
+                out.warnings.push(format!(
+                    "It was saved, but couldn't be made the active configuration: {}",
+                    marked.error
+                ));
+            }
+            String::new()
+        });
+        out
+    }
+
+    /// What the stick has been edited since its active configuration was saved (S82).
+    pub fn edited(&self, world: &StoreWorld<'_>, device: &DeviceRow) -> Option<Edited> {
+        let build = self.build(world);
+        self.copier(world, &build).edited(device)
+    }
+
+    /// The device's settings now as a device file, with the bindings of the profile its
+    /// active configuration names, else of the open one (S78, S79).
+    pub fn current_pack(
+        &self,
+        world: &StoreWorld<'_>,
+        device_key: &str,
+    ) -> Result<CurrentPack, String> {
+        let build = self.build(world);
+        let named = self
+            .library
+            .device(device_key)
+            .and_then(|row| row.active)
+            .map(|active| active.profile)
+            .unwrap_or_default();
+        let open = named.is_empty() || named == "." || self.profiles.is_open_path(&named);
+        if !open {
+            let mut built = None;
+            let read = self.profiles.read(&named, &mut |model| {
+                built = Some(build.current_pack(device_key, Some(model)));
+            });
+            if let (Ok(()), Some(built)) = (read, built) {
+                return built;
+            }
+        }
+        self.profile
+            .with_open(|model| build.current_pack(device_key, Some(&*model)))
     }
 
     /// `device_library.export_setup` (S14).
@@ -467,6 +541,41 @@ impl LibraryHost {
             .with_open(|open| build.current_pack(key, Some(&*open)));
         build.export_current(key, dest, built, port)
     }
+}
+
+/// How long a refresh waits for the others asked in the same burst of changes.
+pub const REFRESH_BUNDLE: Duration = Duration::from_millis(300);
+
+/// `refresh`, asked any number of times, runs at most once per [`REFRESH_BUNDLE`], on a
+/// timer of `clock`: an open Device Library follows every change of the open profile or of
+/// the bindings (S82) without reading the list for each of a burst's notices.
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the program's Library wiring (feature qt)")
+)]
+pub fn bundled(
+    clock: Arc<dyn Clock>,
+    refresh: Arc<dyn Fn() + Send + Sync>,
+) -> Arc<dyn Fn() + Send + Sync> {
+    let waiting = Arc::new(AtomicBool::new(false));
+    Arc::new(move || {
+        if waiting.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let (done, run) = (Arc::clone(&waiting), Arc::clone(&refresh));
+        let timer = clock.call_after(
+            "Device Library follow",
+            REFRESH_BUNDLE,
+            Box::new(move || {
+                done.store(false, Ordering::SeqCst);
+                run();
+            }),
+        );
+        if !timer.is_alive() {
+            // No timer could be made: the next ask tries again.
+            waiting.store(false, Ordering::SeqCst);
+        }
+    })
 }
 
 #[cfg(test)]
