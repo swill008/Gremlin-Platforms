@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `device_library.history_text(side)`: a Device Library entry's side as the History window
-//! shows it: each device with its saved setups, then the packs.
+//! shows it: each device with its configurations, then the packs.
 
 use gremlin_core::history::Entry;
 use gremlin_core::py_repr::value_str;
@@ -22,6 +22,21 @@ fn name_of(row: &serde_json::Map<String, Value>, keys: &[&str]) -> String {
     for key in keys {
         if row.get(*key).is_some_and(super::truthy) {
             return clean(row.get(*key));
+        }
+    }
+    "?".to_owned()
+}
+
+/// A configuration's line: its name, else the date it was saved (or came in), as the list
+/// shows it (10 S73).
+fn setup_label(setup: &serde_json::Map<String, Value>) -> String {
+    if setup.get("name").is_some_and(super::truthy) {
+        return clean(setup.get("name"));
+    }
+    for key in ["made", "created"] {
+        let date: String = clean(setup.get(key)).chars().take(10).collect();
+        if !date.is_empty() {
+            return date;
         }
     }
     "?".to_owned()
@@ -48,7 +63,7 @@ pub(super) fn history_text(side: Option<&Entry>) -> String {
                 let setups = rec.get("setups").and_then(Value::as_array);
                 for setup in setups.into_iter().flatten() {
                     if let Some(setup) = setup.as_object() {
-                        lines.push(format!("    {}", name_of(setup, &["name"])));
+                        lines.push(format!("    {}", setup_label(setup)));
                     }
                 }
             }

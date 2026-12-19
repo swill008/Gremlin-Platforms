@@ -385,5 +385,46 @@ fn history_names_a_saved_device_by_the_one_rule() {
     assert!(!titles.iter().any(|t| t.contains("A device")), "{titles:?}");
 }
 
+/// 10 S82: an open Library follows the open profile and the bindings, but a burst of notices is
+/// one read of the list per 300 ms. Fails on the old code: there was no bundling (and nothing
+/// followed the profile).
+#[test]
+fn a_burst_of_profile_notices_is_one_refresh_per_300_ms() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::{Duration, SystemTime};
+
+    use gremlin_core::clock::VirtualClock;
+
+    let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(10));
+    let reads = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&reads);
+    let follow = bundled(
+        Arc::new(clock.clone()),
+        Arc::new(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+        }),
+    );
+    for _ in 0..10 {
+        follow();
+    }
+    clock.step(Duration::from_millis(100));
+    assert_eq!(reads.load(Ordering::SeqCst), 0, "it waits for the burst");
+    clock.step(Duration::from_millis(250));
+    assert_eq!(reads.load(Ordering::SeqCst), 1, "one read for ten notices");
+    follow();
+    clock.step(REFRESH_BUNDLE + Duration::from_millis(1));
+    assert_eq!(
+        reads.load(Ordering::SeqCst),
+        2,
+        "a later notice reads again"
+    );
+    clock.step(Duration::from_secs(5));
+    assert_eq!(
+        reads.load(Ordering::SeqCst),
+        2,
+        "and nothing runs by itself"
+    );
+}
+
 #[cfg(feature = "qt")]
 mod run_carry;

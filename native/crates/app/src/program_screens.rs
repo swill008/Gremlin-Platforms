@@ -379,11 +379,18 @@ pub(crate) fn install_history_library(parts: HistoryLibraryParts<'_>) -> Option<
 
 /// An open Device Library reads the Library again when a device's shown name changes and when
 /// a module file changes (a Delete Device from Home, a new device folder; gripe 36: a Library
-/// left open kept showing a deleted device). `refresh` runs on any thread.
+/// left open kept showing a deleted device), and, bundled to one read per 300 ms, when the
+/// open profile or the bindings change (10 S82: "edited since saved" follows every change).
+/// `refresh` runs on any thread.
 fn follow_library_changes(notices: &Arc<dyn NoticeHub>, refresh: Arc<dyn Fn() + Send + Sync>) {
     for topic in [Topic::DeviceNamesChanged, Topic::ModuleFilesChanged] {
         let refresh = Arc::clone(&refresh);
         notices.subscribe(topic, Delivery::Direct, Arc::new(move |_| refresh()));
+    }
+    let bundled = crate::library_host::bundled(gremlin_core::clock::program(), refresh);
+    for topic in [Topic::ProfileChanged, Topic::BindingsChanged] {
+        let bundled = Arc::clone(&bundled);
+        notices.subscribe(topic, Delivery::Direct, Arc::new(move |_| bundled()));
     }
 }
 

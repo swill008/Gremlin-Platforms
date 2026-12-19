@@ -1060,7 +1060,7 @@ fn swap_then_restore_match_pythons_whole_run() {
     };
     let back = fix
         .library
-        .restore_to_stick(&world, &r.autosaves[0], &Choices::default());
+        .make_active(&world, &r.autosaves[0], &Choices::default(), "");
     let want = &g["e2e_restore"];
     assert_eq!(back.ok, want["ok"].as_bool().unwrap(), "{}", back.error);
     assert_eq!(back.error, want["error"].as_str().unwrap());
@@ -1398,7 +1398,7 @@ fn restore_to_a_stick_that_isnt_plugged_in_puts_its_setup_back() {
     .unwrap();
     let back = with_world(&fix, |world| {
         fix.library
-            .restore_to_stick(world, &done.autosaves[0], &Choices::default())
+            .make_active(world, &done.autosaves[0], &Choices::default(), "")
     });
     assert!(back.ok, "{}", back.error);
     let now = as_json(&std::fs::read_to_string(&module).unwrap());
