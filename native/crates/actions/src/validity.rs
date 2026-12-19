@@ -191,25 +191,21 @@ const HAT_DIRECTIONS: [&str; 8] = [
 ];
 
 /// Map to vJoy's two properties for a button that drives a hat direction or half an axis
-/// (05 S185, S186): `vjoy-hat-direction` only on a hat output, one of the eight directions;
-/// `axis-button-end` (`upper` | `lower`) only on an axis output. Absent: as before, no error.
-/// The action itself is `map_to_vjoy.rs`.
+/// (05 S185, S186): `vjoy-hat-direction` is one of the eight directions, `axis-button-end`
+/// is `upper` or `lower`; both compared trimmed and in lower case, as the action and the
+/// writer read them. Absent or empty: as before. A value on an output it doesn't apply to
+/// is ignored (the editor keeps it while the output type changes; the action and the writer
+/// ignore it too), so only an unknown value is an error. The action itself is `map_to_vjoy.rs`.
 pub(crate) fn map_to_vjoy(action: &Element) -> Vec<String> {
     let mut errors = Vec::new();
-    let output = text(action, "vjoy-input-type").to_lowercase();
-    if let Some(direction) = value(action, "vjoy-hat-direction") {
-        if output != "hat" {
-            errors.push("A hat direction can only be set on a vJoy hat.".to_owned());
-        } else if !HAT_DIRECTIONS.contains(&direction.as_str()) {
-            errors.push("Choose one of the eight hat directions.".to_owned());
-        }
+    let clean = |name: &str| text(action, name).trim().to_lowercase();
+    let direction = clean("vjoy-hat-direction");
+    if !direction.is_empty() && !HAT_DIRECTIONS.contains(&direction.as_str()) {
+        errors.push("Choose one of the eight hat directions.".to_owned());
     }
-    if let Some(end) = value(action, "axis-button-end") {
-        if output != "axis" {
-            errors.push("Moving an axis to one end can only be set on a vJoy axis.".to_owned());
-        } else if end != "upper" && end != "lower" {
-            errors.push("Choose the upper or the lower end of the axis.".to_owned());
-        }
+    let end = clean("axis-button-end");
+    if !end.is_empty() && end != "upper" && end != "lower" {
+        errors.push("Choose the upper or the lower end of the axis.".to_owned());
     }
     errors
 }
@@ -1385,14 +1381,19 @@ mod link_and_vjoy_property_tests {
     }
 
     #[test]
-    fn a_hat_direction_is_refused_elsewhere_or_when_unknown() {
+    fn a_hat_direction_is_ignored_elsewhere_and_refused_when_unknown() {
         let north = prop("string", "vjoy-hat-direction", "north");
-        assert_eq!(vjoy("axis", &north).len(), 1);
-        assert_eq!(vjoy("button", &north).len(), 1);
+        // Kept while the output type changes in the editor; ignored where it doesn't apply.
+        assert!(vjoy("axis", &north).is_empty());
+        assert!(vjoy("button", &north).is_empty());
+        // Read trimmed and in lower case, as the action and the writer read it.
+        assert!(vjoy("hat", &prop("string", "vjoy-hat-direction", " North-East ")).is_empty());
         let odd = prop("string", "vjoy-hat-direction", "up");
         assert_eq!(vjoy("hat", &odd).len(), 1);
-        // No property: as today.
+        assert_eq!(vjoy("button", &odd).len(), 1);
+        // No property or an empty one: as today.
         assert!(vjoy("hat", "").is_empty());
+        assert!(vjoy("hat", &prop("string", "vjoy-hat-direction", "")).is_empty());
     }
 
     #[test]
@@ -1404,10 +1405,11 @@ mod link_and_vjoy_property_tests {
     }
 
     #[test]
-    fn an_axis_end_is_refused_elsewhere_or_when_unknown() {
+    fn an_axis_end_is_ignored_elsewhere_and_refused_when_unknown() {
         let upper = prop("string", "axis-button-end", "upper");
-        assert_eq!(vjoy("hat", &upper).len(), 1);
-        assert_eq!(vjoy("button", &upper).len(), 1);
+        assert!(vjoy("hat", &upper).is_empty());
+        assert!(vjoy("button", &upper).is_empty());
+        assert!(vjoy("axis", &prop("string", "axis-button-end", "Lower")).is_empty());
         let odd = prop("string", "axis-button-end", "middle");
         assert_eq!(vjoy("axis", &odd).len(), 1);
         assert!(vjoy("axis", "").is_empty());

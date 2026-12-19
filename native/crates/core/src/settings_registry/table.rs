@@ -421,6 +421,16 @@ pub(super) const TABLE: &[Spec] = &[
     Spec {
         section: "global",
         group: "files",
+        name: "plugins-folder",
+        kind: PropertyType::Path,
+        default: Def::Path("<DATA>/plugins"),
+        description: "Program plugins you added, and the plugins' own data. Takes effect on the next start.",
+        properties: "{\"is_folder\": true, \"allow_reset\": true, \"default_path\": \"<DATA>/plugins\"}",
+        expose: true,
+    },
+    Spec {
+        section: "global",
+        group: "files",
         name: "device-library-folder",
         kind: PropertyType::Path,
         default: Def::Path("<DATA>/device library"),

@@ -228,6 +228,7 @@ const LAYOUT: &[(&str, &[(&str, &[Row])])] = &[
             ("", &[("global", "files", "export-folder")]),
             ("", &[("global", "files", "logs-folder")]),
             ("", &[("global", "files", "history-folder")]),
+            ("", &[("global", "files", "plugins-folder")]),
         ],
     ),
 ];

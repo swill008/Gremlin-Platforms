@@ -29,6 +29,12 @@ def _repo(tmp_path: pathlib.Path) -> pathlib.Path:
     for rel in pkg.DRIVER_DLLS:
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_text("dll")
+    for plugin_id, (_package, dll) in pkg.PLUGIN_DLLS.items():
+        folder = repo / "plugins" / plugin_id
+        (folder / "ui").mkdir(parents=True)
+        (folder / "ui" / "Main.qml").write_text("Item {}")
+        manifest = f'{{"id": "{plugin_id}", "dll": "{dll}", "qml": "ui/Main.qml"}}'
+        (folder / "plugin.json").write_text(manifest)
     return repo
 
 
@@ -40,6 +46,8 @@ def _target(tmp_path: pathlib.Path) -> pathlib.Path:
         (target / (built.removesuffix(".exe").replace("-", "_") + ".pdb")).write_text(
             "pdb"
         )
+    for _package, dll in pkg.PLUGIN_DLLS.values():
+        (target / dll).write_text("dll")
     return target
 
 
@@ -92,6 +100,21 @@ def test_full_deploy_passes_the_check(tmp_path: pathlib.Path) -> None:
     assert (res / "version.json").is_file() and (
         res / "vjoy" / "vJoyInterface.dll"
     ).is_file()
+    # The shipped plugins' DLLs sit beside their plugin.json (fails on the old deploy,
+    # which copied the plugins folder from the repo but no DLL into it).
+    for plugin_id, (_package, dll) in pkg.PLUGIN_DLLS.items():
+        assert (res / "plugins" / plugin_id / dll).is_file()
+
+
+def test_a_plugin_without_its_dll_is_reported(tmp_path: pathlib.Path) -> None:
+    repo, out, res = _repo(tmp_path), tmp_path / "app", tmp_path / "res"
+    target = _target(tmp_path)
+    (target / pkg.PLUGIN_DLLS["example"][1]).unlink()
+    with pytest.raises(db.DeployError, match="plugin"):
+        db.deploy(
+            target, out, res, repo, _tool(tmp_path), _fake(db.REQUIRED_QML, []),
+            lambda _n: [],
+        )
 
 
 def test_deploy_missing_quick_fails_the_check(tmp_path: pathlib.Path) -> None:

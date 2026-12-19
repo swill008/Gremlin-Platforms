@@ -29,7 +29,7 @@ Written from the contract (`claude/plans/2026-12-19-program-plugins/CONTRACT.md`
 | `docs/plugins/guide.md` | The guide for other makers (S12). |
 | `tools/package_native.py`, `tools/package/`, `installer/gremlin_platforms.iss` | Packaging: the shipped plugins go to `<program folder>\plugins\<id>\`. |
 | `native/crates/actions/src/map_to_vjoy.rs`, `native/crates/actions/src/gmap_write/map_to_vjoy.rs` | Map to vJoy: a hat direction and half an axis from a button (05 S185, S186, 06 S195). |
-| `native/crates/core/src/profile_model/validity.rs`, `native/crates/actions/src/gmap_write/root.rs`, `native/crates/core/src/device_zip.rs` | The link (`plugin-command`) and the two new Map to vJoy properties kept by every road (S10). |
+| `native/crates/actions/src/validity.rs` (the per-action rules: `root`, `map_to_vjoy`), `native/crates/actions/src/gmap_write/root.rs`, `native/crates/core/src/device_zip.rs` | The link (`plugin-command`) and the two new Map to vJoy properties kept by every road (S10). |
 | `native/crates/app/tests/window_audit.rs` | The new command `plugins.window` in the window audit. |
 | `qml/help/plugins.js` | Help chapter **Plugins** (listed in `qml/help/index.js`). |
 
@@ -128,6 +128,10 @@ None open. Part D of the spec (five choices) was answered "approve as recommende
 - PLG-CATALOGUE (2026-12-19, open): the table of Elite command ids, groups and shown names comes from EliteIntel's catalogue (GPL-3.0) and waits for the user to allow the download. Until then the table file has the format and the commands of the game's own preset files, grouped as "Other" (`tools/elite_catalog_to_table.py`).
 - PLG-INGAME (2026-12-19, open): the in-game checks (Elite reading a binding Gremlin made, vJoy button, hat and half axis, modifier keys, vJoy Order) have not been done; they are the user's, at the PC.
 - PLG-STEP2 (2026-12-19, open, planned): S22-S27 (shared keybinds) are specified, not built. They wait for the in-game checks.
+- PLG-HELPTXT (2026-12-19, open): S21's key table (`plugins/elite-dangerous/data/keys.json`) is written from DirectInput's key codes and tested name by name against a hand-written list, not yet against the game's own `Help.txt` (not in the repo; the user's game folder is never read by tests). Check it once against `Help.txt`, and a non-US keyboard layout.
+- PLG-AREA-GUESS (2026-12-19, open, lead's small decision, reported): until the catalogue is in, a command not in the table gets its tab from its id (`Humanoid` On Foot, `Buggy` SRV, some camera, map and interface names General, the rest Ship); some may land in the wrong tab. Goes when PLG-CATALOGUE closes.
+- PLG-TURN-ON-LOOK (2026-12-19, open): the turn-on question uses the program's one question box (red frame, Cancel focused); drawing 2 has an amber "A plugin is a program" box and a blue Cancel. To show the user both.
+- PLG-GEN-BRIDGE (2026-12-19, note): the Map to vJoy editor's two new fields are written by hand beside the generated block in `native/crates/ui/src/action_editor_models.rs` (the generator reads the frozen Python model, a test reference); running `gen_bridge.py` again would drop them.
 
 ## 11. Size and test coverage
 

@@ -495,6 +495,20 @@
  {
   "section": "global",
   "group": "files",
+  "name": "plugins-folder",
+  "type": "path",
+  "default": "<DATA>/plugins",
+  "description": "Program plugins you added, and the plugins' own data. Takes effect on the next start.",
+  "properties": {
+   "is_folder": true,
+   "allow_reset": true,
+   "default_path": "<DATA>/plugins"
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "files",
   "name": "device-library-folder",
   "type": "path",
   "default": "<DATA>/device library",
