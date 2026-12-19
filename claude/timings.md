@@ -2916,3 +2916,16 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-19 | Library configurations: 5 checking agents (reviews, look, speed, Help; approximate) | review | - | ~17 min | 05:06-05:23 |
 | 2026-12-19 | Library configurations: fixes after the checks (approximate) | agent fix | 3-8 min per agent | ~31 min in all | 05:09-05:40 |
 | 2026-12-19 | Library configurations: checks and fixes from the first build to the last fix (approximate) | whole batch step | - | ~52 min | 04:48-05:40 |
+| 2026-12-19 | Library configurations resumed from the handover: read handover, plan, contract, spec, the three unfinished branches | lead planning | - | ~6 min | 06:14-06:20 |
+| 2026-12-19 | Lead: finish cfg/active (model mark, bindings_home) and cfg/app, merge 4 branches into cfg/base | lead fixes | no timing data | ~5 min | 06:20-06:25 |
+| 2026-12-19 | Lead: check (fmt, clippy) twice + release build 1m18 + deploy cfg-deploy3, twice | lead checks + build | 3-8 min (rough guess) | ~4 min | 06:23-06:29 |
+| 2026-12-19 | Lead: Undo model fix (to-do 208), core and app Library tests, 2 test faults found and fixed | lead fixes + targeted tests | - | ~6 min | 06:26-06:34 |
+| 2026-12-19 | PY-RUN (Sonnet): Python checks and lint, 1845 passed, 2 record guards | agent test run | ~15 min | 2 min | 06:32-06:34 |
+| 2026-12-19 | LOOK (Sonnet): screenshots at 100/150/200 % against the approved pictures | agent look check | ~20 min | 13 min | 06:32-06:45 |
+| 2026-12-19 | WIN-RUN (Sonnet): window tests on cfg-deploy3 (9 new, 23 Library, 143 others), 1 test fixed | agent test run | ~25 min | 18 min | 06:32-06:50 |
+| 2026-12-19 | Lead: replays re-recorded and the diff read, full Rust run (4,722 tests, 6 min), lint fix | lead checks | 10-20 min (rough guess) | ~7 min | 06:35-06:42 |
+| 2026-12-19 | Lead: three commits reworded (Spec lines), to-do guard | lead records | 3-5 min (rough guess) | ~2 min | 06:43-06:45 |
+| 2026-12-19 | RECORDS (Sonnet): REVIEWS.md, PLAN.md status, map section 11 | agent records | ~8 min (lead release prep + map check) | 1 min | 06:47-06:48 |
+| 2026-12-19 | Lead: window test 2 per the user's answer (9/9 pass), decision recorded | agent fix (lead) | ~5 min (agent fix) | ~3 min | 06:51-06:54 |
+| 2026-12-19 | Package + 2.0.6 installer (71.3 MB, ISCC 22 s), backup, silent install, live check, restart from the shortcut | installer and install | ~6 min | ~3 min | 06:54-06:57 |
+| 2026-12-19 | Lead: merge cfg/base into rust-port (2 list conflicts, both kept), record guards | lead merge | - | ~1 min | 06:56-06:57 |

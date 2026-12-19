@@ -2,7 +2,10 @@
 
 Read this first after a restart; the newest handover wins. The user stopped the work at 96 % of their usage: "we need all work to be saved and the handover to be saved. do it as soon as we can stop cleanly." Continue when they say so.
 
-## Where things stand
+## Finished (2026-12-19, 06:57)
+All steps below are done: cfg/active and cfg/app finished (the active mark keeps which never-saved profile it came from, `bindings_home`, Undo follows only that profile's first save), all branches merged into cfg/base and cfg/base into rust-port (merge 56891c220); checks: full Rust run (4,722 tests), Python checks (1,845), window tests (9 new, 23 Library, 143 others), the two replays re-recorded and read; the three "wip speed" commits reworded with Spec lines (user: "a"); window test 2 fixed by the user's answer "keep the program as is and fix the test" (decision D-LIB-CONFIGS-GONE on page 10). Installed as 2.0.6 (installer kept at E:\RustBuild\cfg-deploy3\Gremlin-Platforms-R2-2.0.6-Setup.exe, backup at E:\RustBuild\backup-2026-12-19-configs) and checked live. New to-dos: 209 (the message line shows internal file names, older than this feature) and 210 (the Overview tab's word is cut off at the user's scale). Nothing pushed or released: that waits for the user's word. The old session's transcript is C:\Users\Stacie\.claude\projects\E--Users-Stacie-Documents-GitHub-Gremlin-Platforms\6e4e7d22-a82a-4c54-b88d-c0f1f2bc03b4.jsonl.
+
+## Where things stood at 06:13
 - 2.0.6 is released and is what the user's PC runs (they updated with the updater). Nothing of this work is installed, pushed or released.
 - The feature (D-LIB-CONFIGS, the user: "go ahead and build it", "use the small button row") is built and works in the real program. All of it is on `cfg/base` (worktree `E:\RustBuild\wt\cfg-base`, commit e8196b408), NOT merged into `rust-port`. Decisions: PLAN.md and CONTRACT.md in `claude/plans/2026-12-19-library-configurations/` on cfg/base (older copy here); spec 10 S72-S82; reviews and their state in `claude/audits/2026-12-19-library-configurations/REVIEWS.md` on cfg/base.
 - `rust-port` here holds only the plan, spec, contract and records (commits are local, 4+ ahead of GitHub).
