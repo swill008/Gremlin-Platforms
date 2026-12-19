@@ -13,7 +13,7 @@ Status: DESIGNED with the user and checked against the code (`code/README.md`, w
 ## 2. Elite Dangerous: Commands (drawings 3 and 4)
 - Reads the keybinds Elite uses: `StartPreset.4.start` names one file per area (General, Ship, SRV, On Foot); a name can be one of the game's own files.
 - Tabs for the four areas; inside, Elite's own groups in its own order, folding; a closed group says its count and what is in it; Find, Open All, Close All.
-- A command shows what it is bound to. Pick it, press a control, **Map to Control**: Gremlin adds Map to Keyboard or Map to vJoy (with the modifier) to the open profile, in the chosen mode. A command with nothing Gremlin can send is shown, not offered.
+- A command shows what it is bound to. Pick it, press a control, **Map to Control**: Gremlin adds Map to Keyboard or Map to vJoy (with the modifier) to the open profile, ticking the vJoy output when it isn't ticked and saying so, in the chosen mode. A command with nothing Gremlin can send is shown, not offered.
 - A control that already does something: shown, and asked: add beside it, or replace.
 - The binding's Note becomes the command's name. The binding remembers plugin and command.
 - **vJoy Order…**: the user confirms once which of Elite's vJoy numbers is which vJoy device.

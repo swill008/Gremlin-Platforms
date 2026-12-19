@@ -56,5 +56,9 @@ Effort: no timings for a plugin system. From the two nearest batches (sharing de
 ## Decided by the lead (small, reported to the user)
 Loader in the drivers crate; plugin state in its own file, not in the settings table; imported keybinds in the plugin's own data folder; a turned-off or removed plugin leaves its bindings working; map page 15; help texts behind a "?" at most three sentences (the writing guide's two is for ordinary tooltips).
 
+## Answers (user, 2026-12-19: "lets save that a feature we will implement", "2, a")
+- The feature WILL be built, later, on the user's word. Not approved to start.
+- A vJoy output that isn't ticked: the plugin ticks it and says so under "What will be added".
+
 ## Asked, not answered
-1. Commands on a hat direction, for a button. 2. Ticking the vJoy output.
+Commands on a hat direction, for a button: a) show them with the reason behind the "?", leave them to a hat for now (recommended); b) teach Map to vJoy to press a hat direction from a button (a separate feature).

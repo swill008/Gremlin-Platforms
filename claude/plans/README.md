@@ -104,4 +104,5 @@
 - `export-import-fixes-contract.md` — decisions, data shapes and file owners for the Export / Import Device fixes of 2026-12-17
 - `handover-2026-12-17-export-import.md` — how the Export / Import Device fixes were finished (done 2026-12-17)
 - `2026-12-17-copy-undo-names-plan.md` — the three faults left: the modes of Copy to Another Stick, Undo after Save Profile As, two sticks with one name; done 2026-12-17
-- `2026-12-19-program-plugins/` — study for to-do 205, plugins that read other programs' keybinds (Elite Dangerous first); PLANNING, not approved to build
+- `2026-12-19-program-plugins/` — study for to-do 205, plugins that read other programs' keybinds (Elite Dangerous first); designed and checked against the code, to be built later on the user's word
+- `handover-2026-12-19-program-plugins.md` — where the program plugins stand and what comes next
