@@ -28,13 +28,5 @@ Read this after a compaction; the newest handover wins over older ones.
 Published from cc6a41f94, marked Latest, Setup exe and zip attached: https://github.com/swill008/Gremlin-Platforms/releases/tag/Gremlin-Platforms-R2-2.0.6
 CI run 50411950286 and release run 50416891631 are green. Not installed on the user's PC: they test the updater (installed: the local 2.0.5 build of 17:26). Commits after cc6a41f94 are records only and stay local until the next push.
 
-## Planning only, no code: several configurations per device in the Library (user, 2026-12-18 evening)
-It replaces the online device repository for now: "I dont want to do github I want to keep it local for now. we can work that out at a later date."
-The user's words: "the date as you have, description, and I can add/edit as necessary on the import or when I save to the library. one is my active device and the rest are stored". "I want items and configurations in the library to be dedicated intentional operation."
-Proposed to the user: no version numbers; a description box on save and on import (filled in from the sender's, may be blank); created and imported dates always shown, not editable; one Active configuration per device, "edited since saved" when the stick changed; Make Active in place of Restore to This Stick; an import never becomes active by itself; Save Configuration to Library… also on the Home card menu.
-Asked, NOT answered (a is recommended in each):
-1. Edits to the active one when another is made active: a) ask (save as new, replace, don't save); b) switch, safety copy only.
-2. Somebody else's configuration for a model the user owns: a) the import asks which stick, or a separate device; b) always its own row, as today.
-3. Bindings on Make Active: a) into the open profile; b) the profile they came from, as today.
-4. Automatic safety copies (autosaves): a) a view of their own; b) under each device, as today.
-Next: the answers, a picture of the window and the boxes, the user's OK, then spec (10) and code on their word.
+## BUILDING: several configurations per device in the Library (D-LIB-CONFIGS, user 2026-12-19: "go ahead and build it")
+Decisions, pictures and what is left out: `claude/plans/2026-12-19-library-configurations/PLAN.md` (read it first). Order: code analysis (audit folder of the same name), spec (10, 03, 08, glossary), contract, parallel build, one batch build and suites, pictures against the mock-ups, map and living documents, installer, install, live test, commit. No push or release without the user's word.
