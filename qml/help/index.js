@@ -15,10 +15,11 @@
 .import "device_library.js" as DeviceLibrary
 .import "tools.js" as Tools
 .import "options_profile.js" as OptionsProfile
+.import "plugins.js" as Plugins
 
 function _modules() {
     return [GettingStarted, HomeDevices, DeviceBindingsActions, LogicalDevice, Osc,
-            Modes, DeviceMappingEditor, DeviceLibrary, Tools, OptionsProfile]
+            Modes, DeviceMappingEditor, DeviceLibrary, Tools, OptionsProfile, Plugins]
 }
 
 var _book = null

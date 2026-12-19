@@ -448,7 +448,9 @@ function topics() {
                     "Pick the vJoy device by its output module name, then pick the output.",
                     "For an axis, choose <b>Absolute</b> (the vJoy axis follows the input) or <b>Relative</b>.",
                     "<b>Relative</b> moves the vJoy axis steadily while you hold the input off-center. <b>Speed</b> sets how fast.",
-                    "For a button, tick <b>Invert activation</b> if you want pressed and released swapped."
+                    "For a button, tick <b>Invert activation</b> if you want pressed and released swapped.",
+                    "For a hat output on a button, pick the <b>Direction</b> the hat points while you hold the button.",
+                    "For an axis output on a button in <b>Absolute</b> mode, pick <b>Button moves the axis to</b>: <b>Upper end</b> or <b>Lower end</b>."
                 ])
                 + _see([
                     "The output list offers only outputs that are ticked in Output Module Setup and that the vJoy device really has.",
@@ -458,6 +460,11 @@ function topics() {
                 + _good([
                     "If you switch to another vJoy device, the program keeps the same output when that device has it ticked. If not, it picks the first ticked output of the same kind.",
                     "A new Map to vJoy starts on the first ticked output this mode doesn't use yet. If every output is used, it starts on the first one.",
+                    "<b>Direction</b> and <b>Button moves the axis to</b> show only when they apply. A hat driven by a hat works as before.",
+                    "While you hold a button on a hat direction, the hat points that way. When you let go, it returns to the center.",
+                    "Two buttons on neighbouring directions of one hat, held together, give the diagonal. Otherwise the last button you pressed wins.",
+                    "While you hold a button on <b>Button moves the axis to</b>, the axis sits at that end. When you let go, it returns to the middle. If a real axis and a button drive the same vJoy axis, the last change wins.",
+                    "Stopping the profile or changing the mode lets go of a hat direction or axis end that a button holds.",
                     "A Relative axis stops when the input rests for 1 second, or when something else moves that vJoy axis.",
                     "If two inputs hold the same vJoy button, it stays pressed until both let go. Only Map to vJoy actions work this way. A macro or script that sets the button releases it at once.",
                     "If the vJoy driver fails while a script or a Condition is using it, the profile pauses. An error box says <b>Error encountered with vJoy.</b> and gives the reason.",
