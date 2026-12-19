@@ -1,0 +1,10 @@
+{
+  "interface_version": 1,
+  "convention": "cdecl",
+  "functions": {
+    "gremlin_plugin_interface_version": {"argtypes": [], "restype": "uint32_t"},
+    "gremlin_plugin_call": {"argtypes": ["const char*"], "restype": "const char*"},
+    "gremlin_plugin_free": {"argtypes": ["const char*"], "restype": "void"},
+    "gremlin_plugin_shutdown": {"argtypes": [], "restype": "void"}
+  }
+}
