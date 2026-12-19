@@ -2931,3 +2931,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-19 | Lead: merge cfg/base into rust-port (2 list conflicts, both kept), record guards | lead merge | - | ~1 min | 06:56-06:57 |
 | 2026-12-19 | Program plugins: code study, 6 read-only agents (Sonnet) | review / read-only study | 5-10 min | 2-5 min each | 05:53-05:58 |
 | 2026-12-19 | Lead: merge plan/program-plugins into rust-port (1 timings conflict, both kept), to-do 205, guard tests | lead merge | a few min (rough guess) | ~5 min | 06:59-07:04 |
+| 2026-12-19 | Lead: program plugins spec proposal (SPEC.md, page 15 S1-S27 + changes) | lead planning | 15-30 min (rough guess) | ~4 min | 06:59-07:03 |
+| 2026-12-19 | Lead: program plugins build contract, workspace members, 10 worktrees | lead planning | - | ~6 min | 07:03-07:09 |
+| 2026-12-19 | Program plugins step 1: 10 builder agents side by side (2 Opus, 8 Sonnet), no cargo | agent feature | 15-45 min each (rough guess) | 2-17 min each (FFI 2, ELITE-UI 3, LINK 3, EXAMPLE 4, QML 5, DOCS 5, CORE 7, VJOY 10, ELITE 10, HOST 17) | 07:11-07:28 |
+| 2026-12-19 | Lead: merge 9 branches (no conflicts), validity reconcile, plugins folder setting, deploy script, check + clippy + partial Rust tests, 5 fixes, merge HOST | lead merge + fixes | - | ~8 min | 07:21-07:29 |

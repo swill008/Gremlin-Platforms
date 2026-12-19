@@ -193,6 +193,13 @@ pub fn discover(shipped: &Path, user: &Path, state: &StateFile) -> Vec<Found> {
     let mut shipped_found = scan(shipped, true, state);
     let user_found = scan(user, false, state);
     for u in user_found {
+        // A shipped plugin keeps its data in <user plugins>\<id>\data: that folder has no
+        // plugin.json and is not a plugin of its own.
+        let data_only = !u.folder.join("plugin.json").exists()
+            && shipped_found.iter().any(|s| s.folder.file_name() == u.folder.file_name());
+        if data_only {
+            continue;
+        }
         let same = if matches!(u.state, PluginState::Failed(_)) {
             None
         } else {

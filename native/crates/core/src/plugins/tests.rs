@@ -388,6 +388,20 @@ fn the_same_id_in_both_folders_uses_the_shipped_one_and_says_so() {
     assert!(found.iter().any(|f| f.manifest.id == "other" && !f.shipped));
 }
 
+/// A shipped plugin's data folder (<user plugins>\<id>, no plugin.json) is not listed as a
+/// failed plugin of its own. Fails on the first version, which listed it as Failed.
+#[test]
+fn a_shipped_plugins_data_folder_is_not_a_plugin() {
+    let dir = Dir::new();
+    let shipped = dir.path().join("shipped");
+    let user = dir.path().join("user");
+    make_plugin(&shipped, "elite", b"e");
+    std::fs::create_dir_all(user.join("elite").join("data")).unwrap();
+    let found = discover(&shipped, &user, &state_in(&dir));
+    assert_eq!(found.len(), 1);
+    assert!(found[0].shipped && found[0].note.is_none());
+}
+
 #[test]
 fn another_interface_version_is_needs_update_and_never_hashed() {
     let dir = Dir::new();
