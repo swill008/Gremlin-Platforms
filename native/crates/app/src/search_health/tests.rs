@@ -731,7 +731,7 @@ fn the_search_index_finds_a_device_library_setups_bindings() {
             covers: None,
             module_file: String::new(),
             pack: pack.to_vec(),
-            entry: None,
+            ..SetupDraft::default()
         }],
         false,
         "Saved",

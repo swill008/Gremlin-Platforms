@@ -211,8 +211,9 @@ fn greyed_controls_name_their_reason_through_the_shared_handler() {
         "a greyed button has no hover"
     );
     let lib = src(include_str!("../../../../qml/WindowDeviceLibrary.qml"));
-    assert!(lib.contains("target: _exportButton"));
-    assert!(lib.contains("\"Pick one saved setup to export.\""));
+    assert!(lib.contains("enabled: canExport, tip: exportReason"));
+    let row = src(include_str!("../../../../qml/LibraryButtons.qml"));
+    assert!(row.contains("DisabledReason { target: _button; reason: _slot.entry.tip || \"\" }"));
 
     // Undo and Redo: the bar carries the reason, the actions page gives it while a pane is open.
     let bar = src(include_str!("../../../../qml/UndoBar.qml"));

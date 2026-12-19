@@ -259,7 +259,7 @@ fn save_profile_as_notes_the_old_and_new_path_in_the_library_and_no_history_entr
     w.host.set_profile_path(Some(first.clone()));
     let said = |p: &Path| p.to_string_lossy().into_owned();
     assert_eq!(
-        library.library().profile_renames_since(""),
+        paths(library.library().profile_renames_since("")),
         vec![(said(&second), said(&first))]
     );
     h.flush();
@@ -269,7 +269,7 @@ fn save_profile_as_notes_the_old_and_new_path_in_the_library_and_no_history_entr
     w.host.save(&third).unwrap();
     w.host.set_profile_path(Some(third.clone()));
     assert_eq!(
-        library.library().profile_renames_since(""),
+        paths(library.library().profile_renames_since("")),
         vec![(said(&second), said(&first)), (said(&first), said(&third))]
     );
 }
@@ -297,7 +297,7 @@ fn the_first_save_of_a_new_profile_is_noted_from_the_blank_name() {
     w.host.save(&file).unwrap();
     w.host.set_profile_path(Some(file.clone()));
     assert_eq!(
-        library.library().profile_renames_since(""),
+        paths(library.library().profile_renames_since("")),
         vec![(String::new(), file.to_string_lossy().into_owned())]
     );
     // The Library sees "" no longer as the open profile.
@@ -385,5 +385,51 @@ fn history_names_a_saved_device_by_the_one_rule() {
     assert!(!titles.iter().any(|t| t.contains("A device")), "{titles:?}");
 }
 
+/// 10 S82: an open Library follows the open profile and the bindings, but a burst of notices is
+/// one read of the list per 300 ms. Fails on the old code: there was no bundling (and nothing
+/// followed the profile).
+#[test]
+fn a_burst_of_profile_notices_is_one_refresh_per_300_ms() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::{Duration, SystemTime};
+
+    use gremlin_core::clock::VirtualClock;
+
+    let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(10));
+    let reads = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&reads);
+    let follow = bundled(
+        Arc::new(clock.clone()),
+        Arc::new(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+        }),
+    );
+    for _ in 0..10 {
+        follow();
+    }
+    clock.step(Duration::from_millis(100));
+    assert_eq!(reads.load(Ordering::SeqCst), 0, "it waits for the burst");
+    clock.step(Duration::from_millis(250));
+    assert_eq!(reads.load(Ordering::SeqCst), 1, "one read for ten notices");
+    follow();
+    clock.step(REFRESH_BUNDLE + Duration::from_millis(1));
+    assert_eq!(
+        reads.load(Ordering::SeqCst),
+        2,
+        "a later notice reads again"
+    );
+    clock.step(Duration::from_secs(5));
+    assert_eq!(
+        reads.load(Ordering::SeqCst),
+        2,
+        "and nothing runs by itself"
+    );
+}
+
 #[cfg(feature = "qt")]
 mod run_carry;
+
+/// The renames as (from, to): the model of a first save is the program's own.
+fn paths(renames: Vec<gremlin_core::library::ProfileRename>) -> Vec<(String, String)> {
+    renames.into_iter().map(|r| (r.from, r.to)).collect()
+}

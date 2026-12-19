@@ -1,7 +1,7 @@
 // -*- coding: utf-8; -*-
 // SPDX-License-Identifier: GPL-3.0-only
 
-// What a Copy or a Restore would do besides the stick's own settings, and what the user can
+// What a Copy or a Make Active would do besides the stick's own settings, and what the user can
 // choose about it (10 S69): outputs this PC doesn't have, modes it makes, what the actions do,
 // programs and profiles with Link…, missing Logical Device inputs.
 //
@@ -20,7 +20,7 @@ ColumnLayout {
     objectName: "libraryBefore"
 
     property string title: ""
-    // The answer of planCopy or planRestore; null: none yet.
+    // The answer of planCopy or planActive; null: none yet.
     property var plan: null
     // Also said in the box (a Restore has no list of its own for what won't come along).
     property var warnings: []
@@ -153,7 +153,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         Layout.leftMargin: Style.dp(14)
                         wrapMode: Text.Wrap
-                        text: "Other actions of this setup use " + _output.modelData.to + " too, so two inputs may press the same button."
+                        text: "Other actions of this configuration use " + _output.modelData.to + " too, so two inputs may press the same button."
                         color: Style.fgMuted
                     }
                 }

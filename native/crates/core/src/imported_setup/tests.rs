@@ -120,6 +120,34 @@ impl BuildPort for Library {
     ) -> Result<CurrentPack, String> {
         Err(String::new())
     }
+    fn draft(
+        &self,
+        _name: &str,
+        _guid: &str,
+        _profile: Option<&str>,
+        _title: &str,
+        _description: &str,
+    ) -> Result<crate::library::SetupDraft, String> {
+        Err(String::new())
+    }
+    fn save_configuration(
+        &self,
+        _name: &str,
+        _guid: &str,
+        _profile: Option<&str>,
+        _title: &str,
+        _description: &str,
+    ) -> LibResult {
+        LibResult::default()
+    }
+    fn digests(
+        &self,
+        _name: &str,
+        _guid: &str,
+        _profile: Option<&ProfileModel>,
+    ) -> (String, String) {
+        Default::default()
+    }
 }
 
 struct Rig {

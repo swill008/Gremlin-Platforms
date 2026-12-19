@@ -105,7 +105,7 @@ def register_config_options() -> None:
         (
             "device library",
             "device-library-folder",
-            "The Device Library: saved setups and autosaves.",
+            "The Device Library: configurations and autosaved configurations.",
         ),
     ):
         default = str(Path(gremlin.util.data_folder()) / name)

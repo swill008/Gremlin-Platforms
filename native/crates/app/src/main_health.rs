@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use gremlin_core::notices::MainThread;
 use gremlin_core::profile_xml::Profile;
-use gremlin_core::references::{self, type_name};
+use gremlin_core::references::type_name;
 use gremlin_core::search_index::{Callback, SearchIndex, SearchRow};
 use gremlin_core::sync::lock;
 use gremlin_core::usages::{iter_usages, UsageFacts};
@@ -143,7 +143,7 @@ pub(crate) fn cant_send_bindings(
             let use_ = r.usage;
             CantSendBinding {
                 // The one naming rule's name (02 S151), this profile holding the binding.
-                device_name: references::device_name(facts, &use_.device_guid, Some(profile)),
+                device_name: use_.device_name,
                 device_guid: use_.device_guid,
                 input_type: type_name(use_.input_type),
                 input_id: use_.input_id.to_value(),

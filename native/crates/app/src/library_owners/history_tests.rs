@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! LIB-HIST: each Device Library change is one History entry, as Python's `device_library._finish`
-//! wrote it, and the window's Undo and Redo put it back and do it again. Replayed against what the
-//! Python program recorded for the same layout and steps
-//! (`test/golden_files/make_library_history_expected.py`, `library_history_expected.json`), over
-//! the app's real owners: the Library's owner with History (its writer thread) whose host is the
-//! app's History host bound to the Library, the module store and the open profile. After each step:
-//! its answer, Edit's Undo and Redo texts, the Library entries it added and the Library folder.
-//! Races: a change while an Undo runs, two changes at once.
+//! LIB-HIST: each Device Library change is one History entry, and the window's Undo and Redo put
+//! it back and do it again. Replayed against `library_history_expected.json` (first made by the
+//! Python program, since removed; recorded again by the test after a change by design, 10 S72-S82:
+//! `GREMLIN_RECORD_GOLDEN=1`, the diff read against the spec), over the app's real owners: the
+//! Library's owner with History (its writer thread) whose host is the app's History host bound to
+//! the Library, the module store and the open profile. After each step: its answer, Edit's Undo
+//! and Redo texts, the Library entries it added, and the Library and profiles folders. Races: a
+//! change while an Undo runs, two changes at once.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
@@ -268,7 +268,7 @@ impl Rig {
     fn text_sha(&self, text: &Value) -> Value {
         match text {
             Value::String(s) => {
-                let normed = self.norm(&Value::String(super::tests::without_open_note(s)));
+                let normed = self.norm(&Value::String(super::tests::blank_uuids(s)));
                 json!(sha1_hex(normed.as_str().unwrap().as_bytes(), 40))
             }
             _ => Value::Null,
@@ -397,12 +397,20 @@ fn answer(op: &str, out: &Value) -> Value {
     }
 }
 
+/// Every Library change of the Python run, made again (`today` names the call the program has
+/// now), is a step Undo and Redo put back, and what it leaves is what was recorded when this
+/// was last reviewed: the answer, Edit's Undo and Redo texts, the History entries it added and
+/// the Library and profiles folders. To record again run this test once with
+/// `GREMLIN_RECORD_GOLDEN=1` and read the diff of `library_history_expected.json` against the
+/// spec before committing it.
 #[test]
-fn every_library_change_is_the_history_entry_python_wrote_and_undo_redo_put_it_back() {
+fn every_library_change_is_the_recorded_history_entry_and_undo_redo_put_it_back() {
     let rig = Rig::new();
     let golden: Value = serde_json::from_str(GOLDEN).unwrap();
     let calls = golden["calls"].as_array().unwrap();
     assert!(calls.len() > 40);
+    let record = std::env::var_os("GREMLIN_RECORD_GOLDEN").is_some();
+    let mut recorded: Vec<Value> = Vec::new();
     let steps = rig.host.steps();
     for (i, call) in calls.iter().enumerate() {
         let op = call["op"].as_str().unwrap();
@@ -440,22 +448,17 @@ fn every_library_change_is_the_history_entry_python_wrote_and_undo_redo_put_it_b
                 (json!({"ok": r.ok, "message": r.message}), Value::Null)
             }
             _ => {
+                let Some((method, args)) = super::tests::today(op, args) else {
+                    continue;
+                };
                 let out = rig
                     .backend
-                    .call(op, args)
+                    .call(&method, args)
                     .unwrap_or_else(|f| json!({"raised": format!("{}: {}", f.kind, f.message)}));
                 let noted = steps.note(since, "", None, None);
                 (out, json!(noted))
             }
         };
-        assert_eq!(
-            rig.norm(&answer(op, &out)),
-            answer(op, &call["out"]),
-            "{label}: the answer"
-        );
-        assert_eq!(noted, call["noted"], "{label}: a step or not");
-        assert_eq!(steps.undo_text(), call["undoText"], "{label}: Undo's text");
-        assert_eq!(steps.redo_text(), call["redoText"], "{label}: Redo's text");
         let found = rig.library_entries();
         let ids: Vec<String> = found
             .iter()
@@ -466,14 +469,28 @@ fn every_library_change_is_the_history_entry_python_wrote_and_undo_redo_put_it_b
             .rev()
             .map(|e| rig.shown_entry(e, &ids))
             .collect();
+        let got = json!({
+            "out": rig.norm(&answer(op, &out)),
+            "noted": noted,
+            "undoText": steps.undo_text(),
+            "redoText": steps.redo_text(),
+            "added": added,
+            "library": rig.library_files(),
+            "profiles": super::tests::profile_files(&rig.profiles),
+        });
+        if record {
+            let mut entry = call.clone();
+            for (key, value) in got.as_object().unwrap() {
+                entry[key.as_str()] = value.clone();
+            }
+            recorded.push(entry);
+            continue;
+        }
+        for key in ["out", "noted", "undoText", "redoText", "added", "profiles"] {
+            assert_eq!(got[key], call[key], "{label}: {key}");
+        }
         assert_eq!(
-            Value::Array(added),
-            call["added"],
-            "{label}: its History entries"
-        );
-        assert_eq!(
-            rig.library_files(),
-            call["library"],
+            got["library"], call["library"],
             "{label}: the Library folder"
         );
     }
@@ -483,6 +500,17 @@ fn every_library_change_is_the_history_entry_python_wrote_and_undo_redo_put_it_b
         .map(|e| e["id"].as_str().unwrap().to_owned())
         .collect();
     let all: Vec<Value> = found.iter().map(|e| rig.shown_entry(e, &ids)).collect();
+    if record {
+        let text =
+            serde_json::to_string_pretty(&json!({"calls": recorded, "entries": all})).unwrap();
+        std::fs::write(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../test/golden_files/library_history_expected.json"),
+            text + "\n",
+        )
+        .unwrap();
+        return;
+    }
     assert_eq!(Value::Array(all), golden["entries"], "every Library entry");
 }
 
@@ -497,8 +525,14 @@ fn a_change_while_undo_runs_is_an_entry_of_its_own() {
         let out = rig
             .backend
             .call(
-                "save_setup",
-                vec![json!("Left stick"), json!(LEFT_ID), json!([])],
+                "save_configuration",
+                vec![
+                    json!("Left stick"),
+                    json!(LEFT_ID),
+                    Value::Null,
+                    json!(""),
+                    json!(""),
+                ],
             )
             .unwrap();
         assert_eq!(out["ok"], true, "{out}");
@@ -514,8 +548,14 @@ fn a_change_while_undo_runs_is_an_entry_of_its_own() {
                 }
                 rig.backend
                     .call(
-                        "save_setup",
-                        vec![json!("Right stick"), json!(RIGHT_ID), json!([])],
+                        "save_configuration",
+                        vec![
+                            json!("Right stick"),
+                            json!(RIGHT_ID),
+                            Value::Null,
+                            json!(""),
+                            json!(""),
+                        ],
                     )
                     .unwrap()
             })
@@ -528,11 +568,17 @@ fn a_change_while_undo_runs_is_an_entry_of_its_own() {
         let found = rig.library_entries();
         let titles: Vec<&str> = found.iter().map(|e| e["title"].as_str().unwrap()).collect();
         assert_eq!(titles.len(), 3, "round {round}: {titles:?}");
-        assert!(titles.contains(&"Restored: Saved Left stick to the Device Library"));
-        assert!(titles.contains(&"Saved Right stick to the Device Library"));
+        let restored_title = |e: &&str| e.starts_with("Restored: ") && e.contains("Left stick");
+        assert!(titles.iter().any(restored_title), "{titles:?}");
+        assert!(
+            titles
+                .iter()
+                .any(|t| !t.starts_with("Restored: ") && t.contains("Right stick")),
+            "{titles:?}"
+        );
         let restored = found
             .iter()
-            .find(|e| e["title"] == "Restored: Saved Left stick to the Device Library")
+            .find(|e| e["title"].as_str().is_some_and(|t| restored_title(&t)))
             .unwrap();
         let files: Vec<&str> = restored["subject"]["files"]
             .as_array()
@@ -571,7 +617,10 @@ fn two_changes_at_once_are_two_entries() {
             for _ in 0..10 {
                 let out = rig
                     .backend
-                    .call("save_setup", vec![json!(name), json!(guid), json!([])])
+                    .call(
+                        "save_configuration",
+                        vec![json!(name), json!(guid), Value::Null, json!(""), json!("")],
+                    )
                     .unwrap();
                 assert_eq!(out["ok"], true, "{out}");
             }

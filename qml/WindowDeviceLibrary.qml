@@ -16,8 +16,9 @@ import "device_library_open.js" as DeviceLibraryOpen
 import "confirm.js" as Confirm
 
 // The Device Library (10 Device Library): every device the program has
-// known and its saved setups, with Copy, Swap and Change vJoy Output. Its
-// model (context property deviceLibrary) is the only thing it talks to.
+// known and its configurations, with a details pane whose place the pages
+// (Save, Import, Make Active, Copy...) take (S77). Its model (context
+// property deviceLibrary) is the only thing it talks to.
 ApplicationWindow {
     id: _lib
     objectName: "deviceLibraryWindow"
@@ -39,14 +40,8 @@ ApplicationWindow {
     readonly property bool isSetup: hasSel && details.kind === "setup"
     readonly property bool isDevice: hasSel && details.kind === "device"
     readonly property bool busy: lib ? lib.busy : false
-    // The last change's outcome, shown above the status bar (the shared
-    // message line, 01 S142).
-    readonly property string message: _message.text
-    readonly property bool messageBad: _message.failed
-    // The open delete question (01 S140), or null.
-    property var asking: null
     // The shared Rename box is open (01 S135).
-    readonly property bool renaming: _nameField.open
+    readonly property bool renaming: _details.renaming
 
     ToolWindowMemory {
         host: _lib
@@ -55,7 +50,24 @@ ApplicationWindow {
         defaultHeight: Style.fitHeight(Style.dp(720), Screen)
     }
 
-    EscapeCloses { host: _lib }
+    // Esc: out of the larger map, then back from a page, then the window closes (S77).
+    EscapeCloses { host: _lib; enabled: !_lib.pageOpen && !_details.large }
+    Shortcut {
+        sequences: [StandardKey.Cancel]
+        enabled: _lib.pageOpen || _details.large
+        onActivated: {
+            if (_lib.pageOpen)
+                _lib.leavePage()
+            else
+                _details.wantsLarge = false
+        }
+    }
+    onClosing: (close) => {
+        if (!pageOpen || !page.dirty || _sent)
+            return
+        close.accepted = false
+        leaveThen(function() { _lib.close() })
+    }
 
     // 07 S2, 10 S2 (gripe 74): the window opens on the device used last in it, kept in the
     // program's settings under its own name (placement "tool-rows": "deviceLibrary").
@@ -80,10 +92,16 @@ ApplicationWindow {
     Component.onCompleted: if (lib) lib.refresh()
     onActiveChanged: if (active && lib && !busy) lib.refresh()
 
-    // Opens on a device and, for the card menu items, its dialog (S2).
+    // Opens on a device and, for the card menu items, its page (S2).
     function openOn(deviceName, guid, action) {
         if (!lib)
             return
+        // Opened from the menu again: an open page stays.
+        if (pageOpen && !deviceName.length && !guid.length)
+            return
+        leaveThen(function() { _openOn(deviceName, guid, action) })
+    }
+    function _openOn(deviceName, guid, action) {
         lib.refresh()
         var key = (deviceName.length || guid.length) ? lib.findDevice(deviceName, guid) : ""
         if (key.length)
@@ -102,6 +120,77 @@ ApplicationWindow {
             openSwap()
         else if (action === "output")
             openOutput()
+        else if (action === "save") {
+            if (canSave)
+                openSave()
+            else
+                showMessage(saveReason, true)
+        }
+    }
+
+    // | Pages (S77): one at a time, in the details' place
+
+    property string pageKey: ""
+    readonly property bool pageOpen: pageKey.length > 0
+    readonly property var page: _pages[pageKey] || null
+    readonly property var _pages: ({
+        "save": _savePage, "import": _importPage, "active": _activePage, "copy": _copyPage,
+        "swap": _swapPage, "output": _outputPage, "tidy": _tidyPage, "settings": _settingsPage
+    })
+    // The page's change was asked for; its result closes the page.
+    property bool _sent: false
+    // Edit Bindings on a configuration that isn't active: the device whose bindings open once
+    // it is (S80).
+    property string _editAfter: ""
+
+    function openPage(name, d, editAfter) {
+        leaveThen(function() {
+            // Open before it reads: a file refused at once closes it again.
+            _editAfter = editAfter || ""
+            pageKey = name
+            _pages[name].openFor(d)
+        })
+    }
+    function closePage() {
+        pageKey = ""
+        _sent = false
+        _editAfter = ""
+    }
+    function leavePage() { leaveThen(function() {}) }
+    // Leaves the open page, asking first when something was typed or changed, then runs.
+    function leaveThen(run) {
+        if (pageOpen && page.dirty && !_sent) {
+            Confirm.ask(_lib, {
+                title: "Leave this page?",
+                text: "What you typed or chose here isn't saved.",
+                note: "Nothing in the Device Library changes.",
+                action: "Leave Page",
+                cancelText: "Stay",
+                onAccept: function() { _lib.closePage(); run() }
+            })
+            return
+        }
+        if (pageOpen)
+            closePage()
+        run()
+    }
+    function acceptPage() {
+        if (!pageOpen || !page.mainEnabled || busy)
+            return
+        _sent = true
+        page.accept()
+    }
+    // The page's own change came back: done, it closes; failed, it stays.
+    function _pageResult(op, ok) {
+        if (!_sent || op !== (pageKey === "active" ? "makeActive" : pageKey))
+            return
+        _sent = false
+        if (!ok)
+            return
+        var key = _editAfter
+        closePage()
+        if (key.length)
+            Qt.callLater(function() { _lib.toMain("editBindings", key) })
     }
 
     // S54: after Remove, Delete or Clear Setup the line ends with Undo.
@@ -115,17 +204,14 @@ ApplicationWindow {
     // 01 S140: the shared question. History can put every Library delete
     // back (S51), and the question says where.
     function askConfirm(title, text, action, run) {
-        var dlg = Confirm.ask(_lib, {
+        Confirm.ask(_lib, {
             title: title,
             text: text,
             undoable: true,
             note: "You can restore it from Tools › History.",
             action: action,
-            onAccept: function() { _lib.asking = null; run() },
-            onCancel: function() { _lib.asking = null }
+            onAccept: run
         })
-        if (dlg)
-            asking = dlg
     }
 
     // S53: Edit › Undo / Redo, the menus' buttons and the message line's
@@ -137,30 +223,26 @@ ApplicationWindow {
     readonly property string redoTitle: _stepTitle(redoText, "Redo")
     // The newest step was an Undo: the status bar says what Redo puts back.
     property bool justUndid: false
-    // S53a: the status bar's last change (nothing before any change).
-    readonly property string lastChangeText: justUndid && redoTitle.length
-        ? "Undone: " + redoTitle
-        : (undoTitle.length ? "Last change: " + undoTitle : "")
     function _stepTitle(text, word) {
         return text.indexOf(word + " ") === 0 ? text.slice(word.length + 1)
             : (text === word ? "" : text)
     }
     function undo() {
-        if (lib && !busy && undoText.length) {
+        if (lib && free && undoText.length) {
             justUndid = true
             lib.undo()
         }
     }
     function redo() {
-        if (lib && !busy && redoText.length) {
+        if (lib && free && redoText.length) {
             justUndid = false
             lib.redo()
         }
     }
     function _undoHeader() {
         return [
-            { label: "Undo", enabled: !busy && undoText.length > 0, run: function() { _lib.undo() } },
-            { label: "Redo", enabled: !busy && redoText.length > 0, run: function() { _lib.redo() } }
+            { label: "Undo", enabled: free && undoText.length > 0, run: function() { _lib.undo() } },
+            { label: "Redo", enabled: free && redoText.length > 0, run: function() { _lib.redo() } }
         ]
     }
 
@@ -170,10 +252,10 @@ ApplicationWindow {
         return !!f && ("cursorPosition" in f)
     }
 
-    // S55: Delete… on a saved setup, Remove from Library… on a device not
+    // S55: Delete… on a configuration, Remove from Library… on a device not
     // plugged in; nothing on a plugged-in stick or a built-in input.
     function deleteKey() {
-        if (_typing() || Confirm.isOpen(_lib) || _restoreDlg.opened || renaming || !canDelete)
+        if (_typing() || Confirm.isOpen(_lib) || renaming || !canDelete)
             return
         if (isDevice && !several && (deviceConnected || builtIn))
             return
@@ -182,32 +264,38 @@ ApplicationWindow {
 
     // What each change says when it is done.
     readonly property var doneText: ({
-        "copy": "Copied. The program kept an autosave of the stick first, and Edit › Undo puts it back.",
-        "swap": "Swapped. The program kept an autosave of each stick first, and Edit › Undo puts them back.",
+        "copy": "Copied. The program kept an autosaved configuration of the stick first, and Edit › Undo puts it back.",
+        "swap": "Swapped. The program kept an autosaved configuration of each stick first, and Edit › Undo puts them back.",
         "output": "The vJoy output changed. Edit › Undo puts it back.",
         "undo": "Undone.",
         "redo": "Redone.",
-        "import": "The device file was added as a saved setup.",
-        "export": "The saved setup was exported.",
+        "import": "The configuration is in the Device Library. Your stick doesn't change until you choose Make Active.",
+        "export": "The configuration was exported.",
         "delete": "Deleted.",
         "tidy": "The Library was tidied.",
-        "save": "Saved to the Device Library.",
+        "save": "The configuration is saved in the Device Library.",
         "settings": "Device Library Settings saved.",
         "remove": "Removed from the Library.",
-        "deleteSetups": "The saved setups were deleted. The stick keeps its settings.",
+        "deleteSetups": "The configurations were deleted. The stick keeps its settings.",
         "deleteMany": "Deleted.",
         "resetName": "The name is back to the device's own name. Edit › Undo puts your name back.",
-        "keep": "Kept as your own. The autosave limit never removes it.",
-        "restore": "Restored. The program kept an autosave of the stick first, and Edit › Undo puts it back.",
-        "exportCurrent": "The current setup was exported."
+        "makeActive": "It's the active configuration now. Edit › Undo puts everything back.",
+        "exportCurrent": "The device's settings were exported."
     })
+    // Answers to questions, not changes: whoever asked reads them.
+    readonly property var _reads: ["profiles", "contents", "mapDoc", "compare", "lookAtFile"]
 
     Connections {
         target: _lib.lib
         function onResult(res) {
             var op = res.op
-            if (op === "profiles" || op.indexOf("plan") === 0)
+            // A file of another kind is refused before it is read, with no ticket for the page.
+            var refused = op === "lookAtFile" && res.ok !== true && res.ticket === undefined
+            if (refused)
+                _lib.closePage()
+            else if (_lib._reads.indexOf(op) >= 0 || op.indexOf("plan") === 0)
                 return
+            _lib._pageResult(op, res.ok === true)
             if (!res.ok) {
                 _lib.showMessage(res.error || "That didn't work.", true)
                 return
@@ -226,25 +314,36 @@ ApplicationWindow {
     // | Actions (menus and the details' buttons)
 
     readonly property bool deviceConnected: hasSel && details.connected === true
-    // S6: a built-in input (Keyboard, OSC) offers only Save, Restore,
-    // Export, Rename and Edit Description.
+    // S6: an internal input (Keyboard, OSC, the Logical Device) has no Copy, Swap, Change vJoy
+    // Output or Remove.
     readonly property bool builtIn: hasSel && details.builtIn === true
-    // Copy takes a saved setup, or a device's current settings (S22): on a
-    // device with none here (deleted, from a pack), its newest saved setup.
+    // Nothing runs and no page is open: what changes the Library at once can be used.
+    readonly property bool free: !busy && !pageOpen
+    readonly property bool isAutosave: isSetup && details.autosave === true
+    readonly property bool isActive: isSetup && details.active === true
+    // Its own stick is here: plugged in, or a module file (S48, D-OFFLINE-EDIT).
+    readonly property bool stickHere: hasSel && (details.connected === true || builtIn
+        || (details.module || "").length > 0)
+    // Copy takes a configuration, or a device's current settings (S22): on a
+    // device with none here (deleted, from a device file), its newest configuration.
     readonly property bool canCopy: !busy && hasSel && !several && !builtIn
         && (isSetup || details.hasCurrent === true || details.count > 0)
-    // S12: what the device has now (a module file, or plugged in: its
-    // bindings) can be saved; a Deleted or pack-only device has nothing.
-    readonly property bool canSave: !busy && hasSel && !several && details.hasCurrent === true
+    // S75: what the device has now (a module file, or plugged in: its bindings); an
+    // autosaved configuration is kept for good.
+    readonly property bool canSave: !busy && hasSel && !several
+        && (isAutosave || details.hasCurrent === true)
+    readonly property bool canExport: !busy && hasSel && !several
+        && (isSetup || details.hasCurrent === true)
+    readonly property bool canSwap: !busy && !several && deviceConnected && !builtIn
     // S30: any stick with an id, plugged in or not.
     readonly property bool canOutput: !busy && hasSel && !several && !builtIn && (details.guid || "").length > 0
-    // S15: a saved setup; a device not connected (Remove from Library); a
-    // connected one's saved setups (Delete Saved Setups). S50: several.
+    // S15: a configuration; a device not connected (Remove from Library); a
+    // connected one's configurations (Delete Configurations). S50: several.
     readonly property var picked: lib ? lib.selectedKeys : []
     readonly property bool several: picked.length > 1
-    readonly property bool canDelete: !busy && hasSel && !(isDevice && builtIn)
+    readonly property bool canDelete: free && hasSel && !(isDevice && builtIn)
         && (several ? manyAction().length > 0
-                    : (isSetup || !deviceConnected || details.count > 0))
+                    : (isSetup || !deviceConnected || _kept(details.key).length > 0))
 
     // Why Swap, Change vJoy Output and Delete can't be used now (01 S206).
     readonly property string busyReason: "Wait until the Library finishes."
@@ -252,47 +351,110 @@ ApplicationWindow {
         : !hasSel ? "Pick a device first."
         : "You can only swap a stick that's plugged in."
     readonly property string outputReason: busy ? busyReason
-        : "Pick a device or one of its saved setups first."
+        : "Pick a device or one of its configurations first."
     readonly property string deleteReason: busy ? busyReason
-        : !hasSel ? "Pick a device or a saved setup first."
+        : !hasSel ? "Pick a device or a configuration first."
         : several ? "Remove from Library only works on devices that aren't plugged in."
-        : "This device has no saved setups to delete."
+        : "This device has no configurations to delete."
+    readonly property string saveReason: busy ? busyReason
+        : "There's nothing to save yet. Set the device up first."
+    readonly property string exportReason: busy ? busyReason
+        : "There's nothing to export yet. Set the device up first."
+    readonly property string copyReason: busy ? busyReason
+        : "This device has nothing to copy yet."
+    // A device file's stick that isn't here (S70).
+    readonly property string stickReason: busy ? busyReason
+        : "This stick isn't on this PC. Use Copy to Another Stick instead."
+
+    // The details' buttons (S80).
+    readonly property var detailButtons: {
+        if (!hasSel)
+            return []
+        if (several) {
+            var remove = manyAction() !== "delete"
+            return [{ id: remove ? "remove" : "delete", text: remove ? "Remove from Library…" : "Delete…",
+                      kind: "danger", enabled: canDelete, tip: deleteReason }]
+        }
+        var save = { id: "save", text: "Save Configuration to Library…", kind: isAutosave && !isActive ? "plain" : "main",
+                     enabled: canSave, tip: saveReason }
+        var edit = { id: "editBindings", text: "Edit Bindings…", kind: "plain", enabled: !busy && stickHere, tip: stickReason }
+        var copy = { id: "copy", text: "Copy to Another Stick…", kind: "plain", enabled: canCopy, tip: copyReason }
+        var exporting = { id: "export", text: "Export…", kind: "plain", enabled: canExport, tip: exportReason }
+        var activate = { id: "active", text: "Make Active", kind: "main", enabled: !busy && stickHere, tip: stickReason }
+        var red = isSetup ? { id: "delete", text: "Delete…", kind: "danger", enabled: canDelete, tip: deleteReason }
+            : deviceConnected ? { id: "clear", text: "Clear Setup…", kind: "danger", enabled: free, tip: busyReason }
+            : { id: "remove", text: "Remove from Library…", kind: "danger", enabled: canDelete, tip: deleteReason }
+        if (isAutosave)
+            return isActive ? [save, edit, exporting, red] : [activate, edit, save, exporting, red]
+        if (builtIn)
+            return isDevice ? [save, edit, exporting] : [isActive ? save : activate, edit, exporting, red]
+        return [isDevice || isActive ? save : activate, edit, copy, exporting, red]
+    }
+    readonly property var detailMore: {
+        if (!hasSel || several || builtIn || isAutosave)
+            return []
+        var output = { id: "output", text: "Change vJoy Output…", enabled: canOutput, tip: outputReason }
+        return isSetup ? [output]
+            : [{ id: "swap", text: "Swap with Another Stick…", enabled: canSwap, tip: swapReason }, output]
+    }
+    readonly property var _buttonRuns: ({
+        "save": openSave, "active": openMakeActive, "editBindings": editBindings, "copy": openCopy,
+        "export": exportNow, "swap": openSwap, "output": openOutput, "clear": askClearSetup,
+        "delete": askDelete, "remove": askDelete
+    })
 
     function openCopy() {
-        if (!hasSel)
-            return
+        // The question first: staying on a page keeps the selection.
+        if (hasSel)
+            leaveThen(_openCopy)
+    }
+    function _openCopy() {
         if (isDevice && details.hasCurrent !== true) {
             var newest = lib.newestSetup(details.key)
             if (!newest.length) {
-                showMessage(details.name + " has nothing to copy. It isn't set up here and has no saved setup.", true)
+                showMessage(details.name + " has nothing to copy. It isn't set up here and has no configuration.", true)
                 return
             }
             lib.select(newest)
         }
-        _copyDlg.openFor(details)
+        openPage("copy", details)
     }
-    function openSwap() { if (hasSel) _swapDlg.openFor(details) }
-    function openOutput() { if (hasSel) _outputDlg.openFor(details) }
-    function openSave() { if (hasSel) _saveDlg.openFor(details) }
+    function openSwap() { if (hasSel) openPage("swap", details) }
+    function openOutput() { if (hasSel) openPage("output", details) }
+    // An autosaved configuration is kept as it is; anything else saves what its device has now.
+    function openSave() {
+        if (!hasSel)
+            return
+        openPage("save", isDevice || isAutosave ? details
+            : { kind: "device", key: details.deviceKey, deviceKey: details.deviceKey,
+                name: details.deviceName, guid: details.guid, module: details.module })
+    }
+    function openMakeActive() { if (isSetup) openPage("active", details) }
+    function openImport(url) { openPage("import", { url: String(url) }) }
+    function editBindings() {
+        if (!hasSel)
+            return
+        if (isDevice || isActive)
+            toMain("editBindings", details.deviceKey)
+        else
+            openPage("active", details, details.deviceKey)
+    }
     // F2 / Rename…: the shared Rename box (01 S135) on the selected item;
     // what it saves goes to that item (10 S7: a device's Home card too).
-    property string renameKey: ""
     function startRename() {
-        if (!hasSel || busy || several || _nameField.open)
+        if (!hasSel || !free || several || renaming)
             return
-        renameKey = details.key
-        _nameField.name = details.name
-        _nameField.start()
+        _details.startRename()
     }
     // Reset Name (10 S68): takes the user's name off the selected device, no
     // question first (History can restore it).
     function resetName() {
-        if (!hasSel || busy || several || isSetup || details.renamed !== true)
+        if (!hasSel || !free || several || isSetup || details.renamed !== true)
             return
         _lib.lib.resetName(details.key)
     }
     // Edit › Delete… and the details' Delete…: what S15 gives the
-    // selection (on a connected device, its saved setups).
+    // selection (on a connected device, its configurations).
     function askDelete() {
         if (!canDelete)
             return
@@ -300,9 +462,10 @@ ApplicationWindow {
             askMany()
         else if (isSetup) {
             var key = details.key
-            askConfirm("Delete the saved setup “" + details.name + "”?",
-                       "The Device Library no longer keeps it.",
-                       "Delete Saved Setup", function() { _lib.lib.deleteItem(key) })
+            askConfirm("Delete the configuration “" + (details.title || details.name) + "”?",
+                       "The Device Library no longer keeps it."
+                       + (isActive ? " The stick keeps its settings." : ""),
+                       "Delete Configuration", function() { _lib.lib.deleteItem(key) })
         }
         else if (!deviceConnected)
             askRemove()
@@ -313,18 +476,32 @@ ApplicationWindow {
     // | Deleting by the device's state (S15, S47): each asks first and
     // names what goes.
 
-    function _setupsText(n) {
-        return n === 1 ? "its saved setup" : "its " + n + " saved setups"
+    // What the Library keeps of a device: "3 configurations and 2 autosaved configurations",
+    // "" for nothing.
+    function _kept(key) {
+        var all = lib ? lib.configurationsOf(key) : []
+        var autosaved = 0
+        for (var i = 0; i < all.length; i++)
+            if (all[i].autosave === true)
+                autosaved += 1
+        var own = all.length - autosaved
+        var out = []
+        if (own)
+            out.push(own === 1 ? "1 configuration" : own + " configurations")
+        if (autosaved)
+            out.push(autosaved === 1 ? "1 autosaved configuration" : autosaved + " autosaved configurations")
+        return out.join(" and ")
     }
 
-    // A not connected device: it and all its saved setups, and its module
+    // A not connected device: it and all its configurations, and its module
     // file here first, as Home's Delete Device does (autosave first,
     // refused while the profile runs).
     function askRemove() {
         var key = details.key
         var plan = lib.removalPlan(key)
+        var kept = _kept(key)
         var heading = "Remove " + details.name
-            + (details.count > 0 ? " and " + _setupsText(details.count) : "")
+            + (kept.length ? " and its " + kept : "")
             + " from the Library?"
         // Delete Device's autosave goes too; History keeps it all (S51).
         var body = plan.module_file ? "Its folder here (settings, map, images) is removed too." : ""
@@ -335,7 +512,7 @@ ApplicationWindow {
     function askClearSetup() {
         var key = details.key
         askConfirm("Clear the setup of " + details.name + "?",
-                   "This works like Delete Device on Home. The program first keeps an autosave in the Device Library, "
+                   "This works like Delete Device on Home. The program first keeps an autosaved configuration, "
                    + "then removes the module file and its bindings. The stick stays plugged in, "
                    + "with no setup.",
                    "Clear Setup", function() { _lib.runClearSetup(key) })
@@ -343,10 +520,9 @@ ApplicationWindow {
 
     function askDeleteSetups() {
         var key = details.key
-        askConfirm("Delete " + details.name + "'s "
-                   + (details.count === 1 ? "saved setup" : details.count + " saved setups") + "?",
+        askConfirm("Delete " + details.name + "'s " + _kept(key) + "?",
                    "The Device Library no longer keeps them. The stick keeps its settings.",
-                   "Delete Saved Setups", function() { _lib.lib.deleteSavedSetups(key) })
+                   "Delete Configurations", function() { _lib.lib.deleteSavedSetups(key) })
     }
 
     // S50: what Delete… / Remove from Library… does to several rows ("" when
@@ -354,7 +530,6 @@ ApplicationWindow {
     function manyAction() {
         if (!lib || picked.length < 2)
             return ""
-        var rows = lib.rows
         var kind = ""
         for (var i = 0; i < picked.length; i++) {
             var row = _rowOf(picked[i])
@@ -366,6 +541,8 @@ ApplicationWindow {
         }
         return kind === "device" ? "remove" : (kind === "setup" ? "delete" : "")
     }
+    // A device's icon when it has no picture.
+    function _glyphOf(row) { return row && row.icon === "keyboard" ? "\uF451" : "\uF448" }
     function _rowOf(key) {
         var rows = lib ? lib.rows : []
         for (var i = 0; i < rows.length; i++)
@@ -381,34 +558,30 @@ ApplicationWindow {
             return
         var keys = picked.slice()
         var lines = []
-        var setups = 0
         var files = 0
         for (var i = 0; i < keys.length; i++) {
             var row = _rowOf(keys[i])
             if (!row)
                 continue
-            setups += row.count || 0
+            var kept = what === "remove" ? _kept(keys[i]) : ""
             if (what === "remove" && lib.removalPlan(keys[i]).module_file)
                 files += 1
-            lines.push("•  " + (row.label || row.name)
-                       + (what === "remove" && row.count ? "  (" + row.countText.toLowerCase() + ")" : ""))
+            lines.push("•  " + (row.title || row.label || row.name) + (kept.length ? "  (" + kept + ")" : ""))
         }
         if (what === "delete")
-            askConfirm("Delete these " + keys.length + " saved setups?",
+            askConfirm("Delete these " + keys.length + " configurations?",
                        lines.join("\n") + "\n\nThe Device Library no longer keeps them.",
-                       "Delete Saved Setups", function() { _lib.lib.deleteMany(keys) })
+                       "Delete Configurations", function() { _lib.lib.deleteMany(keys) })
         else
-            askConfirm("Remove these " + keys.length + " devices"
-                       + (setups ? " and their " + (setups === 1 ? "saved setup" : setups + " saved setups") : "")
-                       + " from the Library?",
+            askConfirm("Remove these " + keys.length + " devices and their configurations from the Library?",
                        lines.join("\n")
                        + (files ? "\n\nA device folder that's still here is removed too, as Delete Device does on Home. "
-                                  + "The program keeps an autosave first." : ""),
+                                  + "The program keeps an autosaved configuration first." : ""),
                        "Remove from Library", function() { _lib.runRemove(keys) })
     }
 
     // To the main window (Main.qml libraryAction): Home's Delete Device,
-    // Module Setup, Device Mapping Editor, Show on Home (S15, S44). Its Result.
+    // Module Setup, Device Mapping Editor, Device Bindings, Show on Home (S15, S44, S80). Its Result.
     function toMain(action, key) {
         var raw = DeviceLibraryOpen.toMain(action, lib.deviceTarget(key))
         var res = {}
@@ -461,34 +634,19 @@ ApplicationWindow {
         if (!ok)
             return
         lib.refresh()
-        showMessage("The setup is cleared. The program kept an autosave in the Device Library first.", false, true)
-    }
-
-    // S48: back on its own stick, as Copy does.
-    // S6: Restore… on a built-in input puts back its newest saved setup.
-    function askRestoreNewest() {
-        if (!hasSel || details.count < 1)
-            return
-        var newest = lib.newestSetup(details.key)
-        if (!newest.length)
-            return
-        lib.select(newest)
-        askRestore()
-    }
-
-    function askRestore() {
-        _restoreDlg.openFor(details)
-    }
-
-    function editDescription() {
-        _description.forceActiveFocus()
-        _description.cursorPosition = _description.text.length
+        showMessage("The setup is cleared. The program kept an autosaved configuration first.", false, true)
     }
 
     // The suggested file name for the selection: a device file (.gmap,
     // S60; D-FIXLIST-B2: the only kind written or read).
     function _packName() {
-        return details.name.replace(/[\\/:*?"<>|]/g, "_") + ".gmap"
+        return (details.title || details.name).replace(/[\\/:*?"<>|]/g, "_") + ".gmap"
+    }
+    function exportNow() {
+        if (isSetup)
+            exportSaved()
+        else if (isDevice)
+            exportCurrent()
     }
     function exportSaved() {
         _exportFile.key = details.key
@@ -509,21 +667,18 @@ ApplicationWindow {
     function rowMenuModel() {
         if (!lib)
             return MenuModel.menu("", "", [], [])
-        var free = !busy
         if (!menuKey.length)
             return MenuModel.menu("library-space", "Device Library", [
-                MenuModel.action("Import Device…", function() { _importFile.open() }, free),
+                MenuModel.action("Import Device…", function() { _importFile.open() }, !busy),
                 MenuModel.action("Expand All", function() { _lib.lib.setAllOpen(true) }),
                 MenuModel.action("Collapse All", function() { _lib.lib.setAllOpen(false) }),
-                MenuModel.action("Device Library Settings…", function() { _settingsDlg.openNow() }, free)
+                MenuModel.action("Device Library Settings…", function() { _lib.openPage("settings", null) }, !busy)
             ], [], _lib._undoHeader())
         var d = details
         var row = _rowOf(menuKey)
-        // Its own stick is here: plugged in, or a module file (S48, D-OFFLINE-EDIT).
-        var stickHere = d.connected === true || d.builtIn === true || (d.module || "").length > 0
         if (several) {
             var what = manyAction()
-            var title = picked.length + (row && row.kind === "device" ? " devices" : " saved setups")
+            var title = picked.length + (row && row.kind === "device" ? " devices" : " configurations")
             return MenuModel.menu("library-many", title, [
                 what === "delete" ? MenuModel.action("Delete…", function() { _lib.askMany() }, free, { danger: true }) : null,
                 what === "remove" ? MenuModel.action("Remove from Library…", function() { _lib.askMany() }, free, { danger: true }) : null,
@@ -537,68 +692,66 @@ ApplicationWindow {
             ], [], _lib._undoHeader())
         }
         if (d.kind === "setup") {
-            var autosave = d.origin === "autosave" && !d.own
-            var ownBuiltIn = d.builtIn === true
-            return MenuModel.menu("library-setup", d.name, [
-                ownBuiltIn ? null
-                    : MenuModel.action("Copy to Another Stick…", function() { _lib.openCopy() }, free),
-                // A device file's stick that isn't here: greyed, and the tooltip says the way
-                // (S70).
-                MenuModel.action("Restore to This Stick…", function() { _lib.askRestore() },
-                                 free && stickHere,
-                                 stickHere || d.origin !== "pack" ? undefined : {
-                                     shownOff: true,
-                                     tip: "This stick isn't on this PC. Use Copy to Another Stick instead." }),
-                MenuModel.action("Export…", function() { _lib.exportSaved() }, free),
+            // A device file's stick that isn't here: greyed, and the tooltip says the way (S70).
+            var tip = { shownOff: true, tip: stickHere ? "" : stickReason }
+            return MenuModel.menu("library-setup", d.title || d.name, [
+                isActive ? null
+                    : MenuModel.action("Make Active", function() { _lib.openMakeActive() }, !busy && stickHere, tip),
+                isActive || isAutosave
+                    ? MenuModel.action("Save Configuration to Library…", function() { _lib.openSave() }, canSave) : null,
+                MenuModel.action("Edit Bindings…", function() { _lib.editBindings() }, !busy && stickHere, tip),
+                isAutosave ? null
+                    : MenuModel.action("Copy to Another Stick…", function() { _lib.openCopy() }, canCopy),
+                MenuModel.action("Export…", function() { _lib.exportSaved() }, canExport),
+                isAutosave ? null
+                    : MenuModel.action("Change vJoy Output…", function() { _lib.openOutput() }, canOutput),
                 MenuModel.action("Rename…", function() { _lib.startRename() }, free, { hint: "F2" }),
-                MenuModel.action("Edit Description", function() { _lib.editDescription() }, free),
+                MenuModel.action("Edit Description", function() { _details.editDescription() }, free),
                 MenuModel.action("Show in History", function() { _lib.toMain("history", d.deviceKey) }),
-                autosave ? MenuModel.action("Keep This Autosave", function() { _lib.lib.keep(d.key) }, free) : null,
                 MenuModel.action("Delete…", function() { _lib.askDelete() }, free, { danger: true })
             ], [], _lib._undoHeader())
         }
-        if (d.builtIn === true)
-            return MenuModel.menu("library-builtin", d.name + " · Built-in input", [
-                MenuModel.action("Save to Device Library…", function() { _lib.openSave() }, canSave),
-                MenuModel.action("Restore…", function() { _lib.askRestoreNewest() }, free && d.count > 0),
-                MenuModel.action("Export…", function() { _lib.exportCurrent() }, free),
+        if (builtIn)
+            return MenuModel.menu("library-builtin", d.name + " · Internal input", [
+                MenuModel.action("Save Configuration to Library…", function() { _lib.openSave() }, canSave),
+                MenuModel.action("Edit Bindings…", function() { _lib.editBindings() }, !busy),
+                MenuModel.action("Export…", function() { _lib.exportCurrent() }, canExport),
                 MenuModel.action("Rename…", function() { _lib.startRename() }, free, { hint: "F2" }),
                 d.renamed === true ? MenuModel.action("Reset Name", function() { _lib.resetName() }, free) : null,
-                MenuModel.action("Edit Description", function() { _lib.editDescription() }, free)
+                MenuModel.action("Edit Description", function() { _details.editDescription() }, free)
             ], [], _lib._undoHeader())
         var connected = d.connected === true
-        var current = d.hasCurrent === true
-        // It has a card on Home: plugged in, or a module file here.
-        var card = connected || (d.module || "").length > 0
         // D-10-DELETE-CLARITY: the title names the state the delete items
         // depend on; each one's tooltip says what it does (D-10-MENU-TIPS).
         var stateText = connected ? "Connected" : (d.state === "deleted" ? "Deleted" : "Not connected")
         return MenuModel.menu("library-device", d.name + " · " + stateText, [
-            MenuModel.action("Copy to Another Stick…", function() { _lib.openCopy() }, free && current),
-            MenuModel.action("Swap with Another Stick…", function() { _lib.openSwap() }, free && connected),
+            MenuModel.action("Save Configuration to Library…", function() { _lib.openSave() }, canSave),
+            MenuModel.action("Edit Bindings…", function() { _lib.editBindings() }, !busy && stickHere),
+            MenuModel.action("Copy to Another Stick…", function() { _lib.openCopy() }, canCopy),
+            MenuModel.action("Export…", function() { _lib.exportCurrent() }, canExport),
+            MenuModel.action("Swap with Another Stick…", function() { _lib.openSwap() }, canSwap),
             MenuModel.action("Change vJoy Output…", function() { _lib.openOutput() }, canOutput),
-            MenuModel.action("Save to Device Library…", function() { _lib.openSave() }, canSave),
-            MenuModel.action("Export Current Setup…", function() { _lib.exportCurrent() }, free && current),
             MenuModel.action("Rename…", function() { _lib.startRename() }, free, { hint: "F2" }),
             d.renamed === true ? MenuModel.action("Reset Name", function() { _lib.resetName() }, free) : null,
-            MenuModel.action("Edit Description", function() { _lib.editDescription() }, free),
-            MenuModel.action("Open Module Setup…", function() { _lib.toMain("moduleSetup", d.key) }, card),
-            MenuModel.action("Open Device Mapping Editor", function() { _lib.toMain("deviceMappingEditor", d.key) }, card),
-            MenuModel.action("Show on Home", function() { _lib.toMain("home", d.key) }, card),
+            MenuModel.action("Edit Description", function() { _details.editDescription() }, free),
+            // It has a card on Home: plugged in, or a module file here.
+            MenuModel.action("Open Module Setup…", function() { _lib.toMain("moduleSetup", d.key) }, stickHere),
+            MenuModel.action("Open Device Mapping Editor", function() { _lib.toMain("deviceMappingEditor", d.key) }, stickHere),
+            MenuModel.action("Show on Home", function() { _lib.toMain("home", d.key) }, stickHere),
             MenuModel.action("Show in History", function() { _lib.toMain("history", d.key) }),
             row && row.hasChildren
                 ? MenuModel.action(row.open ? "Collapse" : "Expand", function() { _lib.lib.toggleOpen(d.key) })
                 : null,
             connected ? null
                 : MenuModel.action("Remove from Library…", function() { _lib.askRemove() }, free,
-                                   { danger: true, tip: "The Library no longer keeps it or its saved setups" }),
+                                   { danger: true, tip: "The Library no longer keeps it or its configurations" }),
             connected
                 ? MenuModel.action("Clear Setup…", function() { _lib.askClearSetup() }, free,
                                    { danger: true, tip: "This removes its settings. The stick stays plugged in." })
                 : null,
-            connected && d.count > 0
-                ? MenuModel.action("Delete Saved Setups…", function() { _lib.askDeleteSetups() }, free,
-                                   { danger: true, tip: "This removes only the saved setups. Its settings stay." })
+            connected && _kept(d.key).length > 0
+                ? MenuModel.action("Delete Configurations…", function() { _lib.askDeleteSetups() }, free,
+                                   { danger: true, tip: "This removes only the configurations. Its settings stay." })
                 : null
         ], [], _lib._undoHeader())
     }
@@ -607,15 +760,22 @@ ApplicationWindow {
     // is one of several selected), then its menu opens; elsewhere, the
     // empty space's menu.
     function rightClickAt(key, item, x, y) {
-        if (key.length && picked.indexOf(key) < 0)
-            lib.select(key)
-        menuKey = key
-        _rowMenu.openAt(item, x, y)
+        if (!key.length) {
+            menuKey = ""
+            _rowMenu.openAt(item, x, y)
+            return
+        }
+        leaveThen(function() {
+            if (picked.indexOf(key) < 0)
+                lib.select(key)
+            menuKey = key
+            _rowMenu.openAt(item, x, y)
+        })
     }
 
     // The Menu key and Shift+F10: the menu on the selected row.
     function openMenuOnSelection() {
-        if (!lib)
+        if (!lib || pageOpen)
             return
         var key = lib.selected
         var rows = lib.rows
@@ -638,13 +798,14 @@ ApplicationWindow {
     }
 
     Shortcut { sequence: "F1"; onActivated: _lib.openGuide() }
-    Shortcut { sequence: "F2"; onActivated: _lib.startRename() }
-    // S53: a text box being typed in keeps its own Ctrl+Z.
-    Shortcut { sequences: [StandardKey.Undo]; enabled: !_lib._typing(); onActivated: _lib.undo() }
-    Shortcut { sequences: ["Ctrl+Y", "Ctrl+Shift+Z"]; enabled: !_lib._typing(); onActivated: _lib.redo() }
-    Shortcut { sequence: StandardKey.Delete; onActivated: _lib.deleteKey() }
+    Shortcut { sequence: "F2"; enabled: !_lib.pageOpen; onActivated: _lib.startRename() }
+    // S53: a text box being typed in keeps its own Ctrl+Z. Off while a page is open (S77), as
+    // Rename and Delete are.
+    Shortcut { sequences: [StandardKey.Undo]; enabled: !_lib.pageOpen && !_lib._typing(); onActivated: _lib.undo() }
+    Shortcut { sequences: ["Ctrl+Y", "Ctrl+Shift+Z"]; enabled: !_lib.pageOpen && !_lib._typing(); onActivated: _lib.redo() }
+    Shortcut { sequence: StandardKey.Delete; enabled: !_lib.pageOpen; onActivated: _lib.deleteKey() }
     // S43: the selected row's menu from the keyboard.
-    Shortcut { sequences: ["Menu", "Shift+F10"]; onActivated: _lib.openMenuOnSelection() }
+    Shortcut { sequences: ["Menu", "Shift+F10"]; enabled: !_lib.pageOpen; onActivated: _lib.openMenuOnSelection() }
 
     ContextMenu {
         id: _rowMenu
@@ -654,7 +815,7 @@ ApplicationWindow {
 
     // S53: Library changes finish in the background, after the menu's own
     // refresh; the open menu follows them (Undo/Redo, items going off/on).
-    // If what it was for is gone (an undo took the saved setup away), it
+    // If what it was for is gone (an undo took the configuration away), it
     // closes rather than showing another thing's menu.
     function _refreshRowMenu() {
         if (!_rowMenu.opened)
@@ -689,7 +850,7 @@ ApplicationWindow {
         mode: "open"
         title: "Import Device"
         nameFilters: ["Device files (*.gmap)"]
-        onPicked: (selected) => _lib.lib.importPack(String(selected))
+        onPicked: (selected) => _lib.openImport(selected)
     }
     FilePicker {
         id: _exportFile
@@ -697,7 +858,7 @@ ApplicationWindow {
         property string key: ""
         kind: "device"
         mode: "save"
-        title: "Export Saved Setup"
+        title: "Export Configuration"
         nameFilters: ["Device files (*.gmap)"]
         defaultSuffix: "gmap"
         onPicked: (selected) => _lib.lib.exportSetup(key, String(selected))
@@ -708,13 +869,13 @@ ApplicationWindow {
         property string key: ""
         kind: "device"
         mode: "save"
-        title: "Export Current Setup"
+        title: "Export Device"
         nameFilters: ["Device files (*.gmap)"]
         defaultSuffix: "gmap"
         onPicked: (selected) => _lib.lib.exportCurrent(key, String(selected))
     }
 
-    // S39: a device file (.gmap) dropped on the window is imported.
+    // S39: a device file (.gmap) dropped on the window opens the Import page (S76).
     DropArea {
         id: _drop
         objectName: "libraryDrop"
@@ -731,8 +892,8 @@ ApplicationWindow {
         onDropped: (drop) => {
             var url = gmapOf(drop.urls)
             if (url.length && _lib.lib) {
-                _lib.lib.importPack(url)
                 drop.accept()
+                _lib.openImport(url)
             }
         }
     }
@@ -749,11 +910,9 @@ ApplicationWindow {
                 title: "File"
                 ThemedMenuItem { text: "Import Device…"; enabled: !_lib.busy; onTriggered: _importFile.open() }
                 ThemedMenuItem {
-                    text: "Export Saved Setup…"
-                    enabled: _lib.isSetup && !_lib.busy && !_lib.several
-                    onTriggered: {
-                        _lib.exportSaved()
-                    }
+                    text: "Export…"
+                    enabled: _lib.canExport
+                    onTriggered: _lib.exportNow()
                 }
                 ThemedMenuItem {
                     text: "Open Library Folder"
@@ -773,7 +932,7 @@ ApplicationWindow {
                     text: "Undo"
                     hint: "Ctrl+Z"
                     shown: _lib.undoText.length > 0
-                    enabled: !_lib.busy && _lib.undoText.length > 0
+                    enabled: _lib.free && _lib.undoText.length > 0
                     onTriggered: _lib.undo()
                     ToolTip.visible: hovered && _lib.undoTitle.length > 0
                     ToolTip.text: _lib.undoTitle
@@ -784,28 +943,38 @@ ApplicationWindow {
                     text: "Redo"
                     hint: "Ctrl+Y"
                     shown: _lib.redoText.length > 0
-                    enabled: !_lib.busy && _lib.redoText.length > 0
+                    enabled: _lib.free && _lib.redoText.length > 0
                     onTriggered: _lib.redo()
                     ToolTip.visible: hovered && _lib.redoTitle.length > 0
                     ToolTip.text: _lib.redoTitle
                 }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { text: "Rename…"; hint: "F2"; enabled: _lib.hasSel && !_lib.busy && !_lib.several; onTriggered: _lib.startRename() }
+                ThemedMenuItem { text: "Rename…"; hint: "F2"; enabled: _lib.hasSel && _lib.free && !_lib.several; onTriggered: _lib.startRename() }
                 ThemedMenuItem { text: "Delete…"; danger: true; enabled: _lib.canDelete; onTriggered: _lib.askDelete() }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { text: "Tidy Library…"; enabled: !_lib.busy; onTriggered: _tidyDlg.openNow() }
+                ThemedMenuItem { text: "Tidy Library…"; enabled: !_lib.busy; onTriggered: _lib.openPage("tidy", null) }
             }
             ThemedMenu {
                 id: _deviceMenu
                 title: "Device"
                 ThemedMenuItem {
-                    text: "Save to Device Library…"
+                    text: "Save Configuration to Library…"
                     enabled: _lib.canSave
                     onTriggered: _lib.openSave()
                 }
+                ThemedMenuItem {
+                    text: "Make Active"
+                    enabled: !_lib.busy && _lib.isSetup && !_lib.isActive && !_lib.several && _lib.stickHere
+                    onTriggered: _lib.openMakeActive()
+                }
+                ThemedMenuItem {
+                    text: "Edit Bindings…"
+                    enabled: !_lib.busy && !_lib.several && _lib.stickHere
+                    onTriggered: _lib.editBindings()
+                }
                 ThemedMenuSeparator {}
                 ThemedMenuItem { text: "Copy to Another Stick…"; enabled: _lib.canCopy; onTriggered: _lib.openCopy() }
-                ThemedMenuItem { text: "Swap with Another Stick…"; enabled: !_lib.busy && !_lib.several && _lib.deviceConnected; onTriggered: _lib.openSwap() }
+                ThemedMenuItem { text: "Swap with Another Stick…"; enabled: _lib.canSwap; onTriggered: _lib.openSwap() }
                 ThemedMenuItem { text: "Change vJoy Output…"; enabled: _lib.canOutput; onTriggered: _lib.openOutput() }
             }
             ThemedMenu {
@@ -813,7 +982,7 @@ ApplicationWindow {
                 title: "View"
                 Repeater {
                     model: [["connected", "Connected"], ["not_connected", "Not connected"],
-                            ["deleted", "Deleted"], ["autosaves", "Autosaves"]]
+                            ["deleted", "Deleted"]]
                     delegate: ThemedMenuItem {
                         required property var modelData
                         text: modelData[1]
@@ -831,7 +1000,7 @@ ApplicationWindow {
             ThemedMenu {
                 id: _settingsMenu
                 title: "Settings"
-                ThemedMenuItem { text: "Device Library Settings…"; enabled: !_lib.busy; onTriggered: _settingsDlg.openNow() }
+                ThemedMenuItem { text: "Device Library Settings…"; enabled: !_lib.busy; onTriggered: _lib.openPage("settings", null) }
             }
             ThemedMenu {
                 id: _helpMenu
@@ -872,7 +1041,10 @@ ApplicationWindow {
                 id: _listPane
                 objectName: "libraryListPane"
                 // Its width comes from the kept share (_split.applyRatio).
-                SplitView.minimumWidth: Style.dp(260)
+                // Less where the window itself is small (a large UI scale on a small screen).
+                SplitView.minimumWidth: Math.min(Style.dp(260), _split.width * 0.35)
+                // The larger map takes its place.
+                visible: !_details.large
                 padding: Style.dp(12)
                 background: Rectangle { color: Style.bgPage }
 
@@ -885,7 +1057,7 @@ ApplicationWindow {
                         spacing: Style.dp(6)
                         Repeater {
                             model: [["connected", "Connected"], ["not_connected", "Not connected"],
-                                    ["deleted", "Deleted"], ["autosaves", "Autosaves"]]
+                                    ["deleted", "Deleted"]]
                             delegate: Rectangle {
                                 id: _chip
                                 required property var modelData
@@ -983,14 +1155,17 @@ ApplicationWindow {
                                 required property var modelData
                                 required property int index
                                 readonly property bool isDev: modelData.kind === "device"
+                                // "Autosaved Configurations (N)" (S74): a click opens or closes it.
+                                readonly property bool isFold: modelData.kind === "fold"
+                                readonly property bool isAutosave: modelData.autosave === true
                                 // Selected (one of several too, S50), hovered,
                                 // pressed, being changed (S43).
                                 readonly property bool isSel: _lib.picked.indexOf(modelData.key) >= 0
                                 readonly property bool isBusy: _lib.lib !== null
                                     && _lib.lib.busyKeys.indexOf(modelData.key) >= 0
-                                objectName: "libraryRow_" + modelData.key
+                                objectName: isFold ? "libraryFold_" + modelData.device : "libraryRow_" + modelData.key
                                 width: ListView.view.width
-                                height: isDev ? Style.dp(58) : Style.dp(42)
+                                height: isDev ? Style.dp(58) : Style.dp(44)
                                 color: isSel ? Style.bgSelected
                                     : _rowMouse.pressed ? Style.alpha(Style.accent, 0.22)
                                     : _rowMouse.containsMouse ? Style.bgHover
@@ -1004,16 +1179,24 @@ ApplicationWindow {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     // S50: Ctrl-click adds or takes away, Shift-click a range.
-                                    onClicked: (mouse) => _lib.lib.pick(_row.modelData.key,
-                                        (mouse.modifiers & Qt.ControlModifier) ? "toggle"
-                                        : (mouse.modifiers & Qt.ShiftModifier) ? "range" : "")
-                                    // S40: a saved setup opens Copy; a device opens or closes.
+                                    onClicked: (mouse) => {
+                                        var key = _row.modelData.key
+                                        if (_row.isFold) {
+                                            _lib.lib.toggleOpen(key)
+                                            return
+                                        }
+                                        var how = (mouse.modifiers & Qt.ControlModifier) ? "toggle"
+                                            : (mouse.modifiers & Qt.ShiftModifier) ? "range" : ""
+                                        _lib.leaveThen(function() { _lib.lib.pick(key, how) })
+                                    }
+                                    // S40: a configuration opens Copy; a device opens or closes.
                                     onDoubleClicked: {
-                                        if (_row.isDev) {
+                                        if (_row.isDev || _row.isFold) {
                                             _lib.lib.toggleOpen(_row.modelData.key)
-                                        } else {
+                                        } else if (!_lib.pageOpen && !_lib.busy) {
                                             _lib.lib.select(_row.modelData.key)
-                                            if (_row.modelData.builtIn !== true)
+                                            // An autosaved one is kept or made active, not copied.
+                                            if (!_lib.builtIn && !_lib.isAutosave)
                                                 _lib.openCopy()
                                         }
                                     }
@@ -1021,7 +1204,7 @@ ApplicationWindow {
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: _row.isDev ? Style.dp(8) : Style.dp(34)
+                                    anchors.leftMargin: Style.dp(_row.isDev ? 8 : _row.isAutosave ? 62 : 38)
                                     anchors.rightMargin: Style.dp(12)
                                     spacing: Style.dp(8)
 
@@ -1043,18 +1226,42 @@ ApplicationWindow {
                                     }
                                     // A device's small picture, its icon when it has none (S6).
                                     DeviceThumb {
-                                        visible: _row.isDev
+                                        // In a very narrow list the name needs its room.
+                                        visible: _row.isDev && _row.width >= Style.dp(230)
                                         objectName: "libraryThumb_" + _row.modelData.key
                                         source: _row.isDev ? (_row.modelData.photo || "") : ""
-                                        glyph: _row.modelData.icon === "keyboard" ? "" : ""
+                                        glyph: _lib._glyphOf(_row.modelData)
                                     }
-                                    // Saved setup (save mark) or autosave (S10).
+                                    // The fold's caret; a clock for an autosaved configuration.
                                     Text {
-                                        visible: !_row.isDev
-                                        text: _row.modelData.mark === "autosave" ? "" : ""
+                                        visible: _row.isFold || _row.isAutosave
+                                        Layout.preferredWidth: Style.dp(16)
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: _row.isAutosave ? "\uF293" : _row.modelData.open ? "\uF282" : "\uF285"
                                         font.family: Style.iconFont
-                                        font.pixelSize: Style.dp(14)
-                                        color: _row.modelData.mark === "autosave" ? Style.fgMuted : Style.info
+                                        font.pixelSize: Style.dp(13)
+                                        color: _row.isAutosave ? Style.fgMuted : Style.fgSoft
+                                    }
+                                    // A configuration's round mark, filled green on the active one (S74).
+                                    Rectangle {
+                                        id: _mark
+                                        readonly property bool on: _row.modelData.active === true
+                                        visible: !_row.isDev && !_row.isFold && !_row.isAutosave
+                                        Layout.leftMargin: Style.dp(2)
+                                        Layout.rightMargin: Style.dp(2)
+                                        implicitWidth: Style.dp(12)
+                                        implicitHeight: Style.dp(12)
+                                        radius: width / 2
+                                        color: Style.clear
+                                        border.width: Math.max(1, Style.dp(1))
+                                        border.color: on ? Style.okText : Style.fgMuted
+                                        Rectangle {
+                                            visible: _mark.on
+                                            anchors.fill: parent
+                                            anchors.margins: Style.dp(3)
+                                            radius: width / 2
+                                            color: Style.okText
+                                        }
                                     }
                                     ColumnLayout {
                                         Layout.fillWidth: true
@@ -1062,20 +1269,23 @@ ApplicationWindow {
                                         Label {
                                             objectName: "libraryRowName_" + _row.modelData.key
                                             Layout.fillWidth: true
-                                            text: _row.modelData.label || _row.modelData.name
+                                            text: _row.modelData.title || _row.modelData.label || _row.modelData.name || ""
+                                            textFormat: Text.PlainText
                                             elide: Text.ElideRight
                                             font.bold: _row.isDev
-                                            color: Style.fgStrong
+                                            // One with no name shows its date, in grey.
+                                            color: _row.isFold || _row.modelData.unnamed === true ? Style.fgMuted : Style.fgStrong
                                         }
                                         Label {
                                             Layout.fillWidth: true
-                                            text: _row.isDev ? _row.modelData.description : _row.modelData.sub
+                                            text: (_row.isDev ? _row.modelData.description : _row.modelData.sub) || ""
+                                            textFormat: Text.PlainText
                                             visible: text.length > 0
                                             elide: Text.ElideRight
                                             font.pixelSize: Style.dp(12)
                                             color: Style.fgMuted
                                         }
-                                        // S6: a device's saved setups, under its name and description.
+                                        // S6: a device's configurations, under its name and description.
                                         Label {
                                             objectName: "libraryRowCount_" + _row.modelData.key
                                             visible: _row.isDev
@@ -1094,27 +1304,18 @@ ApplicationWindow {
                                         Layout.preferredHeight: Style.dp(16)
                                     }
                                     Label {
-                                        visible: !_row.isDev
-                                        text: _row.isDev ? "" : _row.modelData.date
+                                        visible: text.length > 0
+                                        text: _row.isFold && _row.modelData.date ? "newest " + _row.modelData.date : ""
                                         font.pixelSize: Style.dp(12)
                                         color: Style.fgMuted
                                     }
-                                    Rectangle {
-                                        // S6: no Connected / Not connected badge on a built-in.
-                                        visible: _row.isDev && _row.modelData.builtIn !== true
-                                        implicitWidth: _state.implicitWidth + Style.dp(14)
-                                        implicitHeight: Style.dp(20)
-                                        radius: height / 2
-                                        color: Style.clear
-                                        border.color: _state.color
-                                        Label {
-                                            id: _state
-                                            anchors.centerIn: parent
-                                            text: _row.modelData.stateLabel || ""
-                                            font.pixelSize: Style.dp(11)
-                                            color: _row.modelData.state === "connected" ? Style.okText
-                                                : _row.modelData.state === "deleted" ? Style.fgMuted : Style.fgSoft
-                                        }
+                                    StatePill {
+                                        // S6: no Connected / Not connected tag on an internal input.
+                                        visible: text.length > 0
+                                        text: _row.isDev ? (_row.modelData.builtIn !== true ? (_row.modelData.stateLabel || "") : "")
+                                            : _row.modelData.active === true ? "Active" : ""
+                                        tone: !_row.isDev || _row.modelData.state === "connected" ? "ok"
+                                            : _row.modelData.state === "deleted" ? "muted" : "soft"
                                     }
                                 }
                             }
@@ -1129,327 +1330,121 @@ ApplicationWindow {
                             acceptedButtons: Qt.RightButton
                             onClicked: (mouse) => {
                                 var row = _list.itemAt(mouse.x + _list.contentX, mouse.y + _list.contentY)
-                                // The built-in heading is no row (S6).
-                                _lib.rightClickAt(row && row.modelData ? String(row.modelData.key) : "", _listMenuArea, mouse.x, mouse.y)
+                                // The internal inputs' heading (S6) and the fold line are nothing to pick.
+                                _lib.rightClickAt(row && row.modelData && !row.isFold ? String(row.modelData.key) : "",
+                                                  _listMenuArea, mouse.x, mouse.y)
                             }
                         }
                     }
                 }
             }
 
-            // | Right: what is selected (S8, S11)
+            // | Right: what is selected (S78), or the open page (S77)
             Pane {
                 SplitView.fillWidth: true
-                SplitView.minimumWidth: Style.dp(400)
+                SplitView.minimumWidth: Math.min(Style.dp(400), _split.width * 0.6)
                 padding: Style.dp(16)
+                bottomPadding: Style.dp(10)
                 background: Rectangle { color: Style.bgPage }
 
                 Label {
                     anchors.centerIn: parent
-                    visible: !_lib.hasSel
+                    visible: !_lib.hasSel && !_lib.pageOpen
                     color: Style.fgMuted
-                    text: "Select a device or a saved setup."
+                    text: "Select a device or a configuration."
                 }
 
-                ScrollView {
-                    id: _detailsScroll
-                    objectName: "libraryDetails"
+                LibraryDetails {
+                    id: _details
                     anchors.fill: parent
-                    visible: _lib.hasSel
-                    contentWidth: availableWidth
-                    contentHeight: _detailsColumn.implicitHeight
-                    // The pane scrolls when its buttons don't fit (gripe 54), and its bar stays
-                    // in sight then: the style hides a bar with nothing to scroll.
-                    ScrollBar.vertical.policy: ScrollBar.AlwaysOn
-                    clip: true
+                    lib: _lib.lib
+                    active: _lib.hasSel && !_lib.pageOpen
+                    visible: active
+                    single: !_lib.several
+                    glyph: _lib._glyphOf(_lib._rowOf(_lib.details.deviceKey || ""))
+                    buttons: _lib.detailButtons
+                    moreButtons: _lib.detailMore
+                    onChosen: (id) => _lib._buttonRuns[id]()
+                }
 
-                    ColumnLayout {
-                        id: _detailsColumn
-                        // Beside the scroll bar, not under it. Every text wraps and the
-                        // pairs go under each other in a narrow pane: one line wider than
-                        // the pane laid the whole column out too wide (gripe 54).
-                        width: _detailsScroll.availableWidth - Style.dp(14)
-                        spacing: Style.dp(8)
-                        readonly property bool narrow: width < Style.dp(430)
+                ColumnLayout {
+                    anchors.fill: parent
+                    visible: _lib.pageOpen
+                    spacing: Style.dp(10)
 
-                        Label {
-                            text: _lib.details.crumb || ""
-                            font.pixelSize: Style.dp(12)
-                            color: Style.fgMuted
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Label {
-                                id: _nameLabel
-                                objectName: "libraryName"
-                                visible: !_lib.renaming
-                                Layout.fillWidth: true
-                                text: _lib.details.name || ""
-                                font.pixelSize: Style.dp(20)
-                                font.bold: true
-                                color: Style.fgStrong
-                                elide: Text.ElideRight
-                            }
-                            RenameField {
-                                id: _nameField
-                                objectName: "libraryNameField"
-                                Layout.fillWidth: true
-                                font.pixelSize: Style.dp(18)
-                                // A refusal comes back as the model's result
-                                // and shows in the message line.
-                                onRenamed: (newName) => {
-                                    if (_lib.renameKey.length)
-                                        _lib.lib.rename(_lib.renameKey, newName)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Style.dp(12)
+                        AbstractButton {
+                            id: _back
+                            objectName: "libraryPageBack"
+                            text: "Back"
+                            focusPolicy: Qt.StrongFocus
+                            padding: Style.dp(4)
+                            contentItem: Row {
+                                spacing: Style.dp(6)
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "\uF284"
+                                    font.family: Style.iconFont
+                                    font.pixelSize: Style.dp(13)
+                                    color: Style.fg
                                 }
-                            }
-                            ToolButton {
-                                objectName: "libraryRenameButton"
-                                visible: !_lib.renaming
-                                text: ""
-                                font.family: Style.iconFont
-                                enabled: !_lib.busy
-                                ToolTip.visible: hovered
-                                ToolTip.text: "Rename (F2)"
-                                onClicked: _lib.startRename()
-                            }
-                        }
-                        // Edited in place (S11; no Edit Description…).
-                        TextArea {
-                            id: _description
-                            objectName: "libraryDescription"
-                            Layout.fillWidth: true
-                            Layout.minimumHeight: Style.dp(60)
-                            wrapMode: TextEdit.Wrap
-                            placeholderText: "Add a description"
-                            // Which item the text is for, and the text as
-                            // it was read: a change is kept for that item
-                            // even when the selection moves first.
-                            property string forKey: ""
-                            property string loaded: ""
-                            function load() {
-                                forKey = _lib.details.key || ""
-                                loaded = _lib.details.description || ""
-                                text = loaded
-                            }
-                            function commit() {
-                                if (forKey.length && text !== loaded) {
-                                    loaded = text
-                                    _lib.lib.describe(forKey, text)
-                                }
-                            }
-                            onEditingFinished: commit()
-                            Connections {
-                                target: _lib.lib
-                                function onChanged() {
-                                    if ((_lib.details.key || "") !== _description.forKey) {
-                                        _description.commit()
-                                        _description.load()
-                                    } else if (!_description.activeFocus) {
-                                        _description.load()
-                                    }
-                                }
-                            }
-                            Component.onCompleted: load()
-                        }
-
-                        // A device (S8).
-                        ColumnLayout {
-                            visible: _lib.isDevice
-                            Layout.fillWidth: true
-                            spacing: Style.dp(4)
-                            Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: (_lib.details.stateLabel || "") + " · " + (_lib.details.countText || ""); color: Style.fgSoft }
-                            // A built-in input with nothing saved (S6, item 61).
-                            Label {
-                                objectName: "libraryNothingSaved"
-                                visible: text.length > 0
-                                Layout.fillWidth: true
-                                wrapMode: Text.Wrap
-                                text: _lib.details.emptyText || ""
-                                color: Style.fgMuted
-                            }
-                            Label { objectName: "libraryDeviceInputs"; visible: (_lib.details.inputs || "").length > 0; text: "Inputs: " + (_lib.details.inputs || ""); color: Style.fgSoft }
-                            Label { objectName: "libraryDeviceSeen"; visible: (_lib.details.lastSeen || "").length > 0; text: "Last seen " + (_lib.details.lastSeen || ""); color: Style.fgSoft }
-                        }
-
-                        // A saved setup (S11).
-                        ColumnLayout {
-                            visible: _lib.isSetup
-                            Layout.fillWidth: true
-                            spacing: Style.dp(6)
-                            Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: _lib.details.kept || ""; font.pixelSize: Style.dp(12); color: Style.fgMuted }
-                            Label { text: "Holds"; font.bold: true; color: Style.fgStrong; Layout.topMargin: Style.dp(6) }
-                            GridLayout {
-                                columns: _detailsColumn.narrow ? 1 : 2
-                                columnSpacing: Style.dp(24)
-                                rowSpacing: Style.dp(2)
-                                Repeater {
-                                    model: _lib.details.holdsLabels || []
-                                    delegate: Label { required property var modelData; text: "✓ " + modelData; color: Style.fg }
-                                }
-                            }
-                            Repeater {
-                                model: _lib.details.bindings || []
-                                delegate: Label {
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    wrapMode: Text.Wrap
-                                    text: "✓ " + modelData
+                                Label {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: _back.text
+                                    font.underline: _back.hovered || _back.visualFocus
                                     color: Style.fg
                                 }
                             }
-                            Label {
-                                visible: text.length > 0
-                                Layout.fillWidth: true
-                                wrapMode: Text.Wrap
-                                text: _lib.details.sends || ""
-                                font.pixelSize: Style.dp(12)
-                                color: Style.fgSoft
-                            }
-                            Label {
-                                visible: (_lib.details.holds || []).length === 0
-                                text: "It holds nothing."
-                                color: Style.fgMuted
-                            }
-                            RowLayout {
-                                Layout.topMargin: Style.dp(6)
-                                spacing: Style.dp(14)
-                                Rectangle {
-                                    Layout.preferredWidth: Style.dp(170)
-                                    Layout.preferredHeight: Style.dp(150)
-                                    Layout.alignment: Qt.AlignTop
-                                    color: Style.bgWell
-                                    border.color: Style.line
-                                    radius: Style.dp(3)
-                                    Image {
-                                        objectName: "libraryPhoto"
-                                        anchors.fill: parent
-                                        anchors.margins: Style.dp(4)
-                                        visible: (_lib.details.photo || "").length > 0
-                                        source: visible ? _lib.lib.fileUrl(_lib.details.photo) : ""
-                                        fillMode: Image.PreserveAspectFit
-                                        asynchronous: true
-                                    }
-                                    Column {
-                                        objectName: "libraryPhotoPlaceholder"
-                                        anchors.centerIn: parent
-                                        visible: (_lib.details.photo || "").length === 0
-                                        spacing: Style.dp(6)
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: ""; font.family: Style.iconFont; font.pixelSize: Style.dp(34); color: Style.fgMuted }
-                                        Label { text: "Background image"; font.pixelSize: Style.dp(11); color: Style.fgMuted }
-                                    }
-                                }
-                                ColumnLayout {
-                                    Layout.alignment: Qt.AlignTop
-                                    Layout.fillWidth: true
-                                    spacing: Style.dp(3)
-                                    // "Activity", not "History": Tools › History is the saved-changes window.
-                                    Label { text: "Activity"; font.bold: true; color: Style.fgStrong }
-                                    Repeater {
-                                        model: _lib.details.history || []
-                                        delegate: RowLayout {
-                                            required property var modelData
-                                            spacing: Style.dp(10)
-                                            Label { text: modelData.at; font.pixelSize: Style.dp(12); color: Style.fgMuted }
-                                            Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.text; font.pixelSize: Style.dp(12); color: Style.fgSoft }
-                                        }
-                                    }
-                                }
-                            }
+                            onClicked: _lib.leavePage()
                         }
-
-                        // The actions (S11).
-                        ColumnLayout {
+                        Label {
+                            objectName: "libraryPageCrumb"
                             Layout.fillWidth: true
-                            Layout.topMargin: Style.dp(10)
-                            spacing: Style.dp(8)
-                            Button {
-                                visible: _lib.isDevice && !_lib.several
-                                objectName: "librarySaveButton"
-                                Layout.fillWidth: true
-                                text: "Save to Device Library…"
-                                enabled: _lib.canSave
-                                onClicked: _lib.openSave()
-                            }
-                            Button {
-                                // S6: a built-in input's Restore (its newest saved
-                                // setup, or the selected one).
-                                visible: _lib.builtIn && !_lib.several
-                                objectName: "libraryRestoreButton"
-                                Layout.fillWidth: true
-                                text: "Restore…"
-                                enabled: !_lib.busy && (_lib.isSetup || _lib.details.count > 0)
-                                onClicked: _lib.isSetup ? _lib.askRestore() : _lib.askRestoreNewest()
-                            }
-                            Button {
-                                objectName: "libraryCopyButton"
-                                // S50: one row only; hidden with several.
-                                visible: !_lib.several && !_lib.builtIn
-                                Layout.fillWidth: true
-                                text: "Copy to Another Stick…"
-                                highlighted: true
-                                enabled: _lib.canCopy
-                                onClicked: _lib.openCopy()
-                            }
-                            GridLayout {
-                                Layout.fillWidth: true
-                                columns: _detailsColumn.narrow ? 1 : 2
-                                visible: !_lib.several && !_lib.builtIn
-                                DisabledReason { target: _swapButton; reason: _lib.swapReason }
-                                DisabledReason { target: _outputButton; reason: _lib.outputReason }
-                                Button {
-                                    id: _swapButton
-                                    objectName: "librarySwapButton"
-                                    Layout.fillWidth: true
-                                    text: "Swap with Another Stick…"
-                                    enabled: !_lib.busy && !_lib.several && _lib.deviceConnected
-                                    onClicked: _lib.openSwap()
-                                }
-                                Button {
-                                    id: _outputButton
-                                    objectName: "libraryOutputButton"
-                                    Layout.fillWidth: true
-                                    text: "Change vJoy Output…"
-                                    enabled: _lib.canOutput
-                                    onClicked: _lib.openOutput()
-                                }
-                            }
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Button {
-                                    id: _exportButton
-                                    objectName: "libraryExportButton"
-                                    visible: !_lib.several
-                                    Layout.fillWidth: true
-                                    text: "Export…"
-                                    enabled: !_lib.busy && !_lib.several && (_lib.isSetup || _lib.builtIn)
-                                    onClicked: {
-                                        if (_lib.isDevice) {
-                                            _lib.exportCurrent()
-                                            return
-                                        }
-                                        _lib.exportSaved()
-                                    }
-                                }
-                                DisabledReason {
-                                    target: _exportButton
-                                    reason: _lib.busy ? _lib.busyReason
-                                                      : "Pick one saved setup to export."
-                                }
-                                DisabledReason { target: _deleteButton; reason: _lib.deleteReason }
-                                DangerButton {
-                                    id: _deleteButton
-                                    objectName: "libraryDeleteButton"
-                                    visible: !(_lib.isDevice && _lib.builtIn)
-                                    Layout.fillWidth: true
-                                    // S15: a device's delete follows its state.
-                                    text: _lib.isDevice && !_lib.several
-                                          ? (_lib.deviceConnected ? "Delete Saved Setups…" : "Remove from Library…")
-                                          : "Delete…"
-                                    enabled: _lib.canDelete
-                                    onClicked: _lib.askDelete()
-                                }
-                            }
+                            text: _lib.page ? _lib.page.crumb : ""
+                            textFormat: Text.PlainText
+                            elide: Text.ElideMiddle
+                            font.pixelSize: Style.dp(12)
+                            color: Style.fgMuted
                         }
+                    }
+                    Label {
+                        objectName: "libraryPageTitle"
+                        Layout.fillWidth: true
+                        text: _lib.page ? _lib.page.title : ""
+                        textFormat: Text.PlainText
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Style.dp(19)
+                        font.bold: true
+                        color: Style.fgStrong
+                    }
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        LibraryPageSave { id: _savePage; anchors.fill: parent; lib: _lib.lib; active: _lib.pageKey === "save"; visible: active }
+                        LibraryPageImport { id: _importPage; anchors.fill: parent; lib: _lib.lib; active: _lib.pageKey === "import"; visible: active }
+                        LibraryPageActive { id: _activePage; anchors.fill: parent; lib: _lib.lib; active: _lib.pageKey === "active"; visible: active }
+                        LibraryPageCopy { id: _copyPage; anchors.fill: parent; lib: _lib.lib; active: _lib.pageKey === "copy"; visible: active }
+                        LibraryPageSwap { id: _swapPage; anchors.fill: parent; lib: _lib.lib; active: _lib.pageKey === "swap"; visible: active }
+                        LibraryPageOutput { id: _outputPage; anchors.fill: parent; lib: _lib.lib; active: _lib.pageKey === "output"; visible: active }
+                        LibraryPageTidy { id: _tidyPage; anchors.fill: parent; lib: _lib.lib; active: _lib.pageKey === "tidy"; visible: active }
+                        LibraryPageSettings { id: _settingsPage; anchors.fill: parent; lib: _lib.lib; active: _lib.pageKey === "settings"; visible: active }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 1
+                        color: Style.line
+                    }
+                    LibraryButtons {
+                        Layout.fillWidth: true
+                        items: !_lib.page ? [] : [
+                            { id: "main", text: _lib.page.mainText, kind: _lib.page.mainDanger ? "danger" : "main",
+                              enabled: _lib.page.mainEnabled && !_lib.busy, tip: _lib.busy ? _lib.busyReason : "" },
+                            { id: "cancel", text: "Cancel", kind: "plain" }
+                        ]
+                        onChosen: (id) => id === "main" ? _lib.acceptPage() : _lib.leavePage()
                     }
                 }
             }
@@ -1462,7 +1457,7 @@ ApplicationWindow {
             objectName: "libraryMessage"
             Layout.fillWidth: true
             // The Undo link only while there is something to undo.
-            busy: _lib.busy || _lib.undoText.length === 0
+            busy: !_lib.free || _lib.undoText.length === 0
         }
 
         // The status bar (S4).
@@ -1488,7 +1483,7 @@ ApplicationWindow {
                     text: (_lib.busy ? "Working…     " : "") + (_lib.lib ? _lib.lib.statusText : "")
                     font.pixelSize: Style.dp(12)
                     color: Style.fgSoft
-                    // Shows in full (devices, setups, autosaves, size): the Undo/Redo
+                    // Shows in full (devices, configurations, size): the Undo/Redo
                     // bar and the folder path give way first. Only in a narrow window
                     // does it shorten (to 55% of the row at least).
                     elide: Text.ElideRight
@@ -1507,8 +1502,8 @@ ApplicationWindow {
                     Layout.minimumWidth: 0
                     // Wide only for its text: else the two buttons were spread apart.
                     Layout.fillWidth: lastChange.length > 0 || undone.length > 0
-                    canUndo: !_lib.busy && _lib.undoText.length > 0
-                    canRedo: !_lib.busy && _lib.redoText.length > 0
+                    canUndo: _lib.free && _lib.undoText.length > 0
+                    canRedo: _lib.free && _lib.redoText.length > 0
                     undoTip: _lib.undoTitle
                     redoTip: _lib.redoTitle
                     lastChange: _lib.undoTitle.length ? "Last change: " + _lib.undoTitle : ""
@@ -1520,6 +1515,8 @@ ApplicationWindow {
                 // and shortens its front when that is less than the folder's text.
                 Label {
                     objectName: "libraryFolderText"
+                    // No room for it beside Undo and Redo in a very small window.
+                    visible: _lib.width >= Style.dp(700)
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     horizontalAlignment: Text.AlignRight
@@ -1530,124 +1527,5 @@ ApplicationWindow {
                 }
             }
         }
-    }
-
-    // | Dialogs
-
-    DialogLibraryCopy { id: _copyDlg; lib: _lib.lib }
-    DialogLibraryRestore { id: _restoreDlg; lib: _lib.lib }
-    DialogLibrarySwap { id: _swapDlg; lib: _lib.lib }
-    DialogLibraryOutput { id: _outputDlg; lib: _lib.lib }
-    DialogLibrarySettings { id: _settingsDlg; lib: _lib.lib }
-    DialogLibraryTidy { id: _tidyDlg; lib: _lib.lib }
-
-    // S12: Save to Device Library…: the module file now, and one saved
-    // setup per ticked profile.
-    Dialog {
-        id: _saveDlg
-        objectName: "librarySaveDialog"
-        title: "Save to Device Library"
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(_lib.width - Style.dp(40), Style.dp(560))
-        modal: true
-        property string key: ""
-        property string deviceName: ""
-        property bool hasModule: false
-        property var profiles: []
-        property int ticket: 0
-        function openFor(d) {
-            key = d.deviceKey
-            deviceName = d.kind === "setup" ? d.deviceName : d.name
-            hasModule = (d.module || "").length > 0
-            profiles = []
-            skippedNotes = []
-            // The open profile always, ticked (S12, as Copy: D-10-PROFILES).
-            ticket = _lib.lib.profilesUsing([d.guid || ""], true)
-            open()
-        }
-        // Ticks change the list in place: counted on each toggle.
-        property bool anyTicked: false
-        property var skippedNotes: []
-        function recount() { anyTicked = profiles.some(p => p.checked) }
-        function ticked() {
-            var out = []
-            // The open profile that was never saved has path "" (S33).
-            for (var i = 0; i < profiles.length; i++)
-                if (profiles[i].checked && (profiles[i].path.length || profiles[i].open))
-                    out.push(profiles[i].path)
-            return out
-        }
-        Connections {
-            target: _lib.lib
-            function onResult(res) {
-                if (res.op !== "profiles" || res.ticket !== _saveDlg.ticket)
-                    return
-                var list = []
-                var skipped = []
-                for (var i = 0; i < (res.profiles || []).length; i++) {
-                    var p = res.profiles[i]
-                    // A profile that can't be read can't be saved from: not offered, but named (10 S34).
-                    if ((p.problem || "").length > 0) {
-                        skipped.push(p.name + " can't be read, so it stays as it is.")
-                        continue
-                    }
-                    list.push({ name: p.name, path: p.path, open: p.open, checked: p.open === true })
-                }
-                _saveDlg.skippedNotes = skipped
-                _saveDlg.profiles = list
-                _saveDlg.recount()
-            }
-        }
-        ColumnLayout {
-            width: parent.width
-            spacing: Style.dp(6)
-            Label {
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                text: _saveDlg.hasModule
-                      ? "Saves " + _saveDlg.deviceName + "'s module file now, plus its bindings from each profile you tick. You get one saved setup per profile, named after the profile."
-                      : "Saves " + _saveDlg.deviceName + "'s bindings from each profile you tick. You get one saved setup per profile, named after the profile. It has no module file here."
-            }
-            Repeater {
-                model: _saveDlg.profiles
-                delegate: CheckBox {
-                    required property var modelData
-                    required property int index
-                    text: modelData.name + (modelData.open ? "  (open)" : "")
-                    checked: modelData.checked
-                    onToggled: { _saveDlg.profiles[index].checked = checked; _saveDlg.recount() }
-                }
-            }
-            Repeater {
-                model: _saveDlg.skippedNotes
-                delegate: Label {
-                    required property string modelData
-                    objectName: "librarySaveSkipped"
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    text: modelData
-                    color: Style.warn
-                    font.pixelSize: Style.dp(12)
-                }
-            }
-            Label {
-                visible: _saveDlg.profiles.length === 0
-                text: _saveDlg.hasModule ? "None of your profiles use this device yet, so only the module file is saved."
-                                         : "None of your profiles use this device yet, so there's nothing to save."
-                color: Style.fgMuted
-                font.pixelSize: Style.dp(12)
-            }
-        }
-        footer: DialogButtonBox {
-            Button { text: "Cancel"; DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
-            Button {
-                objectName: "librarySaveDialogSave"
-                text: "Save"
-                // Something to keep: the module file, or a ticked profile.
-                enabled: !_lib.busy && (_saveDlg.hasModule || _saveDlg.anyTicked)
-                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
-            }
-        }
-        onAccepted: _lib.lib.saveToLibrary(key, ticked())
     }
 }

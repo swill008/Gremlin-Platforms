@@ -301,6 +301,8 @@ impl Host for TestHost {
         for effect in effects {
             match effect {
                 Effect::Changed => self.signals.push("changed"),
+                Effect::RevisionChanged => self.signals.push("revisionChanged"),
+                Effect::StatusChanged => self.signals.push("statusChanged"),
                 Effect::BusyChanged => {
                     self.busy_seen.push(self.be.called("devices").len());
                     self.signals.push("busyChanged");
@@ -310,11 +312,15 @@ impl Host for TestHost {
                 Effect::Result(v) => self.results.push(v),
                 Effect::Main(job) => Self::push(&self.queue, &self.closed, Task::Main(job)),
                 Effect::Thread(job) => self.threads.push(job),
-                Effect::PlanTimer { op, generation } => {
+                Effect::PlanTimer {
+                    op,
+                    generation,
+                    delay_ms,
+                } => {
                     let (queue, closed) = (Arc::clone(&self.queue), Arc::clone(&self.closed));
                     let _ = self.clock.call_after(
                         "plan",
-                        Duration::from_millis(PLAN_SETTLE_MS),
+                        Duration::from_millis(delay_ms),
                         Box::new(move || Self::push(&queue, &closed, Task::Plan(op, generation))),
                     );
                 }
@@ -542,6 +548,152 @@ fn a_plan_that_raises_or_answers_no_map_comes_back_as_a_map() {
     assert_eq!(swap["warnings"], json!([]));
 }
 
+/// 10 S78-S79: a read the window waits for (contents, map, compare, look at a file) needs no
+/// settle: it runs at the next turn of the event loop, and only the newest ticket of its op
+/// answers. Old code: no such read; a plan waited 150 ms.
+#[test]
+fn a_read_runs_without_a_settle_and_only_the_newest_answers() {
+    let _serial = serial();
+    let mut host = ready();
+    let first = host.with(|ops, _| ops.read("contents", "contents", vec![json!("set-1")]));
+    let second = host.with(|ops, _| ops.read("contents", "contents", vec![json!("set-2")]));
+    let other = host.with(|ops, _| ops.read("compare", "compare", vec![json!("a"), json!("b")]));
+    assert_eq!((first, second, other), (1, 2, 3));
+    // A plan still waits for its ticks; the reads do not.
+    host.with(|ops, _| ops.plan("planActive", "plan_active", vec![json!("set-1")]));
+    host.step(1);
+    host.pump();
+    assert_eq!(host.be.called("contents"), vec![vec![json!("set-2")]]);
+    assert_eq!(host.be.called("compare").len(), 1);
+    assert!(host.be.called("plan_active").is_empty());
+    assert_eq!(host.results_of("contents").len(), 1);
+    assert_eq!(host.results_of("contents")[0]["ticket"], json!(2));
+    assert_eq!(host.results_of("compare")[0]["ticket"], json!(3));
+    host.step(PLAN_SETTLE_MS);
+    host.pump();
+    assert_eq!(host.be.called("plan_active").len(), 1);
+}
+
+/// A read asked for while a change runs waits for it (as a plan does).
+#[test]
+fn a_read_asked_during_a_change_answers_after_it() {
+    let _serial = serial();
+    let mut host = ready();
+    host.copy();
+    host.with(|ops, _| ops.read("contents", "contents", vec![json!("set-1")]));
+    host.step(1);
+    host.pump_where(|t| matches!(t, Task::Plan(..)));
+    assert!(host.be.called("contents").is_empty());
+    host.pump();
+    assert_eq!(host.be.called("contents").len(), 1);
+    assert_eq!(host.results_of("contents").len(), 1);
+}
+
+/// 10 S73: a configuration's name can be emptied (its date shows then); a device's can't.
+/// Old code: any name was refused when empty.
+#[test]
+fn a_configuration_can_be_renamed_to_nothing_a_device_cannot() {
+    let _serial = serial();
+    let mut host = ready();
+    assert!(!now(&mut host, "rename", |ops, be| ops.rename(be, "dev-1", "  ")));
+    let refused = host.results_of("rename").pop().unwrap();
+    assert_eq!(refused["ok"], json!(false));
+    assert!(host.be.called("rename").is_empty());
+    assert!(now(&mut host, "rename", |ops, be| ops.rename(be, "set-1", "  ")));
+    assert_eq!(
+        host.be.called("rename"),
+        vec![vec![json!("set-1"), json!("")]]
+    );
+}
+
+/// The edits of a stick come from the owners by `edited` (S82).
+#[test]
+fn the_list_asks_the_owners_which_active_one_was_edited() {
+    let _serial = serial();
+    let mut host = ready();
+    host.be.answer(
+        "devices",
+        json!([{"key": "dev-1", "name": "Left stick", "state": "connected", "guid": "{A}",
+                "module": "left", "active": "set-1", "setups": [
+                    {"key": "set-1", "name": "Saved one", "title": "Saved one", "origin": "user",
+                     "own": true}]}]),
+    );
+    host.be
+        .answer("edited", json!({"setup": "set-1", "bindings": true}));
+    host.with(|ops, be| {
+        ops.refresh(be);
+        ops.lib.toggle_open("dev-1", &mut BackendReads(be));
+    });
+    let row = host
+        .ops
+        .borrow()
+        .lib
+        .rows
+        .iter()
+        .find(|r| r["key"] == json!("set-1"))
+        .cloned()
+        .unwrap();
+    assert_eq!(row["edited"], json!(true));
+    assert_eq!(host.be.called("edited"), vec![vec![json!("dev-1")]]);
+}
+
+/// 10 review: `revision` rises only when the list was read again with something new (or a
+/// caller says the stick or the profile may have changed); `changed` is not sent for a read
+/// that found nothing new, and the size reaches the status line through its own signal.
+/// Old code: every read sent `changed` (twice, with the size) and there was no revision.
+#[test]
+fn a_read_that_finds_the_same_lists_does_not_raise_the_revision() {
+    let _serial = serial();
+    let mut host = ready();
+    assert_eq!(host.ops.borrow().revision(), 1);
+    host.signals.clear();
+    host.with(|ops, be| ops.refresh(be));
+    assert_eq!(host.ops.borrow().revision(), 1);
+    assert!(!host.signals.contains(&"changed"));
+    assert!(!host.signals.contains(&"revisionChanged"));
+    // A caller that says the stick or the open profile may have changed.
+    host.with(|ops, _| ops.mark_stale());
+    host.with(|ops, be| ops.refresh(be));
+    assert_eq!(host.ops.borrow().revision(), 2);
+    assert!(host.signals.contains(&"revisionChanged"));
+    // New lists count by themselves.
+    host.be.answer("devices", json!([]));
+    host.with(|ops, be| ops.refresh(be));
+    assert_eq!(host.ops.borrow().revision(), 3);
+    // The size is a status change only.
+    host.pump();
+    host.signals.clear();
+    host.with(|ops, _| ops.take_size(5));
+    assert_eq!(host.signals, ["statusChanged"]);
+}
+
+/// The end of a change reads the list as new even when the lists look the same.
+#[test]
+fn the_end_of_a_change_raises_the_revision() {
+    let _serial = serial();
+    let mut host = ready();
+    let before = host.ops.borrow().revision();
+    host.copy();
+    host.pump();
+    assert_eq!(host.ops.borrow().revision(), before + 1);
+}
+
+/// An import onto a stick the list no longer has is refused, never made a separate device.
+#[test]
+fn an_import_onto_a_missing_stick_is_refused() {
+    let _serial = serial();
+    let mut host = ready();
+    assert!(host.with(|ops, _| ops.refuse_missing_stick("gone")));
+    let res = host.results_of("import").pop().unwrap();
+    assert_eq!(res["ok"], json!(false));
+    assert_eq!(
+        res["error"],
+        json!("That stick isn't in the Device Library any more. Choose another one.")
+    );
+    assert!(!host.with(|ops, _| ops.refuse_missing_stick("dev-1")));
+    assert!(!host.with(|ops, _| ops.refuse_missing_stick("")));
+}
+
 // | The window closes while work runs
 
 #[test]
@@ -670,19 +822,20 @@ fn redo_runs_again_on_the_profiles_the_undo_changed() {
     let copy = [&n, &n, &n, &e, &old, &e];
     let output = [&n, &n, &e, &n, &old];
     let swap = [&e, &e, &e, &old];
-    // A Restore finds its profiles itself, so they go with its choices (10 S48). Old code: it
-    // ran again into whatever profile was open.
-    let restore = call(
-        "restore_to_stick",
-        vec![n.clone(), json!({"createLogical": true})],
+    // Make Active finds its profiles itself, so they go with its choices (10 S48, S81); what
+    // was chosen about the edits stays. Old code: it ran again into whatever profile was open.
+    let make_active = call(
+        "make_active",
+        vec![n.clone(), json!({"createLogical": true}), json!("new")],
     );
-    let Work::Call { args: got, .. } = followed(&be, restore, &undone) else {
-        panic!("a Restore is one call");
+    let Work::Call { args: got, .. } = followed(&be, make_active, &undone) else {
+        panic!("Make Active is one call");
     };
     assert_eq!(
         got[1],
         json!({"createLogical": true, "profiles": ["b.xml", "c.xml"]})
     );
+    assert_eq!(got[2], json!("new"));
     for (method, args, at) in [
         ("copy", &copy[..], 4),
         ("change_output", &output[..], 4),

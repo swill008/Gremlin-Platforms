@@ -280,6 +280,63 @@ fn the_outputs_go_where_the_user_sends_them_also_without_an_output_module() {
     assert_eq!(vjoys, [PackRef::Vjoy(1)]);
 }
 
+/// 10 S76, S81: a configuration that came from somebody else's stick (the id in the file isn't
+/// this stick's) goes onto the user's own: its inputs, and the actions that name its own stick.
+/// Another stick an action names stays that one.
+#[test]
+fn a_file_of_another_physical_stick_goes_onto_this_one() {
+    let dir = Dir::new();
+    let (store, folder) = store(&dir);
+    let world = World::default();
+    let imp = PackImport::new(&store, &world);
+    let choices = Choices::default();
+    let file = pack(&dir);
+    let items: Vec<String> = std::iter::once("in.checks".to_owned())
+        .chain(wires())
+        .collect();
+    let mut open = profile("", "");
+    for named in [OTHER, SENDER] {
+        let mut members = PackMembers::read(&fs::read(&file).unwrap()).unwrap();
+        for (_, data) in &mut members.members {
+            *data = String::from_utf8(data.clone())
+                .unwrap()
+                .replace(OTHER, named)
+                .into_bytes();
+        }
+        fs::write(&file, members.write().unwrap()).unwrap();
+        let done = PackPort::apply(
+            &imp,
+            &file,
+            "Right stick",
+            &items,
+            Some(&mut open),
+            false,
+            &onto(&choices),
+        );
+        assert!(done.ok, "{}", done.error);
+        let right = parse_guid(RIGHT).unwrap();
+        assert_eq!(open.inputs().count(), 3);
+        assert!(open.inputs().all(|i| i.device_id == right));
+        let sticks: Vec<PackRef> = open
+            .library()
+            .iter()
+            .flat_map(|a| refs_of(&et_tostring(a)))
+            .filter(|r| matches!(r, PackRef::Stick(_)))
+            .collect();
+        let want = if named == OTHER {
+            OTHER
+        } else {
+            right.as_str()
+        };
+        assert_eq!(sticks, [PackRef::Stick(want.to_owned())]);
+        assert!(!open.xml_text().to_lowercase().contains(SENDER));
+    }
+    // Its module file is this stick's too.
+    let module = fs::read_to_string(folder.join("module.json")).unwrap();
+    assert!(module.contains("Right stick"), "{module}");
+    assert!(!module.to_lowercase().contains(SENDER), "{module}");
+}
+
 /// Fails on the old code: what an import made was dropped, so Undo left it. The record goes
 /// through `library.json`, so it works after a restart.
 #[test]

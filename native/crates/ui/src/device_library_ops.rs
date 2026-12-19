@@ -37,6 +37,10 @@ pub use crate::device_library_window::{GROUP_LIMIT_MS, PLAN_SETTLE_MS};
 
 // ---- The backend ---------------------------------------------------------------------------
 
+/// The refusal of an import onto a stick the Library no longer lists.
+pub const STICK_GONE_TEXT: &str =
+    "That stick isn't in the Device Library any more. Choose another one.";
+
 /// A backend call that raised. `text` is Python's `str(e) or type(e).__name__`; [`log`]
 /// writes it the way Python's `logging.getLogger("system").exception(message)` did (with its
 /// traceback, for a Python backend).
@@ -277,8 +281,9 @@ fn last_change(be: &dyn Backend) -> Value {
 /// What an Undo put back: the profiles it changed, and the change as it recorded itself.
 type PutBack = Option<(Value, Value)>;
 
-/// A Copy, Restore, Swap or Change vJoy Output run again (Redo, 10 S41): in the profiles its
-/// Undo changed, under the names they have now. A file the change was never in stays as it is.
+/// A Copy, Make Active, Swap or Change vJoy Output run again (Redo, 10 S41): in the profiles
+/// its Undo changed, under the names they have now. A file the change was never in stays as
+/// it is.
 fn followed(be: &dyn Backend, work: Work, undone: &PutBack) -> Work {
     let Work::Call { method, mut args } = work else {
         return work;
@@ -286,7 +291,7 @@ fn followed(be: &dyn Backend, work: Work, undone: &PutBack) -> Work {
     let at = match method.as_str() {
         "copy" | "change_output" => 4,
         "swap" => 3,
-        "restore_to_stick" => 1,
+        "make_active" => 1,
         _ => return Work::Call { method, args },
     };
     if let (Some((changed, last)), true) = (undone, args.len() > at) {
@@ -298,7 +303,7 @@ fn followed(be: &dyn Backend, work: Work, undone: &PutBack) -> Work {
                 changed.clone()
             }
         };
-        // A Restore finds its profiles itself: they are one of its choices.
+        // Make Active finds its profiles itself: they are one of its choices.
         match args[at].as_object_mut() {
             Some(choices) => {
                 choices.insert("profiles".to_owned(), now);
@@ -370,6 +375,16 @@ impl Reads for BackendReads<'_> {
     fn note_seen(&mut self, changed: &[String]) {
         if let Err(f) = self.0.call("note_seen", vec![json!(changed)]) {
             f.log("Device Library: seen not kept");
+        }
+    }
+
+    fn edited(&mut self, device_key: &str) -> Option<Value> {
+        match self.0.call("edited", vec![json!(device_key)]) {
+            Ok(v) => Some(v),
+            Err(f) => {
+                f.log("Device Library: edits not read");
+                None
+            }
         }
     }
 }
@@ -554,7 +569,7 @@ impl PlanJob {
 
 // ---- Steps: Undo and Redo (library_undo.Steps) ---------------------------------------------
 
-/// A step's own Undo or Redo (Copy, Swap, Change vJoy Output, Restore).
+/// A step's own Undo or Redo (Copy, Swap, Change vJoy Output, Make Active).
 pub type Own = Arc<dyn Fn(&dyn Backend) -> Result<Value, Failure> + Send + Sync>;
 
 struct Step {
@@ -763,6 +778,10 @@ impl Steps {
 #[derive(Debug, Clone)]
 pub enum Effect {
     Changed,
+    /// The list's data was read again (`revision` rose).
+    RevisionChanged,
+    /// The status line's text changed (the counts, the size).
+    StatusChanged,
     BusyChanged,
     StepsChanged,
     PlanningChanged,
@@ -772,10 +791,12 @@ pub enum Effect {
     Main(Job),
     /// Run on a program thread; its value comes back to [`finish`] on the Qt thread.
     Thread(Job),
-    /// (Re)start a plan's settle timer: after [`PLAN_SETTLE_MS`], [`plan_timeout`].
+    /// (Re)start a plan's timer: after `delay_ms` ([`PLAN_SETTLE_MS`] for a plan, 0 for a
+    /// read), [`plan_timeout`].
     PlanTimer {
         op: String,
         generation: u64,
+        delay_ms: u64,
     },
     /// After [`GROUP_LIMIT_MS`], [`group_timeout`].
     GroupTimer {
@@ -814,6 +835,9 @@ struct PlanTimer {
     generation: u64,
 }
 
+/// What the last refresh read: the devices and the settings.
+type LastRead = (Vec<Value>, Option<Map<String, Value>>);
+
 /// The model's state: the list ([`Library`]) and the changes, plans and steps.
 pub struct Ops {
     pub lib: Library,
@@ -830,6 +854,13 @@ pub struct Ops {
     group: String,
     sizing: bool,
     resize: bool,
+    /// Counts the reads of the list that brought something new (QML's `revision`).
+    revision: i32,
+    /// The `devices()` and `settings()` of the last read.
+    last_read: Option<LastRead>,
+    /// The next read counts even when its JSON is the same: the stick or the open profile may
+    /// have changed.
+    stale: bool,
     pub steps: Arc<Steps>,
     out: Vec<Effect>,
 }
@@ -855,6 +886,9 @@ impl Ops {
             group: String::new(),
             sizing: false,
             resize: false,
+            revision: 0,
+            last_read: None,
+            stale: false,
             steps: Steps::new(),
             out: Vec::new(),
         }
@@ -888,6 +922,26 @@ impl Ops {
 
     pub fn busy(&self) -> bool {
         self.lib.busy
+    }
+
+    pub fn revision(&self) -> i32 {
+        self.revision
+    }
+
+    /// The next [`refresh`](Self::refresh) raises `revision` even when it reads the same
+    /// lists (the stick, a module file or the open profile may have changed).
+    pub fn mark_stale(&mut self) {
+        self.stale = true;
+    }
+
+    /// `import_configuration` onto a stick that is not in the list any more: refused, never a
+    /// separate device. True when it was refused (its Result went out).
+    pub fn refuse_missing_stick(&mut self, stick_key: &str) -> bool {
+        if stick_key.is_empty() || self.lib.device(stick_key).is_some() {
+            return false;
+        }
+        self.result("import", &json!({"ok": false, "error": STICK_GONE_TEXT}));
+        true
     }
 
     pub fn busy_keys(&self) -> &[String] {
@@ -951,8 +1005,18 @@ impl Ops {
                 None
             }
         };
+        let stale = std::mem::take(&mut self.stale);
+        let read = (devices.clone().unwrap_or_default(), settings.clone());
+        if !stale && self.last_read.as_ref() == Some(&read) {
+            self.measure();
+            return;
+        }
+        self.last_read = Some(read);
         self.lib.refresh(devices, settings, &mut BackendReads(be));
+        self.revision += 1;
         self.emit(Effect::Changed);
+        self.emit(Effect::RevisionChanged);
+        self.emit(Effect::StatusChanged);
         self.measure();
     }
 
@@ -976,7 +1040,7 @@ impl Ops {
     pub fn take_size(&mut self, value: i64) {
         self.sizing = false;
         self.lib.take_size(value);
-        self.emit(Effect::Changed);
+        self.emit(Effect::StatusChanged);
         if self.resize {
             self.measure();
         }
@@ -984,10 +1048,10 @@ impl Ops {
 
     // | Quick writes, done at once (S7, S13, S49)
 
-    /// `rename`: a name can't be empty.
+    /// `rename`: a device's name can't be empty; a configuration's can (10 S73).
     pub fn rename(&mut self, be: &dyn Backend, key: &str, name: &str) -> Result<Now, Failure> {
         let name = win::python_strip(name);
-        if name.is_empty() {
+        if name.is_empty() && self.lib.kind(key) == "device" {
             self.result(
                 "rename",
                 &json!({"ok": false, "error": "The name can't be empty. Type a name and try again."}),
@@ -1142,6 +1206,17 @@ impl Ops {
 
     /// `_plan`: only the newest asked for each op runs, [`PLAN_SETTLE_MS`] after the last ask.
     pub fn plan(&mut self, op: &str, method: &str, args: Vec<Value>) -> i64 {
+        self.plan_after(op, method, args, PLAN_SETTLE_MS)
+    }
+
+    /// A read the window waits for (what a configuration holds, its map, a comparison, what a
+    /// file holds): the plan rule with nothing to settle, so it runs at the next turn of the
+    /// event loop. Only the newest ticket of each op answers.
+    pub fn read(&mut self, op: &str, method: &str, args: Vec<Value>) -> i64 {
+        self.plan_after(op, method, args, 0)
+    }
+
+    fn plan_after(&mut self, op: &str, method: &str, args: Vec<Value>, delay_ms: u64) -> i64 {
         let was = self.planning();
         self.ticket += 1;
         let ticket = self.ticket;
@@ -1161,6 +1236,7 @@ impl Ops {
         self.emit(Effect::PlanTimer {
             op: op.to_owned(),
             generation,
+            delay_ms,
         });
         if !was {
             self.emit(Effect::PlanningChanged);
@@ -1217,7 +1293,7 @@ impl Ops {
     // | Undo and Redo steps (S53)
 
     /// `_take_step`: the action that started at `since` has ended; what it recorded is a step
-    /// for Undo. Copy, Swap, Change vJoy Output and Restore (`action`) undo from the
+    /// for Undo. Copy, Swap, Change vJoy Output and Make Active (`action`) undo from the
     /// autosaves they kept and redo by running again.
     pub fn take_step(&mut self, be: &dyn Backend, since: Option<f64>, action: Option<Action>) {
         let Some(since) = since else {
@@ -1482,12 +1558,23 @@ pub fn with<T>(host: &mut dyn Host, step: impl FnOnce(&mut Ops, &dyn Backend) ->
         };
         let out = step(&mut ops, be.as_ref());
         while host.refresh_later().replace(false) {
+            // Asked for by a notice (a name, a device): it counts as new.
+            ops.mark_stale();
             ops.refresh(be.as_ref());
         }
         (out, ops.take_effects())
     };
     host.perform(effects);
     Some(out)
+}
+
+/// `refresh()` for a read that must count even when it finds the same lists: a change ended,
+/// or the stick, a module file or the open profile may have changed.
+pub fn refresh_stale(host: &mut dyn Host) {
+    if let Ok(mut ops) = host.ops().try_borrow_mut() {
+        ops.mark_stale();
+    }
+    refresh(host);
 }
 
 /// `refresh()`, called at once (a device's name changed, a device came or went), as Python
@@ -1557,7 +1644,7 @@ pub fn finish(host: &mut dyn Host, op: &str, ticket: i64, value: &Value, change:
     };
     if change {
         with(host, |ops, be| ops.finish_step(be, op, &res));
-        refresh(host);
+        refresh_stale(host);
     }
     let waiting = with(host, |ops, _| ops.finish_end(res, change)).unwrap_or_default();
     for plan_op in waiting {

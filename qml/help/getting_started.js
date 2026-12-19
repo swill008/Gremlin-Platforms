@@ -79,7 +79,7 @@ function topics() {
                 + "<li><b>Search</b> finds keys, actions, names and outputs in every profile (see <a href=\"topic:tools-search\">Search your profiles</a>).</li>"
                 + "<li><b>Health</b> lists bindings that have a problem. It turns red, with a number, when outputs in the open profile can't be found (see <a href=\"topic:tools-health\">Find problems with Health</a>).</li>"
                 + "<li><b>Mapping Editor</b> opens a blank Device Mapping Editor.</li>"
-                + "<li><b>Device Library</b> shows every device and its saved setups.</li>"
+                + "<li><b>Device Library</b> shows every device and its configurations.</li>"
                 + "<li><b>Logical Device</b> opens the Logical Device's page.</li>"
                 + "<li><b>Options</b> holds the program's settings, and under <b>This profile</b> the open profile's settings and scripts.</li>"
                 + "</ul></li>"

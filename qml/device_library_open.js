@@ -4,8 +4,8 @@
 .import "helpers.js" as Helpers
 
 // Opens the Device Library window (10 S2), or brings it to the front, on
-// a device and one of its dialogs: action "" (just the window), "copy",
-// "swap" or "output" (the card menu items, 03 S88).
+// a device and one of its pages: action "" (just the window), "save",
+// "copy", "swap" or "output" (the card menu items, 03 S88, 10 S75).
 function openDeviceLibrary(deviceName, guid, action)
 {
     var window = Helpers.createComponent("WindowDeviceLibrary.qml")
@@ -15,8 +15,8 @@ function openDeviceLibrary(deviceName, guid, action)
 }
 
 // The Device Library's row menus reach the main window here (10 S15, S44):
-// action "deleteDevice" (Home's Delete Device), "moduleSetup", "deviceMappingEditor"
-// or "home" (Show on Home) for target, the model's deviceTarget(key).
+// action "deleteDevice" (Home's Delete Device), "moduleSetup", "deviceMappingEditor",
+// "editBindings" (Device Bindings, S80) or "home" (Show on Home) for target, the model's deviceTarget(key).
 // Main.qml's libraryAction does them; returns its Result as JSON text.
 function toMain(action, target)
 {

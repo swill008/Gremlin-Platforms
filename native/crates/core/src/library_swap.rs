@@ -818,7 +818,7 @@ impl Swapper<'_> {
                 &mut before,
             );
             if !failed.is_empty() {
-                return OpResult::fail(failed).with_autosave_keys(&autosaves);
+                return OpResult::fail(failed).with_autosaves(&autosaves);
             }
         }
         let label = format!("Swap {shown_first} with {shown_second}");
@@ -948,13 +948,6 @@ pub fn put_back(store: &dyn SwapStore, before: &[Before]) -> bool {
         }
     }
     whole
-}
-
-impl OpResult {
-    fn with_autosave_keys(mut self, keys: &[String]) -> OpResult {
-        self.autosaves = keys.to_vec();
-        self
-    }
 }
 
 /// Mirrors `test_device_library_LW_swap.py`. The module files and the profile in

@@ -18,6 +18,7 @@ log line "Overwriting binding".
 
 Folders: gremlin_style/ runs in the program's control style (GremlinStyle),
 basic_style/ in Qt's Basic style, as the PySide6 tests they replace did.
+stand_ins/ holds QML stand-ins for modules the program registers from Rust.
 
 Spec: none (test-only).
 """
@@ -43,6 +44,7 @@ _EXE = _BUILD / "gremlin_qml_tests.exe"
 _AT_LEAST = {
     "gremlin_style/tst_confirm_dialog.qml": 2,
     "gremlin_style/tst_float_spin_box_format.qml": 4,
+    "gremlin_style/tst_library_details.qml": 19,
     "gremlin_style/tst_message_line.qml": 1,
     "gremlin_style/tst_one_tooltip.qml": 1,
     "gremlin_style/tst_search_box.qml": 10,
@@ -184,6 +186,8 @@ def test_qml_piece(name: str, runner: pathlib.Path, tmp_path: pathlib.Path) -> N
             str(_HERE / name),
             "-import",
             str(_ROOT / "theme"),
+            "-import",
+            str(_HERE / "stand_ins"),
             "-o",
             f"{log},txt",
         ],

@@ -55,7 +55,7 @@ const LOGICAL_KEY: &str = "logical-device";
 const OSC_KEYS: [&str; 4] = ["inputs", "server", "targets", "feedback"];
 const OSC_NAME: &str = "osc:";
 const KEY_NAME: &str = "key:";
-const MAP_VIEW_KEYS: [&str; 10] = [
+pub(crate) const MAP_VIEW_KEYS: [&str; 10] = [
     "gridOn",
     "snapOn",
     "snapEntOn",
@@ -403,7 +403,7 @@ fn dict_of(v: Option<&Value>) -> Doc {
 }
 
 /// `Path(text).name`: the last part, either separator; "" for "." and "".
-fn path_name(text: &str) -> String {
+pub(crate) fn path_name(text: &str) -> String {
     let trimmed = text.trim_end_matches(['/', '\\']);
     let name = trimmed.rsplit(['/', '\\']).next().unwrap_or("");
     if name == "." {
@@ -470,6 +470,11 @@ fn swap_ids(blocks: &[String], moves: &[(String, String)]) -> Vec<String> {
     if moves.is_empty() {
         return blocks.to_vec();
     }
+    // The first move of an id is the one that counts.
+    let mut new_ids: HashMap<&str, &str> = HashMap::new();
+    for (old, new) in moves {
+        new_ids.entry(old).or_insert(new);
+    }
     blocks
         .iter()
         .map(|block| {
@@ -478,8 +483,8 @@ fn swap_ids(blocks: &[String], moves: &[(String, String)]) -> Vec<String> {
             for (at, found) in uuid_spans(block) {
                 out.push_str(&block[last..at]);
                 let key = found.to_ascii_lowercase();
-                match moves.iter().find(|(old, _)| *old == key) {
-                    Some((_, new)) => out.push_str(new),
+                match new_ids.get(key.as_str()) {
+                    Some(new) => out.push_str(new),
                     None => out.push_str(found),
                 }
                 last = at + found.len();
@@ -790,7 +795,7 @@ pub fn safe_picture_name(name: &str, fallback: &str) -> String {
 }
 
 /// `member_kind(node, member)`: "btn", "axis" or "hat".
-fn member_kind(node: &Value, member: &Value) -> &'static str {
+pub(crate) fn member_kind(node: &Value, member: &Value) -> &'static str {
     let own = member
         .get("kind")
         .filter(|v| truthy(v))
@@ -2228,6 +2233,7 @@ impl<'a> PackImport<'a> {
             }
         }
         let mut by_id: Vec<(String, String)> = Vec::new();
+        let mut at: HashMap<String, usize> = HashMap::new();
         for block in wires
             .get("actions")
             .and_then(Value::as_array)
@@ -2240,9 +2246,12 @@ impl<'a> PackImport<'a> {
             };
             if let Some(aid) = node.attribute("id").filter(|a| !a.is_empty()) {
                 let key = aid.to_lowercase();
-                match by_id.iter_mut().find(|(k, _)| *k == key) {
-                    Some(slot) => slot.1 = text,
-                    None => by_id.push((key, text)),
+                match at.get(&key) {
+                    Some(n) => by_id[*n].1 = text,
+                    None => {
+                        at.insert(key.clone(), by_id.len());
+                        by_id.push((key, text));
+                    }
                 }
             }
         }
@@ -2256,7 +2265,7 @@ impl<'a> PackImport<'a> {
             if reach.contains(&aid) {
                 continue;
             }
-            let Some((_, block)) = by_id.iter().find(|(k, _)| *k == aid) else {
+            let Some((_, block)) = at.get(&aid).map(|n| &by_id[*n]) else {
                 continue;
             };
             reach.insert(aid);
@@ -2315,19 +2324,20 @@ impl<'a> PackImport<'a> {
                 .filter(|id| !keep.contains(id))
                 .map(normalize_uuid)
                 .collect();
+        let library = profile.library().iter();
+        let here: HashSet<String> = library
+            .filter_map(|a| a.attribute("id").map(normalize_uuid))
+            .collect();
+        let mut seen: HashSet<String> = HashSet::new();
         let mut moves: Vec<(String, String)> = Vec::new();
         for block in &plan.actions {
             for (_, found) in uuid_spans(block) {
                 let key = found.to_lowercase();
-                if moves.iter().any(|(k, _)| *k == key) {
+                if !seen.insert(key.clone()) {
                     continue;
                 }
-                let has = profile.library().iter().any(|a| {
-                    a.attribute("id")
-                        .is_some_and(|id| normalize_uuid(id) == normalize_uuid(found))
-                });
                 let id = normalize_uuid(found);
-                if has && !gone.contains(&id) && !shared.contains(&id) {
+                if here.contains(&id) && !gone.contains(&id) && !shared.contains(&id) {
                     moves.push((key, (self.new_id)()));
                 }
             }
@@ -4474,8 +4484,12 @@ pub mod xml_error;
 
 use sounds::SoundPlan;
 
+pub(crate) use describe::{
+    base_name, calibration_text, groups_lines, logical_lines, mouse_word, osc_lines, view_lines,
+};
 pub use describe::{driver_notes, history_module_text, needs};
 pub use export::{pack_mode_inputs, pack_modes, ExportInfo, ExportPlan, ExportWorld, PackExport};
+pub(crate) use facts::{and_list, named};
 pub use facts::{Facts, LinkFact};
 pub use new_device::{ImportDevice, ImportPieces, ModulePiece};
 pub use undo::{has_actions, ImportUndo, LastImport, UndoOutcome};

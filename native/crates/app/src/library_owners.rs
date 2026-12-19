@@ -14,18 +14,16 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use gremlin_core::clock::Clock;
 use gremlin_core::device_pack::PackImport;
 use gremlin_core::fingerprint::sha1_hex;
 use gremlin_core::history::History;
-use gremlin_core::library::{
-    os_strerror, DeviceRow, HistoryPort, LibResult, LibraryRoot, OsStyle, GMAP_EXT,
-};
+use gremlin_core::library::{DeviceRow, HistoryPort, LibResult, LibraryRoot};
 use gremlin_core::library_build::{as_uri, DiskExport, Exported};
 use gremlin_core::library_copy::{Choices, OpResult};
-use gremlin_core::library_profiles::{background, ProfileRow};
+use gremlin_core::library_profiles::ProfileRow;
 use gremlin_core::modules::{guid_key, plain_slug};
 use gremlin_core::stores::{DevicePack, PackMembers};
 use gremlin_ui::backends::device_library::{LibraryOwners, Settings, SettingsChange};
@@ -67,6 +65,8 @@ pub struct AppLibraryOwners {
     /// size and Tidy never count them).
     photo_cache: PathBuf,
     os: Arc<dyn LibraryOs>,
+    /// What looking again need not read again (`configs.rs`).
+    memo: Mutex<configs::Memo>,
 }
 
 impl AppLibraryOwners {
@@ -95,6 +95,7 @@ impl AppLibraryOwners {
             folder: LibraryRoot::new(folder),
             photo_cache,
             os,
+            memo: Mutex::new(configs::Memo::default()),
         }
     }
 
@@ -168,8 +169,22 @@ impl AppLibraryOwners {
     /// `photo(setup_key)`'s work: the file, or why not.
     fn take_photo(&self, key: &str) -> Result<String, String> {
         let pack = self.host.library().pack_path(key).ok_or_else(String::new)?;
-        let stamp = std::fs::metadata(&pack).map_err(|_| String::new())?;
-        let bytes = std::fs::read(&pack).map_err(|e| e.to_string())?;
+        // The same pack (path, time, size) shows the same photo: nothing is read again.
+        let seen = configs::stamp_of_file(Path::new(&pack));
+        if let Some((was, file)) = self.memo().photos.get(&pack) {
+            if *was == seen && (file.is_empty() || Path::new(file).is_file()) {
+                return Ok(file.clone());
+            }
+        }
+        let taken = self.extract_photo(&pack)?;
+        self.memo().photos.insert(pack, (seen, taken.clone()));
+        Ok(taken)
+    }
+
+    /// `take_photo`'s reading of the pack.
+    fn extract_photo(&self, pack: &str) -> Result<String, String> {
+        let stamp = std::fs::metadata(pack).map_err(|_| String::new())?;
+        let bytes = std::fs::read(pack).map_err(|e| e.to_string())?;
         let members = PackMembers::read(&bytes).map_err(|e| e.to_string())?;
         let module = members
             .get("module.json")
@@ -183,7 +198,7 @@ impl AppLibraryOwners {
         if shown.is_empty() || !names.contains(&shown.as_str()) {
             return Ok(String::new());
         }
-        let mtime = Self::mtime_ns(Path::new(&pack)).unwrap_or(0);
+        let mtime = Self::mtime_ns(Path::new(pack)).unwrap_or(0);
         let tag = sha1_hex(
             format!("{pack}|{}|{mtime}|{shown}", stamp.len()).as_bytes(),
             40,
@@ -290,6 +305,7 @@ impl LibraryOwners for AppLibraryOwners {
         if let Some(target) = &change.folder {
             if Path::new(target) != self.folder.get() {
                 self.os.move_folder(target)?;
+                self.memo().clear_files();
             }
         }
         if change.keep.is_none() && change.default_parts.is_none() {
@@ -415,55 +431,59 @@ impl LibraryOwners for AppLibraryOwners {
         self.host.library().describe(key, text)
     }
 
-    fn keep(&self, key: &str) -> LibResult {
-        self.host.library().keep(key)
+    fn keep(&self, key: &str, title: &str, description: &str) -> LibResult {
+        self.host.library().keep(key, title, description)
     }
 
-    fn save_setup(&self, name: &str, guid: &str, paths: &[String]) -> LibResult {
-        self.with_world(|world| self.host.save_setup(world, name, guid, paths))
+    fn save_configuration(
+        &self,
+        name: &str,
+        guid: &str,
+        profile: Option<&str>,
+        title: &str,
+        description: &str,
+    ) -> LibResult {
+        self.with_world(|world| {
+            self.host
+                .save_configuration(world, name, guid, profile, title, description)
+        })
     }
 
     fn export_setup(&self, key: &str, dest: &Path) -> Exported {
         self.with_world(|world| self.host.export_setup(world, key, dest, &self.export))
     }
 
-    fn import_pack(&self, path: &Path) -> LibResult {
-        let file_name = path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let is_gmap = path
-            .extension()
-            .is_some_and(|e| format!(".{}", e.to_string_lossy().to_lowercase()) == GMAP_EXT);
-        if !is_gmap {
-            return LibResult {
-                error: "This isn't a device file.".to_owned(),
-                ..LibResult::default()
-            };
-        }
-        // `_bg("read device file", path.read_bytes)`: on a program thread inside the Device
-        // Library's changes (10 section 6).
-        let owned = path.to_path_buf();
-        let read = background("read device file", move || {
-            std::fs::read(&owned).map_err(|e| os_strerror(&e, OsStyle::Errno))
-        })
-        .unwrap_or_else(Err);
-        let data = match read {
-            Ok(data) => data,
-            Err(why) => {
-                log::warn!(target: "system", "{file_name} could not be read ({why}).");
-                return LibResult {
-                    error: "This file can't be read. Check that it's the right file and try again."
-                        .to_owned(),
-                    ..LibResult::default()
-                };
-            }
-        };
-        let stem = path
-            .file_stem()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        self.host.library().import_pack(&file_name, &stem, &data)
+    fn look_at_file(&self, path: &Path) -> Value {
+        self.look_at(path)
+    }
+
+    fn import_configuration(
+        &self,
+        path: &Path,
+        stick: &(String, String),
+        texts: &(String, String, String),
+    ) -> LibResult {
+        self.import_onto(path, stick, texts)
+    }
+
+    fn contents(&self, key: &str) -> Value {
+        self.contents_answer(key)
+    }
+
+    fn map_doc(&self, key: &str, mode: &str, show: &str) -> Value {
+        self.map_answer(key, mode, show)
+    }
+
+    fn compare(&self, left: &str, right: &str) -> Value {
+        self.compare_answer(left, right)
+    }
+
+    fn edited(&self, device_key: &str) -> Value {
+        self.edited_answer(device_key)
+    }
+
+    fn title_of(&self, setup_key: &str) -> String {
+        self.setup_title_of(setup_key)
     }
 
     fn delete(&self, key: &str) -> LibResult {
@@ -554,12 +574,12 @@ impl LibraryOwners for AppLibraryOwners {
         })
     }
 
-    fn plan_restore(&self, key: &str, choices: &Choices) -> OpResult {
-        self.with_world(|world| self.host.plan_restore(world, key, choices))
+    fn plan_active(&self, key: &str, choices: &Choices) -> OpResult {
+        self.with_world(|world| self.host.plan_active(world, key, choices))
     }
 
-    fn restore_to_stick(&self, key: &str, choices: &Choices) -> OpResult {
-        self.told(self.with_world(|world| self.host.restore_to_stick(world, key, choices)))
+    fn make_active(&self, key: &str, choices: &Choices, edits: &str) -> OpResult {
+        self.told(self.with_world(|world| self.host.make_active(world, key, choices, edits)))
     }
 
     fn undo_change(&self, change: Option<&Map<String, Value>>) -> OpResult {
@@ -637,7 +657,10 @@ impl LibraryOwners for AppLibraryOwners {
     }
 }
 
+mod configs;
 #[cfg(test)]
 mod history_tests;
+#[cfg(test)]
+mod memo_tests;
 #[cfg(test)]
 mod tests;

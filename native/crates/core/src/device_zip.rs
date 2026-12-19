@@ -1199,9 +1199,8 @@ fn is_osc_block(node: &Element) -> bool {
 }
 
 /// `device_pack._with_osc_uids`: each OSC input block with its permanent id, and the OSC
-/// rows they are on, with the rows any written action names (a Condition, a Macro step; the
-/// `texts` are the actions' XML).
-fn with_osc_uids(buckets: &mut [Bucket], texts: &[String], env: &dyn WireEnv) -> Vec<Value> {
+/// rows they are on, with the rows any written action names (a Condition, a Macro step: `refs`).
+fn with_osc_uids(buckets: &mut [Bucket], refs: &[PackRef], env: &dyn WireEnv) -> Vec<Value> {
     let mut wanted: Vec<String> = Vec::new();
     for bucket in buckets.iter_mut() {
         for block in bucket.inputs.iter_mut() {
@@ -1239,13 +1238,11 @@ fn with_osc_uids(buckets: &mut [Bucket], texts: &[String], env: &dyn WireEnv) ->
             }
         }
     }
-    for text in texts {
-        for named in refs_of(text) {
-            if let PackRef::Osc { uid, .. } = named {
-                let uid = uid.trim().to_lowercase();
-                if !uid.is_empty() && !wanted.contains(&uid) {
-                    wanted.push(uid);
-                }
+    for named in refs {
+        if let PackRef::Osc { uid, .. } = named {
+            let uid = uid.trim().to_lowercase();
+            if !uid.is_empty() && !wanted.contains(&uid) {
+                wanted.push(uid);
             }
         }
     }
@@ -1470,44 +1467,41 @@ pub fn collect_wires_report(
         .cloned()
         .collect();
     let texts: Vec<String> = action_blocks.iter().map(et_tostring).collect();
+    let refs: Vec<PackRef> = texts.iter().flat_map(|text| refs_of(text)).collect();
     // The outputs: every vJoy and pad any written action names, in the order they come.
     let mut outputs: Vec<String> = Vec::new();
-    for text in &texts {
-        for named in refs_of(text) {
-            let title = match named {
-                PackRef::Vjoy(n) => format!("vJoy {n}"),
-                PackRef::Xbox(n) => format!("Xbox {n}"),
-                _ => continue,
-            };
-            if !outputs.contains(&title) {
-                outputs.push(title);
-            }
+    for named in &refs {
+        let title = match named {
+            PackRef::Vjoy(n) => format!("vJoy {n}"),
+            PackRef::Xbox(n) => format!("Xbox {n}"),
+            _ => continue,
+        };
+        if !outputs.contains(&title) {
+            outputs.push(title);
         }
     }
     // The Send OSC targets they aim at, as OSC's file has them.
     let mut osc_targets: Vec<Value> = Vec::new();
     let mut lost_targets: Vec<String> = Vec::new();
     let mut target_seen: HashSet<String> = HashSet::new();
-    for text in &texts {
-        for named in refs_of(text) {
-            let PackRef::OscTarget { id, name } = named else {
-                continue;
-            };
-            if id.is_empty() || !target_seen.insert(id.clone()) {
-                continue;
-            }
-            match env.osc_target(&id) {
-                Some(t) => osc_targets
-                    .push(json!({"id": t.id, "name": t.name, "host": t.host, "port": t.port})),
-                None => lost_targets.push(if name.is_empty() { id } else { name }),
-            }
+    for named in &refs {
+        let PackRef::OscTarget { id, name } = named else {
+            continue;
+        };
+        if id.is_empty() || !target_seen.insert(id.clone()) {
+            continue;
+        }
+        match env.osc_target(id) {
+            Some(t) => osc_targets
+                .push(json!({"id": t.id, "name": t.name, "host": t.host, "port": t.port})),
+            None => lost_targets.push(if name.is_empty() { id } else { name }.clone()),
         }
     }
     for action in &mut action_blocks {
         with_logical_uids(action, env);
     }
     let names: Vec<String> = buckets.iter().map(|b| b.name.clone()).collect();
-    let osc = with_osc_uids(&mut buckets, &texts, env);
+    let osc = with_osc_uids(&mut buckets, &refs, env);
     let modes: Vec<Value> = buckets
         .iter()
         .map(|b| {
@@ -2037,20 +2031,6 @@ fn free_sound_member(name: &str, bytes: &[u8], files: &[(String, Vec<u8>)]) -> S
     }
 }
 
-/// `device_zip.build_gmap`: the `.gmap` bytes, or why it can't be made.
-pub fn build_gmap(
-    env: &dyn GmapEnv,
-    device_name: &str,
-    guid: &str,
-    wires: Option<&Value>,
-    opts: &GmapOptions<'_>,
-) -> Result<Vec<u8>, String> {
-    let members = gmap_members(env, device_name, guid, wires, opts)?;
-    crate::stores::PackMembers { members }
-        .write()
-        .map_err(|e| e.to_string())
-}
-
 // ---- the library's _build -----------------------------------------------------------
 
 /// What `device_library._build` returns beside the bytes (`info`).
@@ -2063,7 +2043,7 @@ pub struct Built {
     pub exact: Option<(String, Vec<u8>)>,
 }
 
-/// `device_library._build`: the saved setup of a device: the `.gmap` Export makes with
+/// `device_library._build`: the configuration of a device: the `.gmap` Export makes with
 /// its wires in every mode of `wires` (None: no bindings). A stick with no module file
 /// gets a `.gmap` of its bindings only. `keep_damaged` (autosaves): a damaged module file
 /// goes in as it is, and the whole folder goes in under `exact/` (S18).
@@ -2215,8 +2195,9 @@ pub struct KeepRequest<'a> {
     pub reason: &'a str,
     /// The parts to keep (None: all of [`PARTS`]).
     pub parts: Option<&'a [String]>,
-    /// The setup's name (empty: the profile's, the reason's or the device's).
+    /// What the user called it, "" for no name; an autosave is called by its reason.
     pub name: &'a str,
+    pub description: &'a str,
     pub keep_damaged: bool,
 }
 
@@ -2277,20 +2258,6 @@ pub fn keep_drafts(
             Some(_) => "Open profile".to_owned(),
             None => String::new(),
         };
-        let title = [
-            req.name,
-            if req.origin == "autosave" {
-                req.reason
-            } else {
-                ""
-            },
-            &profile_name,
-            device_name,
-        ]
-        .into_iter()
-        .find(|t| !t.is_empty())
-        .unwrap_or_default()
-        .to_owned();
         let entry = built.damaged.as_ref().or(built.exact.as_ref());
         let profiles_json = match source {
             Some(path) => vec![json!({
@@ -2303,7 +2270,10 @@ pub fn keep_drafts(
         };
         let autosave = req.origin == "autosave";
         drafts.push(SetupDraft {
-            name: title,
+            name: if autosave { req.reason } else { req.name }.to_owned(),
+            description: req.description.to_owned(),
+            made_by: String::new(),
+            made: String::new(),
             origin: req.origin.to_owned(),
             own: req.own,
             reason: req.reason.to_owned(),

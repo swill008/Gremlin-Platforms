@@ -584,7 +584,7 @@ def test_copy_to_an_unplugged_stick_and_undo(
     path = _open_profile(program, "offcopy", ph.MODES)
     _open_copy(ui)
     wtools.set_value(ui, LIBRARY, "libraryCopyTo", f"{stick.name} (Not connected)")
-    ui.press(LIBRARY, "libraryCopyGo")
+    ui.press(LIBRARY, "libraryButton_main")
     wtools.wait(
         ui, LIBRARY, lambda r: _says(r).startswith("Copied."), "the copy's message"
     )

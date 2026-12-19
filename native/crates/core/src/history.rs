@@ -71,7 +71,7 @@ const TAIL: usize = 64;
 pub const REFUSED_RUNNING: &str = "Stop the profile first, then clear History again.";
 pub const LIBRARY_AREA: &str = "Device Library";
 pub const LIBRARY_NOTE: &str =
-    "Restoring puts back the Device Library's list and its saved setups together.";
+    "Restoring puts back the Device Library's list and its configurations together.";
 pub const CLEARED_NOTE: &str = "Everything in History before this point was deleted. \
 Nothing before it can be restored or undone.";
 

@@ -53,11 +53,12 @@ const HOLDS_ORDER: [&str; 6] = [
     "bindings",
     "setup_damaged",
 ];
-/// The state filters and the autosaves filter: `FILTERS`.
-pub const FILTERS: [&str; 4] = ["connected", "not_connected", "deleted", "autosaves"];
+/// The state filters: `FILTERS`.
+pub const FILTERS: [&str; 3] = ["connected", "not_connected", "deleted"];
 /// A built-in input with no module file and no saved setup (10 S6, item 61).
-pub const NOTHING_SAVED: &str = "Nothing saved yet. Set it up on its page, then Save to Device \
-Library\u{2026}, or bring one in with File \u{203a} Import Device\u{2026}";
+pub const NOTHING_SAVED: &str =
+    "Nothing saved yet. Set it up on its page, then Save Configuration \
+to Library\u{2026}, or bring one in with File \u{203a} Import Device\u{2026}";
 /// The text of a change that is refused while another runs (`_BUSY_TEXT`).
 pub const BUSY_TEXT: &str =
     "Another change is still running. Wait for it to finish, then try again.";
@@ -171,12 +172,12 @@ pub fn size_text(count: i64) -> String {
     String::new()
 }
 
-/// "No saved setups" / "1 saved setup" / "N saved setups" (`_count_text`).
+/// "No configurations" / "1 configuration" / "N configurations" (10 S72, S74).
 pub fn count_text(count: i64) -> String {
     match count {
-        0 => "No saved setups".to_owned(),
-        1 => "1 saved setup".to_owned(),
-        n => format!("{n} saved setups"),
+        0 => "No configurations".to_owned(),
+        1 => "1 configuration".to_owned(),
+        n => format!("{n} configurations"),
     }
 }
 
@@ -398,21 +399,54 @@ pub fn is_autosave(setup: &Value) -> bool {
     get(setup, "origin").and_then(Value::as_str) == Some("autosave") && !truthy(get(setup, "own"))
 }
 
-/// The line under a saved setup's name: how it was kept (`_setup_sub`). A pack's reason is
-/// passed on as it is (any JSON type, as Python returns `setup.get("reason") or ...`).
-pub fn setup_sub(setup: &Value) -> Value {
-    match get_or(setup, "origin", json!("user")).as_str() {
-        Some("pack") => match get(setup, "reason") {
-            Some(reason) if truthy(Some(reason)) => reason.clone(),
-            _ => json!("From a device file"),
-        },
-        Some("autosave") => json!(if truthy(get(setup, "own")) {
-            "Was an autosave, now yours"
-        } else {
-            "Kept automatically"
-        }),
-        _ => json!("Saved by you"),
+/// The prefix of a configuration's list row (a device's folding line for its autosaved ones).
+const FOLD_PREFIX: &str = "fold:";
+
+/// The key of a device's "Autosaved Configurations" line (10 S74).
+pub fn fold_key(device_key: &str) -> String {
+    format!("{FOLD_PREFIX}{device_key}")
+}
+
+/// When a configuration was saved: its `made`, else the date it came into the Library.
+fn stamp(setup: &Value) -> Option<&Value> {
+    match get(setup, "made") {
+        Some(made) if truthy(Some(made)) => Some(made),
+        _ => get(setup, "created"),
     }
+}
+
+/// "Alex" of a configuration somebody else made ("" for the user's own).
+fn made_by(setup: &Value) -> String {
+    str_or_empty(setup, "madeBy")
+}
+
+/// The line under a configuration's title (10 S74): "Saved 2026-12-18 \u{b7} edited since
+/// saved", "From Alex \u{b7} created 2026-12-02 \u{b7} imported 2026-12-18", "Saved \u{b7} no
+/// name"; an autosaved one shows the time it was kept.
+pub fn setup_sub(setup: &Value, edited: bool) -> String {
+    if is_autosave(setup) {
+        return date_time(stamp(setup));
+    }
+    let mut parts: Vec<String> = Vec::new();
+    if get(setup, "origin").and_then(Value::as_str) == Some("pack") {
+        let by = made_by(setup);
+        if by.is_empty() {
+            parts.push(format!("Created {}", date(stamp(setup))));
+        } else {
+            parts.push(format!("From {by}"));
+            parts.push(format!("created {}", date(stamp(setup))));
+        }
+        parts.push(format!("imported {}", date(get(setup, "created"))));
+    } else if truthy(get(setup, "name")) {
+        parts.push(format!("Saved {}", date(stamp(setup))));
+    } else {
+        parts.push("Saved".to_owned());
+        parts.push("no name".to_owned());
+    }
+    if edited {
+        parts.push("edited since saved".to_owned());
+    }
+    parts.join(" \u{b7} ")
 }
 
 /// "Sends to vJoy 1 (38 inputs) and vJoy 2 (4 inputs)" (`_vjoy_text`).
@@ -659,6 +693,12 @@ pub trait Reads {
     /// `library.note_seen(changed)` (`_note_seen`): told in `refresh` before the rows are
     /// rebuilt, as Python tells it. The default tells nothing.
     fn note_seen(&mut self, _changed: &[String]) {}
+    /// `library.edited(device_key)` (10 S82): `{setup, module, bindings}` of the device's
+    /// active configuration when the stick was edited since, `{}` when not. The default
+    /// knows of no edits.
+    fn edited(&mut self, _device_key: &str) -> Option<Value> {
+        None
+    }
 }
 
 // ---- The list's state ----------------------------------------------------------------------
@@ -683,6 +723,8 @@ pub struct Library {
     inputs: HashMap<String, String>,
     photos: HashMap<String, String>,
     thumbs: HashMap<String, String>,
+    /// Device key -> its active configuration was edited since it was saved.
+    edits: HashMap<String, bool>,
 }
 
 impl Default for Library {
@@ -713,6 +755,7 @@ impl Library {
             inputs: HashMap::new(),
             photos: HashMap::new(),
             thumbs: HashMap::new(),
+            edits: HashMap::new(),
         }
     }
 
@@ -760,6 +803,9 @@ impl Library {
             keys.insert(Self::key_of(dev));
             for setup in Self::setups_of(dev) {
                 keys.insert(Self::key_of(&setup));
+                if is_autosave(&setup) {
+                    keys.insert(fold_key(&Self::key_of(dev)));
+                }
             }
         }
         self.open.retain(|k| keys.contains(k));
@@ -773,6 +819,7 @@ impl Library {
         self.inputs.clear();
         self.photos.clear();
         self.thumbs.clear();
+        self.edits.clear();
         let noted = self.note_seen();
         if let Some(changed) = &noted {
             reads.note_seen(changed);
@@ -838,9 +885,27 @@ impl Library {
         self.thumbs[folder].clone()
     }
 
-    /// Rebuilds the rows (`_rebuild`): state filters (never on built-in inputs), the autosaves
-    /// filter, the search matches (a matching saved setup opens its device), open devices
-    /// listing their saved setups.
+    /// The device's active configuration was edited since it was saved (10 S82): asked of
+    /// the owner once per read of the Library.
+    fn edited_of(&mut self, dev: &Value, reads: &mut dyn Reads) -> bool {
+        let active = str_or_empty(dev, "active");
+        if active.is_empty() {
+            return false;
+        }
+        let key = Self::key_of(dev);
+        if !self.edits.contains_key(&key) {
+            let got = reads.edited(&key).unwrap_or(Value::Null);
+            let edited = str_or_empty(&got, "setup") == active
+                && (truthy(get(&got, "module")) || truthy(get(&got, "bindings")));
+            self.edits.insert(key.clone(), edited);
+        }
+        self.edits[&key]
+    }
+
+    /// Rebuilds the rows (`_rebuild`): state filters (never on built-in inputs), the search
+    /// matches (a matching configuration opens its device, a matching autosaved one also the
+    /// device's fold), open devices listing their configurations and, under them, the folding
+    /// line of the autosaved ones (10 S74).
     pub fn rebuild(&mut self, reads: &mut dyn Reads) {
         let mut rows: Vec<Value> = Vec::new();
         let names: Vec<String> = self
@@ -859,11 +924,9 @@ impl Library {
                 continue;
             }
             let mut setups = Self::setups_of(dev);
-            if !self.filter("autosaves").unwrap_or(true) {
-                setups.retain(|st| !is_autosave(st));
-            }
             let key = Self::key_of(dev);
             let mut opened = self.open.contains(&key);
+            let mut fold_hit = false;
             if let Some(matches) = &self.matches {
                 let hits: Vec<Value> = setups
                     .iter()
@@ -877,8 +940,12 @@ impl Library {
                     setups = hits.clone();
                 }
                 opened = opened || !hits.is_empty();
+                fold_hit = hits.iter().any(is_autosave);
             }
-            let count = Self::setups_of(dev).len() as i64;
+            let count = Self::setups_of(dev)
+                .iter()
+                .filter(|st| !is_autosave(st))
+                .count() as i64;
             let module = if truthy(get(dev, "module")) {
                 s(dev, "module", "")
             } else {
@@ -897,7 +964,7 @@ impl Library {
                 "count": count,
                 "countText": count_text(count),
                 "open": opened,
-                "hasChildren": count > 0,
+                "hasChildren": !Self::setups_of(dev).is_empty(),
                 "builtIn": built_in,
                 "icon": built_in_icon(dev),
                 "photo": self.thumb_of(&module, reads),
@@ -906,20 +973,51 @@ impl Library {
             if !opened {
                 continue;
             }
-            for setup in &setups {
-                rows.push(json!({
+            let active = str_or_empty(dev, "active");
+            let edited = self.edited_of(dev, reads);
+            let (autosaved, own): (Vec<Value>, Vec<Value>) =
+                setups.into_iter().partition(is_autosave);
+            let row_of = |setup: &Value| {
+                let setup_key = Self::key_of(setup);
+                let is_active = !active.is_empty() && setup_key == active;
+                let name = str_or_empty(setup, "name");
+                json!({
                     "kind": "setup",
-                    "key": Self::key_of(setup),
+                    "key": setup_key,
                     "device": key,
-                    "name": get_or(setup, "name", json!("")),
+                    "name": name,
+                    "title": str_or_empty(setup, "title"),
+                    "unnamed": name.is_empty(),
                     "description": get_or(setup, "description", json!("")),
-                    "sub": setup_sub(setup),
-                    "date": date(get(setup, "created")),
-                    "mark": if is_autosave(setup) { "autosave" } else { "own" },
+                    "sub": setup_sub(setup, is_active && edited),
+                    "date": date(stamp(setup)),
+                    "active": is_active,
+                    "edited": is_active && edited,
+                    "autosave": is_autosave(setup),
                     "state": state,
                     "builtIn": built_in,
                     "section": section,
-                }));
+                })
+            };
+            rows.extend(own.iter().map(row_of));
+            if autosaved.is_empty() {
+                continue;
+            }
+            let fold = fold_key(&key);
+            let fold_open = fold_hit || self.open.contains(&fold);
+            rows.push(json!({
+                "kind": "fold",
+                "key": fold,
+                "device": key,
+                "label": format!("Autosaved Configurations ({})", autosaved.len()),
+                "date": date(stamp(&autosaved[0])),
+                "open": fold_open,
+                "state": state,
+                "builtIn": built_in,
+                "section": section,
+            }));
+            if fold_open {
+                rows.extend(autosaved.iter().map(row_of));
             }
         }
         self.rows = rows;
@@ -953,7 +1051,7 @@ impl Library {
 
     // | List and selection
 
-    /// `toggleOpen`.
+    /// `toggleOpen`: a device, or a device's "Autosaved Configurations" line (a fold key).
     pub fn toggle_open(&mut self, key: &str, reads: &mut dyn Reads) {
         if !self.open.remove(key) {
             self.open.insert(key.to_owned());
@@ -961,32 +1059,44 @@ impl Library {
         self.rebuild(reads);
     }
 
-    /// `setAllOpen`: View > Expand All / Collapse All.
+    /// `setAllOpen`: View > Expand All / Collapse All. The autosaved lines stay as they are
+    /// when everything opens.
     pub fn set_all_open(&mut self, on: bool, reads: &mut dyn Reads) {
-        self.open = if on {
-            self.devices
+        if on {
+            let with_setups: Vec<String> = self
+                .devices
                 .iter()
                 .filter(|d| !Self::setups_of(d).is_empty())
                 .map(Self::key_of)
-                .collect()
+                .collect();
+            self.open.extend(with_setups);
         } else {
-            HashSet::new()
-        };
+            self.open.clear();
+        }
         self.rebuild(reads);
     }
 
-    /// `select`. Returns true when the rows were rebuilt (the key is a saved setup, whose
-    /// device opens); otherwise only the selection changed.
+    /// `select`. Returns true when the rows were rebuilt (the key is a configuration, whose
+    /// device opens, and its fold when it is an autosaved one); otherwise only the selection
+    /// changed. A fold line is not selected (it only folds).
     pub fn select(&mut self, key: &str, reads: &mut dyn Reads) -> bool {
+        if key.starts_with(FOLD_PREFIX) {
+            return false;
+        }
         self.selected = key.to_owned();
         self.picked = if key.is_empty() {
             Vec::new()
         } else {
             vec![key.to_owned()]
         };
-        let dev_key = self.setup(key).map(|(d, _)| Self::key_of(d));
-        match dev_key {
-            Some(dk) => {
+        let found = self
+            .setup(key)
+            .map(|(d, st)| (Self::key_of(d), is_autosave(&st)));
+        match found {
+            Some((dk, autosaved)) => {
+                if autosaved {
+                    self.open.insert(fold_key(&dk));
+                }
                 self.open.insert(dk);
                 self.rebuild(reads);
                 true
@@ -1087,14 +1197,15 @@ impl Library {
         )
     }
 
-    /// `statusText`: "5 devices · 6 saved setups     Autosaves: the newest 10 per stick     Library: 48 MB".
+    /// `statusText`: "5 devices · 6 configurations     Autosaved: the newest 10 per stick     Library: 48 MB".
     pub fn status_text(&self) -> String {
         let devices = self.devices.len();
         let setups: i64 = self
             .devices
             .iter()
-            .map(|d| Self::setups_of(d).len() as i64)
-            .sum();
+            .flat_map(Self::setups_of)
+            .filter(|st| !is_autosave(st))
+            .count() as i64;
         let mut parts = vec![
             format!(
                 "{devices} device{} \u{b7} {}",
@@ -1102,7 +1213,7 @@ impl Library {
                 count_text(setups).to_lowercase()
             ),
             format!(
-                "Autosaves: the newest {} per stick",
+                "Autosaved: the newest {} per stick",
                 self.settings
                     .get("keep")
                     .map_or_else(|| "10".to_owned(), py_str)
@@ -1142,13 +1253,31 @@ impl Library {
     /// `_device_details`.
     pub fn device_details(&mut self, dev: &Value, reads: &mut dyn Reads) -> Value {
         let state = get_or(dev, "state", json!("not_connected"));
-        let count = Self::setups_of(dev).len() as i64;
+        let setups = Self::setups_of(dev);
+        let count = setups.iter().filter(|st| !is_autosave(st)).count() as i64;
         let key = Self::key_of(dev);
         let connected = state.as_str() == Some("connected");
         let built_in = truthy(get(dev, "builtIn"));
         let module = truthy(get(dev, "module"));
+        let module_folder = if module {
+            s(dev, "module", "")
+        } else {
+            String::new()
+        };
         // `_date_time(str(dev.get("seen") or ""))`: the text of any value.
         let seen = Value::String(str_or_empty(dev, "seen"));
+        let active_key = str_or_empty(dev, "active");
+        let edited = self.edited_of(dev, reads);
+        let active = setups
+            .iter()
+            .find(|st| !active_key.is_empty() && Self::key_of(st) == active_key)
+            .map(|st| {
+                json!({
+                    "key": active_key,
+                    "title": str_or_empty(st, "title"),
+                    "edited": edited,
+                })
+            });
         json!({
             "kind": "device",
             "key": key,
@@ -1170,6 +1299,9 @@ impl Library {
             "renamed": truthy(get(dev, "renamed")),
             "canDeleteDevice": !connected && !module && !built_in,
             "builtIn": built_in,
+            "photo": self.thumb_of(&module_folder, reads),
+            "active": active,
+            "activity": device_activity(&setups),
         })
     }
 
@@ -1180,61 +1312,26 @@ impl Library {
             .cloned()
             .unwrap_or_default();
         let holds_has = |part: &str| holds.iter().any(|h| h.as_str() == Some(part));
-        let when = date_time(get(setup, "created"));
         let origin = get_or(setup, "origin", json!("user"));
         let own = truthy(get(setup, "own"));
-        let kept = match origin.as_str() {
-            Some("autosave") if !own => {
-                let why = if truthy(get(setup, "reason")) {
-                    s(setup, "reason", "")
-                } else {
-                    s(setup, "name", "")
-                };
-                if why.is_empty() {
-                    format!("Kept automatically \u{b7} {when}")
-                } else {
-                    format!("Kept automatically ({why}) \u{b7} {when}")
-                }
-            }
-            Some("autosave") => format!("Kept automatically, now yours \u{b7} {when}"),
-            Some("pack") => {
-                let why = if truthy(get(setup, "reason")) {
-                    s(setup, "reason", "")
-                } else {
-                    "From a device file".to_owned()
-                };
-                format!("{why} \u{b7} {when}")
-            }
-            _ => format!("Saved by you \u{b7} {when}"),
+        let autosave = is_autosave(setup);
+        let name = str_or_empty(setup, "name");
+        let by = made_by(setup);
+        let dates_text = if origin.as_str() == Some("pack") {
+            format!(
+                "Created {} \u{b7} Imported {}",
+                date(stamp(setup)),
+                date(get(setup, "created"))
+            )
+        } else if autosave {
+            format!("Kept by the program {}", date_time(stamp(setup)))
+        } else {
+            format!("Saved {}", date_time(stamp(setup)))
         };
         let profiles: Vec<Value> = get(setup, "profiles")
             .and_then(Value::as_array)
             .cloned()
             .unwrap_or_default();
-        let mut bindings: Vec<String> = Vec::new();
-        if holds_has("bindings") {
-            for prof in &profiles {
-                let mut line = format!("Bindings from {}", s(prof, "name", ""));
-                if truthy(get(prof, "modes")) {
-                    let modes: Vec<String> = get(prof, "modes")
-                        .and_then(Value::as_array)
-                        .map(|a| a.iter().map(py_str).collect())
-                        .unwrap_or_default();
-                    line.push_str(&format!(" \u{b7} modes {}", modes.join(", ")));
-                }
-                if get(prof, "actions").is_some_and(|a| !a.is_null()) {
-                    let n = int_or_zero(prof, "actions").unwrap_or(0);
-                    line.push_str(&format!(
-                        " \u{b7} {n} action{}",
-                        if n == 1 { "" } else { "s" }
-                    ));
-                }
-                bindings.push(line);
-            }
-            if bindings.is_empty() {
-                bindings.push("Bindings".to_owned());
-            }
-        }
         let mut modes: Vec<Value> = Vec::new();
         for prof in &profiles {
             if let Some(list) = get(prof, "modes").and_then(Value::as_array) {
@@ -1247,16 +1344,19 @@ impl Library {
         }
         let state = get_or(dev, "state", json!("not_connected"));
         let connected = state.as_str() == Some("connected");
-        let history: Vec<Value> = get(setup, "history")
+        let mut history: Vec<(String, String)> = get(setup, "history")
             .and_then(Value::as_array)
             .map(|a| {
                 a.iter()
-                    .map(
-                        |h| json!({"at": date(get(h, "at")), "text": get_or(h, "text", json!(""))}),
-                    )
+                    .map(|h| (str_or_empty(h, "at"), s(h, "text", "")))
                     .collect()
             })
             .unwrap_or_default();
+        history.sort_by(|a, b| b.0.cmp(&a.0));
+        let activity: Vec<Value> = history
+            .iter()
+            .map(|(at, text)| json!({"text": text, "at": date_time(Some(&json!(at)))}))
+            .collect();
         let labels: Vec<&str> = HOLDS_ORDER
             .iter()
             .filter(|p| holds_has(p))
@@ -1267,25 +1367,50 @@ impl Library {
             _ => json!({}),
         };
         let setup_key = Self::key_of(setup);
+        let active_key = str_or_empty(dev, "active");
+        let active = !active_key.is_empty() && active_key == setup_key;
+        let edited = active && self.edited_of(dev, reads);
+        let module_folder = if truthy(get(dev, "module")) {
+            s(dev, "module", "")
+        } else {
+            String::new()
+        };
+        // Its own picture, else its stick's.
+        let own_photo = self.photo_of(&setup_key, reads);
+        let photo = if own_photo.is_empty() {
+            self.thumb_of(&module_folder, reads)
+        } else {
+            image_url(&own_photo)
+        };
         let dev_name = get_or(dev, "name", json!(""));
         json!({
             "kind": "setup",
             "key": setup_key,
             "deviceKey": Self::key_of(dev),
             "deviceName": dev_name,
-            "crumb": format!("{} \u{203a} saved setup", py_str(&dev_name)),
-            "name": get_or(setup, "name", json!("")),
+            "crumb": format!(
+                "{} \u{203a} {}",
+                py_str(&dev_name),
+                if autosave { "autosaved configuration" } else { "configuration" }
+            ),
+            "name": name,
+            "title": str_or_empty(setup, "title"),
+            "unnamed": name.is_empty(),
             "description": get_or(setup, "description", json!("")),
-            "kept": kept,
+            "active": active,
+            "edited": edited,
+            "autosave": autosave,
+            "madeBy": by,
+            "madeText": if by.is_empty() { String::new() } else { format!("Made by {by}") },
+            "datesText": dates_text,
             "own": own,
             "origin": origin,
             "holds": holds,
             "holdsLabels": labels,
-            "bindings": bindings,
             "modes": modes,
             "sends": vjoy_text(&vjoys),
-            "history": history,
-            "photo": self.photo_of(&setup_key, reads),
+            "activity": activity,
+            "photo": photo,
             "state": state,
             "guid": get_or(dev, "guid", json!("")),
             "connected": connected,
@@ -1341,15 +1466,65 @@ impl Library {
         (name, str_or_empty(dev, "guid"))
     }
 
-    /// `_shown`: a row's name for a step's title: a device's, or a saved setup's.
+    /// `_shown`: a row's name for a step's title: a device's, or a configuration's title.
     pub fn shown(&self, key: &str) -> String {
         if let Some(dev) = self.device(key) {
             return str_or_empty(dev, "name");
         }
         match self.setup(key) {
-            Some((_, setup)) if truthy(get(&setup, "name")) => s(&setup, "name", ""),
-            _ => "a saved setup".to_owned(),
+            Some((_, setup)) if truthy(get(&setup, "title")) => s(&setup, "title", ""),
+            _ => "a configuration".to_owned(),
         }
+    }
+
+    /// `configurationsOf`: a device's configurations for the Compare choice, in list order
+    /// (its own ones, then the autosaved ones).
+    pub fn configurations_of(&self, device_key: &str) -> Value {
+        let setups = self
+            .device(device_key)
+            .map(Self::setups_of)
+            .unwrap_or_default();
+        let active = self
+            .device(device_key)
+            .map(|d| str_or_empty(d, "active"))
+            .unwrap_or_default();
+        let (autosaved, own): (Vec<Value>, Vec<Value>) = setups.into_iter().partition(is_autosave);
+        Value::Array(
+            own.iter()
+                .chain(autosaved.iter())
+                .map(|st| {
+                    let key = Self::key_of(st);
+                    json!({
+                        "key": key,
+                        "title": str_or_empty(st, "title"),
+                        "active": !active.is_empty() && key == active,
+                        "autosave": is_autosave(st),
+                    })
+                })
+                .collect(),
+        )
+    }
+
+    /// `ownSticks`: the user's sticks an imported configuration can be added to: the ones
+    /// plugged in and the unplugged ones set up here (the Copy list's), as `{key, label}`.
+    pub fn own_sticks(&self) -> Value {
+        let sticks = self.copy_targets();
+        Value::Array(
+            sticks
+                .as_array()
+                .map(|list| {
+                    list.iter()
+                        .map(|d| {
+                            json!({
+                                "key": get_or(d, "key", json!("")),
+                                "guid": get_or(d, "guid", json!("")),
+                                "label": get_or(d, "label", json!("")),
+                            })
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+        )
     }
 
     /// `deviceTarget`: a device's own name, id and Home card key (`{}` for no such device).
@@ -1437,6 +1612,45 @@ impl Library {
                 .collect(),
         )
     }
+}
+
+/// A device's Activity (10 S78): one line for each configuration it has, newest first.
+fn device_activity(setups: &[Value]) -> Value {
+    let mut lines: Vec<(String, String)> = setups
+        .iter()
+        .filter(|st| !is_autosave(st))
+        .map(|st| {
+            let name = str_or_empty(st, "name");
+            let text = if get(st, "origin").and_then(Value::as_str) == Some("pack") {
+                let by = made_by(st);
+                let from = if by.is_empty() {
+                    String::new()
+                } else {
+                    format!(" from {by}")
+                };
+                format!(
+                    "Imported \u{201c}{}\u{201d}{from}",
+                    str_or_empty(st, "title")
+                )
+            } else if name.is_empty() {
+                "Saved a configuration with no name".to_owned()
+            } else {
+                format!("Saved \u{201c}{name}\u{201d}")
+            };
+            let at = match get(st, "origin").and_then(Value::as_str) {
+                Some("pack") => str_or_empty(st, "created"),
+                _ => stamp(st).map_or_else(String::new, py_str),
+            };
+            (at, text)
+        })
+        .collect();
+    lines.sort_by(|a, b| b.0.cmp(&a.0));
+    Value::Array(
+        lines
+            .iter()
+            .map(|(at, text)| json!({"text": text, "at": date_time(Some(&json!(at)))}))
+            .collect(),
+    )
 }
 
 /// `str.strip()`: Python's whitespace (Unicode `White_Space` plus the separators 0x1c-0x1f).

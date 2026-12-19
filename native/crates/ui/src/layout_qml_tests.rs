@@ -124,6 +124,7 @@ Item {
     Component.onCompleted: result = run()
 STUB
     property bool busy: false
+    property bool free: true
     property string undoText: "Rename"
     property string redoText: ""
     property string undoTitle: "Rename Test Stick to a long name"
@@ -207,7 +208,7 @@ fn edges(got: &str) -> Vec<(String, f64)> {
         .collect()
 }
 
-// ---- Device Library gripes 54-56, 67, 74 and 111 (batch 3, agent GG3-C) ------------------------
+// ---- Device Library gripes 54, 55, 67, 74 and 111 (batch 3, agent GG3-C) ------------------------
 
 /// The function `name`, from `function name(` to its closing brace.
 fn func_block(src: &str, name: &str) -> String {
@@ -348,53 +349,12 @@ STYLE
     tpl.replace("STYLE", STYLE_STUB).replace("BAR", &bar)
 }
 
-/// The real Device Library Settings dialog (stand-ins for the file picker and the heading):
-/// its own height.
-fn library_settings_qml() -> String {
-    let src = include_str!("../../../../qml/DialogLibrarySettings.qml");
-    let dialog = block(src, "objectName: \"librarySettingsDialog\"", "Dialog {").replace(
-        "property var lib: null",
-        "property var lib: QtObject { property bool busy: false; property var partList: []; function settings() { return {} } }",
-    );
-    let tpl = r#"
-import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
-
-Item {
-    id: host
-    width: 700
-    height: 700
-    property string result: ""
-    Component.onCompleted: result = run()
-STYLE
-    component FilePicker: QtObject {
-        property string kind
-        property string mode
-        property string title
-        property string folder
-        signal picked(var selected)
-        function open() {}
-    }
-    component SectionHeading: Label { font.bold: true }
-    DIALOG
-    function run() {
-        try {
-            return String(Math.round(_dlg.implicitHeight))
-        } catch (e) {
-            return "exception: " + e
-        }
-    }
-}
-"#;
-    tpl.replace("STYLE", STYLE_STUB).replace("DIALOG", &dialog)
-}
-
-/// The real Copy to Another Stick dialog with `modes` modes: the width its contents ask for
+/// The real Copy to Another Stick page with `modes` modes: the width its contents ask for
 /// and the number of rows made for the modes.
 fn library_copy_qml(modes: u32) -> String {
-    let src = include_str!("../../../../qml/DialogLibraryCopy.qml");
-    let dialog = block(src, "objectName: \"libraryCopyDialog\"", "Dialog {");
+    let src = include_str!("../../../../qml/LibraryPageCopy.qml");
+    let page = block(src, "objectName: \"libraryPage_copy\"", "Item {")
+        .replace("required property var lib", "property var lib: null");
     let tpl = r#"
 import QtQuick
 import QtQuick.Controls
@@ -412,15 +372,26 @@ STYLE
         property string title
         property var plan: null
         signal outputsPicked()
+        function planChoices() { return {} }
+        function choices() { return {} }
     }
-    DIALOG
+    component LibraryProfiles: Item {
+        property string heading
+        property var notes: []
+        signal changed()
+    }
+    component LibraryWarnings: Item {
+        property string title
+        property var lines: []
+    }
+    PAGE
     function run() {
         try {
             var list = []
             for (var i = 0; i < MODES; ++i)
                 list.push({ name: "A mode with a long name " + i, checked: true })
-            _dlg.parts = { bindings: true }
-            _dlg.modes = list
+            _page.parts = { bindings: true }
+            _page.modes = list
             var box = _modeScroll.parent
             var column = box.parent.parent
             return [column.implicitWidth, _modeFlow.children.length]
@@ -432,7 +403,7 @@ STYLE
 }
 "#;
     tpl.replace("STYLE", STYLE_STUB)
-        .replace("DIALOG", &dialog)
+        .replace("PAGE", &page)
         .replace("MODES", &modes.to_string())
 }
 
@@ -492,7 +463,7 @@ STYLE
 /// Gripe 74: the Library's `openOn` from the menu (no name, no id) with the stored last device.
 fn library_open_qml() -> String {
     let src = include_str!("../../../../qml/WindowDeviceLibrary.qml");
-    let funcs: String = ["openOn", "_lastDevice", "_rowOf"]
+    let funcs: String = ["openOn", "_openOn", "_lastDevice", "_rowOf"]
         .iter()
         .map(|name| func_block(src, name))
         .collect::<Vec<_>>()
@@ -504,6 +475,9 @@ Item {
     id: _lib
     property string result: ""
     property bool hasSel: false
+    property bool pageOpen: false
+    property bool canSave: true
+    property string saveReason: ""
     Component.onCompleted: result = run()
     property var lib: QtObject {
         property var rows: [{ key: "dev-A" }]
@@ -522,6 +496,8 @@ Item {
     function openCopy() {}
     function openSwap() {}
     function openOutput() {}
+    function openSave() {}
+    function leaveThen(run) { run() }
 FUNCS
     function run() {
         try {
@@ -540,7 +516,7 @@ FUNCS
     tpl.replace("FUNCS", &funcs)
 }
 
-/// The checks of gripes 54-56, 67, 74 and 111 over the real QML pieces (the caller has made the
+/// The checks of gripes 54, 55, 67, 74 and 111 over the real QML pieces (the caller has made the
 /// off-screen application).
 fn library_gripes() {
     // 67 and 111 (bar): the shared message line. A short text: the close button and the text
@@ -570,12 +546,6 @@ fn library_gripes() {
     // 111 (Undo / Redo): the two words sit side by side.
     let gap = numbers(&qml_check(&undo_bar_qml(), &[]))[0];
     assert!(gap <= 16.0, "Undo and Redo are {gap} apart");
-
-    // 56: the settings dialog is as high as its settings (old source: 143 px, the content
-    // spilled out).
-    let high = numbers(&qml_check(&library_settings_qml(), &[]))[0];
-    // (The stub holds no part tick boxes, so the content is its shortest: 167 here, 143 on the old source.)
-    assert!(high >= 160.0, "the settings dialog is {high} high");
 
     // LIB-COPY-MODES-CUT (10 S23): 40 modes ask for no more width than 2 do, and all are
     // there (old source: one row, over 8,000 px wide). How they wrap and scroll in the real
@@ -710,7 +680,7 @@ fn narrow_rows_stay_inside_the_window() {
     // the status was capped at a third of the width (370) and ended "Libr...".
     let real = footer_qml(1111).replace(
         "4 devices, 12 saved setups, autosaves kept 5, Library: 48 MB",
-        "7 devices \u{00b7} no saved setups     Autosaves: newest 10 per stick     Library: 1.8 KB",
+        "7 devices \u{00b7} no configurations     Autosaved: the newest 10 per stick     Library: 1.8 KB",
     );
     let got = qml_check(&real, &[]);
     let all = edges(&got);

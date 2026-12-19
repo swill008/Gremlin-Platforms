@@ -2,11 +2,11 @@
 
 //! [`BuildPort`] over the Device Library and the `.gmap` build chain: the glue
 //! `gremlin/device_library.py` has in `autosave`, `save_setup`, `_keep` and
-//! `current_pack`. The first half of `_keep` (build and read back each pack) is
+//! `current_pack`, and Save Configuration to Library (S75). The first half of `_keep` (build and read back each pack) is
 //! [`device_zip::keep_drafts`]; the second half (write, read back, list, limit) is
 //! [`Library::keep_setups`]. Nothing here touches the disk itself.
 //!
-//! Spec: `claude/program-map/10-device-library.md` (S12, S16-S20, S22).
+//! Spec: `claude/program-map/10-device-library.md` (S12, S14, S16-S20, S22, S73, S75, S81).
 //!
 //! Python reads the list (`_load`) before it reads the profiles, so a damaged list is
 //! reported before a profile that can't be read; `keep` checks it first the same way.
@@ -14,13 +14,15 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::device_zip::{self, GmapEnv, KeepRequest};
+use crate::device_zip::{self, dumps_indent2, GmapEnv, KeepRequest, GMAP_JSON};
 use crate::file_refs::Places;
-use crate::library::{LibResult, Library, GMAP_EXT};
+use crate::library::{LabelTexts, LibResult, Library, SetupDraft, SetupRow, GMAP_EXT};
+use crate::library_contents::stick_digests;
 use crate::library_copy::{BuildPort, CurrentPack, ProfilePort};
 use crate::library_profiles::background;
 use crate::profile_model::ProfileModel;
 use crate::share_file;
+use crate::stores::PackMembers;
 
 /// The Device Library with what builds a stick's `.gmap`.
 pub struct LibraryBuild<'a> {
@@ -30,30 +32,25 @@ pub struct LibraryBuild<'a> {
 }
 
 impl LibraryBuild<'_> {
-    /// `_keep` (the part `autosave` and `save_setup` share): drafts, then the list.
-    #[allow(clippy::too_many_arguments)]
+    /// `_keep` (the part autosaves and the user's saves share): drafts, then the list.
     fn keep(
         &self,
         name: &str,
         guid: &str,
         paths: &[String],
-        origin: &str,
-        own: bool,
-        reason: &str,
-        parts: Option<&[String]>,
+        req: &KeepRequest<'_>,
         mark_deleted: bool,
-        keep_damaged: bool,
     ) -> LibResult {
         let own_name = self.lib.own_name(name, guid);
         if own_name.is_empty() {
             return bad("Choose a device.");
         }
-        let title = if origin == "autosave" {
+        let title = if req.origin == "autosave" {
             // The reason already starts "Autosave:" (the plan makes it so): the prefix once.
-            if reason.starts_with("Autosave:") {
-                reason.to_owned()
+            if req.reason.starts_with("Autosave:") {
+                req.reason.to_owned()
             } else {
-                format!("Autosave: {reason}")
+                format!("Autosave: {}", req.reason)
             }
         } else {
             let shown = self.lib.shown(&own_name, guid);
@@ -69,45 +66,25 @@ impl LibraryBuild<'_> {
         if !damaged.is_empty() {
             return bad(damaged);
         }
-        let req = KeepRequest {
-            origin,
-            own,
-            reason,
-            parts,
-            name: "",
-            keep_damaged,
-        };
-        let drafts =
-            match device_zip::keep_drafts(self.env, self.profiles, &own_name, guid, paths, &req) {
-                Ok(d) => d,
-                Err(e) => return bad(e),
-            };
-        self.lib
-            .keep_setups(&own_name, guid, &drafts, mark_deleted, &title)
+        match device_zip::keep_drafts(self.env, self.profiles, &own_name, guid, paths, req) {
+            Ok(drafts) => self
+                .lib
+                .keep_setups(&own_name, guid, &drafts, mark_deleted, &title),
+            Err(e) => bad(e),
+        }
     }
+}
 
-    /// `save_setup` (S12): a saved setup of the device, one per profile in `paths`
-    /// (none: the module file only). `parts` None keeps every part.
-    pub fn save_setup(
-        &self,
-        name: &str,
-        guid: &str,
-        paths: &[String],
-        own: bool,
-        reason: &str,
-        parts: Option<&[String]>,
-    ) -> LibResult {
-        self.keep(
-            name,
-            guid,
-            paths,
-            if own { "user" } else { "autosave" },
-            own,
-            reason,
-            parts,
-            false,
-            false,
-        )
+/// A configuration the user saves, with every part.
+fn users_own<'a>(title: &'a str, description: &'a str) -> KeepRequest<'a> {
+    KeepRequest {
+        origin: "user",
+        own: true,
+        reason: "",
+        parts: None,
+        name: title,
+        description,
+        keep_damaged: false,
     }
 }
 
@@ -138,12 +115,16 @@ impl BuildPort for LibraryBuild<'_> {
             name,
             guid,
             paths,
-            "autosave",
-            false,
-            &plan.reason,
-            plan.parts.as_deref(),
+            &KeepRequest {
+                origin: "autosave",
+                own: false,
+                reason: &plan.reason,
+                parts: plan.parts.as_deref(),
+                name: "",
+                description: "",
+                keep_damaged: true,
+            },
             plan.mark_deleted,
-            true,
         );
         if !out.ok {
             out.error = format!("The autosave couldn't be kept: {}", out.error);
@@ -162,7 +143,7 @@ impl BuildPort for LibraryBuild<'_> {
         };
         if row.module.is_empty() && row.state != "connected" {
             return Err(format!(
-                "{} has no settings here now: copy one of its saved setups instead.",
+                "{} has no settings here now: copy one of its configurations instead.",
                 row.name
             ));
         }
@@ -173,11 +154,47 @@ impl BuildPort for LibraryBuild<'_> {
         };
         device_zip::current_pack(self.env, own, &row.guid, profile)
     }
+
+    /// The device's settings now and its bindings in `profile` (None: none), not kept yet.
+    fn draft(
+        &self,
+        name: &str,
+        guid: &str,
+        profile: Option<&str>,
+        title: &str,
+        description: &str,
+    ) -> Result<SetupDraft, String> {
+        let own_name = self.lib.own_name(name, guid);
+        let paths: Vec<String> = profile.map(str::to_owned).into_iter().collect();
+        let req = users_own(title, description);
+        device_zip::keep_drafts(self.env, self.profiles, &own_name, guid, &paths, &req)?
+            .pop()
+            .ok_or_else(|| "Choose a device.".to_owned())
+    }
+
+    /// Save Configuration to Library (S75): one configuration of the device, in `setups`.
+    fn save_configuration(
+        &self,
+        name: &str,
+        guid: &str,
+        profile: Option<&str>,
+        title: &str,
+        description: &str,
+    ) -> LibResult {
+        let paths: Vec<String> = profile.map(str::to_owned).into_iter().collect();
+        let req = users_own(title, description);
+        self.keep(name, guid, &paths, &req, false)
+    }
+
+    /// The digests of the stick now (S82): its settings, and its bindings in `profile`.
+    fn digests(&self, name: &str, guid: &str, profile: Option<&ProfileModel>) -> (String, String) {
+        stick_digests(self.env, &self.lib.own_name(name, guid), guid, profile)
+    }
 }
 
 // ---- Export (S14, S44; 08 S57) ------------------------------------------------------
 
-/// What Export Saved Setup and Export Current Setup touch outside the Library: the
+/// What Export of a configuration and of a device's current settings touch outside the Library: the
 /// modules folder's boundary and the file the user picked.
 pub trait ExportPort {
     /// `store.is_inside(dest)`: `dest` is in the modules folder (or below it).
@@ -383,10 +400,38 @@ fn save_pack<P: ExportPort + Clone + Send + 'static>(
     }
 }
 
+/// The device file `data` with the texts of its configuration in the label (S73): name,
+/// description, Made by and the date it was saved. A file that says the same stays as it is.
+fn labelled(data: &[u8], setup: &SetupRow) -> Result<Vec<u8>, String> {
+    let mut pack = PackMembers::read(data).map_err(|e| e.to_string())?;
+    let Some((_, bytes)) = pack.members.iter_mut().find(|(n, _)| n == GMAP_JSON) else {
+        return Err(format!("The file has no {GMAP_JSON}."));
+    };
+    let mut head = crate::pyjson::parse(&String::from_utf8_lossy(bytes))?;
+    let texts = LabelTexts {
+        name: setup.name.clone(),
+        made_by: setup.made_by.clone(),
+        description: setup.description.clone(),
+        made: setup.made.clone(),
+    };
+    if LabelTexts::of(&head) == texts {
+        return Ok(data.to_vec());
+    }
+    let Some(label) = head.as_object_mut() else {
+        return Err(format!("{GMAP_JSON} isn't a label."));
+    };
+    label.insert("name".into(), texts.name.into());
+    label.insert("note".into(), texts.description.into());
+    label.insert("madeBy".into(), texts.made_by.into());
+    label.insert("savedAt".into(), texts.made.into());
+    *bytes = (dumps_indent2(&head) + "\n").into_bytes();
+    pack.write().map_err(|e| e.to_string())
+}
+
 impl LibraryBuild<'_> {
-    /// `export_setup` (S14): the saved setup's device file, written where the user
-    /// picked (08 S57: not inside the modules folder; ".gmap" added when missing),
-    /// then read back. A line in the setup's own log says where it went.
+    /// `export_setup` (S14): the configuration's device file with its name, description, Made
+    /// by and date, written where the user picked (08 S57: not inside the modules folder;
+    /// ".gmap" added when missing), then read back. A line in its own log says where it went.
     pub fn export_setup<P: ExportPort + Clone + Send + 'static>(
         &self,
         key: &str,
@@ -398,10 +443,10 @@ impl LibraryBuild<'_> {
             ..Exported::default()
         };
         let data = match self.lib.pack_read(key) {
-            None => return fail("That saved setup is no longer in the Device Library."),
+            None => return fail("That configuration is no longer in the Device Library."),
             Some(Err(why)) => {
                 return fail(&format!(
-                    "The saved setup's device file couldn't be read ({why})."
+                    "The configuration's device file couldn't be read ({why})."
                 ))
             }
             Some(Ok(data)) => data,
@@ -416,18 +461,22 @@ impl LibraryBuild<'_> {
             .devices()
             .into_iter()
             .find(|d| d.setups.iter().any(|s| s.key == key));
-        let came_in = found
-            .as_ref()
-            .is_some_and(|d| d.setups.iter().any(|s| s.key == key && s.origin == "pack"));
-        let name = found.map(|d| d.name).unwrap_or_default();
-        // A setup that came in from a file goes out as it came (08 S138); any other is cleaned.
-        let data = if came_in {
-            data
-        } else {
-            match share_file::clean(&data, &port.places()) {
-                Ok(clean) => clean,
-                Err(why) => return fail(&format!("Export failed. {why}")),
+        let name = found.as_ref().map(|d| d.name.clone()).unwrap_or_default();
+        let Some(setup) = found.and_then(|d| d.setups.into_iter().find(|s| s.key == key)) else {
+            return fail("That configuration is no longer in the Device Library.");
+        };
+        // One that came in from a file goes out as it came (08 S138), but for its texts; any
+        // other is cleaned.
+        let data = labelled(&data, &setup).and_then(|data| {
+            if setup.origin == "pack" {
+                Ok(data)
+            } else {
+                share_file::clean(&data, &port.places())
             }
+        });
+        let data = match data {
+            Ok(data) => data,
+            Err(why) => return fail(&format!("Export failed. {why}")),
         };
         let out = save_pack(port, &data, &name, &size_text(data.len()), &dest);
         if out.ok {
@@ -443,7 +492,7 @@ impl LibraryBuild<'_> {
     /// `export_current` (S44): a device file of the device's current settings (`built`:
     /// [`BuildPort::current_pack`] of the device with the open profile, made by the caller
     /// while it holds the profile, so the file is written after it lets go), written where
-    /// the user picked, as Export Saved Setup is. No saved setup is kept.
+    /// the user picked, as that of a configuration is. No configuration is kept.
     pub fn export_current<P: ExportPort + Clone + Send + 'static>(
         &self,
         device_key: &str,

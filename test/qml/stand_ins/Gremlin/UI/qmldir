@@ -1,0 +1,4 @@
+module Gremlin.UI
+# What the program gives the pieces from Rust, as far as the tests need it.
+singleton ModelFactory 1.0 ModelFactory.qml
+FolderMemory 1.0 FolderMemory.qml

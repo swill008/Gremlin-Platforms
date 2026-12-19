@@ -42,6 +42,7 @@ pub mod keys;
 pub mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
 pub mod library;
 pub mod library_build;
+pub mod library_contents; // 10 S79: what a configuration holds, in words, and how two differ
 pub mod library_copy;
 pub mod library_json; // LIB-VIEW: the Library's answers as the window backend's JSON
 pub mod library_made;

@@ -82,10 +82,43 @@ pub trait LibraryOwners: Send + Sync {
     fn rename(&self, key: &str, name: &str) -> LibResult;
     fn reset_name(&self, key: &str) -> LibResult;
     fn describe(&self, key: &str, text: &str) -> LibResult;
-    fn keep(&self, key: &str) -> LibResult;
-    fn save_setup(&self, name: &str, guid: &str, paths: &[String]) -> LibResult;
+    /// An autosaved configuration becomes the user's own under this name and description
+    /// (10 S75).
+    fn keep(&self, key: &str, title: &str, description: &str) -> LibResult;
+    /// Save Configuration to Library (10 S75): `profile` None keeps no bindings.
+    fn save_configuration(
+        &self,
+        name: &str,
+        guid: &str,
+        profile: Option<&str>,
+        title: &str,
+        description: &str,
+    ) -> LibResult;
     fn export_setup(&self, key: &str, dest: &Path) -> Exported;
-    fn import_pack(&self, path: &Path) -> LibResult;
+    /// What a device file would add (10 S76): its texts, what it holds and the stick it
+    /// belongs to; `{ok, error, ...}`.
+    fn look_at_file(&self, path: &Path) -> Value;
+    /// Import Device (10 S76): stored onto the stick `(name, guid)` ("" and "": a separate
+    /// device), with the texts typed.
+    fn import_configuration(
+        &self,
+        path: &Path,
+        stick: &(String, String),
+        texts: &(String, String, String),
+    ) -> LibResult;
+    /// A configuration's or a device's settings now, read for looking (10 S78): the
+    /// answer's JSON with `ok`, `error` and `key`.
+    fn contents(&self, key: &str) -> Value;
+    /// The Device Map of a configuration or of a device now, `show` "does" or "names".
+    fn map_doc(&self, key: &str, mode: &str, show: &str) -> Value;
+    /// Every difference between two configurations ("now:<device key>" is a stick's
+    /// settings now).
+    fn compare(&self, left: &str, right: &str) -> Value;
+    /// What the stick has been edited since its active configuration was saved:
+    /// `{setup, module, bindings}`, or `{}`.
+    fn edited(&self, device_key: &str) -> Value;
+    /// A configuration's shown title (its name, or its date).
+    fn title_of(&self, setup_key: &str) -> String;
     fn delete(&self, key: &str) -> LibResult;
     fn remove_device(&self, key: &str) -> LibResult;
     fn delete_saved_setups(&self, key: &str) -> LibResult;
@@ -133,9 +166,10 @@ pub trait LibraryOwners: Send + Sync {
         other: bool,
         paths: &[String],
     ) -> OpResult;
-    /// What Restore to This Stick would do (10 S48, S69).
-    fn plan_restore(&self, key: &str, choices: &Choices) -> OpResult;
-    fn restore_to_stick(&self, key: &str, choices: &Choices) -> OpResult;
+    /// What Make Active would do (10 S81, S48, S69).
+    fn plan_active(&self, key: &str, choices: &Choices) -> OpResult;
+    /// Make Active; `edits` is "new", "replace", "drop" or "".
+    fn make_active(&self, key: &str, choices: &Choices, edits: &str) -> OpResult;
     fn undo_change(&self, change: Option<&Map<String, Value>>) -> OpResult;
     /// The profiles of the change `last`, under the names they have now (10 S41).
     fn follow_profiles(&self, paths: &[String], last: &Map<String, Value>) -> Vec<String>;
@@ -177,10 +211,6 @@ pub trait LibraryOwners: Send + Sync {
 /// The Device Library window's backend over [`LibraryOwners`].
 pub struct RustLibraryBackend {
     owners: Arc<dyn LibraryOwners>,
-}
-
-fn bad_args(method: &str) -> Failure {
-    Failure::raised("TypeError", format!("{method}() got the wrong arguments"))
 }
 
 fn text(args: &[Value], at: usize) -> String {
@@ -315,6 +345,28 @@ impl RustLibraryBackend {
         object(map)
     }
 
+    /// Make Active's plan: the Restore plan's facts, what the stick was edited since the
+    /// active configuration was saved and the modes its bindings replace.
+    fn plan_of_active(out: &OpResult, title_of: &dyn Fn(&str) -> String) -> Value {
+        let mut map = match Self::plan_of_copy(out) {
+            Value::Object(map) => map,
+            _ => Map::new(),
+        };
+        if out.ok {
+            let edited = out.edited.as_ref().map_or(Value::Null, |edited| {
+                json!({
+                    "setup": edited.setup,
+                    "title": title_of(&edited.setup),
+                    "module": edited.module,
+                    "bindings": edited.bindings,
+                })
+            });
+            map.insert("edited".into(), edited);
+            map.insert("replacedModes".into(), list_of(&out.replaced_modes));
+        }
+        object(map)
+    }
+
     fn plan_of_output(out: &OpResult) -> Value {
         let mut map = out.json();
         if out.ok {
@@ -430,9 +482,18 @@ impl RustLibraryBackend {
             "rename" => Self::lib(&o.rename(&text(args, 0), &text(args, 1))),
             "reset_name" => Self::lib(&o.reset_name(&text(args, 0))),
             "describe" => Self::lib(&o.describe(&text(args, 0), &text(args, 1))),
-            "keep" => Self::lib(&o.keep(&text(args, 0))),
-            "save_setup" => {
-                let out = o.save_setup(&text(args, 0), &text(args, 1), &texts(args, 2));
+            "keep" => Self::lib(&o.keep(&text(args, 0), &text(args, 1), &text(args, 2))),
+            "save_configuration" => {
+                // A profile path of "" or null: no bindings; "." is the open profile that
+                // was never saved.
+                let profile = Some(text(args, 2)).filter(|p| !p.is_empty());
+                let out = o.save_configuration(
+                    &text(args, 0),
+                    &text(args, 1),
+                    profile.as_deref(),
+                    &text(args, 3),
+                    &text(args, 4),
+                );
                 let mut map = out.json();
                 if out.ok {
                     map.insert(
@@ -455,8 +516,13 @@ impl RustLibraryBackend {
             "export_current" => {
                 Self::exported(&o.export_current(&text(args, 0), Path::new(&text(args, 1))))
             }
-            "import_pack" => {
-                let out = o.import_pack(Path::new(&text(args, 0)));
+            "look_at_file" => o.look_at_file(Path::new(&text(args, 0))),
+            "import_configuration" => {
+                let out = o.import_configuration(
+                    Path::new(&text(args, 0)),
+                    &(text(args, 1), text(args, 2)),
+                    &(text(args, 3), text(args, 4), text(args, 5)),
+                );
                 let mut map = out.json();
                 if out.ok {
                     map.insert(
@@ -467,6 +533,10 @@ impl RustLibraryBackend {
                 }
                 object(map)
             }
+            "contents" => o.contents(&text(args, 0)),
+            "map_doc" => o.map_doc(&text(args, 0), &text(args, 1), &text(args, 2)),
+            "compare" => o.compare(&text(args, 0), &text(args, 1)),
+            "edited" => o.edited(&text(args, 0)),
             "delete" => Self::lib(&o.delete(&text(args, 0))),
             "remove_device" => {
                 let out = o.remove_device(&text(args, 0));
@@ -566,12 +636,15 @@ impl RustLibraryBackend {
                 flag(args, 3),
                 &texts(args, 4),
             )),
-            "plan_restore" => {
-                Self::plan_of_copy(&o.plan_restore(&text(args, 0), &Choices::of(args.get(1))))
-            }
-            "restore_to_stick" => {
-                Self::done(&o.restore_to_stick(&text(args, 0), &Choices::of(args.get(1))))
-            }
+            "plan_active" => Self::plan_of_active(
+                &o.plan_active(&text(args, 0), &Choices::of(args.get(1))),
+                &|key| o.title_of(key),
+            ),
+            "make_active" => Self::done(&o.make_active(
+                &text(args, 0),
+                &Choices::of(args.get(1)),
+                &text(args, 2),
+            )),
             "undo_change" => {
                 let change = match args.first() {
                     Some(Value::Object(m)) => Some(m),
@@ -616,10 +689,6 @@ impl RustLibraryBackend {
                 o.responsive_exit();
                 Value::Null
             }
-            // The Rust program lists a thread when `threads::start` starts it (the model
-            // starts them that way), so there is nothing to list here: no token.
-            "track" => Value::Null,
-            "untrack" => Value::Null,
             "forget" => {
                 o.forget(&text(args, 0), &text(args, 1));
                 Value::Null
@@ -642,7 +711,6 @@ impl RustLibraryBackend {
 
 impl Backend for RustLibraryBackend {
     fn call(&self, method: &str, args: Vec<Value>) -> Result<Value, Failure> {
-        let _ = bad_args;
         self.call_inner(method, &args)
     }
 }

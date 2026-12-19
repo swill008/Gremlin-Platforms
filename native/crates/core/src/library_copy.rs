@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Copy to Another Stick, Restore to This Stick, Change vJoy Output and Undo for the
-//! Device Library (10 S22-S25, S30-S33, S41, S48; `gremlin/library_copy.py`). No UI.
+//! Copy to Another Stick, Make Active, Change vJoy Output and Undo for the Device Library
+//! (10 S22-S25, S30-S33, S41, S81, S82; `gremlin/library_copy.py`). No UI.
 //!
 //! The orchestration is here, line for line; what is not in Rust yet is behind small
 //! traits the app implements (and tests fake):
@@ -29,8 +29,13 @@ use crate::device_pack::{Facts, PackWorld, Selection};
 use crate::device_zip::WIRES_ENTRY;
 use crate::event::InputType;
 use crate::fingerprint::stored_guid_key;
-use crate::library::{built_in_refusal, DeviceRow, LibResult, Library, SetupRow, PARTS, TRIGGERS};
-use crate::library_made::{Made, TakenBack};
+use crate::library::{
+    built_in_refusal, setup_title, Active, DeviceRow, LibResult, Library, SetupDraft, SetupRow,
+    NAME_LIMIT, PARTS, TRIGGERS,
+};
+use crate::library_made::{
+    change_detail, ActiveMove, KeptEdits, Made, Replaced, TakenBack, WasActive,
+};
 use crate::pack_refs::{refs_of, rewrite, PackRef, RefMoves};
 use crate::profile_model::{
     actions, normalize_uuid, Controls, InputKey, LoadContext, ProfileModel,
@@ -63,9 +68,14 @@ pub const EXACT_ENTRY: &str = "exact/";
 const PICTURES: &str = "pictures";
 /// Why nothing is changed while a Run is going (10 S71), in Import's words (08 S118).
 pub const RUNNING: &str = "The profile is running.";
-/// The origin of a setup that came as a device file (S35).
-const FROM_FILE: &str = "pack";
 const VJOYS: std::ops::RangeInclusive<i64> = 1..=16;
+const NOT_HERE: &str = "This configuration isn't in the Device Library.";
+/// What Make Active does with edits that aren't saved (10 S81).
+const EDITS: [&str; 3] = ["new", "replace", "drop"];
+/// Ends the name of the configuration made from the user's edits.
+const EDITED_NAME: &str = " (edited)";
+/// The line in a configuration's own log.
+const MADE_ACTIVE: &str = "Made active";
 
 // ---- results ---------------------------------------------------------------------
 
@@ -114,7 +124,7 @@ pub struct OutputUse {
     pub shared: usize,
 }
 
-/// What a Copy or Restore would do besides the stick's own settings: the window says it
+/// What a Copy or Make Active would do besides the stick's own settings: the window says it
 /// before anything changes (10 S69).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Before {
@@ -161,6 +171,21 @@ impl Before {
     }
 }
 
+/// What was changed on a stick since its active configuration was saved or made active (10 S82).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Edited {
+    /// The active configuration.
+    pub setup: String,
+    pub module: bool,
+    pub bindings: bool,
+}
+
+impl Edited {
+    pub fn any(&self) -> bool {
+        self.module || self.bindings
+    }
+}
+
 /// What each operation answers (Python `_result`, plus the fields the plans add).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct OpResult {
@@ -184,8 +209,12 @@ pub struct OpResult {
     pub moves: BTreeMap<i64, i64>,
     /// A swap's label (library_swap).
     pub label: String,
-    /// A plan's: what the window says before a Copy or Restore.
+    /// A plan's: what the window says before a Copy or Make Active.
     pub before: Before,
+    /// `plan_active`: the edits it has to ask about (None: there are none).
+    pub edited: Option<Edited>,
+    /// Make Active: the modes of the open profile whose bindings of this stick are replaced.
+    pub replaced_modes: Vec<String>,
     /// What it made outside the stick, for its Undo.
     pub made: Made,
     /// The Logical Device got or lost inputs.
@@ -208,7 +237,7 @@ impl OpResult {
         }
     }
 
-    fn with_autosaves(mut self, keys: &[String]) -> OpResult {
+    pub(crate) fn with_autosaves(mut self, keys: &[String]) -> OpResult {
         self.autosaves = keys.to_vec();
         self
     }
@@ -298,6 +327,11 @@ pub trait ProfilePort {
     fn open_path(&self) -> Option<String> {
         None
     }
+    /// Which loaded profile is open, so that two never-saved ones are told apart; None: no
+    /// profile is open, or the port can't tell.
+    fn open_model(&self) -> Option<String> {
+        None
+    }
     /// A Run is going: profiles are not edited (04 S49).
     fn running(&self) -> bool {
         false
@@ -324,7 +358,7 @@ pub struct PackIds {
 /// A Logical Device input the bindings send to that the profile lacks: (kind, number, uid).
 pub type MissingLogical = (String, i64, String);
 
-/// What the user chose before a Copy or Restore (10 S69): the window's one JSON, {links,
+/// What the user chose before a Copy or Make Active (10 S69): the window's one JSON, {links,
 /// outputs, createLogical}.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Choices {
@@ -333,7 +367,7 @@ pub struct Choices {
     /// "vJoy 2" -> "vJoy 1".
     pub outputs: BTreeMap<String, String>,
     pub create_logical: bool,
-    /// Redo of a Restore: the profiles its Undo changed, under the names they have now.
+    /// Redo of a Make Active: the profiles its Undo changed, under the names they have now.
     pub profiles: Option<Vec<String>>,
 }
 
@@ -590,11 +624,31 @@ pub trait BuildPort {
         key: &str,
         profile: Option<&ProfileModel>,
     ) -> Result<CurrentPack, String>;
+    /// The stick as it is now, for [`Library::replace_setup`] (`profile` None: no bindings).
+    fn draft(
+        &self,
+        name: &str,
+        guid: &str,
+        profile: Option<&str>,
+        title: &str,
+        description: &str,
+    ) -> Result<SetupDraft, String>;
+    /// The stick as it is now, as a configuration of the user's own (10 S75).
+    fn save_configuration(
+        &self,
+        name: &str,
+        guid: &str,
+        profile: Option<&str>,
+        title: &str,
+        description: &str,
+    ) -> LibResult;
+    /// `library_contents::stick_digests`: (the module file, the bindings in `profile`).
+    fn digests(&self, name: &str, guid: &str, profile: Option<&ProfileModel>) -> (String, String);
 }
 
 /// The device class, the live device list and the module store.
 pub trait StickPort {
-    /// `_connected`: a stick Copy and Restore can put a setup on: plugged in now, or a copyable
+    /// `_connected`: a stick Copy and Make Active can put a setup on: plugged in now, or a copyable
     /// stick that has a module here (03 S90a, S90b, S150; 10 S22). A stick with no module here
     /// (only seen in a pack) is refused.
     fn copy_target_ok(&self, guid: &str) -> bool;
@@ -690,7 +744,7 @@ pub fn uid(guid: &str) -> Option<String> {
 
 /// `_profile_name`: the file's stem, "Untitled" for none.
 pub fn profile_name(path: &str) -> String {
-    if path.is_empty() || path == "." {
+    if never_saved(path) {
         return "Untitled".to_owned();
     }
     let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
@@ -706,6 +760,49 @@ fn path_of(profile: &ProfileModel) -> String {
         .fpath()
         .map(|f| f.to_string_lossy().into_owned())
         .unwrap_or_default()
+}
+
+/// `path` stands for the open profile that was never saved.
+fn never_saved(path: &str) -> bool {
+    path.is_empty() || path == "."
+}
+
+/// Where a stick's bindings are read: [`bindings_home`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BindingsHome {
+    /// The profile to read; None: none can be read.
+    pub path: Option<String>,
+    /// `path` is the profile the mark was taken in (its bindings can be compared and kept as
+    /// its own); false: the open profile stands in, or the mark has no bindings.
+    pub own: bool,
+}
+
+/// The profile whose bindings the stick's settings are read with for the active mark `mark`
+/// (S82): its own while it can be read (a never-saved one only while that same loaded profile
+/// is open), else the open one, which is not its own.
+pub fn bindings_home(profiles: &dyn ProfilePort, mark: &Active) -> BindingsHome {
+    let readable = |path: &str| profiles.read(path, &mut |_| ()).is_ok();
+    let open = profiles.open_path().filter(|path| readable(path));
+    if !mark.bindings.is_empty() {
+        let own = if never_saved(&mark.profile) {
+            open.as_deref().is_some_and(never_saved)
+                && profiles.open_model().unwrap_or_default() == mark.model
+        } else {
+            readable(&mark.profile)
+        };
+        if own {
+            let path = if never_saved(&mark.profile) {
+                open
+            } else {
+                Some(mark.profile.clone())
+            };
+            return BindingsHome { path, own };
+        }
+    }
+    BindingsHome {
+        path: open,
+        own: false,
+    }
 }
 
 fn same_file(a: &str, b: &str) -> bool {
@@ -742,7 +839,7 @@ fn dedupe(list: Vec<String>) -> Vec<String> {
 }
 
 /// `_module_items`: the pack items for parts. `everything`: the Library's own
-/// put-back (Undo); `image`: the device image too (Restore to This Stick); Copy to
+/// put-back (Undo); `image`: the device image too (Make Active); Copy to
 /// Another Stick never takes it (10 S62).
 pub fn module_items(
     ids: &[String],
@@ -806,8 +903,16 @@ fn text_of(value: &Value, key: &str) -> String {
         .to_owned()
 }
 
+/// The path in a setup's profile row; the never-saved one is stored as "." and is "" here, as
+/// in the renames an Undo follows.
 fn row_path(row: &Value) -> Option<String> {
-    row.as_object().map(|_| text_of(row, "path"))
+    row.as_object()?;
+    let path = text_of(row, "path");
+    Some(if never_saved(&path) {
+        String::new()
+    } else {
+        path
+    })
 }
 
 fn blank_setup(key: &str, name: &str, holds: Vec<String>) -> SetupRow {
@@ -816,8 +921,11 @@ fn blank_setup(key: &str, name: &str, holds: Vec<String>) -> SetupRow {
         device: String::new(),
         name: name.to_owned(),
         description: String::new(),
+        made_by: String::new(),
+        made: String::new(),
         created: String::new(),
         origin: String::new(),
+        from_file: false,
         own: false,
         reason: String::new(),
         holds,
@@ -1007,13 +1115,30 @@ pub fn input_word(item: &Input) -> String {
     }
 }
 
-/// 10 S17: why the autosave before a Restore was kept. An autosave's own name already says
+/// 10 S17: why the autosave before a Make Active was kept. An autosave's own name already says
 /// "Autosave:", so it is quoted without that word.
-fn restore_reason(setup: &str) -> String {
-    match setup.strip_prefix("Autosave:") {
-        Some(why) => format!("Autosave: before Restore of \"{}\"", why.trim()),
-        None => format!("Autosave: before Restore of {setup}"),
+fn active_reason(title: &str) -> String {
+    let title = title.strip_prefix("Autosave:").unwrap_or(title).trim();
+    format!("Autosave: before making \u{201c}{title}\u{201d} active")
+}
+
+/// What a Make Active is called in the Library's record.
+fn active_label(title: &str) -> String {
+    format!("Make \u{201c}{title}\u{201d} active")
+}
+
+/// The name of the configuration made from edits of `name`: no longer than a name may be, and
+/// a name left empty stays empty.
+fn edited_name(name: &str) -> String {
+    if name.is_empty() {
+        return String::new();
     }
+    let base: String = name.chars().take(NAME_LIMIT - EDITED_NAME.len()).collect();
+    format!("{}{EDITED_NAME}", base.trim_end())
+}
+
+fn not_recorded(why: &str) -> String {
+    format!("The Device Library couldn't record the change ({why}).")
 }
 
 fn input_label(item: &Input) -> String {
@@ -1235,55 +1360,42 @@ impl Gather {
     }
 }
 
-/// Where a Restore puts the bindings (10 S48).
+/// Where Make Active puts the bindings (10 S81).
 #[derive(Default)]
 struct GoesInto {
     /// The setup holds bindings.
     bindings: bool,
+    /// The open profile; on a Redo the profiles its Undo changed.
     profiles: Vec<String>,
-    /// The profiles they came from that are no longer there, by name.
-    gone: Vec<String>,
-    /// The open profile, for bindings that came from no saved profile.
-    open: Option<String>,
-    /// They would go into the open profile, and there is none.
-    none_open: bool,
+    redo: bool,
 }
 
 impl GoesInto {
-    /// The bindings that stay behind, in words (`verb`: "weren't", "won't be").
-    fn left_out(&self, verb: &str) -> Vec<String> {
-        let mut said = Vec::new();
-        if !self.gone.is_empty() {
-            said.push(format!(
-                "The profiles this setup came from are no longer there, so their bindings {verb} restored: {}.",
-                self.gone.join(", ")
-            ));
+    /// Why the bindings stay behind (`verb`: "weren't", "won't be").
+    fn left_out(&self, verb: &str) -> Option<String> {
+        if !self.bindings || !self.profiles.is_empty() {
+            return None;
         }
-        if self.none_open {
-            said.push(format!(
-                "No profile is open, so its bindings {verb} restored."
-            ));
-        }
-        if said.is_empty() && self.bindings && self.profiles.is_empty() {
-            said.push(format!(
-                "None of its profiles is here, so its bindings {verb} restored."
-            ));
-        }
-        said
+        Some(if self.redo {
+            format!("None of its profiles is here, so its bindings {verb} restored.")
+        } else {
+            format!("No profile is open, so its bindings {verb} restored.")
+        })
     }
 
-    /// Where they go; `what` is what they are replaced on.
-    fn said(&self, modes: usize, what: &str) -> String {
+    /// Where they go; `whose` bindings they replace.
+    fn said(&self, modes: &[String], whose: &str) -> String {
         let names: Vec<String> = self.profiles.iter().map(|p| profile_name(p)).collect();
-        let names = listed(&names);
-        let modes = format!("{modes} {}", if modes == 1 { "mode" } else { "modes" });
-        if self.open.is_some() && self.profiles.len() == 1 {
-            format!(
-                "Its bindings go into the open profile, {names}, and replace the ones of {what} in {modes}."
-            )
-        } else {
-            format!("Its bindings go into {names} and replace the ones of {what} in {modes}.")
+        let into = format!("Its bindings go into the open profile, {}", listed(&names));
+        if modes.is_empty() {
+            return format!("{into}.");
         }
+        format!(
+            "{into}, and replace {whose}'s bindings in {} {}: {}.",
+            modes.len(),
+            if modes.len() == 1 { "mode" } else { "modes" },
+            modes.join(", ")
+        )
     }
 }
 
@@ -1296,8 +1408,7 @@ struct PutBack<'a> {
     keep_links: bool,
     /// The modes the change made, per profile: they go once nothing is bound in them.
     modes: Vec<(String, Vec<String>)>,
-    /// The device's bindings in modes the setup doesn't have stay: a setup of no saved
-    /// profile, put in the open one.
+    /// The device's bindings in modes the setup doesn't have stay (Make Active).
     others_stay: bool,
 }
 
@@ -1339,7 +1450,7 @@ fn drop_empty_modes(profile: &mut ProfileModel, modes: &[String]) {
 
 /// The user's own setup: one that didn't come as a device file (08 S137).
 fn keeps_links(setup: &SetupRow) -> bool {
-    setup.origin != FROM_FILE
+    !setup.from_file
 }
 
 struct Checked {
@@ -1424,11 +1535,7 @@ impl Copier<'_> {
             Some((dev, setup)) => (dev, Some(setup)),
             None => match self.lib.device(source_key) {
                 Some(dev) => (dev, None),
-                None => {
-                    return Err(OpResult::fail(
-                        "This saved setup isn't in the Device Library.",
-                    ))
-                }
+                None => return Err(OpResult::fail(NOT_HERE)),
             },
         };
         if source.built_in {
@@ -1443,7 +1550,7 @@ impl Copier<'_> {
         }
         let not_set_up = |t: &str| {
             OpResult::fail(format!(
-                "{t} isn't set up on this PC. Plug it in once, and you can copy a setup to it."
+                "{t} isn't set up on this PC. Plug it in once, and you can copy a configuration to it."
             ))
         };
         if !self.sticks.copy_target_ok(target_guid) {
@@ -1484,7 +1591,7 @@ impl Copier<'_> {
             let setup = blank_setup(source_key, "current settings", built.holds.clone());
             let pack = scratch
                 .write_current(&built.data)
-                .map_err(|e| OpResult::fail(format!("The saved setup couldn't be read: {e}")))?;
+                .map_err(|e| OpResult::fail(format!("The configuration couldn't be read: {e}")))?;
             (setup, pack, true)
         };
         let mut parts = parts.to_vec();
@@ -1493,14 +1600,14 @@ impl Copier<'_> {
             parts.retain(|p| p == "bindings");
             if parts.is_empty() {
                 return Err(OpResult::fail(
-                    "This saved setup's module file is damaged, so only its bindings can be copied.",
+                    "This configuration's module file is damaged, so only its bindings can be copied.",
                 ));
             }
         }
         let ids = self
             .packs
             .item_ids(&pack)
-            .map_err(|e| OpResult::fail(format!("The saved setup couldn't be read: {e}")))?;
+            .map_err(|e| OpResult::fail(format!("The configuration couldn't be read: {e}")))?;
         Ok(Checked {
             source,
             setup,
@@ -1599,7 +1706,7 @@ impl Copier<'_> {
         }
         if !failed.is_empty() {
             return Err(OpResult::fail(format!(
-                "The saved setup couldn't be read: {failed}"
+                "The configuration couldn't be read: {failed}"
             )));
         }
         got.source_modes = source_modes;
@@ -1622,7 +1729,7 @@ impl Copier<'_> {
     ) -> OpResult {
         let mut scratch = match Scratch::new() {
             Ok(s) => s,
-            Err(e) => return OpResult::fail(format!("The saved setup couldn't be read: {e}")),
+            Err(e) => return OpResult::fail(format!("The configuration couldn't be read: {e}")),
         };
         let checked =
             match self.copy_checks(setup_key, target_name, target_guid, parts, &mut scratch) {
@@ -1632,7 +1739,7 @@ impl Copier<'_> {
         let target = checked.target.clone();
         let parts = checked.parts.clone();
         if let Err(e) = self.packs.readable(&checked.pack) {
-            return OpResult::fail(format!("The saved setup couldn't be read: {e}"));
+            return OpResult::fail(format!("The configuration couldn't be read: {e}"));
         }
         let limits = self.packs.device_limits(target_guid);
         let mut warnings: Vec<String> = Vec::new();
@@ -1696,7 +1803,7 @@ impl Copier<'_> {
         }
         if damaged(&checked.setup) {
             warnings.push(
-                "This saved setup's module file is damaged, so only its bindings will copy."
+                "This configuration's module file is damaged, so only its bindings will copy."
                     .to_owned(),
             );
         }
@@ -1755,62 +1862,35 @@ impl Copier<'_> {
             profiles,
             Some(modes),
             choices,
-            false,
+            None,
         )
     }
 
-    /// Where a Restore of this setup puts its bindings (S48): into the profiles they came
-    /// from; those of a device file or of a profile that was never saved into the open one.
+    /// Where Make Active puts this setup's bindings (S81): always into the open profile.
     fn goes_into(&self, setup: &SetupRow, choices: &Choices) -> GoesInto {
         let mut into = GoesInto {
             bindings: is_setup_part(&setup.holds, "bindings"),
+            redo: choices.profiles.is_some(),
             ..GoesInto::default()
         };
         if !into.bindings {
             return into;
         }
         let open = self.profiles.open_path();
-        if let Some(asked) = &choices.profiles {
-            into.profiles = asked
+        into.profiles = match &choices.profiles {
+            Some(asked) => asked
                 .iter()
                 .filter(|p| open.as_ref() == Some(*p) || self.profiles.exists(p))
                 .cloned()
-                .collect();
-            return into;
-        }
-        let mut to_open = setup.origin == FROM_FILE;
-        if !to_open {
-            for row in &setup.profiles {
-                let Some(stored) = row_path(row) else {
-                    continue;
-                };
-                if stored.trim().is_empty() {
-                    to_open = true;
-                } else if self.profiles.exists(&stored) {
-                    push_new(&mut into.profiles, stored);
-                } else {
-                    let n = text_of(row, "name");
-                    into.gone.push(if n.is_empty() {
-                        profile_name(&stored)
-                    } else {
-                        n
-                    });
-                }
-            }
-        }
-        if to_open {
-            match &open {
-                Some(path) => push_new(&mut into.profiles, path.clone()),
-                None => into.none_open = true,
-            }
-            into.open = open;
-        }
+                .collect(),
+            None => open.into_iter().collect(),
+        };
         into
     }
 
-    /// The parts a Restore puts back, or why there is nothing to restore.
+    /// The parts Make Active puts on the stick, or why it can't.
     #[allow(clippy::result_large_err)]
-    fn restore_parts(
+    fn active_parts(
         &self,
         dev: &DeviceRow,
         setup: &SetupRow,
@@ -1823,12 +1903,12 @@ impl Copier<'_> {
                 &dev.name
             };
             return Err(OpResult::fail(format!(
-                "{who} isn't set up on this PC. Plug it in once, and you can restore a saved setup to it."
+                "{who} isn't set up on this PC. Plug it in once, and you can make this configuration active."
             )));
         }
         if damaged(setup) && !into.bindings {
             return Err(OpResult::fail(
-                "This saved setup's module file is damaged and it has no bindings, so there's nothing to restore.",
+                "This configuration's module file is damaged and it has no bindings, so it can't be made active.",
             ));
         }
         let parts: Vec<String> = PARTS
@@ -1838,26 +1918,118 @@ impl Copier<'_> {
             .map(|p| (*p).to_owned())
             .collect();
         if parts.is_empty() {
-            return Err(OpResult::fail(if into.bindings {
-                into.left_out("can't be").join(" ")
-            } else {
-                "This saved setup is empty, so there's nothing to restore.".to_owned()
-            }));
+            return Err(OpResult::fail(into.left_out("can't be").unwrap_or_else(
+                || "This configuration is empty, so it can't be made active.".to_owned(),
+            )));
         }
         Ok(parts)
     }
 
-    /// What Restore to This Stick would do (S48, S69); `notes` says where the bindings go.
-    pub fn plan_restore(&self, setup_key: &str, choices: &Choices) -> OpResult {
+    // ---- the active configuration (10 S81, S82) ----------------------------------
+
+    /// The stick's digests now: its settings, and its bindings in `profile` ("" when there is
+    /// none, or it can't be read).
+    fn digests_of(&self, dev: &DeviceRow, profile: Option<&str>) -> (String, String) {
+        let own = self.lib.own_name(&dev.name, &dev.guid);
+        let mut found = None;
+        if let Some(path) = profile {
+            let read = self.profiles.read(path, &mut |p| {
+                found = Some(self.build.digests(&own, &dev.guid, Some(p)));
+            });
+            if let Err(why) = read {
+                log::debug!(target: "system", "Device Library: bindings not compared: {why}");
+            }
+        }
+        found.unwrap_or_else(|| {
+            let (module, _) = self.build.digests(&own, &dev.guid, None);
+            (module, String::new())
+        })
+    }
+
+    /// The mark of `setup_key` as the stick is now; `profile`: where its bindings are. With no
+    /// profile open there are none to compare (`bindings` "").
+    fn mark(&self, dev: &DeviceRow, setup_key: &str, profile: Option<&str>) -> Active {
+        let (module, bindings) = self.digests_of(dev, profile);
+        let (profile, model) = match profile {
+            Some(path) if !bindings.is_empty() => {
+                if never_saved(path) {
+                    (".", self.profiles.open_model().unwrap_or_default())
+                } else {
+                    (path, String::new())
+                }
+            }
+            _ => ("", String::new()),
+        };
+        Active {
+            setup: setup_key.to_owned(),
+            profile: profile.to_owned(),
+            module,
+            bindings,
+            model,
+        }
+    }
+
+    /// The stick's settings and its bindings in `profile` as they are now (no setup named).
+    pub fn now(&self, dev: &DeviceRow, profile: &str) -> Option<Active> {
+        (!self.lib.own_name(&dev.name, &dev.guid).is_empty())
+            .then(|| self.mark(dev, "", Some(profile)))
+    }
+
+    /// What was changed since the active configuration was saved or made active (S82). None:
+    /// no configuration is active.
+    pub fn edited(&self, dev: &DeviceRow) -> Option<Edited> {
+        let mark = dev.active.as_ref()?;
+        if !dev.setups.iter().any(|s| s.key == mark.setup) {
+            return None;
+        }
+        // Bindings are compared only in the mark's own profile: another never-saved one opened
+        // since, or a file that is gone, holds no edits of them.
+        let home = bindings_home(self.profiles, mark);
+        let own = home.path.as_deref().filter(|_| home.own);
+        let (module, bindings) = self.digests_of(dev, own);
+        Some(Edited {
+            setup: mark.setup.clone(),
+            module: module != mark.module,
+            bindings: own.is_some() && !bindings.is_empty() && bindings != mark.bindings,
+        })
+    }
+
+    /// The active configuration, for an Undo.
+    fn was_active(&self, dev: &DeviceRow) -> Option<WasActive> {
+        let edited = self.edited(dev)?;
+        let mark = dev.active.clone()?;
+        Some(WasActive { mark, edited })
+    }
+
+    /// Makes a configuration the active one of its stick as the stick is now (S75, S82);
+    /// `profile`: the open one, also when the configuration holds no bindings: those made since
+    /// are edits.
+    pub fn mark_active(&self, device_key: &str, setup_key: &str, profile: &str) -> LibResult {
+        let found = self
+            .find_setup(setup_key)
+            .filter(|(dev, _)| dev.key == device_key);
+        let Some((dev, _)) = found else {
+            return LibResult {
+                error: NOT_HERE.to_owned(),
+                ..LibResult::default()
+            };
+        };
+        self.lib
+            .set_active(device_key, Some(&self.mark(&dev, setup_key, Some(profile))))
+    }
+
+    /// What Make Active would do (S69, S81): `notes` says where the bindings go, `edited` what
+    /// it has to ask about.
+    pub fn plan_active(&self, setup_key: &str, choices: &Choices) -> OpResult {
         let Some((dev, setup)) = self.find_setup(setup_key) else {
-            return OpResult::fail("This saved setup isn't in the Device Library.");
+            return OpResult::fail(NOT_HERE);
         };
         let into = self.goes_into(&setup, choices);
         let built_in = self.sticks.is_built_in_guid(&dev.guid);
         let mut out = if built_in {
             self.plan_built_in(&dev, &setup, &into, choices)
         } else {
-            match self.restore_parts(&dev, &setup, &into) {
+            match self.active_parts(&dev, &setup, &into) {
                 Ok(parts) => self.plan_inner(
                     setup_key,
                     &dev.name,
@@ -1873,56 +2045,342 @@ impl Copier<'_> {
         if !out.ok {
             return out;
         }
-        let what = if built_in { "this input" } else { "this stick" };
-        out.notes.push(if into.profiles.is_empty() {
-            format!("Its settings replace the ones of {what}.")
+        let whose = if built_in { "this input" } else { "this stick" };
+        if into.profiles.is_empty() {
+            out.notes
+                .push(format!("Its settings replace the ones of {whose}."));
         } else {
-            into.said(out.modes.len(), what)
-        });
+            out.replaced_modes = out.modes.iter().map(|m| m.name.clone()).collect();
+            out.notes.push(into.said(&out.replaced_modes, whose));
+        }
         out.notes.extend(into.left_out("won't be"));
+        out.edited = self.edited(&dev).filter(Edited::any);
         out
     }
 
-    /// `restore_to_stick` (S48): the saved setup back on its own stick as Copy does.
-    pub fn restore_to_stick(&self, setup_key: &str, choices: &Choices) -> OpResult {
+    /// Make Active (S81): the configuration on its own stick as Copy does, its bindings in the
+    /// open profile. `edits`: what to do with the edits since the active one was saved ("new",
+    /// "replace" or "drop"; "" when there are none). When it can't, nothing is changed, in the
+    /// Library too.
+    pub fn make_active(&self, setup_key: &str, choices: &Choices, edits: &str) -> OpResult {
         if self.profiles.running() {
             return OpResult::fail(RUNNING);
         }
-        let Some((dev, setup)) = self.find_setup(setup_key) else {
-            return OpResult::fail("This saved setup isn't in the Device Library.");
+        let Some((dev, _)) = self.find_setup(setup_key) else {
+            return OpResult::fail(NOT_HERE);
         };
-        let into = self.goes_into(&setup, choices);
-        let mut out = if self.sticks.is_built_in_guid(&dev.guid) {
-            self.restore_built_in(setup_key, &dev, &setup, &into, choices)
+        let from = self.was_active(&dev);
+        if from.as_ref().is_some_and(|f| f.edited.any()) && !EDITS.contains(&edits) {
+            return OpResult::fail("Choose what to do with your edits.");
+        }
+        let mut out = OpResult::default();
+        self.lib.changing_together(|| {
+            out = self.make_active_now(setup_key, &dev, choices, edits, from.clone());
+            if out.ok {
+                return String::new();
+            }
+            // Its Undo was recorded: the Library keeps the autosave it needs.
+            let recorded = !out.autosaves.is_empty()
+                && self
+                    .lib
+                    .last_change()
+                    .is_some_and(|last| last.get("autosaves") == Some(&json!(out.autosaves)));
+            if recorded {
+                return String::new();
+            }
+            out.autosaves.clear();
+            out.error.clone()
+        });
+        out
+    }
+
+    fn make_active_now(
+        &self,
+        setup_key: &str,
+        dev: &DeviceRow,
+        choices: &Choices,
+        edits: &str,
+        from: Option<WasActive>,
+    ) -> OpResult {
+        let mut moved = ActiveMove {
+            device: dev.key.clone(),
+            from,
+            edits: edits.to_owned(),
+            kept: None,
+            replaced: None,
+        };
+        // The autosaves on the way take neither this one nor the one its Undo goes back to.
+        let was = moved.from.as_ref().map(|w| w.mark.setup.clone());
+        let _needed = self
+            .lib
+            .holding(was.into_iter().chain([setup_key.to_owned()]));
+        let said = match self.keep_edits(dev, &mut moved) {
+            Ok(said) => said,
+            Err(why) => return OpResult::fail(why),
+        };
+        // As it is now: its own edits may just have gone into it.
+        let Some((_, setup)) = self.find_setup(setup_key) else {
+            return OpResult::fail(NOT_HERE);
+        };
+        let mut out = self.put_active(dev, &setup, choices, &moved);
+        if out.ok {
+            out.warnings.extend(said);
+        }
+        out
+    }
+
+    /// The profile with the stick's bindings since `mark`: its own, else (gone, or none was open
+    /// then) the open one. With it what to say when the mark's own is gone.
+    fn edits_profile(&self, mark: &Active) -> (BindingsHome, Option<String>) {
+        let home = bindings_home(self.profiles, mark);
+        if home.own || mark.bindings.is_empty() {
+            return (home, None);
+        }
+        let was = profile_name(&mark.profile);
+        let why = if !never_saved(&mark.profile) && self.profiles.exists(&mark.profile) {
+            "can't be read"
         } else {
-            let parts = match self.restore_parts(&dev, &setup, &into) {
+            "isn't here any more"
+        };
+        let kept = match &home.path {
+            Some(path) => format!(
+                "with the bindings of the open profile, {}",
+                profile_name(path)
+            ),
+            None => "without bindings, because no profile is open".to_owned(),
+        };
+        let said = format!("{was} {why}, so your edits were saved {kept}.");
+        (home, Some(said))
+    }
+
+    /// The edits since `moved.from` was saved, kept as `moved.edits` says; `moved` gets what
+    /// that made, for its Undo. Answers what there is to say about it.
+    fn keep_edits(
+        &self,
+        dev: &DeviceRow,
+        moved: &mut ActiveMove,
+    ) -> Result<Option<String>, String> {
+        let Some(was) = moved.from.as_ref().filter(|f| f.edited.any()) else {
+            return Ok(None);
+        };
+        let Some(setup) = dev.setups.iter().find(|s| s.key == was.mark.setup) else {
+            return Err(NOT_HERE.to_owned());
+        };
+        let own = self.lib.own_name(&dev.name, &dev.guid);
+        let (home, said) = self.edits_profile(&was.mark);
+        let profile = home.path.as_deref();
+        match moved.edits.as_str() {
+            "new" => {
+                let title = edited_name(&setup.name);
+                let done = self.build.save_configuration(
+                    &own,
+                    &dev.guid,
+                    profile,
+                    &title,
+                    &setup.description,
+                );
+                if !done.ok {
+                    return Err(format!(
+                        "Your edits couldn't be saved ({}), so nothing was changed.",
+                        done.error
+                    ));
+                }
+                moved.kept = done.setups.into_iter().next().map(|s| KeptEdits {
+                    key: s.key,
+                    name: s.name,
+                    description: s.description,
+                    made: s.made,
+                });
+            }
+            "replace" => {
+                let title = setup_title(setup);
+                let failed = |why: String| {
+                    format!("\u{201c}{title}\u{201d} couldn't be replaced ({why}), so nothing was changed.")
+                };
+                let draft = self
+                    .build
+                    .draft(&own, &dev.guid, profile, &setup.name, &setup.description)
+                    .map_err(&failed)?;
+                let binds = |holds: &[String]| is_setup_part(holds, "bindings");
+                if !home.own && binds(&setup.holds) && !binds(&draft.holds) {
+                    // The stick's bindings aren't in a profile here, so none of them was edited.
+                    return Err(format!(
+                        "\u{201c}{title}\u{201d} would lose its bindings, because the open profile has none for it. Save your edits as a new configuration instead."
+                    ));
+                }
+                let mark = self.mark(dev, &setup.key, profile);
+                let done = self.lib.replace_setup(&setup.key, &draft);
+                if !done.ok {
+                    return Err(failed(done.error));
+                }
+                let held = done.keys.into_iter().nth(1);
+                moved.replaced = held.map(|held| Replaced { held, mark });
+            }
+            _ => return Ok(None),
+        }
+        Ok(said)
+    }
+
+    /// The configuration onto its stick, and the mark of the stick as it is then.
+    fn put_active(
+        &self,
+        dev: &DeviceRow,
+        setup: &SetupRow,
+        choices: &Choices,
+        moved: &ActiveMove,
+    ) -> OpResult {
+        let into = self.goes_into(setup, choices);
+        let mut out = if self.sticks.is_built_in_guid(&dev.guid) {
+            self.put_on_built_in(dev, setup, &into, choices, moved)
+        } else {
+            let parts = match self.active_parts(dev, setup, &into) {
                 Ok(p) => p,
                 Err(e) => return e,
             };
             self.copy_inner(
-                setup_key,
+                &setup.key,
                 &dev.name,
                 &dev.guid,
                 &parts,
                 &into.profiles,
                 None,
                 choices,
-                true,
+                Some(moved),
             )
         };
-        if out.ok {
-            out.warnings.extend(into.left_out("weren't"));
-            if let Some(open) = into.open.filter(|p| out.changed.contains(p)) {
+        if !out.ok {
+            return out;
+        }
+        out.warnings.extend(into.left_out("weren't"));
+        let open = self.profiles.open_path();
+        // After a Save Profile As a Redo has the old file too: the open one counts.
+        let home = into
+            .profiles
+            .iter()
+            .find(|p| open.as_ref() == Some(*p))
+            .or_else(|| into.profiles.last());
+        if let Some(path) = home {
+            let pack = self.lib.pack_path(&setup.key).unwrap_or_default();
+            out.replaced_modes = self
+                .packs
+                .item_ids(&pack)
+                .map(|ids| ids.modes)
+                .unwrap_or_default();
+            if open.as_ref() == Some(path) && out.changed.contains(path) {
                 out.notes.push(format!(
                     "Its bindings are in the open profile, {}.",
-                    profile_name(&open)
+                    profile_name(path)
                 ));
             }
+        }
+        let mark = self.mark(dev, &setup.key, home.or(open.as_ref()).map(String::as_str));
+        let marked = self.lib.set_active(&dev.key, Some(&mark));
+        if !marked.ok {
+            out.warnings.push(not_recorded(&marked.error));
         }
         out
     }
 
-    /// [`plan_restore`](Self::plan_restore) of a built-in input: no stick to check.
+    /// Undo and Redo of a Make Active (S82): the one that was active is it again (none when it
+    /// was deleted since). When the stick has its edits again (`whole`), the configuration made
+    /// from them goes, and the one they replaced holds what it did; else they stay there, the
+    /// only place they are. Answers the move back, for the next Undo or Redo; `again` is what a
+    /// Redo kept of the edits.
+    fn put_active_back(
+        &self,
+        moved: &ActiveMove,
+        again: ActiveMove,
+        whole: bool,
+        last: &Map<String, Value>,
+        out: &mut OpResult,
+    ) -> ActiveMove {
+        let mut from = moved.from.clone();
+        let mut stays = String::new();
+        if let (Some(was), Some(replaced)) = (from.as_mut(), &moved.replaced) {
+            let key = was.mark.setup.clone();
+            let done = whole.then(|| self.lib.put_replaced_back(&key, &replaced.held));
+            if !done.as_ref().is_some_and(|d| d.ok) {
+                out.warnings.extend(done.map(|d| d.error));
+                // It still holds the edits, so the stick is compared with them.
+                was.mark = replaced.mark.clone();
+                was.edited.module = true;
+                was.edited.bindings = true;
+                stays = self
+                    .find_setup(&key)
+                    .map_or(stays, |(_, s)| setup_title(&s));
+            }
+        }
+        if let Some(dev) = self.lib.device(&moved.device) {
+            let here = |key: &str| dev.setups.iter().find(|s| s.key == key);
+            let mark = from
+                .as_ref()
+                .filter(|was| here(&was.mark.setup).is_some())
+                .map(|was| self.mark_again(&dev, was, whole, last));
+            let mut done = vec![self.lib.set_active(&dev.key, mark.as_ref())];
+            if let Some((kept, now)) = moved.kept.as_ref().and_then(|k| Some((k, here(&k.key)?))) {
+                let active = again
+                    .from
+                    .as_ref()
+                    .is_some_and(|s| s.mark.setup == kept.key);
+                let as_made = (&now.name, &now.description, &now.made)
+                    == (&kept.name, &kept.description, &kept.made);
+                if !whole {
+                    stays = setup_title(now);
+                } else if as_made && !active {
+                    done.push(self.lib.delete(&kept.key));
+                }
+            }
+            if !whole && !stays.is_empty() {
+                out.warnings.push(format!(
+                    "Your edits couldn't all be put back on the stick, so they stay in \u{201c}{stays}\u{201d}."
+                ));
+            }
+            for failed in done.into_iter().filter(|r| !r.ok) {
+                out.warnings.push(not_recorded(&failed.error));
+            }
+        }
+        again
+    }
+
+    /// The mark an Undo puts back: what wasn't edited then isn't edited now (when the stick is
+    /// `whole`, as it was), what was still is. Its profile is followed to the name it was saved
+    /// under since.
+    fn mark_again(
+        &self,
+        dev: &DeviceRow,
+        was: &WasActive,
+        whole: bool,
+        last: &Map<String, Value>,
+    ) -> Active {
+        let mut mark = was.mark.clone();
+        let tracked = !mark.bindings.is_empty();
+        if tracked {
+            let since = last.get("at").and_then(Value::as_str).unwrap_or_default();
+            for rename in self.lib.profile_renames_since(since) {
+                // A first save is the mark's only when it was the same loaded profile.
+                let blank = never_saved(&rename.from)
+                    && never_saved(&mark.profile)
+                    && rename.model == mark.model;
+                if blank || same_file(&rename.from, &mark.profile) {
+                    mark.profile = rename.to;
+                    mark.model.clear();
+                }
+            }
+        }
+        if !whole {
+            return mark;
+        }
+        let (module, bindings) = self.digests_of(dev, tracked.then_some(mark.profile.as_str()));
+        if !was.edited.module {
+            mark.module = module;
+        }
+        if !was.edited.bindings && !bindings.is_empty() {
+            mark.bindings = bindings;
+        }
+        mark
+    }
+
+    /// [`plan_active`](Self::plan_active) of a built-in input: no stick to check.
     fn plan_built_in(
         &self,
         dev: &DeviceRow,
@@ -1930,7 +2388,7 @@ impl Copier<'_> {
         into: &GoesInto,
         choices: &Choices,
     ) -> OpResult {
-        let unread = |e: String| OpResult::fail(format!("The saved setup couldn't be read: {e}"));
+        let unread = |e: String| OpResult::fail(format!("The configuration couldn't be read: {e}"));
         let mut scratch = match Scratch::new() {
             Ok(s) => s,
             Err(e) => return unread(e.to_string()),
@@ -1983,30 +2441,22 @@ impl Copier<'_> {
         }
     }
 
-    /// `_restore_built_in` (10 S6, S6a): always there, so no plugged-in check and no
+    /// Make Active of a built-in input (10 S6, S6a): always there, so no plugged-in check and no
     /// Copy; put back as the Library's own put-back does, after an autosave.
-    fn restore_built_in(
+    fn put_on_built_in(
         &self,
-        setup_key: &str,
         dev: &DeviceRow,
         setup: &SetupRow,
         into: &GoesInto,
         choices: &Choices,
+        moved: &ActiveMove,
     ) -> OpResult {
-        let (guid, name) = (dev.guid.clone(), dev.name.clone());
-        let shown = {
-            let s = self.lib.shown(&name, &guid);
-            if s.is_empty() {
-                name.clone()
-            } else {
-                s
-            }
-        };
+        let title = setup_title(setup);
         let keys = match self.autosave(
-            &self.lib.own_name(&name, &guid),
-            &guid,
+            &self.lib.own_name(&dev.name, &dev.guid),
+            &dev.guid,
             "copy",
-            &restore_reason(&setup.name),
+            &active_reason(&title),
             &into.profiles,
         ) {
             Ok(k) => k,
@@ -2017,31 +2467,76 @@ impl Copier<'_> {
         let how = PutBack {
             choices: choices.clone(),
             keep_links: keeps_links(setup),
-            others_stay: into.open.is_some(),
+            others_stay: true,
             ..PutBack::default()
         };
         let mut out = self.restore_one(dev, &narrowed, &how);
         out.autosaves = keys.clone();
         if !out.ok {
+            let made = std::mem::take(&mut out.made);
+            self.take_back(&made, &[], &mut out);
             return out;
         }
+        let label = active_label(&title);
+        if out.changed.is_empty() && !out.failed.is_empty() {
+            let why = "Its bindings couldn't be put into the open profile.";
+            return self.stopped(&label, &keys, out, Some(moved), why);
+        }
         out.logical_changed |= !out.made.logical.is_empty();
-        let label = format!("Restore {} to {shown}", setup.name);
-        let history = self
-            .lib
-            .add_history(setup_key, &format!("Restored to {shown}"));
-        let last = self.record_change("copy", &keys, &label, out.made.detail(), false);
-        for r in [history, last] {
+        let detail = change_detail(&out.made, Some(moved));
+        for r in [
+            self.lib.add_history(&setup.key, MADE_ACTIVE),
+            self.record_change("copy", &keys, &label, detail, false),
+        ] {
             if !r.ok {
-                out.warnings.push(format!(
-                    "The Device Library couldn't record the restore ({}).",
-                    r.error
-                ));
+                out.warnings.push(not_recorded(&r.error));
             }
         }
         out
     }
 
+    /// A change that stopped part-way, after its autosave: the stick's settings go back as the
+    /// autosave has them, so nothing is changed. When they can't, the change is recorded, so its
+    /// Undo puts them back.
+    fn stopped(
+        &self,
+        label: &str,
+        keys: &[String],
+        mut out: OpResult,
+        moved: Option<&ActiveMove>,
+        why: &str,
+    ) -> OpResult {
+        let made = std::mem::take(&mut out.made);
+        self.take_back(&made, &[], &mut out);
+        let back = keys
+            .first()
+            .and_then(|key| self.find_setup(key))
+            .map(|(dev, setup)| {
+                let how = PutBack {
+                    bindings: false,
+                    ..PutBack::default()
+                };
+                self.restore_one(&dev, &setup, &how)
+            });
+        let mut error = why.to_owned();
+        if !back.is_some_and(|b| b.ok && b.warnings.is_empty()) {
+            error.push_str(" Some of the stick's settings were changed. Undo puts them back.");
+            let detail = change_detail(&Made::default(), moved);
+            let kept = self.record_change("copy", keys, label, detail, false);
+            if !kept.ok {
+                out.warnings.push(not_recorded(&kept.error));
+            }
+        }
+        OpResult {
+            ok: false,
+            error,
+            notes: Vec::new(),
+            autosaves: keys.to_vec(),
+            ..out
+        }
+    }
+
+    /// Copy, and Make Active (`active`) onto the setup's own stick.
     #[allow(clippy::too_many_arguments)]
     fn copy_inner(
         &self,
@@ -2052,13 +2547,11 @@ impl Copier<'_> {
         profiles: &[String],
         modes: Option<&[String]>,
         choices: &Choices,
-        restore: bool,
+        active: Option<&ActiveMove>,
     ) -> OpResult {
         let mut scratch = match Scratch::new() {
             Ok(s) => s,
-            Err(e) => {
-                return OpResult::fail(format!("The saved setup couldn't be restored ({e})."))
-            }
+            Err(e) => return OpResult::fail(format!("The configuration couldn't be read: {e}")),
         };
         let checked =
             match self.copy_checks(setup_key, target_name, target_guid, parts, &mut scratch) {
@@ -2071,8 +2564,8 @@ impl Copier<'_> {
         let source_name = self.lib.shown(&checked.source.name, &checked.source.guid);
         let parts = checked.parts.clone();
         let pack = checked.pack.clone();
-        // A restore brings the stick's own device image back (10 S62).
-        let module = module_items(&checked.ids.input, &parts, false, restore);
+        // Make Active brings the stick's own device image back (10 S62).
+        let module = module_items(&checked.ids.input, &parts, false, active.is_some());
         let wires = wire_items(&checked.ids.modes, &parts, modes);
         let bind = if current {
             is_setup_part(&parts, "bindings")
@@ -2080,17 +2573,27 @@ impl Copier<'_> {
             !wires.is_empty()
         };
         if module.is_empty() && !(bind && !profiles.is_empty()) {
-            return OpResult::fail("The saved setup has none of the parts you ticked.");
+            return OpResult::fail("The configuration has none of the parts you ticked.");
         }
         let onto = Onto {
             guid: target_guid,
             choices,
             keep_links: keeps_links(&checked.setup),
         };
-        let reason = if restore {
-            restore_reason(&checked.setup.name)
+        let (reason, label) = if active.is_some() {
+            let title = setup_title(&checked.setup);
+            (active_reason(&title), active_label(&title))
         } else {
-            format!("Autosave: before Copy from {source_name}")
+            // "Copy DCS F-16 to Right stick", or the device whose current settings copied.
+            let what = if current || checked.setup.name.is_empty() {
+                &source_name
+            } else {
+                &checked.setup.name
+            };
+            (
+                format!("Autosave: before Copy from {source_name}"),
+                format!("Copy {what} to {target}"),
+            )
         };
         let keys = match self.autosave(&own, target_guid, "copy", &reason, profiles) {
             Ok(k) => k,
@@ -2098,6 +2601,7 @@ impl Copier<'_> {
         };
         let mut out = OpResult::good().with_autosaves(&keys);
         if !module.is_empty() {
+            let was = self.build.digests(&own, target_guid, None).0;
             let answer = self.packs.apply(&pack, &own, &module, None, false, &onto);
             out.made.add(&answer.made);
             if !answer.ok {
@@ -2106,16 +2610,23 @@ impl Copier<'_> {
                 } else {
                     answer.error
                 };
-                return OpResult::fail(why).with_autosaves(&keys);
+                if self.build.digests(&own, target_guid, None).0 == was {
+                    return OpResult::fail(why).with_autosaves(&keys);
+                }
+                return self.stopped(&label, &keys, out, active, &why);
             }
             out.notes.extend(answer.report.lines().map(str::to_owned));
         }
         if bind && !profiles.is_empty() {
-            let label = format!("Copy to {target}");
+            let batch = if active.is_some() {
+                label.clone()
+            } else {
+                format!("Copy to {target}")
+            };
             let mut made = Made::default();
             let done = self
                 .profiles
-                .batch(profiles, &label, &mut |profile, _open| {
+                .batch(profiles, &batch, &mut |profile, _open| {
                     let (source, these) = if current {
                         match self.current_wires(setup_key, Some(profile), &mut scratch) {
                             Ok((path, pack_modes)) => {
@@ -2159,7 +2670,11 @@ impl Copier<'_> {
                 };
                 return out;
             }
-            if !out.changed.is_empty() {
+            if active.is_some() && !done.ok {
+                // Never half a configuration: without its bindings the settings go back too.
+                return self.stopped(&label, &keys, out, active, &done.error);
+            }
+            if active.is_none() && !out.changed.is_empty() {
                 out.notes.push(format!(
                     "Bindings copied into {} {}",
                     out.changed.len(),
@@ -2171,34 +2686,21 @@ impl Copier<'_> {
                 ));
             }
         }
-        // "Copy DCS F-16 to Right stick", or the device whose current settings copied.
-        let what = if current || checked.setup.name.is_empty() {
-            source_name.clone()
-        } else {
-            checked.setup.name.clone()
-        };
-        let label = format!(
-            "{} {what} to {target}",
-            if restore { "Restore" } else { "Copy" }
-        );
         let mut recorded = Vec::new();
         if !current {
-            recorded.push(self.lib.add_history(
-                setup_key,
-                &format!(
-                    "{} to {target}",
-                    if restore { "Restored" } else { "Copied" }
-                ),
-            ));
+            let line = if active.is_some() {
+                MADE_ACTIVE.to_owned()
+            } else {
+                format!("Copied to {target}")
+            };
+            recorded.push(self.lib.add_history(setup_key, &line));
         }
         out.logical_changed |= !out.made.logical.is_empty();
-        recorded.push(self.record_change("copy", &keys, &label, out.made.detail(), false));
+        let detail = change_detail(&out.made, active);
+        recorded.push(self.record_change("copy", &keys, &label, detail, false));
         for r in recorded {
             if !r.ok {
-                out.warnings.push(format!(
-                    "The Device Library couldn't record the copy ({}).",
-                    r.error
-                ));
+                out.warnings.push(not_recorded(&r.error));
                 break;
             }
         }
@@ -2593,10 +3095,7 @@ impl Copier<'_> {
             false,
         );
         if !rec.ok {
-            out.warnings.push(format!(
-                "The Device Library couldn't record the change ({}).",
-                rec.error
-            ));
+            out.warnings.push(not_recorded(&rec.error));
         }
         out
     }
@@ -2679,7 +3178,7 @@ impl Copier<'_> {
     }
 
     /// `_restore`: a saved setup back onto its own stick: every part it holds, into the
-    /// profiles it came from. Its modes replace the stick's; modes it has no bindings in
+    /// profiles its rows name. Its modes replace the stick's; modes it has no bindings in
     /// are emptied. An autosave also knows what the stick didn't have ("covers").
     fn restore_one(&self, dev: &DeviceRow, setup: &SetupRow, how: &PutBack<'_>) -> OpResult {
         let (module, bindings) = (how.module, how.bindings);
@@ -2817,14 +3316,6 @@ impl Copier<'_> {
         out
     }
 
-    /// `restore`: an autosave back onto its own stick (S41). Never raises.
-    pub fn restore(&self, setup_key: &str) -> OpResult {
-        match self.find_setup(setup_key) {
-            None => OpResult::fail("This saved setup isn't in the Device Library."),
-            Some((dev, setup)) => self.restore_one(&dev, &setup, &PutBack::default()),
-        }
-    }
-
     /// [`follow`](Self::follow) for a Redo, which runs the change again: the profiles it was
     /// made in, under the names they have now.
     pub fn follow_profiles(&self, paths: &[String], last: &Map<String, Value>) -> Vec<String> {
@@ -2837,7 +3328,7 @@ impl Copier<'_> {
     /// profile any more ("" after its first save) is left out; a file that is no longer there
     /// is skipped, not a failure. A profile the change was made
     /// in but never saved in, and that is no longer open with it, is left alone: it never got
-    /// the change. `last` None follows nothing (a Restore by hand).
+    /// the change. `last` None follows nothing (Make Active).
     fn follow(&self, paths: Vec<String>, last: Option<&Map<String, Value>>) -> Vec<String> {
         let Some(last) = last else {
             return paths;
@@ -2852,7 +3343,7 @@ impl Copier<'_> {
         let mut all = paths;
         let mut added: Vec<String> = Vec::new();
         let mut left_blank = false;
-        for (from, to) in &renames {
+        for crate::library::ProfileRename { from, to, .. } in &renames {
             if !all.iter().any(|p| key(p) == key(from)) {
                 continue;
             }
@@ -2913,7 +3404,7 @@ impl Copier<'_> {
 
     /// The words about the bindings after an Undo: the profiles they were put back in, or,
     /// when profiles had to be changed and none could be, that. One builder for every Undo
-    /// (a Copy, a Swap, Change vJoy Output, a Restore).
+    /// (a Copy, a Swap, Change vJoy Output, Make Active).
     fn say_bindings(out: &mut OpResult) {
         let mut names: Vec<String> = Vec::new();
         for path in &out.changed {
@@ -2942,7 +3433,7 @@ impl Copier<'_> {
         self.undo_change(None)
     }
 
-    /// `undo_change`: puts one Copy, Swap, Change vJoy Output or Restore back from the
+    /// `undo_change`: puts one Copy, Swap, Change vJoy Output or Make Active back from the
     /// autosaves it kept; `last` is the change as `last_change` gave it, None the last.
     pub fn undo_change(&self, last: Option<&Map<String, Value>>) -> OpResult {
         let last = match last {
@@ -3050,6 +3541,28 @@ impl Copier<'_> {
             }
         }
         let made = Made::of_change(&last);
+        let moved = ActiveMove::of_change(&last);
+        // What is active before this, for the Undo of this.
+        let place = moved.as_ref().and_then(|m| self.lib.device(&m.device));
+        let mut again = moved.as_ref().map(|m| ActiveMove {
+            device: m.device.clone(),
+            from: place.as_ref().and_then(|dev| self.was_active(dev)),
+            edits: m.edits.clone(),
+            kept: None,
+            replaced: None,
+        });
+        // Undo's own autosave takes nothing this needs.
+        let needed = moved.as_ref().map(|m| {
+            let was = m.from.as_ref().map(|w| w.mark.setup.clone());
+            was.into_iter()
+                .chain(m.replaced.as_ref().map(|r| r.held.clone()))
+        });
+        let _needed = self.lib.holding(
+            autosaves
+                .iter()
+                .cloned()
+                .chain(needed.into_iter().flatten()),
+        );
         let made_modes: Vec<(String, Vec<String>)> = made
             .modes
             .iter()
@@ -3062,6 +3575,16 @@ impl Copier<'_> {
         let mut keys: Vec<String> = Vec::new();
         let mut asked: Vec<String> = Vec::new();
         let mut followed: Vec<String> = Vec::new();
+        // The stick gets all of it back: the change is in every profile it was made in, or in
+        // the one that was saved as since; and so is the one the edits were in, changed or not.
+        let edited_in = moved
+            .as_ref()
+            .and_then(|m| m.from.as_ref())
+            .filter(|was| !was.mark.bindings.is_empty())
+            .map(|was| was.mark.profile.clone())
+            .map(|p| if never_saved(&p) { String::new() } else { p });
+        let mut whole =
+            edited_in.is_none_or(|path| !self.follow(vec![path], Some(&last)).is_empty());
         for (_, pairs) in &by_device {
             let dev = &pairs[0].0;
             let mut paths: Vec<String> = Vec::new();
@@ -3076,7 +3599,10 @@ impl Copier<'_> {
                 push_new(&mut asked, path.clone());
             }
             // Undo's own autosave covers the followed profiles too, so Redo reaches them.
+            let before = paths.clone();
             let paths = self.follow(paths, Some(&last));
+            whole &= before.iter().all(|p| paths.contains(p))
+                || paths.iter().any(|p| !before.contains(p));
             for path in &paths {
                 push_new(&mut followed, path.clone());
             }
@@ -3091,7 +3617,16 @@ impl Copier<'_> {
                 Err(e) => return e,
             }
         }
+        // A Redo keeps the edits once more, as the Make Active did.
+        let mut said = None;
+        if let (true, Some(dev), Some(again)) = (undone, &place, again.as_mut()) {
+            said = match self.keep_edits(dev, again) {
+                Ok(said) => said,
+                Err(why) => return OpResult::fail(why),
+            };
+        }
         let mut out = OpResult::good().with_autosaves(&keys);
+        out.warnings.extend(said);
         for (_, pairs) in &by_device {
             for (index, (dev, setup)) in pairs.iter().enumerate() {
                 // The module file once per stick; the bindings per autosave.
@@ -3107,6 +3642,7 @@ impl Copier<'_> {
                     ..PutBack::default()
                 };
                 let answer = self.restore_one(dev, setup, &how);
+                whole &= answer.ok && answer.failed.is_empty() && answer.warnings.is_empty();
                 out.merge(&answer);
             }
         }
@@ -3117,7 +3653,11 @@ impl Copier<'_> {
         }
         Self::say_bindings(&mut out);
         out.logical_changed |= !out.made.logical.is_empty();
-        let rec = self.record_change(&op, &keys, &label, out.made.detail(), !undone);
+        let moved = moved
+            .zip(again)
+            .map(|(moved, again)| self.put_active_back(&moved, again, whole, &last, &mut out));
+        let detail = change_detail(&out.made, moved.as_ref());
+        let rec = self.record_change(&op, &keys, &label, detail, !undone);
         if !rec.ok {
             out.warnings.push(format!(
                 "The Device Library couldn't record the undo ({}).",
@@ -3518,6 +4058,9 @@ pub(crate) mod support {
     ) -> String {
         let draft = SetupDraft {
             name: setup_name.to_owned(),
+            description: String::new(),
+            made_by: String::new(),
+            made: String::new(),
             origin: if autosave { "autosave" } else { "user" }.to_owned(),
             own: !autosave,
             reason: if autosave {
@@ -3528,7 +4071,11 @@ pub(crate) mod support {
             holds: holds.iter().map(|s| (*s).to_owned()).collect(),
             profiles: profiles
                 .iter()
-                .map(|p| serde_json::json!({"path": p, "name": profile_name(p)}))
+                .map(|p| {
+                    // As `device_zip::keep_drafts` stores it.
+                    let path = if p.is_empty() { "." } else { p.as_str() };
+                    serde_json::json!({"path": path, "name": profile_name(p)})
+                })
                 .collect(),
             vjoys: Map::new(),
             covers: covers.map(|c| c.iter().map(|s| (*s).to_owned()).collect()),
@@ -3557,7 +4104,14 @@ pub(crate) mod support {
         pub calls: Mutex<Vec<AutosaveCall>>,
         pub fail: Mutex<Vec<String>>,
         pub current: Mutex<Option<CurrentPack>>,
+        /// The module digests to answer, one by one; the last one stays.
+        pub modules: Mutex<Vec<String>>,
+        pub bindings: Mutex<String>,
+        /// Each `save_configuration`: its profile, name and description.
+        pub saved: Mutex<Vec<Saved>>,
     }
+
+    pub type Saved = (Option<String>, String, String);
 
     impl<'a> FakeBuild<'a> {
         pub fn new(lib: &'a Library) -> FakeBuild<'a> {
@@ -3566,6 +4120,30 @@ pub(crate) mod support {
                 calls: Mutex::new(Vec::new()),
                 fail: Mutex::new(Vec::new()),
                 current: Mutex::new(None),
+                modules: Mutex::new(vec![String::new()]),
+                bindings: Mutex::new(String::new()),
+                saved: Mutex::new(Vec::new()),
+            }
+        }
+        /// The stick's digests from now on.
+        pub fn stick_is(&self, module: &str, bindings: &str) {
+            *lock(&self.modules) = vec![module.to_owned()];
+            bindings.clone_into(&mut lock(&self.bindings));
+        }
+        pub fn saved(&self) -> Vec<Saved> {
+            lock(&self.saved).clone()
+        }
+        fn kept(&self, key: &str) -> LibResult {
+            let row = self
+                .lib
+                .devices()
+                .into_iter()
+                .flat_map(|d| d.setups)
+                .find(|s| s.key == key);
+            LibResult {
+                ok: true,
+                setups: row.into_iter().collect(),
+                ..LibResult::default()
             }
         }
         pub fn calls(&self) -> Vec<AutosaveCall> {
@@ -3607,17 +4185,7 @@ pub(crate) mod support {
                 "module.json",
                 profiles,
             );
-            let row = self
-                .lib
-                .devices()
-                .into_iter()
-                .flat_map(|d| d.setups)
-                .find(|s| s.key == key);
-            LibResult {
-                ok: true,
-                setups: row.into_iter().collect(),
-                ..LibResult::default()
-            }
+            self.kept(&key)
         }
 
         fn current_pack(
@@ -3628,6 +4196,76 @@ pub(crate) mod support {
             lock(&self.current)
                 .clone()
                 .ok_or_else(|| "That device is no longer in the Device Library.".to_owned())
+        }
+
+        /// Holds the settings only, so a replaced configuration can be told.
+        fn draft(
+            &self,
+            _name: &str,
+            _guid: &str,
+            _profile: Option<&str>,
+            title: &str,
+            description: &str,
+        ) -> Result<SetupDraft, String> {
+            Ok(SetupDraft {
+                name: title.to_owned(),
+                description: description.to_owned(),
+                made_by: String::new(),
+                made: String::new(),
+                origin: "user".to_owned(),
+                own: true,
+                reason: String::new(),
+                holds: vec!["setup".to_owned()],
+                profiles: Vec::new(),
+                vjoys: Map::new(),
+                covers: None,
+                module_file: String::new(),
+                pack: GMAP.to_vec(),
+                entry: None,
+            })
+        }
+
+        fn save_configuration(
+            &self,
+            name: &str,
+            guid: &str,
+            profile: Option<&str>,
+            title: &str,
+            description: &str,
+        ) -> LibResult {
+            lock(&self.saved).push((
+                profile.map(str::to_owned),
+                title.to_owned(),
+                description.to_owned(),
+            ));
+            let key = keep(
+                self.lib,
+                name,
+                guid,
+                title,
+                false,
+                &["setup", "bindings"],
+                None,
+                "",
+                &[],
+            );
+            self.kept(&key)
+        }
+
+        fn digests(
+            &self,
+            _name: &str,
+            _guid: &str,
+            profile: Option<&ProfileModel>,
+        ) -> (String, String) {
+            let mut modules = lock(&self.modules);
+            let module = if modules.len() > 1 {
+                modules.remove(0)
+            } else {
+                modules[0].clone()
+            };
+            let bindings = profile.map(|_| lock(&self.bindings).clone());
+            (module, bindings.unwrap_or_default())
         }
     }
 
@@ -3650,6 +4288,8 @@ pub(crate) mod support {
         pub checked: Controls,
         pub applied: Mutex<Vec<ApplyCall>>,
         pub fail_apply: Mutex<bool>,
+        /// Only an import into a profile fails.
+        pub fail_wires: Mutex<bool>,
         /// What an import into a profile makes (its modes are really added).
         pub makes: Made,
         /// What the profiles use of it later.
@@ -3681,6 +4321,7 @@ pub(crate) mod support {
                 checked: Controls::new(),
                 applied: Mutex::new(Vec::new()),
                 fail_apply: Mutex::new(false),
+                fail_wires: Mutex::new(false),
                 makes: Made::default(),
                 used: Vec::new(),
                 taken: Mutex::new(Vec::new()),
@@ -3738,7 +4379,7 @@ pub(crate) mod support {
                 choices: onto.choices.clone(),
                 keep_links: onto.keep_links,
             });
-            if *lock(&self.fail_apply) {
+            if *lock(&self.fail_apply) || (profile.is_some() && *lock(&self.fail_wires)) {
                 return ApplyAnswer {
                     error: "the pack broke".to_owned(),
                     ..ApplyAnswer::default()
@@ -3864,7 +4505,7 @@ pub(crate) mod support {
 }
 
 /// Mirrors `test_device_library_LC_copy.py` (copy, undo, change_output),
-/// `test_device_library_CL_restore.py` and `test_library_copy_targets.py`. The profile
+/// `test_device_library_CL_restore.py` (now Make Active) and `test_library_copy_targets.py`. The profile
 /// texts under `library_copy/testdata/` are what Python's `change_output` wrote for the same
 /// profile (`tools`-free: made by running the Python code with a temporary profile folder).
 #[cfg(test)]
@@ -4330,7 +4971,7 @@ mod tests {
         let r = rig
             .copier()
             .copy("nope", "Stick B", B, &p, &[], &[], &Choices::default());
-        assert_eq!(r.error, "This saved setup isn't in the Device Library.");
+        assert_eq!(r.error, "This configuration isn't in the Device Library.");
         let r = rig
             .copier()
             .copy(&key, "  ", B, &p, &[], &[], &Choices::default());
@@ -4359,7 +5000,7 @@ mod tests {
         );
         assert_eq!(
             r.error,
-            "Stick C isn't set up on this PC. Plug it in once, and you can copy a setup to it."
+            "Stick C isn't set up on this PC. Plug it in once, and you can copy a configuration to it."
         );
         let r = rig.copier().copy(
             &key,
@@ -4381,7 +5022,10 @@ mod tests {
             &parts(&["Default"]),
             &Choices::default(),
         );
-        assert_eq!(r.error, "The saved setup has none of the parts you ticked.");
+        assert_eq!(
+            r.error,
+            "The configuration has none of the parts you ticked."
+        );
         // The autosave fails: nothing is changed.
         lock(&rig.build.fail).push("Stick B".to_owned());
         let r = rig
@@ -4407,7 +5051,7 @@ mod tests {
             .copy(&key, "Stick B", B, &p, &[], &[], &Choices::default());
         assert_eq!(
             r.error,
-            "Stick B isn't set up on this PC. Plug it in once, and you can copy a setup to it."
+            "Stick B isn't set up on this PC. Plug it in once, and you can copy a configuration to it."
         );
     }
 
@@ -4439,7 +5083,7 @@ mod tests {
         );
         assert_eq!(
             r.error,
-            "This saved setup's module file is damaged, so only its bindings can be copied."
+            "This configuration's module file is damaged, so only its bindings can be copied."
         );
         let all = parts(&PARTS);
         let plan = rig.copier().plan_copy(
@@ -4453,7 +5097,7 @@ mod tests {
         );
         assert!(plan.ok);
         assert!(plan.warnings.contains(
-            &"This saved setup's module file is damaged, so only its bindings will copy."
+            &"This configuration's module file is damaged, so only its bindings will copy."
                 .to_owned()
         ));
         assert_eq!(plan.items, vec!["wire:Default"]);
@@ -4475,14 +5119,14 @@ mod tests {
     }
 
     #[test]
-    fn the_autosave_before_a_restore_quotes_an_autosave_once() {
+    fn the_autosave_before_a_make_active_quotes_an_autosave_once() {
         assert_eq!(
-            restore_reason("Evening"),
-            "Autosave: before Restore of Evening"
+            active_reason("Evening"),
+            "Autosave: before making \u{201c}Evening\u{201d} active"
         );
         assert_eq!(
-            restore_reason("Autosave: before Import pack"),
-            "Autosave: before Restore of \"before Import pack\""
+            active_reason("Autosave: before Import pack"),
+            "Autosave: before making \u{201c}before Import pack\u{201d} active"
         );
     }
 
@@ -4621,15 +5265,71 @@ mod tests {
         assert!(!r.ok);
     }
 
+    // ---- Make Active (10 S81, S82) ----
+
+    /// Two configurations of Stick A, the first one active and its bindings in the open
+    /// profile `path`.
+    fn two_kept(rig: &Rig<'_>, profiles: &Opened) -> (String, String) {
+        let path = profiles.open.clone().unwrap();
+        let both = ["setup", "bindings"];
+        let held = std::slice::from_ref(&path);
+        let hat = keep(
+            rig.lib,
+            "Stick A",
+            A,
+            "Hat layer",
+            false,
+            &both,
+            None,
+            "",
+            held,
+        );
+        let two = keep(
+            rig.lib,
+            "Stick A",
+            A,
+            "Two-stage trigger",
+            false,
+            &both,
+            None,
+            "",
+            held,
+        );
+        rig.build.stick_is("m1", "b1");
+        let dev = stick_a(rig.lib);
+        let marked = rig.copier_over(profiles).mark_active(&dev.key, &hat, &path);
+        assert!(marked.ok, "{}", marked.error);
+        (hat, two)
+    }
+
+    fn stick_a(lib: &Library) -> DeviceRow {
+        lib.devices()
+            .into_iter()
+            .find(|d| same_stick(&d.guid, A))
+            .unwrap()
+    }
+
+    fn keys_of(lib: &Library) -> Vec<String> {
+        stick_a(lib).setups.into_iter().map(|s| s.key).collect()
+    }
+
+    fn opened(dir: &Dir) -> Opened {
+        Opened {
+            open: Some(write(dir, "open.xml", XML.as_bytes())),
+            ..Opened::default()
+        }
+    }
+
+    /// Old code: the bindings went into the profiles the setup came from, and nothing said
+    /// which modes they replaced or which setup the stick has.
     #[test]
-    fn restore_to_this_stick_takes_every_held_part_and_names_missing_profiles() {
+    fn make_active_puts_the_bindings_into_the_open_profile_only() {
         let dir = Dir::new();
         let lib = library(&dir, &[]);
-        let mut rig = Rig::new(&lib);
-        rig.sticks.plugged.push(A.to_owned());
-        rig.sticks.known.push(("Stick A".to_owned(), A.to_owned()));
+        let mut rig = own_stick(&lib);
+        rig.packs.plan.modes = parts(&["Default", "Landing"]);
+        rig.build.stick_is("m1", "b1");
         let there = write(&dir, "there.xml", XML.as_bytes());
-        let gone = dir.path("gone.xml");
         let key = keep(
             &lib,
             "Stick A",
@@ -4639,15 +5339,37 @@ mod tests {
             &["setup", "calibration", "bindings"],
             None,
             "",
-            &[there, gone],
+            std::slice::from_ref(&there),
         );
-        let r = rig.copier().restore_to_stick(&key, &Choices::default());
-        assert!(r.ok, "{}", r.error);
+        let profiles = opened(&dir);
+        let open = profiles.open.clone().unwrap();
+        let copier = rig.copier_over(&profiles);
+        let none = Choices::default();
+        let plan = copier.plan_active(&key, &none);
+        assert!(plan.ok, "{}", plan.error);
         assert_eq!(
-            rig.build.calls()[0].reason,
-            "Autosave: before Restore of Evening"
+            plan.notes,
+            vec!["Its bindings go into the open profile, open, and replace this stick's bindings in 2 modes: Default, Landing."]
         );
-        // The image comes back with a restore (10 S62), calibration too.
+        assert_eq!(plan.replaced_modes, parts(&["Default", "Landing"]));
+        assert_eq!(plan.edited, None);
+        let r = copier.make_active(&key, &none, "");
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(r.changed, vec![open.clone()]);
+        assert_eq!(fs::read(&there).unwrap(), XML.as_bytes());
+        assert_eq!(r.replaced_modes, parts(&["Default", "Landing"]));
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        assert_eq!(
+            r.notes.last().unwrap(),
+            "Its bindings are in the open profile, open."
+        );
+        let call = rig.build.calls().remove(0);
+        assert_eq!(
+            call.reason,
+            "Autosave: before making \u{201c}Evening\u{201d} active"
+        );
+        assert_eq!(call.profiles, vec![open.clone()]);
+        // The image comes back with it (10 S62), calibration too.
         let applied = rig.packs.applied();
         assert_eq!(
             applied[0].items,
@@ -4661,25 +5383,40 @@ mod tests {
         );
         assert_eq!(applied[1].items, vec!["wire:Default", "wire:Landing"]);
         assert_eq!(
-            r.warnings,
-            vec!["The profiles this setup came from are no longer there, so their bindings weren't restored: gone."]
-        );
-        assert_eq!(
             setup_of(&lib, &key).history.last().unwrap()["text"],
-            "Restored to Stick A"
+            "Made active"
         );
         assert_eq!(
             lib.last_change().unwrap()["label"],
-            "Restore Evening to Stick A"
+            "Make \u{201c}Evening\u{201d} active"
         );
-        // Not plugged in.
-        rig.sticks.plugged.clear();
-        let r = rig.copier().restore_to_stick(&key, &Choices::default());
+        let dev = stick_a(&lib);
         assert_eq!(
-            r.error,
-            "Stick A isn't set up on this PC. Plug it in once, and you can restore a saved setup to it."
+            dev.active,
+            Some(Active {
+                setup: key,
+                profile: open,
+                module: "m1".to_owned(),
+                bindings: "b1".to_owned(),
+                model: String::new(),
+            })
         );
-        // A damaged module file and no bindings.
+        // Not edited right after; then each part by itself.
+        assert!(!copier.edited(&dev).unwrap().any());
+        rig.build.stick_is("m1", "b2");
+        let edited = copier.edited(&dev).unwrap();
+        assert_eq!((edited.module, edited.bindings), (false, true));
+        rig.build.stick_is("m2", "b1");
+        let edited = copier.edited(&dev).unwrap();
+        assert_eq!((edited.module, edited.bindings), (true, false));
+    }
+
+    #[test]
+    fn make_active_refusals() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let mut rig = own_stick(&lib);
+        let none = Choices::default();
         let bad = keep(
             &lib,
             "Stick A",
@@ -4691,25 +5428,393 @@ mod tests {
             "",
             &[],
         );
-        rig.sticks.plugged.push(A.to_owned());
+        let error = |rig: &Rig<'_>, key: &str| rig.copier().make_active(key, &none, "").error;
         assert_eq!(
-            rig.copier().restore_to_stick(&bad, &Choices::default()).error,
-            "This saved setup's module file is damaged and it has no bindings, so there's nothing to restore."
+            error(&rig, &bad),
+            "This configuration's module file is damaged and it has no bindings, so it can't be made active."
         );
         assert_eq!(
-            rig.copier()
-                .restore_to_stick("nope", &Choices::default())
-                .error,
-            "This saved setup isn't in the Device Library."
+            error(&rig, "nope"),
+            "This configuration isn't in the Device Library."
+        );
+        rig.sticks.plugged.clear();
+        assert_eq!(
+            error(&rig, &bad),
+            "Stick A isn't set up on this PC. Plug it in once, and you can make this configuration active."
+        );
+        assert_eq!(stick_a(&lib).active, None);
+        assert!(rig.build.calls().is_empty());
+    }
+
+    #[test]
+    fn the_edits_are_asked_about_before_anything_changes() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = own_stick(&lib);
+        let profiles = opened(&dir);
+        let (hat, two) = two_kept(&rig, &profiles);
+        let copier = rig.copier_over(&profiles);
+        let none = Choices::default();
+        assert_eq!(copier.plan_active(&two, &none).edited, None);
+        rig.build.stick_is("m2", "b1");
+        assert_eq!(
+            copier.plan_active(&two, &none).edited,
+            Some(Edited {
+                setup: hat.clone(),
+                module: true,
+                bindings: false,
+            })
+        );
+        let r = copier.make_active(&two, &none, "");
+        assert_eq!(
+            (r.ok, r.error.as_str()),
+            (false, "Choose what to do with your edits.")
+        );
+        assert!(rig.build.calls().is_empty() && rig.packs.applied().is_empty());
+        assert_eq!(stick_a(&lib).active.unwrap().setup, hat);
+    }
+
+    /// Undo puts everything back: the active mark (edited, as it was) and the list. Redo, the
+    /// window's way (the same call again), saves the edits once more, never twice.
+    #[test]
+    fn edits_saved_as_a_new_configuration_go_again_with_undo() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = own_stick(&lib);
+        let profiles = opened(&dir);
+        let open = profiles.open.clone().unwrap();
+        let (hat, two) = two_kept(&rig, &profiles);
+        let copier = rig.copier_over(&profiles);
+        rig.build.stick_is("m2", "b1");
+        let own = || -> Vec<String> {
+            stick_a(&lib)
+                .setups
+                .into_iter()
+                .filter(|s| s.own)
+                .map(|s| s.name)
+                .collect()
+        };
+        let mut choices = Choices::default();
+        for _ in 0..2 {
+            let r = copier.make_active(&two, &choices, "new");
+            assert!(r.ok, "{}", r.error);
+            assert_eq!(own().len(), 3);
+            assert!(own().contains(&"Hat layer (edited)".to_owned()));
+            let dev = stick_a(&lib);
+            assert_eq!(dev.active.as_ref().unwrap().setup, two);
+            assert!(!copier.edited(&dev).unwrap().any());
+            let r = copier.undo_last();
+            assert!(r.ok, "{}", r.error);
+            assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+            assert_eq!(own().len(), 2);
+            let dev = stick_a(&lib);
+            let mark = dev.active.clone().unwrap();
+            assert_eq!((mark.setup.as_str(), mark.module.as_str()), (&*hat, "m1"));
+            assert!(copier.edited(&dev).unwrap().module, "edited, as it was");
+            choices.profiles = Some(vec![open.clone()]);
+        }
+        assert_eq!(
+            rig.build.saved(),
+            vec![(Some(open), "Hat layer (edited)".to_owned(), String::new()); 2]
+        );
+        // Redo from the record: the other one is active again, and the edits are kept once.
+        let r = copier.undo_last();
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(stick_a(&lib).active.unwrap().setup, two);
+        let edited = |name: &String| name == "Hat layer (edited)";
+        assert_eq!(own().iter().filter(|n| edited(n)).count(), 1);
+        assert!(copier.undo_last().ok);
+        assert!(!own().iter().any(edited));
+    }
+
+    /// Undo puts back what the configuration held, and Redo (both ways) replaces it again.
+    #[test]
+    fn edits_that_replaced_the_active_one_are_taken_out_again_by_undo() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = own_stick(&lib);
+        let profiles = opened(&dir);
+        let (hat, two) = two_kept(&rig, &profiles);
+        let copier = rig.copier_over(&profiles);
+        rig.build.stick_is("m2", "b2");
+        let held = |lib: &Library| {
+            let row = setup_of(lib, &hat);
+            let bytes = fs::read(&row.pack).unwrap();
+            (bytes, row.pack, row.holds, row.profiles, row.made)
+        };
+        let files = |lib: &Library| {
+            let rows = stick_a(lib).setups;
+            assert!(rows.iter().all(|s| fs::metadata(&s.pack).is_ok()));
+            rows.iter()
+                .filter(|s| s.name.starts_with("Autosave: before replacing"))
+                .count()
+        };
+        let replaced = |lib: &Library| {
+            // It keeps its key and name; what it holds is the fake draft's.
+            let row = setup_of(lib, &hat);
+            assert_eq!(row.name, "Hat layer");
+            assert_eq!(row.holds, parts(&["setup"]));
+            assert!(row.profiles.is_empty());
+            assert_eq!(stick_a(lib).active.unwrap().setup, two);
+            assert_eq!(files(lib), 1, "its earlier contents, once");
+        };
+        let before = held(&lib);
+        let again = Choices {
+            profiles: profiles.open.clone().map(|p| vec![p]),
+            ..Choices::default()
+        };
+        for choices in [Choices::default(), again] {
+            let r = copier.make_active(&two, &choices, "replace");
+            assert!(r.ok, "{}", r.error);
+            replaced(&lib);
+            let r = copier.undo_last();
+            assert!(r.ok, "{}", r.error);
+            assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+            assert_eq!(held(&lib), before);
+            assert_eq!(files(&lib), 0);
+            let dev = stick_a(&lib);
+            assert_eq!(dev.active.as_ref().unwrap().setup, hat);
+            let edited = copier.edited(&dev).unwrap();
+            assert_eq!((edited.module, edited.bindings), (true, true));
+        }
+        // Redo and Undo from the record.
+        assert!(copier.undo_last().ok);
+        replaced(&lib);
+        assert!(copier.undo_last().ok);
+        assert_eq!(held(&lib), before);
+        assert!(rig.build.saved().is_empty());
+    }
+
+    #[test]
+    fn edits_dropped_stay_in_the_autosave_only() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = own_stick(&lib);
+        let profiles = opened(&dir);
+        let (hat, two) = two_kept(&rig, &profiles);
+        rig.build.stick_is("m2", "b1");
+        let copier = rig.copier_over(&profiles);
+        let r = copier.make_active(&two, &Choices::default(), "drop");
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(setup_of(&lib, &hat).holds, parts(&["setup", "bindings"]));
+        assert!(rig.build.saved().is_empty());
+        assert_eq!(keys_of(&lib).len(), 3, "the two and the autosave");
+        assert_eq!(r.autosaves.len(), 1);
+    }
+
+    #[test]
+    fn the_name_of_the_edits_is_never_longer_than_a_name() {
+        assert_eq!(edited_name("Hat layer"), "Hat layer (edited)");
+        assert_eq!(edited_name(""), "");
+        let long = edited_name(&"x".repeat(NAME_LIMIT));
+        assert_eq!(long.chars().count(), NAME_LIMIT);
+        assert!(long.ends_with(" (edited)"));
+    }
+
+    /// Old code: a saved setup's "." was read as a file name, so after the first save its Undo
+    /// changed no profile.
+    #[test]
+    fn make_active_in_a_never_saved_profile_and_its_undo_after_the_first_save() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = own_stick(&lib);
+        rig.build.stick_is("m1", "b1");
+        let path = write(&dir, "blank.xml", XML.as_bytes());
+        let blank = Opened {
+            open: Some(String::new()),
+            blank: Some(path.clone()),
+            ..Opened::default()
+        };
+        let key = keep(
+            &lib,
+            "Stick A",
+            A,
+            "Evening",
+            false,
+            &["setup", "bindings"],
+            None,
+            "",
+            &[".".to_owned()],
+        );
+        let r = rig
+            .copier_over(&blank)
+            .make_active(&key, &Choices::default(), "");
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(r.changed, vec![String::new()]);
+        let dev = stick_a(&lib);
+        let mark = dev.active.clone().unwrap();
+        assert_eq!((mark.profile.as_str(), mark.bindings.as_str()), (".", "b1"));
+        assert!(!rig.copier_over(&blank).edited(&dev).unwrap().any());
+        // Saved for the first time: Undo goes to the file.
+        let saved = write(&dir, "first.xml", XML.as_bytes());
+        assert!(lib.note_profile_renamed("", &saved, "").ok);
+        let spy = Spy::new(false);
+        let r = rig.copier_over(&spy).undo_last();
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(spy.batches(), vec![vec![saved]]);
+        assert_eq!(stick_a(&lib).active, None, "none was active before");
+    }
+
+    /// Old code: Undo followed the first save of any never-saved profile, so the configuration
+    /// active before came back with another profile's file as its own.
+    #[test]
+    fn undo_puts_the_earlier_mark_back_on_its_own_never_saved_profile_only() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = own_stick(&lib);
+        rig.build.stick_is("m1", "b1");
+        let path = write(&dir, "blank.xml", XML.as_bytes());
+        let blank = Opened {
+            open: Some(String::new()),
+            blank: Some(path),
+            ..Opened::default()
+        };
+        let setup = |name: &str| {
+            keep(
+                &lib,
+                "Stick A",
+                A,
+                name,
+                false,
+                &["setup", "bindings"],
+                None,
+                "",
+                &[".".to_owned()],
+            )
+        };
+        let (morning, evening) = (setup("Morning"), setup("Evening"));
+        let device = stick_a(&lib).key;
+        let earlier = Active {
+            setup: morning,
+            profile: ".".to_owned(),
+            module: "m1".to_owned(),
+            bindings: "b0".to_owned(),
+            model: "run-1".to_owned(),
+        };
+        assert!(lib.set_active(&device, Some(&earlier)).ok);
+        let r = rig
+            .copier_over(&blank)
+            .make_active(&evening, &Choices::default(), "");
+        assert!(r.ok, "{}", r.error);
+        // Another never-saved profile is saved for the first time.
+        let other = write(&dir, "other.xml", XML.as_bytes());
+        assert!(lib.note_profile_renamed("", &other, "run-2").ok);
+        let r = rig.copier_over(&Spy::new(false)).undo_last();
+        assert!(r.ok, "{}", r.error);
+        let back = stick_a(&lib).active.unwrap();
+        assert_eq!(
+            (
+                back.setup.as_str(),
+                back.profile.as_str(),
+                back.model.as_str()
+            ),
+            (earlier.setup.as_str(), ".", "run-1")
+        );
+    }
+
+    /// Old code: the settings stayed changed and the answer said it went well.
+    #[test]
+    fn when_the_bindings_cant_go_in_nothing_is_changed() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = own_stick(&lib);
+        let profiles = opened(&dir);
+        let (hat, two) = two_kept(&rig, &profiles);
+        rig.build.stick_is("m2", "b1");
+        let before = keys_of(&lib);
+        *lock(&rig.packs.fail_wires) = true;
+        let copier = rig.copier_over(&profiles);
+        let r = copier.make_active(&two, &Choices::default(), "new");
+        assert!(!r.ok);
+        assert!(!r.error.contains("Undo"), "{}", r.error);
+        // The module file as the autosave had it; the Library as it was.
+        assert_eq!(
+            lock(&rig.sticks.modules).get("Stick A").cloned().unwrap(),
+            exact_module_bytes(GMAP, "module.json").unwrap()
+        );
+        assert_eq!(keys_of(&lib), before);
+        assert!(r.autosaves.is_empty() && lib.last_change().is_none());
+        let mark = stick_a(&lib).active.unwrap();
+        assert_eq!((mark.setup.as_str(), mark.module.as_str()), (&*hat, "m1"));
+    }
+
+    /// Old code: the answer was the error alone, with the module file changed and no Undo.
+    #[test]
+    fn a_module_write_that_fails_half_way_leaves_a_working_undo() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = own_stick(&lib);
+        let profiles = opened(&dir);
+        let (hat, two) = two_kept(&rig, &profiles);
+        let copier = rig.copier_over(&profiles);
+        *lock(&rig.packs.fail_apply) = true;
+        // Nothing was written: nothing is kept either.
+        let r = copier.make_active(&two, &Choices::default(), "");
+        assert_eq!((r.ok, r.error.as_str()), (false, "the pack broke"));
+        assert!(r.autosaves.is_empty() && lib.last_change().is_none());
+        assert_eq!(keys_of(&lib).len(), 2);
+        // Changed, and it can't be put back now: the stick's digest differs after the write.
+        *lock(&rig.build.modules) = parts(&["m1", "m1", "half"]);
+        let r = copier.make_active(&two, &Choices::default(), "");
+        assert!(!r.ok);
+        assert_eq!(
+            r.error,
+            "the pack broke Some of the stick's settings were changed. Undo puts them back."
+        );
+        assert_eq!(
+            lib.last_change().unwrap()["autosaves"],
+            json!(r.autosaves.clone())
+        );
+        assert_eq!(stick_a(&lib).active.unwrap().setup, hat);
+        *lock(&rig.packs.fail_apply) = false;
+        let r = copier.undo_last();
+        assert!(r.ok, "{}", r.error);
+        assert!(lock(&rig.sticks.modules).contains_key("Stick A"));
+        assert_eq!(stick_a(&lib).active.unwrap().setup, hat);
+    }
+
+    /// Old code: the autosave before it pushed the oldest autosave over the limit, the one that
+    /// was being put back.
+    #[test]
+    fn an_autosaved_configuration_made_active_survives_the_limit() {
+        let dir = Dir::new();
+        let (lib, clock) = library_clocked(&dir, &[]);
+        let rig = own_stick(&lib);
+        let profiles = opened(&dir);
+        assert!(lib.set_settings(Some(1), None).ok);
+        let key = keep(
+            &lib,
+            "Stick A",
+            A,
+            "Autosave: before Copy from Stick B",
+            true,
+            &["setup", "bindings"],
+            Some(&["setup", "bindings"]),
+            "module.json",
+            &[],
+        );
+        clock.step(std::time::Duration::from_secs(60));
+        let r = rig
+            .copier_over(&profiles)
+            .make_active(&key, &Choices::default(), "");
+        assert!(r.ok, "{}", r.error);
+        assert_eq!(stick_a(&lib).active.unwrap().setup, key);
+        assert_eq!(
+            rig.build.calls()[0].reason,
+            "Autosave: before making \u{201c}before Copy from Stick B\u{201d} active"
         );
     }
 
     #[test]
-    fn restore_of_a_built_in_input_needs_no_plugged_in_stick() {
+    fn make_active_of_a_built_in_input_needs_no_plugged_in_stick() {
         let dir = Dir::new();
         let lib = library(&dir, &["{BUILT-IN}"]);
-        let rig = Rig::new(&lib);
+        let mut rig = Rig::new(&lib);
+        rig.packs.plan.modes = parts(&["Default"]);
+        rig.build.stick_is("m1", "b1");
         let there = write(&dir, "there.xml", XML.as_bytes());
+        let profiles = opened(&dir);
+        let open = profiles.open.clone().unwrap();
         let key = keep(
             &lib,
             "Logical Device",
@@ -4719,18 +5824,32 @@ mod tests {
             &["setup", "bindings"],
             None,
             "",
-            &[there],
+            std::slice::from_ref(&there),
         );
-        let r = rig.copier().restore_to_stick(&key, &Choices::default());
+        let copier = rig.copier_over(&profiles);
+        let plan = copier.plan_active(&key, &Choices::default());
+        assert_eq!(
+            plan.notes,
+            vec!["Its bindings go into the open profile, open, and replace this input's bindings in 1 mode: Default."]
+        );
+        let r = copier.make_active(&key, &Choices::default(), "");
         assert!(r.ok, "{}", r.error);
+        assert_eq!(r.autosaves.len(), 1);
+        assert_eq!(fs::read(&there).unwrap(), XML.as_bytes());
         let calls = rig.build.calls();
-        assert_eq!(calls[0].reason, "Autosave: before Restore of Kept");
+        assert_eq!(
+            calls[0].reason,
+            "Autosave: before making \u{201c}Kept\u{201d} active"
+        );
         assert_eq!(calls[0].trigger, "copy");
+        assert_eq!(calls[0].profiles, vec![open.clone()]);
         assert_eq!(
             lib.last_change().unwrap()["label"],
-            "Restore Kept to Logical Device"
+            "Make \u{201c}Kept\u{201d} active"
         );
-        assert_eq!(r.autosaves.len(), 1);
+        let (dev, _) = copier.find_setup(&key).unwrap();
+        let mark = dev.active.unwrap();
+        assert_eq!((mark.setup, mark.profile), (key, open));
     }
 
     // ---- Undo ----
@@ -5054,7 +6173,7 @@ mod tests {
         let swapped = left_of(&pb);
         assert_ne!(swapped, before);
         // Save Profile As: the open profile is sw-after.xml now.
-        assert!(lib.note_profile_renamed(&pa, &pb).ok);
+        assert!(lib.note_profile_renamed(&pa, &pb, "").ok);
         let r = rig.copier().undo_last();
         assert!(r.ok, "{}", r.error);
         assert_eq!(left_of(&pa), before);
@@ -5092,8 +6211,8 @@ mod tests {
         );
         write(&dir, "sw.xml", XML.as_bytes());
         let before = swapped_change(&lib, &rig, &[pa.clone(), pc.clone()]);
-        lib.note_profile_renamed(&pa, &pb);
-        lib.note_profile_renamed(&pb, &pc);
+        lib.note_profile_renamed(&pa, &pb, "");
+        lib.note_profile_renamed(&pb, &pc, "");
         let r = rig.copier().undo_last();
         assert!(r.ok, "{}", r.error);
         assert_eq!(left_of(&pa), before);
@@ -5115,10 +6234,10 @@ mod tests {
             .map(|n| write(&dir, n, XML.as_bytes()))
             .collect();
         let before = swapped_change(&lib, &rig, &files);
-        lib.note_profile_renamed(&files[0], &files[1]);
-        lib.note_profile_renamed(&files[1], &files[2]);
+        lib.note_profile_renamed(&files[0], &files[1], "");
+        lib.note_profile_renamed(&files[1], &files[2], "");
         // A second record of the same rename adds nothing.
-        lib.note_profile_renamed(&files[0], &files[1]);
+        lib.note_profile_renamed(&files[0], &files[1], "");
         let r = rig.copier().undo_last();
         assert!(r.ok, "{}", r.error);
         for f in &files {
@@ -5142,7 +6261,7 @@ mod tests {
                 write(&dir, "b.xml", XML.as_bytes()),
             );
             kept_change(&lib, op, std::slice::from_ref(&pa));
-            lib.note_profile_renamed(&pa, &pb);
+            lib.note_profile_renamed(&pa, &pb, "");
             let spy = Spy::new(true);
             let r = rig.copier_over(&spy).undo_last();
             assert!(r.ok, "{op}: {}", r.error);
@@ -5159,7 +6278,7 @@ mod tests {
         let rig = Rig::new(&lib);
         let pb = write(&dir, "first.xml", XML.as_bytes());
         kept_change(&lib, "copy", &[String::new()]);
-        lib.note_profile_renamed("", &pb);
+        lib.note_profile_renamed("", &pb, "");
         let spy = Spy::new(false);
         let r = rig.copier_over(&spy).undo_last();
         assert!(r.ok, "{}", r.error);
@@ -5171,7 +6290,7 @@ mod tests {
         let rig2 = Rig::new(&lib2);
         let pb2 = write(&dir2, "first.xml", XML.as_bytes());
         kept_change(&lib2, "copy", &[String::new()]);
-        lib2.note_profile_renamed("", &pb2);
+        lib2.note_profile_renamed("", &pb2, "");
         let spy2 = Spy::new(true);
         rig2.copier_over(&spy2).undo_last();
         assert_eq!(spy2.batches(), vec![vec![String::new(), pb2]]);
@@ -5188,11 +6307,11 @@ mod tests {
             write(&dir, "y.xml", XML.as_bytes()),
             write(&dir, "z.xml", XML.as_bytes()),
         );
-        lib.note_profile_renamed(&pa, &py);
+        lib.note_profile_renamed(&pa, &py, "");
         clock.step(std::time::Duration::from_secs(10));
         kept_change(&lib, "copy", std::slice::from_ref(&pa));
         clock.step(std::time::Duration::from_secs(10));
-        lib.note_profile_renamed(&pa, &pz);
+        lib.note_profile_renamed(&pa, &pz, "");
         let spy = Spy::new(true);
         let r = rig.copier_over(&spy).undo_last();
         assert!(r.ok, "{}", r.error);
@@ -5212,30 +6331,12 @@ mod tests {
         kept_change(&lib, "copy", std::slice::from_ref(&pa));
         let kept = lib.last_change().unwrap();
         clock.step(std::time::Duration::from_secs(5));
-        lib.note_profile_renamed(&pa, &pb);
+        lib.note_profile_renamed(&pa, &pb, "");
         lib.set_last_change("copy", &["set-other".to_owned()], "newer", None, false);
         let spy = Spy::new(true);
         let r = rig.copier_over(&spy).undo_change(Some(&kept));
         assert!(r.ok, "{}", r.error);
         assert_eq!(spy.batches(), vec![vec![pa, pb]]);
-    }
-
-    #[test]
-    fn restore_by_hand_does_not_follow_a_rename() {
-        // Not a change to undo: the autosave goes back onto the profiles it names.
-        let dir = Dir::new();
-        let lib = library(&dir, &[]);
-        let rig = Rig::new(&lib);
-        let (pa, pb) = (
-            write(&dir, "a.xml", XML.as_bytes()),
-            write(&dir, "b.xml", XML.as_bytes()),
-        );
-        let key = kept_change(&lib, "copy", std::slice::from_ref(&pa));
-        lib.note_profile_renamed(&pa, &pb);
-        let spy = Spy::new(true);
-        let r = rig.copier_over(&spy).restore(&key);
-        assert!(r.ok, "{}", r.error);
-        assert_eq!(spy.batches(), vec![vec![pa]]);
     }
 
     #[test]
@@ -5269,13 +6370,20 @@ mod tests {
     fn a_rename_survives_a_restart_and_the_same_path_leaves_no_record() {
         let dir = Dir::new();
         let lib = library(&dir, &[]);
-        assert!(lib.note_profile_renamed("C:\\p\\a.xml", "C:\\p\\a.xml").ok);
+        assert!(
+            lib.note_profile_renamed("C:\\p\\a.xml", "C:\\p\\a.xml", "")
+                .ok
+        );
         assert!(lib.profile_renames_since("").is_empty());
-        assert!(lib.note_profile_renamed("", "C:\\p\\a.xml").ok);
+        assert!(lib.note_profile_renamed("", "C:\\p\\a.xml", "").ok);
         let again = library(&dir, &[]);
         assert_eq!(
             again.profile_renames_since(""),
-            vec![(String::new(), "C:\\p\\a.xml".to_owned())]
+            vec![crate::library::ProfileRename {
+                from: String::new(),
+                to: "C:\\p\\a.xml".to_owned(),
+                model: String::new(),
+            }]
         );
     }
 
@@ -5391,15 +6499,33 @@ mod tests {
     struct Opened {
         inner: DiskProfiles,
         open: Option<String>,
+        /// The file that stands for the open, never-saved profile (`open` is "").
+        blank: Option<String>,
         running: bool,
+    }
+
+    impl Opened {
+        fn file(&self, path: &str) -> String {
+            match &self.blank {
+                Some(file) if never_saved(path) => file.clone(),
+                _ => path.to_owned(),
+            }
+        }
     }
 
     impl ProfilePort for Opened {
         fn read(&self, path: &str, f: &mut dyn FnMut(&ProfileModel)) -> Result<(), String> {
-            self.inner.read(path, f)
+            self.inner.read(&self.file(path), f)
         }
         fn batch(&self, paths: &[String], label: &str, change: &mut ChangeFn<'_>) -> BatchResult {
-            self.inner.batch(paths, label, change)
+            let files: Vec<String> = paths.iter().map(|p| self.file(p)).collect();
+            let mut done = self.inner.batch(&files, label, change);
+            for path in &mut done.changed {
+                if self.blank.as_ref() == Some(path) {
+                    path.clear();
+                }
+            }
+            done
         }
         fn exists(&self, stored: &str) -> bool {
             self.inner.exists(stored)
@@ -5416,7 +6542,10 @@ mod tests {
     fn from_file(lib: &Library, holds: &[&str]) -> String {
         let draft = crate::library::SetupDraft {
             name: "friend1".to_owned(),
-            origin: FROM_FILE.to_owned(),
+            description: String::new(),
+            made_by: "Sam".to_owned(),
+            made: String::new(),
+            origin: "pack".to_owned(),
             own: false,
             reason: "From Sam's device file".to_owned(),
             holds: parts(holds),
@@ -5467,7 +6596,7 @@ mod tests {
                 &parts(&["Default"]),
                 &none,
             ),
-            copier.restore_to_stick(&key, &none),
+            copier.make_active(&key, &none, ""),
             copier.change_output("Left stick", LEFT_ID, &moves(&[(1, 2)]), false, files),
             copier.undo_last(),
         ];
@@ -5482,7 +6611,7 @@ mod tests {
         let plan = copier.plan_copy(&key, "Stick B", B, &both, files, &[], &none);
         assert_eq!(plan.before.refused, "The profile is running.");
         assert_eq!(
-            copier.plan_restore(&key, &none).before.refused,
+            copier.plan_active(&key, &none).before.refused,
             "The profile is running."
         );
     }
@@ -5490,7 +6619,7 @@ mod tests {
     /// Old code: its empty profile path was skipped, so only the module came back and the
     /// answer was "Restored." with no word about the bindings.
     #[test]
-    fn a_device_files_setup_is_restored_into_the_open_profile() {
+    fn a_device_files_configuration_is_made_active_in_the_open_profile() {
         let dir = Dir::new();
         let lib = library(&dir, &[]);
         let mut rig = own_stick(&lib);
@@ -5507,13 +6636,13 @@ mod tests {
         })));
         let plan = rig
             .copier_over(&profiles)
-            .plan_restore(&key, &Choices::default());
+            .plan_active(&key, &Choices::default());
         assert!(plan.ok, "{}", plan.error);
         assert_eq!(
             plan.notes,
-            vec!["Its bindings go into the open profile, b profile, and replace the ones of this stick in 2 modes."]
+            vec!["Its bindings go into the open profile, b profile, and replace this stick's bindings in 2 modes: Default, Landing."]
         );
-        let r = rig.copier_over(&profiles).restore_to_stick(&key, &choices);
+        let r = rig.copier_over(&profiles).make_active(&key, &choices, "");
         assert!(r.ok, "{}", r.error);
         assert_eq!(r.changed, vec![open.clone()]);
         assert!(r.warnings.is_empty(), "{:?}", r.warnings);
@@ -5540,7 +6669,7 @@ mod tests {
         let profiles = Opened::default();
         let none = Choices::default();
         let copier = rig.copier_over(&profiles);
-        let plan = copier.plan_restore(&key, &none);
+        let plan = copier.plan_active(&key, &none);
         assert_eq!(
             plan.notes,
             vec![
@@ -5548,16 +6677,19 @@ mod tests {
                 "No profile is open, so its bindings won't be restored.",
             ]
         );
-        let r = copier.restore_to_stick(&key, &none);
+        let r = copier.make_active(&key, &none, "");
         assert!(r.ok, "{}", r.error);
         assert_eq!(
             r.warnings,
             vec!["No profile is open, so its bindings weren't restored."]
         );
-        // Nothing but bindings: nothing to restore.
+        // Active with no bindings to compare.
+        let mark = stick_a(&lib).active.unwrap();
+        assert_eq!((mark.setup, mark.bindings), (key, String::new()));
+        // Nothing but bindings: it can't be.
         let only = from_file(&lib, &["bindings"]);
         let calls = rig.build.calls().len();
-        let r = copier.restore_to_stick(&only, &none);
+        let r = copier.make_active(&only, &none, "");
         assert_eq!(
             (r.ok, r.error.as_str()),
             (
@@ -5568,10 +6700,8 @@ mod tests {
         assert_eq!(rig.build.calls().len(), calls, "no autosave for nothing");
     }
 
-    /// Old code: a setup of a profile that was never saved lost its bindings the same way; one
-    /// the user saved keeps its programs linked.
     #[test]
-    fn a_setup_of_a_never_saved_profile_goes_into_the_open_one_and_keeps_its_links() {
+    fn the_users_own_configuration_keeps_its_links_and_a_redo_its_profiles() {
         let dir = Dir::new();
         let lib = library(&dir, &[]);
         let rig = own_stick(&lib);
@@ -5593,13 +6723,13 @@ mod tests {
         };
         let r = rig
             .copier_over(&profiles)
-            .restore_to_stick(&key, &Choices::default());
+            .make_active(&key, &Choices::default(), "");
         assert_eq!(r.changed, vec![open]);
         assert!(rig.packs.applied().iter().all(|a| a.keep_links));
         // Redo goes where its Undo went, not into whatever is open.
         let other = write(&dir, "other.xml", XML.as_bytes());
         let choices = Choices::of(Some(&json!({"profiles": [other]})));
-        let r = rig.copier_over(&profiles).restore_to_stick(&key, &choices);
+        let r = rig.copier_over(&profiles).make_active(&key, &choices, "");
         assert_eq!(r.changed, choices.profiles.unwrap());
     }
 
@@ -5730,7 +6860,7 @@ mod tests {
         assert!(modes_of(&profile).contains(&"Flight".to_owned()));
         // Saved under another name since: its modes are taken back there too.
         let renamed = write(&dir, "renamed.xml", &fs::read(&profile).unwrap());
-        assert!(lib.note_profile_renamed(&profile, &renamed).ok);
+        assert!(lib.note_profile_renamed(&profile, &renamed, "").ok);
 
         rig.packs.makes = Made::default();
         let r = rig.copier().undo_last();

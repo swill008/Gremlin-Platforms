@@ -1339,7 +1339,7 @@ ApplicationWindow {
     }
 
     // The Device Library window (10 S2), on a device and one of its
-    // dialogs ("copy", "swap", "output") or on nothing ("", "", "").
+    // pages ("save", "copy", "swap", "output") or on nothing ("", "", "").
     function openDeviceLibrary(deviceName, guid, action) {
         DeviceLibraryOpen.openDeviceLibrary(String(deviceName || ""), String(guid || ""),
                                             String(action || ""))
@@ -1347,7 +1347,8 @@ ApplicationWindow {
 
     // The Device Library's row menus (10 S15, S44), for target {name, guid,
     // slug} (device_library_open.js toMain): Home's Delete Device, Module
-    // Setup, Device Mapping Editor, Show on Home. Returns a Result as JSON text.
+    // Setup, Device Mapping Editor, Show on Home, and Device Bindings (S80).
+    // Returns a Result as JSON text.
     function libraryAction(action, target) {
         var name = String(target.name || "")
         var card = _moduleModel.cardMap(String(target.slug || ""))
@@ -1374,6 +1375,11 @@ ApplicationWindow {
             })
             return JSON.stringify({ "ok": true })
         }
+        if (action === "editBindings" && deviceKindOf(target.guid) === "logical") {
+            openLogicalDevice()
+            _comeToFront()
+            return JSON.stringify({ "ok": true })
+        }
         if (!card || !card.slug)
             return JSON.stringify({ "ok": false, "error": (target.shown || name) + " has no card on Home." })
         if (action === "moduleSetup")
@@ -1382,9 +1388,19 @@ ApplicationWindow {
             _root.openDeviceMappingEditorForCard(card)
         else if (action === "home")
             _root.showCardOnHome(card)
-        else
+        else if (action === "editBindings") {
+            openDeviceBindingsForCard(card)
+            _comeToFront()
+        } else
             return JSON.stringify({ "ok": false, "error": "Unknown action " + action })
         return JSON.stringify({ "ok": true })
+    }
+
+    function _comeToFront() {
+        if (!_root.visible)
+            _root.show()
+        _root.raise()
+        _root.requestActivate()
     }
 
     // Show on Home: the main window in front, on Home, with that card
@@ -1393,10 +1409,7 @@ ApplicationWindow {
         if (uiState && uiState.currentRoom !== "status")
             uiState.setCurrentRoom("status")
         _moduleModel.setFocus(card.slug)
-        if (!_root.visible)
-            _root.show()
-        _root.raise()
-        _root.requestActivate()
+        _comeToFront()
         Qt.callLater(function() {
             var page = _statusLoader.item
             var item = page && page.cardBySlug ? page.cardBySlug(card.slug) : null
@@ -2273,7 +2286,7 @@ ApplicationWindow {
                         id: _deviceLibraryButton
                         compact: _root.toolbarCompact
                         text: "\uF447"
-                        tooltip: qsTr("Every device and its saved setups")
+                        tooltip: qsTr("Every device and its configurations")
                         caption: "Device Library"
 
                         onClicked: () => { _root.openDeviceLibrary("", "", "") }
@@ -2761,8 +2774,8 @@ ApplicationWindow {
                 onOpenDeviceInformation: function(card) {
                     Helpers.createComponent("DialogDeviceInformation.qml", {"initialGuid": card.guid || ""})
                 }
-                // The card menu's Copy / Swap / Change vJoy Output (10 S2,
-                // 03 S88).
+                // The card menu's Save / Copy / Swap / Change vJoy Output (10 S2,
+                // S75, 03 S88).
                 onOpenDeviceLibrary: function(card, action) {
                     // _root's function: here a bare openDeviceLibrary is this
                     // page's own signal, which would fire itself.

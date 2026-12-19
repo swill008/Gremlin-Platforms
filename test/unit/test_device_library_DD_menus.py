@@ -79,7 +79,7 @@ def _card_menu(slug: str, name: str, direction: str, bus: str, tab: str) -> dict
             var out = {}
             menuModel().forEach(function(item) {
                 opened = []
-                if (/Another Stick|vJoy Output/.test(item.text))
+                if (/Another Stick|vJoy Output|Save Configuration/.test(item.text))
                     item.run()
                 out[item.text] = opened.slice()
             })
@@ -103,6 +103,8 @@ def test_a_stick_card_opens_the_device_library_three_ways(
     assert menu["Copy Setup to Another Stick…"] == ["copy"]
     assert menu["Swap with Another Stick…"] == ["swap"]
     assert menu["Change vJoy Output…"] == ["output"]
+    # 10 S75, S80: the card's menu saves a configuration too (action "save").
+    assert menu["Save Configuration to Library…"] == ["save"]
 
 
 @pytest.mark.parametrize(
@@ -149,7 +151,7 @@ def test_the_toolbar_has_the_device_library_button_not_home() -> None:
     block = block[: block.index("}") + 1]
     assert 'caption: "Device Library"' in block
     assert r'text: "\uF447"' in block  # Bootstrap Icons journals (D-FIXLIST-B1)
-    assert 'qsTr("Every device and its saved setups")' in block
+    assert 'qsTr("Every device and its configurations")' in block
     assert '_root.openDeviceLibrary("", "", "")' in block
 
 
@@ -196,6 +198,9 @@ def test_help_follows_the_device_library(qapp: QtCore.QCoreApplication) -> None:
     assert "Swap Device…" not in guide and "<b>Swap Devices</b>" not in guide
     assert "deleted devices folder" not in guide
     assert "Save a copy" not in guide
+    # 10 S72: a stored copy of a stick's settings is a configuration.
+    assert "saved setup" not in guide.lower()
+    assert "Save Configuration to Library…" in guide
     assert "history, deleted devices and plugins" not in guide
     for words in (*_LIBRARY_ITEMS, "Autosave: stick deleted",
                   "Autosave: module file deleted",

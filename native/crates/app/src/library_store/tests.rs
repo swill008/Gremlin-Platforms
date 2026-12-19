@@ -1058,9 +1058,13 @@ fn swap_then_restore_match_pythons_whole_run() {
         swap: &*fix.store,
         gmap: &*fix.store,
     };
+    // Make Active puts the bindings into the OPEN profile (10 S75): open the swapped file, and
+    // save it after to compare it with the file Python wrote.
+    fix.w.host.load(&fix.profile).unwrap();
     let back = fix
         .library
-        .restore_to_stick(&world, &r.autosaves[0], &Choices::default());
+        .make_active(&world, &r.autosaves[0], &Choices::default(), "");
+    fix.w.host.save(&fix.profile).unwrap();
     let want = &g["e2e_restore"];
     assert_eq!(back.ok, want["ok"].as_bool().unwrap(), "{}", back.error);
     assert_eq!(back.error, want["error"].as_str().unwrap());
@@ -1073,7 +1077,19 @@ fn swap_then_restore_match_pythons_whole_run() {
             .cloned()
             .collect()
     };
-    assert_eq!(plain(&back.notes), plain(&texts(&want["notes"])));
+    // The one word change of the notes: the bindings go into the open profile, not a copy.
+    let now = |notes: Vec<String>| -> Vec<String> {
+        notes
+            .into_iter()
+            .map(|n| match n.as_str() {
+                "Bindings copied into 1 profile." => {
+                    "Its bindings are in the open profile, e2e.".to_owned()
+                }
+                _ => n,
+            })
+            .collect()
+    };
+    assert_eq!(plain(&back.notes), now(plain(&texts(&want["notes"]))));
     assert_eq!(read(), want["left"]);
     // Restore makes new action ids (a fresh uuid4 each run): compared with them blanked.
     let (have, wanted) = (
@@ -1398,7 +1414,7 @@ fn restore_to_a_stick_that_isnt_plugged_in_puts_its_setup_back() {
     .unwrap();
     let back = with_world(&fix, |world| {
         fix.library
-            .restore_to_stick(world, &done.autosaves[0], &Choices::default())
+            .make_active(world, &done.autosaves[0], &Choices::default(), "")
     });
     assert!(back.ok, "{}", back.error);
     let now = as_json(&std::fs::read_to_string(&module).unwrap());
@@ -1455,7 +1471,7 @@ fn copy_to_a_stick_with_no_module_here_is_refused() {
     assert!(!done.ok);
     assert_eq!(
         done.error,
-        "Pack stick isn't set up on this PC. Plug it in once, and you can copy a setup to it."
+        "Pack stick isn't set up on this PC. Plug it in once, and you can copy a configuration to it."
     );
     assert!(modules::dir_of_id(&modules::read_folders(&fix.rig.modules), PACK_ID).is_none());
 }

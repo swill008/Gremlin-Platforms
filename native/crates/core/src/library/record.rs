@@ -12,7 +12,7 @@
 //! opened around each change ([`RecordingFs::action`]); actions nest (an inner one is part of
 //! the outer, its title offered to it) and run one at a time across threads, as Python's
 //! `_LOCK` (an `RLock`) held them. A quiet action (when sticks were seen, Undo's last change,
-//! a saved setup's own log) writes no entry. Nothing changed: no entry.
+//! a configuration's own log) writes no entry. Nothing changed: no entry.
 
 use std::collections::{BTreeMap, HashSet};
 use std::io;
@@ -258,14 +258,13 @@ impl RecordingFs {
         }
     }
 
-    /// Whether this thread has an action open and there is a recorder (else nothing is
-    /// noted). Only the owner changes its action, so what it notes is read without the lock.
+    /// Whether this thread has an action open that is recorded or can be taken back (else
+    /// nothing is noted). Only the owner changes its action, so what it notes is read without
+    /// the lock.
     fn noting(&self) -> bool {
-        if lock(&self.recorder).is_none() {
-            return false;
-        }
-        let held = lock(&self.held);
-        held.owner == Some(thread::current().id()) && held.act.is_some()
+        let recorded = lock(&self.recorder).is_some();
+        self.with_act(|act| recorded || act.back.is_some())
+            .unwrap_or(false)
     }
 
     fn with_act<R>(&self, f: impl FnOnce(&mut Act) -> R) -> Option<R> {
@@ -613,7 +612,7 @@ fn records(text: Option<&str>) -> Vec<Map<String, Value>> {
 }
 
 /// `_devices_changed` (S56: Show in History): each record the list changed, and each whose
-/// saved setups are the packs touched, as `{"guid", "name"}` (its own name).
+/// configurations are the packs touched, as `{"guid", "name"}` (its own name).
 pub fn devices_changed(before: Option<&str>, after: Option<&str>, files: &[String]) -> Vec<Value> {
     let keyed = |text| {
         let mut out: Map<String, Value> = Map::new();

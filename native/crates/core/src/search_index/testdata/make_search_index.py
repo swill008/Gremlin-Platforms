@@ -8,7 +8,7 @@
 faked program state (../../usages/testdata/make_usages_expected.py): for each profile
 fixture and scenario it writes gremlin.search_index.profile_rows; then one SearchIndex
 over a profiles folder (with a subfolder, a damaged file and a non-profile file), an
-open profile with an unsaved custom name, two registered sources (saved setups'
+open profile with an unsaved custom name, two registered sources (configurations'
 wires made into profiles as search_index.library_rows does, and one that fails), a
 file_saved re-read and the open profile closed. Writes expected.json next to this
 file."""
@@ -117,7 +117,7 @@ def load(path: pathlib.Path) -> Any:
 
 
 def setup_wires(rel: str, device: str) -> dict:
-    """A saved setup's wires as a Device Pack holds them: the inputs of one device and
+    """A configuration's wires as a Device Pack holds them: the inputs of one device and
     the profile's actions, as XML text."""
     root = ElementTree.parse(ROOT / rel).getroot()
     actions = [
@@ -203,7 +203,7 @@ def index_run() -> dict:
     )
     first.action_name = "My Fire"
     index = search_index.SearchIndex(folder=folder, library=False)
-    index.register_source("Saved setups", setups_lister)
+    index.register_source("Configurations", setups_lister)
     index.register_source("Broken", failing_lister)
     index.build(open_profile=opened)
     assert index.wait(60), "build did not end"
@@ -283,7 +283,7 @@ def truncated_deflate(name: str, text: str) -> bytes:
 
 def pack_cases() -> dict:
     """device_library._read_pack over packs that can't be read (and two that can),
-    and over a missing file: the reasons a saved setup's rows are left out for."""
+    and over a missing file: the reasons a configuration's rows are left out for."""
     head = json.dumps({"format": "gremlin-device", "version": 1, "device": "Stick"})
     wires = json.dumps({"modes": [{"name": "Default", "inputs": []}], "actions": []})
     good = [("gmap.json", head), ("bindings/wires.json", wires)]

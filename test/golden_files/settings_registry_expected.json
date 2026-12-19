@@ -498,7 +498,7 @@
   "name": "device-library-folder",
   "type": "path",
   "default": "<DATA>/device library",
-  "description": "The Device Library: saved setups and autosaves.",
+  "description": "The Device Library: configurations and autosaved configurations.",
   "properties": {
    "is_folder": true,
    "allow_reset": true,

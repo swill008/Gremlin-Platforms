@@ -21,11 +21,13 @@ fn block<'a>(text: &'a str, start: &str, len: usize) -> &'a str {
     &text[from..(from + len).min(text.len())]
 }
 
-/// 15: Esc closes the Device Library. Old source: no `EscapeCloses` in the window.
+/// 15: Esc closes the Device Library, and with a page open goes back from it instead (10 S77).
+/// Old source: no `EscapeCloses` in the window.
 #[test]
 fn escape_closes_the_device_library() {
     let qml = src(include_str!("../../../../qml/WindowDeviceLibrary.qml"));
-    assert!(qml.contains("EscapeCloses { host: _lib }"));
+    assert!(qml.contains("EscapeCloses { host: _lib; enabled: !_lib.pageOpen && !_details.large }"));
+    assert!(qml.contains("enabled: _lib.pageOpen || _details.large"));
 }
 
 /// 17: size and place are saved half a second after the window stops moving or changing size.

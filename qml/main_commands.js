@@ -84,7 +84,7 @@ function commandList() {
           run: function() { openTool("DialogDeviceInformation.qml") } },
         // The Device Library (10 S2): every device and its saved setups.
         { id: "tools.deviceLibrary", text: "Device Library…", group: "Tools › Device Setup", window: true,
-          keywords: "saved setup autosave copy swap change vjoy output replace stick",
+          keywords: "configuration setup autosaved copy swap change vjoy output replace stick",
           run: function() { openDeviceLibrary("", "", "") } },
         // Export / Import Device (08 S111, D-FIXLIST-B2): one window for
         // .gmap files; from here it opens on its Export tab.

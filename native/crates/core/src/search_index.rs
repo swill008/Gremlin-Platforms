@@ -2,7 +2,7 @@
 
 //! The Search index (Python `gremlin/search_index.py`; 01 S157-S164, D-01-SEARCH-INDEX):
 //! one row per action in every profile in the profiles folder, the open profile (its
-//! unsaved changes, in place of its file's rows) and the Device Library's saved setups.
+//! unsaved changes, in place of its file's rows) and the Device Library's configurations.
 //! Rows come from [`crate::usages`], so each action's references say what it uses;
 //! nothing here lists action types or device kinds.
 //!
@@ -333,7 +333,7 @@ fn custom_names(profile: &Profile) -> HashMap<NameKey, String> {
 /// Every action of every binding in a profile as rows (`profile_rows`). The usages walk
 /// yields, per binding, each action's declared uses followed by its uses-action, then the
 /// binding's reads-input and one inherited use per child mode that runs it: those rows
-/// again, seen in the child mode. `device_name`: one name for every row (a saved setup's
+/// again, seen in the child mode. `device_name`: one name for every row (a configuration's
 /// device), "" for each input's own.
 pub fn profile_rows(
     profile: &Profile,
@@ -465,7 +465,7 @@ pub fn profile_rows(
     rows
 }
 
-// ---- the Device Library's saved setups ------------------------------------------------
+// ---- the Device Library's configurations ------------------------------------------------
 
 /// Python `uuid.uuid5(uuid.NAMESPACE_URL, name)`.
 fn uuid5_url(name: &str) -> String {
@@ -484,7 +484,7 @@ fn uuid5_url(name: &str) -> String {
     normalize_uuid(&hex::encode(bytes))
 }
 
-/// `_setup_uid`: a saved setup's device id, or one made from its name.
+/// `_setup_uid`: a configuration's device id, or one made from its name.
 pub fn setup_uid(guid: &str, name: &str) -> String {
     // `uuid.UUID(text)`: braces, "urn:" / "uuid:" and hyphens are dropped.
     let text = guid.trim().trim_matches(['{', '}']);
@@ -497,7 +497,7 @@ pub fn setup_uid(guid: &str, name: &str) -> String {
     }
 }
 
-/// `_setup_profile`: a saved setup's wires as a profile that is never opened, filled
+/// `_setup_profile`: a configuration's wires as a profile that is never opened, filled
 /// through the Library's own path (`add_inputs`, as a Device Pack import does).
 pub fn setup_profile(wires: &Value, uid: &str) -> Result<ProfileModel, String> {
     let text = |block: &Value| match block {
@@ -529,11 +529,11 @@ pub fn setup_profile(wires: &Value, uid: &str) -> Result<ProfileModel, String> {
     Ok(made)
 }
 
-/// `device_library.setup_wires`: a saved setup's wires (`{}` when it holds none), or why
+/// `device_library.setup_wires`: a configuration's wires (`{}` when it holds none), or why
 /// they can't be read, in Python's words.
 fn setup_wires(library: &Library, key: &str) -> Result<Value, String> {
     let bytes = match library.pack_read(key) {
-        None => return Err("The saved setup is gone.".to_owned()),
+        None => return Err("The configuration is gone.".to_owned()),
         Some(Err(strerror)) => {
             // `zipfile.ZipFile(path)` raised: `str(OSError)` names the file.
             let path = library.pack_path(key).unwrap_or_default();
@@ -662,7 +662,7 @@ pub fn pack_wires(data: &[u8]) -> Result<Value, String> {
     Ok(if wires.is_object() { wires } else { json!({}) })
 }
 
-/// `library_rows`: every Device Library saved setup that holds bindings, as rows.
+/// `library_rows`: every Device Library configuration that holds bindings, as rows.
 pub fn library_rows(library: &Library, facts: &dyn UsageFacts) -> Result<Vec<SearchRow>, String> {
     let mut rows = Vec::new();
     for device in library.devices() {
@@ -673,7 +673,7 @@ pub fn library_rows(library: &Library, facts: &dyn UsageFacts) -> Result<Vec<Sea
             let wires = match setup_wires(library, &setup.key) {
                 Ok(wires) => wires,
                 Err(why) => {
-                    log::info!(target: "system", "Search: saved setup {}: {why}", setup.name);
+                    log::info!(target: "system", "Search: configuration {}: {why}", setup.name);
                     continue;
                 }
             };
