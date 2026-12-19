@@ -49,7 +49,9 @@ pub mod qobject {
         /// A call's reply (CONTRACT section 2), or the timeout reply.
         #[qsignal]
         fn answered(self: Pin<&mut PluginBridge>, request_id: i32, reply_json: QString);
-        /// `{"device", "deviceName", "kind", "id", "isVjoy", "vjoyId"?, "direction"?}`.
+        /// `{"device", "deviceName", "kind", "id", "isVjoy", "vjoyId"?, "direction"?, "vid"?,
+        /// "pid"?, "extended"? (keys), "modifiers"? (keys: the held Ctrl/Shift/Alt, each
+        /// like this)}`.
         #[qsignal]
         fn control_pressed(self: Pin<&mut PluginBridge>, json: QString);
         #[qsignal]
@@ -68,9 +70,11 @@ pub mod qobject {
         /// Sends `method` with `args_json` to the plugin; the request id (`answered` carries it).
         #[qinvokable]
         fn call(self: Pin<&mut PluginBridge>, method: &QString, args_json: &QString) -> i32;
-        /// Listens for the next control press on any device.
+        /// Listens for the next control press. `kinds`: a JSON array or comma list of
+        /// `axis`, `button`, `hat`, `key`, `mouse`; empty = axis, button and hat. Esc is the
+        /// popup's cancel and is never reported as a press.
         #[qinvokable]
-        fn press_control(self: Pin<&mut PluginBridge>);
+        fn press_control(self: Pin<&mut PluginBridge>, kinds: &QString);
         #[qinvokable]
         fn cancel_press(self: Pin<&mut PluginBridge>);
         #[qinvokable]
@@ -89,6 +93,31 @@ pub mod qobject {
         fn linked_bindings(self: &PluginBridge) -> QString;
         #[qinvokable]
         fn open_data_folder(self: &PluginBridge);
+        /// `{"targets": [{"vjoy", "kind", "id"}]}`: where a heard control (the
+        /// `controlPressed` JSON) sends to in the open profile's `mode`.
+        #[qinvokable]
+        fn control_targets(self: &PluginBridge, control_json: &QString, mode: &QString) -> QString;
+        /// `{"bindings": [{"device", "input", "mode", "bindingIndex"}]}`.
+        #[qinvokable]
+        fn find_uses(self: &PluginBridge, command: &QString) -> QString;
+        /// Shows one binding of `findUses` in the open profile.
+        #[qinvokable]
+        fn go_to_binding(self: &PluginBridge, json: &QString);
+        /// `{ok, text, removed}`; Undo undoes it.
+        #[qinvokable]
+        fn remove_bindings(self: Pin<&mut PluginBridge>, command: &QString) -> QString;
+        /// `[{"guid", "name", "vid", "pid", "plugged"}]`.
+        #[qinvokable]
+        fn devices(self: &PluginBridge) -> QString;
+        /// The facts for one stick (`VVVVPPPP`) for recommendations.
+        #[qinvokable]
+        fn control_facts(self: &PluginBridge, vid_pid: &QString) -> QString;
+        /// Writes `{files: [{path, bytes_b64, expectHash}], label}`: `{ok, backup, error?}`.
+        #[qinvokable]
+        fn apply_files(self: Pin<&mut PluginBridge>, plan_json: &QString) -> QString;
+        /// Puts the last written files back: `{ok, text}`.
+        #[qinvokable]
+        fn undo_files(self: Pin<&mut PluginBridge>) -> QString;
     }
 
     impl cxx_qt::Threading for PluginBridge {}
@@ -169,27 +198,143 @@ fn text(value: &str) -> QString {
     QString::from(value)
 }
 
-/// `controlPressed`'s JSON for a heard input.
-fn pressed_json(heard: &Heard) -> Value {
-    let port = plugins_port::port();
-    let name = port
-        .as_ref()
-        .map(|p| p.device_name(&heard.guid))
-        .unwrap_or_default();
-    let vjoy = port.as_ref().and_then(|p| p.vjoy_number(&heard.guid));
+/// The Windows scan codes of Ctrl, Shift and Alt (left, right: the extended flag).
+const MODIFIER_SCANS: [i64; 4] = [0x1D, 0x2A, 0x36, 0x38];
+/// Esc: the popup's cancel, never a press.
+const ESC_SCAN: i64 = 0x01;
+const PRESS_KINDS: [&str; 5] = ["axis", "button", "hat", "key", "mouse"];
+const DEFAULT_KINDS: [&str; 3] = ["axis", "button", "hat"];
+
+/// The kinds `pressControl` listens to: a JSON array or a comma list; unknown names dropped;
+/// empty (or nothing known) = axis, button and hat.
+fn parse_kinds(text: &str) -> Vec<String> {
+    let names: Vec<String> = match serde_json::from_str::<Value>(text) {
+        Ok(Value::Array(items)) => items
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect(),
+        _ => text.split(',').map(|n| n.trim().to_owned()).collect(),
+    };
+    let mut kinds: Vec<String> = Vec::new();
+    for name in names {
+        if PRESS_KINDS.contains(&name.as_str()) && !kinds.contains(&name) {
+            kinds.push(name);
+        }
+    }
+    if kinds.is_empty() {
+        kinds = DEFAULT_KINDS.map(str::to_owned).to_vec();
+    }
+    kinds
+}
+
+fn is_key(heard: &Heard) -> bool {
+    heard.event_type == "key"
+}
+
+fn is_esc(heard: &Heard) -> bool {
+    is_key(heard) && heard.identifier.first() == Some(&ESC_SCAN)
+}
+
+fn is_modifier(heard: &Heard) -> bool {
+    is_key(heard)
+        && heard
+            .identifier
+            .first()
+            .is_some_and(|scan| MODIFIER_SCANS.contains(scan))
+}
+
+/// The press to report from what was heard: the last input that is not a held modifier key
+/// (else the last), with the other held modifier keys as its modifiers. None when nothing was
+/// heard or Esc was (Esc is never a press).
+fn choose_press(inputs: &[Heard]) -> Option<(Heard, Vec<Heard>)> {
+    if inputs.is_empty() || inputs.iter().any(is_esc) {
+        return None;
+    }
+    let main = inputs
+        .iter()
+        .rposition(|h| !is_modifier(h))
+        .unwrap_or(inputs.len() - 1);
+    let modifiers = if is_key(&inputs[main]) {
+        inputs
+            .iter()
+            .enumerate()
+            .filter(|(i, h)| *i != main && is_modifier(h))
+            .map(|(_, h)| h.clone())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    Some((inputs[main].clone(), modifiers))
+}
+
+/// What the program knows of a heard input's device.
+struct DeviceFacts {
+    name: String,
+    vjoy: Option<u32>,
+    ids: Option<(u16, u16)>,
+}
+
+fn device_facts(guid: &str) -> DeviceFacts {
+    match plugins_port::port() {
+        Some(p) => DeviceFacts {
+            name: p.device_name(guid),
+            vjoy: p.vjoy_number(guid),
+            ids: p.device_ids(guid),
+        },
+        None => DeviceFacts {
+            name: String::new(),
+            vjoy: None,
+            ids: None,
+        },
+    }
+}
+
+/// `controlPressed`'s JSON for a heard input and the facts of its device.
+fn pressed_json_with(heard: &Heard, facts: &DeviceFacts) -> Value {
     let mut out = json!({
         "device": heard.guid,
-        "deviceName": name,
+        "deviceName": facts.name,
         "kind": heard.event_type,
         "id": heard.identifier.first().copied().unwrap_or(0),
-        "isVjoy": vjoy.is_some(),
+        "isVjoy": facts.vjoy.is_some(),
     });
-    if let (Some(n), Value::Object(map)) = (vjoy, &mut out) {
-        map.insert("vjoyId".into(), json!(n));
+    if let Value::Object(map) = &mut out {
+        if let Some(n) = facts.vjoy {
+            map.insert("vjoyId".into(), json!(n));
+        }
+        // A pressed hat names its direction (15 S16, PLG-HAT-PRESS).
+        if let Some(direction) = &heard.direction {
+            map.insert("direction".into(), json!(direction));
+        }
+        // The stick's own numbers: the plugin names a physical stick by them (G8, S27).
+        if let Some((vid, pid)) = facts.ids {
+            map.insert("vid".into(), json!(vid));
+            map.insert("pid".into(), json!(pid));
+        }
+        // A key's scan code is `id`; its extended flag tells right Ctrl/Alt and the pad keys.
+        if is_key(heard) {
+            map.insert(
+                "extended".into(),
+                json!(heard.identifier.get(1).copied().unwrap_or(0) != 0),
+            );
+        }
     }
-    // A pressed hat names its direction (15 S16, PLG-HAT-PRESS).
-    if let (Some(direction), Value::Object(map)) = (&heard.direction, &mut out) {
-        map.insert("direction".into(), json!(direction));
+    out
+}
+
+/// `controlPressed`'s JSON for a heard input.
+fn pressed_json(heard: &Heard) -> Value {
+    pressed_json_with(heard, &device_facts(&heard.guid))
+}
+
+/// The JSON of a chosen press: the main input and, for a key, its held modifiers.
+fn press_report(main: &Heard, modifiers: &[Heard]) -> Value {
+    let mut out = pressed_json(main);
+    if is_key(main) {
+        if let Value::Object(map) = &mut out {
+            let held: Vec<Value> = modifiers.iter().map(pressed_json).collect();
+            map.insert("modifiers".into(), Value::Array(held));
+        }
     }
     out
 }
@@ -262,7 +407,9 @@ impl qobject::PluginBridge {
         request
     }
 
-    fn press_control(mut self: Pin<&mut Self>) {
+    fn press_control(mut self: Pin<&mut Self>, kinds: &QString) {
+        let kinds = parse_kinds(&kinds.to_string());
+        let with_keys = kinds.iter().any(|k| k == "key");
         if self.get_profile_running() {
             self.as_mut().profile_running_changed();
             self.press_refused(text(PRESS_REFUSED_RUNNING));
@@ -273,10 +420,10 @@ impl qobject::PluginBridge {
         // The queue's closure is `Send`: the handle goes behind a lock (`Done` is `Sync`).
         let thread = Mutex::new(thread);
         let done: Done = Arc::new(move |inputs: Vec<Heard>| {
-            let Some(heard) = inputs.first().cloned() else {
-                return; // Esc held: nothing pressed.
+            let Some((heard, modifiers)) = choose_press(&inputs) else {
+                return; // Esc held, or Esc heard: nothing pressed.
             };
-            let json = pressed_json(&heard).to_string();
+            let json = press_report(&heard, &modifiers).to_string();
             let queued = lock(&thread).queue(move |mut bridge| {
                 bridge.as_mut().rust_mut().listener = None;
                 bridge.control_pressed(QString::from(json.as_str()));
@@ -289,11 +436,11 @@ impl qobject::PluginBridge {
             self.press_refused(text("The input listener is not available."));
             return;
         };
-        let types = ["axis", "button", "hat"].map(str::to_owned);
-        if let Err(error) = listener.set_event_types(&types) {
+        if let Err(error) = listener.set_event_types(&kinds) {
             ::log::error!(target: "system", "PluginBridge: the listened types: {error}");
         }
-        let _ = listener.set_multiple_inputs(false);
+        // Keys are heard with their held modifiers (Ctrl+K); the others one at a time.
+        let _ = listener.set_multiple_inputs(with_keys);
         let _ = listener.set_enabled(true);
         self.as_mut().rust_mut().listener = Some(listener);
     }
@@ -354,6 +501,71 @@ impl qobject::PluginBridge {
         )
     }
 
+    fn control_targets(&self, control_json: &QString, mode: &QString) -> QString {
+        text(
+            &plugins_port::port()
+                .map(|p| p.control_targets(&control_json.to_string(), &mode.to_string()))
+                .unwrap_or_else(|| json!({"targets": []}).to_string()),
+        )
+    }
+
+    fn find_uses(&self, command: &QString) -> QString {
+        text(
+            &plugins_port::port()
+                .map(|p| p.find_uses(&command.to_string()))
+                .unwrap_or_else(|| json!({"bindings": []}).to_string()),
+        )
+    }
+
+    fn go_to_binding(&self, json: &QString) {
+        if let Some(port) = plugins_port::port() {
+            port.go_to_binding(&json.to_string());
+        }
+    }
+
+    fn remove_bindings(self: Pin<&mut Self>, command: &QString) -> QString {
+        let answer = match plugins_port::port() {
+            Some(port) => port.remove_bindings(&self.id(), &command.to_string()),
+            None => json!({"ok": false, "text": NO_HOST, "removed": 0}).to_string(),
+        };
+        self.can_undo_changed();
+        text(&answer)
+    }
+
+    fn devices(&self) -> QString {
+        text(
+            &plugins_port::port()
+                .map(|p| p.devices())
+                .unwrap_or_else(|| "[]".to_owned()),
+        )
+    }
+
+    fn control_facts(&self, vid_pid: &QString) -> QString {
+        text(
+            &plugins_port::port()
+                .map(|p| p.control_facts(&vid_pid.to_string()))
+                .unwrap_or_else(|| "{}".to_owned()),
+        )
+    }
+
+    fn apply_files(self: Pin<&mut Self>, plan_json: &QString) -> QString {
+        let answer = match plugins_port::port() {
+            Some(port) => port.apply_files(&self.id(), &plan_json.to_string()),
+            None => json!({"ok": false, "error": NO_HOST}).to_string(),
+        };
+        self.can_undo_changed();
+        text(&answer)
+    }
+
+    fn undo_files(self: Pin<&mut Self>) -> QString {
+        let answer = match plugins_port::port() {
+            Some(port) => port.undo_files(&self.id()),
+            None => json!({"ok": false, "text": NO_HOST}).to_string(),
+        };
+        self.can_undo_changed();
+        text(&answer)
+    }
+
     fn open_data_folder(&self) {
         if let Some(port) = plugins_port::port() {
             port.open_data_folder(&self.id());
@@ -383,5 +595,71 @@ mod tests {
         assert_eq!(hat["direction"], "north-east");
         let button = pressed_json(&heard("button", None));
         assert!(button.get("direction").is_none(), "{button}");
+    }
+
+    fn key(scan: i64, extended: i64) -> Heard {
+        Heard {
+            guid: "{KB}".to_owned(),
+            event_type: "key".to_owned(),
+            identifier: vec![scan, extended],
+            direction: None,
+        }
+    }
+
+    fn facts(ids: Option<(u16, u16)>) -> DeviceFacts {
+        DeviceFacts {
+            name: "Stick".to_owned(),
+            vjoy: None,
+            ids,
+        }
+    }
+
+    /// G8/S27: a press on a stick carries its vendor and product number (the plugin writes
+    /// `VVVVPPPP`); a device without them carries none. Fails on the old code: `controlPressed`
+    /// had no `vid`/`pid`.
+    #[test]
+    fn a_pressed_stick_carries_its_vid_and_pid() {
+        let stick = pressed_json_with(&heard("button", None), &facts(Some((0x231D, 0x0200))));
+        assert_eq!(stick["vid"], 0x231D);
+        assert_eq!(stick["pid"], 0x0200);
+        let none = pressed_json_with(&heard("button", None), &facts(None));
+        assert!(none.get("vid").is_none() && none.get("pid").is_none(), "{none}");
+    }
+
+    /// G8: `pressControl(kinds)` takes a JSON array or a comma list, drops unknown names and
+    /// falls back to axis, button, hat. Fails on the old code: no `kinds` and no key or mouse.
+    #[test]
+    fn the_press_kinds_are_read_from_text() {
+        assert_eq!(parse_kinds(r#"["key","mouse"]"#), ["key", "mouse"]);
+        assert_eq!(parse_kinds("button, key ,bogus,key"), ["button", "key"]);
+        assert_eq!(parse_kinds(""), ["axis", "button", "hat"]);
+        assert_eq!(parse_kinds("[\"nope\"]"), ["axis", "button", "hat"]);
+    }
+
+    /// G8 Rebind: Ctrl held then K pressed reports K with Ctrl as a modifier; a key press
+    /// names its extended flag. Fails on the old code: only the first input was reported.
+    #[test]
+    fn a_key_press_reports_its_held_modifiers() {
+        let inputs = [key(0x1D, 0), key(0x25, 0)];
+        let (main, modifiers) = choose_press(&inputs).expect("a press");
+        assert_eq!(main.identifier[0], 0x25);
+        assert_eq!(modifiers.len(), 1);
+        let report = press_report(&main, &modifiers);
+        assert_eq!(report["kind"], "key");
+        assert_eq!(report["extended"], false);
+        assert_eq!(report["modifiers"][0]["id"], 0x1D);
+        let right_alt = pressed_json_with(&key(0x38, 1), &facts(None));
+        assert_eq!(right_alt["extended"], true);
+    }
+
+    /// G8: Esc is the popup's cancel and never a press, alone or with other keys; nothing
+    /// heard is no press. Fails on the old code: whatever came first was reported.
+    #[test]
+    fn esc_is_never_reported_as_a_press() {
+        assert!(choose_press(&[key(ESC_SCAN, 0)]).is_none());
+        assert!(choose_press(&[key(0x1D, 0), key(ESC_SCAN, 0)]).is_none());
+        assert!(choose_press(&[]).is_none());
+        let button = choose_press(&[heard("button", None)]).expect("a press");
+        assert!(button.1.is_empty());
     }
 }
