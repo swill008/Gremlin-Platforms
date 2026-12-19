@@ -150,6 +150,70 @@ pub fn sequences_for_item(
     out
 }
 
+/// One action of an input, as the Device Library's Bindings tab lists it (10 S79).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Does {
+    pub action: String,
+    /// Where it goes; "" when that says no more than `action`.
+    pub output: String,
+    /// The binding's sensitivity (`shape_summary`), on its first action.
+    pub shape: String,
+    /// A program or profile that waits to be linked.
+    pub unlinked: bool,
+}
+
+/// Every action of every binding of an input, in the words of `sequences_for_item`; a binding
+/// with nothing that acts is one row.
+pub fn item_does(
+    facts: &dyn UsageFacts,
+    profile: &Profile,
+    item: &Input,
+    input_name: InputName<'_>,
+) -> Vec<Does> {
+    let mut out: Vec<Does> = Vec::new();
+    for root in roots(profile, item) {
+        let mut leaves: Vec<&Element> = Vec::new();
+        let mut shape = String::new();
+        if let Some(root) = root {
+            match recognise(facts, profile, root, input_name) {
+                Some(found) => {
+                    shape = shape_summary(facts, profile, root, input_name);
+                    for other in found.others {
+                        crate::usages::leaf_actions(profile, other, &mut leaves);
+                    }
+                }
+                None => crate::usages::leaf_actions(profile, root, &mut leaves),
+            }
+        }
+        if leaves.is_empty() {
+            let action = if shape.is_empty() {
+                "No actions".to_owned()
+            } else {
+                shape
+            };
+            out.push(Does {
+                action,
+                ..Does::default()
+            });
+            continue;
+        }
+        for leaf in leaves {
+            let (action, output) = summarize_action(facts, leaf);
+            out.push(Does {
+                output: if output == action {
+                    String::new()
+                } else {
+                    output
+                },
+                action,
+                shape: std::mem::take(&mut shape),
+                unlinked: crate::usages::actions::unlinked(leaf).is_some(),
+            });
+        }
+    }
+    out
+}
+
 /// `binding_note(binding)`: the binding's Note (its root action's label), "" when none was
 /// given (a new binding's root keeps the plugin name, "Root").
 pub fn binding_note(root: Option<&Element>) -> String {

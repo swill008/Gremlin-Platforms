@@ -264,6 +264,20 @@ pub(crate) fn collect_leaves(
     action: &Element,
     out: &mut Vec<(String, String, String)>,
 ) {
+    let mut leaves = Vec::new();
+    leaf_actions(profile, action, &mut leaves);
+    out.extend(leaves.into_iter().map(|leaf| {
+        let (label, dest) = actions::summarize(facts, leaf);
+        (tag_of(leaf).to_owned(), label, dest)
+    }));
+}
+
+/// The actions [`collect_leaves`] puts in words.
+pub(crate) fn leaf_actions<'a>(
+    profile: &'a Profile,
+    action: &'a Element,
+    out: &mut Vec<&'a Element>,
+) {
     let tag = tag_of(action);
     if matches!(
         tag,
@@ -277,11 +291,10 @@ pub(crate) fn collect_leaves(
             | "reference"
     ) {
         for kid in children_of(profile, action) {
-            collect_leaves(facts, profile, kid, out);
+            leaf_actions(profile, kid, out);
         }
     } else {
-        let (label, dest) = actions::summarize(facts, action);
-        out.push((tag.to_owned(), label, dest));
+        out.push(action);
     }
 }
 
@@ -390,12 +403,14 @@ fn inheriting<'a>(
 
 /// The input's id as Python holds it: a keyboard key is (scan code, extended).
 pub fn input_id_of(item: &Input) -> IdKey {
-    match (
-        item.input_type.as_str(),
-        crate::pyfloat::python_int(&item.input_id).ok_or(()),
-    ) {
-        ("key", Ok(id)) => IdKey::Key(id & 0xFF, id >> 8 == 1),
-        _ => IdKey::from_text(&item.input_id),
+    id_key(&item.input_type, &item.input_id)
+}
+
+/// [`input_id_of`] for the type word and the id's text.
+pub(crate) fn id_key(input_type: &str, input_id: &str) -> IdKey {
+    match (input_type, crate::pyfloat::python_int(input_id)) {
+        ("key", Some(id)) => IdKey::Key(id & 0xFF, id >> 8 == 1),
+        _ => IdKey::from_text(input_id),
     }
 }
 

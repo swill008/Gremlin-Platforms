@@ -9,7 +9,7 @@
 //! read the same keys.
 
 use super::*;
-use crate::references::has_numbered_axes;
+use crate::references::{control_friendly, friendly_name, friendly_names, has_numbered_axes};
 
 /// `_KIND_WORD.get(kind, "Control")`.
 fn kind_word(kind: &str) -> &'static str {
@@ -23,7 +23,7 @@ fn kind_word(kind: &str) -> &'static str {
 
 /// A control before its own name: "X Axis", "Button 3"; an axis of OSC or the Logical Device
 /// is "Axis 1" (`numbered`).
-pub(super) fn base_name(kind: &str, number: &str, numbered: bool) -> String {
+pub(crate) fn base_name(kind: &str, number: &str, numbered: bool) -> String {
     match number.parse() {
         Ok(n) if kind == "axis" && !numbered => {
             crate::references::axis_long_name(&crate::references::IdKey::Num(n))
@@ -53,26 +53,9 @@ const VIEW_LABELS: [(&str, &str); 17] = [
     ("padBY", "Pad B vertical axis"),
 ];
 
-fn friendly(doc: &Doc) -> Doc {
-    dict_of(dict_of(doc.get("claim")).get("friendly"))
-}
-
-/// `str(names.get(key) or "").strip()`.
-fn label_of(names: &Doc, key: &str) -> String {
-    names
-        .get(key)
-        .filter(|v| truthy(v))
-        .map(py_str)
-        .unwrap_or_default()
-        .trim()
-        .to_owned()
-}
-
 /// `_control_name`.
 fn control_name(kind: &str, number: i64, names: &Doc, numbered: bool) -> String {
-    let fk = friendly_kind(kind);
-    let key = format!("{}:{number}", if fk.is_empty() { kind } else { fk });
-    let label = label_of(names, &key);
+    let label = control_friendly(names, kind, number);
     let base = base_name(kind, &number.to_string(), numbered);
     if label.is_empty() {
         base
@@ -85,7 +68,7 @@ fn control_name(kind: &str, number: i64, names: &Doc, numbered: bool) -> String 
 /// (D-XI-FIXES 10).
 pub(super) fn control_lines(doc: &Doc, key_label: &dyn Fn(&str) -> String) -> Vec<String> {
     let claim = dict_of(doc.get("claim"));
-    let names = friendly(doc);
+    let names = friendly_names(doc);
     let mut lines = Vec::new();
     for (kind, bucket) in [("button", "buttons"), ("axis", "axes"), ("hat", "hats")] {
         for number in claim_ids(&claim, bucket) {
@@ -114,12 +97,12 @@ pub(super) fn control_lines(doc: &Doc, key_label: &dyn Fn(&str) -> String) -> Ve
 
 /// `_name_lines`.
 fn name_lines(doc: &Doc, key_label: &dyn Fn(&str) -> String) -> Vec<String> {
-    let names = friendly(doc);
+    let names = friendly_names(doc);
     let claim = dict_of(doc.get("claim"));
     let mut lines = Vec::new();
     for (kind, bucket) in [("button", "buttons"), ("axis", "axes"), ("hat", "hats")] {
         for number in claim_ids(&claim, bucket) {
-            let label = label_of(&names, &format!("{kind}:{number}"));
+            let label = control_friendly(&names, kind, number);
             if !label.is_empty() {
                 let base = base_name(kind, &number.to_string(), has_numbered_axes(doc));
                 lines.push(format!("{base} \u{2014} {label}"));
@@ -139,30 +122,42 @@ fn name_lines(doc: &Doc, key_label: &dyn Fn(&str) -> String) -> Vec<String> {
             addresses.insert(uid, label);
         }
     }
-    for (key, label) in &names {
+    for key in names.keys() {
+        let label = friendly_name(&names, key);
         if let Some(uid) = key.strip_prefix(OSC_NAME) {
-            if truthy(label) && !py_str(label).trim().is_empty() {
+            if !label.is_empty() {
                 let shown = addresses
                     .get(uid)
                     .filter(|a| !a.is_empty())
                     .map_or(uid, String::as_str);
-                lines.push(format!("{shown} \u{2014} {}", py_str(label).trim()));
+                lines.push(format!("{shown} \u{2014} {label}"));
             }
         }
     }
     // The Keyboard's names are kept by key id (S129).
-    for (key, label) in &names {
+    for key in names.keys() {
+        let label = friendly_name(&names, key);
         if let Some(ident) = key.strip_prefix(KEY_NAME) {
-            if truthy(label) && !py_str(label).trim().is_empty() {
-                lines.push(format!(
-                    "{} \u{2014} {}",
-                    key_label(ident),
-                    py_str(label).trim()
-                ));
+            if !label.is_empty() {
+                lines.push(format!("{} \u{2014} {label}", key_label(ident)));
             }
         }
     }
     lines
+}
+
+/// An axis's calibration in words: "0 to 65535, inverted" ("" when it can't be read).
+pub(crate) fn calibration_text(value: &Value) -> String {
+    match value {
+        Value::Array(value) if value.len() >= 4 => {
+            let mut text = format!("{} to {}", py_str(&value[0]), py_str(&value[3]));
+            if value.len() >= 5 && truthy(&value[4]) {
+                text.push_str(", inverted");
+            }
+            text
+        }
+        _ => String::new(),
+    }
 }
 
 /// `_calibration_lines`.
@@ -184,27 +179,19 @@ fn calibration_lines(doc: &Doc) -> Vec<String> {
         let Some(number) = py_int(&Value::String(key.clone())) else {
             continue;
         };
-        match &raw[key] {
-            Value::Array(value) if value.len() >= 4 => {
-                let mut text = format!(
-                    "{}: {} to {}",
-                    axis_name_in(doc, number),
-                    py_str(&value[0]),
-                    py_str(&value[3])
-                );
-                if value.len() >= 5 && truthy(&value[4]) {
-                    text.push_str(", inverted");
-                }
-                lines.push(text);
-            }
-            _ => lines.push(axis_name_in(doc, number)),
-        }
+        let axis = axis_name_in(doc, number);
+        let text = calibration_text(&raw[key]);
+        lines.push(if text.is_empty() {
+            axis
+        } else {
+            format!("{axis}: {text}")
+        });
     }
     lines
 }
 
 /// `_view_lines`.
-fn view_lines(doc: &Doc) -> Vec<String> {
+pub(crate) fn view_lines(doc: &Doc) -> Vec<String> {
     let Some(view) = doc.get("view").and_then(Value::as_object) else {
         return Vec::new();
     };
@@ -351,7 +338,7 @@ fn layout_input(key: &str, names: &Doc, numbered: bool) -> String {
 }
 
 /// A mouse input by name ("Mouse Left").
-fn mouse_word(number: u128) -> String {
+pub(crate) fn mouse_word(number: u128) -> String {
     let word = match number {
         1 => "Left",
         2 => "Right",
@@ -418,7 +405,7 @@ pub(super) fn wire_lines(
 }
 
 /// `_groups_lines`: the Device Bindings layout (CF-Q1): its groups and their inputs.
-fn groups_lines(doc: &Doc) -> Vec<String> {
+pub(crate) fn groups_lines(doc: &Doc) -> Vec<String> {
     let Some(raw) = doc.get(LAYOUT_KEY).filter(|v| v.is_object()) else {
         return Vec::new();
     };
@@ -426,7 +413,7 @@ fn groups_lines(doc: &Doc) -> Vec<String> {
     if layout_is_empty(&layout) {
         return Vec::new();
     }
-    let names = friendly(doc);
+    let names = friendly_names(doc);
     let strings = |v: Option<&Value>| -> Vec<String> {
         v.and_then(Value::as_array)
             .map(|a| a.iter().map(py_str).collect())
@@ -466,7 +453,7 @@ fn groups_lines(doc: &Doc) -> Vec<String> {
 }
 
 /// `_logical_lines`.
-fn logical_lines(doc: &Doc) -> Vec<String> {
+pub(crate) fn logical_lines(doc: &Doc) -> Vec<String> {
     let Some(layout) = doc.get(LOGICAL_KEY).and_then(Value::as_object) else {
         return Vec::new();
     };
@@ -494,7 +481,7 @@ fn logical_lines(doc: &Doc) -> Vec<String> {
 }
 
 /// `_osc_lines`.
-fn osc_lines(doc: &Doc) -> Vec<String> {
+pub(crate) fn osc_lines(doc: &Doc) -> Vec<String> {
     let inputs = doc.get("inputs").and_then(Value::as_array);
     let server = doc.get("server").and_then(Value::as_object);
     if inputs.is_none() && server.is_none() {

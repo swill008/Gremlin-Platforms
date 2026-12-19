@@ -459,7 +459,8 @@ fn is_xml_space(c: char) -> bool {
     matches!(c, ' ' | '\t' | '\n' | '\r')
 }
 
-fn read_input(node: &Element, library: &[Element]) -> Result<Input> {
+/// An input block (`<input>`) over the actions it may name.
+pub(crate) fn read_input(node: &Element, library: &[Element]) -> Result<Input> {
     let input_type = node.required_text("input-type")?;
     let device_id = node.required_text("device-id")?;
     let input_id = node.required_text("input-id")?;
