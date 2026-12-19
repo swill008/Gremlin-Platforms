@@ -43,7 +43,7 @@ use crate::usages::{children_of, id_key, item_usages_alone, UsageFacts};
 
 use canon::{digest, json_text, module_text, Actions, Doc};
 pub use compare::{compare, Counts, Diff, DiffRow, Section};
-pub use map::MapDoc;
+pub use map::{MapDoc, MapLabel};
 
 const DEFAULT: &str = "Default";
 
