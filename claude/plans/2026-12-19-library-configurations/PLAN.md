@@ -1,6 +1,6 @@
 # Several configurations per device in the Device Library: plan (2026-12-19)
 
-Status: BUILT on cfg/base and fixed after two reviews, a look check, a speed check and a Help check (2026-12-19; reviews: `claude/audits/2026-12-19-library-configurations/REVIEWS.md`). Left: the final run, installer, install, merge into rust-port; no push or release without the user's word (user, 2026-12-19: "use the small button row ... go ahead and build it"). Decision name: D-LIB-CONFIGS. Pictures beside this file.
+Status: BUILT on cfg/base and fixed after three reviews, a look check, a speed check and a Help check; the final fixes are done (2026-12-19; reviews: `claude/audits/2026-12-19-library-configurations/REVIEWS.md`). Left: install, merge into rust-port; no push or release without the user's word (user, 2026-12-19: "use the small button row ... go ahead and build it"). Decision name: D-LIB-CONFIGS. Pictures beside this file.
 
 ## The user's answers
 - Local only, no GitHub repository of devices for now.

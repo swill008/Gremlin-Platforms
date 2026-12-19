@@ -42,6 +42,25 @@ What two independent reviews (core and window), the look check, the "freeze" rep
 | Keyboard icon | Fixed (`32d255025`) |
 | Large UI scales, 150 % and 200 % (bars, wrapping) | Fixed (`32d255025`); not re-looked at on the built program by this file |
 
+## Fresh review of the fixes (third review, 2026-12-19, after cfg/base 6930cee96)
+
+A fresh review of the first fixes found these. Fix commits: `a95d06236`, `63c3ca2cb`, `68806b249`, `9e2fd41bc`, `2ad7a9208`, `df9ba8a7f`.
+
+| Finding | State | Where and test |
+|---|---|---|
+| A never-saved profile was marked "." and "." matched any never-saved open profile: after File > New the old configuration showed "edited", Replace dropped its bindings, and a first save moved the mark of the wrong profile | Fixed (gap LIB-UNDO-NEW-PROFILE; to-do 208 removed) | `Active.model`, `ProfilePort::open_model`, `library_copy.rs` `bindings_home` (the one shared choice), `Library::note_profile_renamed(from, to, model)`, `profile_renames_since` giving `ProfileRename {from, to, model}`; tests `only_the_never_saved_profile_the_mark_was_taken_in_follows_its_first_save` (`library.rs`), `another_never_saved_profile_is_not_the_one_a_configuration_was_saved_from` (`library_build/tests/active.rs`) |
+| Undo of Make Active put the earlier mark back on whichever never-saved profile was open | Fixed (`mark_again` follows a first save only for the same loaded profile) | test `undo_puts_the_earlier_mark_back_on_its_own_never_saved_profile_only` (`library_copy.rs`) |
+| The app's caches disagreed: `now_stamp` and `current_pack` gave different answers for a gone profile | Fixed (both go through `bindings_home` / `LibraryHost::named_profile`) | test `memo_tests.rs` `failures_are_not_remembered_pictures_are_bounded_and_a_gone_profile_is_the_open_one` |
+| Device-file readings kept stale words | Fixed (cleared on ModuleFilesChanged, DeviceNamesChanged and XboxPadsChanged; only in the Qt program, `df9ba8a7f`) | `program_screens.rs`; test `an_open_library_reads_again_when_a_module_file_changes` |
+| Failed reads were remembered | Fixed (not kept) | `memo_tests.rs` same test |
+| Remembered pictures had no bound | Fixed (`KEPT_PICTURES` 200) | `memo_tests.rs` same test |
+| Speed: lookups were by position scan | Fixed (lookups by id, `usages/ask_once.rs`); to-do 206 stays open | guard `library_contents/speed_tests.rs` |
+| The reviewed faults had no test through the real program | Fixed | `test/parity_ui/test_library_edits_kept.py` (8 tests) |
+
+The recorded replays `library_backend_expected.json` and `library_history_expected.json` were re-recorded for the new mark (only hashes and a masked "model" key differ; read against S82).
+
+Look check of the final build: it matches the approved pictures and S72-S82. One older finding, recorded as to-do 209: the message line shows internal file names (older than this feature).
+
 ## The "freeze"
 
 Not a program fault. The program's control connection (core `control.rs`, `IDLE`) closes a connection that has been silent for 2 minutes. A behaviour test kept calling on its connection after that. Fixed in the test harness (`test/behaviour/harness.py`: `PIPE_IDLE_S` 110 s, no call on a connection the program already closed; `9a5da7079`).
