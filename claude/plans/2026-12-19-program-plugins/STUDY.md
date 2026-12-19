@@ -78,3 +78,13 @@ Warning style: the amber box "Before you ..." (`qml/LibraryWarnings.qml`) with b
 - A keybind file that names a device Elite has no entry for (by name, in `DeviceMappings.xml`) is REJECTED WHOLE by the game, which falls back to keyboard and mouse in all four areas (EliteIntel, direct test 2026-09-22; not tried here). So every device name in a shared file is checked against the game's `DeviceMappings.xml` before the file is added.
 - Open question to the user: what to do with such a file (asked 2026-12-19).
 Live checks needed with the user before this part is called done: Elite takes an added file and the switch; what it does with a shared file made for other sticks.
+
+## Somebody else's stick in shared keybinds (user, 2026-12-19)
+"we expect this to occur as we are looking at keybinds and control methods, we have the ability to map the control scheme in use to ours, yes? so how should we show the user that an unknown stick is in the import? So maybe something like, unknown control is detected, would you like to remap the current keybind? etc.. thoughts?"
+This replaces the question about taking such bindings out or refusing the file: they are remapped.
+Proposed (not answered yet):
+- In the copy that is added for Elite, each stick that isn't here becomes one of our vJoy devices with the same button, hat and axis (their Joystick Joy_5 -> vJoy 1 Joy_5). Elite then knows every device in the file, so it doesn't reject it, and Gremlin can send every command.
+- In Gremlin: a command the user mapped before keeps the user's control (looked up by command). The others are listed, and the user presses a control for each, or skips it.
+- Text: "This file uses 2 sticks you don't have" with the stick's name when Elite's DeviceMappings.xml has one ("ThrustMasterWarthogJoystick"), else its number.
+Facts: the game's Warthog preset has 92 commands on a stick and no key, its X56 preset 88. Help.txt names Joy_1 to Joy_32 only: buttons above 32 are to be tested. The user's own keybinds use vJoy buttons up to 29, hats and axes on two vJoy devices; other keybinds may use the same ones, as only one set is active at a time.
+Limits: a file with more sticks than there are vJoy devices, or with controls the vJoy device doesn't have, is listed and not guessed.
