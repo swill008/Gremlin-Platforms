@@ -21,6 +21,7 @@ fn heard_of(spec: &Value) -> Heard {
             .iter()
             .map(|v| v.as_i64().unwrap())
             .collect(),
+        direction: None,
     }
 }
 

@@ -420,7 +420,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         significance: gremlin_ui::input_listener::significance::program(),
         notices: Arc::clone(&inputs.notices),
         modes: crate::mode_manager::program(inputs.config),
-        run_watch: Arc::new(|| gremlin_ui::input_viewer_model::run_changed(false)),
+        run_watch: program_run_watch(),
     });
     let ports = MainPorts {
         profile: Arc::new(AppProfile(Arc::clone(&profile))),
@@ -862,6 +862,16 @@ impl gremlin_ui::tools_window::ToolsBackend for AppTools {
     fn overwrite_used(&self) -> bool {
         self.flag("overwrite-used-inputs")
     }
+}
+
+/// What the program does after each Run start and stop: the live device states ask again
+/// whether they are locked, and the plugins' windows are told (`profileRunning` changes,
+/// PLG-RUNNING; the one owner is the Run's own event, no polling).
+fn program_run_watch() -> crate::main_run::RunWatch {
+    Arc::new(|| {
+        gremlin_ui::input_viewer_model::run_changed(false);
+        gremlin_ui::plugins_port::tell(gremlin_ui::plugins_port::PortEvent::RunningChanged);
+    })
 }
 
 #[cfg(test)]

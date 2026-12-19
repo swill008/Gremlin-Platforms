@@ -427,6 +427,14 @@ impl qobject::ControlLayoutModel {
         driver: Rc<dyn LayoutDriver>,
         host: Arc<dyn LayoutHost>,
     ) {
+        // PLG-PANE-CHECK: a plugin's add is refused while any live model's pane has edits.
+        static CHECK: std::sync::Once = std::sync::Once::new();
+        CHECK.call_once(|| {
+            crate::plugins_port::install_pane_check(Arc::new(
+                crate::binding_pages::qt_base::any_pane_has_edits,
+            ));
+        });
+        crate::binding_pages::qt_base::register_live(&driver);
         {
             let mut rust = self.as_mut().rust_mut();
             rust.driver = Some(driver);
