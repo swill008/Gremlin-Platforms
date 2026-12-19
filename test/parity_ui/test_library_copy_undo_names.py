@@ -73,6 +73,7 @@ def _says(items: list[Item]) -> str:
 def _open_copy(ui: Ui) -> list[Item]:
     """The Test Stick's Copy to Another Stick window."""
     ui.open("tools.deviceLibrary", LIBRARY)
+    wtools.resize(ui, LIBRARY, 1500, 1300)
     items = wtools.wait(
         ui,
         LIBRARY,
@@ -88,10 +89,10 @@ def _open_copy(ui: Ui) -> list[Item]:
     wtools.wait(
         ui,
         LIBRARY,
-        lambda r: bool(wtools.named_all(r, "libraryButton_copy")),
-        "the Copy button of the chosen row",
+        lambda r: bool(wtools.named_all(r, "libraryButton_save")),
+        "the pane's buttons of the chosen row",
     )
-    ui.press(LIBRARY, "libraryButton_copy")
+    lh.press_button(ui, "copy")
     return wtools.wait(
         ui,
         LIBRARY,
