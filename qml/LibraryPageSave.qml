@@ -46,7 +46,8 @@ Item {
         key = keeping ? d.key : d.deviceKey
         guid = d.guid || ""
         crumb = keeping ? d.deviceName : d.name
-        _name.text = keeping ? (d.name || "") : ""
+        // The program's own "Autosave: ..." name isn't a name for a kept one.
+        _name.text = ""
         _description.text = keeping ? (d.description || d.note || "") : ""
         dateText = Qt.formatDate(new Date(), "yyyy-MM-dd")
         choices = []
