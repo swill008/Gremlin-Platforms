@@ -47,7 +47,8 @@ pub mod qobject {
         #[qproperty(QMap_QString_QVariant, details, READ = get_details, NOTIFY = changed)]
         #[qproperty(QMap_QString_QVariant, filters, READ = get_filters, NOTIFY = changed)]
         #[qproperty(QString, search_text, READ = get_search_text, NOTIFY = changed)]
-        #[qproperty(QString, status_text, READ = get_status_text, NOTIFY = changed)]
+        #[qproperty(QString, status_text, READ = get_status_text, NOTIFY = status_changed)]
+        #[qproperty(i32, revision, READ = get_revision, NOTIFY = revision_changed)]
         #[qproperty(QString, folder_text, READ = get_folder_text, NOTIFY = changed)]
         #[qproperty(bool, busy, READ = get_busy, NOTIFY = busy_changed)]
         #[qproperty(QList_QVariant, selected_keys, READ = get_selected_keys, NOTIFY = changed)]
@@ -63,6 +64,11 @@ pub mod qobject {
         fn changed(self: Pin<&mut DeviceLibraryModel>);
         #[qsignal]
         fn result(self: Pin<&mut DeviceLibraryModel>, value: &QMap_QString_QVariant);
+        /// The list's data was read again (not for selection, search, filter or folds).
+        #[qsignal]
+        fn revision_changed(self: Pin<&mut DeviceLibraryModel>);
+        #[qsignal]
+        fn status_changed(self: Pin<&mut DeviceLibraryModel>);
         #[qsignal]
         fn busy_changed(self: Pin<&mut DeviceLibraryModel>);
         /// Undo or Redo changed (undoText, redoText).
@@ -77,6 +83,7 @@ pub mod qobject {
         fn get_filters(self: &DeviceLibraryModel) -> QMap_QString_QVariant;
         fn get_search_text(self: &DeviceLibraryModel) -> QString;
         fn get_status_text(self: &DeviceLibraryModel) -> QString;
+        fn get_revision(self: &DeviceLibraryModel) -> i32;
         fn get_folder_text(self: &DeviceLibraryModel) -> QString;
         fn get_busy(self: &DeviceLibraryModel) -> bool;
         fn get_selected_keys(self: &DeviceLibraryModel) -> QList_QVariant;
@@ -529,6 +536,8 @@ impl Host for QtHost<'_> {
         for effect in effects {
             match effect {
                 Effect::Changed => self.model.as_mut().changed(),
+                Effect::RevisionChanged => self.model.as_mut().revision_changed(),
+                Effect::StatusChanged => self.model.as_mut().status_changed(),
                 Effect::BusyChanged => self.model.as_mut().busy_changed(),
                 Effect::StepsChanged => self.model.as_mut().steps_changed(),
                 Effect::PlanningChanged => self.model.as_mut().planning_changed(),
@@ -667,6 +676,9 @@ impl qobject::DeviceLibraryModel {
             QString::from(st.lib.status_text().as_str())
         })
     }
+    fn get_revision(&self) -> i32 {
+        self.ops.try_borrow().map_or(0, |st| st.revision())
+    }
     fn get_folder_text(&self) -> QString {
         self.read(QString::default(), |st, _| {
             QString::from(st.lib.folder_text().as_str())
@@ -718,7 +730,7 @@ impl qobject::DeviceLibraryModel {
 
     fn refresh(self: Pin<&mut Self>) {
         if let Some(mut host) = QtHost::new(self) {
-            gremlin_core::trace_response::timed("list.library", || ops::refresh(&mut host));
+            gremlin_core::trace_response::timed("list.library", || ops::refresh_stale(&mut host));
         }
     }
 
@@ -1100,6 +1112,12 @@ impl qobject::DeviceLibraryModel {
         let Some(path) = self.as_mut().gmap_path("import", url) else {
             return 0;
         };
+        if self
+            .as_mut()
+            .step(false, |st, _| st.refuse_missing_stick(&stick_key))
+        {
+            return 0;
+        }
         self.start(
             "import",
             move |st, _| {
