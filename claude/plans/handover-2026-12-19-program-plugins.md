@@ -19,10 +19,11 @@
 ## Waiting for the user
 1. Trying it (the test copy is `E:\RustBuild\plg-deploy\app`), then the merge into rust-port and the install (no install without the user's word).
 2. The in-game checks before step 2 (PLG-INGAME).
-3. The Enable question's look: the program's red question box (as built) or drawing 2's amber "A plugin is a program" box and blue Cancel (PLG-TURN-ON-LOOK).
+
+The Enable question keeps the program's usual question box (user, 2026-12-19: "keep the usual question box"; PLG-TURN-ON-LOOK closed). The user is trying the test copy (`E:\RustBuild\plg-deploy\Start-Gremlin-plugins-test.cmd`, which sets GREMLIN_RESOURCE_DIR to `plg-deploy\res`).
 
 ## Open gaps (page 15 section 10)
-PLG-INGAME, PLG-STEP2, PLG-HELPTXT, PLG-AREA-GUESS, PLG-TURN-ON-LOOK, PLG-MODE; note PLG-GEN-BRIDGE. Window test W15 in `claude/plans/rust-port-window-tests.md` (no API call for a plugin call from outside its window).
+PLG-INGAME, PLG-STEP2, PLG-HELPTXT, PLG-AREA-GUESS, PLG-MODE; note PLG-GEN-BRIDGE. Window test W15 in `claude/plans/rust-port-window-tests.md` (no API call for a plugin call from outside its window).
 
 ## Clean-up after the merge
 Agent worktrees `E:\RustBuild\wt\plg-*` (ffi, core, host, qml, elite, eliteui, example, vjoy, link, docs, fix, e2e) and their `plg/*` branches; `plg-merge` once merged; the `E:\RustBuild\wt\plugins-study` worktree and `plan/program-plugins` (already merged into rust-port); the download folder `E:\RustBuild\dl-eliteintel`.
