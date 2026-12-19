@@ -9,6 +9,7 @@
 pub mod binds;
 pub mod commands;
 pub mod dispatch;
+pub mod game_folder;
 pub mod ffi;
 pub mod keys;
 pub mod offer;

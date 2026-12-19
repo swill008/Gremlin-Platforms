@@ -1,22 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! The plugin's settings: Elite's Bindings folder (S14), kept in `<data folder>/settings.json`.
+//! The plugin's settings: Elite's Bindings folder and the Game folder (S14, S16), kept in `<data folder>/settings.json`.
 //!
 //! In test mode a folder is accepted only under `GREMLIN_TEST_PLUGINS_DIR`; the real standard
 //! folder is refused there, so a test never reads the user's own Elite files.
 
+use crate::game_folder::{self, EmptyMachine, Machine};
 use crate::util::{read_text_limited, write_atomic};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
 const FILE_NAME: &str = "settings.json";
+/// The file Elite writes in its Bindings folder.
+pub const START_PRESET_FILE: &str = "StartPreset.4.start";
 
 /// The stored settings.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Settings {
-    /// Elite's `Options\Bindings` folder; None = the standard folder.
-    pub elite_folder: Option<PathBuf>,
-    /// The game's `ControlSchemes` folder (holds the game's own presets); None = look in the usual places.
-    pub schemes_folder: Option<PathBuf>,
+    /// Elite's Bindings folder (`Options\Bindings`); None = the standard folder.
+    pub bindings_folder: Option<PathBuf>,
+    /// The Game folder typed by the user (holds `Products`); None = found automatically.
+    pub game_folder: Option<PathBuf>,
 }
 
 /// `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Options\Bindings`.
@@ -28,20 +31,6 @@ pub fn standard_folder() -> PathBuf {
         .join("Elite Dangerous")
         .join("Options")
         .join("Bindings")
-}
-
-/// Where the game keeps its own presets, in the usual install places (not used in test mode).
-pub fn usual_schemes_folders() -> Vec<PathBuf> {
-    let tail = ["Products", "elite-dangerous-odyssey-64", "ControlSchemes"];
-    let roots = [
-        r"C:\Program Files (x86)\Steam\steamapps\common\Elite Dangerous",
-        r"C:\Program Files (x86)\Frontier\EDLaunch",
-        r"C:\Program Files\Epic Games\EliteDangerous",
-    ];
-    roots
-        .iter()
-        .map(|r| tail.iter().fold(PathBuf::from(r), |p, t| p.join(t)))
-        .collect()
 }
 
 impl Settings {
@@ -60,20 +49,257 @@ impl Settings {
                 .map(PathBuf::from)
         };
         Settings {
-            elite_folder: path_of("eliteFolder"),
-            schemes_folder: path_of("schemesFolder"),
+            bindings_folder: path_of("bindingsFolder"),
+            game_folder: path_of("gameFolder"),
         }
     }
 
     /// Keeps the settings.
     pub fn save(&self, data: &Path) -> Result<(), String> {
         let text = serde_json::to_string_pretty(&json!({
-            "eliteFolder": self.elite_folder.as_ref().map(|p| p.to_string_lossy().to_string()),
-            "schemesFolder": self.schemes_folder.as_ref().map(|p| p.to_string_lossy().to_string()),
+            "bindingsFolder": self.bindings_folder.as_ref().map(|p| p.to_string_lossy().to_string()),
+            "gameFolder": self.game_folder.as_ref().map(|p| p.to_string_lossy().to_string()),
         }))
         .map_err(|e| e.to_string())?;
         write_atomic(&data.join(FILE_NAME), &text)
     }
+}
+
+/// An error with its code and shown text (the dispatcher turns it into a reply error).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SettingsError {
+    pub code: &'static str,
+    pub text: String,
+}
+
+fn serr(code: &'static str, text: impl Into<String>) -> SettingsError {
+    SettingsError {
+        code,
+        text: text.into(),
+    }
+}
+
+/// What the settings functions need to know about the running plugin.
+#[derive(Debug, Clone, Copy)]
+pub struct Ctx<'a> {
+    /// The plugin's data folder (holds `settings.json`).
+    pub data: &'a Path,
+    pub test_mode: bool,
+    pub test_dir: Option<&'a Path>,
+}
+
+impl Ctx<'_> {
+    /// May the plugin read this folder (see [`folder_allowed`])?
+    pub fn allowed(&self, folder: &Path) -> bool {
+        folder_allowed(folder, self.test_mode, self.test_dir)
+    }
+
+    fn stored(&self) -> Settings {
+        Settings::load(self.data)
+    }
+}
+
+/// Elite's Bindings folder in use: the setting, else the standard folder (never in test mode).
+pub fn bindings_folder(ctx: &Ctx) -> Option<PathBuf> {
+    match ctx.stored().bindings_folder {
+        Some(p) => ctx.allowed(&p).then_some(p),
+        None if ctx.test_mode => None,
+        None => Some(standard_folder()),
+    }
+}
+
+/// The Bindings folder if it can be read, else why not: `no_folder` (test mode, nothing set),
+/// `bindings_folder_missing` (not a folder), `no_start_preset` (no `StartPreset.4.start`).
+pub fn bindings_check(folder: Option<&Path>) -> Result<PathBuf, SettingsError> {
+    let Some(folder) = folder else {
+        return Err(serr(
+            "no_folder",
+            "Elite's Bindings folder is not set. Choose it in the plugin's settings.",
+        ));
+    };
+    if !folder.is_dir() {
+        return Err(serr(
+            "bindings_folder_missing",
+            format!(
+                "Elite's Bindings folder was not found: {}. Choose the folder named Bindings inside Elite's Options folder, normally %LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings.",
+                folder.display()
+            ),
+        ));
+    }
+    if !folder.join(START_PRESET_FILE).is_file() {
+        return Err(serr(
+            "no_start_preset",
+            format!(
+                "{START_PRESET_FILE} is not in {}. Start Elite Dangerous once so it writes its keybinds, or choose the correct Bindings folder.",
+                folder.display()
+            ),
+        ));
+    }
+    Ok(folder.to_path_buf())
+}
+
+/// The game folder in use.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GameState {
+    /// The typed Game folder, valid.
+    Typed { folder: PathBuf, schemes: Vec<PathBuf> },
+    /// A Game folder is typed but has no `Products\*\ControlSchemes` (moved or uninstalled).
+    TypedInvalid(PathBuf),
+    /// Found automatically.
+    Detected {
+        folder: PathBuf,
+        from: &'static str,
+        schemes: Vec<PathBuf>,
+    },
+    /// Nothing typed, nothing found.
+    NotFound,
+}
+
+/// The machine to read: nothing at all in test mode, so a test never reads the real registry.
+fn effective<'a>(ctx: &Ctx, machine: &'a dyn Machine) -> &'a dyn Machine {
+    if ctx.test_mode {
+        &EmptyMachine
+    } else {
+        machine
+    }
+}
+
+/// The typed Game folder wins; else the first detected install; else not found.
+pub fn game_state(ctx: &Ctx, machine: &dyn Machine) -> GameState {
+    if let Some(folder) = ctx.stored().game_folder {
+        if !ctx.allowed(&folder) {
+            return GameState::NotFound;
+        }
+        let schemes = game_folder::schemes_dirs(&folder);
+        return if schemes.is_empty() {
+            GameState::TypedInvalid(folder)
+        } else {
+            GameState::Typed { folder, schemes }
+        };
+    }
+    match game_folder::find(effective(ctx, machine)) {
+        Some((folder, from)) => {
+            let schemes = game_folder::schemes_dirs(&folder);
+            GameState::Detected {
+                folder,
+                from,
+                schemes,
+            }
+        }
+        None => GameState::NotFound,
+    }
+}
+
+/// The folders that may hold the game's own keybinds (every `Products\*\ControlSchemes`).
+pub fn game_schemes_dirs(ctx: &Ctx, machine: &dyn Machine) -> Vec<PathBuf> {
+    match game_state(ctx, machine) {
+        GameState::Typed { schemes, .. } | GameState::Detected { schemes, .. } => schemes,
+        GameState::TypedInvalid(_) | GameState::NotFound => Vec::new(),
+    }
+}
+
+/// The error for a preset that is in neither the Bindings folder nor the game's folders.
+pub fn missing_preset_error(
+    preset: &str,
+    area_name: &str,
+    ctx: &Ctx,
+    machine: &dyn Machine,
+) -> SettingsError {
+    match game_state(ctx, machine) {
+        GameState::Typed { folder, .. } | GameState::Detected { folder, .. } => serr(
+            "preset_missing_in_game",
+            format!(
+                "The keybinds \"{preset}\" for {area_name} were not found in your Bindings folder or in the game at {}. The game may need verifying (Steam: Verify integrity of game files), or the keybinds are custom ones that were deleted.",
+                folder.display()
+            ),
+        ),
+        GameState::TypedInvalid(folder) => serr(
+            "game_folder_invalid",
+            format!(
+                "The Game folder {} has no Products\\<product>\\ControlSchemes folder. Choose the folder that holds Elite's Products folder.",
+                folder.display()
+            ),
+        ),
+        GameState::NotFound => serr(
+            "game_not_found",
+            format!(
+                "The keybinds \"{preset}\" for {area_name} are Elite's own and are not in your Bindings folder, and the game was not found. Gremlin looked in Steam (every library), Epic and the Frontier launcher. Set the Game folder in the plugin's settings."
+            ),
+        ),
+    }
+}
+
+fn path_text(p: &Path) -> String {
+    p.to_string_lossy().to_string()
+}
+
+/// The `settings` reply: `bindingsFolder`, `standardFolder`, `found` (the folder exists),
+/// `bindingsFound` (and `StartPreset.4.start` is in it), `bindingsProblem` (why not, or ""),
+/// `gameFolder` (typed, or ""), `detectedGame`, `detectedFrom`, `gameFound`.
+pub fn settings_reply(ctx: &Ctx, machine: &dyn Machine) -> Value {
+    let folder = bindings_folder(ctx);
+    let check = bindings_check(folder.as_deref());
+    let typed = ctx.stored().game_folder;
+    let (detected, from) = match game_folder::find(effective(ctx, machine)) {
+        Some((p, from)) => (path_text(&p), from),
+        None => (String::new(), ""),
+    };
+    let game_found = !game_schemes_dirs(ctx, machine).is_empty();
+    json!({
+        "bindingsFolder": folder.as_deref().map(path_text).unwrap_or_default(),
+        "standardFolder": path_text(&standard_folder()),
+        "found": folder.as_deref().is_some_and(Path::is_dir),
+        "bindingsFound": check.is_ok(),
+        "bindingsProblem": check.err().map(|e| e.text).unwrap_or_default(),
+        "gameFolder": typed.as_deref().map(path_text).unwrap_or_default(),
+        "detectedGame": detected,
+        "detectedFrom": from,
+        "gameFound": game_found,
+    })
+}
+
+/// Applies `set_settings {bindingsFolder?, gameFolder?}` and saves. An empty text clears a
+/// setting. Errors: `not_found` (not a folder), `refused` (test mode, outside the test folder),
+/// `not_a_game_folder` (a Game folder with no `Products\*\ControlSchemes`), `save_failed`.
+pub fn apply_settings(ctx: &Ctx, args: &Value) -> Result<(), SettingsError> {
+    let mut stored = ctx.stored();
+    for key in ["bindingsFolder", "gameFolder"] {
+        let Some(text) = args.get(key).and_then(Value::as_str) else {
+            continue;
+        };
+        let slot = if key == "gameFolder" {
+            &mut stored.game_folder
+        } else {
+            &mut stored.bindings_folder
+        };
+        if text.is_empty() {
+            *slot = None;
+            continue;
+        }
+        let path = PathBuf::from(text);
+        if !path.is_dir() {
+            return Err(serr("not_found", "That folder does not exist."));
+        }
+        if !ctx.allowed(&path) {
+            return Err(serr(
+                "refused",
+                "In test mode the plugin reads only folders inside the test folder.",
+            ));
+        }
+        if key == "gameFolder" && game_folder::schemes_dirs(&path).is_empty() {
+            return Err(serr(
+                "not_a_game_folder",
+                "That folder has no Products\\<product>\\ControlSchemes folder inside it. Choose the folder that holds Elite's Products folder (the game's install folder).",
+            ));
+        }
+        *slot = Some(path);
+    }
+    stored.save(ctx.data).map_err(|e| {
+        serr(
+            "save_failed",
+            format!("The settings could not be saved ({e})."),
+        )
+    })
 }
 
 /// True when `path` is inside `root` (both resolved, so `..` and links don't fool it).
