@@ -75,3 +75,6 @@ Found:
 Rules: nothing is written while EliteDangerous64.exe runs; a copy of the bindings folder is kept first; an existing file is never changed; Undo puts StartPreset back.
 EliteIntel is GPL-3.0 (like this program) and has the fullest notes on these files.
 Warning style: the amber box "Before you ..." (`qml/LibraryWarnings.qml`) with bullet lines on the page, then the main button.
+- A keybind file that names a device Elite has no entry for (by name, in `DeviceMappings.xml`) is REJECTED WHOLE by the game, which falls back to keyboard and mouse in all four areas (EliteIntel, direct test 2026-09-22; not tried here). So every device name in a shared file is checked against the game's `DeviceMappings.xml` before the file is added.
+- Open question to the user: what to do with such a file (asked 2026-12-19).
+Live checks needed with the user before this part is called done: Elite takes an added file and the switch; what it does with a shared file made for other sticks.
