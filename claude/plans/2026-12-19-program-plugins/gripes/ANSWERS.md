@@ -18,3 +18,10 @@ User: "do all of the plan. use multiple agents and code studys." and "as long as
 User 2026-12-19: "when Im doing this, elite may be up, so why would that matter when binding? can we not just have a button that is claimed say its been claimed, and I can choose to use the exising vjoy cliam/ button or what ever? we can show the user its in use, then say so with a quick way to change my binding, or thiers. thoughts?"
 - 7: instead of silently picking free vJoy buttons, show when a control or vJoy button is already in use (by which command), with quick choices: use it anyway, change mine, change theirs. Proposed to the user; answer pending.
 - Writing while Elite is running: explained (Elite re-reads keybinds when its Controls screen opens and rewrites them when you save there); proposed: allow it with a notice; answer pending.
+
+User 2026-12-19: "12, I dont need a notice. 7, use the actual images and edit a image so I can see it. 1, ok 6, we can show thiers vs mine. I can choose to replace thiers with mine via the gui. such as a drop down, or other means. what do you suggest? 9, why can the plugin not do this? what do we benefit from doing it this way?"
+- 12: writing to Elite is allowed while Elite runs; no notice.
+- 1: Send Once left out.
+- 7: picture on the real screenshot requested; answer pending the picture.
+- 6: theirs vs mine shown; the user replaces theirs with theirs/mine in the window; design proposed; answer pending.
+- 9: explained; answer pending.
