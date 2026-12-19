@@ -9,9 +9,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | OPEN | 6 |
 | PARTLY | 3 |
 | HANDS-ON | 2 |
-| PLANNED | 10 |
+| PLANNED | 11 |
 | PARKED | 10 |
-| Total | 31 |
+| Total | 32 |
 
 ## Open concerns
 
@@ -108,6 +108,10 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 200. PLANNED (checked 2026-12-16) **AUTO-HELP** New feature (New features batch): automatic help on the Device Bindings page and in the action editors.
     Came up with gripe 116: in a Reference, picking an action isn't enough, you must also press Share or Duplicate, and nothing on screen says so. For now that is in Help only (topic Reference). What "auto help" shows, where and when is not designed yet: bring the user a plan with pictures first, and keep their earlier wish in mind that no notes are added to windows.
     Kept: the user's idea, 2026-12-15 ("log as a new feature an auto help in the bindings and action editor. but for now we will document it in the help"); to be built only on the user's word.
+
+201. PLANNED (checked 2026-12-19) **PROGRAM-PLUGINS** New feature (New features batch): plugins for other programs, one per application (such as DCS, Star Citizen and Elite Dangerous), that read the program's keybind files, so its commands can be picked and mapped to our controls.
+    Nothing is designed yet. To work out with the user first: what a plugin reads and where each program keeps its files, reading only or also writing back, how a command is shown and picked in Device Bindings (its own name in place of a key), what happens when the program's keybinds change, who writes the plugins, and how it fits with the rule that the Library is organised by device, never by game.
+    Kept: the user's idea, 2026-12-19 ("Program plugin support - we can take in other programs keybinds and then map our controls by reading their keybind files. the plugins would be one per application, such as: DCS, Star Citizen and Elite Dangerous."); record only, to be built only on the user's word.
 
 ## Parked (the user's choice)
 
