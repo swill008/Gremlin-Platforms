@@ -1,0 +1,96 @@
+// -*- coding: utf-8; -*-
+// SPDX-License-Identifier: GPL-3.0-only
+
+// The profiles a Copy, Swap or Change vJoy Output page works on (10 S23, S27, S30, S33, S34):
+// one tick each, Tick All, the open one ticked first. A profile that can't be read is named
+// and left as it is.
+//
+//   LibraryProfiles { id: _profiles; heading: "..."; onChanged: replan() }
+//   _profiles.take(res.profiles)   ...   _profiles.chosen()
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+import Gremlin.Style
+
+ColumnLayout {
+    id: _root
+
+    property string heading: ""
+    // [{name, path, open, problem, checked}]
+    property var profiles: []
+    // The ticks changed (by the user, or from "Tick All").
+    signal changed()
+    // The notes for the profiles that can't be read (10 S34).
+    readonly property var notes: profiles.filter(p => p.problem.length > 0)
+                                         .map(p => p.name + " can't be read, so it stays as it is.")
+
+    spacing: Style.dp(2)
+
+    // res.profiles of the model's "profiles" answer: the open profile starts ticked.
+    function take(list) {
+        var out = []
+        for (var i = 0; i < (list || []).length; i++) {
+            var p = list[i]
+            out.push({ name: p.name, path: p.path, open: p.open === true, problem: p.problem || "", checked: p.open === true })
+        }
+        profiles = out
+    }
+    function clear() {
+        profiles = []
+    }
+    // The paths to work on; the open profile that was never saved has path "" (S33).
+    function chosen() {
+        var out = []
+        for (var i = 0; i < profiles.length; i++)
+            if (profiles[i].checked && (profiles[i].path.length || profiles[i].open))
+                out.push(profiles[i].path)
+        return out
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: _root.heading; color: Style.fgSoft; Layout.fillWidth: true }
+        Button {
+            objectName: "libraryProfilesTickAll"
+            text: "Tick All"
+            flat: true
+            font.pixelSize: Style.dp(12)
+            onClicked: {
+                // A profile that can't be read stays unticked (10 S34).
+                _root.profiles = _root.profiles.map(p => Object.assign({}, p, { checked: p.problem.length === 0 }))
+                _root.changed()
+            }
+        }
+    }
+    Repeater {
+        model: _root.profiles
+        delegate: CheckBox {
+            required property var modelData
+            required property int index
+            text: modelData.name + (modelData.open ? "  (open)" : "") + (modelData.problem.length > 0 ? "  (can't be read: left as it is)" : "")
+            enabled: modelData.problem.length === 0
+            ToolTip.visible: hovered && modelData.problem.length > 0
+            ToolTip.text: modelData.problem
+            checked: modelData.checked
+            onToggled: {
+                var list = _root.profiles.slice()
+                list[index] = Object.assign({}, list[index], { checked: checked })
+                _root.profiles = list
+                _root.changed()
+            }
+        }
+    }
+    Label {
+        visible: _root.profiles.length === 0
+        text: "Reading the profiles…"
+        font.pixelSize: Style.dp(12)
+        color: Style.fgMuted
+    }
+    Label {
+        text: "Profiles that aren't open are changed and saved, and History keeps each save."
+        font.pixelSize: Style.dp(12)
+        color: Style.fgMuted
+    }
+}
