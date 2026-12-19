@@ -30,3 +30,6 @@ CI run 50411950286 and release run 50416891631 are green. Not installed on the u
 
 ## BUILDING: several configurations per device in the Library (D-LIB-CONFIGS, user 2026-12-19: "go ahead and build it")
 Decisions, pictures and what is left out: `claude/plans/2026-12-19-library-configurations/PLAN.md` (read it first). Order: code analysis (audit folder of the same name), spec (10, 03, 08, glossary), contract, parallel build, one batch build and suites, pictures against the mock-ups, map and living documents, installer, install, live test, commit. No push or release without the user's word.
+
+## Library configurations (D-LIB-CONFIGS), where it stands (2026-12-19)
+Built on `cfg/*` branches (model, window, active, app, e2e, gold, docs, dfinal) and merged on `cfg/base` (last merge 6930cee96). Worktrees under `E:\RustBuild\wt\cfg-*`, scripts `E:\RustBuild\cfg-*.sh`. Two reviews, a look check, a speed check and a Help check are done and their fixes merged (`claude/audits/2026-12-19-library-configurations/REVIEWS.md`); one finding is open: pictures compared by name only (to-do 207). Left: the final full run, the installer, the install, the merge of `cfg/base` into `rust-port`. No push or release without the user's word. To-do 205 (program plugins) is planned in another session.

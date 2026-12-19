@@ -10,5 +10,6 @@ Six read-only analyses of the Device Library, made before the build of several c
 | `app.md` | `app/src/library_owners.rs`, `library_host.rs`, `backends/device_library.rs`, the model's backend calls | Dead `bad_args` and the `track` / `untrack` round trip: fixed (gone). Stale header of `library_host.rs`: fixed (it now names `StoreWorld`). `has()` name list, argument order of `plan_swap`, the unzip on a property read: not rechecked. |
 | `qml.md` | `qml/WindowDeviceLibrary.qml` and the six `DialogLibrary…` files | Unused `lastChangeText`, `asking`: fixed (gone). Shortcuts firing while a dialog is open: fixed (Delete, F2, Undo and Redo are off while a page is open, S77). Four copies of the profile tick list and three of the warning box: fixed (`LibraryProfiles.qml`, `LibraryWarnings.qml`). The dialogs are deleted, so their own faults (Tidy's Return key, Output's column titles, Restore's main button) went with them. The Autosaves chip: removed (S74). |
 | `affected.md` | Every other file that names the Library or its words (Home card menu, Search, History, Help, glossary, tests) | A list of what had to change; done by the build (see the spec page's section 2). |
+| `REVIEWS.md` | The two reviews of the built feature (core, window), the look check, the control-connection "freeze", the speed check, with the state of each finding | One open: pictures compared by name only (to-do 207) |
 
-Open items are in `claude/todo.md` (201-204) and on page 10 section 10.
+Open items are in `claude/todo.md` (201-204, 207) and on page 10 section 10.

@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 10 |
+| OPEN | 11 |
 | PARTLY | 3 |
 | HANDS-ON | 2 |
 | PLANNED | 11 |
 | PARKED | 10 |
-| Total | 36 |
+| Total | 37 |
 
 ## Open concerns
 
@@ -66,6 +66,10 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 204. OPEN (checked 2026-12-19) A device file always says `version` 1 while the program's `PACK_FORMAT` is 2, so the check for a file from a newer program can never trigger from a real file (gap LIB-GMAP-VERSION).
     Proof: native/crates/core/src/device_zip.rs:43 (`GMAP_VERSION` 1) against native/crates/core/src/device_pack.rs:48 (`PACK_FORMAT` 2).
+
+207. OPEN (checked 2026-12-19) Pictures are compared by name only for "edited since saved": a picture replaced under the same name does not make a configuration edited (gap LIB-PICTURE-NAME). Found by the core review of D-LIB-CONFIGS.
+    Audit: claude/audits/2026-12-19-library-configurations/REVIEWS.md.
+    Proof: native/crates/core/src/library_contents.rs about :835 (`stick_digests`: "a picture's bytes are not in them"); `picture_digest` in `library_contents/compare.rs:409` does use the bytes for Compare, so only the edited check is blind.
 
 ## Hands-on checks (the user)
 
