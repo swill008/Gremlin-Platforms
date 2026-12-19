@@ -79,7 +79,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Proof: native/crates/core/src/device_pack.rs:4175 (`The previous file was kept as {folder_name}\imported\{backup_name}.`); pictures E:\RustBuild\cfg-shots\final\s100_7fold.png, s100_8narrow.png, s100_2save.png.
 
 210. OPEN (checked 2026-12-19) In the installed program at the user's screen scale the Device Library pane's first tab reads "Overvi…": the tab is narrower than its word (D-LIB-CONFIGS, S78). The off-screen look check at 100 % and 150 % did not show it.
-    Proof: screenshot of the installed 2.0.6 build, E:\RustBuild\cfg-shots\installed-library.png (2026-12-19 06:56); the tab row in qml/LibraryDetails.qml (objectName libraryTab_overview).
+    Proof: screenshot of the installed 2.0.6 build, E:\RustBuild\cfg-shots\installed-library.png (2026-12-19 06:56); the tab row at qml/LibraryDetails.qml:310 (objectName "libraryTab_" + the tab id).
 
 ## Hands-on checks (the user)
 
