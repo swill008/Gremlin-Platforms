@@ -63,3 +63,15 @@ The three windows drawn in the chat are approved: Plugins (list and details), th
 - A shared file names its owner's sticks: commands bound only to a device that isn't here are shown as such.
 - Not checked: whether Elite lists a new file in its Bindings folder without a restart, and what it does with devices that are missing.
 - Words (user, 2026-12-19: "lets not call it a scheme, since we dont use that in this program naming. lets say this window is a compare windows?"): never "scheme". A file's content is **keybinds** ("Alex's keybinds"); the tab is **Compare**, laid out as the Device Library's Compare (10 S79: "Compare with", "Only what's different", now and other side by side, Changed / Added / Removed); **Make Active** and the tag **Active** as for configurations.
+
+## Shared keybinds into Elite (user, 2026-12-19: "1, c we will be able to do both with a warning, using the currrent porgrams warning style. 2, ok")
+7. Both ways, each after a warning: add the shared file to Elite's folder (the user picks it in Elite's Controls menu), or add it and switch Elite to it. This replaces "read only" for these two actions only.
+8. Make Active in the plugin changes the open profile, after showing the differences; one History entry, Undo.
+Found:
+- `StartPreset.4.start` has four lines in this order: General, Ship, SRV, On Foot (SudoKrondor/EliteIntel docs, "settled 2026-10-19"; the SRV line also confirmed in characterecho-sean/ed-unofficial-patch). It REPLACES the "isn't checked yet" above.
+- So the user's On Foot commands come from KeyboardMouseOnly, the other three from Custom: the plugin reads each command from the file of its own area, never from one file.
+- Each line holds the name inside the file (`PresetName`), and that must be the file's name without version and extension: a shared file called Custom must be given its own name, in both places. EliteIntel's test: a file renamed like that was taken by the game.
+- The user already has a "Custom": a shared "Custom" must never overwrite it.
+Rules: nothing is written while EliteDangerous64.exe runs; a copy of the bindings folder is kept first; an existing file is never changed; Undo puts StartPreset back.
+EliteIntel is GPL-3.0 (like this program) and has the fullest notes on these files.
+Warning style: the amber box "Before you ..." (`qml/LibraryWarnings.qml`) with bullet lines on the page, then the main button.
