@@ -5,7 +5,7 @@ Branch `plan/program-plugins`, worktree `E:\\RustBuild\\wt\\plugins-study`, cut 
 ## State
 - A feature the user wants built LATER ("lets save that a feature we will implement"). Do NOT start: "dont start the actual build until I approve it".
 - Read in this order, all in `claude/plans/2026-12-19-program-plugins/`: DESIGN.md (the design), code/README.md (code study: six corrections, risks, build order), STUDY.md (the user's words and sources), drawings/ (8, open in a browser).
-- No question open. Hat directions for a button were answered 2026-12-19: b), Map to vJoy learns to press a hat direction from a button, built in step 1 (code/README.md, "Map to vJoy: a hat direction from a button"). Its open details (two directions at once, property, editor look) go to the spec step.
+- No question open. Hat directions for a button were answered 2026-12-19: b), Map to vJoy learns to press a hat direction from a button, built in step 1 (code/README.md, "Map to vJoy: a hat direction from a button"); and half an axis from a button too ("include the half axis command too", same file, next section). Their open details (two directions at once, axis mode or setting, full or chosen end, property names, editor look) go to the spec step.
 - The planning session's chat: `C:\Users\Stacie\.claude\projects\E--Users-Stacie-Documents-GitHub-Gremlin-Platforms\ce70103a-1e4a-458f-b691-db19965c6cfa.jsonl` (not in the app's list; 6e4e7d22-… is a near-copy).
 
 ## To do with it
