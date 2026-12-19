@@ -130,7 +130,7 @@ ApplicationWindow {
                     Button {
                         text: qsTr("Press a control")
                         enabled: !plugin.profileRunning
-                        onClicked: plugin.pressControl()
+                        onClicked: plugin.pressControl("")
                     }
                     Button {
                         text: qsTr("Cancel")

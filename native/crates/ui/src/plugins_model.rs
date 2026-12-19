@@ -99,7 +99,7 @@ use gremlin_core::sync::lock;
 use crate::plugins_port::{self, PluginRow, PortEvent};
 
 /// The roles, in order from `Qt::UserRole + 1` (CONTRACT section 5).
-pub const ROLES: [&str; 13] = [
+pub const ROLES: [&str; 14] = [
     "pluginId",
     "name",
     "version",
@@ -107,6 +107,7 @@ pub const ROLES: [&str; 13] = [
     "description",
     "can",
     "reads",
+    "writes",
     "folder",
     "dllFile",
     "sha256",
@@ -159,6 +160,7 @@ fn role_value(row: &PluginRow, role: usize) -> QVariant {
         Some("description") => text(&row.description),
         Some("can") => text(&row.can),
         Some("reads") => text(&row.reads),
+        Some("writes") => text(&row.writes),
         Some("folder") => text(&row.folder),
         Some("dllFile") => text(&row.dll_file),
         Some("sha256") => text(&row.sha256),

@@ -340,6 +340,7 @@ impl PluginHost {
                     description: f.manifest.description.clone(),
                     can: f.manifest.can.join("\n"),
                     reads: f.manifest.reads.join("\n"),
+                    writes: f.manifest.writes.join("\n"),
                     folder: f.folder.display().to_string(),
                     dll_file: f.manifest.dll.clone(),
                     sha256: f.sha256.clone(),

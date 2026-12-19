@@ -24,6 +24,8 @@ pub struct PluginRow {
     pub can: String,
     /// Which files it reads, one per line.
     pub reads: String,
+    /// Which files it may change, one per line (the manifest's `writes`).
+    pub writes: String,
     pub folder: String,
     pub dll_file: String,
     pub sha256: String,
