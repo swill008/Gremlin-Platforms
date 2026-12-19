@@ -120,8 +120,12 @@ ApplicationWindow {
             openSwap()
         else if (action === "output")
             openOutput()
-        else if (action === "save")
-            openSave()
+        else if (action === "save") {
+            if (canSave)
+                openSave()
+            else
+                showMessage(saveReason, true)
+        }
     }
 
     // | Pages (S77): one at a time, in the details' place
@@ -141,9 +145,10 @@ ApplicationWindow {
 
     function openPage(name, d, editAfter) {
         leaveThen(function() {
-            _pages[name].openFor(d)
+            // Open before it reads: a file refused at once closes it again.
             _editAfter = editAfter || ""
             pageKey = name
+            _pages[name].openFor(d)
         })
     }
     function closePage() {
@@ -370,7 +375,7 @@ ApplicationWindow {
             return [{ id: remove ? "remove" : "delete", text: remove ? "Remove from Library…" : "Delete…",
                       kind: "danger", enabled: canDelete, tip: deleteReason }]
         }
-        var save = { id: "save", text: "Save Configuration to Library…", kind: isAutosave ? "plain" : "main",
+        var save = { id: "save", text: "Save Configuration to Library…", kind: isAutosave && !isActive ? "plain" : "main",
                      enabled: canSave, tip: saveReason }
         var edit = { id: "editBindings", text: "Edit Bindings…", kind: "plain", enabled: !busy && stickHere, tip: stickReason }
         var copy = { id: "copy", text: "Copy to Another Stick…", kind: "plain", enabled: canCopy, tip: copyReason }
@@ -380,7 +385,7 @@ ApplicationWindow {
             : deviceConnected ? { id: "clear", text: "Clear Setup…", kind: "danger", enabled: free, tip: busyReason }
             : { id: "remove", text: "Remove from Library…", kind: "danger", enabled: canDelete, tip: deleteReason }
         if (isAutosave)
-            return [activate, edit, save, exporting, red]
+            return isActive ? [save, edit, exporting, red] : [activate, edit, save, exporting, red]
         if (builtIn)
             return isDevice ? [save, edit, exporting] : [isActive ? save : activate, edit, exporting, red]
         return [isDevice || isActive ? save : activate, edit, copy, exporting, red]
@@ -399,8 +404,11 @@ ApplicationWindow {
     })
 
     function openCopy() {
-        if (!hasSel)
-            return
+        // The question first: staying on a page keeps the selection.
+        if (hasSel)
+            leaveThen(_openCopy)
+    }
+    function _openCopy() {
         if (isDevice && details.hasCurrent !== true) {
             var newest = lib.newestSetup(details.key)
             if (!newest.length) {
@@ -765,7 +773,7 @@ ApplicationWindow {
 
     // The Menu key and Shift+F10: the menu on the selected row.
     function openMenuOnSelection() {
-        if (!lib)
+        if (!lib || pageOpen)
             return
         var key = lib.selected
         var rows = lib.rows
@@ -795,7 +803,7 @@ ApplicationWindow {
     Shortcut { sequences: ["Ctrl+Y", "Ctrl+Shift+Z"]; enabled: !_lib.pageOpen && !_lib._typing(); onActivated: _lib.redo() }
     Shortcut { sequence: StandardKey.Delete; enabled: !_lib.pageOpen; onActivated: _lib.deleteKey() }
     // S43: the selected row's menu from the keyboard.
-    Shortcut { sequences: ["Menu", "Shift+F10"]; onActivated: _lib.openMenuOnSelection() }
+    Shortcut { sequences: ["Menu", "Shift+F10"]; enabled: !_lib.pageOpen; onActivated: _lib.openMenuOnSelection() }
 
     ContextMenu {
         id: _rowMenu
@@ -1182,9 +1190,10 @@ ApplicationWindow {
                                     onDoubleClicked: {
                                         if (_row.isDev || _row.isFold) {
                                             _lib.lib.toggleOpen(_row.modelData.key)
-                                        } else if (!_lib.pageOpen) {
+                                        } else if (!_lib.pageOpen && !_lib.busy) {
                                             _lib.lib.select(_row.modelData.key)
-                                            if (!_lib.builtIn)
+                                            // An autosaved one is kept or made active, not copied.
+                                            if (!_lib.builtIn && !_lib.isAutosave)
                                                 _lib.openCopy()
                                         }
                                     }

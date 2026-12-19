@@ -44,36 +44,44 @@ ColumnLayout {
     readonly property bool canCompare: isSetup && (details.active !== true || details.edited === true)
     onCanCompareChanged: if (!canCompare && tab === "compare") tab = "overview"
 
-    // | What it holds: read again whenever the Library or the selection changed
+    // | What it holds: read again when another item is shown or the Library's data was
 
     property var contents: null
     property int _ticket: 0
+    readonly property int revision: lib ? (lib.revision || 0) : 0
+    // The item and the revision asked for last.
     property string _read: ""
 
     onActiveChanged: Qt.callLater(_reload)
+    onSingleChanged: Qt.callLater(_reload)
+    onRevisionChanged: Qt.callLater(_reload)
     onKeyChanged: {
         wantsLarge = false
+        // Another item's contents never show under this one's name.
+        _ticket = 0
+        contents = null
         Qt.callLater(_reload)
     }
     Component.onCompleted: Qt.callLater(_reload)
 
     function _reload() {
-        // Another item's contents never show under this one's name.
-        if (_read !== key) {
-            _read = key
-            contents = null
-        }
-        if (!active || !single || !lib || !key.length)
+        var wanted = key + "\n" + revision
+        if (!active || !single || !lib || !key.length || _read === wanted)
             return
+        _read = wanted
         _ticket = lib.contents(key)
         _compare.reload()
     }
     Connections {
         target: _pane.lib
-        function onChanged() { Qt.callLater(_pane._reload) }
         function onResult(res) {
-            if (res.op === "contents" && res.ticket === _pane._ticket)
-                _pane.contents = JSON.parse(JSON.stringify(res))
+            if (res.op !== "contents" || res.ticket !== _pane._ticket)
+                return
+            // Read again with nothing new: the tabs stay as they are.
+            var got = JSON.parse(JSON.stringify(res))
+            delete got.ticket
+            if (JSON.stringify(got) !== JSON.stringify(_pane.contents))
+                _pane.contents = got
         }
     }
 
@@ -354,7 +362,9 @@ ColumnLayout {
             active: _pane.single && _pane.tab === "map"
             sourceComponent: LibraryMap {
                 lib: _pane.lib
+                active: _pane.active
                 key: _pane.key
+                revision: _pane.revision
                 contents: _pane.contents
                 narrow: _pane.narrow
                 large: _pane.large
