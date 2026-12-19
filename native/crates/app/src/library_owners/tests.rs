@@ -2,11 +2,12 @@
 
 //! The Device Library window's Rust backend over the app's real owners (the Library's owner,
 //! the module store on a temporary modules folder, History, the open profile owner), replayed
-//! against what Python's own backend class answered for the same layout and calls
-//! (`test/golden_files/make_library_backend_expected.py`, `library_backend_expected.json`):
-//! every method the window calls, the refusals included, each answer as JSON, with the list's
-//! text and the files under the Library and the modules folder after each write. Races: two
-//! changes at once, and a change while another thread reads the list.
+//! against `library_backend_expected.json`: every method the window calls, the refusals
+//! included, each answer as JSON, with the list's text and the files under the Library, the
+//! modules and the profiles folders after each write. The file was first made by Python's own
+//! backend class (since removed) and is recorded again by this test after a change by design
+//! (10 S72-S82; `GREMLIN_RECORD_GOLDEN=1`, the diff read against the spec). Races: two changes
+//! at once, and a change while another thread reads the list.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
@@ -17,11 +18,12 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use gremlin_core::clock::{Clock, VirtualClock};
+use gremlin_core::fingerprint::sha1_hex;
 use gremlin_core::history::{FolderFiles, History};
 use gremlin_core::library::DiskFs;
 use gremlin_ui::backends::device_library::RustLibraryBackend;
 use gremlin_ui::device_library_ops::Backend;
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 
 use super::*;
 use crate::library_store::tests::{shared_store, write_layout, EnvOf, NoHistoryHost};
@@ -191,12 +193,261 @@ impl Rig {
             other => other.clone(),
         }
     }
+
+    /// The text with the temporary folders as the golden names them (the same replacements
+    /// the generator makes on its JSON text).
+    fn norm(&self, value: &Value) -> Value {
+        let mut text = serde_json::to_string(value).unwrap();
+        for (real, name) in [
+            (&self.modules, "<modules>"),
+            (&self.library, "<library>"),
+            (&self.profiles, "<profiles>"),
+            (&self.exports, "<exports>"),
+            (&self.root, "<root>"),
+        ] {
+            let real = real.display().to_string();
+            let forms = [
+                real.replace('\\', "\\\\\\\\"),
+                real.replace('\\', "\\\\"),
+                real.clone(),
+                real.replace('\\', "/"),
+            ];
+            for form in forms {
+                text = text.replace(&form, name);
+            }
+        }
+        for name in ["<modules>", "<library>", "<profiles>", "<exports>"] {
+            text = text.replace(&format!("{name}\\\\"), &format!("{name}/"));
+        }
+        serde_json::from_str(&stamps(&text)).unwrap()
+    }
+
+    fn files_below(dir: &Path) -> Vec<PathBuf> {
+        fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+            let Ok(read) = std::fs::read_dir(dir) else {
+                return;
+            };
+            for entry in read.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    walk(&path, out);
+                } else {
+                    out.push(path);
+                }
+            }
+        }
+        let mut files = Vec::new();
+        walk(dir, &mut files);
+        files.sort();
+        files
+    }
+
+    /// The Library folder: the list's text, each pack by name, the rest by sha1.
+    fn library_files(&self) -> Value {
+        let mut map = Map::new();
+        for p in Self::files_below(&self.library) {
+            let rel = p
+                .strip_prefix(&self.library)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/");
+            let value = if p.file_name().is_some_and(|n| n == "library.json") {
+                // The list's text, normalised, as its sha1.
+                let text = self.norm(&Value::String(blank_uuids(
+                    &std::fs::read_to_string(&p).unwrap(),
+                )));
+                json!(sha1_hex(text.as_str().unwrap().as_bytes(), 40))
+            } else if p.extension().is_some_and(|e| e == "gmap") {
+                json!("pack")
+            } else {
+                json!(sha1_hex(&std::fs::read(&p).unwrap(), 40))
+            };
+            map.insert(rel, value);
+        }
+        Value::Object(map)
+    }
+
+    /// Every file under the modules folder but `device.json`: path (stamps blanked) -> sha1.
+    fn modules_tree(&self) -> Value {
+        let mut entries: Vec<(String, String)> = Self::files_below(&self.modules)
+            .into_iter()
+            .filter(|p| p.file_name().is_some_and(|n| n != "device.json"))
+            .map(|p| {
+                let rel = p
+                    .strip_prefix(&self.modules)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                (stamps(&rel), sha1_hex(&std::fs::read(&p).unwrap(), 40))
+            })
+            .collect();
+        entries.sort();
+        Value::Object(entries.into_iter().map(|(k, v)| (k, v.into())).collect())
+    }
+
+    fn profiles_tree(&self) -> Value {
+        profile_files(&self.profiles)
+    }
 }
 
 impl Drop for Rig {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.root);
     }
+}
+
+/// The profile files of a profiles folder (not History's or the recovery copies): name -> sha1 of
+/// the text with the ids drawn anew blanked.
+pub(super) fn profile_files(dir: &std::path::Path) -> Value {
+    let mut names: Vec<PathBuf> = std::fs::read_dir(dir)
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_file())
+        .collect();
+    names.sort();
+    let mut map = Map::new();
+    for p in names {
+        let text = String::from_utf8_lossy(&std::fs::read(&p).unwrap()).into_owned();
+        let name = stamps(&p.file_name().unwrap().to_string_lossy());
+        map.insert(name, json!(sha1_hex(blank_uuids(&text).as_bytes(), 40)));
+    }
+    Value::Object(map)
+}
+
+/// `2026-12-DEC_14_34_46` (the archive stamp) as `<stamp>`.
+pub(super) fn stamps(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let digit = |i: usize| bytes.get(i).is_some_and(u8::is_ascii_digit);
+    let upper = |i: usize| bytes.get(i).is_some_and(u8::is_ascii_uppercase);
+    let at = |i: usize, c: u8| bytes.get(i) == Some(&c);
+    let mut out = String::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        let found = digit(i)
+            && digit(i + 1)
+            && digit(i + 2)
+            && digit(i + 3)
+            && at(i + 4, b'-')
+            && digit(i + 5)
+            && digit(i + 6)
+            && at(i + 7, b'-')
+            && upper(i + 8)
+            && upper(i + 9)
+            && upper(i + 10)
+            && at(i + 11, b'_')
+            && digit(i + 12)
+            && digit(i + 13)
+            && at(i + 14, b'_')
+            && digit(i + 15)
+            && digit(i + 16)
+            && at(i + 17, b'_')
+            && digit(i + 18)
+            && digit(i + 19);
+        // The program's own stamp since the full check 2026-12-14: `2026-03-07_04_05_06`.
+        let numbered = digit(i)
+            && digit(i + 1)
+            && digit(i + 2)
+            && digit(i + 3)
+            && at(i + 4, b'-')
+            && digit(i + 5)
+            && digit(i + 6)
+            && at(i + 7, b'-')
+            && digit(i + 8)
+            && digit(i + 9)
+            && at(i + 10, b'_')
+            && digit(i + 11)
+            && digit(i + 12)
+            && at(i + 13, b'_')
+            && digit(i + 14)
+            && digit(i + 15)
+            && at(i + 16, b'_')
+            && digit(i + 17)
+            && digit(i + 18);
+        if found || numbered {
+            out.push_str("<stamp>");
+            i += if found { 20 } else { 19 };
+        } else {
+            let c = text[i..].chars().next().unwrap();
+            out.push(c);
+            i += c.len_utf8();
+        }
+    }
+    out
+}
+
+/// What differs from run to run or by a few bytes of deflate: sizes, the photo's file and the
+/// picture's time stamp.
+pub(super) fn steady(method: &str, value: &mut Value) {
+    match value {
+        Value::Object(map) => {
+            for (key, item) in map.iter_mut() {
+                match key.as_str() {
+                    "bytes" => *item = json!(0),
+                    "sizeText" => *item = json!("<size>"),
+                    // The open profile's token (process, time, count): differs every run.
+                    "model" => *item = json!("<model>"),
+                    _ => steady(method, item),
+                }
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(|v| steady(method, v)),
+        Value::String(text) => {
+            if let Some(at) = text.find("?t=") {
+                text.truncate(at);
+                text.push_str("?t=<t>");
+            }
+        }
+        _ => {}
+    }
+    if method == "size_bytes" {
+        *value = json!(0);
+    }
+    if method == "photo" {
+        if let Some(text) = value.as_str().filter(|t| !t.is_empty()) {
+            let ext = text.rsplit('.').next().unwrap_or("").to_lowercase();
+            *value = json!(format!("<photo>.{ext}"));
+        }
+    }
+}
+
+/// The text with every uuid (36 characters, 8-4-4-4-12) as `U` and the open profile's model
+/// token (`"model": "<process>-<time>-<n>"`, kept in the list's note of it) as `M`: ids that
+/// differ from run to run.
+pub(super) fn blank_uuids(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("\"model\": \"") {
+        let from = at + "\"model\": \"".len();
+        out.push_str(&uuids_blanked(&rest[..from]));
+        out.push('M');
+        rest = &rest[from + rest[from..].find('"').unwrap_or(rest.len() - from)..];
+    }
+    out.push_str(&uuids_blanked(rest));
+    out
+}
+
+fn uuids_blanked(text: &str) -> String {
+    let b: Vec<char> = text.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < b.len() {
+        let cut = |n: usize| (i + n <= b.len()).then(|| &b[i..i + n]);
+        let is_uuid = cut(36).is_some_and(|w| {
+            w.iter().enumerate().all(|(k, c)| match k {
+                8 | 13 | 18 | 23 => *c == '-',
+                _ => c.is_ascii_hexdigit(),
+            })
+        });
+        if is_uuid {
+            out.push('U');
+            i += 36;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    out
 }
 
 fn unhex(text: &str) -> Vec<u8> {
@@ -249,16 +500,27 @@ pub(super) fn today(method: &str, args: Vec<Value>) -> Option<(String, Vec<Value
     Some((name.to_owned(), args))
 }
 
-/// Every call the Python backend answered, made again through the program's backend in
-/// order: the same calls work and are refused alike. What they answer and leave on disk is
-/// not compared since 10 S72-S82 (a configuration's name, dates and active mark, its new
-/// words, the pictures taken out): the focused tests below pin those.
+/// The calls whose answers are tokens of the run (History's entries, the group token): they
+/// are made, and not compared.
+fn skipped(method: &str) -> bool {
+    matches!(method, "recorded_since" | "begin_group")
+}
+
+/// Every call the Python backend was asked, made again through the program's backend in order
+/// (`today` names the call the program has now), and compared with what the program answered
+/// when this was last recorded and reviewed: each answer, the Library folder, the modules
+/// folder and the profiles folder after each write. Where behaviour changed by design
+/// (10 S72-S82) the recorded answer is the new one; to record again run this test once with
+/// `GREMLIN_RECORD_GOLDEN=1` and read the diff of `library_backend_expected.json` against the
+/// spec before committing it.
 #[test]
-fn every_call_of_the_python_backend_still_works_or_is_refused_alike() {
+fn every_call_of_the_python_backend_gives_the_recorded_answer_and_leaves_the_recorded_files() {
     let rig = Rig::new();
     let golden = golden();
     let calls = golden["calls"].as_array().unwrap();
     assert!(calls.len() > 100);
+    let record = std::env::var_os("GREMLIN_RECORD_GOLDEN").is_some();
+    let mut recorded: Vec<Value> = Vec::new();
     for (i, call) in calls.iter().enumerate() {
         let method = call["method"].as_str().unwrap();
         rig.set_time(call["at"].as_f64().unwrap() as u64);
@@ -271,19 +533,74 @@ fn every_call_of_the_python_backend_still_works_or_is_refused_alike() {
             .iter()
             .map(|a| rig.real_value(a))
             .collect();
-        let Some((method, args)) = today(method, args) else {
+        let Some((now, args)) = today(method, args) else {
             continue;
         };
         let out = rig
             .backend
-            .call(&method, args)
+            .call(&now, args)
             .unwrap_or_else(|f| json!({"raised": format!("{}: {}", f.kind, f.message)}));
         let label = format!("call {i}: {method} {}", call["args"]);
-        if let Some(want) = call["out"].get("ok") {
-            assert_eq!(out.get("ok"), Some(want), "{label}: {out}");
+        let mut got = rig.norm(&out);
+        steady(method, &mut got);
+        if skipped(method) {
+            got = Value::Null;
+        }
+        let writes = !call["library"].is_null();
+        let (library, modules, profiles) = if writes {
+            let mut files = rig.library_files();
+            steady("", &mut files);
+            (files, rig.modules_tree(), rig.profiles_tree())
+        } else {
+            (Value::Null, Value::Null, Value::Null)
+        };
+        if record {
+            let mut entry = call.clone();
+            entry["out"] = got;
+            entry["library"] = library;
+            entry["modules"] = modules;
+            entry["profiles"] = profiles;
+            recorded.push(entry);
+            continue;
+        }
+        assert_eq!(got, call["out"], "{label}: the answer");
+        if writes {
+            same_files(
+                &library,
+                &call["library"],
+                &format!("{label}: the Library folder"),
+            );
+            assert_eq!(modules, call["modules"], "{label}: the modules folder");
+            assert_eq!(profiles, call["profiles"], "{label}: the profiles folder");
         }
     }
+    if record {
+        let text = serde_json::to_string_pretty(&json!({"calls": recorded})).unwrap();
+        std::fs::write(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../test/golden_files/library_backend_expected.json"),
+            text + "\n",
+        )
+        .unwrap();
+    }
     let _ = (&rig.owners, &rig.os);
+}
+
+/// Equal, or the first file that differs and its first differing line.
+fn same_files(got: &Value, want: &Value, label: &str) {
+    if got == want {
+        return;
+    }
+    let (got, want) = (got.as_object().unwrap(), want.as_object().unwrap());
+    for key in got.keys().chain(want.keys()) {
+        if got.get(key) != want.get(key) {
+            panic!(
+                "{label}: {key} differs:\n now: {:?}\n recorded: {:?}",
+                got.get(key),
+                want.get(key)
+            );
+        }
+    }
 }
 
 const LEFT_ID: &str = "97b77b40-07d8-11f0-8028-444553540000";

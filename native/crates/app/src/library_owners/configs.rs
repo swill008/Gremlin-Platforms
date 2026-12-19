@@ -390,7 +390,7 @@ impl AppLibraryOwners {
     fn device_extras(&self, device: &DeviceRow, contents: &Map<String, Value>) -> (Value, Value) {
         let profiles = self.host.profiles();
         let mut rows: Vec<Value> = Vec::new();
-        if let Some(row) = profiles.open_profile_row(&[device.guid.clone()], false) {
+        if let Some(row) = profiles.open_profile_row(std::slice::from_ref(&device.guid), false) {
             let mut modes = 0usize;
             let read = profiles.read(&row.path, &mut |model| {
                 modes = modes_of(model, &device.guid);

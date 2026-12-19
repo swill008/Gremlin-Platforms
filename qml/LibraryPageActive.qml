@@ -50,24 +50,32 @@ Item {
         title = "Make “" + label + "” active?"
         crumb = d.deviceName + " › " + label
         edits = "new"
+        _changing = false
         _before.reset()
         replan()
     }
 
+    // From the main button to its answer: the refresh in between is this change's own.
+    property bool _changing: false
+
     function replan() {
-        if (!active || !lib || sourceKey === "")
+        if (!active || !lib || sourceKey === "" || _changing)
             return
         plan = null
         planTicket = lib.planActive(sourceKey, _before.planChoices())
     }
     function accept() {
+        _changing = true
         lib.makeActive(sourceKey, _before.choices(), edited ? edits : "")
     }
     Connections {
         target: _page.lib
         function onResult(res) {
-            if (res.op === "makeActive" && !res.ok)
-                _page.replan()
+            if (res.op === "makeActive") {
+                _page._changing = false
+                if (!res.ok)
+                    _page.replan()
+            }
             if (res.op !== "planActive" || res.ticket !== _page.planTicket)
                 return
             _page.plan = res
