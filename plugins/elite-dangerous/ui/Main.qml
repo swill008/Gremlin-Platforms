@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The Elite Dangerous plugin's window (15-plugins S11, S15-S20): Elite's commands by area in
-// folding groups, Map to Control, vJoy Order, the Elite folder and what changed in Elite.
+// folding groups, the Keybinds bar (import, Make Active), Their hardware, Map to Control,
+// Rebind in Elite, vJoy Order, Elite's Bindings folder and what changed in Elite.
 // It runs in a child context that sees only `plugin` (the PluginBridge, CONTRACT section 5)
 // and the shared pieces (Gremlin.Shared, Gremlin.Style); never `backend`.
 // Every call to the plugin is asynchronous: plugin.call() gives an id, the reply comes in
@@ -14,6 +15,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Menus
 import Gremlin.Shared
 import Gremlin.Style
 
@@ -35,7 +37,8 @@ ApplicationWindow {
         defaultWidth: Style.fitWidth(Style.dp(1200), Screen)
         defaultHeight: Style.fitHeight(Style.dp(820), Screen)
     }
-    EscapeCloses { host: _root }
+    // Esc closes a press popup first (a menu closes itself first); the window stays open.
+    EscapeCloses { host: _root; enabled: _root._pressFor === "" }
 
     // ---- State -----------------------------------------------------------------------------
     readonly property var areas: [
@@ -44,7 +47,9 @@ ApplicationWindow {
         { id: "srv", name: "SRV" },
         { id: "on-foot", name: "On Foot" }
     ]
-    readonly property string area: areas[_tabs.currentIndex].id
+    // The Compare tab is the fifth; the area stays the last real one while it shows.
+    readonly property string area: areas[Math.min(_tabs.currentIndex, 3)].id
+    readonly property bool _compareTab: _tabs.currentIndex === 4
     readonly property bool wide: width >= Style.dp(1000)
 
     property var _pending: ({})        // request id -> {kind, ctx}
@@ -53,7 +58,28 @@ ApplicationWindow {
     property string _error: ""
     property string _note: ""
 
-    property var _settings: ({ eliteFolder: "", standardFolder: "", found: false })
+    property var _settings: ({ bindingsFolder: "", standardFolder: "", bindingsFound: false })
+    property bool _readOk: false       // the last read of Elite's keybinds worked
+    property bool _readKnown: false    // an answer to that read has come
+    property bool _bindingsMissing: false
+    property var _kb: ({ active: "", items: [] })      // keybinds: the game's own and imported
+    property string _kbId: ""          // the keybinds on show ("" = the active ones until loaded)
+    property var _hardware: ({ devices: [] })
+    property var _myDevices: []
+    property bool _importOpen: false
+    property var _compare: null
+    property string _compareWith: ""
+    property bool _compareOnlyDiff: false
+    property var _inUse: null          // {used, for: "map"|"rebind"}
+    property bool _inUseOk: false      // Use Anyway was chosen for the control now shown
+    property var _rebindCmd: null      // the command being rebound
+    property var _rebindControl: null
+    property var _pendingRebind: null  // {cmd, control}: mine waits while the other command changes
+    property string _afterRebind: ""   // "map" or "pending": what goes on after the other rebind
+    property var _check: null          // the vJoy Order Check reply being shown
+    property string _lastUndo: ""      // "files" or "bindings": what Undo takes back
+    property var _menuCmd: null
+    property string _menuGroup: ""
     property var _areaCounts: ({})
     property var _lists: ({})          // area id -> groups
     property var _openMap: ({})        // "area|group" -> bool, what the user opened or closed
@@ -102,6 +128,7 @@ ApplicationWindow {
         function onControlPressed(json) { _root._pressed(JSON.parse(json)) }
         function onPressRefused(text) {
             _root._pressFor = ""
+            _pressPopup.done()
             _root._pressText = text
         }
         function onProfileChanged() { _root.refreshLinks() }
@@ -120,30 +147,92 @@ ApplicationWindow {
                 : qsTr("The plugin could not do that.")
             if (kind === "preview" || kind === "map")
                 _request = null
+            if (kind === "areas" || kind === "list") {
+                // The read failed: nothing from an earlier read stays on show.
+                _readOk = false
+                _readKnown = true
+                _bindingsMissing = true
+                _clearRead()
+            }
             return
         }
         var r = reply.result || {}
         if (kind === "settings") {
             _settings = r
-            _folderField.text = r.eliteFolder || ""
+            _folderField.text = r.bindingsFolder || ""
+            _gameField.text = r.gameFolder || ""
         } else if (kind === "set_settings") {
             // The new folder was taken: an error from the old one no longer applies.
             _error = ""
-            _lists = ({})
+            _clearRead()
             ask("settings", {}, "settings")
-            ask("areas", {}, "areas")
+            ask("areas", _kbArgs({}), "areas")
             loadArea()
         } else if (kind === "areas") {
             var counts = ({})
             for (var i = 0; i < r.length; i++)
                 counts[r[i].id] = r[i].count
             _areaCounts = counts
+            _readOk = true
+            _readKnown = true
         } else if (kind === "list") {
             var lists = _lists
             lists[ctx] = r.groups || []
             _lists = lists
+            _bindingsMissing = false
             if (ctx === area)
                 rebuild()
+        } else if (kind === "keybinds") {
+            _kb = r
+            var keep = false
+            for (var ki = 0; ki < (r.items || []).length; ki++)
+                if (r.items[ki].id === _kbId) keep = true
+            if (!keep) {
+                // The first answer names the active keybinds (already read); a deleted one
+                // sends the window back to them.
+                var first = !_kbId.length
+                _kbId = r.active || ""
+                if (!first && _kbId) _switchKeybinds()
+            }
+            _syncPicker()
+        } else if (kind === "import") {
+            _importOpen = false
+            _importPath.text = ""
+            _note = qsTr("Imported %1.").arg(r.name || "")
+            if (r.id) _kbId = r.id
+            ask("keybinds", {}, "keybinds")
+            _switchKeybinds()
+        } else if (kind === "hardware") {
+            _hardware = r
+        } else if (kind === "set_hardware") {
+            _hardware = r.devices ? r : _hardware
+            ask("hardware", { keybinds: _kbId }, "hardware")
+            _lists = ({})
+            _clearSel()
+            loadArea()
+        } else if (kind === "makeplan") {
+            _applyPlan(r, qsTr("%1 is now active in Elite.").arg(_kbItem() ? _kbItem().name : ""))
+            ask("keybinds", {}, "keybinds")
+            ask("settings", {}, "settings")
+            refreshLinks()
+        } else if (kind === "rebindplan") {
+            if (_applyPlan(r, qsTr("Rebound %1 in Elite.").arg(_rebindCmd ? _rebindCmd.name : ""))) {
+                _rebindCmd = null
+                _rebindControl = null
+                _inUse = null
+                _lists = ({})
+                loadArea()
+                refreshLinks()
+                _continueAfterRebind()
+            }
+        } else if (kind === "inuse") {
+            var used = r.used || []
+            _inUse = used.length ? { used: used, "for": ctx } : null
+            _inUseOk = false
+            if (!used.length && ctx === "rebind")
+                _doRebind()
+        } else if (kind === "compare") {
+            _compare = r
         } else if (kind === "preview") {
             if (r.offer === "none") {
                 _request = null
@@ -174,25 +263,159 @@ ApplicationWindow {
         } catch (e) {
             _linked = []
         }
-        ask("changes", { linked: _linked }, "changes")
+        ask("changes", _kbArgs({ linked: _linked }), "changes")
     }
 
     function loadArea() {
         if (_lists[area] === undefined)
-            ask("list_commands", { area: area }, "list", area)
+            ask("list_commands", _kbArgs({ area: area }), "list", area)
         else
             rebuild()
     }
 
     function reloadAll() {
-        _lists = ({})
+        _clearRead()
+        _readKnown = false
         _error = ""
         ask("settings", {}, "settings")
-        ask("areas", {}, "areas")
+        ask("keybinds", {}, "keybinds")
+        ask("areas", _kbArgs({}), "areas")
         ask("vjoy_order", {}, "order")
         refreshLinks()
         loadArea()
         _loadModes()
+        _loadMyDevices()
+        if (_imported()) ask("hardware", { keybinds: _kbId }, "hardware")
+    }
+
+    // Nothing from an earlier read stays on show (gripe 6).
+    function _clearRead() {
+        _areaCounts = ({})
+        _lists = ({})
+        _groupInfo = ({})
+        _changed = []
+        _rows.clear()
+        _clearSel()
+        _readOk = false
+    }
+
+    function _clearSel() {
+        _sel = null
+        _preview = null
+        _request = null
+        _inUse = null
+        _inUseOk = false
+    }
+
+    // Every reading method takes the keybinds on show.
+    function _kbArgs(a) {
+        if (_kbId.length) a.keybinds = _kbId
+        return a
+    }
+
+    function _kbItem() {
+        var items = _kb.items || []
+        for (var i = 0; i < items.length; i++)
+            if (items[i].id === _kbId) return items[i]
+        return null
+    }
+
+    function _imported() {
+        var it = _kbItem()
+        return !!it && it.source === "imported"
+    }
+
+    function _syncPicker() {
+        var items = _kb.items || []
+        for (var i = 0; i < items.length; i++)
+            if (items[i].id === _kbId) { _kbBox.currentIndex = i; return }
+    }
+
+    // The picker chose other keybinds (or the first answer named the active ones).
+    function _switchKeybinds() {
+        _clearRead()
+        _compare = null
+        _hardware = ({ devices: [] })
+        _error = ""
+        ask("areas", _kbArgs({}), "areas")
+        loadArea()
+        refreshLinks()
+        if (_imported()) ask("hardware", { keybinds: _kbId }, "hardware")
+        if (_compareTab) _loadCompare()
+    }
+
+    function _loadMyDevices() {
+        try {
+            _myDevices = JSON.parse(plugin.devices())
+        } catch (e) {
+            _myDevices = []
+        }
+    }
+
+    function _loadCompare() {
+        var other = _compareWith
+        if (!other.length) {
+            var items = _kb.items || []
+            for (var i = 0; i < items.length; i++)
+                if (items[i].id !== _kbId) { other = items[i].id; break }
+        }
+        if (!other.length) { _compare = null; return }
+        ask("compare", { left: _kbId, right: other, area: area,
+                         onlyDifferent: _compareOnlyDiff }, "compare")
+    }
+
+    function importKeybinds() {
+        _error = ""
+        ask("import_keybinds", { path: _importPath.text.trim() }, "import")
+    }
+
+    function makeActive() {
+        var it = _kbItem()
+        if (!it) return
+        _error = ""
+        _note = ""
+        refreshLinks()
+        ask("make_active_plan", { keybinds: _kbId, name: it.name }, "makeplan")
+    }
+
+    function _j(v) {
+        if (typeof v !== "string") return v || ({})
+        try { return JSON.parse(v) } catch (e) { return ({}) }
+    }
+
+    // Writes the files of a plan (backup, patch, read back: the host does it) and says so.
+    function _applyPlan(plan, doneText) {
+        var res = _j(plugin.applyFiles(JSON.stringify(plan)))
+        if (res.ok === false || res.error) {
+            _error = (res.error && res.error.text) ? res.error.text : (res.error || qsTr("Gremlin could not change Elite's files."))
+            return false
+        }
+        _lastUndo = "files"
+        _filesUndo = true
+        _note = doneText
+        return true
+    }
+
+    function undoFiles() {
+        _error = ""
+        var res = _j(plugin.undoFiles())
+        if (res.ok === false || res.error) {
+            _error = (res.error && res.error.text) ? res.error.text : (res.error || qsTr("Gremlin could not undo that."))
+            return
+        }
+        _filesUndo = false
+        _lastUndo = ""
+        _note = qsTr("Undone: Elite's files are as they were.")
+        _lists = ({})
+        ask("keybinds", {}, "keybinds")
+        loadArea()
+        refreshLinks()
+    }
+
+    // Undo in the right-click menu takes back the last thing done.
+    function undoLast() {
+        if (_lastUndo === "files") undoFiles()
+        else undo()
     }
 
     function _loadModes() {
@@ -205,8 +428,11 @@ ApplicationWindow {
         _modeBox.currentIndex = i < 0 ? 0 : i
     }
 
+    property bool _filesUndo: false
+
     Component.onCompleted: reloadAll()
-    onAreaChanged: { _sel = null; _request = null; _preview = null; loadArea() }
+    onAreaChanged: { _clearSel(); loadArea(); if (_compareTab) _loadCompare() }
+    on_CompareTabChanged: if (_compareTab) _loadCompare()
 
     // ---- The list --------------------------------------------------------------------------
     ListModel { id: _rows }
@@ -335,11 +561,13 @@ ApplicationWindow {
         return text
     }
 
+    // purpose: "map", "rebind" or "order:<index>". Every press shows the popup.
     function startPress(purpose) {
         _error = ""
         _pressText = ""
         _pressFor = purpose
-        plugin.pressControl()
+        plugin.pressControl(purpose === "rebind" ? '["axis","button","hat","key","mouse"]' : "")
+        _pressPopup.open()
     }
 
     function cancelPress() {
@@ -350,31 +578,191 @@ ApplicationWindow {
     function _pressed(c) {
         var purpose = _pressFor
         _pressFor = ""
+        _pressPopup.done()
         if (purpose === "map") {
             _control = c
             refreshPreview()
+        } else if (purpose === "rebind") {
+            _rebindControl = c
+            ask("in_use", _kbArgs({ control: c, area: _rebindCmd ? (_rebindCmd.area || area) : area,
+                                    command: _rebindCmd ? _rebindCmd.id : "" }), "inuse", "rebind")
         } else if (purpose.indexOf("order:") === 0) {
-            var idx = parseInt(purpose.substring(6))
-            if (!c.isVjoy) {
-                _error = qsTr("That control is not on a vJoy device. Press a control on the vJoy device Elite means.")
-                return
-            }
-            var devices = _order.devices.slice()
-            devices[idx] = { eliteIndex: devices[idx].eliteIndex, vjoy: c.vjoyId, confirmed: true }
-            ask("set_vjoy_order", { devices: devices }, "set_order")
+            _check = _checkReply(parseInt(purpose.substring(6)), c)
+        }
+    }
+
+    // ---- vJoy Order: Check ----------------------------------------------------------------
+    function _listText(nums) {
+        if (nums.length === 1) return String(nums[0])
+        return nums.slice(0, nums.length - 1).join(", ") + " " + qsTr("and") + " " + nums[nums.length - 1]
+    }
+
+    // Follows the pressed control through the open profile (in the window's Mode) to the vJoy
+    // devices it sends to, and says what that means for this row of the order.
+    function _checkReply(idx, c) {
+        var vjoys = []
+        if (c.isVjoy) {
+            vjoys.push(c.vjoyId)
+        } else {
+            var mode = _modes.all.length ? _modes.all[_modeBox.currentIndex] : _modes.current
+            var t = _j(plugin.controlTargets(JSON.stringify(c), mode)).targets || []
+            for (var i = 0; i < t.length; i++)
+                if (vjoys.indexOf(t[i].vjoy) < 0) vjoys.push(t[i].vjoy)
+        }
+        vjoys.sort(function (a, b) { return a - b })
+        var current = _order.devices[idx].vjoy
+        if (!vjoys.length)
+            return { index: idx, text: qsTr("This control doesn't send to a vJoy device in this profile."),
+                     picks: [] }
+        if (vjoys.length === 1 && vjoys[0] === current) {
+            _setOrder(idx, current)
+            return { index: idx, text: qsTr("This control sends to vJoy device %1, as the order says.").arg(current),
+                     picks: [] }
+        }
+        if (vjoys.length === 1)
+            return { index: idx,
+                     text: qsTr("This control sends to vJoy device %1, not vJoy device %2.")
+                           .arg(vjoys[0]).arg(current),
+                     picks: vjoys }
+        return { index: idx,
+                 text: qsTr("This control sends to vJoy devices %1. Pick one:").arg(_listText(vjoys)),
+                 picks: vjoys }
+    }
+
+    function _setOrder(idx, vjoy) {
+        var devices = _order.devices.slice()
+        devices[idx] = { eliteIndex: devices[idx].eliteIndex, vjoy: vjoy, confirmed: true }
+        ask("set_vjoy_order", { devices: devices }, "set_order")
+    }
+
+    function useVjoy(idx, vjoy) {
+        _setOrder(idx, vjoy)
+        _check = null
+    }
+
+    // ---- Rebind in Elite -------------------------------------------------------------------
+    function startRebind(cmd) {
+        var it = _kbItem()
+        if (it && !it.active) {
+            _error = qsTr("Rebind changes the keybinds that are active in Elite. Make these active first.")
+            return
+        }
+        _rebindCmd = cmd
+        _inUse = null
+        startPress("rebind")
+    }
+
+    function _doRebind() {
+        if (!_rebindCmd || !_rebindControl) return
+        var slot = (_rebindCmd.axis || _rebindCmd.kind === "axis") ? "binding" : "primary"
+        ask("rebind_plan", { command: _rebindCmd.id, slot: slot, control: _rebindControl }, "rebindplan")
+    }
+
+    // After one command's rebind: the other half of an In Use choice goes on.
+    function _continueAfterRebind() {
+        var next = _afterRebind
+        _afterRebind = ""
+        if (next === "pending" && _pendingRebind) {
+            _rebindCmd = _pendingRebind.cmd
+            _rebindControl = _pendingRebind.control
+            _pendingRebind = null
+            _doRebind()
+        } else if (next === "map") {
+            refreshPreview()
+        }
+    }
+
+    // Change <command>: the command that holds the control gets a new control first.
+    function changeOther(forWhat) {
+        var u = _inUse && _inUse.used.length ? _inUse.used[0] : null
+        if (!u) return
+        var other = { id: u.command, name: u.name, area: u.area }
+        if (forWhat === "rebind") {
+            _pendingRebind = { cmd: _rebindCmd, control: _rebindControl }
+            _afterRebind = "pending"
+        } else {
+            _afterRebind = "map"
+        }
+        _inUse = null
+        _rebindCmd = other
+        startPress("rebind")
+    }
+
+    function changeMine(forWhat) {
+        _inUse = null
+        if (forWhat === "rebind") {
+            startPress("rebind")
+        } else {
+            _control = null
+            _preview = null
+            _request = null
+            startPress("map")
+        }
+    }
+
+    // ---- Right-click menus -----------------------------------------------------------------
+    function _copyText(t) {
+        _clip.text = t
+        _clip.selectAll()
+        _clip.copy()
+        _clip.text = ""
+    }
+
+    function _cmdAction(action, cmd, group) {
+        if (!cmd) return
+        if (action === "bind") {
+            pick(JSON.stringify(cmd), group)
+            startPress("map")
+        } else if (action === "find") {
+            var f = _j(plugin.findUses(cmd.id)).bindings || []
+            if (!f.length) _note = qsTr("%1 is not used in any binding.").arg(cmd.name)
+        } else if (action === "goto") {
+            var g = _j(plugin.findUses(cmd.id)).bindings || []
+            if (g.length) plugin.goToBinding(JSON.stringify(g[0]))
+            else _note = qsTr("%1 is not used in any binding.").arg(cmd.name)
+        } else if (action === "remove") {
+            _j(plugin.removeBindings(cmd.id))
+            _lastUndo = "bindings"
+            refreshLinks()
+            _note = qsTr("Removed the bindings of %1.").arg(cmd.name)
+        } else if (action === "copy-name") {
+            _copyText(cmd.name)
+        } else if (action === "copy-key") {
+            _copyText(boundText(cmd))
+        } else if (action === "rebind") {
+            startRebind(cmd)
+        } else if (action === "undo") {
+            undoLast()
+        }
+    }
+
+    function _groupAction(action, group) {
+        if (action === "open-all") {
+            setAll(true)
+        } else if (action === "close-all") {
+            setAll(false)
+        } else if (action === "close-others") {
+            var m = _openMap
+            var groups = _lists[area] || []
+            for (var i = 0; i < groups.length; i++)
+                m[area + "|" + groups[i].name] = groups[i].name === group
+            _openMap = m
+            rebuild()
         }
     }
 
     function refreshPreview() {
         _request = null
         _preview = null
+        _inUse = null
+        _inUseOk = false
         if (!_sel) return
         if (_sel.offer === "none") {
             _preview = { refused: _sel.reason || "" }
             return
         }
         if (!_control) return
-        ask("make_binding", { area: area, command: _sel.id, input: _control }, "preview")
+        ask("make_binding", _kbArgs({ area: area, command: _sel.id, input: _control }), "preview")
     }
 
     function _withChoices(req) {
@@ -389,6 +777,17 @@ ApplicationWindow {
             _preview = JSON.parse(plugin.previewBindings(JSON.stringify(_withChoices(_request))))
         } catch (e) {
             _preview = { refused: qsTr("Gremlin could not check this change.") }
+            return
+        }
+        // Is the control Elite will get already used by another command? (the amber box)
+        if (!_preview.refused && !_inUse) {
+            var acts = _request.actions || []
+            for (var i = 0; i < acts.length; i++)
+                if (acts[i].type === "map-to-vjoy" || acts[i].type === "map-to-keyboard") {
+                    ask("in_use", _kbArgs({ control: acts[i], area: area, command: _sel ? _sel.id : "" }),
+                        "inuse", "map")
+                    break
+                }
         }
     }
 
@@ -396,7 +795,7 @@ ApplicationWindow {
         _error = ""
         _note = ""
         if (!_sel || !_control) return
-        ask("make_binding", { area: area, command: _sel.id, input: _control }, "map")
+        ask("make_binding", _kbArgs({ area: area, command: _sel.id, input: _control }), "map")
     }
 
     function _doAdd(req) {
@@ -415,6 +814,7 @@ ApplicationWindow {
         if ((res.willTick || []).length)
             note += " " + qsTr("Ticked in the vJoy output module: %1.").arg(res.willTick.join(", "))
         _note = note
+        _lastUndo = "bindings"
         refreshLinks()
         refreshPreview()
     }
@@ -471,6 +871,17 @@ ApplicationWindow {
         return lines
     }
 
+    // Imported keybinds show theirs -> mine; the others show what Elite has.
+    function rowText(cmd) {
+        if (_imported() && cmd.theirs !== undefined) {
+            var mine = cmd.mine || ""
+            if (cmd.mineFrom === "empty" || !mine.length) mine = qsTr("Leave empty")
+            else if (cmd.mineFrom === "recommended") mine = qsTr("%1 (recommended)").arg(mine)
+            return (cmd.theirs || qsTr("Nothing bound")) + "  →  " + mine
+        }
+        return boundText(cmd)
+    }
+
     function boundText(cmd) {
         var b = cmd.bound || []
         if (!b.length) return qsTr("Nothing bound in Elite")
@@ -508,14 +919,16 @@ ApplicationWindow {
                         color: Style.fgStrong
                     }
                     StatePill {
-                        text: _root._settings.found ? qsTr("Folder found") : qsTr("Folder not found")
-                        tone: _root._settings.found ? "ok" : "warn"
+                        objectName: "eliteFolderChip"
+                        visible: _root._readKnown
+                        text: _root._readOk ? qsTr("Folder found") : qsTr("Folder not found")
+                        tone: _root._readOk ? "ok" : "warn"
                     }
                     Label {
                         Layout.fillWidth: true
                         elide: Text.ElideMiddle
                         color: Style.fgMuted
-                        text: _root._settings.eliteFolder
+                        text: _root._settings.bindingsFolder || ""
                     }
                     Label {
                         visible: _root._working
@@ -526,7 +939,9 @@ ApplicationWindow {
                 LibraryWarnings {
                     objectName: "eliteErrors"
                     title: qsTr("Something went wrong")
-                    lines: _root._error.length ? [_root._error] : []
+                    lines: _root._error.length ? [_root._error]
+                        : (_root._readKnown && !_root._readOk && _root._settings.bindingsProblem)
+                            ? [_root._settings.bindingsProblem] : []
                 }
                 Label {
                     visible: _root._note.length > 0
@@ -534,6 +949,88 @@ ApplicationWindow {
                     wrapMode: Text.Wrap
                     color: Style.okText
                     text: _root._note
+                }
+
+                // Keybinds bar: which keybinds are on show, import, make active.
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.dp(6)
+                    spacing: Style.dp(10)
+                    Label { text: qsTr("Keybinds"); color: Style.fgMuted }
+                    ComboBox {
+                        id: _kbBox
+                        objectName: "eliteKeybinds"
+                        Layout.preferredWidth: Style.dp(300)
+                        model: (_root._kb.items || []).map(function (it) {
+                            return it.source === "imported" ? qsTr("%1 (imported)").arg(it.name) : it.name
+                        })
+                        onActivated: function (i) {
+                            _root._kbId = _root._kb.items[i].id
+                            _root._switchKeybinds()
+                        }
+                    }
+                    Button {
+                        objectName: "eliteImportKeybinds"
+                        text: qsTr("Import Keybinds…")
+                        onClicked: _root._importOpen = !_root._importOpen
+                    }
+                    Button {
+                        objectName: "eliteMakeActive"
+                        text: qsTr("Make Active")
+                        enabled: !!_root._kbItem() && !_root._kbItem().active
+                        onClicked: _root.makeActive()
+                    }
+                    Button {
+                        objectName: "eliteUndoFiles"
+                        text: qsTr("Undo in Elite")
+                        enabled: _root._filesUndo
+                        onClicked: _root.undoFiles()
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        color: Style.fgMuted
+                        text: {
+                            var items = _root._kb.items || []
+                            for (var i = 0; i < items.length; i++)
+                                if (items[i].id === _root._kb.active)
+                                    return qsTr("Active in Elite: %1").arg(items[i].name)
+                            return ""
+                        }
+                    }
+                }
+                // Import Keybinds…: the path of the file (a plugin cannot use the program's file picker).
+                RowLayout {
+                    visible: _root._importOpen
+                    Layout.fillWidth: true
+                    spacing: Style.dp(10)
+                    TextField {
+                        id: _importPath
+                        objectName: "eliteImportPath"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.dp(36)
+                        placeholderText: qsTr("The path of a .binds file")
+                        onAccepted: if (text.trim().length) _root.importKeybinds()
+                    }
+                    Button {
+                        objectName: "eliteImportDo"
+                        text: qsTr("Import")
+                        enabled: _importPath.text.trim().length > 0
+                        onClicked: _root.importKeybinds()
+                    }
+                    Button { text: qsTr("Cancel"); onClicked: _root._importOpen = false }
+                }
+
+                // Step 1 for imported keybinds: their hardware to mine.
+                HardwareSection {
+                    visible: _root._imported()
+                    Layout.fillWidth: true
+                    devices: _root._hardware.devices || []
+                    myDevices: _root._myDevices
+                    onSwapChosen: function (key, swap) {
+                        _root.ask("set_hardware", { keybinds: _root._kbId, key: key, swap: swap },
+                                  "set_hardware")
+                    }
                 }
             }
 
@@ -566,8 +1063,40 @@ ApplicationWindow {
                                     ? "  " + _root._areaCounts[modelData.id] : "")
                             }
                         }
+                        TabButton { objectName: "eliteCompareTab"; text: qsTr("Compare") }
                     }
                     RowLayout {
+                        visible: _root._compareTab
+                        Layout.fillWidth: true
+                        spacing: Style.dp(10)
+                        Label { text: qsTr("Compare with"); color: Style.fgMuted }
+                        ComboBox {
+                            id: _withBox
+                            Layout.fillWidth: true
+                            model: (_root._kb.items || []).filter(function (it) { return it.id !== _root._kbId })
+                            textRole: "name"
+                            onActivated: function (i) {
+                                _root._compareWith = model[i].id
+                                _root._loadCompare()
+                            }
+                        }
+                        CheckBox {
+                            text: qsTr("Only Differences")
+                            checked: _root._compareOnlyDiff
+                            onToggled: { _root._compareOnlyDiff = checked; _root._loadCompare() }
+                        }
+                    }
+                    CompareView {
+                        visible: _root._compareTab
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.dp(520)
+                        result: _root._compare
+                        leftTitle: _root._kbItem() ? _root._kbItem().name : ""
+                        rightTitle: _withBox.currentIndex >= 0 && _withBox.model[_withBox.currentIndex]
+                            ? _withBox.model[_withBox.currentIndex].name : ""
+                    }
+                    RowLayout {
+                        visible: !_root._compareTab
                         Layout.fillWidth: true
                         spacing: Style.dp(10)
                         TextField {
@@ -582,6 +1111,7 @@ ApplicationWindow {
                         Button { text: qsTr("Close All"); onClicked: _root.setAll(false) }
                     }
                     Rectangle {
+                        visible: !_root._compareTab
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.dp(520)
                         color: Style.bgWell
@@ -643,7 +1173,17 @@ ApplicationWindow {
                                 }
                                 MouseArea {
                                     anchors.fill: parent
-                                    onClicked: _root.toggleGroup(_head.section)
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    onClicked: function (mouse) {
+                                        if (mouse.button === Qt.RightButton) {
+                                            _root._menuGroup = _head.section
+                                            _groupMenu.command = null
+                                            _groupMenu.heading = true
+                                            _groupMenu.openAt(_head, mouse.x, mouse.y)
+                                        } else {
+                                            _root.toggleGroup(_head.section)
+                                        }
+                                    }
                                 }
                                 Rectangle {
                                     visible: _head.activeFocus
@@ -662,6 +1202,8 @@ ApplicationWindow {
                                 readonly property var cmd: kind === "cmd" ? JSON.parse(json) : null
                                 readonly property bool picked: !!cmd && !!_root._sel
                                     && _root._sel.id === cmd.id
+                                readonly property bool mapped: !!cmd && cmd.offer !== "none"
+                                    && !!_root._linkedIds()[cmd.id]
                                 visible: kind === "cmd"
                                 width: _list.width
                                 height: kind === "cmd" ? Style.dp(48) : 0
@@ -694,14 +1236,12 @@ ApplicationWindow {
                                         Layout.preferredWidth: 4
                                         elide: Text.ElideRight
                                         color: Style.fgMuted
-                                        text: _rowItem.cmd ? _root.boundText(_rowItem.cmd) : ""
+                                        text: _rowItem.cmd ? _root.rowText(_rowItem.cmd) : ""
                                     }
                                     StatePill {
-                                        visible: !!_rowItem.cmd && _rowItem.cmd.offer !== "none"
-                                        text: _rowItem.cmd && _root._linkedIds()[_rowItem.cmd.id]
-                                            ? qsTr("Mapped") : qsTr("Can map")
-                                        tone: _rowItem.cmd && _root._linkedIds()[_rowItem.cmd.id]
-                                            ? "ok" : "soft"
+                                        visible: _rowItem.mapped
+                                        text: qsTr("Mapped")
+                                        tone: "ok"
                                     }
                                     StatePill {
                                         visible: !!_rowItem.cmd && _rowItem.cmd.offer === "none"
@@ -716,7 +1256,19 @@ ApplicationWindow {
                                 }
                                 MouseArea {
                                     anchors.fill: parent
-                                    onClicked: _root.pick(_rowItem.json, _rowItem.group)
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    onClicked: function (mouse) {
+                                        _root.pick(_rowItem.json, _rowItem.group)
+                                        if (mouse.button === Qt.RightButton) {
+                                            _root._menuCmd = _rowItem.cmd
+                                            _root._menuGroup = _rowItem.group
+                                            _cmdMenu.command = _rowItem.cmd
+                                            _cmdMenu.mapped = _rowItem.mapped
+                                            _cmdMenu.heading = false
+                                            _cmdMenu.canUndo = _root._lastUndo !== "" || plugin.canUndo
+                                            _cmdMenu.openAt(_rowItem, mouse.x, mouse.y)
+                                        }
+                                    }
                                 }
                             }
 
@@ -726,7 +1278,8 @@ ApplicationWindow {
                                 visible: _rows.count === 0 && !_root._working
                                 text: _find.text.length
                                     ? qsTr("No command matches.")
-                                    : qsTr("No commands found for this area. Check the Elite folder below.")
+                                    : _root._bindingsMissing ? qsTr("Bindings Not Found")
+                                    : qsTr("No commands found for this area. Check Elite's Bindings folder below.")
                             }
                         }
                     }
@@ -789,19 +1342,16 @@ ApplicationWindow {
                                     verticalAlignment: Text.AlignVCenter
                                     elide: Text.ElideRight
                                     color: _root._control ? Style.fgStrong : Style.fgMuted
-                                    text: _root._pressFor === "map"
-                                        ? qsTr("Press a control now…")
-                                        : _root._control ? _root._controlText(_root._control)
+                                    text: _root._control ? _root._controlText(_root._control)
                                                          : qsTr("No control yet")
                                 }
                             }
                             Button {
                                 id: _pressButton
                                 objectName: "elitePressControl"
-                                text: _root._pressFor === "map" ? qsTr("Cancel") : qsTr("Press a control…")
+                                text: qsTr("Press to Bind Control")
                                 enabled: !plugin.profileRunning
-                                onClicked: _root._pressFor === "map"
-                                    ? _root.cancelPress() : _root.startPress("map")
+                                onClicked: _root.startPress("map")
                                 ToolTip.visible: hovered && plugin.profileRunning
                                 ToolTip.text: qsTr("The profile is running. Stop it to press a control.")
                             }
@@ -851,7 +1401,7 @@ ApplicationWindow {
                                     color: Style.fgMuted
                                     visible: !_root._preview
                                     text: !_root._sel || _root._sel.offer !== "none"
-                                        ? qsTr("Press a control to see what will be added.") : ""
+                                        ? qsTr("Bind a control to see what will be added.") : ""
                                 }
                                 Label {
                                     Layout.fillWidth: true
@@ -892,6 +1442,18 @@ ApplicationWindow {
                                 }
                             }
                         }
+                        InUseBox {
+                            objectName: "eliteInUseMap"
+                            visible: !!_root._inUse && _root._inUse["for"] === "map" && !_root._inUseOk
+                            Layout.fillWidth: true
+                            used: _root._inUse ? _root._inUse.used : []
+                            commandName: _root._inUse && _root._inUse.used.length ? _root._inUse.used[0].name : ""
+                            controlText: _root._inUse && _root._inUse.used.length
+                                ? (_root._inUse.used[0].control || "") : ""
+                            onUseAnyway: _root._inUseOk = true
+                            onChangeMine: _root.changeMine("map")
+                            onChangeOther: _root.changeOther("map")
+                        }
                         ColumnLayout {
                             visible: !!_root._preview && !!_root._preview.now
                             spacing: 0
@@ -912,16 +1474,42 @@ ApplicationWindow {
                             items: [
                                 { id: "map", text: qsTr("Map to Control"), kind: "main",
                                   enabled: !!_root._request && !!_root._preview
-                                      && !_root._preview.refused && !plugin.profileRunning,
+                                      && !_root._preview.refused && !plugin.profileRunning
+                                      && (!_root._inUse || _root._inUseOk),
                                   tip: plugin.profileRunning
                                       ? qsTr("The profile is running. Stop it first.")
-                                      : !_root._control ? qsTr("Press a control first.")
+                                      : !_root._control ? qsTr("Bind a control first.")
                                       : (_root._preview && _root._preview.refused) || "" },
                                 { id: "undo", text: qsTr("Undo"), kind: "plain",
                                   enabled: plugin.canUndo && !plugin.profileRunning,
                                   tip: qsTr("Nothing to undo yet.") }
                             ]
                             onChosen: id => id === "map" ? _root.map() : _root.undo()
+                        }
+                    }
+
+                    // Rebind in Elite: shown only when the control pressed is already used.
+                    ColumnLayout {
+                        visible: !!_root._inUse && _root._inUse["for"] === "rebind"
+                        Layout.fillWidth: true
+                        spacing: Style.dp(8)
+                        Label {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            font.bold: true
+                            color: Style.fgStrong
+                            text: qsTr("Rebind %1 in Elite").arg(_root._rebindCmd ? _root._rebindCmd.name : "")
+                        }
+                        InUseBox {
+                            objectName: "eliteInUseRebind"
+                            Layout.fillWidth: true
+                            used: _root._inUse ? _root._inUse.used : []
+                            commandName: _root._inUse && _root._inUse.used.length ? _root._inUse.used[0].name : ""
+                            controlText: _root._inUse && _root._inUse.used.length
+                                ? (_root._inUse.used[0].control || "") : ""
+                            onUseAnyway: _root._doRebind()
+                            onChangeMine: _root.changeMine("rebind")
+                            onChangeOther: _root.changeOther("rebind")
                         }
                     }
                 }
@@ -934,7 +1522,7 @@ ApplicationWindow {
                 SectionHeading {
                     Layout.fillWidth: true
                     text: qsTr("vJoy Order…")
-                    help: qsTr("Elite counts its vJoy devices in its own order. Press a control on each one so Gremlin knows which vJoy device Elite means. Do this once.")
+                    help: qsTr("Elite counts its vJoy devices in its own order. Use Check on each one so Gremlin knows which vJoy device Elite means. Do this once.")
                 }
                 LibraryWarnings {
                     objectName: "eliteVjoyWarnings"
@@ -948,46 +1536,73 @@ ApplicationWindow {
                 }
                 Repeater {
                     model: _root._order.devices || []
-                    delegate: RowLayout {
+                    delegate: ColumnLayout {
                         required property var modelData
                         required property int index
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Style.dp(48)
-                        spacing: Style.dp(12)
-                        Label {
-                            Layout.preferredWidth: Style.dp(160)
-                            font.bold: true
-                            color: Style.fgStrong
-                            text: qsTr("Elite's vJoy %1").arg(modelData.eliteIndex + 1)
-                        }
-                        Label {
+                        spacing: Style.dp(4)
+                        RowLayout {
                             Layout.fillWidth: true
-                            color: Style.fg
-                            text: qsTr("is vJoy device %1").arg(modelData.vjoy)
+                            Layout.preferredHeight: Style.dp(48)
+                            spacing: Style.dp(12)
+                            Label {
+                                Layout.preferredWidth: Style.dp(160)
+                                font.bold: true
+                                color: Style.fgStrong
+                                text: qsTr("Elite's vJoy %1").arg(modelData.eliteIndex + 1)
+                            }
+                            Label {
+                                color: Style.fg
+                                text: qsTr("is vJoy device %1").arg(modelData.vjoy)
+                            }
+                            StatePill {
+                                text: modelData.confirmed ? qsTr("Confirmed") : qsTr("Not confirmed")
+                                tone: modelData.confirmed ? "ok" : "warn"
+                            }
+                            Button {
+                                objectName: "eliteCheck_" + index
+                                text: qsTr("Check")
+                                enabled: !plugin.profileRunning
+                                onClicked: { _root._check = null; _root.startPress("order:" + index) }
+                            }
+                            HelpMark {
+                                text: qsTr("Move a control that sends to this vJoy device. Gremlin checks it matches the order Elite expects.")
+                            }
+                            Item { Layout.fillWidth: true }
                         }
-                        StatePill {
-                            text: modelData.confirmed ? qsTr("Confirmed") : qsTr("Not confirmed")
-                            tone: modelData.confirmed ? "ok" : "warn"
-                        }
-                        Button {
-                            text: _root._pressFor === "order:" + index
-                                ? qsTr("Cancel") : qsTr("Press a control on it…")
-                            enabled: !plugin.profileRunning
-                            onClicked: _root._pressFor === "order:" + index
-                                ? _root.cancelPress() : _root.startPress("order:" + index)
+                        RowLayout {
+                            visible: !!_root._check && _root._check.index === index
+                            Layout.fillWidth: true
+                            spacing: Style.dp(10)
+                            Label {
+                                objectName: "eliteCheckResult"
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                color: Style.warn
+                                text: _root._check ? _root._check.text : ""
+                            }
+                            Repeater {
+                                model: _root._check && _root._check.index === index ? _root._check.picks : []
+                                delegate: Button {
+                                    required property var modelData
+                                    objectName: "eliteUseVjoy_" + modelData
+                                    text: qsTr("Use vJoy device %1").arg(modelData)
+                                    onClicked: _root.useVjoy(_root._check.index, modelData)
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            // The Elite folder
+            // Elite's Bindings folder and the Game folder
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Style.dp(12)
                 SectionHeading {
                     Layout.fillWidth: true
-                    text: qsTr("Elite folder")
-                    help: qsTr("Where Elite keeps its keybinds files. Change it only if Elite is installed somewhere else. Read Again reads the files once more.")
+                    text: qsTr("Elite's Bindings folder")
+                    help: qsTr("Where Elite keeps its keybinds files, usually %LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings. Change it only if Elite keeps them somewhere else. Read Again reads the files once more.")
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -1000,13 +1615,46 @@ ApplicationWindow {
                         placeholderText: _root._settings.standardFolder
                     }
                     Button {
+                        objectName: "eliteUseBindingsFolder"
                         text: qsTr("Use This Folder")
                         enabled: _folderField.text.length > 0
-                            && _folderField.text !== _root._settings.eliteFolder
-                        onClicked: _root.ask("set_settings", { eliteFolder: _folderField.text },
+                            && _folderField.text !== _root._settings.bindingsFolder
+                        onClicked: _root.ask("set_settings", { bindingsFolder: _folderField.text },
                                              "set_settings")
                     }
                     Button { text: qsTr("Read Again"); onClicked: _root.reloadAll() }
+                }
+
+                SectionHeading {
+                    Layout.fillWidth: true
+                    text: qsTr("Game folder")
+                    help: qsTr("Where Elite is installed. Gremlin looks for it itself and reads the game's own keybinds from it. Type a folder here only when it is not found, or to use another one; a typed folder wins.")
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Style.dp(10)
+                    TextField {
+                        id: _gameField
+                        objectName: "eliteGameFolderField"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.dp(36)
+                        placeholderText: _root._settings.detectedGame
+                            ? _root._settings.detectedGame : qsTr("Not found")
+                    }
+                    Button {
+                        objectName: "eliteUseGameFolder"
+                        text: qsTr("Use This Game Folder")
+                        enabled: _gameField.text.length > 0
+                            && _gameField.text !== _root._settings.gameFolder
+                        onClicked: _root.ask("set_settings", { gameFolder: _gameField.text },
+                                             "set_settings")
+                    }
+                }
+                Label {
+                    objectName: "eliteGameFound"
+                    visible: !_gameField.text.length && !!_root._settings.detectedGame
+                    color: Style.fgMuted
+                    text: qsTr("Found automatically in %1.").arg(_root._settings.detectedFrom || "")
                 }
             }
 
@@ -1065,6 +1713,27 @@ ApplicationWindow {
     }
 
     function areaName() {
-        return areas[_tabs.currentIndex].name
+        return areas[Math.min(_tabs.currentIndex, 3)].name
+    }
+
+    TextEdit { id: _clip; visible: false }
+
+    PressPopup {
+        id: _pressPopup
+        objectName: "elitePressPopup"
+        text: _root._pressFor === "rebind" ? qsTr("Press a key or control…") : qsTr("Press a control…")
+        onCancelled: if (_root._pressFor !== "") _root.cancelPress()
+    }
+
+    CommandMenu {
+        id: _cmdMenu
+        objectName: "eliteCommandMenu"
+        onChosen: function (action) { _root._cmdAction(action, _root._menuCmd, _root._menuGroup) }
+    }
+
+    CommandMenu {
+        id: _groupMenu
+        objectName: "eliteGroupMenu"
+        onChosen: function (action) { _root._groupAction(action, _root._menuGroup) }
     }
 }
