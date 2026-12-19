@@ -45,7 +45,8 @@ def _one_help(ui: Ui, title: str, what: str) -> list[Item]:
 def _whole_book(ui: Ui) -> list[Item]:
     """One window titled Help showing every chapter."""
     _one_help(ui, hv.TITLE, "the whole book")
-    wtools.resize(ui, hv.TITLE, *hv.MID)
+    # High enough that the open chapter leaves room for the rows after it.
+    wtools.resize(ui, hv.TITLE, 1000, 3000)
     items = wtools.wait(
         ui, hv.TITLE, lambda i: len(hv.chapters(i)) == 10, "all ten chapters"
     )

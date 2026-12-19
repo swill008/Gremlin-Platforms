@@ -27,6 +27,13 @@ from .harness import POLL_S, WAIT_S, Item, Ui
 LIBRARY = "Device Library"
 # What each pane button under More says (S80), to find it in the open menu.
 MORE_TEXT = {
+    "save": "Save Configuration to Library…",
+    "active": "Make Active",
+    "editBindings": "Edit Bindings…",
+    "copy": "Copy to Another Stick…",
+    "export": "Export…",
+    "delete": "Delete…",
+    "remove": "Remove from Library…",
     "swap": "Swap with Another Stick…",
     "output": "Change vJoy Output…",
 }
@@ -57,12 +64,19 @@ def record_of(program: Program, guid: str) -> dict[str, Any]:
     raise AssertionError(f"no Library record for {guid}: {records(program)}")
 
 
-def own_setups(rec: dict[str, Any]) -> list[dict[str, Any]]:
-    return [s for s in rec.get("setups", []) if s.get("origin") != "autosave"]
-
-
 def autosaves(rec: dict[str, Any]) -> list[dict[str, Any]]:
-    return [s for s in rec.get("setups", []) if s.get("origin") == "autosave"]
+    """The program's own autosaves: one the user kept (renamed, described or
+    saved, S13, S75) is `own` and no longer one."""
+    return [
+        s
+        for s in rec.get("setups", [])
+        if s.get("origin") == "autosave" and not s.get("own")
+    ]
+
+
+def own_setups(rec: dict[str, Any]) -> list[dict[str, Any]]:
+    gone = {s["key"] for s in autosaves(rec)}
+    return [s for s in rec.get("setups", []) if s["key"] not in gone]
 
 
 def active_key(rec: dict[str, Any]) -> str:
@@ -216,8 +230,10 @@ def press_button(ui: Ui, button: str) -> None:
     ui.press(LIBRARY, "libraryButton_more")
     text = MORE_TEXT.get(button, "")
     deadline = time.monotonic() + WAIT_S
+    places: list[Any] = []
     while True:
-        rows = [i for i in read(ui) if i.get("popup")]
+        # (the menu's own container row also carries the first entry's text)
+        rows = [i for i in read(ui) if i.get("popup") and i["kind"] != "item"]
         row = next(
             (
                 i
@@ -226,7 +242,9 @@ def press_button(ui: Ui, button: str) -> None:
             ),
             None,
         )
-        if row:
+        # The menu slides open: click once three reads agree on its place.
+        places.append((row["x"], row["y"]) if row else None)
+        if row and len(places) >= 3 and len(set(places[-3:])) == 1:
             wtools.click(ui, LIBRARY, wtools.centre(row))
             return
         assert time.monotonic() < deadline, f"no '{button}' button or More entry"
@@ -285,7 +303,7 @@ def make_active(ui: Ui, edits: str = "") -> list[Item]:
         lambda r: not any(i["text"] == "Checking…" for i in r),
         "the Make Active page's checks",
     )
-    if edits:
+    if edits and has(ui, f"libraryEdits_{edits}"):
         wtools.click(ui, LIBRARY, f"libraryEdits_{edits}")
     items = read(ui)
     ui.press(LIBRARY, "libraryButton_main")

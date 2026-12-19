@@ -7,6 +7,7 @@
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 
 import Gremlin.Menus
@@ -53,6 +54,8 @@ Item {
         - (_under.length ? _more.implicitWidth + _gap : 0))
 
     implicitHeight: Style.dp(32)
+    // A page took the row's place.
+    onVisibleChanged: if (!visible) _menu.close()
     implicitWidth: Style.dp(200)
 
     Row {
@@ -83,6 +86,9 @@ Item {
                     rightPadding: Style.dp(12)
                     enabled: _slot.entry.enabled !== false
                     onClicked: _bar.chosen(_slot.entry.id)
+                    // Cut in a very narrow pane.
+                    ToolTip.visible: hovered && _slot.width < _slot.implicitWidth
+                    ToolTip.text: text
                 }
                 DisabledReason { target: _button; reason: _slot.entry.tip || "" }
             }
@@ -97,12 +103,12 @@ Item {
             text: "More"
             contentItem: RowLayout {
                 spacing: Style.dp(10)
-                Label { text: _more.text; color: Style.fg }
+                Label { text: _more.text; color: _more.U.Universal.foreground }
                 Text {
                     text: "\uF282"
                     font.family: Style.iconFont
                     font.pixelSize: Style.dp(12)
-                    color: Style.fg
+                    color: _more.U.Universal.foreground
                 }
             }
             onClicked: _menu.openBelow(_more)

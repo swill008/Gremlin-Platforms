@@ -32,17 +32,24 @@ ColumnLayout {
     spacing: Style.dp(8)
 
     onActiveChanged: reload()
+    onDetailsChanged: _clear()
+
+    // Another configuration: its own comparison, from the start.
+    function _clear() {
+        var key = details ? (details.key || "") : ""
+        if (_for === key)
+            return
+        _for = key
+        _other = ""
+        _answer = null
+        _ticket = 0
+    }
 
     // The tab was shown, or the selection or the Library changed.
     function reload() {
         if (!active || !lib || !details || details.kind !== "setup")
             return
-        // Another configuration: its own comparison, from the start.
-        if (_for !== details.key) {
-            _for = details.key
-            _other = ""
-            _answer = null
-        }
+        _clear()
         var all = lib.configurationsOf(details.deviceKey)
         var list = []
         if (details.active === true)
@@ -90,8 +97,13 @@ ColumnLayout {
     Connections {
         target: _view.lib
         function onResult(res) {
-            if (res.op === "compare" && res.ticket === _view._ticket)
-                _view._answer = JSON.parse(JSON.stringify(res))
+            if (res.op !== "compare" || res.ticket !== _view._ticket)
+                return
+            // Read again with nothing new: the list stays as it is.
+            var got = JSON.parse(JSON.stringify(res))
+            delete got.ticket
+            if (JSON.stringify(got) !== JSON.stringify(_view._answer))
+                _view._answer = got
         }
     }
 
@@ -110,6 +122,15 @@ ColumnLayout {
         }
         return out
     }
+    // Rows read again keep the list where it is.
+    on_RowsChanged: {
+        var at = _list.contentY
+        _list.model = _rows
+        _list.forceLayout()
+        _list.contentY = at
+        _list.returnToBounds()
+    }
+    Component.onCompleted: _list.model = _rows
     readonly property var _pills: ({
         "changed": ["Changed", "warn"], "added": ["Added", "ok"], "removed": ["Removed", "danger"]
     })
@@ -129,6 +150,7 @@ ColumnLayout {
             currentIndex: _view._others.findIndex(o => o.key === _view._other)
             onActivated: (index) => {
                 _view._other = _view._others[index].key
+                _view._answer = null
                 _view._ask()
             }
         }
@@ -191,8 +213,9 @@ ColumnLayout {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             spacing: -1
-            model: _view._rows
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {
+                policy: _list.contentHeight > _list.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+            }
 
             delegate: Item {
                 id: _item
@@ -202,7 +225,7 @@ ColumnLayout {
                 readonly property var pill: _view._pills[modelData.change] || null
                 width: _list.width - Style.dp(14)
                 height: !isRow ? Style.dp(index === 0 ? 20 : 36)
-                    : _view.narrow ? Style.dp(68) : Style.dp(30)
+                    : _view.narrow ? Style.dp(72) : Style.dp(30)
 
                 LibraryCard.CardHeading {
                     visible: !_item.isRow
@@ -226,6 +249,8 @@ ColumnLayout {
                         anchors.right: _tag.left
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
+                        anchors.topMargin: _view.narrow ? Style.dp(4) : 0
+                        anchors.bottomMargin: _view.narrow ? Style.dp(5) : 0
                         anchors.leftMargin: Style.dp(10)
                         anchors.rightMargin: Style.dp(10)
                         columns: _view.narrow ? 1 : 3

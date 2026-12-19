@@ -20,7 +20,8 @@ Item {
     property string crumb: ""
     property string mainText: "Save"
     property bool mainDanger: false
-    readonly property bool mainEnabled: key !== "" && !!lib && !lib.busy
+    // Not before the profiles are read: without them it would be saved with no bindings.
+    readonly property bool mainEnabled: key !== "" && (keeping || choices.length > 0) && !!lib && !lib.busy
     property bool dirty: false
     signal done()
 
@@ -30,9 +31,25 @@ Item {
     property string guid: ""
     // [{text, path}]: the profiles that use the device, then "No bindings" last.
     property var choices: []
+    readonly property bool becomesActive: {
+        var chosen = choices[_profile.currentIndex]
+        return !keeping && !!chosen && (chosen.open === true || chosen.path === "")
+    }
     property var skipped: []
-    // [{label, detail}] from the model's contents(key).
+    // Why the profiles couldn't be read ("": they could, or aren't yet).
+    property string problem: ""
+    // [{label, detail}] from the model's contents(key): the stick with the open profile.
     property var holds: []
+    // The same with the bindings of the profile chosen here.
+    readonly property var willHold: {
+        var chosen = choices[_profile.currentIndex]
+        if (keeping || !chosen || chosen.open === true)
+            return holds
+        var rest = holds.filter(h => h.label !== "Bindings")
+        if (chosen.path !== "" && chosen.actions > 0)
+            rest.push({ label: "Bindings", detail: chosen.actions + (chosen.actions === 1 ? " action" : " actions") })
+        return rest
+    }
     property string dateText: ""
     property int profileTicket: 0
     property int contentsTicket: 0
@@ -52,6 +69,7 @@ Item {
         dateText = Qt.formatDate(new Date(), "yyyy-MM-dd")
         choices = []
         skipped = []
+        problem = ""
         holds = []
         _profile.currentIndex = -1
         contentsTicket = lib.contents(key)
@@ -71,6 +89,10 @@ Item {
         target: _page.lib
         function onResult(res) {
             if (res.op === "profiles" && res.ticket === _page.profileTicket) {
+                if (res.ok === false) {
+                    _page.problem = res.error || "Your profiles can't be read. Close this page and try again."
+                    return
+                }
                 var list = []
                 var open = -1
                 var skip = []
@@ -85,7 +107,8 @@ Item {
                         open = list.length
                     // The open profile that was never saved is ".".
                     list.push({ text: p.name + (p.open === true ? "  (open)" : ""),
-                                path: p.open === true && !p.path.length ? "." : p.path })
+                                path: p.open === true && !p.path.length ? "." : p.path,
+                                open: p.open === true, actions: p.actions || 0 })
                 }
                 list.push({ text: "No bindings", path: "" })
                 _page.skipped = skip
@@ -99,7 +122,10 @@ Item {
 
     ScrollView {
         anchors.fill: parent
+        // The scroll bar stands beside the content, in sight while there is more below.
+        rightPadding: Style.dp(14)
         contentWidth: availableWidth
+        ScrollBar.vertical.policy: contentHeight > availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
         clip: true
 
         ColumnLayout {
@@ -135,8 +161,11 @@ Item {
                 ScrollView {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Style.dp(110)
+                    ScrollBar.vertical.policy: _description.implicitHeight > height
+                        ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
                     TextArea {
                         id: _description
+                        rightPadding: Style.dp(18)
                         objectName: "libraryPageDescription"
                         wrapMode: TextEdit.Wrap
                         onTextChanged: if (activeFocus) _page.dirty = true
@@ -157,6 +186,15 @@ Item {
                 Label { text: _page.dateText; color: Style.fg }
             }
 
+            Label {
+                objectName: "librarySaveProblem"
+                Layout.fillWidth: true
+                visible: text.length > 0
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                text: _page.problem
+                color: Style.warn
+            }
             Repeater {
                 model: _page.skipped
                 delegate: Label {
@@ -172,7 +210,7 @@ Item {
 
             SectionHeading { text: _page.keeping ? "What it holds" : "What it will hold"; Layout.fillWidth: true; Layout.topMargin: Style.dp(6) }
             Repeater {
-                model: _page.holds
+                model: _page.willHold
                 delegate: Label {
                     required property var modelData
                     Layout.fillWidth: true
@@ -184,8 +222,9 @@ Item {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: _page.keeping ? "Name and description are optional."
-                                    : "Name and description are optional. It becomes the active configuration."
+                // Another profile's bindings aren't what the stick has now (S75).
+                text: "Name and description are optional."
+                      + (_page.becomesActive ? " It becomes the active configuration." : "")
                 font.pixelSize: Style.dp(12)
                 color: Style.fgMuted
             }

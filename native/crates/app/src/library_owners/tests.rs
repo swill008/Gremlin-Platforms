@@ -812,6 +812,28 @@ fn looking_inside_a_configuration_says_why_when_it_cannot() {
     assert_eq!(gone["ok"], false, "{gone}");
 }
 
+/// 10 S79: a layer of the map names its picture "pictures/<file>" and the pictures are known by
+/// their file name. Fails on the old code, which looked for the whole name: the background
+/// photo wasn't drawn.
+#[test]
+fn the_maps_pictures_become_file_addresses() {
+    let urls = HashMap::from([("photo.jpg".to_owned(), "file:///C:/p/1.jpg".to_owned())]);
+    let mut nodes = json!([
+        {"shape": "image", "src": "pictures/photo.jpg"},
+        {"shape": "image", "src": "pictures/gone.png"},
+        {"kind": "btn", "friendly": "photo.jpg"},
+    ]);
+    configs::rewrite_refs(&mut nodes, &urls);
+    assert_eq!(
+        nodes,
+        json!([
+            {"shape": "image", "src": "file:///C:/p/1.jpg"},
+            {"shape": "image", "src": "pictures/gone.png"},
+            {"kind": "btn", "friendly": "photo.jpg"},
+        ])
+    );
+}
+
 /// Two saves at once, each stick three times: every saved setup lands, the keys are
 /// all different and the list reads whole after.
 #[test]

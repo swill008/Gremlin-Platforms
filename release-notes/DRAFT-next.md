@@ -13,7 +13,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Choose what happens to your edits.** When you switch to another configuration, the program asks whether to save your edits as a new configuration, replace the old one, or drop them.
 
-- **Edit bindings from the Device Library.** **Edit Bindings…** opens Device Bindings for the stick. For a stored configuration, it offers **Make Active** first.
+- **Edit bindings from the Device Library.** **Edit Bindings…** opens Device Bindings for the stick. For a stored configuration, the **Make Active** page opens first.
 
 - **Choose who an imported file is for.** **Import Device…** now asks which of your sticks the file belongs to, or lets you keep it as a separate device. It's only stored until you make it active.
 

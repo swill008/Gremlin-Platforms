@@ -5,6 +5,7 @@
 // rows in view are made), the Compare tab (which two are compared, only what's different) and
 // the Overview's cards. Any QML warning fails a test.
 import QtQuick
+import QtQuick.Controls
 import QtTest
 import Gremlin.Style
 import "../../../qml"
@@ -147,6 +148,28 @@ TestCase {
         verify(texts(view).indexOf("Play Sound") >= 0)
     }
 
+    function test_bindings_read_again_stay_where_they_are() {
+        var view = createTemporaryObject(bindingsMaker, testCase, { contents: bindings() })
+        waitForRendering(view)
+        var list = find("libraryBindingsList", view)
+        view._toggle("Default\nButton 1")
+        list.contentY = 900
+        var edited = bindings()
+        edited.bindings[1].rows[399].output = "vJoy 1 · Button 9"
+        view.contents = edited
+        waitForRendering(view)
+        compare(list.contentY, 900)
+        compare(list.count, 405, "the opened rows stay open")
+        // Another item starts at the top with nothing opened.
+        view.contents = null
+        view.contents = bindings()
+        compare(list.count, 404)
+        verify(list.atYBeginning)
+        list.contentY = 900
+        find("libraryBindingsFind", view).text = "vJoy"
+        verify(list.atYBeginning, "a search shows its first row")
+    }
+
     // | Compare
 
     QtObject {
@@ -204,6 +227,101 @@ TestCase {
         compare(view._rows.length, 5)
     }
 
+    function test_compare_drops_the_previous_configuration() {
+        model.asked = []
+        var view = createTemporaryObject(compareMaker, testCase, {
+            details: { kind: "setup", key: "b", deviceKey: "d", title: "Two-stage", active: false } })
+        view.active = true
+        model.result({ op: "compare", ok: true, ticket: 1, same: [], sections: [
+            { title: "Setup", rows: [{ name: "Button 7", left: "x", right: "y", change: "changed" }] }] })
+        compare(find("libraryCompareList", view).count, 2)
+        view.details = { kind: "setup", key: "c", deviceKey: "d", title: "2026-12-05", active: false }
+        compare(find("libraryCompareList", view).count, 0)
+        model.result({ op: "compare", ok: true, ticket: 1, same: [], sections: [
+            { title: "Setup", rows: [{ name: "Button 7", left: "x", right: "y", change: "changed" }] }] })
+        compare(find("libraryCompareList", view).count, 0, "a late answer for the one before")
+    }
+
+    // | The pages
+
+    QtObject {
+        id: library
+        signal result(var res)
+        property bool busy: false
+        property int revision: 0
+        property var partList: []
+        property var asked: []
+        function _ask(what) { asked = asked.concat([what]); return asked.length }
+        function contents(key) { return _ask("contents") }
+        function profilesUsing(guids, open) { return _ask("profiles") }
+        function planActive(key, choices) { return _ask("planActive") }
+        function lookAtFile(url) { return _ask("lookAtFile") }
+        function ownSticks() {
+            return [{ key: "a", label: "Left stick", guid: "{11111111-0000-0000-0000-00000000000A}" },
+                    { key: "b", label: "Right stick", guid: "{22222222-0000-0000-0000-00000000000B}" }]
+        }
+        function planned(edited) {
+            result({ op: "planActive", ok: true, ticket: asked.length, notes: [], edited: edited })
+        }
+    }
+    Component { id: saveMaker; LibraryPageSave { width: 700; height: 500; lib: library } }
+    Component { id: activeMaker; LibraryPageActive { width: 700; height: 500; lib: library } }
+    Component { id: importMaker; LibraryPageImport { width: 700; height: 500; lib: library } }
+
+    function test_save_waits_for_the_profiles() {
+        library.asked = []
+        var page = createTemporaryObject(saveMaker, testCase)
+        var device = { kind: "device", key: "d", deviceKey: "d", name: "Stick", guid: "g" }
+        page.openFor(device)
+        compare(page.mainEnabled, false, "before the profiles are read")
+        library.result({ op: "profiles", ticket: 2, ok: false, error: "No profiles folder." })
+        compare(page.mainEnabled, false)
+        compare(find("librarySaveProblem", page).text, "No profiles folder.")
+        page.openFor(device)
+        compare(page.problem, "")
+        library.result({ op: "profiles", ticket: 4, ok: true, profiles: [{ name: "P", path: "p", open: true }] })
+        compare(page.mainEnabled, true)
+        page.openFor({ kind: "setup", key: "s", deviceKey: "d", deviceName: "Stick", name: "Autosave" })
+        compare(page.mainEnabled, true, "an autosaved one needs no profile")
+    }
+
+    function test_make_active_sees_an_edit_made_meanwhile() {
+        library.asked = []
+        var page = createTemporaryObject(activeMaker, testCase)
+        page.openFor({ key: "s", title: "Two-stage", deviceName: "Stick" })
+        page.active = true
+        library.planned(null)
+        compare(page.mainEnabled, true)
+        compare(page.edited, null)
+        library.revision += 1
+        compare(page.mainEnabled, false, "it is planned again")
+        library.planned({ setup: "a", title: "Hat layer" })
+        compare(page.edited.title, "Hat layer")
+        var asked = library.asked.length
+        library.result({ op: "makeActive", ok: false, error: "Choose what to do with your edits." })
+        compare(library.asked.length, asked + 1)
+        page.active = false
+        library.revision += 1
+        compare(library.asked.length, asked + 1, "a closed page plans nothing")
+    }
+
+    function test_a_file_of_the_users_own_stick_has_no_separate_device() {
+        library.asked = []
+        var page = createTemporaryObject(importMaker, testCase)
+        page.openFor({ url: "file:///C:/a.gmap" })
+        var look = { op: "lookAtFile", ok: true, ticket: 1, suggested: "b", guid: "22222222-0000-0000-0000-00000000000b" }
+        library.result(look)
+        var stick = find("libraryPageStick", page)
+        compare(stick.count, 2)
+        compare(stick.currentText, "Right stick")
+        compare(find("libraryImportHint", page).text, "This file was made from this stick.")
+        // The same model, another stick.
+        page.openFor({ url: "file:///C:/b.gmap" })
+        library.result(Object.assign({}, look, { ticket: 2, guid: "33333333-0000-0000-0000-00000000000c" }))
+        compare(stick.count, 3)
+        compare(stick.currentText, "Right stick")
+    }
+
     // | Overview
 
     Component { id: overviewMaker; LibraryOverview { width: 800; height: 500 } }
@@ -223,6 +341,26 @@ TestCase {
         view.linkClicked.connect(what => asked.push(what))
         view.linkClicked(view._cards[0].rows[2].what)
         compare(asked, ["save"])
+    }
+
+    function test_nothing_set_up_is_no_fault() {
+        var nothing = { ok: true, nothing: "Nothing is set up on it yet." }
+        var view = createTemporaryObject(overviewMaker, testCase, { details: { kind: "device", key: "d" }, contents: nothing })
+        compare(find("libraryNothingSaved", view).text, nothing.nothing)
+        compare(find("libraryContentsError", view).visible, false)
+        var list = createTemporaryObject(bindingsMaker, testCase, { contents: nothing })
+        verify(texts(list).indexOf(nothing.nothing) >= 0)
+    }
+
+    function test_a_long_overview_keeps_its_scroll_bar_in_sight() {
+        var many = []
+        for (var i = 0; i < 40; i++)
+            many.push({ text: "Saved " + i, at: "2026-12-18" })
+        var view = createTemporaryObject(overviewMaker, testCase, { details: { kind: "device", key: "d", activity: many }, contents: { ok: true } })
+        waitForRendering(view)
+        compare(view.ScrollBar.vertical.policy, ScrollBar.AlwaysOn)
+        view.positionViewAtEnd()
+        verify(texts(view).indexOf("Saved 39") >= 0)
     }
 
     function test_overview_of_a_configuration() {

@@ -31,6 +31,10 @@ _FUNCTIONS = (
     "_pageResult",
     "editBindings",
     "openSave",
+    "openCopy",
+    "_openCopy",
+    "openMenuOnSelection",
+    "_openOn",
 )
 
 
@@ -56,6 +60,10 @@ def _run(steps: str) -> list:
         Object.defineProperty(this, "page", { get: function() { return _pages[pageKey] || null } })
         var Confirm = { ask: function(host, options) { question = options; log.push("ask") } }
         var Qt = { callLater: function(f) { f() } }
+        var canSave = true, saveReason = "Nothing to save."
+        function showMessage(text, bad) { log.push("says " + text) }
+        var lib = { refresh: function() {}, findDevice: function() { return "d1" }, selected: "s2", rows: [],
+                    newestSetup: function() { return "s1" }, select: function(key) { log.push("select " + key) } }
         function toMain(action, key) { log.push(action + " " + key) }
         var hasSel = true, isDevice = false, isActive = false, isAutosave = false
         var details = { kind: "setup", key: "s2", deviceKey: "d1", deviceName: "Stick", guid: "g", module: "m" }
@@ -125,3 +133,73 @@ def test_keys_are_off_while_a_page_is_open() -> None:
         assert f"Shortcut {{ {key}; enabled: !_lib.pageOpen;" in text, key
     for key in ("[StandardKey.Undo]", '["Ctrl+Y", "Ctrl+Shift+Z"]'):
         assert f"sequences: {key}; enabled: !_lib.pageOpen && " in text, key
+
+
+def test_a_file_refused_at_once_leaves_no_page_open(qapp: QtCore.QCoreApplication) -> None:
+    assert _run("""
+        _pages.import = { dirty: false, openFor: function() { closePage() } }
+        openPage("import", { url: "x" })
+        log.push("page " + pageKey)
+    """) == ["page "]
+
+
+def test_staying_on_a_page_keeps_the_selection(qapp: QtCore.QCoreApplication) -> None:
+    assert _run("""
+        isDevice = true
+        openPage("save", details)
+        page.dirty = true
+        openCopy()
+        question.onAccept()
+    """) == ["open save setup:s2", "ask", "select s1", "open copy setup:s2"]
+
+
+def test_the_home_card_saves_only_what_there_is(qapp: QtCore.QCoreApplication) -> None:
+    assert _run("""
+        isDevice = true
+        _openOn("Stick", "g", "save")
+        closePage()
+        canSave = false
+        _openOn("Stick", "g", "save")
+    """) == ["select d1", "open save setup:s2", "select d1", "says Nothing to save."]
+
+
+def test_the_menu_key_does_nothing_on_a_page(qapp: QtCore.QCoreApplication) -> None:
+    assert _run("""
+        function rightClickAt() { log.push("menu") }
+        var _list = null, Style = { dp: function(x) { return x } }
+        openPage("copy", details)
+        openMenuOnSelection()
+        closePage()
+        openMenuOnSelection()
+    """) == ["open copy setup:s2", "menu"]
+
+
+def _buttons(**state: bool) -> list:
+    """The ids of the details' buttons, the main one marked with *."""
+    text = (_QML / "WindowDeviceLibrary.qml").read_text(encoding="utf-8")
+    start = text.index("readonly property var detailButtons: {")
+    body = text[text.index("{", start) : text.index("\n    }\n", start) + 6]
+    names = ("busy several isSetup isDevice isActive isAutosave builtIn deviceConnected").split()
+    script = (
+        "var hasSel = true, free = true, stickHere = true, canSave = true, canCopy = true,"
+        " canExport = true, canDelete = true, saveReason = '', stickReason = '', copyReason = '',"
+        " exportReason = '', deleteReason = '', busyReason = '';"
+        + "".join(f"var {n} = {json.dumps(state.get(n, False))};" for n in names)
+        + f"(function() {body})().map(b => (b.kind === 'main' ? '*' : '') + b.id).join()"
+    )
+    engine = QtQml.QJSEngine()
+    got = cast(QtQml.QJSValue, engine.evaluate(script))
+    assert not got.isError(), got.toString()
+    return got.toString().split(",")
+
+
+def test_the_buttons_of_what_is_selected(qapp: QtCore.QCoreApplication) -> None:
+    assert _buttons(isDevice=True) == ["*save", "editBindings", "copy", "export", "remove"]
+    assert _buttons(isDevice=True, deviceConnected=True)[-1] == "clear"
+    assert _buttons(isDevice=True, builtIn=True) == ["*save", "editBindings", "export"]
+    assert _buttons(isSetup=True) == ["*active", "editBindings", "copy", "export", "delete"]
+    assert _buttons(isSetup=True, isActive=True)[0] == "*save"
+    kept = {"isSetup": True, "isAutosave": True}
+    assert _buttons(**kept) == ["*active", "editBindings", "save", "export", "delete"]
+    # Already active: nothing to make active.
+    assert _buttons(**kept, isActive=True) == ["*save", "editBindings", "export", "delete"]

@@ -69,6 +69,7 @@ ColumnLayout {
         delegate: CheckBox {
             required property var modelData
             required property int index
+            Layout.fillWidth: true
             text: modelData.name + (modelData.open ? "  (open)" : "") + (modelData.problem.length > 0 ? "  (can't be read: left as it is)" : "")
             enabled: modelData.problem.length === 0
             ToolTip.visible: hovered && modelData.problem.length > 0
@@ -89,6 +90,8 @@ ColumnLayout {
         color: Style.fgMuted
     }
     Label {
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
         text: "Profiles that aren't open are changed and saved, and History keeps each save."
         font.pixelSize: Style.dp(12)
         color: Style.fgMuted

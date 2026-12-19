@@ -64,16 +64,24 @@ ColumnLayout {
         }
         return out
     }
+    // Rows read again keep the list where it is.
+    on_RowsChanged: {
+        var at = _list.contentY
+        _list.model = _rows
+        _list.forceLayout()
+        _list.contentY = at
+        _list.returnToBounds()
+    }
+    Component.onCompleted: _list.model = _rows
+    on_ModeChanged: _list.positionViewAtBeginning()
+    // Another item: nothing of it is opened yet.
+    onContentsChanged: if (!contents) _opened = null
     readonly property int _found: _rows.filter(r => r.kind === "row" && r.key.length).length
 
     function _toggle(key) {
-        var at = _list.contentY
         var next = Object.assign({}, _opened || {})
         next[key] = next[key] !== true
         _opened = next
-        // New rows put the list back at its top.
-        _list.contentY = at
-        _list.returnToBounds()
     }
 
     GridLayout {
@@ -91,6 +99,7 @@ ColumnLayout {
             findShortcut: false
             placeholder: "Find an input or action…"
             count: _view._found
+            onQueryChanged: _list.positionViewAtBeginning()
         }
         Label {
             text: "Mode"
@@ -118,7 +127,7 @@ ColumnLayout {
             anchors.fill: parent
             visible: _view.contents !== null && _list.count === 0
             text: _view.contents && _view.contents.ok === false ? (_view.contents.error || "")
-                : _find.query.length ? "Nothing matches." : "There are no bindings."
+                : _find.query.length ? "Nothing matches." : (_view.contents && _view.contents.nothing) || "There are no bindings."
         }
 
         ListView {
@@ -128,8 +137,9 @@ ColumnLayout {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             spacing: -1
-            model: _view._rows
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {
+                policy: _list.contentHeight > _list.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+            }
 
             delegate: Item {
                 id: _item
@@ -138,7 +148,7 @@ ColumnLayout {
                 readonly property bool isRow: modelData.kind === "row"
                 width: _list.width - Style.dp(14)
                 height: !isRow ? Style.dp(index === 0 ? 20 : 36)
-                    : _view.narrow ? Style.dp(48) : Style.dp(31)
+                    : _view.narrow ? Style.dp(50) : Style.dp(31)
 
                 LibraryCard.CardHeading {
                     visible: !_item.isRow
@@ -159,6 +169,8 @@ ColumnLayout {
                     // Narrow: the input and its name over the action and its target.
                     GridLayout {
                         anchors.fill: parent
+                        anchors.topMargin: _view.narrow ? Style.dp(3) : 0
+                        anchors.bottomMargin: _view.narrow ? Style.dp(4) : 0
                         anchors.leftMargin: Style.dp(10)
                         anchors.rightMargin: Style.dp(10)
                         columns: _view.narrow ? 2 : 4

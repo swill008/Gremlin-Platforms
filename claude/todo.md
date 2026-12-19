@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 6 |
+| OPEN | 10 |
 | PARTLY | 3 |
 | HANDS-ON | 2 |
-| PLANNED | 10 |
+| PLANNED | 11 |
 | PARKED | 10 |
-| Total | 31 |
+| Total | 36 |
 
 ## Open concerns
 
@@ -52,6 +52,20 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 196. OPEN (checked 2026-12-16) The OSC page's "last seen" time follows the PC's uptime in test mode (09 OSC-LAST-SEEN-UPTIME-TEST-MODE). Test copies only; the real program is right.
     The rest of FULLCHECK-FIX-BATCH was built and tried on the installed build on 2026-12-14 (952c62caf).
     Proof: claude/program-map/09-osc-sound-misc.md, gap OSC-LAST-SEEN-UPTIME-TEST-MODE.
+
+201. OPEN (checked 2026-12-19) The helper `truthy` is copied into 43 files of the Rust workspace, with other small helpers copied between `device_pack.rs` and `device_zip.rs`, so a fix in one copy misses the rest (gap LIB-DUP-TRUTHY).
+    One shared helper in core would replace them; a guard test could fail on a new copy.
+    Proof: `grep -rn "fn truthy" native/crates` lists 43 definitions, among them core/src/library.rs, core/src/library/record.rs, core/src/device_zip.rs and core/src/device_pack.rs, 2026-12-19.
+
+202. OPEN (checked 2026-12-19) A configuration's vJoy counts are read back out of the stored display line, so a change of the line's words silently changes what `library.json` stores (gap LIB-VJOY-READBACK).
+    Audit: claude/audits/2026-12-19-library-configurations/pack.md section 6, item 2. The counts should come from the wires.
+    Proof: native/crates/core/src/device_zip.rs:2162 (`text.split_once('→')`, then a search for "vjoy N").
+
+203. OPEN (checked 2026-12-19) `input_word` is written three times with the same words (gap LIB-DUP-INPUT-WORD).
+    Proof: native/crates/core/src/device_zip.rs:1111, native/crates/core/src/library_copy.rs:1062, and `input_words` at native/crates/core/src/library_contents.rs:638.
+
+204. OPEN (checked 2026-12-19) A device file always says `version` 1 while the program's `PACK_FORMAT` is 2, so the check for a file from a newer program can never trigger from a real file (gap LIB-GMAP-VERSION).
+    Proof: native/crates/core/src/device_zip.rs:43 (`GMAP_VERSION` 1) against native/crates/core/src/device_pack.rs:48 (`PACK_FORMAT` 2).
 
 ## Hands-on checks (the user)
 
@@ -108,6 +122,10 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 200. PLANNED (checked 2026-12-16) **AUTO-HELP** New feature (New features batch): automatic help on the Device Bindings page and in the action editors.
     Came up with gripe 116: in a Reference, picking an action isn't enough, you must also press Share or Duplicate, and nothing on screen says so. For now that is in Help only (topic Reference). What "auto help" shows, where and when is not designed yet: bring the user a plan with pictures first, and keep their earlier wish in mind that no notes are added to windows.
     Kept: the user's idea, 2026-12-15 ("log as a new feature an auto help in the bindings and action editor. but for now we will document it in the help"); to be built only on the user's word.
+
+205. PLANNED (checked 2026-12-19) **PROGRAM-PLUGINS** New feature (New features batch): plugins for other programs, one per application (such as DCS, Star Citizen and Elite Dangerous), that read the program's keybind files, so its commands can be picked and mapped to our controls.
+    Nothing is designed yet. To work out with the user first: what a plugin reads and where each program keeps its files, reading only or also writing back, how a command is shown and picked in Device Bindings (its own name in place of a key), what happens when the program's keybinds change, who writes the plugins, and how it fits with the rule that the Library is organised by device, never by game.
+    Kept: the user's idea, 2026-12-19 ("Program plugin support - we can take in other programs keybinds and then map our controls by reading their keybind files. the plugins would be one per application, such as: DCS, Star Citizen and Elite Dangerous."); record only, to be built only on the user's word.
 
 ## Parked (the user's choice)
 

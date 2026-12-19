@@ -120,8 +120,12 @@ ApplicationWindow {
             openSwap()
         else if (action === "output")
             openOutput()
-        else if (action === "save")
-            openSave()
+        else if (action === "save") {
+            if (canSave)
+                openSave()
+            else
+                showMessage(saveReason, true)
+        }
     }
 
     // | Pages (S77): one at a time, in the details' place
@@ -141,9 +145,10 @@ ApplicationWindow {
 
     function openPage(name, d, editAfter) {
         leaveThen(function() {
-            _pages[name].openFor(d)
+            // Open before it reads: a file refused at once closes it again.
             _editAfter = editAfter || ""
             pageKey = name
+            _pages[name].openFor(d)
         })
     }
     function closePage() {
@@ -328,7 +333,7 @@ ApplicationWindow {
     readonly property bool canSave: !busy && hasSel && !several
         && (isAutosave || details.hasCurrent === true)
     readonly property bool canExport: !busy && hasSel && !several
-        && (isSetup || builtIn || details.hasCurrent === true)
+        && (isSetup || details.hasCurrent === true)
     readonly property bool canSwap: !busy && !several && deviceConnected && !builtIn
     // S30: any stick with an id, plugged in or not.
     readonly property bool canOutput: !busy && hasSel && !several && !builtIn && (details.guid || "").length > 0
@@ -370,7 +375,7 @@ ApplicationWindow {
             return [{ id: remove ? "remove" : "delete", text: remove ? "Remove from Library…" : "Delete…",
                       kind: "danger", enabled: canDelete, tip: deleteReason }]
         }
-        var save = { id: "save", text: "Save Configuration to Library…", kind: isAutosave ? "plain" : "main",
+        var save = { id: "save", text: "Save Configuration to Library…", kind: isAutosave && !isActive ? "plain" : "main",
                      enabled: canSave, tip: saveReason }
         var edit = { id: "editBindings", text: "Edit Bindings…", kind: "plain", enabled: !busy && stickHere, tip: stickReason }
         var copy = { id: "copy", text: "Copy to Another Stick…", kind: "plain", enabled: canCopy, tip: copyReason }
@@ -380,7 +385,7 @@ ApplicationWindow {
             : deviceConnected ? { id: "clear", text: "Clear Setup…", kind: "danger", enabled: free, tip: busyReason }
             : { id: "remove", text: "Remove from Library…", kind: "danger", enabled: canDelete, tip: deleteReason }
         if (isAutosave)
-            return [activate, edit, save, exporting, red]
+            return isActive ? [save, edit, exporting, red] : [activate, edit, save, exporting, red]
         if (builtIn)
             return isDevice ? [save, edit, exporting] : [isActive ? save : activate, edit, exporting, red]
         return [isDevice || isActive ? save : activate, edit, copy, exporting, red]
@@ -399,8 +404,11 @@ ApplicationWindow {
     })
 
     function openCopy() {
-        if (!hasSel)
-            return
+        // The question first: staying on a page keeps the selection.
+        if (hasSel)
+            leaveThen(_openCopy)
+    }
+    function _openCopy() {
         if (isDevice && details.hasCurrent !== true) {
             var newest = lib.newestSetup(details.key)
             if (!newest.length) {
@@ -533,6 +541,8 @@ ApplicationWindow {
         }
         return kind === "device" ? "remove" : (kind === "setup" ? "delete" : "")
     }
+    // A device's icon when it has no picture.
+    function _glyphOf(row) { return row && row.icon === "keyboard" ? "\uF451" : "\uF448" }
     function _rowOf(key) {
         var rows = lib ? lib.rows : []
         for (var i = 0; i < rows.length; i++)
@@ -765,7 +775,7 @@ ApplicationWindow {
 
     // The Menu key and Shift+F10: the menu on the selected row.
     function openMenuOnSelection() {
-        if (!lib)
+        if (!lib || pageOpen)
             return
         var key = lib.selected
         var rows = lib.rows
@@ -795,7 +805,7 @@ ApplicationWindow {
     Shortcut { sequences: ["Ctrl+Y", "Ctrl+Shift+Z"]; enabled: !_lib.pageOpen && !_lib._typing(); onActivated: _lib.redo() }
     Shortcut { sequence: StandardKey.Delete; enabled: !_lib.pageOpen; onActivated: _lib.deleteKey() }
     // S43: the selected row's menu from the keyboard.
-    Shortcut { sequences: ["Menu", "Shift+F10"]; onActivated: _lib.openMenuOnSelection() }
+    Shortcut { sequences: ["Menu", "Shift+F10"]; enabled: !_lib.pageOpen; onActivated: _lib.openMenuOnSelection() }
 
     ContextMenu {
         id: _rowMenu
@@ -1031,7 +1041,8 @@ ApplicationWindow {
                 id: _listPane
                 objectName: "libraryListPane"
                 // Its width comes from the kept share (_split.applyRatio).
-                SplitView.minimumWidth: Style.dp(260)
+                // Less where the window itself is small (a large UI scale on a small screen).
+                SplitView.minimumWidth: Math.min(Style.dp(260), _split.width * 0.35)
                 // The larger map takes its place.
                 visible: !_details.large
                 padding: Style.dp(12)
@@ -1182,9 +1193,10 @@ ApplicationWindow {
                                     onDoubleClicked: {
                                         if (_row.isDev || _row.isFold) {
                                             _lib.lib.toggleOpen(_row.modelData.key)
-                                        } else if (!_lib.pageOpen) {
+                                        } else if (!_lib.pageOpen && !_lib.busy) {
                                             _lib.lib.select(_row.modelData.key)
-                                            if (!_lib.builtIn)
+                                            // An autosaved one is kept or made active, not copied.
+                                            if (!_lib.builtIn && !_lib.isAutosave)
                                                 _lib.openCopy()
                                         }
                                     }
@@ -1214,10 +1226,11 @@ ApplicationWindow {
                                     }
                                     // A device's small picture, its icon when it has none (S6).
                                     DeviceThumb {
-                                        visible: _row.isDev
+                                        // In a very narrow list the name needs its room.
+                                        visible: _row.isDev && _row.width >= Style.dp(230)
                                         objectName: "libraryThumb_" + _row.modelData.key
                                         source: _row.isDev ? (_row.modelData.photo || "") : ""
-                                        glyph: _row.modelData.icon === "keyboard" ? "" : ""
+                                        glyph: _lib._glyphOf(_row.modelData)
                                     }
                                     // The fold's caret; a clock for an autosaved configuration.
                                     Text {
@@ -1329,7 +1342,7 @@ ApplicationWindow {
             // | Right: what is selected (S78), or the open page (S77)
             Pane {
                 SplitView.fillWidth: true
-                SplitView.minimumWidth: Style.dp(400)
+                SplitView.minimumWidth: Math.min(Style.dp(400), _split.width * 0.6)
                 padding: Style.dp(16)
                 bottomPadding: Style.dp(10)
                 background: Rectangle { color: Style.bgPage }
@@ -1348,6 +1361,7 @@ ApplicationWindow {
                     active: _lib.hasSel && !_lib.pageOpen
                     visible: active
                     single: !_lib.several
+                    glyph: _lib._glyphOf(_lib._rowOf(_lib.details.deviceKey || ""))
                     buttons: _lib.detailButtons
                     moreButtons: _lib.detailMore
                     onChosen: (id) => _lib._buttonRuns[id]()
@@ -1501,6 +1515,8 @@ ApplicationWindow {
                 // and shortens its front when that is less than the folder's text.
                 Label {
                     objectName: "libraryFolderText"
+                    // No room for it beside Undo and Redo in a very small window.
+                    visible: _lib.width >= Style.dp(700)
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     horizontalAlignment: Text.AlignRight
