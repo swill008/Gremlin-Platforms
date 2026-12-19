@@ -2356,10 +2356,14 @@ impl Copier<'_> {
         let tracked = !mark.bindings.is_empty();
         if tracked {
             let since = last.get("at").and_then(Value::as_str).unwrap_or_default();
-            for (from, to) in self.lib.profile_renames_since(since) {
-                let blank = never_saved(&from) && never_saved(&mark.profile);
-                if blank || same_file(&from, &mark.profile) {
-                    mark.profile = to;
+            for rename in self.lib.profile_renames_since(since) {
+                // A first save is the mark's only when it was the same loaded profile.
+                let blank = never_saved(&rename.from)
+                    && never_saved(&mark.profile)
+                    && rename.model == mark.model;
+                if blank || same_file(&rename.from, &mark.profile) {
+                    mark.profile = rename.to;
+                    mark.model.clear();
                 }
             }
         }
@@ -3339,7 +3343,7 @@ impl Copier<'_> {
         let mut all = paths;
         let mut added: Vec<String> = Vec::new();
         let mut left_blank = false;
-        for (from, to) in &renames {
+        for crate::library::ProfileRename { from, to, .. } in &renames {
             if !all.iter().any(|p| key(p) == key(from)) {
                 continue;
             }
@@ -5651,6 +5655,63 @@ mod tests {
         assert_eq!(stick_a(&lib).active, None, "none was active before");
     }
 
+    /// Old code: Undo followed the first save of any never-saved profile, so the configuration
+    /// active before came back with another profile's file as its own.
+    #[test]
+    fn undo_puts_the_earlier_mark_back_on_its_own_never_saved_profile_only() {
+        let dir = Dir::new();
+        let lib = library(&dir, &[]);
+        let rig = own_stick(&lib);
+        rig.build.stick_is("m1", "b1");
+        let path = write(&dir, "blank.xml", XML.as_bytes());
+        let blank = Opened {
+            open: Some(String::new()),
+            blank: Some(path),
+            ..Opened::default()
+        };
+        let setup = |name: &str| {
+            keep(
+                &lib,
+                "Stick A",
+                A,
+                name,
+                false,
+                &["setup", "bindings"],
+                None,
+                "",
+                &[".".to_owned()],
+            )
+        };
+        let (morning, evening) = (setup("Morning"), setup("Evening"));
+        let device = stick_a(&lib).key;
+        let earlier = Active {
+            setup: morning,
+            profile: ".".to_owned(),
+            module: "m1".to_owned(),
+            bindings: "b0".to_owned(),
+            model: "run-1".to_owned(),
+        };
+        assert!(lib.set_active(&device, Some(&earlier)).ok);
+        let r = rig
+            .copier_over(&blank)
+            .make_active(&evening, &Choices::default(), "");
+        assert!(r.ok, "{}", r.error);
+        // Another never-saved profile is saved for the first time.
+        let other = write(&dir, "other.xml", XML.as_bytes());
+        assert!(lib.note_profile_renamed("", &other, "run-2").ok);
+        let r = rig.copier_over(&Spy::new(false)).undo_last();
+        assert!(r.ok, "{}", r.error);
+        let back = stick_a(&lib).active.unwrap();
+        assert_eq!(
+            (
+                back.setup.as_str(),
+                back.profile.as_str(),
+                back.model.as_str()
+            ),
+            (earlier.setup.as_str(), ".", "run-1")
+        );
+    }
+
     /// Old code: the settings stayed changed and the answer said it went well.
     #[test]
     fn when_the_bindings_cant_go_in_nothing_is_changed() {
@@ -6318,7 +6379,11 @@ mod tests {
         let again = library(&dir, &[]);
         assert_eq!(
             again.profile_renames_since(""),
-            vec![(String::new(), "C:\\p\\a.xml".to_owned())]
+            vec![crate::library::ProfileRename {
+                from: String::new(),
+                to: "C:\\p\\a.xml".to_owned(),
+                model: String::new(),
+            }]
         );
     }
 

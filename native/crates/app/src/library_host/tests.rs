@@ -259,7 +259,7 @@ fn save_profile_as_notes_the_old_and_new_path_in_the_library_and_no_history_entr
     w.host.set_profile_path(Some(first.clone()));
     let said = |p: &Path| p.to_string_lossy().into_owned();
     assert_eq!(
-        library.library().profile_renames_since(""),
+        paths(library.library().profile_renames_since("")),
         vec![(said(&second), said(&first))]
     );
     h.flush();
@@ -269,7 +269,7 @@ fn save_profile_as_notes_the_old_and_new_path_in_the_library_and_no_history_entr
     w.host.save(&third).unwrap();
     w.host.set_profile_path(Some(third.clone()));
     assert_eq!(
-        library.library().profile_renames_since(""),
+        paths(library.library().profile_renames_since("")),
         vec![(said(&second), said(&first)), (said(&first), said(&third))]
     );
 }
@@ -297,7 +297,7 @@ fn the_first_save_of_a_new_profile_is_noted_from_the_blank_name() {
     w.host.save(&file).unwrap();
     w.host.set_profile_path(Some(file.clone()));
     assert_eq!(
-        library.library().profile_renames_since(""),
+        paths(library.library().profile_renames_since("")),
         vec![(String::new(), file.to_string_lossy().into_owned())]
     );
     // The Library sees "" no longer as the open profile.
@@ -428,3 +428,8 @@ fn a_burst_of_profile_notices_is_one_refresh_per_300_ms() {
 
 #[cfg(feature = "qt")]
 mod run_carry;
+
+/// The renames as (from, to): the model of a first save is the program's own.
+fn paths(renames: Vec<gremlin_core::library::ProfileRename>) -> Vec<(String, String)> {
+    renames.into_iter().map(|r| (r.from, r.to)).collect()
+}

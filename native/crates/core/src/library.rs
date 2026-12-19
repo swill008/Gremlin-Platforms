@@ -486,6 +486,16 @@ pub struct DeviceRow {
     pub active: Option<Active>,
 }
 
+/// One Save Profile As of the open profile ([`Library::note_profile_renamed`]): its old path
+/// ("" for a first save), its new one, and for a first save which loaded profile it was
+/// (`ProfilePort::open_model`; "" when not known).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ProfileRename {
+    pub from: String,
+    pub to: String,
+    pub model: String,
+}
+
 /// The active configuration of a device: which one, the profile its bindings are in ("" or
 /// ".": the open one, never saved) and the digests of the stick at that moment (S82).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -2193,7 +2203,11 @@ impl Library {
                 Some(Value::Array(a)) => a.clone(),
                 _ => Vec::new(),
             };
-            list.push(json!({"from": from, "to": to, "at": self.iso()}));
+            let mut record = json!({"from": from, "to": to, "at": self.iso()});
+            if from.is_empty() && !model.is_empty() {
+                record["model"] = json!(model);
+            }
+            list.push(record);
             if list.len() > MAX_PROFILE_RENAMES {
                 let over = list.len() - MAX_PROFILE_RENAMES;
                 list.drain(..over);
@@ -2215,16 +2229,20 @@ impl Library {
         r.map_or_else(LibResult::bad, |()| LibResult::good())
     }
 
-    /// The profile renames (`from`, `to`) made at or after `since` (a change's "at"), oldest
-    /// first. An empty `since` is every record.
-    pub fn profile_renames_since(&self, since: &str) -> Vec<(String, String)> {
+    /// The profile renames made at or after `since` (a change's "at"), oldest first. An empty
+    /// `since` is every record.
+    pub fn profile_renames_since(&self, since: &str) -> Vec<ProfileRename> {
         let doc = self.read();
         let Some(Value::Array(list)) = doc.get("profileRenames") else {
             return Vec::new();
         };
         list.iter()
             .filter(|r| st(r, "at").as_str() >= since)
-            .map(|r| (st(r, "from"), st(r, "to")))
+            .map(|r| ProfileRename {
+                from: st(r, "from"),
+                to: st(r, "to"),
+                model: st(r, "model"),
+            })
             .collect()
     }
 
@@ -5678,12 +5696,16 @@ mod tests {
         }
         let all = f.lib.profile_renames_since("");
         assert_eq!(all.len(), MAX_PROFILE_RENAMES);
-        assert_eq!(all[0].0, "a5", "the oldest were dropped");
+        assert_eq!(all[0].from, "a5", "the oldest were dropped");
         f.clock.step(Duration::from_secs(60));
         f.lib.note_profile_renamed("x", "y", "");
         assert_eq!(
             f.lib.profile_renames_since("2026-12-11T10:30:30"),
-            vec![("x".to_owned(), "y".to_owned())]
+            vec![ProfileRename {
+                from: "x".to_owned(),
+                to: "y".to_owned(),
+                model: String::new(),
+            }]
         );
         let doc: Value =
             serde_json::from_slice(&f.lib.fs.read(LIST_NAME).unwrap().unwrap()).unwrap();

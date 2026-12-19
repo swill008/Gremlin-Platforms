@@ -75,7 +75,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Audit: claude/audits/2026-12-19-library-configurations/REVIEWS.md.
     Proof: native/crates/core/src/library_contents.rs about :835 (`stick_digests`: "a picture's bytes are not in them"); `picture_digest` in `library_contents/compare.rs:409` does use the bytes for Compare, so only the edited check is blind.
 
-208. OPEN (checked 2026-12-19) Undo of Make Active can move the earlier active configuration's mark onto another never-saved profile's first save: `mark_again` follows any rename from "" when the mark's profile was never saved (gap LIB-UNDO-NEW-PROFILE). The same fault was fixed for `note_profile_renamed` (the `model` mark); Undo needs the model kept in `profileRenames` and given back by `profile_renames_since`. Found while finishing cfg/active.
+208. DONE (2026-12-19, cfg/base; test `undo_puts_the_earlier_mark_back_on_its_own_never_saved_profile_only`) Undo of Make Active could move the earlier active configuration's mark onto another never-saved profile's first save: `mark_again` follows any rename from "" when the mark's profile was never saved (gap LIB-UNDO-NEW-PROFILE). The same fault was fixed for `note_profile_renamed` (the `model` mark); Undo needs the model kept in `profileRenames` and given back by `profile_renames_since`. Found while finishing cfg/active.
     Proof: native/crates/core/src/library_copy.rs `mark_again` (`let blank = never_saved(&from) && never_saved(&mark.profile)`); native/crates/core/src/library.rs `profile_renames_since` gives (from, to) only.
 
 ## Hands-on checks (the user)
