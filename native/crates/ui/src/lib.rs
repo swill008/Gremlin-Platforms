@@ -53,6 +53,7 @@ pub mod module_window; // H22: Home status cards (ModuleListModel) rules
 pub mod modules_backend; // J2-W9A: the module models' backend trait (Qt-free)
 pub mod notes;
 pub mod option_models;
+pub mod plugins_port; // 15 S1-S10: the program plugins' port (Qt-free; the app installs it)
 pub mod options_window; // H7: Options window list-model rules
 pub mod osc_companion_window; // H15: Companion setup check rules
 pub mod osc_feedback_window; // H15: OSC Module Setup Feedback section rules
@@ -359,6 +360,12 @@ mod sub_option_qml_tests; // SUB-OPTIONS: a sub-option's row under its parent, o
 mod window_gripes_qml_tests; // GRIPES 2D: Esc, HidHide's note and size, Device Information, the vJoy Viewer's name columns, pinned in the QML sources
 #[cfg(test)]
 mod window_loops_tests; // WIN-LOOPS: two binding loops and the pool filter overflow, pinned in the QML sources // F-UI17: Options group headings keep their capitals
+
+// 15 S4-S10 (program plugins): the Plugins window's list and a plugin window's `plugin`.
+#[cfg(feature = "qt_base")]
+pub mod plugin_bridge;
+#[cfg(feature = "qt_base")]
+pub mod plugins_model;
 
 // MAIN-HOSTS (J3): the `signal` context property over the notice hub.
 #[cfg(feature = "qt_base")]

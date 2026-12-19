@@ -10,7 +10,12 @@
 #include <QtCore/QMetaObject>
 #include <QtCore/QObject>
 #include <QtCore/QDir>
+#include <QtCore/QFile>
+#include <QtCore/QHash>
+#include <QtCore/QPointer>
 #include <QtCore/QStandardPaths>
+#include <QtCore/QStringList>
+#include <QtCore/QVariant>
 #include <QtCore/QString>
 #include <QtCore/QUrl>
 #include <QtGui/QClipboard>
@@ -21,6 +26,7 @@
 #include <QtGui/QIcon>
 #include <QtGui/QWindow>
 #include <QtQml/QQmlApplicationEngine>
+#include <QtQml/QQmlComponent>
 #include <QtQml/QQmlContext>
 #include <QtQml/QQmlError>
 #include <QtQml/qqml.h>
@@ -293,6 +299,119 @@ rust::String desktop_location()
     const QByteArray path =
         QStandardPaths::writableLocation(QStandardPaths::DesktopLocation).toUtf8();
     return rust::String(path.constData(), static_cast<std::size_t>(path.size()));
+}
+
+// ---- Program plugins (15 S8) ------------------------------------------------------------------
+
+namespace {
+
+// The open plugin windows by placement name (`plugin-<id>`): a second open raises the first.
+QHash<QString, QPointer<QWindow>>& plugin_windows()
+{
+    static QHash<QString, QPointer<QWindow>> windows;
+    return windows;
+}
+
+void set_errors(rust::String& errors, const QStringList& lines)
+{
+    const QByteArray joined = lines.join(QLatin1Char('\n')).toUtf8();
+    errors = rust::String(joined.constData(), static_cast<std::size_t>(joined.size()));
+}
+
+}
+
+bool engine_open_plugin_window(std::size_t engine, rust::Str qml_file, std::size_t bridge,
+                               rust::Str placement_name, rust::String& errors)
+{
+    auto* e = qobject_cast<QQmlEngine*>(reinterpret_cast<QObject*>(engine));
+    auto* plugin = reinterpret_cast<QObject*>(bridge);
+    if (e == nullptr || plugin == nullptr) {
+        set_errors(errors, {QStringLiteral("No QML engine for the plugin's window.")});
+        return false;
+    }
+    const QString name = text(placement_name);
+    if (QWindow* open = plugin_windows().value(name).data()) {
+        // Already open: raised, and the new bridge isn't needed.
+        plugin->deleteLater();
+        open->show();
+        open->raise();
+        open->requestActivate();
+        set_errors(errors, {});
+        return true;
+    }
+    QStringList collected;
+    const auto connection = QObject::connect(
+        e, &QQmlEngine::warnings, e, [&collected](const QList<QQmlError>& warnings) {
+            for (const QQmlError& warning : warnings)
+                collected.append(warning.toString());
+        });
+    QQmlComponent component(e, QUrl::fromLocalFile(text(qml_file)),
+                            QQmlComponent::PreferSynchronous);
+    if (component.isError() || !component.isReady()) {
+        // The file and line of each error, not only the log (15 S8).
+        for (const QQmlError& error : component.errors())
+            collected.append(error.toString());
+        if (collected.isEmpty())
+            collected.append(QStringLiteral("The plugin's window file could not be read."));
+        QObject::disconnect(connection);
+        set_errors(errors, collected);
+        return false;
+    }
+    // Its own context: the bridge as `plugin`; the program's own objects shadowed with null.
+    auto* context = new QQmlContext(e->rootContext());
+    context->setContextProperty(QStringLiteral("plugin"), plugin);
+    for (const char* hidden :
+         {"backend", "uiState", "signal", "windowTrace", "memoryRelease", "devicePhotoMaker"})
+        context->setContextProperty(QString::fromLatin1(hidden),
+                                    QVariant::fromValue<QObject*>(nullptr));
+    QObject* object = component.create(context);
+    if (object == nullptr) {
+        for (const QQmlError& error : component.errors())
+            collected.append(error.toString());
+        QObject::disconnect(connection);
+        delete context;
+        set_errors(errors, collected);
+        return false;
+    }
+    QObject::disconnect(connection);
+    auto* window = qobject_cast<QWindow*>(object);
+    if (window == nullptr) {
+        collected.append(QStringLiteral("%1: the plugin's window file must make a window "
+                                        "(ApplicationWindow or Window).")
+                             .arg(text(qml_file)));
+        delete object;
+        delete context;
+        set_errors(errors, collected);
+        return false;
+    }
+    // The window owns its context and the bridge; closing it deletes all three.
+    QQmlEngine::setObjectOwnership(window, QQmlEngine::CppOwnership);
+    context->setParent(window);
+    plugin->setParent(window);
+    window->setObjectName(name);
+    plugin_windows().insert(name, QPointer<QWindow>(window));
+    QObject::connect(window, &QWindow::visibleChanged, window, [window, name](bool visible) {
+        if (!visible) {
+            plugin_windows().remove(name);
+            window->deleteLater();
+        }
+    });
+    window->show();
+    window->raise();
+    window->requestActivate();
+    // Warnings while it was made (a binding to something missing) go back too.
+    set_errors(errors, collected);
+    return true;
+}
+
+rust::String file_move_to_trash(rust::Str path)
+{
+    QString in_trash;
+    if (QFile::moveToTrash(text(path), &in_trash))
+        return rust::String();
+    return rust::String(QStringLiteral("Windows did not move %1 to the Recycle Bin.")
+                            .arg(text(path))
+                            .toStdString());
 }
 
 }

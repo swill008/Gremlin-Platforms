@@ -125,6 +125,11 @@ mod own_scripts; // SCRIPTS-FIN: the engine's own scripts list (test mode, befor
 mod pack_owners; // J2-W8: the Export / Import Device window's owners
 #[cfg_attr(
     not(feature = "qt"),
+    allow(dead_code, reason = "the program plugins' host runs in the Qt program (feature qt)")
+)]
+mod plugin_host; // 15 S1-S10: the program plugins (found, run on their own threads, bindings)
+#[cfg_attr(
+    not(feature = "qt"),
     allow(dead_code, reason = "wired by the Qt program (feature qt)")
 )]
 mod process_watch; // FG-WATCH: the foreground-program watcher's wiring (gremlin/process_monitor.py)

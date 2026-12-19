@@ -743,6 +743,27 @@ impl AppProgram {
                 self.test_mode(),
             )
         });
+        // 15 S1-S10: the program plugins, after the Auto Mapping Tool's world (a plugin's
+        // binding ticks its vJoy output through it); found and started before any QML loads.
+        if let (Some(profile), Some(folders)) = (profile.as_ref(), self.folders.as_ref()) {
+            let _plugins =
+                crate::plugin_host::program::install(crate::plugin_host::program::PluginParts {
+                    engine_address,
+                    shipped: self.root.join("plugins"),
+                    user: folders.plugins_dir(),
+                    test_mode: self.test_mode(),
+                    program_version: self.version.clone(),
+                    clock: Arc::clone(&self.clock),
+                    history: runtime.history().map(|h| Arc::clone(&h.history)),
+                    notices: Arc::clone(notices),
+                    profile: Arc::clone(profile),
+                    running: runtime.engine().map_or_else(
+                        || Arc::new(|| false) as Arc<dyn Fn() -> bool + Send + Sync>,
+                        |e| e.running_check(),
+                    ),
+                    devices: runtime.devices().cloned(),
+                });
+        }
         // `InputModuleRuntime().event`: the Xbox page's live pad view (queued to its models).
         if let Some(engine) = runtime.engine() {
             engine.follow_module_events(Arc::new(|event: &gremlin_core::event::Event| {

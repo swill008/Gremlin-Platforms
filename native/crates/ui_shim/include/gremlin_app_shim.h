@@ -85,4 +85,16 @@ bool debug_frame_install(rust::Str qml_file);
 // once.
 bool clipboard_changed_connect(std::size_t sink);
 
+// Program plugins (15 S8): makes a plugin's window from its QML file with a QQmlComponent, in a
+// child context of the engine's root context that sets `plugin` (the bridge QObject at
+// `bridge`) and shadows backend, uiState, signal, windowTrace, memoryRelease and
+// devicePhotoMaker with null. The window is named `placement_name` (`plugin-<id>`), owns its
+// context and the bridge, is shown, and is deleted when it closes; a second call for the same
+// name raises the open window (the new bridge is deleted). False when it could not be made:
+// `errors` then holds each error with its file and line (also the warnings on success).
+bool engine_open_plugin_window(std::size_t engine, rust::Str qml_file, std::size_t bridge,
+                               rust::Str placement_name, rust::String& errors);
+// `QFile::moveToTrash`: a file or folder to the Recycle Bin; "" when done, else the reason.
+rust::String file_move_to_trash(rust::Str path);
+
 }

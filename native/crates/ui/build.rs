@@ -108,6 +108,9 @@ const QT_FILES: &[&str] = &[
     // H21 part b (Sensitivity window); J3 PACK-SENS: over `sensitivity_backend`
     "src/sensitivity_model.rs",
     "src/sensitivity_world.rs",
+    // 15 S4-S10 (program plugins): the Plugins window's list and a plugin window's bridge
+    "src/plugins_model.rs",
+    "src/plugin_bridge.rs",
 ];
 
 /// C++ files of those models.
@@ -175,6 +178,8 @@ const QT_CPP: &[&str] = &[
     "src/seen.cpp",
     // 01 S57 (J3 WIRE-TITLE)
     "src/title_bars.cpp",
+    // 15 S8 (program plugins): the bridge's factory
+    "src/plugin_bridge.cpp",
 ];
 
 fn main() {

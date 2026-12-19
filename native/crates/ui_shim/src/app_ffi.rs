@@ -95,6 +95,19 @@ pub mod app_shim {
         /// `QClipboard::dataChanged` calls `sink` (an `extern "C" fn()`), on the Qt thread;
         /// false without a GUI application.
         fn clipboard_changed_connect(sink: usize) -> bool;
+        /// Program plugins (15 S8): a plugin's window from its QML file, in a child context
+        /// with `plugin` = the bridge at `bridge` and the program's own context objects
+        /// shadowed with null; named `placement_name`; it owns the bridge. False when it could
+        /// not be made: `errors` names each error's file and line (warnings also on success).
+        fn engine_open_plugin_window(
+            engine: usize,
+            qml_file: &str,
+            bridge: usize,
+            placement_name: &str,
+            errors: &mut String,
+        ) -> bool;
+        /// `QFile::moveToTrash`: a file or folder to the Recycle Bin; "" when done.
+        fn file_move_to_trash(path: &str) -> String;
     }
 }
 

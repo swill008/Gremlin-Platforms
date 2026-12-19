@@ -285,14 +285,40 @@ pub(crate) fn install_program(inputs: MapperInputs) {
         facts,
     } = inputs;
     let for_env = Arc::clone(&profile);
+    let create_env: Arc<dyn Fn(InputType) -> CreateEnv + Send + Sync> =
+        Arc::new(move |behavior| for_env.create_env(behavior));
+    // 15 S16: a plugin's binding ticks its vJoy output through the same module lists and
+    // claim writer (`plugin_host::program::ProgramClaims`).
+    *lock(claim_world_slot()) = Some(Arc::new(AppMapperWorld {
+        lists: RustAutoMappingBackend::new(Arc::clone(&registry)),
+        registry: Arc::clone(&registry),
+        store: Arc::clone(&store),
+        facts: Arc::clone(&facts),
+        create_env: Arc::clone(&create_env),
+    }));
     let world = AppMapperWorld {
         lists: RustAutoMappingBackend::new(Arc::clone(&registry)),
         registry,
         store,
         facts,
-        create_env: Arc::new(move |behavior| for_env.create_env(behavior)),
+        create_env,
     };
     program_slot().install(Arc::new(AppMapper::new(profile, world)));
+}
+
+fn claim_world_slot() -> &'static Mutex<Option<Arc<AppMapperWorld>>> {
+    static WORLD: Mutex<Option<Arc<AppMapperWorld>>> = Mutex::new(None);
+    &WORLD
+}
+
+/// The output modules' lists and claim writer the mapper uses, for a plugin's binding (15 S16);
+/// None before the runtime is up.
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the plugin host's program side (feature qt)")
+)]
+pub(crate) fn claim_world() -> Option<Arc<AppMapperWorld>> {
+    lock(claim_world_slot()).clone()
 }
 
 #[cfg(test)]
