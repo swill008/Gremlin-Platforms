@@ -333,7 +333,7 @@ ApplicationWindow {
     readonly property bool canSave: !busy && hasSel && !several
         && (isAutosave || details.hasCurrent === true)
     readonly property bool canExport: !busy && hasSel && !several
-        && (isSetup || builtIn || details.hasCurrent === true)
+        && (isSetup || details.hasCurrent === true)
     readonly property bool canSwap: !busy && !several && deviceConnected && !builtIn
     // S30: any stick with an id, plugged in or not.
     readonly property bool canOutput: !busy && hasSel && !several && !builtIn && (details.guid || "").length > 0
@@ -541,6 +541,8 @@ ApplicationWindow {
         }
         return kind === "device" ? "remove" : (kind === "setup" ? "delete" : "")
     }
+    // A device's icon when it has no picture.
+    function _glyphOf(row) { return row && row.icon === "keyboard" ? "\uF451" : "\uF448" }
     function _rowOf(key) {
         var rows = lib ? lib.rows : []
         for (var i = 0; i < rows.length; i++)
@@ -1039,7 +1041,8 @@ ApplicationWindow {
                 id: _listPane
                 objectName: "libraryListPane"
                 // Its width comes from the kept share (_split.applyRatio).
-                SplitView.minimumWidth: Style.dp(260)
+                // Less where the window itself is small (a large UI scale on a small screen).
+                SplitView.minimumWidth: Math.min(Style.dp(260), _split.width * 0.35)
                 // The larger map takes its place.
                 visible: !_details.large
                 padding: Style.dp(12)
@@ -1223,10 +1226,11 @@ ApplicationWindow {
                                     }
                                     // A device's small picture, its icon when it has none (S6).
                                     DeviceThumb {
-                                        visible: _row.isDev
+                                        // In a very narrow list the name needs its room.
+                                        visible: _row.isDev && _row.width >= Style.dp(230)
                                         objectName: "libraryThumb_" + _row.modelData.key
                                         source: _row.isDev ? (_row.modelData.photo || "") : ""
-                                        glyph: _row.modelData.icon === "keyboard" ? "" : ""
+                                        glyph: _lib._glyphOf(_row.modelData)
                                     }
                                     // The fold's caret; a clock for an autosaved configuration.
                                     Text {
@@ -1338,7 +1342,7 @@ ApplicationWindow {
             // | Right: what is selected (S78), or the open page (S77)
             Pane {
                 SplitView.fillWidth: true
-                SplitView.minimumWidth: Style.dp(400)
+                SplitView.minimumWidth: Math.min(Style.dp(400), _split.width * 0.6)
                 padding: Style.dp(16)
                 bottomPadding: Style.dp(10)
                 background: Rectangle { color: Style.bgPage }
@@ -1357,6 +1361,7 @@ ApplicationWindow {
                     active: _lib.hasSel && !_lib.pageOpen
                     visible: active
                     single: !_lib.several
+                    glyph: _lib._glyphOf(_lib._rowOf(_lib.details.deviceKey || ""))
                     buttons: _lib.detailButtons
                     moreButtons: _lib.detailMore
                     onChosen: (id) => _lib._buttonRuns[id]()
@@ -1510,6 +1515,8 @@ ApplicationWindow {
                 // and shortens its front when that is less than the folder's text.
                 Label {
                     objectName: "libraryFolderText"
+                    // No room for it beside Undo and Redo in a very small window.
+                    visible: _lib.width >= Style.dp(700)
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     horizontalAlignment: Text.AlignRight

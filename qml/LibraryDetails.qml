@@ -20,6 +20,8 @@ ColumnLayout {
     // One row is selected (several share only the delete button, S50).
     property bool single: true
     property alias buttons: _buttons.items
+    // The picture's stand-in, as on the device's row.
+    property string glyph: ""
     property alias moreButtons: _buttons.moreItems
 
     // A button, a card's link ("compare" is the pane's own).
@@ -80,6 +82,9 @@ ColumnLayout {
             // Read again with nothing new: the tabs stay as they are.
             var got = JSON.parse(JSON.stringify(res))
             delete got.ticket
+            // Nothing set up on the device isn't a fault: said plainly, not in red.
+            if (!got.ok && _pane.isDevice && _pane.details.hasCurrent !== true)
+                got = { ok: true, nothing: _pane.details.emptyText || "Nothing is set up on it yet." }
             if (JSON.stringify(got) !== JSON.stringify(_pane.contents))
                 _pane.contents = got
         }
@@ -141,8 +146,8 @@ ColumnLayout {
             Text {
                 objectName: "libraryPhotoPlaceholder"
                 anchors.centerIn: parent
-                visible: _picture.status !== Image.Ready
-                text: "\uF448"
+                visible: _picture.status !== Image.Ready && _picture.status !== Image.Loading
+                text: _pane.glyph
                 font.family: Style.iconFont
                 font.pixelSize: Style.dp(34)
                 color: Style.fgMuted
@@ -200,6 +205,8 @@ ColumnLayout {
                     visible: !_pane.renaming && _pane.single
                     text: "\uF4CB"
                     font.family: Style.iconFont
+                    padding: Style.dp(4)
+                    implicitWidth: Style.dp(32)
                     enabled: !!_pane.lib && !_pane.lib.busy
                     ToolTip.visible: hovered
                     ToolTip.text: "Rename (F2)"
@@ -210,6 +217,8 @@ ColumnLayout {
             // Edited in place (S78); a long one scrolls in its box.
             ScrollView {
                 visible: !_pane.brief
+                ScrollBar.vertical.policy: _description.implicitHeight > height
+                    ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
                 Layout.fillWidth: true
                 Layout.preferredHeight: Style.dp(_pane.narrow ? 56 : 70)
                 contentWidth: availableWidth
@@ -217,6 +226,8 @@ ColumnLayout {
                     id: _description
                     objectName: "libraryDescription"
                     wrapMode: TextEdit.Wrap
+                    // Beside the scroll bar, not under it.
+                    rightPadding: Style.dp(18)
                     placeholderText: "Add a description"
                     // Which item the text is for, and the text as it was read: a change is
                     // kept for that item even when the selection moves first.
@@ -287,8 +298,10 @@ ColumnLayout {
             color: Style.line
         }
         RowLayout {
-            anchors.fill: parent
-            spacing: Style.dp(8)
+            // Only as wide as the words: the tabs get shorter when the pane is narrower.
+            width: Math.min(implicitWidth, parent.width)
+            height: parent.height
+            spacing: Style.dp(_pane.narrow ? 2 : 8)
             Repeater {
                 model: [["overview", "Overview"], ["bindings", "Bindings"], ["map", "Device Map"], ["compare", "Compare"]]
                 delegate: AbstractButton {
@@ -325,7 +338,6 @@ ColumnLayout {
                     onClicked: _pane.tab = modelData[0]
                 }
             }
-            Item { Layout.fillWidth: true }
         }
     }
 

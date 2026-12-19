@@ -213,7 +213,9 @@ ColumnLayout {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             spacing: -1
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {
+                policy: _list.contentHeight > _list.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+            }
 
             delegate: Item {
                 id: _item
@@ -223,7 +225,7 @@ ColumnLayout {
                 readonly property var pill: _view._pills[modelData.change] || null
                 width: _list.width - Style.dp(14)
                 height: !isRow ? Style.dp(index === 0 ? 20 : 36)
-                    : _view.narrow ? Style.dp(68) : Style.dp(30)
+                    : _view.narrow ? Style.dp(72) : Style.dp(30)
 
                 LibraryCard.CardHeading {
                     visible: !_item.isRow
@@ -247,6 +249,8 @@ ColumnLayout {
                         anchors.right: _tag.left
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
+                        anchors.topMargin: _view.narrow ? Style.dp(4) : 0
+                        anchors.bottomMargin: _view.narrow ? Style.dp(5) : 0
                         anchors.leftMargin: Style.dp(10)
                         anchors.rightMargin: Style.dp(10)
                         columns: _view.narrow ? 1 : 3
