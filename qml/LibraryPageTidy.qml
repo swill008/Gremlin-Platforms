@@ -82,11 +82,13 @@ Item {
             Layout.minimumHeight: Style.dp(160)
             clip: true
             model: _page.items
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {
+                policy: _list.contentHeight > _list.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+            }
             delegate: RowLayout {
                 required property var modelData
                 required property int index
-                width: ListView.view.width
+                width: ListView.view.width - Style.dp(14)
                 CheckBox {
                     Layout.fillWidth: true
                     text: modelData.label

@@ -225,7 +225,7 @@ ColumnLayout {
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
         spacing: pitch - boxHeight
-        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.vertical: ScrollBar { policy: _column.interactive ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded }
         delegate: LabelBox {
             required property var modelData
             width: ListView.view.width
@@ -337,6 +337,7 @@ ColumnLayout {
             onHeightChanged: _lines.requestPaint()
         }
         ListView {
+            id: _labelList
             objectName: "libraryMapList"
             visible: _view._below
             anchors.top: _card.bottom
@@ -348,7 +349,9 @@ ColumnLayout {
             boundsBehavior: Flickable.StopAtBounds
             spacing: Style.dp(3)
             model: _view._below ? _view._labels : []
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {
+                policy: _labelList.contentHeight > _labelList.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+            }
             delegate: LabelBox {
                 required property var modelData
                 width: ListView.view.width - Style.dp(14)
@@ -363,7 +366,7 @@ ColumnLayout {
             visible: text.length > 0
             text: !_view.contents ? ""
                 : _view.contents.ok === false ? (_view.contents.error || "")
-                : !_view._hasMap ? "There's no Device Map to show."
+                : !_view._hasMap ? (_view.contents.nothing || "There's no Device Map to show.")
                 : _view._problem
         }
     }

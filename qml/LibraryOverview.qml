@@ -127,7 +127,10 @@ ListView {
     boundsBehavior: Flickable.StopAtBounds
     spacing: -1
     model: activity
-    ScrollBar.vertical: ScrollBar {}
+    // In sight while there is more to see: the style hides a bar that isn't used.
+    ScrollBar.vertical: ScrollBar {
+        policy: _view.contentHeight > _view.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+    }
 
     // The cards fill in when the contents arrive: a list that was at its top stays there.
     property bool _atTop: true
@@ -150,13 +153,13 @@ ListView {
         spacing: Style.dp(14)
         onHeightChanged: Qt.callLater(_view._keepTop)
 
-        // An internal input with nothing saved yet (S6).
+        // An internal input with nothing saved yet (S6), or nothing set up on the device.
         Label {
             objectName: "libraryNothingSaved"
             visible: text.length > 0
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: _view._d.emptyText || ""
+            text: _view._d.emptyText || (_view.contents && _view.contents.nothing) || ""
             color: Style.fgMuted
         }
         Label {

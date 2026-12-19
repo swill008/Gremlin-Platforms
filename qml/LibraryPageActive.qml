@@ -77,7 +77,10 @@ Item {
 
     ScrollView {
         anchors.fill: parent
+        // The scroll bar stands beside the content, in sight while there is more below.
+        rightPadding: Style.dp(14)
         contentWidth: availableWidth
+        ScrollBar.vertical.policy: contentHeight > availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
         clip: true
 
         ColumnLayout {
