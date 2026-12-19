@@ -2909,3 +2909,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-18 | Sharing devices, the whole batch | whole batch | 75-100 min (estimate) | ~86 min | 16:02-17:28 |
 | 2026-12-18 | CI run on the 2.0.6 push | ci | ~31 min | 38 min | 17:39-18:17, green |
 | 2026-12-18 | Release workflow 2.0.6 (build + publish) | release | ~19 min | 12 min | 18:17-18:29 |
+| 2026-12-19 | Library configurations: code analysis, 6 read-only agents (5 Sonnet, 1 Haiku) | review / read-only study | 5-10 min | 1-4 min each | 04:18-04:22 |
+| 2026-12-19 | Library configurations: spec, decision, contract, worktrees (lead) | lead planning | - | ~7 min | 04:18-04:25, beside the analysis |

@@ -60,6 +60,7 @@
 | `2026-12-18-edit-unplugged-devices-plan.md` | BUILT 2026-12-18 (D-OFFLINE-EDIT), in 2.0.6: audit and plan for editing a device's bindings, ticks and map while it isn't plugged in |
 | `2026-12-18-sharing-devices/` | APPROVED 2026-12-18 (D-SHARE-DEVICES), built the same day, in 2.0.6: PLAN.md (the user's answers), CONTRACT.md (who owns which files, rules for the agents) and the eight pictures of the approved screens |
 | `handover-2026-12-18-sharing-devices.md` | Handover after a compaction: where editing unplugged devices, sharing devices and the 2.0.6 release stand |
+| `handover-2026-12-19-library-configurations.md` | Newest handover: Library configurations, where the work stopped and what is left |
 | `sensitivity-on-cards-and-disconnected-cards.md` | Plan 2026-12-11, approved and built 2026-12-13 (D-NF2-BUILD; gaps closed after the user tried the installed build): Sensitivity… from the input module card (whole controller) and disconnected device cards with a show/hide filter; open questions 1-6, effort |
 | `steam-controller-design.md` | Design 2026-11-06 (not approved): Steam Controller (2026) as an input device. **Dropped 2026-12-11, not built** (user: the Steam Controller "will be a dropped feature"); kept as a record only |
 | `rust-port-handover-2026-12-12-b.md` | Rust port handover from 2026-12-12 06:55 (running agents, branches, merge queue, rules learned); continues `rust-port-handover-2026-12-11.md` |
