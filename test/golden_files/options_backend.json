@@ -892,7 +892,7 @@
    ],
    "type": "path",
    "value": "<PROFILE>\\Gremlin Platforms\\device library",
-   "description": "The Device Library: saved setups and autosaves.",
+   "description": "The Device Library: configurations and autosaved configurations.",
    "properties": {
     "is_folder": true,
     "allow_reset": true,
@@ -4833,7 +4833,7 @@
    "roles": {
     "name": "Device library folder",
     "enabled": true,
-    "description": "The Device Library: saved setups and autosaves.",
+    "description": "The Device Library: configurations and autosaved configurations.",
     "value": "<PROFILE>\\Gremlin Platforms\\device library",
     "data_type": "path",
     "properties": {
@@ -4842,7 +4842,7 @@
      "default_path": "<PROFILE>\\Gremlin Platforms\\device library"
     }
    },
-   "description": "The Device Library: saved setups and autosaves.",
+   "description": "The Device Library: configurations and autosaved configurations.",
    "full_title": "Device library folder",
    "title": "Device library folder"
   },

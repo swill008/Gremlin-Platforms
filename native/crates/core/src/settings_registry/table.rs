@@ -424,7 +424,7 @@ pub(super) const TABLE: &[Spec] = &[
         name: "device-library-folder",
         kind: PropertyType::Path,
         default: Def::Path("<DATA>/device library"),
-        description: "The Device Library: saved setups and autosaves.",
+        description: "The Device Library: configurations and autosaved configurations.",
         properties: "{\"is_folder\": true, \"allow_reset\": true, \"default_path\": \"<DATA>/device library\"}",
         expose: true,
     },

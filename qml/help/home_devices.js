@@ -128,7 +128,7 @@ function topics() {
                 + "<p>The <b>Device</b> part holds:</p>"
                 + "<ul>"
                 + "<li><b>Start Fresh…</b>: sets up a device whose module file is damaged.</li>"
-                + "<li><b>Copy Setup to Another Stick…</b>, <b>Swap with Another Stick…</b> and <b>Change vJoy Output…</b>: open the <b>Device Library</b> on that stick.</li>"
+                + "<li><b>Save Configuration to Library…</b>, <b>Copy Setup to Another Stick…</b>, <b>Swap with Another Stick…</b> and <b>Change vJoy Output…</b>: open the <b>Device Library</b> on that stick.</li>"
                 + "<li><b>Add Device Image…</b>, <b>Change Device Image…</b> and <b>Remove Device Image</b>: the card's image (see below).</li>"
                 + "<li><b>Export Device…</b> and <b>Import Device…</b>: share a device (see <a href=\"topic:home-devices-device-pack\">Share a device</a>).</li>"
                 + "<li><b>Reset Card Layout</b>: clears the card's size and its stack.</li>"
@@ -210,7 +210,7 @@ function topics() {
                 + "<li>Its actions on <b>Device Bindings</b> and its axis settings in <b>Sensitivity…</b>.</li>"
                 + "<li>Its ticks and names in <b>Module Setup…</b>, and its map in the <b>Device Mapping Editor</b>.</li>"
                 + "<li><b>Search this device</b>, <b>Export Device…</b>, <b>Import Device…</b> and <b>Change vJoy Output…</b>.</li>"
-                + "<li>In the Device Library, <b>Copy to Another Stick…</b>, from it and to it, and <b>Restore to This Stick…</b>.</li>"
+                + "<li>In the Device Library, <b>Copy to Another Stick…</b>, from it and to it, and <b>Make Active</b>.</li>"
                 + "</ul>"
                 + "<h4>What needs the device</h4>"
                 + "<ul>"
@@ -256,8 +256,8 @@ function topics() {
                 + "</ol>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
-                + "<li>The program always keeps an autosave of the device in the <b>Device Library</b> first, marked <b>Deleted</b>. If it can't save one, it deletes nothing.</li>"
-                + "<li>The autosave holds the module file, the images and the actions in every mode. See <a href=\"topic:home-devices-backups\">Deleted devices and backups</a>.</li>"
+                + "<li>The program always keeps an autosaved configuration of the device in the <b>Device Library</b> first, marked <b>Deleted</b>. If it can't save one, it deletes nothing.</li>"
+                + "<li>The autosaved configuration holds the module file, the images and the actions in every mode. See <a href=\"topic:home-devices-backups\">Deleted devices and backups</a>.</li>"
                 + "<li>The device's Device Bindings page, Device Mapping Editor and Module Setup close without asking.</li>"
                 + "<li>A device still plugged in keeps its card, without a module. The card of an unplugged device goes.</li>"
                 + "<li>A module file another device uses stays; only this device's actions go. The last message says what was kept.</li>"
@@ -271,8 +271,8 @@ function topics() {
             body: "<p>Delete Device, Delete File, an import and Start Fresh each keep a copy first. You can get your setup back from it.</p>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
-                + "<li><b>Delete Device</b> keeps an autosave of the stick in the <b>Device Library</b> (see <a href=\"topic:home-devices-delete-device\">Delete a device</a>).</li>"
-                + "<li><b>Delete File</b> in Module Setup asks first and keeps an autosave of the module file in the Device Library. If it can't keep one, nothing is deleted.</li>"
+                + "<li><b>Delete Device</b> keeps an autosaved configuration of the stick in the <b>Device Library</b> (see <a href=\"topic:home-devices-delete-device\">Delete a device</a>).</li>"
+                + "<li><b>Delete File</b> in Module Setup asks first and keeps an autosaved configuration of the module file in the Device Library. If it can't keep one, nothing is deleted.</li>"
                 + "<li>An import over an existing device keeps the old module file in an \"imported\" folder inside the device folder.</li>"
                 + "<li><b>Start Fresh…</b> moves a damaged module file aside and keeps it as a copy.</li>"
                 + "</ul>"
@@ -280,14 +280,14 @@ function topics() {
                 + "<p>To put a deleted stick's setup on another stick:</p>"
                 + "<ol>"
                 + "<li>Choose <b>Tools › Device Setup › Device Library…</b> <a href=\"open:tools.deviceLibrary\">Open ›</a>.</li>"
-                + "<li>Pick the stick's autosave.</li>"
+                + "<li>Open <b>Autosaved Configurations</b> under the stick and pick its autosaved configuration.</li>"
                 + "<li>Choose <b>Copy to Another Stick…</b>.</li>"
                 + "</ol>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>Delete File keeps the device's images.</li>"
-                + "<li>The Device Library keeps the newest autosaves for each stick and drops older ones. <b>Keep This Autosave</b> makes one yours, so it is never dropped.</li>"
-                + "<li>You can export a saved setup as a device file and import it in <b>Tools › Device Setup › Export / Import Device</b> <a href=\"open:tools.devicePack\">Open ›</a>.</li>"
+                + "<li>The Device Library keeps the newest autosaved configurations for each stick and drops older ones. <b>Save Configuration to Library…</b> on one makes it yours, so it is never dropped.</li>"
+                + "<li>You can export a configuration as a device file and import it in <b>Tools › Device Setup › Export / Import Device</b> <a href=\"open:tools.devicePack\">Open ›</a>.</li>"
                 + "</ul>",
             related: ["home-devices-delete-device", "home-devices-module-files", "home-devices-device-pack"]
         },
@@ -504,7 +504,7 @@ function topics() {
                 + "<tr><td><b>Import from</b></td><td>Copies another file into this device's file (see <a href=\"topic:home-devices-import-module-file\">Import a module file</a>).</td></tr>"
                 + "<tr><td><b>Browse for File</b></td><td>Picks a file to import from anywhere.</td></tr>"
                 + "<tr><td><b>Open Modules Folder</b></td><td>Opens the folder that holds every device folder.</td></tr>"
-                + "<tr><td><b>Delete File</b></td><td>It asks first, and you confirm with the red <b>Delete File</b>. The program keeps an autosave (see <a href=\"topic:home-devices-backups\">Deleted devices and backups</a>).</td></tr>"
+                + "<tr><td><b>Delete File</b></td><td>It asks first, and you confirm with the red <b>Delete File</b>. The program keeps an autosaved configuration (see <a href=\"topic:home-devices-backups\">Deleted devices and backups</a>).</td></tr>"
                 + "</table>"
                 + "<p>A message line under them says what an import, its Undo or Delete File did. It is plain when it worked and red when it failed.</p>"
                 + "<h4>Good to know</h4>"
@@ -627,7 +627,7 @@ function topics() {
                 + "<li>A program from the file does nothing until you link it, even when the same path exists on your PC. Link it in the warning or later in Health.</li>"
                 + "<li>The file's sounds go into the target device's own folder, so they travel with the stick. A sound whose name is taken by a different sound gets a free name.</li>"
                 + "<li>If you import as a new device and plug the stick in later, the program asks <b>Apply the imported setup?</b> once.<ul>"
-                + "<li><b>Apply</b> moves the setup and its actions to your stick, after an autosave in the Device Library.</li>"
+                + "<li><b>Apply</b> moves the setup and its actions to your stick, after an autosaved configuration in the Device Library.</li>"
                 + "<li><b>Not Now</b> leaves everything as it is. You can still copy the setup from the Device Library.</li>"
                 + "</ul></li>"
                 + "<li><b>Import</b> stays gray, with the reason beside it, when it can't go ahead. That happens when:<ul>"
@@ -762,7 +762,7 @@ function topics() {
             id: "home-devices-q-get-deleted-back",
             section: "Common questions",
             title: "Can I get a deleted device back?",
-            body: "<p>Yes. An autosave is kept in the Device Library first. See <a href=\"topic:home-devices-backups\">Deleted devices and backups</a>.</p>",
+            body: "<p>Yes. An autosaved configuration is kept in the Device Library first. See <a href=\"topic:home-devices-backups\">Deleted devices and backups</a>.</p>",
             related: ["home-devices-backups"]
         },
         {
