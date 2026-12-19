@@ -382,3 +382,37 @@ fn a_stick_whose_setup_is_deleted_has_no_active_configuration() {
         assert!(rig.named("One").is_some());
     }
 }
+
+/// Old code: "." was any never-saved profile, so after New the active one read as edited and
+/// Replace took its bindings out without a word.
+#[test]
+fn another_never_saved_profile_is_not_the_one_a_configuration_was_saved_from() {
+    let rig = Rig::new("new-unsaved");
+    rig.opens("", XML);
+    let two = rig.save("Two", "");
+    rig.save("One", "");
+    assert_eq!(rig.edited(), (false, false));
+    // File > New, nothing saved.
+    rig.opens("", &unbound());
+    assert_eq!(rig.edited(), (false, false), "its profile is gone");
+    rig.settings_edited();
+    let make = |edits: &str| {
+        rig.with(|_, copier| copier.make_active(&two, &Choices::default(), edits))
+    };
+    let refused = make("replace");
+    assert!(!refused.ok);
+    assert!(
+        refused.error.contains("would lose its bindings"),
+        "{}",
+        refused.error
+    );
+    assert!(binds(&rig.named("One").unwrap()));
+    let saved = make("new");
+    assert!(saved.ok, "{}", saved.error);
+    assert!(
+        saved.warnings.iter().any(|w| w.contains("isn't here any more")),
+        "{:?}",
+        saved.warnings
+    );
+}
+
