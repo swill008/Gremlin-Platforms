@@ -6,7 +6,7 @@
 //! answer. [`AppLibraryOwners`] delegates here; everything is for looking at except the
 //! import.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use gremlin_core::fingerprint::sha1_hex;
@@ -14,9 +14,11 @@ use gremlin_core::library::{
     os_strerror, setup_title, Active, DeviceRow, ImportTexts, LibResult, OsStyle, GMAP_EXT,
 };
 use gremlin_core::library_build::as_uri;
-use gremlin_core::library_contents::{compare, Contents};
+use gremlin_core::library_contents::{compare, need_state, Contents};
 use gremlin_core::library_copy::ProfilePort;
 use gremlin_core::library_profiles::background;
+use gremlin_core::modules::guid_key;
+use gremlin_core::profile_model::ProfileModel;
 use gremlin_ui::backends::device_library::LibraryOwners;
 use serde_json::{json, Map, Value};
 
@@ -58,6 +60,16 @@ fn rewrite_refs(value: &mut Value, urls: &HashMap<String, String>) {
         Value::Object(map) => map.values_mut().for_each(|v| rewrite_refs(v, urls)),
         _ => {}
     }
+}
+
+/// The modes a stick has bindings in.
+fn modes_of(model: &ProfileModel, guid: &str) -> usize {
+    let wanted = guid_key(guid);
+    let used: HashSet<&str> = (model.document().inputs.iter())
+        .filter(|input| !input.bindings.is_empty() && guid_key(&input.device_id) == wanted)
+        .map(|input| input.mode.as_str())
+        .collect();
+    used.len()
 }
 
 /// A file's size and time as one word ("-" when it isn't there).
@@ -150,7 +162,10 @@ impl AppLibraryOwners {
                 Ok(contents) => contents,
                 Err(why) => return failed(key, why),
             };
-            let mut map = object(contents.json());
+            let Some(facts) = self.host.profile().facts() else {
+                return failed(key, "The program can't read configurations yet.".to_owned());
+            };
+            let mut map = object(contents.json(&|need| need_state(need, &*facts, &*self.store)));
             map.insert("ok".into(), json!(true));
             map.insert("error".into(), json!(""));
             map.insert("key".into(), json!(key));
@@ -227,7 +242,7 @@ impl AppLibraryOwners {
             .map(|row| {
                 let mut modes = 0usize;
                 let read = profiles.read(&row.path, &mut |model| {
-                    modes = model.mode_names().len();
+                    modes = modes_of(model, &device.guid);
                 });
                 if let Err(why) = read {
                     log::warn!(target: "system", "Device Library: {} not read ({why})", row.name);
@@ -348,12 +363,8 @@ impl AppLibraryOwners {
         })
     }
 
-    /// The device file at `path` as bytes, with its name and stem; `Err`: the answer.
-    fn read_gmap(&self, path: &Path) -> Result<(String, String, Vec<u8>), LibResult> {
-        let refuse = |error: &str| LibResult {
-            error: error.to_owned(),
-            ..LibResult::default()
-        };
+    /// The device file at `path` as bytes, with its name and stem; `Err`: why not.
+    fn read_gmap(&self, path: &Path) -> Result<(String, String, Vec<u8>), String> {
         let file_name = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -362,7 +373,7 @@ impl AppLibraryOwners {
             .extension()
             .is_some_and(|e| format!(".{}", e.to_string_lossy().to_lowercase()) == GMAP_EXT);
         if !is_gmap {
-            return Err(refuse("This isn't a device file."));
+            return Err("This isn't a device file.".to_owned());
         }
         // `_bg("read device file", path.read_bytes)`: on a program thread inside the Device
         // Library's changes (10 section 6).
@@ -373,7 +384,7 @@ impl AppLibraryOwners {
         .unwrap_or_else(Err);
         let data = read.map_err(|why| {
             log::warn!(target: "system", "{file_name} could not be read ({why}).");
-            refuse("This file can't be read. Check that it's the right file and try again.")
+            "This file can't be read. Check that it's the right file and try again.".to_owned()
         })?;
         let stem = path
             .file_stem()
@@ -386,7 +397,7 @@ impl AppLibraryOwners {
     pub(super) fn look_at(&self, path: &Path) -> Value {
         let (file, stem, data) = match self.read_gmap(path) {
             Ok(found) => found,
-            Err(out) => return json!({"ok": false, "error": out.error}),
+            Err(why) => return json!({"ok": false, "error": why}),
         };
         match self.host.library().look_at_pack(&file, &stem, &data) {
             Err(why) => json!({"ok": false, "error": why}),
@@ -418,7 +429,12 @@ impl AppLibraryOwners {
     ) -> LibResult {
         let (file, stem, data) = match self.read_gmap(path) {
             Ok(found) => found,
-            Err(out) => return out,
+            Err(error) => {
+                return LibResult {
+                    error,
+                    ..LibResult::default()
+                }
+            }
         };
         let onto = (!stick.0.is_empty() || !stick.1.is_empty()).then(|| stick.clone());
         let texts = ImportTexts {

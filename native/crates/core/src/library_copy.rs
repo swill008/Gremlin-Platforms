@@ -5385,7 +5385,7 @@ mod tests {
         let edited = |name: &String| name == "Hat layer (edited)";
         assert_eq!(own().iter().filter(|n| edited(n)).count(), 1);
         assert!(copier.undo_last().ok);
-        assert!(!own().iter().any(|n| edited(n)));
+        assert!(!own().iter().any(edited));
     }
 
     /// Undo puts back what the configuration held, and Redo (both ways) replaces it again.

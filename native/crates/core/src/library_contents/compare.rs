@@ -299,6 +299,9 @@ const KNOWN_PARTS: [&str; 10] = [
     "calibration",
 ];
 
+/// The words a document has for one list of its claim.
+type ListOf = fn(&Doc) -> Vec<String>;
+
 fn setup(left: &Contents, right: &Contents) -> Vec<DiffRow> {
     let mut out = Vec::new();
     let module = |side: &Contents| side.damaged.then(|| (plain("Damaged"), String::new()));
@@ -339,7 +342,7 @@ fn setup(left: &Contents, right: &Contents) -> Vec<DiffRow> {
     };
     let (a, b) = (image(left, &here), image(right, &there));
     out.extend(row("Device image", a, b));
-    let lists: [(&str, &str, fn(&Doc) -> Vec<String>); 3] = [
+    let lists: [(&str, &str, ListOf); 3] = [
         ("Appearance", "view", view_lines),
         ("Groups and order", "layout", groups_lines),
         ("Logical Device inputs", logical_store::KEY, logical_lines),
