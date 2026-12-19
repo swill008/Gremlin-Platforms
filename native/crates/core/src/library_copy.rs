@@ -66,8 +66,6 @@ pub const EXACT_ENTRY: &str = "exact/";
 const PICTURES: &str = "pictures";
 /// Why nothing is changed while a Run is going (10 S71), in Import's words (08 S118).
 pub const RUNNING: &str = "The profile is running.";
-/// The origin of a setup that came as a device file (S35).
-const FROM_FILE: &str = "pack";
 const VJOYS: std::ops::RangeInclusive<i64> = 1..=16;
 const NOT_HERE: &str = "This configuration isn't in the Device Library.";
 /// What Make Active does with edits that aren't saved (10 S81).
@@ -882,6 +880,7 @@ fn blank_setup(key: &str, name: &str, holds: Vec<String>) -> SetupRow {
         made: String::new(),
         created: String::new(),
         origin: String::new(),
+        from_file: false,
         own: false,
         reason: String::new(),
         holds,
@@ -1406,7 +1405,7 @@ fn drop_empty_modes(profile: &mut ProfileModel, modes: &[String]) {
 
 /// The user's own setup: one that didn't come as a device file (08 S137).
 fn keeps_links(setup: &SetupRow) -> bool {
-    setup.origin != FROM_FILE
+    !setup.from_file
 }
 
 struct Checked {
@@ -2058,14 +2057,17 @@ impl Copier<'_> {
         dev: &DeviceRow,
         choices: &Choices,
         edits: &str,
-        mut from: Option<WasActive>,
+        from: Option<WasActive>,
     ) -> OpResult {
-        let mut kept = None;
-        if let Some(was) = from.as_mut().filter(|f| f.edited.any()) {
-            kept = match self.keep_edits(dev, was, edits) {
-                Ok(kept) => kept,
-                Err(why) => return OpResult::fail(why),
-            };
+        let mut moved = ActiveMove {
+            device: dev.key.clone(),
+            from,
+            edits: edits.to_owned(),
+            kept: None,
+            replaced: None,
+        };
+        if let Err(why) = self.keep_edits(dev, &mut moved) {
+            return OpResult::fail(why);
         }
         // As it is now: its own edits may just have gone into it.
         let Some((_, setup)) = self.find_setup(setup_key) else {
@@ -2082,28 +2084,21 @@ impl Copier<'_> {
         if !marked.ok {
             return OpResult::fail(marked.error);
         }
-        let moved = ActiveMove {
-            device: dev.key.clone(),
-            from,
-            kept,
-        };
         self.put_active(dev, &setup, choices, &moved)
     }
 
-    /// The user's edits kept as they asked: the new configuration's key and name (None: no new
-    /// one). `was` is no longer edited once they replaced what it holds.
-    fn keep_edits(
-        &self,
-        dev: &DeviceRow,
-        was: &mut WasActive,
-        edits: &str,
-    ) -> Result<Option<(String, String)>, String> {
+    /// The edits since `moved.from` was saved, kept as `moved.edits` says; `moved` gets what
+    /// that made, for its Undo.
+    fn keep_edits(&self, dev: &DeviceRow, moved: &mut ActiveMove) -> Result<(), String> {
+        let Some(was) = moved.from.as_ref().filter(|f| f.edited.any()) else {
+            return Ok(());
+        };
         let Some(setup) = dev.setups.iter().find(|s| s.key == was.mark.setup) else {
             return Err(NOT_HERE.to_owned());
         };
         let own = self.lib.own_name(&dev.name, &dev.guid);
         let profile = (!was.mark.bindings.is_empty()).then_some(was.mark.profile.as_str());
-        match edits {
+        match moved.edits.as_str() {
             "new" => {
                 let title = edited_name(&setup.name);
                 let done = self.build.save_configuration(
@@ -2120,7 +2115,7 @@ impl Copier<'_> {
                     ));
                 }
                 let key = autosave_keys(&done).into_iter().next();
-                Ok(key.map(|key| (key, title)))
+                moved.kept = key.map(|key| (key, title));
             }
             "replace" => {
                 let title = setup_title(setup);
@@ -2141,12 +2136,12 @@ impl Copier<'_> {
                 if !done.ok {
                     return Err(failed(done.error));
                 }
-                was.edited.module = false;
-                was.edited.bindings = false;
-                Ok(None)
+                let held = done.keys.into_iter().nth(1);
+                moved.replaced = held.map(|held| (setup.key.clone(), held));
             }
-            _ => Ok(None),
+            _ => {}
         }
+        Ok(())
     }
 
     /// The configuration onto its stick, and the mark of the stick as it is then.
@@ -2210,15 +2205,27 @@ impl Copier<'_> {
     }
 
     /// Undo and Redo of a Make Active (S82): the one that was active is it again (none when it
-    /// was deleted since), and the configuration made from the edits goes, because the stick
-    /// has them again. Answers the move back, for the Redo.
+    /// was deleted since). The stick has its edits again, so the configuration made from them
+    /// goes, and the one they replaced holds what it did. Answers the move back, for the next
+    /// Undo or Redo; `again` is what a Redo kept of the edits.
     fn put_active_back(
         &self,
-        moved: &ActiveMove,
-        stood: Option<WasActive>,
+        mut moved: ActiveMove,
+        again: ActiveMove,
         last: &Map<String, Value>,
         out: &mut OpResult,
     ) -> ActiveMove {
+        if let Some((key, held)) = &moved.replaced {
+            let done = self.lib.put_replaced_back(key, held);
+            if !done.ok {
+                out.warnings.push(done.error);
+                // It still holds the edits, so it has none.
+                if let Some(was) = moved.from.as_mut().filter(|w| w.mark.setup == *key) {
+                    was.edited.module = false;
+                    was.edited.bindings = false;
+                }
+            }
+        }
         if let Some(dev) = self.lib.device(&moved.device) {
             let here = |key: &str| dev.setups.iter().find(|s| s.key == key);
             let mark = moved
@@ -2228,7 +2235,7 @@ impl Copier<'_> {
                 .map(|was| self.mark_again(&dev, was, last));
             let mut done = vec![self.lib.set_active(&dev.key, mark.as_ref())];
             if let Some((key, name)) = &moved.kept {
-                let active = stood.as_ref().is_some_and(|s| s.mark.setup == *key);
+                let active = again.from.as_ref().is_some_and(|s| s.mark.setup == *key);
                 if !active && here(key).is_some_and(|s| s.name == *name) {
                     done.push(self.lib.delete(key));
                 }
@@ -2237,11 +2244,7 @@ impl Copier<'_> {
                 out.warnings.push(not_recorded(&failed.error));
             }
         }
-        ActiveMove {
-            device: moved.device.clone(),
-            from: stood,
-            kept: None,
-        }
+        again
     }
 
     /// The mark an Undo puts back: what wasn't edited then isn't edited now, what was still is.
@@ -3430,11 +3433,15 @@ impl Copier<'_> {
         }
         let made = Made::of_change(&last);
         let moved = ActiveMove::of_change(&last);
-        // What is active before this, for the Redo.
-        let stood = moved
-            .as_ref()
-            .and_then(|m| self.lib.device(&m.device))
-            .and_then(|dev| self.was_active(&dev));
+        // What is active before this, for the Undo of this.
+        let place = moved.as_ref().and_then(|m| self.lib.device(&m.device));
+        let mut again = moved.as_ref().map(|m| ActiveMove {
+            device: m.device.clone(),
+            from: place.as_ref().and_then(|dev| self.was_active(dev)),
+            edits: m.edits.clone(),
+            kept: None,
+            replaced: None,
+        });
         let made_modes: Vec<(String, Vec<String>)> = made
             .modes
             .iter()
@@ -3476,6 +3483,12 @@ impl Copier<'_> {
                 Err(e) => return e,
             }
         }
+        // A Redo keeps the edits once more, as the Make Active did.
+        if let (true, Some(dev), Some(again)) = (undone, &place, again.as_mut()) {
+            if let Err(why) = self.keep_edits(dev, again) {
+                return OpResult::fail(why);
+            }
+        }
         let mut out = OpResult::good().with_autosaves(&keys);
         for (_, pairs) in &by_device {
             for (index, (dev, setup)) in pairs.iter().enumerate() {
@@ -3502,7 +3515,9 @@ impl Copier<'_> {
         }
         Self::say_bindings(&mut out);
         out.logical_changed |= !out.made.logical.is_empty();
-        let moved = moved.map(|m| self.put_active_back(&m, stood, &last, &mut out));
+        let moved = moved
+            .zip(again)
+            .map(|(moved, again)| self.put_active_back(moved, again, &last, &mut out));
         let detail = change_detail(&out.made, moved.as_ref());
         let rec = self.record_change(&op, &keys, &label, detail, !undone);
         if !rec.ok {
@@ -5363,14 +5378,19 @@ mod tests {
             rig.build.saved(),
             vec![(Some(open), "Hat layer (edited)".to_owned(), String::new()); 2]
         );
-        // Undo of the Undo: the other one is active again.
+        // Redo from the record: the other one is active again, and the edits are kept once.
         let r = copier.undo_last();
         assert!(r.ok, "{}", r.error);
         assert_eq!(stick_a(&lib).active.unwrap().setup, two);
+        let edited = |name: &String| name == "Hat layer (edited)";
+        assert_eq!(own().iter().filter(|n| edited(n)).count(), 1);
+        assert!(copier.undo_last().ok);
+        assert!(!own().iter().any(|n| edited(n)));
     }
 
+    /// Undo puts back what the configuration held, and Redo (both ways) replaces it again.
     #[test]
-    fn edits_that_replace_the_active_one_are_no_longer_edits_after_undo() {
+    fn edits_that_replaced_the_active_one_are_taken_out_again_by_undo() {
         let dir = Dir::new();
         let lib = library(&dir, &[]);
         let rig = own_stick(&lib);
@@ -5378,18 +5398,52 @@ mod tests {
         let (hat, two) = two_kept(&rig, &profiles);
         let copier = rig.copier_over(&profiles);
         rig.build.stick_is("m2", "b2");
-        let r = copier.make_active(&two, &Choices::default(), "replace");
-        assert!(r.ok, "{}", r.error);
-        // It keeps its key and name; what it holds is the fake draft's.
-        let replaced = setup_of(&lib, &hat);
-        assert_eq!(replaced.name, "Hat layer");
-        assert_eq!(replaced.holds, parts(&["setup"]));
+        let held = |lib: &Library| {
+            let row = setup_of(lib, &hat);
+            let bytes = fs::read(&row.pack).unwrap();
+            (bytes, row.pack, row.holds, row.profiles, row.made)
+        };
+        let files = |lib: &Library| {
+            let rows = stick_a(lib).setups;
+            assert!(rows.iter().all(|s| fs::metadata(&s.pack).is_ok()));
+            rows.iter()
+                .filter(|s| s.name.starts_with("Autosave: before replacing"))
+                .count()
+        };
+        let replaced = |lib: &Library| {
+            // It keeps its key and name; what it holds is the fake draft's.
+            let row = setup_of(lib, &hat);
+            assert_eq!(row.name, "Hat layer");
+            assert_eq!(row.holds, parts(&["setup"]));
+            assert!(row.profiles.is_empty());
+            assert_eq!(stick_a(lib).active.unwrap().setup, two);
+            assert_eq!(files(lib), 1, "its earlier contents, once");
+        };
+        let before = held(&lib);
+        let again = Choices {
+            profiles: profiles.open.clone().map(|p| vec![p]),
+            ..Choices::default()
+        };
+        for choices in [Choices::default(), again] {
+            let r = copier.make_active(&two, &choices, "replace");
+            assert!(r.ok, "{}", r.error);
+            replaced(&lib);
+            let r = copier.undo_last();
+            assert!(r.ok, "{}", r.error);
+            assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+            assert_eq!(held(&lib), before);
+            assert_eq!(files(&lib), 0);
+            let dev = stick_a(&lib);
+            assert_eq!(dev.active.as_ref().unwrap().setup, hat);
+            let edited = copier.edited(&dev).unwrap();
+            assert_eq!((edited.module, edited.bindings), (true, true));
+        }
+        // Redo and Undo from the record.
+        assert!(copier.undo_last().ok);
+        replaced(&lib);
+        assert!(copier.undo_last().ok);
+        assert_eq!(held(&lib), before);
         assert!(rig.build.saved().is_empty());
-        let r = copier.undo_last();
-        assert!(r.ok, "{}", r.error);
-        let dev = stick_a(&lib);
-        assert_eq!(dev.active.as_ref().unwrap().setup, hat);
-        assert!(!copier.edited(&dev).unwrap().any());
     }
 
     #[test]
@@ -6288,7 +6342,7 @@ mod tests {
             description: String::new(),
             made_by: "Sam".to_owned(),
             made: String::new(),
-            origin: FROM_FILE.to_owned(),
+            origin: "pack".to_owned(),
             own: false,
             reason: "From Sam's device file".to_owned(),
             holds: parts(holds),

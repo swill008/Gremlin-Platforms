@@ -451,6 +451,8 @@ pub struct SetupRow {
     /// When it came into this Library: the list's order.
     pub created: String,
     pub origin: String,
+    /// What it holds came as a device file, also when an autosave keeps it now.
+    pub from_file: bool,
     pub own: bool,
     pub reason: String,
     pub holds: Vec<String>,
@@ -797,6 +799,33 @@ fn put_contents(setup: &mut Map<String, Value>, draft: &SetupDraft, file: &str) 
     }
 }
 
+/// What a configuration holds, with the date it was saved: what replacing it changes.
+const CONTENTS: [&str; 7] = [
+    "holds",
+    "profiles",
+    "vjoys",
+    "file",
+    "covers",
+    "moduleFile",
+    "made",
+];
+/// Whose a configuration is; an autosave of its earlier contents keeps these in "replaced".
+const WHOSE: [&str; 3] = ["origin", "own", "reason"];
+
+/// These fields of `from` in `to`, gone from `to` when `from` lacks them.
+fn copy_fields(to: &mut Map<String, Value>, from: &Value, keys: &[&str]) {
+    for key in keys {
+        match from.get(*key) {
+            Some(value) => {
+                to.insert((*key).to_owned(), value.clone());
+            }
+            None => {
+                to.remove(*key);
+            }
+        }
+    }
+}
+
 /// `_newest_first`: newest first; kept in the same second, the later one first.
 fn newest_first(setups: &[Value]) -> Vec<&Value> {
     let mut order: Vec<(usize, &Value)> = setups.iter().enumerate().collect();
@@ -827,6 +856,10 @@ fn setup_out(fs: &dyn LibraryFs, device_key: &str, setup: &Value) -> SetupRow {
         made: st(setup, "made"),
         created: st(setup, "created"),
         origin: st_or(Some(setup), "origin", "user"),
+        from_file: [Some(setup), setup.get("replaced")]
+            .into_iter()
+            .flatten()
+            .any(|s| st(s, "origin") == "pack"),
         own: truthy(setup.get("own")),
         reason: st(setup, "reason"),
         holds: HOLDS
@@ -1854,7 +1887,9 @@ impl Library {
     }
 
     /// The contents of a configuration become those of `draft` (S81, "Replace with my edits").
-    /// Its key, name, description, Made by and place in the list stay.
+    /// Its key, name, description, Made by and place in the list stay. What it held stays as an
+    /// autosaved configuration, for [`put_replaced_back`](Self::put_replaced_back); `keys` is
+    /// the configuration's and that one's.
     pub fn replace_setup(&self, key: &str, draft: &SetupDraft) -> LibResult {
         self.changing("", false, || self.replace_now(key, draft))
     }
@@ -1882,6 +1917,7 @@ impl Library {
             return LibResult::bad(failed);
         }
         let mut titles = Vec::new();
+        let held_key = (self.new_key)("set");
         let done = self.editing(|doc| {
             let Some((d, s)) = find_setup(doc, key) else {
                 return Err(GONE.to_owned());
@@ -1889,11 +1925,9 @@ impl Library {
             let rec = &mut devices_mut(doc)[d];
             let device = st(rec, "key");
             let setup = &mut setups_mut(rec)[s];
-            titles.push(format!(
-                "Replaced configuration {} with your edits",
-                title_of(setup)
-            ));
-            let old = st(setup, "file");
+            let title = title_of(setup);
+            titles.push(format!("Replaced configuration {title} with your edits"));
+            let held = self.held_contents(setup, key, &held_key, &title);
             let made = if draft.made.is_empty() {
                 self.iso()
             } else {
@@ -1909,25 +1943,95 @@ impl Library {
                 o.insert("reason".into(), json!(""));
             }
             self.history_line(setup, "Replaced with your edits");
-            Ok((old, setup_out(&self.fs, &device, setup)))
+            let row = setup_out(&self.fs, &device, setup);
+            setups_mut(rec).push(held);
+            Ok(row)
         });
         match done {
-            Ok((old, row)) => {
-                self.remove_files(&[old]);
-                LibResult {
-                    titles,
-                    keys: vec![key.to_owned()],
-                    device: row.device.clone(),
-                    paths: vec![row.pack.clone()],
-                    setups: vec![row],
-                    ..LibResult::good()
-                }
-            }
+            Ok(row) => LibResult {
+                titles,
+                keys: vec![key.to_owned(), held_key],
+                device: row.device.clone(),
+                paths: vec![row.pack.clone()],
+                setups: vec![row],
+                ..LibResult::good()
+            },
             Err(e) => {
                 self.remove_files(&[dest]);
                 LibResult::bad(e)
             }
         }
+    }
+
+    /// The autosaved configuration that takes over what `setup` holds, its file too.
+    fn held_contents(&self, setup: &Value, key: &str, held_key: &str, title: &str) -> Value {
+        let now = self.iso();
+        let why = format!("Autosave: before replacing \u{201c}{title}\u{201d}");
+        let mut whose = Map::new();
+        copy_fields(&mut whose, setup, &WHOSE);
+        whose.insert("key".into(), json!(key));
+        let mut held = Map::new();
+        copy_fields(&mut held, setup, &CONTENTS);
+        for (field, value) in [
+            ("key", json!(held_key)),
+            ("name", json!(why)),
+            ("description", json!("")),
+            ("madeBy", json!(st(setup, "madeBy"))),
+            ("created", json!(now)),
+            ("origin", json!("autosave")),
+            ("own", json!(false)),
+            ("reason", json!(why)),
+            ("replaced", Value::Object(whose)),
+            ("history", json!([{"at": now, "text": why}])),
+        ] {
+            held.insert(field.into(), value);
+        }
+        Value::Object(held)
+    }
+
+    /// Undo of [`replace_setup`](Self::replace_setup): the configuration holds again what the
+    /// autosaved one `held_key` kept of it, which goes, as the replaced contents do.
+    pub fn put_replaced_back(&self, key: &str, held_key: &str) -> LibResult {
+        self.changing("", false, || {
+            let done = self.editing(|doc| {
+                let gone = || {
+                    "The autosaved configuration with its earlier contents is no longer in the Device Library."
+                        .to_owned()
+                };
+                let (Some((d, _)), Some((held_d, h))) =
+                    (find_setup(doc, key), find_setup(doc, held_key))
+                else {
+                    return Err(gone());
+                };
+                let rec = &mut devices_mut(doc)[d];
+                let active = active_of(rec).is_some_and(|a| a.setup == held_key);
+                let mine = |held: &Value| {
+                    !truthy(held.get("own"))
+                        && held.get("replaced").is_some_and(|r| st(r, "key") == key)
+                };
+                if d != held_d || active || !mine(&setups_of(rec)[h]) {
+                    return Err(gone());
+                }
+                let held = setups_mut(rec).remove(h);
+                let Some(setup) = setups_mut(rec).iter_mut().find(|s| st(s, "key") == key) else {
+                    return Err(gone());
+                };
+                let edits = st(setup, "file");
+                if let Some(o) = setup.as_object_mut() {
+                    copy_fields(o, &held, &CONTENTS);
+                    copy_fields(o, &held["replaced"], &WHOSE);
+                }
+                self.history_line(setup, "Put back by Undo");
+                Ok(edits)
+            });
+            match done {
+                Ok(edits) => {
+                    self.remove_files(&[edits]);
+                    LibResult::good()
+                }
+                Err(e) => LibResult::bad(e),
+            }
+        })
     }
 
     /// `add_history`: a line in a configuration's own log (no History entry).
@@ -2525,8 +2629,8 @@ impl Library {
     }
 
     /// `_apply_limits`: keeps the newest N autosaves per stick (S19); the
-    /// user's own configurations, `keep_keys`, the active one and the last change's
-    /// autosaves stay. The removed setups' files (relative).
+    /// user's own configurations, `keep_keys`, the active one, the last change's autosaves and
+    /// the newest earlier contents of a replaced configuration (its Undo needs them) stay. The removed setups' files (relative).
     fn apply_limits(
         &self,
         doc: &mut Map<String, Value>,
@@ -2565,6 +2669,8 @@ impl Library {
                 .cloned()
                 .collect();
             let ordered = newest_first(&autos);
+            let held = ordered.iter().find(|s| s.get("replaced").is_some());
+            kept.extend(held.map(|s| st(s, "key")));
             let drop: Vec<String> = ordered
                 .iter()
                 .skip(keep)
@@ -5746,7 +5852,11 @@ mod tests {
             out.titles,
             ["Replaced configuration Combat with your edits"]
         );
-        let row = f.first().setups[0].clone();
+        let row_of = |key: &str| {
+            let rows = f.first().setups;
+            rows.into_iter().find(|s| s.key == key).unwrap()
+        };
+        let row = row_of(&key);
         assert_eq!(out.setups, std::slice::from_ref(&row));
         assert_eq!((&row.key, &row.name), (&before.key, &before.name));
         assert_eq!(row.description, before.description);
@@ -5760,9 +5870,30 @@ mod tests {
             st(row.history.last().unwrap(), "text"),
             "Replaced with your edits"
         );
-        assert!(!f.lib.fs.exists(&rel));
-        assert_eq!(f.gmaps(), 1);
+        // What it held is an autosaved configuration now, with the same file, and Undo puts
+        // all of it back: no row and no file is left over.
+        let held = row_of(&out.keys[1]);
+        assert_eq!(
+            held.name,
+            "Autosave: before replacing \u{201c}Combat\u{201d}"
+        );
+        assert_eq!((&held.origin[..], held.own), ("autosave", false));
+        assert!(held.from_file, "its programs still wait for a link");
+        assert_eq!((&held.pack, &held.holds), (&before.pack, &before.holds));
+        assert_eq!(f.gmaps(), 2);
+        let back = f.lib.put_replaced_back(&key, &held.key);
+        assert!(back.ok, "{}", back.error);
+        let mut row = row_of(&key);
+        assert_eq!(row.history.pop().unwrap()["text"], "Put back by Undo");
+        row.history.pop();
+        assert_eq!(row, before);
+        assert_eq!((f.first().setups.len(), f.gmaps()), (1, 1));
+        assert!(f.lib.fs.exists(&rel));
+        // Once: there is nothing to put back any more.
+        assert!(!f.lib.put_replaced_back(&key, &held.key).ok);
 
+        // Tools > History takes a replace back too.
+        assert!(f.lib.replace_setup(&key, &edits).ok);
         let mut entry = Map::new();
         entry.insert(
             "before".into(),
@@ -5771,7 +5902,8 @@ mod tests {
         entry.insert("after".into(), json!({"text": list_text(&f), "files": []}));
         let kept = KeptMap(HashMap::from([("k".to_owned(), GMAP.to_vec())]));
         assert!(f.lib.restore_history(&entry, "before", &kept).0);
-        assert_eq!(f.first().setups[0].holds, before.holds);
+        assert_eq!(f.first().setups.len(), 1);
+        assert_eq!(row_of(&key).holds, before.holds);
         assert!(f.lib.fs.exists(&rel));
         assert!(!f.lib.replace_setup("set-nope", &edits).ok);
     }

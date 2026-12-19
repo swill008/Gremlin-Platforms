@@ -71,8 +71,12 @@ pub struct ActiveMove {
     pub device: String,
     /// What was active before (None: nothing).
     pub from: Option<WasActive>,
+    /// What was done with the edits ("new", "replace", "drop" or ""), for the Redo.
+    pub edits: String,
     /// The configuration made from the user's edits: its key and name.
     pub kept: Option<(String, String)>,
+    /// The configuration the edits replaced, and the autosaved one with its earlier contents.
+    pub replaced: Option<(String, String)>,
 }
 
 impl ActiveMove {
@@ -91,7 +95,12 @@ impl ActiveMove {
             .kept
             .as_ref()
             .map(|(key, name)| json!({"key": key, "name": name}));
-        json!({"device": self.device, "from": from, "kept": kept})
+        let replaced = self
+            .replaced
+            .as_ref()
+            .map(|(key, held)| json!({"key": key, "held": held}));
+        json!({"device": self.device, "from": from, "edits": self.edits,
+               "kept": kept, "replaced": replaced})
     }
 
     /// The record of a change (`lastChange`); None for one that isn't a Make Active.
@@ -120,7 +129,9 @@ impl ActiveMove {
                     bindings: yes(f, "editedBindings"),
                 },
             }),
+            edits: text(held, "edits"),
             kept: part("kept").map(|k| (text(k, "key"), text(k, "name"))),
+            replaced: part("replaced").map(|r| (text(r, "key"), text(r, "held"))),
         })
     }
 }
