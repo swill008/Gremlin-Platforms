@@ -500,9 +500,9 @@ def library_export_current(ui: Ui, program: Program, target: Path) -> None:
         lambda i: (
             bool(i.get("popup"))
             and i["kind"] == "text"
-            and str(i["text"]).startswith("Export Current")
+            and str(i["text"]).startswith("Export…")
         ),
-        "the row menu's Export Current Setup",
+        "the row menu's Export…",
     )
     wtools.click(ui, LIBRARY, wtools.centre(entry))
     wait_until(f"{target.name} to be written", target.is_file, 20.0)
