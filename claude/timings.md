@@ -2941,4 +2941,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-19 | E2E (Sonnet): end-to-end plugins window test, 9 pass + 1 real bug found | agent test writing | 20-30 min (rough guess) | 11 min | 07:32-07:43 |
 | 2026-12-19 | Program plugins: full Rust run 2: all pass | full test run | ~10 min | 9 min | 07:43-07:52 |
 | 2026-12-19 | Program plugins: rebuild + Python (1851 pass, 1 QML fail) + audit + window tests (6 fail: Help chapter count) | full test run | ~25 min | 16 min | 07:52-08:08 |
-| 2026-12-19 | Lead: lint, QML test and Help count fixes; window suite again (190, all pass); screenshots vs drawings | lead fixes + full window run | - | ~20 min | 08:08-08:28 |
+| 2026-12-19 | Lead: lint, QML test and Help count fixes; window suite again (190, all pass); screenshots vs drawings | lead fixes + full window run | - | ~14 min | 08:08-08:22 |
