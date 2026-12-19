@@ -225,6 +225,12 @@ impl DataFolders {
         self.child_dir("history")
     }
 
+    /// Program plugins the user added: one folder per plugin, and the plugins' state file
+    /// (15 S2). Shipped plugins are in the program folder, not here.
+    pub fn plugins_dir(&self) -> PathBuf {
+        self.child_dir("plugins")
+    }
+
     /// Where downloaded updates are kept: `updates` in the data folder (Python
     /// `updater.updates_dir`; the folder is made by the download, not here).
     pub fn updates_dir(&self) -> PathBuf {
@@ -239,6 +245,7 @@ impl DataFolders {
         self.scripts_dir();
         self.export_dir();
         self.history_dir();
+        self.plugins_dir();
     }
 }
 
@@ -283,6 +290,7 @@ mod tests {
             "scripts-folder",
             "export-folder",
             "history-folder",
+            "plugins-folder",
         ] {
             config
                 .register(
@@ -341,9 +349,10 @@ mod tests {
         assert_eq!(f.scripts_dir(), data.join("scripts"));
         assert_eq!(f.export_dir(), data.join("export"));
         assert_eq!(f.history_dir(), data.join("history"));
+        assert_eq!(f.plugins_dir(), data.join("plugins"));
         f.ensure_data_folders();
         for name in [
-            "modules", "logs", "profiles", "scripts", "export", "history",
+            "modules", "logs", "profiles", "scripts", "export", "history", "plugins",
         ] {
             assert!(data.join(name).is_dir(), "{name}");
         }
