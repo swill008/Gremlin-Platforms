@@ -5,6 +5,8 @@
 //!
 //! * `HelpMark.qml` is the only file that draws a "?" (the one-shared-piece rule, as
 //!   D-01-SHARED-PIECES); `SectionHeading` shows it for its `help` text.
+//! * The Elite plugin's own QML pieces (`plugins/elite-dangerous/ui/`) import only the modules a
+//!   plugin's window may use and never reach the program's context objects.
 //! * `theme/Gremlin/Shared/qmldir` names exactly the shared pieces of the build contract, each
 //!   file exists, and none of them reaches the program's own context objects (`backend`,
 //!   `uiState`, `signal`, ...), which a plugin's window does not have.
@@ -195,4 +197,134 @@ fn program_object_check_sees_what_it_should() {
     assert_eq!(uses_program_object("signal toggled()"), None);
     assert_eq!(uses_program_object("import Gremlin.Backend"), None);
     assert_eq!(uses_program_object("property var mybackend"), None);
+}
+
+/// The pieces of the Elite plugin's window that are their own files (15 G8, U7, S23', S25).
+const ELITE_PIECES: [&str; 5] = [
+    "HardwareSection",
+    "CompareView",
+    "PressPopup",
+    "InUseBox",
+    "CommandMenu",
+];
+
+/// The modules a plugin's window may import (study S-MENU: Gremlin.Menus works in a plugin window).
+const PLUGIN_IMPORTS: [&str; 5] = [
+    "QtQuick",
+    "QtQuick.Controls",
+    "QtQuick.Layouts",
+    "Gremlin.Shared",
+    "Gremlin.Menus",
+];
+
+#[test]
+fn elite_pieces_import_only_what_a_plugin_window_may_and_stand_alone() {
+    let dir = repo().join("plugins/elite-dangerous/ui");
+    for name in ELITE_PIECES {
+        let file = dir.join(format!("{name}.qml"));
+        assert!(file.is_file(), "{} does not exist", file.display());
+        let mut has_root = false;
+        for line in code_lines(&file) {
+            let t = line.trim();
+            if let Some(module) = t.strip_prefix("import ") {
+                let module = module.split_whitespace().next().unwrap_or("");
+                assert!(
+                    PLUGIN_IMPORTS.contains(&module) || module == "Gremlin.Style",
+                    "{name}.qml imports {module}, which a plugin's window may not use"
+                );
+            }
+            assert!(
+                uses_program_object(&line).is_none(),
+                "{name}.qml uses the program's {}: a plugin's window doesn't have it ({t})",
+                uses_program_object(&line).unwrap_or("")
+            );
+            if t.ends_with('{') && !t.starts_with("import") && !has_root {
+                has_root = true;
+                assert!(
+                    t.split_whitespace().next() != Some(name),
+                    "{name}.qml is its own type"
+                );
+            }
+        }
+        assert!(has_root, "{name}.qml has no root item");
+    }
+}
+
+#[test]
+fn elite_window_files_never_use_program_objects() {
+    let dir = repo().join("plugins/elite-dangerous/ui");
+    let mut files = Vec::new();
+    qml_files(&dir, &mut files);
+    assert!(
+        files.len() >= ELITE_PIECES.len(),
+        "the plugin's QML files are missing"
+    );
+    for file in files {
+        for line in code_lines(&file) {
+            assert!(
+                uses_program_object(&line).is_none(),
+                "{} uses the program's {} ({})",
+                file.display(),
+                uses_program_object(&line).unwrap_or(""),
+                line.trim()
+            );
+        }
+    }
+}
+
+#[test]
+fn press_popup_closes_on_escape_and_menu_uses_the_shared_one() {
+    let dir = repo().join("plugins/elite-dangerous/ui");
+    let popup = code_lines(&dir.join("PressPopup.qml")).join("\n");
+    assert!(
+        popup.contains("closePolicy: Popup.CloseOnEscape") && popup.contains("modal: true"),
+        "PressPopup must be modal and close on Esc"
+    );
+    assert!(
+        popup.contains("signal cancelled()") && popup.contains("Esc to cancel"),
+        "PressPopup must say Esc to cancel and emit cancelled()"
+    );
+    let menu = code_lines(&dir.join("CommandMenu.qml")).join("\n");
+    assert!(
+        menu.contains("ContextMenu {") && menu.contains("import Gremlin.Menus"),
+        "CommandMenu must be the program's shared ContextMenu"
+    );
+    for row in [
+        "Bind Control",
+        "Find uses",
+        "Go to Binding",
+        "Remove Binding",
+        "Copy Name",
+        "Copy Key",
+        "Rebind in Elite",
+        "Undo",
+        "Open All",
+        "Close All",
+        "Close Other Groups",
+    ] {
+        assert!(menu.contains(row), "CommandMenu has no {row} row");
+    }
+}
+
+#[test]
+fn plugins_window_has_settings_button_and_one_action_list() {
+    let win = code_lines(&repo().join("qml/WindowPlugins.qml")).join("\n");
+    assert!(
+        win.contains("id: \"open\", text: \"Settings\""),
+        "the Plugins window's button must say Settings (id stays open)"
+    );
+    assert!(
+        win.contains("function _actions(info)")
+            && win.contains("_win._actions(_win.picked)")
+            && win.contains("_win._actions(i)"),
+        "the buttons and the right-click menu must both read _actions(info)"
+    );
+    assert!(
+        win.contains("Open Plugin's Folder") && win.contains("plugins.openFolder("),
+        "the plugin menu must have Open Plugin's Folder"
+    );
+    assert!(
+        !win.contains("LibraryCard {"),
+        "the plugin details are one text box a section, not a bordered row a line"
+    );
 }
