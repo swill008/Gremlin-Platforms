@@ -3,7 +3,7 @@
 Read this after a compaction; the newest handover wins over older ones.
 
 ## Where things stand
-- **2.0.6 is the release that holds both features** (release steps: RELEASING.md). See "Release" below for how far it is.
+- **2.0.6 is the release that holds both features** (release steps: RELEASING.md). Released 2026-12-18.
 - Both batches are merged into `rust-port`; no agent branch or worktree is left.
 - The user's PC runs a build called 2.0.5 that already has both features (installed 2026-12-18 17:26 from the merged code). The updater will offer 2.0.6: the user tests the updater, so don't install it for them.
 - Backups of the user's folder: `E:\RustBuild\backup-2026-12-18-offline`, `E:\RustBuild\backup-2026-12-18-sharing`. Installers kept in `E:\RustBuild\installers\`.
@@ -24,23 +24,17 @@ Read this after a compaction; the newest handover wins over older ones.
 - "Permission denied" on a compiler file (gremlin_ui) is a passing lock: run it again.
 - The gremlin MCP tools fail while an untracked `gremlin` folder lies in the main checkout; use the installed `gremlin-ctl`.
 
-## Release 2.0.6 (user, 2026-12-18 17:33: "do a github release", "ensure all living doucments are updated and documented")
-Done: version 2.0.6, `release-notes/2.0.6.md`, map check, all living documents, commit cc6a41f94, pushed to `rust-port` at 17:39.
-CI run 50411950286 was running when this was written (check, package, rust; about 31 min). Background command of the lead: `gh run watch 50411950286`, log `E:\RustBuild\ci-206.log`.
+## Release 2.0.6: DONE (2026-12-18 18:29)
+Published from cc6a41f94, marked Latest, Setup exe and zip attached: https://github.com/swill008/Gremlin-Platforms/releases/tag/Gremlin-Platforms-R2-2.0.6
+CI run 50411950286 and release run 50416891631 are green. Not installed on the user's PC: they test the updater (installed: the local 2.0.5 build of 17:26). Commits after cc6a41f94 are records only and stay local until the next push.
 
-Left, in order:
-1. CI green? `gh run view 50411950286`. Red: find the cause, fix it with a test, push, wait again.
-2. `gh workflow run release-exe.yml --ref rust-port -f publish=true` (about 19 min), then `gh run watch`.
-3. Check the release: `gh release view Gremlin-Platforms-R2-2.0.6` (Latest, notes, Setup exe and zip named 2.0.6, tag on the released commit).
-4. Records: timings rows (CI, release workflow), a new `release-notes/DRAFT-next.md` ("DRAFT, not approved: ..." as the first line, see git show cc6a41f94^:release-notes/DRAFT-next.md), this section; commit locally.
-5. Tell the user it is out, with the link. DON'T install it on their PC: they test the updater (installed: the local 2.0.5 build of 17:26).
-Already authorised by the user: steps 1-4. Commits made after cc6a41f94 (records only) stay local until the next push.
-
-## New idea, planning only: a repository of devices (user, 2026-12-18 17:45)
-"can I have a reposistory of devices with decriptions so I can pick and choose which one I woudl like to install? Im curious if that woudl be difficult to implemetn with what we have now. thoughts?"
-Answered: yes, not difficult. Have: the .gmap with Made by and Note, download with a checksum (`core/src/updater.rs`, `os_win/src/http.rs`), the Library's import, warnings, Undo. Missing: a list to browse and a place for the files. Picture given: a page **Browse Devices** in the Device Library (image, name, description, maker, date, numbers of controls, what it uses; search; filters by brand, type, "fits a stick I own"; never by game); **Get** adds it to the Library; files in a public GitHub repository whose script builds the list. The hard part is who checks strangers' files.
+## Planning only, no code: several configurations per device in the Library (user, 2026-12-18 evening)
+It replaces the online device repository for now: "I dont want to do github I want to keep it local for now. we can work that out at a later date."
+The user's words: "the date as you have, description, and I can add/edit as necessary on the import or when I save to the library. one is my active device and the rest are stored". "I want items and configurations in the library to be dedicated intentional operation."
+Proposed to the user: no version numbers; a description box on save and on import (filled in from the sender's, may be blank); created and imported dates always shown, not editable; one Active configuration per device, "edited since saved" when the stick changed; Make Active in place of Restore to This Stick; an import never becomes active by itself; Save Configuration to Library… also on the Home card menu.
 Asked, NOT answered (a is recommended in each):
-1. Who at first: a) anyone browses, only the user adds; b) anyone submits, the user approves each.
-2. How devices are added: a) the user uploads the .gmap on GitHub and the list updates itself; b) a Publish… button with a GitHub sign-in.
-3. A newer version of a listed device: a) "Newer version available", the user chooses; b) nothing.
-Next if they like it: code audit, a picture of Browse Devices, then spec; no code before their go.
+1. Edits to the active one when another is made active: a) ask (save as new, replace, don't save); b) switch, safety copy only.
+2. Somebody else's configuration for a model the user owns: a) the import asks which stick, or a separate device; b) always its own row, as today.
+3. Bindings on Make Active: a) into the open profile; b) the profile they came from, as today.
+4. Automatic safety copies (autosaves): a) a view of their own; b) under each device, as today.
+Next: the answers, a picture of the window and the boxes, the user's OK, then spec (10) and code on their word.
