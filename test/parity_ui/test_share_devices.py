@@ -50,6 +50,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 )
 
 from . import card_helpers as ch
+from . import library_helpers as lh
 from . import pack_helpers as ph
 from . import wtools
 from .harness import POLL_S, WAIT_S, Item, Ui, named
@@ -996,9 +997,21 @@ def lib_import(pc: PC, path: Path) -> dict[str, Any]:
         "File > Import Device…",
     )
     wtools.click(ui, LIBRARY, wtools.centre(row))
+    # The import page (10 S76): "A separate device" keeps these tests' meaning,
+    # a device known by the id in the file; Import stores it.
+    lh.wait_page(ui, "import")
+    wtools.wait(
+        ui,
+        LIBRARY,
+        lambda r: not any(i["text"] == "Checking…" for i in r),
+        "the import page's file",
+    )
+    wtools.set_value(ui, LIBRARY, "libraryPageStick", lh.SEPARATE)
+    ui.press(LIBRARY, "libraryButton_main")
     wait_until(
         "the new record", lambda: {r["key"] for r in lib_records(pc)} - before, 20.0
     )
+    lh.wait_page_closed(ui, "import", 30.0)
     return next(r for r in lib_records(pc) if r["key"] not in before)
 
 
@@ -1007,7 +1020,7 @@ def lib_select(pc: PC, rec: dict[str, Any]) -> None:
     wtools.wait(
         pc.ui,
         LIBRARY,
-        lambda r: bool(wtools.named_all(r, "libraryCopyButton")),
+        lambda r: bool(wtools.named_all(r, "libraryButton_copy")),
         "the Copy button of the chosen row",
     )
 
@@ -1016,7 +1029,7 @@ def lib_copy_to_b(pc: PC, rec: dict[str, Any]) -> list[Item]:
     """Select the record, Copy…, choose B's stick; returns the window's rows."""
     ui = pc.ui
     lib_select(pc, rec)
-    ui.press(LIBRARY, "libraryCopyButton")
+    ui.press(LIBRARY, "libraryButton_copy")
     wtools.wait(
         ui,
         LIBRARY,
@@ -1087,7 +1100,7 @@ def test_4_library_copy_to_b_sends_missing_vjoy_to_vjoy_1_and_undo_redo(
     assert create is not None, shown
     if not create["checked"]:
         wtools.click(ui, LIBRARY, wtools.centre(create))
-    ui.press(LIBRARY, "libraryCopyGo")
+    ui.press(LIBRARY, "libraryButton_main")
     wait_says(pc, "Copied.", "the copy's message")
     # The setup is B's: bindings, modes, a Logical Device input, the sound.
     assert ("Default", "button", 1) in pc.inputs()
@@ -1126,58 +1139,30 @@ def test_4_library_copy_to_b_sends_missing_vjoy_to_vjoy_1_and_undo_redo(
     pc.stop_run()
 
 
-def test_5_library_restore_puts_the_bindings_in_the_open_profile(
+def test_5_library_make_active_puts_the_bindings_in_the_open_profile(
     sent: Sent, make_pc: Callable[..., PC]
 ) -> None:
-    """10 S48: a device file of this very stick restores into the open profile."""
+    """10 S48, S81: a device file of this very stick is made active (its bindings
+    go into the open profile)."""
     pc = make_pc("b5", sender=True)
     ui = pc.ui
     rec = lib_import(pc, sent.window_file)
     assert pc.inputs() == [("Default", "button", 3), ("Default", "button", 40)]
-    wtools.click(ui, LIBRARY, f"libraryCaret_{rec['key']}")
-    setup = still_row(
-        ui,
-        LIBRARY,
-        lambda i: i["text"] == "friend1" and i["x"] < 400,
-        "the saved setup under the device",
-    )
-    wtools.click(ui, LIBRARY, wtools.centre(setup))
-    wtools.click(ui, LIBRARY, wtools.centre(setup), button="right")
-    entry = still_row(
-        ui,
-        LIBRARY,
-        lambda i: (
-            bool(i.get("popup"))
-            and i["kind"] == "text"
-            and str(i["text"]).startswith("Restore to This Stick")
-        ),
-        "the menu's Restore to This Stick",
-    )
-    wtools.click(ui, LIBRARY, wtools.centre(entry))
+    # The configuration has no name (the file had none): its row shows its
+    # date (10 S73); Make Active (10 S81) puts it on the stick.
+    setup = rec["setups"][0]["key"]
+    lh.select_setup(ui, rec["key"], setup)
+    lh.press_button(ui, "active")
+    lh.wait_page(ui, "active")
     ask = wtools.wait(
         ui,
         LIBRARY,
-        lambda r: (
-            any(
-                i.get("popup")
-                and i["kind"] == "button"
-                and str(i["text"]).startswith("Restore")
-                for i in r
-            )
-            and not any(i["text"] == "Checking…" for i in r)
-        ),
-        "the Restore question",
+        lambda r: not any(i["text"] == "Checking…" for i in r),
+        "the Make Active page's checks",
     )
-    question = all_text([i for i in ask if i.get("popup")])
+    question = all_text(ask)
     assert "open profile" in question and "b profile" in question, question
-    go = next(
-        i
-        for i in ask
-        if i.get("popup")
-        and i["kind"] == "button"
-        and str(i["text"]).startswith("Restore")
-    )
-    wtools.click(ui, LIBRARY, wtools.centre(go))
+    ui.press(LIBRARY, "libraryButton_main")
     wait_until(
         "the bindings in the open profile",
         lambda: ("Default", "button", 1) in pc.inputs(),
@@ -1202,15 +1187,15 @@ def test_6_copy_while_the_profile_runs_is_refused_and_writes_nothing(
     try:
         lib_select(pc, rec)
         try:
-            ui.press(LIBRARY, "libraryCopyButton")
+            ui.press(LIBRARY, "libraryButton_copy")
             wtools.wait(
                 ui,
                 LIBRARY,
-                lambda r: bool(wtools.named_all(r, "libraryCopyGo")),
+                lambda r: bool(wtools.named_all(r, "libraryButton_main")),
                 "the Copy window",
                 timeout_s=4.0,
             )
-            ui.press(LIBRARY, "libraryCopyGo")
+            ui.press(LIBRARY, "libraryButton_main")
         except Exception:  # noqa: BLE001 - refused at the button
             pass
         wait_until(

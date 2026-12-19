@@ -19,6 +19,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
     Program,
 )
 
+from . import library_helpers as lh
 from . import pack_helpers as ph
 from . import wtools
 from .harness import WAIT_S, Item, Ui, named
@@ -87,10 +88,10 @@ def _open_copy(ui: Ui) -> list[Item]:
     wtools.wait(
         ui,
         LIBRARY,
-        lambda r: bool(wtools.named_all(r, "libraryCopyButton")),
+        lambda r: bool(wtools.named_all(r, "libraryButton_copy")),
         "the Copy button of the chosen row",
     )
-    ui.press(LIBRARY, "libraryCopyButton")
+    ui.press(LIBRARY, "libraryButton_copy")
     return wtools.wait(
         ui,
         LIBRARY,
@@ -120,7 +121,7 @@ def test_many_modes_stay_inside_the_copy_window(program: Program, ui: Ui) -> Non
     combo = wtools.first(items, "libraryCopyTo")
     assert combo["x"] + combo["width"] <= right + 1, combo
     assert box["height"] <= 140 * max(1, program.call("state").get("scale", 1))
-    ui.press(LIBRARY, "Cancel")
+    ui.press(LIBRARY, "libraryButton_cancel")
 
 
 def test_undo_follows_the_profile_to_its_new_name(program: Program, ui: Ui) -> None:
@@ -135,7 +136,7 @@ def test_undo_follows_the_profile_to_its_new_name(program: Program, ui: Ui) -> N
         )
     _open_profile(program, "undo", ph.MODES)
     _open_copy(ui)
-    ui.press(LIBRARY, "libraryCopyGo")
+    ui.press(LIBRARY, "libraryButton_main")
     wtools.wait(
         ui,
         LIBRARY,
@@ -170,9 +171,11 @@ def _swap(program: Program, ui: Ui, name: str) -> tuple[Path, str]:
     other = _copy_stick(program)
     path = _open_profile(program, name, ph.MODES)
     _open_copy(ui)
-    ui.press(LIBRARY, "Cancel")
-    ui.press(LIBRARY, "librarySwapButton")
-    ui.press(LIBRARY, "librarySwapGo")
+    ui.press(LIBRARY, "libraryButton_cancel")
+    # Swap is under More in the pane's button row (10 S80).
+    lh.press_button(ui, "swap")
+    lh.wait_page(ui, "swap")
+    ui.press(LIBRARY, "libraryButton_main")
     wtools.wait(
         ui, LIBRARY, lambda r: _says(r).startswith("Swapped."), "the swap's message"
     )
