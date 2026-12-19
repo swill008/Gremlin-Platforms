@@ -14,3 +14,7 @@ User: "do all of the plan. use multiple agents and code studys." and "as long as
 | 8 | Search index change for recommendations | "ok" | make the change (plugin link and stick code in the index) |
 | 9 | Compare view shared | "what is the impact here? what merges? where does the owner live?" | explained; open |
 | 10 | Details layout (gripe 2) | "ok" | one box per section, text wraps, heading line kept |
+
+User 2026-12-19: "when Im doing this, elite may be up, so why would that matter when binding? can we not just have a button that is claimed say its been claimed, and I can choose to use the exising vjoy cliam/ button or what ever? we can show the user its in use, then say so with a quick way to change my binding, or thiers. thoughts?"
+- 7: instead of silently picking free vJoy buttons, show when a control or vJoy button is already in use (by which command), with quick choices: use it anyway, change mine, change theirs. Proposed to the user; answer pending.
+- Writing while Elite is running: explained (Elite re-reads keybinds when its Controls screen opens and rewrites them when you save there); proposed: allow it with a notice; answer pending.
