@@ -1,0 +1,14 @@
+{
+ "format": 1,
+ "about": "Elite Dangerous commands: id -> area, group, order, shown name. This first table holds only what the 2026-12-19 study (claude/plans/2026-12-19-program-plugins/STUDY.md) names: the groups of each area and two command ids. Order 0 means not known. Every other command falls back to group Other with a name made from its id. Replace it with the output of tools/elite_catalog_to_table.py once EliteIntel's ActionCatalog.json (GPL-3.0) has been downloaded with the user's OK.",
+ "groupOrder": {
+  "general": ["Interface Mode", "Galaxy Map", "Camera Suite", "Free Camera", "Holo-Me", "Playlist", "Store Camera", "System Colonisation Facility Placement"],
+  "ship": ["Flight Rotation", "Flight Thrust", "Alternate Flight Controls", "Flight Throttle", "Flight Landing Overrides", "Flight Miscellaneous", "Targeting", "Weapons", "Cooling", "Miscellaneous", "Mode Switches", "Headlook", "Multi-crew", "Fighter Orders", "Full Spectrum System Scanner", "Detailed Surface Scanner", "Mouse"],
+  "srv": [],
+  "on-foot": ["On Foot", "On Foot Mode Switches", "On Foot Miscellaneous", "On Foot Emotes"]
+ },
+ "commands": [
+  {"id": "YawLeftButton", "area": "ship", "group": "Flight Rotation", "order": 0, "name": "Yaw Left"},
+  {"id": "LandingGearToggle", "area": "ship", "group": "Other", "order": 0, "name": "Landing Gear"}
+ ]
+}

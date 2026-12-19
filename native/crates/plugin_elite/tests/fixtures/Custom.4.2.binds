@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Root PresetName="Custom" MajorVersion="4" MinorVersion="2">
+  <KeyboardLayout>en-US</KeyboardLayout>
+  <!-- a vJoy button on the first vJoy device, and a key as second choice -->
+  <YawLeftButton>
+    <Primary Device="vJoy" DeviceIndex="0" Key="Joy_5" />
+    <Secondary Device="Keyboard" Key="Key_A" />
+  </YawLeftButton>
+  <!-- a key with a modifier -->
+  <LandingGearToggle>
+    <Primary Device="Keyboard" Key="Key_L">
+      <Modifier Device="Keyboard" Key="Key_LeftControl" />
+    </Primary>
+    <Secondary Device="{NoDevice}" Key="" />
+  </LandingGearToggle>
+  <!-- a key in the extended range -->
+  <UseBoostJuice>
+    <Primary Device="Keyboard" Key="Key_RightControl" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </UseBoostJuice>
+  <!-- a hat direction on the second vJoy device -->
+  <CycleNextTarget>
+    <Primary Device="vJoy" DeviceIndex="1" Key="Joy_POV1Up" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </CycleNextTarget>
+  <!-- half an axis -->
+  <SetSpeedZero>
+    <Primary Device="vJoy" DeviceIndex="0" Key="Pos_Joy_RXAxis" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </SetSpeedZero>
+  <!-- a vJoy button held with a vJoy button -->
+  <HyperSuperCombination>
+    <Primary Device="vJoy" DeviceIndex="0" Key="Joy_7">
+      <Modifier Device="vJoy" DeviceIndex="0" Key="Joy_2" />
+    </Primary>
+    <Secondary Device="{NoDevice}" Key="" />
+  </HyperSuperCombination>
+  <!-- not bound -->
+  <ToggleCargoScoop>
+    <Primary Device="{NoDevice}" Key="" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </ToggleCargoScoop>
+  <!-- a physical stick only -->
+  <FireChaffLauncher>
+    <Primary Device="ThrustMasterWarthogJoystick" Key="Joy_3" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </FireChaffLauncher>
+  <!-- a mouse button only -->
+  <PrimaryFire>
+    <Primary Device="Mouse" Key="Mouse_1" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </PrimaryFire>
+  <!-- a key Gremlin can't send -->
+  <ExtraMediaThing>
+    <Primary Device="Keyboard" Key="Key_Mute" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </ExtraMediaThing>
+  <!-- an axis on a vJoy axis -->
+  <YawAxisRaw>
+    <Binding Device="vJoy" DeviceIndex="0" Key="Joy_XAxis" />
+    <Inverted Value="0" />
+    <Deadzone Value="0.00000000" />
+  </YawAxisRaw>
+  <!-- the game writes this one twice -->
+  <MouseGUI>
+    <Primary Device="Mouse" Key="Mouse_2" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </MouseGUI>
+  <MouseGUI>
+    <Primary Device="Mouse" Key="Mouse_3" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </MouseGUI>
+  <!-- a setting, not a command -->
+  <MouseSensitivity>
+    <Value Value="1.00000000" />
+  </MouseSensitivity>
+</Root>

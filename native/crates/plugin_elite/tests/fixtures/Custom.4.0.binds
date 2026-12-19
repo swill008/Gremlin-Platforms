@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Root PresetName="Custom" MajorVersion="4" MinorVersion="0">
+  <OldCommandOnly>
+    <Primary Device="Keyboard" Key="Key_Q" />
+  </OldCommandOnly>
+</Root>

@@ -1,0 +1,352 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The plugin's methods over small hand-written Elite files (CONTRACT section 6).
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
+
+mod common;
+
+use common::{call, command, result, started, STANDARD};
+use serde_json::{json, Value};
+use std::fs;
+
+fn ship_list(plugin: &mut elite_dangerous::dispatch::Plugin) -> Value {
+    let reply = call(plugin, "list_commands", json!({"area": "ship"}));
+    result(&reply).clone()
+}
+
+fn make(plugin: &mut elite_dangerous::dispatch::Plugin, id: &str, input: Value) -> Value {
+    let reply = call(plugin, "make_binding", json!({"area": "ship", "command": id, "input": input}));
+    result(&reply).clone()
+}
+
+fn button() -> Value {
+    json!({"device": "G-1", "deviceName": "Stick", "kind": "button", "id": 3, "isVjoy": false})
+}
+
+#[test]
+fn areas_use_the_file_of_each_area_and_the_highest_version() {
+    let (mut p, _, _) = started("areas", &STANDARD);
+    let reply = call(&mut p, "areas", json!({}));
+    let areas = result(&reply).as_array().unwrap();
+    assert_eq!(areas.len(), 4);
+    assert_eq!(areas[0]["id"], json!("general"));
+    assert_eq!(areas[1]["file"], json!("Custom.4.2.binds"), "4.2 beats 4.0");
+    assert_eq!(areas[1]["count"], json!(12), "the repeated MouseGUI counts once, the setting not");
+    assert_eq!(areas[0]["count"], json!(0));
+    assert_eq!(areas[3]["name"], json!("On Foot"));
+    assert_eq!(areas[3]["file"], json!("Sample2.4.0.binds"));
+    assert_eq!(areas[3]["count"], json!(1));
+}
+
+#[test]
+fn a_vjoy_button_is_offered_with_its_vjoy_number() {
+    let (mut p, _, _) = started("vjoy_button", &STANDARD);
+    let list = ship_list(&mut p);
+    let c = command(&list, "YawLeftButton");
+    assert_eq!(c["name"], json!("Yaw Left"));
+    assert_eq!(c["offer"], json!("vjoy"));
+    assert_eq!(c["bound"][0]["slot"], json!("primary"));
+    assert_eq!(c["bound"][0]["text"], json!("vJoy 1 Button 5"));
+    assert_eq!(c["bound"][1]["text"], json!("A"));
+    assert_eq!(list["groups"][0]["name"], json!("Flight Rotation"), "known groups first");
+    let last = list["groups"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!(last["name"], json!("Other"), "Other last");
+
+    let b = make(&mut p, "YawLeftButton", button());
+    assert_eq!(b["note"], json!("Yaw Left"));
+    assert_eq!(b["link"], json!({"plugin": "elite-dangerous", "command": "YawLeftButton"}));
+    assert_eq!(b["replace"], json!(false));
+    assert_eq!(b["input"], json!({"device": "G-1", "kind": "button", "id": 3}));
+    assert_eq!(
+        b["actions"],
+        json!([{"type": "map-to-vjoy", "vjoy": 1, "kind": "button", "id": 5}])
+    );
+}
+
+#[test]
+fn a_key_with_a_modifier_sends_the_modifier_first() {
+    let (mut p, _, _) = started("key_modifier", &STANDARD);
+    let list = ship_list(&mut p);
+    let c = command(&list, "LandingGearToggle");
+    assert_eq!(c["offer"], json!("keyboard"));
+    assert_eq!(c["bound"][0]["modifiers"], json!(["Key_LeftControl"]));
+    assert_eq!(c["bound"][0]["text"], json!("Left Control + L"));
+    let b = make(&mut p, "LandingGearToggle", button());
+    assert_eq!(b["note"], json!("Landing Gear"));
+    assert_eq!(
+        b["actions"],
+        json!([{"type": "map-to-keyboard", "keys": [
+            {"scanCode": 29, "extended": false}, {"scanCode": 38, "extended": false}]}])
+    );
+}
+
+#[test]
+fn an_extended_key_uses_the_directinput_rule() {
+    let (mut p, _, _) = started("key_extended", &STANDARD);
+    let b = make(&mut p, "UseBoostJuice", button());
+    assert_eq!(b["note"], json!("Use Boost Juice"), "a command the table lacks: name from its id");
+    assert_eq!(
+        b["actions"],
+        json!([{"type": "map-to-keyboard", "keys": [{"scanCode": 29, "extended": true}]}])
+    );
+}
+
+#[test]
+fn a_hat_direction_goes_to_the_second_vjoy_device() {
+    let (mut p, _, _) = started("hat", &STANDARD);
+    let list = ship_list(&mut p);
+    assert_eq!(command(&list, "CycleNextTarget")["offer"], json!("vjoy"));
+    let b = make(&mut p, "CycleNextTarget", button());
+    assert_eq!(
+        b["actions"],
+        json!([{"type": "map-to-vjoy", "vjoy": 2, "kind": "hat", "id": 1, "direction": "north"}])
+    );
+    // A hat direction pressed on a stick counts as a button; a bare hat or an axis does not.
+    let hat = json!({"device": "G-1", "kind": "hat", "id": 1, "direction": "east"});
+    assert_eq!(make(&mut p, "CycleNextTarget", hat)["input"]["direction"], json!("east"));
+    let axis = json!({"device": "G-1", "kind": "axis", "id": 1});
+    assert_eq!(make(&mut p, "CycleNextTarget", axis)["offer"], json!("none"));
+}
+
+#[test]
+fn half_an_axis_is_the_upper_or_lower_end() {
+    let (mut p, _, _) = started("half_axis", &STANDARD);
+    let list = ship_list(&mut p);
+    assert_eq!(command(&list, "SetSpeedZero")["offer"], json!("vjoy"));
+    let b = make(&mut p, "SetSpeedZero", button());
+    assert_eq!(
+        b["actions"],
+        json!([{"type": "map-to-vjoy", "vjoy": 1, "kind": "axis", "id": 4, "buttonEnd": "upper"}])
+    );
+}
+
+#[test]
+fn a_vjoy_modifier_button_comes_first() {
+    let (mut p, _, _) = started("vjoy_modifier", &STANDARD);
+    let b = make(&mut p, "HyperSuperCombination", button());
+    assert_eq!(
+        b["actions"],
+        json!([
+            {"type": "map-to-vjoy", "vjoy": 1, "kind": "button", "id": 2},
+            {"type": "map-to-vjoy", "vjoy": 1, "kind": "button", "id": 7}
+        ])
+    );
+}
+
+#[test]
+fn a_whole_axis_needs_an_axis_control() {
+    let (mut p, _, _) = started("whole_axis", &STANDARD);
+    assert_eq!(make(&mut p, "YawAxisRaw", button())["offer"], json!("none"));
+    let b = make(&mut p, "YawAxisRaw", json!({"device": "G-1", "kind": "axis", "id": 2}));
+    assert_eq!(
+        b["actions"],
+        json!([{"type": "map-to-vjoy", "vjoy": 1, "kind": "axis", "id": 1}])
+    );
+}
+
+#[test]
+fn what_cannot_be_sent_is_not_offered_and_says_why() {
+    let (mut p, _, _) = started("not_offered", &STANDARD);
+    let list = ship_list(&mut p);
+    let reason = |id: &str| {
+        let c = command(&list, id);
+        assert_eq!(c["offer"], json!("none"), "{id}");
+        c["reason"].as_str().unwrap().to_string()
+    };
+    assert_eq!(reason("ToggleCargoScoop"), "Not bound in the game.");
+    assert!(reason("FireChaffLauncher").contains("ThrustMasterWarthogJoystick"));
+    assert!(reason("PrimaryFire").to_lowercase().contains("mouse"));
+    assert!(reason("ExtraMediaThing").contains("no key Gremlin can send"));
+    // make_binding answers the same, not an error.
+    let none = make(&mut p, "FireChaffLauncher", button());
+    assert_eq!(none["offer"], json!("none"));
+    assert!(none["reason"].as_str().unwrap().contains("physical"));
+    // Still shown: what the game has.
+    assert_eq!(command(&list, "FireChaffLauncher")["bound"][0]["control"], json!("Joy_3"));
+}
+
+#[test]
+fn the_repeated_command_and_the_settings_are_read_once() {
+    let (mut p, _, _) = started("repeats", &STANDARD);
+    let list = ship_list(&mut p);
+    let all: Vec<&Value> = list["groups"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|g| g["commands"].as_array().unwrap().iter())
+        .collect();
+    assert_eq!(all.iter().filter(|c| c["id"] == json!("MouseGUI")).count(), 1);
+    assert_eq!(command(&list, "MouseGUI")["bound"][0]["text"], json!("Mouse 2"), "the first one counts");
+    assert!(all.iter().all(|c| c["id"] != json!("MouseSensitivity")));
+    assert!(all.iter().all(|c| c["id"] != json!("OldCommandOnly")), "the old 4.0 file is not read");
+}
+
+#[test]
+fn on_foot_reads_its_own_file() {
+    let (mut p, _, _) = started("on_foot", &STANDARD);
+    let reply = call(&mut p, "list_commands", json!({"area": "on-foot"}));
+    let list = result(&reply);
+    let c = command(list, "HumanoidForwardButton");
+    assert_eq!(c["offer"], json!("keyboard"));
+    assert_eq!(c["name"], json!("Humanoid Forward Button"));
+}
+
+#[test]
+fn a_file_with_a_dtd_is_refused() {
+    let root = common::test_root();
+    let (mut p, bindings, _) = started("dtd", &["StartPreset.4.start", "Sample2.4.0.binds"]);
+    fs::copy(common::fixture("dtd.binds"), bindings.join("Custom.4.2.binds")).unwrap();
+    let reply = call(&mut p, "list_commands", json!({"area": "ship"}));
+    assert_eq!(reply["ok"], json!(false));
+    assert_eq!(reply["error"]["code"], json!("bad_file"));
+    let text = fs::read_to_string(common::fixture("dtd.binds")).unwrap();
+    assert!(elite_dangerous::binds::parse(&text).is_err());
+    assert!(root.exists());
+}
+
+#[test]
+fn a_file_over_the_size_limit_is_refused() {
+    let (mut p, bindings, _) = started("too_big", &["StartPreset.4.start", "Sample2.4.0.binds"]);
+    let big = format!(
+        "<Root>{}</Root>",
+        " ".repeat(elite_dangerous::binds::MAX_FILE_BYTES as usize + 1)
+    );
+    fs::write(bindings.join("Custom.4.2.binds"), big).unwrap();
+    let reply = call(&mut p, "list_commands", json!({"area": "ship"}));
+    assert_eq!(reply["error"]["code"], json!("bad_file"));
+}
+
+#[test]
+fn the_elite_folder_is_limited_in_test_mode() {
+    let (mut p, bindings, _) = started("settings", &STANDARD);
+    // Outside the test folder (the crate's own folder): refused.
+    let outside = env!("CARGO_MANIFEST_DIR");
+    let reply = call(&mut p, "set_settings", json!({"eliteFolder": outside}));
+    assert_eq!(reply["error"]["code"], json!("refused"));
+    // A folder that is not there.
+    let reply = call(&mut p, "set_settings", json!({"eliteFolder": bindings.join("nope").to_string_lossy()}));
+    assert_eq!(reply["error"]["code"], json!("not_found"));
+    // The kept one is unchanged and found.
+    let reply = call(&mut p, "settings", json!({}));
+    let s = result(&reply);
+    assert_eq!(s["found"], json!(true));
+    assert_eq!(s["eliteFolder"], json!(bindings.to_string_lossy()));
+    assert!(s["standardFolder"].as_str().unwrap().ends_with("Bindings"));
+}
+
+#[test]
+fn test_mode_without_a_folder_reads_nothing() {
+    let root = common::test_root();
+    std::env::set_var("GREMLIN_TEST_PLUGINS_DIR", &root);
+    let data = root.join("no_folder").join("data");
+    let mut p = elite_dangerous::dispatch::Plugin::new();
+    call(&mut p, "start", json!({"interface": 1, "dataFolder": data.to_string_lossy(), "testMode": true, "programVersion": "0"}));
+    let reply = call(&mut p, "settings", json!({}));
+    assert_eq!(result(&reply)["found"], json!(false));
+    let reply = call(&mut p, "areas", json!({}));
+    assert_eq!(reply["error"]["code"], json!("no_folder"));
+}
+
+#[test]
+fn the_vjoy_order_is_kept_and_used() {
+    let (mut p, _, data) = started("vjoy_order", &STANDARD);
+    let reply = call(&mut p, "vjoy_order", json!({}));
+    let order = result(&reply);
+    let devices = order["devices"].as_array().unwrap();
+    assert_eq!(devices.len(), 2, "the two vJoy indexes the files use");
+    assert_eq!(devices[0], json!({"eliteIndex": 0, "vjoy": 1, "confirmed": false}));
+
+    let reply = call(&mut p, "set_vjoy_order", json!({"devices": [
+        {"eliteIndex": 0, "vjoy": 3, "confirmed": true}, {"eliteIndex": 1, "vjoy": 1, "confirmed": true}]}));
+    result(&reply);
+    assert!(data.join("vjoy_order.json").is_file());
+    let b = make(&mut p, "YawLeftButton", button());
+    assert_eq!(b["actions"][0]["vjoy"], json!(3));
+    let list = ship_list(&mut p);
+    assert_eq!(command(&list, "YawLeftButton")["bound"][0]["text"], json!("vJoy 3 Button 5"));
+    let reply = call(&mut p, "vjoy_order", json!({}));
+    assert_eq!(result(&reply)["devices"][0]["confirmed"], json!(true));
+
+    let reply = call(&mut p, "set_vjoy_order", json!({"devices": [
+        {"eliteIndex": 0, "vjoy": 3}, {"eliteIndex": 1, "vjoy": 3}]}));
+    assert_eq!(reply["error"]["code"], json!("bad_order"), "one vJoy device twice");
+}
+
+#[test]
+fn find_looks_in_every_area() {
+    let (mut p, _, _) = started("find", &STANDARD);
+    let found = |p: &mut elite_dangerous::dispatch::Plugin, text: &str| {
+        let reply = call(p, "find", json!({"text": text}));
+        result(&reply)["matches"].as_array().unwrap().clone()
+    };
+    let m = found(&mut p, "landing gear");
+    assert_eq!(m.len(), 1);
+    assert_eq!(m[0]["id"], json!("LandingGearToggle"));
+    assert_eq!(m[0]["area"], json!("ship"));
+    assert_eq!(m[0]["group"], json!("Other"));
+    let m = found(&mut p, "FORWARD");
+    assert_eq!(m[0]["area"], json!("on-foot"));
+    assert!(found(&mut p, "zzzz").is_empty());
+    assert!(found(&mut p, "  ").is_empty());
+}
+
+#[test]
+fn changes_lists_only_bindings_that_no_longer_match() {
+    let (mut p, _, _) = started("changes", &STANDARD);
+    let linked = |command: &str, actions: Value, plugin: &str| {
+        json!({"link": {"plugin": plugin, "command": command},
+               "input": {"device": "G-1", "kind": "button", "id": 3}, "mode": "Default", "actions": actions})
+    };
+    let keys_now = json!([{"type": "map-to-keyboard", "keys": [
+        {"scanCode": 29, "extended": false}, {"scanCode": 38, "extended": false}]}]);
+    let keys_old = json!([{"type": "map-to-keyboard", "keys": [{"scanCode": 38, "extended": false}]}]);
+    let reply = call(&mut p, "changes", json!({"linked": [
+        linked("LandingGearToggle", keys_old, "elite-dangerous"),
+        linked("UseBoostJuice", json!([{"type": "map-to-keyboard", "keys": [{"scanCode": 29, "extended": true}]}]), "elite-dangerous"),
+        linked("LandingGearToggle", json!([]), "someone-else"),
+        linked("GoneCommand", json!([]), "elite-dangerous"),
+    ]}));
+    let changed = result(&reply)["changed"].as_array().unwrap();
+    assert_eq!(changed.len(), 2, "unchanged and other plugins' bindings are left out: {changed:?}");
+    assert_eq!(changed[0]["command"], json!("LandingGearToggle"));
+    assert_eq!(changed[0]["name"], json!("Landing Gear"));
+    assert_eq!(changed[0]["was"], json!("Map to Keyboard: L"));
+    assert_eq!(changed[0]["now"], json!("Map to Keyboard: Left Control + L"));
+    assert_eq!(changed[0]["binding"]["replace"], json!(true));
+    assert_eq!(changed[0]["binding"]["mode"], json!("Default"));
+    assert_eq!(changed[0]["binding"]["actions"], keys_now);
+    assert_eq!(changed[1]["command"], json!("GoneCommand"));
+    assert_eq!(changed[1]["binding"], Value::Null);
+}
+
+#[test]
+fn unknown_methods_and_bad_requests_answer_with_an_error() {
+    let (mut p, _, _) = started("errors", &STANDARD);
+    let reply = call(&mut p, "no_such_method", json!({}));
+    assert_eq!(reply["ok"], json!(false));
+    assert_eq!(reply["error"]["code"], json!("unknown_method"));
+    let reply = call(&mut p, "list_commands", json!({"area": "space"}));
+    assert_eq!(reply["error"]["code"], json!("bad_area"));
+    let reply = call(&mut p, "make_binding", json!({"area": "ship", "command": "NotThere", "input": button()}));
+    assert_eq!(reply["error"]["code"], json!("not_found"));
+    let garbage: Value = serde_json::from_str(&p.handle("not json")).unwrap();
+    assert_eq!(garbage["ok"], json!(false));
+    let mut fresh = elite_dangerous::dispatch::Plugin::new();
+    let reply = call(&mut fresh, "areas", json!({}));
+    assert_eq!(reply["error"]["code"], json!("not_started"));
+    let reply = call(&mut fresh, "start", json!({"interface": 2, "dataFolder": "x"}));
+    assert_eq!(reply["error"]["code"], json!("bad_interface"));
+}
+
+#[test]
+fn unknown_commands_fall_back_to_other_with_a_name_from_the_id() {
+    let table = elite_dangerous::commands::table();
+    let info = table.info("SomethingNewToggle");
+    assert_eq!(info.group, "Other");
+    assert_eq!(info.name, "Something New Toggle");
+    assert!(!info.known);
+    assert_eq!(table.info("LandingGearToggle").name, "Landing Gear");
+    assert_eq!(table.info("HumanoidJump").area, "on-foot");
+    assert_eq!(table.info("BuggyPrimaryFireButton").area, "srv");
+    assert_eq!(elite_dangerous::util::spaced("SRVTurret"), "SRV Turret");
+    assert_eq!(elite_dangerous::util::spaced("Key_Numpad_0"), "Key Numpad 0");
+}
