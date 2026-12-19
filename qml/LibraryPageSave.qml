@@ -46,8 +46,6 @@ Item {
         key = keeping ? d.key : d.deviceKey
         guid = d.guid || ""
         crumb = keeping ? d.deviceName : d.name
-        title = keeping ? "Save Configuration to Library" : "Save Configuration to Library"
-        mainText = keeping ? "Save" : "Save"
         _name.text = keeping ? (d.name || "") : ""
         _description.text = keeping ? (d.description || d.note || "") : ""
         dateText = Qt.formatDate(new Date(), "yyyy-MM-dd")
