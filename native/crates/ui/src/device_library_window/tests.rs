@@ -816,8 +816,8 @@ fn the_lookups_for_the_pages() {
     assert_eq!(
         lib.own_sticks(),
         json!([
-            {"key": "d2", "label": "Here stick"},
-            {"key": "d1", "label": "VKBsim Gladiator EVO R (Not connected)"}
+            {"key": "d2", "guid": "{B}", "label": "Here stick"},
+            {"key": "d1", "guid": "{A}", "label": "VKBsim Gladiator EVO R (Not connected)"}
         ])
     );
 }
@@ -826,4 +826,24 @@ fn the_lookups_for_the_pages() {
 #[test]
 fn the_empty_built_in_line_names_save_configuration() {
     assert!(NOTHING_SAVED.contains("Save Configuration to Library\u{2026}"));
+}
+
+/// The edits asked of the owners are kept while only the selection, search, filter or folds
+/// change; a new read of the Library asks again.
+#[test]
+fn edits_are_kept_until_the_library_is_read_again() {
+    let mut reads = edits(json!({"setup": "c1", "bindings": true}));
+    let mut lib = evo_library(&mut reads);
+    lib.toggle_open("d1", &mut reads);
+    lib.toggle_open("fold:d1", &mut reads);
+    lib.select("c2", &mut reads);
+    lib.set_search("hat", &mut reads);
+    lib.set_search("", &mut reads);
+    lib.set_filter("connected", false, &mut reads);
+    lib.set_filter("connected", true, &mut reads);
+    lib.pick("c3", "toggle", &mut reads);
+    lib.details(&mut reads);
+    assert_eq!(reads.asked, ["d1"]);
+    lib.refresh(Some(vec![evo()]), None, &mut reads);
+    assert_eq!(reads.asked, ["d1", "d1"]);
 }

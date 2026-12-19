@@ -1514,7 +1514,13 @@ impl Library {
                 .as_array()
                 .map(|list| {
                     list.iter()
-                        .map(|d| json!({"key": get_or(d, "key", json!("")), "label": get_or(d, "label", json!(""))}))
+                        .map(|d| {
+                            json!({
+                                "key": get_or(d, "key", json!("")),
+                                "guid": get_or(d, "guid", json!("")),
+                                "label": get_or(d, "label", json!("")),
+                            })
+                        })
                         .collect()
                 })
                 .unwrap_or_default(),

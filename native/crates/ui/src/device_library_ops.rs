@@ -37,6 +37,10 @@ pub use crate::device_library_window::{GROUP_LIMIT_MS, PLAN_SETTLE_MS};
 
 // ---- The backend ---------------------------------------------------------------------------
 
+/// The refusal of an import onto a stick the Library no longer lists.
+pub const STICK_GONE_TEXT: &str =
+    "That stick isn't in the Device Library any more. Choose another one.";
+
 /// A backend call that raised. `text` is Python's `str(e) or type(e).__name__`; [`log`]
 /// writes it the way Python's `logging.getLogger("system").exception(message)` did (with its
 /// traceback, for a Python backend).
@@ -774,6 +778,10 @@ impl Steps {
 #[derive(Debug, Clone)]
 pub enum Effect {
     Changed,
+    /// The list's data was read again (`revision` rose).
+    RevisionChanged,
+    /// The status line's text changed (the counts, the size).
+    StatusChanged,
     BusyChanged,
     StepsChanged,
     PlanningChanged,
@@ -843,6 +851,13 @@ pub struct Ops {
     group: String,
     sizing: bool,
     resize: bool,
+    /// Counts the reads of the list that brought something new (QML's `revision`).
+    revision: i32,
+    /// The `devices()` and `settings()` of the last read.
+    last_read: Option<(Vec<Value>, Option<Map<String, Value>>)>,
+    /// The next read counts even when its JSON is the same: the stick or the open profile may
+    /// have changed.
+    stale: bool,
     pub steps: Arc<Steps>,
     out: Vec<Effect>,
 }
@@ -868,6 +883,9 @@ impl Ops {
             group: String::new(),
             sizing: false,
             resize: false,
+            revision: 0,
+            last_read: None,
+            stale: false,
             steps: Steps::new(),
             out: Vec::new(),
         }
@@ -901,6 +919,26 @@ impl Ops {
 
     pub fn busy(&self) -> bool {
         self.lib.busy
+    }
+
+    pub fn revision(&self) -> i32 {
+        self.revision
+    }
+
+    /// The next [`refresh`](Self::refresh) raises `revision` even when it reads the same
+    /// lists (the stick, a module file or the open profile may have changed).
+    pub fn mark_stale(&mut self) {
+        self.stale = true;
+    }
+
+    /// `import_configuration` onto a stick that is not in the list any more: refused, never a
+    /// separate device. True when it was refused (its Result went out).
+    pub fn refuse_missing_stick(&mut self, stick_key: &str) -> bool {
+        if stick_key.is_empty() || self.lib.device(stick_key).is_some() {
+            return false;
+        }
+        self.result("import", &json!({"ok": false, "error": STICK_GONE_TEXT}));
+        true
     }
 
     pub fn busy_keys(&self) -> &[String] {
@@ -964,8 +1002,18 @@ impl Ops {
                 None
             }
         };
+        let stale = std::mem::take(&mut self.stale);
+        let read = (devices.clone().unwrap_or_default(), settings.clone());
+        if !stale && self.last_read.as_ref() == Some(&read) {
+            self.measure();
+            return;
+        }
+        self.last_read = Some(read);
         self.lib.refresh(devices, settings, &mut BackendReads(be));
+        self.revision += 1;
         self.emit(Effect::Changed);
+        self.emit(Effect::RevisionChanged);
+        self.emit(Effect::StatusChanged);
         self.measure();
     }
 
@@ -989,7 +1037,7 @@ impl Ops {
     pub fn take_size(&mut self, value: i64) {
         self.sizing = false;
         self.lib.take_size(value);
-        self.emit(Effect::Changed);
+        self.emit(Effect::StatusChanged);
         if self.resize {
             self.measure();
         }
@@ -1507,12 +1555,23 @@ pub fn with<T>(host: &mut dyn Host, step: impl FnOnce(&mut Ops, &dyn Backend) ->
         };
         let out = step(&mut ops, be.as_ref());
         while host.refresh_later().replace(false) {
+            // Asked for by a notice (a name, a device): it counts as new.
+            ops.mark_stale();
             ops.refresh(be.as_ref());
         }
         (out, ops.take_effects())
     };
     host.perform(effects);
     Some(out)
+}
+
+/// `refresh()` for a read that must count even when it finds the same lists: a change ended,
+/// or the stick, a module file or the open profile may have changed.
+pub fn refresh_stale(host: &mut dyn Host) {
+    if let Ok(mut ops) = host.ops().try_borrow_mut() {
+        ops.mark_stale();
+    }
+    refresh(host);
 }
 
 /// `refresh()`, called at once (a device's name changed, a device came or went), as Python
@@ -1582,7 +1641,7 @@ pub fn finish(host: &mut dyn Host, op: &str, ticket: i64, value: &Value, change:
     };
     if change {
         with(host, |ops, be| ops.finish_step(be, op, &res));
-        refresh(host);
+        refresh_stale(host);
     }
     let waiting = with(host, |ops, _| ops.finish_end(res, change)).unwrap_or_default();
     for plan_op in waiting {
