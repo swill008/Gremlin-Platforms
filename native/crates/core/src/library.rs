@@ -494,6 +494,9 @@ pub struct Active {
     pub profile: String,
     pub module: String,
     pub bindings: String,
+    /// Which loaded profile `profile` "." was (`ProfilePort::open_model`): another never-saved
+    /// one opened since is not it. "" for a saved profile.
+    pub model: String,
 }
 
 /// A configuration to keep: what `_keep` builds for one profile. `pack` is the
@@ -773,7 +776,18 @@ fn active_of(rec: &Value) -> Option<Active> {
         profile: st(active, "profile"),
         module: st(active, "module"),
         bindings: st(active, "bindings"),
+        model: st(active, "model"),
     })
+}
+
+/// The `active` record of a mark; `model` only for a never-saved profile.
+pub(crate) fn active_json(a: &Active) -> Value {
+    let mut v = json!({"setup": a.setup, "profile": a.profile,
+                       "module": a.module, "bindings": a.bindings});
+    if !a.model.is_empty() {
+        v["model"] = json!(a.model);
+    }
+    v
 }
 
 /// The record has no active configuration any more: `gone` was deleted (None: whichever).
@@ -1891,11 +1905,7 @@ impl Library {
                     return Self::gone();
                 }
                 if let Some(o) = rec.as_object_mut() {
-                    o.insert(
-                        "active".into(),
-                        json!({"setup": a.setup, "profile": a.profile,
-                               "module": a.module, "bindings": a.bindings}),
-                    );
+                    o.insert("active".into(), active_json(a));
                 }
             }
         }
@@ -2169,9 +2179,11 @@ impl Library {
     /// its new path (10 S41). Kept in `library.json` next to `lastChange`; the newest
     /// [`MAX_PROFILE_RENAMES`] stay, older ones are dropped as a new one is written
     /// (a change that old can't be undone by then: the autosaves it needs are gone too).
-    /// The active configurations whose bindings are in that profile follow it (S82).
-    /// Nothing is written when the path stayed the same, and no History entry is made.
-    pub fn note_profile_renamed(&self, from: &str, to: &str) -> LibResult {
+    /// The active configurations whose bindings are in that profile follow it (S82); for a
+    /// first save only those marked with its `model` (`ProfilePort::open_model`), not another
+    /// never-saved profile's. Nothing is written when the path stayed the same, and no History
+    /// entry is made.
+    pub fn note_profile_renamed(&self, from: &str, to: &str, model: &str) -> LibResult {
         if from == to {
             return LibResult::good();
         }
@@ -2190,10 +2202,12 @@ impl Library {
             for rec in devices_mut(doc) {
                 let follows = active_of(rec).is_some_and(|a| {
                     let held = if a.profile == "." { "" } else { &a.profile };
-                    !a.bindings.is_empty() && held.to_lowercase() == from.to_lowercase()
+                    let same = !held.is_empty() || a.model == model;
+                    !a.bindings.is_empty() && same && held.to_lowercase() == from.to_lowercase()
                 });
-                if let (true, Some(active)) = (follows, rec.get_mut("active")) {
-                    active["profile"] = json!(to);
+                if let (true, Some(Value::Object(active))) = (follows, rec.get_mut("active")) {
+                    active.insert("profile".into(), json!(to));
+                    active.remove("model");
                 }
             }
             Ok(())
@@ -5653,20 +5667,20 @@ mod tests {
     fn profile_renames_keep_the_newest_fifty_and_can_be_read_from_a_time() {
         // 10 S41: Undo follows a profile saved under another path.
         let f = fx();
-        f.lib.note_profile_renamed("a", "a");
+        f.lib.note_profile_renamed("a", "a", "");
         assert!(
             f.lib.profile_renames_since("").is_empty(),
             "same path: no record"
         );
         for n in 0..MAX_PROFILE_RENAMES + 5 {
             f.lib
-                .note_profile_renamed(&format!("a{n}"), &format!("a{}", n + 1));
+                .note_profile_renamed(&format!("a{n}"), &format!("a{}", n + 1), "");
         }
         let all = f.lib.profile_renames_since("");
         assert_eq!(all.len(), MAX_PROFILE_RENAMES);
         assert_eq!(all[0].0, "a5", "the oldest were dropped");
         f.clock.step(Duration::from_secs(60));
-        f.lib.note_profile_renamed("x", "y");
+        f.lib.note_profile_renamed("x", "y", "");
         assert_eq!(
             f.lib.profile_renames_since("2026-12-11T10:30:30"),
             vec![("x".to_owned(), "y".to_owned())]
@@ -5711,6 +5725,7 @@ mod tests {
             profile: profile.to_owned(),
             module: "m1".to_owned(),
             bindings: bindings.to_owned(),
+            model: String::new(),
         }
     }
 
@@ -5850,22 +5865,43 @@ mod tests {
         assert!(f.lib.set_active(&device, Some(&active(&key, ".", "b1"))).ok);
         assert!(
             f.lib
-                .note_profile_renamed("C:/p/other.xml", "C:/p/no.xml")
+                .note_profile_renamed("C:/p/other.xml", "C:/p/no.xml", "")
                 .ok
         );
         assert_eq!(profile(&f), ".");
-        assert!(f.lib.note_profile_renamed("", "C:/p/One.xml").ok);
+        assert!(f.lib.note_profile_renamed("", "C:/p/One.xml", "").ok);
         assert_eq!(profile(&f), "C:/p/One.xml");
         assert!(
             f.lib
-                .note_profile_renamed("c:/P/one.xml", "C:/p/Two.xml")
+                .note_profile_renamed("c:/P/one.xml", "C:/p/Two.xml", "")
                 .ok
         );
         assert_eq!(profile(&f), "C:/p/Two.xml");
         // No bindings: it has no profile.
         assert!(f.lib.set_active(&device, Some(&active(&key, "", ""))).ok);
-        assert!(f.lib.note_profile_renamed("", "C:/p/Three.xml").ok);
+        assert!(f.lib.note_profile_renamed("", "C:/p/Three.xml", "").ok);
         assert_eq!(profile(&f), "");
+    }
+
+    /// S82. Old code took any first save for the never-saved profile of the mark: after File >
+    /// New, saving the new profile moved the active configuration's bindings onto it.
+    #[test]
+    fn only_the_never_saved_profile_the_mark_was_taken_in_follows_its_first_save() {
+        let f = fx();
+        f.module(NAME, GUID);
+        let key = save(&f, "Mine").keys[0].clone();
+        let device = f.first().key;
+        let mark = Active {
+            model: "run-1".to_owned(),
+            ..active(&key, ".", "b1")
+        };
+        assert!(f.lib.set_active(&device, Some(&mark)).ok);
+        assert_eq!(f.first().active.unwrap().model, "run-1", "kept in library.json");
+        assert!(f.lib.note_profile_renamed("", "C:/p/Other.xml", "run-2").ok);
+        assert_eq!(f.first().active.unwrap().profile, ".");
+        assert!(f.lib.note_profile_renamed("", "C:/p/Mine.xml", "run-1").ok);
+        let now = f.first().active.unwrap();
+        assert_eq!((now.profile.as_str(), now.model.as_str()), ("C:/p/Mine.xml", ""));
     }
 
     /// S81. Old code had no way to change what a configuration holds.

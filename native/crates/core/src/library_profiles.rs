@@ -856,15 +856,16 @@ fn run_mark() -> &'static str {
     })
 }
 
-impl Profiles {
-    fn open_model(&self) -> Option<String> {
-        let mut found = None;
-        self.open.with(&mut |current| {
-            found = current.map(|c| format!("{}-{}", run_mark(), c.id()));
-        });
-        found
-    }
+/// Which loaded profile is open in `open` (`ProfilePort::open_model`); None: none is open.
+pub fn open_model_of(open: &dyn OpenProfile) -> Option<String> {
+    let mut found = None;
+    open.with(&mut |current| {
+        found = current.map(|c| format!("{}-{}", run_mark(), c.id()));
+    });
+    found
+}
 
+impl Profiles {
     /// What a profile's file holds now, as a short mark; "" when there is no file.
     fn disk_mark(&self, path: &str) -> String {
         self.files
@@ -875,6 +876,10 @@ impl Profiles {
 }
 
 impl ProfilePort for Profiles {
+    fn open_model(&self) -> Option<String> {
+        open_model_of(self.open.as_ref())
+    }
+
     fn open_path(&self) -> Option<String> {
         let mut path = None;
         self.open.with(&mut |current| {
