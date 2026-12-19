@@ -301,6 +301,8 @@ impl Host for TestHost {
         for effect in effects {
             match effect {
                 Effect::Changed => self.signals.push("changed"),
+                Effect::RevisionChanged => self.signals.push("revisionChanged"),
+                Effect::StatusChanged => self.signals.push("statusChanged"),
                 Effect::BusyChanged => {
                     self.busy_seen.push(self.be.called("devices").len());
                     self.signals.push("busyChanged");
@@ -633,6 +635,63 @@ fn the_list_asks_the_owners_which_active_one_was_edited() {
         .unwrap();
     assert_eq!(row["edited"], json!(true));
     assert_eq!(host.be.called("edited"), vec![vec![json!("dev-1")]]);
+}
+
+/// 10 review: `revision` rises only when the list was read again with something new (or a
+/// caller says the stick or the profile may have changed); `changed` is not sent for a read
+/// that found nothing new, and the size reaches the status line through its own signal.
+/// Old code: every read sent `changed` (twice, with the size) and there was no revision.
+#[test]
+fn a_read_that_finds_the_same_lists_does_not_raise_the_revision() {
+    let _serial = serial();
+    let mut host = ready();
+    assert_eq!(host.ops.borrow().revision(), 1);
+    host.signals.clear();
+    host.with(|ops, be| ops.refresh(be));
+    assert_eq!(host.ops.borrow().revision(), 1);
+    assert!(!host.signals.contains(&"changed"));
+    assert!(!host.signals.contains(&"revisionChanged"));
+    // A caller that says the stick or the open profile may have changed.
+    host.with(|ops, _| ops.mark_stale());
+    host.with(|ops, be| ops.refresh(be));
+    assert_eq!(host.ops.borrow().revision(), 2);
+    assert!(host.signals.contains(&"revisionChanged"));
+    // New lists count by themselves.
+    host.be.answer("devices", json!([]));
+    host.with(|ops, be| ops.refresh(be));
+    assert_eq!(host.ops.borrow().revision(), 3);
+    // The size is a status change only.
+    host.pump();
+    host.signals.clear();
+    host.with(|ops, _| ops.take_size(5));
+    assert_eq!(host.signals, ["statusChanged"]);
+}
+
+/// The end of a change reads the list as new even when the lists look the same.
+#[test]
+fn the_end_of_a_change_raises_the_revision() {
+    let _serial = serial();
+    let mut host = ready();
+    let before = host.ops.borrow().revision();
+    host.copy();
+    host.pump();
+    assert_eq!(host.ops.borrow().revision(), before + 1);
+}
+
+/// An import onto a stick the list no longer has is refused, never made a separate device.
+#[test]
+fn an_import_onto_a_missing_stick_is_refused() {
+    let _serial = serial();
+    let mut host = ready();
+    assert!(host.with(|ops, _| ops.refuse_missing_stick("gone")));
+    let res = host.results_of("import").pop().unwrap();
+    assert_eq!(res["ok"], json!(false));
+    assert_eq!(
+        res["error"],
+        json!("That stick isn't in the Device Library any more. Choose another one.")
+    );
+    assert!(!host.with(|ops, _| ops.refuse_missing_stick("dev-1")));
+    assert!(!host.with(|ops, _| ops.refuse_missing_stick("")));
 }
 
 // | The window closes while work runs

@@ -33,7 +33,9 @@ use gremlin_core::library_build::{DiskExport, Exported, LibraryBuild};
 use gremlin_core::library_copy::{
     BuildPort, Choices, Copier, CurrentPack, Edited, OpResult, PackPort, ProfilePort, StickPort,
 };
-use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory, Profiles};
+use gremlin_core::library_profiles::{
+    OpenProfile, ProfileFiles, ProfileHistory, ProfileRow, Profiles,
+};
 use gremlin_core::library_swap::{Stick, SwapStore, Swapper};
 use serde_json::{json, Map, Value};
 
@@ -121,6 +123,38 @@ pub struct LibraryHost {
     profiles: Profiles,
     steps: Arc<Steps>,
     profile: Arc<ProfileHost>,
+    /// What `profiles` reads, kept to list the saved profiles one file at a time.
+    files: Arc<dyn ProfileFiles>,
+    record: Arc<dyn ProfileHistory>,
+    open: Arc<dyn OpenProfile>,
+}
+
+/// The profile files with only one of them listed: asks of one profile of
+/// `saved_profiles_using` without reading the others.
+struct OnePath {
+    inner: Arc<dyn ProfileFiles>,
+    path: String,
+}
+
+impl ProfileFiles for OnePath {
+    fn profile_files(&self) -> std::io::Result<Vec<String>> {
+        Ok(vec![self.path.clone()])
+    }
+    fn recent(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn is_file(&self, path: &str) -> bool {
+        self.inner.is_file(path)
+    }
+    fn read(&self, path: &str) -> std::io::Result<Vec<u8>> {
+        self.inner.read(path)
+    }
+    fn write(&self, path: &str, bytes: &[u8]) -> std::io::Result<()> {
+        self.inner.write(path, bytes)
+    }
+    fn key(&self, path: &str) -> String {
+        self.inner.key(path)
+    }
 }
 
 impl LibraryHost {
@@ -141,6 +175,8 @@ impl LibraryHost {
     ) -> Self {
         let open: Arc<dyn OpenProfile> = Arc::clone(&profile) as Arc<dyn OpenProfile>;
         let named = Arc::clone(&profile);
+        let (kept_files, kept_record, kept_open) =
+            (Arc::clone(&files), Arc::clone(&record), Arc::clone(&open));
         let mut profiles = Profiles::new(files, open, record)
             .with_names(move |device| named.connected_name(device));
         profiles.ctx = profile.load_context();
@@ -160,6 +196,9 @@ impl LibraryHost {
             profiles,
             steps,
             profile,
+            files: kept_files,
+            record: kept_record,
+            open: kept_open,
         };
         host.follow_renames();
         host
@@ -484,6 +523,54 @@ impl LibraryHost {
     pub fn edited(&self, world: &StoreWorld<'_>, device: &DeviceRow) -> Option<Edited> {
         let build = self.build(world);
         self.copier(world, &build).edited(device)
+    }
+
+    /// The saved profiles that may hold bindings (the profiles folder and the Recent list,
+    /// each file once), without the open one.
+    pub fn saved_profile_paths(&self) -> Vec<String> {
+        let open = self.profiles.open_path().unwrap_or_default();
+        let mut seen = std::collections::HashSet::new();
+        let mut found = Vec::new();
+        let listed = self.files.profile_files().unwrap_or_default();
+        for path in listed.into_iter().chain(self.files.recent()) {
+            let key = self.files.key(&path);
+            if !open.is_empty() && key == self.files.key(&open) {
+                continue;
+            }
+            if seen.insert(key) {
+                found.push(path);
+            }
+        }
+        found
+    }
+
+    /// `saved_profiles_using` for one saved profile and one device: its row, when it has
+    /// bindings for the device (or can't be read and names it); reads only that file.
+    pub fn saved_profile_row(&self, path: &str, guid: &str) -> Option<ProfileRow> {
+        let mut one = Profiles::new(
+            Arc::new(OnePath {
+                inner: Arc::clone(&self.files),
+                path: path.to_owned(),
+            }),
+            Arc::clone(&self.open),
+            Arc::clone(&self.record),
+        );
+        one.ctx = self.profile.load_context();
+        one.saved_profiles_using(&[guid.to_owned()], "")
+            .into_iter()
+            .next()
+    }
+
+    /// The module and bindings digests of the stick now, for the profile `profile` ("" or
+    /// "." is the open one): what a cached read of its settings is good for.
+    pub fn now_stamp(&self, world: &StoreWorld<'_>, device: &DeviceRow) -> Option<String> {
+        let build = self.build(world);
+        let named = match device.active.as_ref().map(|a| a.profile.as_str()) {
+            Some(p) if !p.is_empty() && p != "." => p.to_owned(),
+            _ => self.profiles.open_path().unwrap_or_default(),
+        };
+        let now = self.copier(world, &build).now(device, &named)?;
+        Some(format!("{}|{}", now.module, now.bindings))
     }
 
     /// The device's settings now as a device file, with the bindings of the profile its

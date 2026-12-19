@@ -127,7 +127,7 @@ ColumnLayout {
             anchors.fill: parent
             visible: _view.contents !== null && _list.count === 0
             text: _view.contents && _view.contents.ok === false ? (_view.contents.error || "")
-                : _find.query.length ? "Nothing matches." : "There are no bindings."
+                : _find.query.length ? "Nothing matches." : (_view.contents && _view.contents.nothing) || "There are no bindings."
         }
 
         ListView {
@@ -137,7 +137,9 @@ ColumnLayout {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             spacing: -1
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {
+                policy: _list.contentHeight > _list.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+            }
 
             delegate: Item {
                 id: _item
@@ -146,7 +148,7 @@ ColumnLayout {
                 readonly property bool isRow: modelData.kind === "row"
                 width: _list.width - Style.dp(14)
                 height: !isRow ? Style.dp(index === 0 ? 20 : 36)
-                    : _view.narrow ? Style.dp(48) : Style.dp(31)
+                    : _view.narrow ? Style.dp(50) : Style.dp(31)
 
                 LibraryCard.CardHeading {
                     visible: !_item.isRow
@@ -167,6 +169,8 @@ ColumnLayout {
                     // Narrow: the input and its name over the action and its target.
                     GridLayout {
                         anchors.fill: parent
+                        anchors.topMargin: _view.narrow ? Style.dp(3) : 0
+                        anchors.bottomMargin: _view.narrow ? Style.dp(4) : 0
                         anchors.leftMargin: Style.dp(10)
                         anchors.rightMargin: Style.dp(10)
                         columns: _view.narrow ? 2 : 4

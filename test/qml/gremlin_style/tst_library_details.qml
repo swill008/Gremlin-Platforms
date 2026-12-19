@@ -5,6 +5,7 @@
 // rows in view are made), the Compare tab (which two are compared, only what's different) and
 // the Overview's cards. Any QML warning fails a test.
 import QtQuick
+import QtQuick.Controls
 import QtTest
 import Gremlin.Style
 import "../../../qml"
@@ -340,6 +341,26 @@ TestCase {
         view.linkClicked.connect(what => asked.push(what))
         view.linkClicked(view._cards[0].rows[2].what)
         compare(asked, ["save"])
+    }
+
+    function test_nothing_set_up_is_no_fault() {
+        var nothing = { ok: true, nothing: "Nothing is set up on it yet." }
+        var view = createTemporaryObject(overviewMaker, testCase, { details: { kind: "device", key: "d" }, contents: nothing })
+        compare(find("libraryNothingSaved", view).text, nothing.nothing)
+        compare(find("libraryContentsError", view).visible, false)
+        var list = createTemporaryObject(bindingsMaker, testCase, { contents: nothing })
+        verify(texts(list).indexOf(nothing.nothing) >= 0)
+    }
+
+    function test_a_long_overview_keeps_its_scroll_bar_in_sight() {
+        var many = []
+        for (var i = 0; i < 40; i++)
+            many.push({ text: "Saved " + i, at: "2026-12-18" })
+        var view = createTemporaryObject(overviewMaker, testCase, { details: { kind: "device", key: "d", activity: many }, contents: { ok: true } })
+        waitForRendering(view)
+        compare(view.ScrollBar.vertical.policy, ScrollBar.AlwaysOn)
+        view.positionViewAtEnd()
+        verify(texts(view).indexOf("Saved 39") >= 0)
     }
 
     function test_overview_of_a_configuration() {

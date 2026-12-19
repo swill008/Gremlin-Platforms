@@ -72,16 +72,21 @@ Item {
 
     ScrollView {
         anchors.fill: parent
+        // The scroll bar stands beside the content, in sight while there is more below.
+        rightPadding: Style.dp(14)
         contentWidth: availableWidth
+        ScrollBar.vertical.policy: contentHeight > availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
         clip: true
 
         ColumnLayout {
             width: parent.width
             spacing: Style.dp(8)
 
-            RowLayout {
+            // The words go under the number in a narrow pane.
+            Flow {
+                Layout.fillWidth: true
                 spacing: Style.dp(10)
-                Label { text: "Keep the newest"; color: Style.fg }
+                Label { height: _keep.height; verticalAlignment: Text.AlignVCenter; text: "Keep the newest"; color: Style.fg }
                 SpinBox {
                     id: _keep
                     objectName: "librarySettingsKeep"
@@ -90,7 +95,7 @@ Item {
                     editable: true
                     onValueModified: _page.dirty = true
                 }
-                Label { text: "autosaved configurations per stick"; color: Style.fg }
+                Label { height: _keep.height; verticalAlignment: Text.AlignVCenter; text: "autosaved configurations per stick"; color: Style.fg }
             }
             Label {
                 Layout.fillWidth: true

@@ -54,6 +54,8 @@ Item {
         - (_under.length ? _more.implicitWidth + _gap : 0))
 
     implicitHeight: Style.dp(32)
+    // A page took the row's place.
+    onVisibleChanged: if (!visible) _menu.close()
     implicitWidth: Style.dp(200)
 
     Row {
@@ -84,6 +86,9 @@ Item {
                     rightPadding: Style.dp(12)
                     enabled: _slot.entry.enabled !== false
                     onClicked: _bar.chosen(_slot.entry.id)
+                    // Cut in a very narrow pane.
+                    ToolTip.visible: hovered && _slot.width < _slot.implicitWidth
+                    ToolTip.text: text
                 }
                 DisabledReason { target: _button; reason: _slot.entry.tip || "" }
             }

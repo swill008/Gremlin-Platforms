@@ -122,7 +122,10 @@ Item {
 
     ScrollView {
         anchors.fill: parent
+        // The scroll bar stands beside the content, in sight while there is more below.
+        rightPadding: Style.dp(14)
         contentWidth: availableWidth
+        ScrollBar.vertical.policy: contentHeight > availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
         clip: true
 
         ColumnLayout {
@@ -158,8 +161,11 @@ Item {
                 ScrollView {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Style.dp(110)
+                    ScrollBar.vertical.policy: _description.implicitHeight > height
+                        ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
                     TextArea {
                         id: _description
+                        rightPadding: Style.dp(18)
                         objectName: "libraryPageDescription"
                         wrapMode: TextEdit.Wrap
                         onTextChanged: if (activeFocus) _page.dirty = true
