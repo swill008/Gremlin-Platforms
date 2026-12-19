@@ -209,11 +209,14 @@ impl LibraryHost {
     /// can't be written is logged: the Save As is never held up by it.
     fn follow_renames(&self) {
         let library = Arc::downgrade(&self.library);
+        let open = Arc::clone(&self.open);
         self.profile.on_path_renamed(move |from, to| {
             let Some(library) = library.upgrade() else {
                 return;
             };
-            let kept = library.note_profile_renamed(from, to);
+            // Told after the profile's lock is let go, so reading which one is open can't wait.
+            let model = gremlin_core::library_profiles::open_model_of(open.as_ref());
+            let kept = library.note_profile_renamed(from, to, &model.unwrap_or_default());
             if !kept.ok {
                 log::warn!(
                     target: "system",
