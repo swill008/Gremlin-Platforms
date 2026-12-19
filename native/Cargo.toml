@@ -12,6 +12,8 @@ members = [
     "crates/ctl",
     "crates/helper",
     "crates/input_tester",
+    "crates/plugin_elite",
+    "crates/plugin_example",
 ]
 
 [workspace.package]
