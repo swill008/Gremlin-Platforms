@@ -2930,3 +2930,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-19 | Package + 2.0.6 installer (71.3 MB, ISCC 22 s), backup, silent install, live check, restart from the shortcut | installer and install | ~6 min | ~3 min | 06:54-06:57 |
 | 2026-12-19 | Lead: merge cfg/base into rust-port (2 list conflicts, both kept), record guards | lead merge | - | ~1 min | 06:56-06:57 |
 | 2026-12-19 | Program plugins: code study, 6 read-only agents (Sonnet) | review / read-only study | 5-10 min | 2-5 min each | 05:53-05:58 |
+| 2026-12-19 | Lead: merge plan/program-plugins into rust-port (1 timings conflict, both kept), to-do 205, guard tests | lead merge | a few min (rough guess) | ~5 min | 06:59-07:04 |

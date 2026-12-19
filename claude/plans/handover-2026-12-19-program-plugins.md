@@ -1,6 +1,6 @@
 # Handover: program plugins (2026-12-19, about 06:00)
 
-Branch `plan/program-plugins`, worktree `E:\\RustBuild\\wt\\plugins-study`, cut from rust-port ee275c790. Local only, not pushed, not merged. Documents only: no program code, no spec change.
+Branch `plan/program-plugins`, worktree `E:\\RustBuild\\wt\\plugins-study`, cut from rust-port ee275c790. Merged into rust-port 2026-12-19 (096620ab3), not pushed. Documents only: no program code, no spec change.
 
 ## State
 - A feature the user wants built LATER ("lets save that a feature we will implement"). Do NOT start: "dont start the actual build until I approve it".
@@ -9,8 +9,8 @@ Branch `plan/program-plugins`, worktree `E:\\RustBuild\\wt\\plugins-study`, cut 
 - The planning session's chat: `C:\Users\Stacie\.claude\projects\E--Users-Stacie-Documents-GitHub-Gremlin-Platforms\ce70103a-1e4a-458f-b691-db19965c6cfa.jsonl` (not in the app's list; 6e4e7d22-… is a near-copy).
 
 ## To do with it
-1. Merge the branch into rust-port after the Library configurations batch. `claude/plans/README.md` and `claude/timings.md` got a line each here; expect easy conflicts there.
-2. To-do 205 (PROGRAM-PLUGINS) was written on `cfg/base`, not here: after the merge set it to "will be built, waits for the user's go" and point it to DESIGN.md.
+1. DONE 2026-12-19 07:04: merged into rust-port (096620ab3) after the Library configurations batch; the branch `plan/program-plugins` and its worktree can be removed.
+2. DONE: to-do 205 says "will be built, waits for the user's go" and points to DESIGN.md.
 3. On the user's word: the in-game checks, the spec (map page 15), then step 1.
 
 ## The other work going on
