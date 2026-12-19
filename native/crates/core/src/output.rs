@@ -223,7 +223,7 @@ impl ValueHolds {
             .iter()
             .filter(|h| h.vjoy_id == vjoy_id && h.hold.same_control(hold) && !h.overruled)
             .collect();
-        live.sort_by(|a, b| b.order.cmp(&a.order));
+        live.sort_by_key(|h| std::cmp::Reverse(h.order));
         live
     }
 

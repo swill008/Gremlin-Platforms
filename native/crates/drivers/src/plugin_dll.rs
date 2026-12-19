@@ -7,8 +7,7 @@
 //! reply is copied and then handed back to the plugin's own `gremlin_plugin_free`. Calls
 //! are serialised (one at a time) and the DLL is never unloaded while a call runs.
 
-use core::ffi::{c_char, c_void, CStr};
-use core::ptr::NonNull;
+use core::ffi::{c_char, CStr};
 use std::ffi::{CString, OsStr};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Component, Path};
@@ -17,7 +16,6 @@ use std::sync::Mutex;
 use gremlin_core::plugins::{PluginLibrary, INTERFACE_VERSION};
 use libloading::Library;
 
-use crate::dll::SymbolSource;
 use crate::DllError;
 
 /// Name used in [`DllError`] texts for a plugin DLL.
@@ -225,6 +223,9 @@ impl Drop for PluginDll {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dll::SymbolSource;
+    use core::ffi::c_void;
+    use core::ptr::NonNull;
     use core::sync::atomic::{AtomicPtr, AtomicU32, AtomicUsize, Ordering};
     use std::path::PathBuf;
 
@@ -263,13 +264,13 @@ mod tests {
     impl SymbolSource for FakeExports {
         fn address(&self, name: &str) -> Option<NonNull<c_void>> {
             let address = match name {
-                "gremlin_plugin_interface_version" => fake_version as usize,
-                "gremlin_plugin_call" => fake_call as usize,
-                "gremlin_plugin_free" => fake_free as usize,
-                "gremlin_plugin_shutdown" => fake_shutdown as usize,
+                "gremlin_plugin_interface_version" => fake_version as *const (),
+                "gremlin_plugin_call" => fake_call as *const (),
+                "gremlin_plugin_free" => fake_free as *const (),
+                "gremlin_plugin_shutdown" => fake_shutdown as *const (),
                 _ => return None,
             };
-            NonNull::new(address as *mut c_void)
+            NonNull::new(address.cast_mut().cast::<c_void>())
         }
     }
 

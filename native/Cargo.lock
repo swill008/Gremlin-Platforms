@@ -753,6 +753,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "gremlin_plugin_elite"
+version = "0.0.0"
+dependencies = [
+ "roxmltree",
+ "serde_json",
+]
+
+[[package]]
+name = "gremlin_plugin_example"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "gremlin_scripting"
 version = "0.0.0"
 dependencies = [

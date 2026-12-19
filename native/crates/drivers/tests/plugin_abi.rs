@@ -2,6 +2,8 @@
 
 //! The public header, the golden `plugin_abi.json` and the names the loader resolves agree.
 
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
+
 use std::path::PathBuf;
 
 use gremlin_drivers::plugin_dll::PluginFunctions;

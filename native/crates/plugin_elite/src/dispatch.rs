@@ -30,6 +30,8 @@ fn err(code: &'static str, text: impl Into<String>) -> PluginError {
 
 type Res = Result<Value, PluginError>;
 type Cache = HashMap<PathBuf, BindsFile>;
+/// One area's commands: (place in the file, what the table says, the command as read).
+type AreaCommands<'c> = Vec<(usize, CommandInfo, &'c Command)>;
 
 /// The loaded plugin: what `start` was given.
 #[derive(Debug, Default)]
@@ -245,7 +247,7 @@ impl Plugin {
         idx: usize,
         names: &[Option<String>; 4],
         cache: &'c mut Cache,
-    ) -> Result<(String, Vec<(usize, CommandInfo, &'c Command)>), PluginError> {
+    ) -> Result<(String, AreaCommands<'c>), PluginError> {
         let path = self.area_file(idx, names)?;
         if !cache.contains_key(&path) {
             let file = binds::read_file(&path).map_err(|e| {
