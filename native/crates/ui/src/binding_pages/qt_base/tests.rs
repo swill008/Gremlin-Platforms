@@ -345,7 +345,10 @@ fn any_live_pane_with_edits_is_seen_and_a_gone_page_is_not() {
     dirty.0.set(true);
     assert!(any_pane_has_edits());
     drop(dirty);
-    assert!(!any_pane_has_edits(), "a dropped page's weak entry counts for nothing");
+    assert!(
+        !any_pane_has_edits(),
+        "a dropped page's weak entry counts for nothing"
+    );
     // The next registration prunes the dead entry (no leak).
     register_live(&(Rc::clone(&clean) as Rc<dyn LayoutDriver>));
     LIVE_DRIVERS.with(|live| assert!(live.borrow().iter().all(|d| d.strong_count() > 0)));

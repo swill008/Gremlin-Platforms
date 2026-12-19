@@ -258,7 +258,10 @@ fn a_heard_hat_keeps_its_direction() {
             InputValue::Hat(direction),
         ))
     };
-    assert_eq!(hat(HatDirection::NorthWest).direction.as_deref(), Some("north-west"));
+    assert_eq!(
+        hat(HatDirection::NorthWest).direction.as_deref(),
+        Some("north-west")
+    );
     assert_eq!(hat(HatDirection::South).direction.as_deref(), Some("south"));
     assert_eq!(hat(HatDirection::Center).direction, None);
     assert_eq!(heard_of(&button(STICK, 2, true)).direction, None);
