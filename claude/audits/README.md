@@ -69,3 +69,4 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - `2026-12-18-language-audit/` — every reader-facing line (window text, Rust messages, Help, What's New) checked against claude/writing-guide.md by 10 read-only agents: start with README.md (counts, patterns, lead checks, gaps); whats-new/ holds proposed rewrites of all 18 published release notes
 - `2026-12-18-sharing-devices/` — a device file from another person, code audit and test on two simulated PCs: start with REPORT.md (13 faults), FIXED.md (all fixed in 2.0.6, with the proof)
 - `2026-12-19-library-configurations/` — the Device Library read function by function before D-LIB-CONFIGS (core, copy, pack, app, qml, affected files, read-only): start with its README.md (what each file is, the faults found and which are fixed)
+- `2026-12-19-plugins-gripes/` — the user's gripe list from trying program plugins step 1 (record only until approved): README.md
