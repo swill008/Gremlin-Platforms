@@ -744,6 +744,7 @@ const PROFILE_OUT: &[u8] =
     include_bytes!("../../../core/src/library_copy/testdata/swap_profile.xml");
 const E2E_IN: &[u8] = include_bytes!("testdata/e2e_in.xml");
 const E2E_SWAP: &[u8] = include_bytes!("testdata/e2e_swap.xml");
+const E2E_RESTORE: &[u8] = include_bytes!("testdata/e2e_restore.xml");
 const ALL: [&str; 5] = [
     "setup",
     "device_map",
@@ -1057,9 +1058,13 @@ fn swap_then_restore_match_pythons_whole_run() {
         swap: &*fix.store,
         gmap: &*fix.store,
     };
+    // Make Active puts the bindings into the OPEN profile (10 S75): open the swapped file, and
+    // save it after to compare it with the file Python wrote.
+    fix.w.host.load(&fix.profile).unwrap();
     let back = fix
         .library
         .make_active(&world, &r.autosaves[0], &Choices::default(), "");
+    fix.w.host.save(&fix.profile).unwrap();
     let want = &g["e2e_restore"];
     assert_eq!(back.ok, want["ok"].as_bool().unwrap(), "{}", back.error);
     assert_eq!(back.error, want["error"].as_str().unwrap());
@@ -1069,17 +1074,40 @@ fn swap_then_restore_match_pythons_whole_run() {
         notes
             .iter()
             .filter(|n| !n.starts_with("The previous file was kept as"))
-            // 10 S81: the bindings always go into the open profile now.
-            .filter(|n| !n.starts_with("Bindings copied into"))
-            .filter(|n| !n.starts_with("Its bindings are in the open profile"))
             .cloned()
             .collect()
     };
-    assert_eq!(plain(&back.notes), plain(&texts(&want["notes"])));
+    // The one word change of the notes: the bindings go into the open profile, not a copy.
+    let now = |notes: Vec<String>| -> Vec<String> {
+        notes
+            .into_iter()
+            .map(|n| match n.as_str() {
+                "Bindings copied into 1 profile." => {
+                    "Its bindings are in the open profile, e2e.".to_owned()
+                }
+                _ => n,
+            })
+            .collect()
+    };
+    assert_eq!(plain(&back.notes), now(plain(&texts(&want["notes"]))));
     assert_eq!(read(), want["left"]);
-    // 10 S81: the bindings go into the open profile, in memory; the saved file stays as the
-    // Swap left it.
-    assert_eq!(std::fs::read(&fix.profile).unwrap(), E2E_SWAP);
+    // Restore makes new action ids (a fresh uuid4 each run): compared with them blanked.
+    let (have, wanted) = (
+        blank_uuids(&String::from_utf8(std::fs::read(&fix.profile).unwrap()).unwrap()),
+        blank_uuids(core::str::from_utf8(E2E_RESTORE).unwrap()),
+    );
+    let diff: Vec<String> = have
+        .lines()
+        .zip(wanted.lines())
+        .enumerate()
+        .filter(|(_, (a, b))| a != b)
+        .map(|(i, (a, b))| format!("{i}: {a} | {b}"))
+        .take(6)
+        .collect();
+    assert!(
+        diff.is_empty() && have.lines().count() == wanted.lines().count(),
+        "{diff:#?}"
+    );
 
     // Copy to Another Stick: the Swap's first autosave onto the Right stick.
     let parts: Vec<String> = ["setup", "device_map", "appearance"]
@@ -1111,6 +1139,33 @@ fn swap_then_restore_match_pythons_whole_run() {
             .map(|f| format!("pictures/{f}"))
             .collect::<Vec<_>>()
     );
+}
+
+/// Every `root-action` / `action-id` uuid replaced by `U` (ids Restore draws anew).
+fn blank_uuids(text: &str) -> String {
+    let b: Vec<char> = text.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < b.len() {
+        let window: String = b[i..(i + 36).min(b.len())].iter().collect();
+        let uuid_like = window.len() == 36
+            && window.chars().enumerate().all(|(n, c)| {
+                if matches!(n, 8 | 13 | 18 | 23) {
+                    c == '-'
+                } else {
+                    c.is_ascii_hexdigit()
+                }
+            });
+        let device_id = window.starts_with(LEFT_ID) || window.starts_with(RIGHT_ID);
+        if uuid_like && !device_id {
+            out.push('U');
+            i += 36;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    out
 }
 
 /// Copy to Another Stick while a profile loads and a folder sync runs: the same answer and
