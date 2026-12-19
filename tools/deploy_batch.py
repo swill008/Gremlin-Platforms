@@ -199,11 +199,14 @@ def deploy(
     copy_programs(target, out)
     deploy_qt(out, repo, tool, runner)
     build_resources(repo, res)
-    # The shipped plugins' DLLs go beside their plugin.json and ui/ (copied from the repo's
-    # plugins/ by build_resources), as package_native places them (15-plugins S2).
+    # The shipped plugins' DLLs go beside their plugin.json and ui/ (copied from
+    # the repo's plugins/ by build_resources), as package_native places them
+    # (15-plugins S2).
     for _package, dll in pkg.PLUGIN_DLLS.values():
         if not (target / dll).is_file():
-            raise DeployError(f"plugin DLL {target / dll} not found (build the release first)")
+            raise DeployError(
+                f"plugin DLL {target / dll} not found (build the release first)"
+            )
     pkg.copy_plugin_dlls(target, res)
     return check(out, res) + pkg.plugin_problems(res)
 

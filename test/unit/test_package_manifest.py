@@ -462,7 +462,9 @@ _NATIVE = _ROOT / "native" / "crates"
 # `root.join("<name>")` / `self.root.join("gfx")` in non-test program code.
 _ROOT_JOIN = re.compile(r"\broot\w*(?:\(\))?\s*\.join\(\s*\"([^\"/\\]+)\"")
 # `const X_QML: &str = "qml/Main.qml"`: a path from the root as one string.
-_ROOT_CONST = re.compile(r"const\s+\w+\s*:\s*&str\s*=\s*\"([A-Za-z_]+)/[^\"]*\.(?:qml|js|svg|png)\"")
+_ROOT_CONST = re.compile(
+    r"const\s+\w+\s*:\s*&str\s*=\s*\"([A-Za-z_]+)/[^\"]*\.(?:qml|js|svg|png)\""
+)
 # Folders under the root that belong to the user's data or to tests, not the install.
 _RUNTIME_ONLY = {"modules", "library", "exports", "history", "photos", "logs"}
 
@@ -471,7 +473,12 @@ def _program_sources() -> list[pathlib.Path]:
     out = []
     for p in _NATIVE.rglob("*.rs"):
         parts = p.relative_to(_NATIVE).parts
-        if "tests" in parts or "testdata" in parts or p.stem.endswith("tests") or p.stem == "tests":
+        if (
+            "tests" in parts
+            or "testdata" in parts
+            or p.stem.endswith("tests")
+            or p.stem == "tests"
+        ):
             continue
         out.append(p)
     return out
@@ -496,8 +503,14 @@ def test_every_root_folder_the_program_loads_is_in_the_package_lists() -> None:
     action editor would have failed to load in the installed program."""
     names = _root_names()
     # The scan itself must see the folders we know: a regex that finds nothing passes.
-    assert {"qml", "theme", "gfx", "action_plugins", "release-notes"} <= set(names), names
-    shipped = set(pn.DATA_DIRS) | set(pn.DATA_FILES) | {p.split("/")[0] for p in pn.DRIVER_DLLS}
+    assert {"qml", "theme", "gfx", "action_plugins", "release-notes"} <= set(names), (
+        names
+    )
+    shipped = (
+        set(pn.DATA_DIRS)
+        | set(pn.DATA_FILES)
+        | {p.split("/")[0] for p in pn.DRIVER_DLLS}
+    )
     listed = {r[1].split("/")[0] for r in pn.read_list("required_files.txt")}
     # A driver DLL is found by its own folder (the driver check covers it).
     missing = {
@@ -510,7 +523,9 @@ def test_every_root_folder_the_program_loads_is_in_the_package_lists() -> None:
     assert not unlisted, f"shipped but not in required_files.txt: {unlisted}"
 
 
-def test_action_plugins_is_copied_and_its_editors_are_required(built: pathlib.Path) -> None:
+def test_action_plugins_is_copied_and_its_editors_are_required(
+    built: pathlib.Path,
+) -> None:
     assert "action_plugins" in pn.DATA_DIRS
     assert (built / "action_plugins" / "stand_in.txt").is_file()
     assert "action_plugins" in pn.required()
@@ -545,11 +560,15 @@ def test_shipped_plugins_sit_in_the_plugins_folder_with_their_dll(
 
 def test_the_real_example_plugin_matches_its_packaging_entry() -> None:
     """The repository's plugins/example/plugin.json names the DLL packaging copies."""
-    data = json.loads((_ROOT / "plugins" / "example" / "plugin.json").read_text("utf-8"))
+    data = json.loads(
+        (_ROOT / "plugins" / "example" / "plugin.json").read_text("utf-8")
+    )
     assert data["id"] == "example"
     assert data["dll"] == pn.PLUGIN_DLLS["example"][1]
     assert (_ROOT / "plugins" / "example" / data["qml"]).is_file()
-    cargo = (_ROOT / "native" / "crates" / "plugin_example" / "Cargo.toml").read_text("utf-8")
+    cargo = (_ROOT / "native" / "crates" / "plugin_example" / "Cargo.toml").read_text(
+        "utf-8"
+    )
     assert f'name = "{pn.PLUGIN_DLLS["example"][0]}"' in cargo
 
 
@@ -563,5 +582,7 @@ def test_check_catches_a_plugin_whose_manifest_names_another_id(
     built: pathlib.Path,
 ) -> None:
     manifest = built / "plugins" / "example" / "plugin.json"
-    manifest.write_text(json.dumps({"id": "other", "dll": "x.dll", "qml": "ui/Main.qml"}))
+    manifest.write_text(
+        json.dumps({"id": "other", "dll": "x.dll", "qml": "ui/Main.qml"})
+    )
     assert any("plugin.json id" in p for p in pn.check_folder(built))

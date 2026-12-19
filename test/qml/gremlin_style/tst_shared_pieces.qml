@@ -133,7 +133,9 @@ TestCase {
 
         // SectionHeading: bold title, thin rule in Style.line under it.
         compare(find("sectionHeadingText").text, "Outputs")
-        compare(_heading.children[0].font.bold, true)
+        compare(find("sectionHeadingText").font.bold, true)
+        // 15 S11: no "help" text, no "?" mark.
+        compare(find("sectionHeadingHelp").visible, false)
         var rule = find("sectionHeadingRule")
         var title = find("sectionHeadingText")
         compare(rule.height, 1)

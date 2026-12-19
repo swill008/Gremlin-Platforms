@@ -19,8 +19,8 @@ Steps (claude/plans/rust-port-packaging.md section 2, decisions 1a, 4a, 5a):
    trim to tools/package/qt_keep.txt. tools/qt_fetch.py installs that Qt when
    it is missing (--fetch-qt).
 4. Copy the program's data, driver DLLs and licences (loose QML, decision 3a), and the
-   shipped plugins: plugins/<id>/ from the repository plus each plugin's DLL from cargo's
-   output (copy_plugin_dlls; the example and the Elite plugin, 15-plugins S12).
+   shipped plugins: plugins/<id>/ from the repository plus each plugin's DLL from
+   cargo's output (copy_plugin_dlls; the example and the Elite plugin, 15-plugins S12).
 5. Unpack the pinned Python embeddable package (size and SHA-256 checked the
    way tools/fetch_drivers.py pins downloads), keep python313.dll, the
    allow-listed standard library in python313.zip, the allow-listed .pyd
@@ -107,10 +107,12 @@ REDIST_TOOLSET = (14, 52)
 INSTALL_PREFIX = "C:\\Program Files\\Gremlin Platforms\\"
 MAX_INSTALLED_PATH = 240
 
-# action_plugins: the action editors' QML, JS and SVG, read from <root>/action_plugins at run
-# time (app/src/shell/program.rs "core_plugins" path); no Python file is used from it.
+# action_plugins: the action editors' QML, JS and SVG, read from <root>/action_plugins
+# at run time (app/src/shell/program.rs "core_plugins" path); no Python file is used
+# from it.
 # plugins: the program plugins that ship with the program (one folder each: plugin.json,
-# ui/, data/; their DLLs are added by copy_plugin_dlls), read from <root>/plugins at run time.
+# ui/, data/; their DLLs are added by copy_plugin_dlls), read from <root>/plugins at run
+# time.
 DATA_DIRS = (
     "gfx",
     "qml",
@@ -330,7 +332,9 @@ def plugin_problems(out: Path) -> list[str]:
             problems.append(f"plugins/{folder.name}: no readable plugin.json ({e})")
             continue
         if data.get("id") != folder.name:
-            problems.append(f"plugins/{folder.name}: plugin.json id is {data.get('id')!r}")
+            problems.append(
+                f"plugins/{folder.name}: plugin.json id is {data.get('id')!r}"
+            )
         dll = data.get("dll")
         if not isinstance(dll, str) or not (folder / dll).is_file():
             problems.append(f"plugins/{folder.name}: dll {dll!r} is missing")

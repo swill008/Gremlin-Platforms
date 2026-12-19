@@ -112,7 +112,12 @@ def test_a_plugin_without_its_dll_is_reported(tmp_path: pathlib.Path) -> None:
     (target / pkg.PLUGIN_DLLS["example"][1]).unlink()
     with pytest.raises(db.DeployError, match="plugin"):
         db.deploy(
-            target, out, res, repo, _tool(tmp_path), _fake(db.REQUIRED_QML, []),
+            target,
+            out,
+            res,
+            repo,
+            _tool(tmp_path),
+            _fake(db.REQUIRED_QML, []),
             lambda _n: [],
         )
 
