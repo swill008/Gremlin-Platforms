@@ -109,6 +109,11 @@ function commandList() {
         { id: "tools.health", text: "Health…", group: "Tools › Mapping", window: true,
           keywords: "health problems broken missing not found used twice no bindings not plugged unplugged vjoy check fix",
           run: function() { openTool("DialogHealth.qml") } },
+        // Plugins (15 S3, S4): the Plugins window. Each plugin that is on adds its own
+        // plugin.open.<id> command, defined at run time by Main.qml (owner "plugins").
+        { id: "plugins.window", text: "Plugins\u2026", group: "Plugins", window: true,
+          keywords: "plugin plugins extension add-on elite dangerous turn on off remove",
+          run: function() { openToolWith("WindowPlugins.qml", { plugins: _pluginsModel }) } },
         // The OSC Monitor (D-09-OSC-MONITOR, 09 S138): the OSC page with
         // its Monitor shown.
         { id: "tools.oscMonitor", text: "OSC Monitor", group: "Tools",
