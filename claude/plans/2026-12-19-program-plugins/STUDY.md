@@ -47,3 +47,18 @@ A DLL can do anything the user can: plugins are installed by hand, off until the
 - A plugin that was running when Gremlin crashed is off at the next start, and Gremlin says so.
 - A plugin never touches the profile itself: it hands Gremlin a command, Gremlin makes the binding, with Undo and History.
 - The plugin's QML runs inside our engine, so it can reach what that engine offers: what it may use has to be limited and checked before the design is final.
+
+## More answers (user, 2026-12-19: "all as recommended, the windows look ok")
+4. A control that already does something: the plugin window shows what is there and asks to add beside it or replace it.
+5. The binding's Note becomes the command's name; the user can change it.
+6. When a key changes in the game, the plugin lists the bindings that no longer match and offers to update them; nothing changes until the user says so.
+The three windows drawn in the chat are approved: Plugins (list and details), the turn-on question, the Elite Dangerous window (find, press a control, Map to Control).
+
+## Shared keybinds and control schemes (user, 2026-12-19)
+"also remember others share keybinds so we would also import keybinds and use imported keybinds to swap between difffrent control schemes etc."
+- A scheme is one keybind file: the game's own, or one imported from someone else and kept by the plugin with a name, who it is from and a note.
+- A binding made from a command remembers the plugin and the command (never only the key), so switching the scheme looks every command up again. Answer 6 needs the same.
+- Switching shows first what changes, what stays and which commands the new scheme has nothing for; one History entry, Undo.
+- Gremlin and the game must use the same scheme, or the keys sent are wrong. Putting a shared file into the game's folder is WRITING there: the user's earlier answer was read only, so this is asked, not assumed.
+- A shared file names its owner's sticks: commands bound only to a device that isn't here are shown as such.
+- Not checked: whether Elite lists a new file in its Bindings folder without a restart, and what it does with devices that are missing.
