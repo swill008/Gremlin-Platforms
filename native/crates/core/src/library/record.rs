@@ -258,14 +258,13 @@ impl RecordingFs {
         }
     }
 
-    /// Whether this thread has an action open and there is a recorder (else nothing is
-    /// noted). Only the owner changes its action, so what it notes is read without the lock.
+    /// Whether this thread has an action open that is recorded or can be taken back (else
+    /// nothing is noted). Only the owner changes its action, so what it notes is read without
+    /// the lock.
     fn noting(&self) -> bool {
-        if lock(&self.recorder).is_none() {
-            return false;
-        }
-        let held = lock(&self.held);
-        held.owner == Some(thread::current().id()) && held.act.is_some()
+        let recorded = lock(&self.recorder).is_some();
+        self.with_act(|act| recorded || act.back.is_some())
+            .unwrap_or(false)
     }
 
     fn with_act<R>(&self, f: impl FnOnce(&mut Act) -> R) -> Option<R> {
