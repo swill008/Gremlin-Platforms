@@ -161,11 +161,43 @@ fn helpers_match_python() {
     assert!(counts.len() >= 15, "functions covered: {counts:?}");
 }
 
+/// The backend's additions to a device of the old data (10 S72-S82): each configuration's
+/// `title` (its name, its date when it has none), the date it was `made`, who `madeBy`.
+fn as_the_backend_lists(devices: &[Value]) -> Vec<Value> {
+    let mut devices = devices.to_vec();
+    for device in &mut devices {
+        for setup in device["setups"].as_array_mut().into_iter().flatten() {
+            // The old data has names that aren't text (a number, a flag): shown as Python wrote them.
+            let name = match &setup["name"] {
+                Value::Null => String::new(),
+                other => py_str(other),
+            };
+            let name = if name == "None" { String::new() } else { name };
+            let created = setup["created"].as_str().unwrap_or("").to_owned();
+            setup["title"] = json!(if name.is_empty() {
+                created.get(..10).unwrap_or("").to_owned()
+            } else {
+                name
+            });
+            setup["made"] = json!(created);
+            setup["madeBy"] = json!("");
+        }
+    }
+    devices
+}
+
+/// Every state and step of the old run, made again, gives what was recorded when this was last
+/// reviewed against the spec (the filters, search, sticks and queries as Python made them;
+/// the rows, details, status line and selection as 10 S72-S82 makes them). To record again run
+/// this test once with `GREMLIN_RECORD_GOLDEN=1` and read the diff of `testdata/golden.json`.
 #[test]
-fn scenarios_match_python() {
-    let g = golden();
+fn scenarios_give_the_recorded_rows_details_and_status() {
+    let mut g = golden();
+    let record = std::env::var_os("GREMLIN_RECORD_GOLDEN").is_some();
+    let mut recorded: Vec<(Vec<Value>, serde_json::Map<String, Value>)> = Vec::new();
     let mut compared = 0;
     for scenario in arr(&g["scenarios"]) {
+        recorded.push((Vec::new(), serde_json::Map::new()));
         let name = st(&scenario["name"]);
         let sc = &scenario["scenario"];
         let mut reads = Fake {
@@ -179,7 +211,7 @@ fn scenarios_match_python() {
             lib.settings =
                 serde_json::from_str(r#"{"keep":3,"default_parts":[],"folder":"C:/Old"}"#).unwrap();
         }
-        let mut devices: Vec<Value> = arr(&scenario["devices"]).clone();
+        let mut devices: Vec<Value> = as_the_backend_lists(arr(&scenario["devices"]));
         let steps = arr(&scenario["steps"]);
         let after = arr(&scenario["after"]);
         assert_eq!(steps.len(), after.len(), "{name}");
@@ -189,7 +221,7 @@ fn scenarios_match_python() {
             match st(&step["op"]) {
                 "refresh" => {
                     if let Some(d) = step.get("devices") {
-                        devices = arr(d).clone();
+                        devices = as_the_backend_lists(arr(d));
                     }
                     let given = (!settings_fail).then(|| settings.clone());
                     let told = lib.refresh(Some(devices.clone()), given, &mut reads);
@@ -212,35 +244,32 @@ fn scenarios_match_python() {
                 "size" => lib.take_size(step["value"].as_i64().unwrap()),
                 other => panic!("unknown step {other}"),
             }
-            // The old golden's rows, details, status and selection are what S72-S82 changed.
-            let mut filters = lib.filters_map();
-            filters
-                .as_object_mut()
-                .unwrap()
-                .insert("autosaves".to_owned(), want["filters"]["autosaves"].clone());
-            same(&format!("{at}: filters"), &filters, &want["filters"]);
-            same(
-                &format!("{at}: searchText"),
-                &json!(lib.search),
-                &want["searchText"],
-            );
-            same(
-                &format!("{at}: folderText"),
-                &json!(lib.folder_text()),
-                &want["folderText"],
-            );
-            same(
-                &format!("{at}: sticks"),
-                &lib.connected_sticks(),
-                &want["sticks"],
-            );
-            same(&format!("{at}: noteSeen"), &noted, &want["noteSeen"]);
+            let got = json!({
+                "rows": lib.rows.clone(),
+                "selected": lib.selected,
+                "selectedKeys": lib.picked,
+                "details": lib.details(&mut reads),
+                "filters": lib.filters_map(),
+                "searchText": lib.search,
+                "statusText": lib.status_text(),
+                "folderText": lib.folder_text(),
+                "sticks": lib.connected_sticks(),
+                "noteSeen": noted,
+            });
+            if record {
+                recorded.last_mut().unwrap().0.push(got);
+                compared += 1;
+                continue;
+            }
+            for key in got.as_object().unwrap().keys() {
+                same(&format!("{at}: {key}"), &got[key], &want[key]);
+            }
             compared += 1;
         }
         // The queries, on the full list again.
         lib.busy = false;
         lib.refresh(
-            Some(arr(&scenario["devices"]).clone()),
+            Some(as_the_backend_lists(arr(&scenario["devices"]))),
             Some(settings.clone()),
             &mut reads,
         );
@@ -261,8 +290,13 @@ fn scenarios_match_python() {
             same(&format!("{name} target {key}"), &json!([n, gd]), want);
         }
         for (key, want) in q["shown"].as_object().unwrap() {
-            // A configuration shows its title now (no title in the old data).
-            if lib.kind(key) == "device" {
+            if record {
+                recorded
+                    .last_mut()
+                    .unwrap()
+                    .1
+                    .insert(key.clone(), json!(lib.shown(key)));
+            } else {
                 assert_eq!(&lib.shown(key), st(want), "{name} shown {key}");
             }
         }
@@ -278,6 +312,20 @@ fn scenarios_match_python() {
         }
     }
     assert!(compared > 400, "only {compared} steps compared");
+    if record {
+        for (scenario, after) in g["scenarios"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .zip(recorded)
+        {
+            scenario["after"] = Value::Array(after.0);
+            scenario["queries"]["shown"] = Value::Object(after.1);
+        }
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("src/device_library_window/testdata/golden.json");
+        std::fs::write(path, serde_json::to_string(&g).unwrap()).unwrap();
+    }
 }
 
 #[test]

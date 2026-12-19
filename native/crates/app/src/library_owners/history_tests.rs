@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! LIB-HIST: each Device Library change is one History entry, as Python's `device_library._finish`
-//! wrote it, and the window's Undo and Redo put it back and do it again. Replayed against what the
-//! Python program recorded for the same layout and steps
-//! (`test/golden_files/make_library_history_expected.py`, `library_history_expected.json`), over
-//! the app's real owners: the Library's owner with History (its writer thread) whose host is the
-//! app's History host bound to the Library, the module store and the open profile. After each step:
-//! its answer, Edit's Undo and Redo texts, the Library entries it added and the Library folder.
-//! Races: a change while an Undo runs, two changes at once.
+//! LIB-HIST: each Device Library change is one History entry, and the window's Undo and Redo put
+//! it back and do it again. Replayed against `library_history_expected.json` (first made by the
+//! Python program, since removed; recorded again by the test after a change by design, 10 S72-S82:
+//! `GREMLIN_RECORD_GOLDEN=1`, the diff read against the spec), over the app's real owners: the
+//! Library's owner with History (its writer thread) whose host is the app's History host bound to
+//! the Library, the module store and the open profile. After each step: its answer, Edit's Undo
+//! and Redo texts, the Library entries it added, and the Library and profiles folders. Races: a
+//! change while an Undo runs, two changes at once.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
@@ -19,7 +19,7 @@ use std::time::Duration;
 use gremlin_core::activity_log::ActivityLog;
 use gremlin_core::clock::{Clock, VirtualClock};
 use gremlin_core::config::Config;
-use gremlin_core::fingerprint::stored_guid_key;
+use gremlin_core::fingerprint::{sha1_hex, stored_guid_key};
 use gremlin_core::history::{FolderFiles, History, HistoryHost};
 use gremlin_core::library::{DiskFs, LibResult};
 use gremlin_core::notices::NoticeHub;
@@ -238,6 +238,72 @@ impl Rig {
         }
     }
 
+    /// The generator's `norm`: the temporary folders by name.
+    fn norm(&self, value: &Value) -> Value {
+        let mut text = serde_json::to_string(value).unwrap();
+        for (real, name) in [
+            (&self.modules, "<modules>"),
+            (&self.library, "<library>"),
+            (&self.profiles, "<profiles>"),
+            (&self.exports, "<exports>"),
+            (&self.root, "<root>"),
+        ] {
+            let real = real.display().to_string();
+            for form in [
+                real.replace('\\', "\\\\\\\\"),
+                real.clone(),
+                real.replace('\\', "\\\\"),
+                real.replace('\\', "/"),
+            ] {
+                text = text.replace(&form, name);
+            }
+        }
+        for name in ["<modules>", "<library>", "<profiles>", "<exports>"] {
+            text = text.replace(&format!("{name}\\\\"), &format!("{name}/"));
+        }
+        serde_json::from_str(&text).unwrap()
+    }
+
+    /// `text_sha`: a list's text as the sha1 of its normalised text.
+    fn text_sha(&self, text: &Value) -> Value {
+        match text {
+            Value::String(s) => {
+                let normed = self.norm(&Value::String(super::tests::blank_uuids(s)));
+                json!(sha1_hex(normed.as_str().unwrap().as_bytes(), 40))
+            }
+            _ => Value::Null,
+        }
+    }
+
+    fn library_files(&self) -> Value {
+        let mut found: Vec<(String, Value)> = Vec::new();
+        let mut stack = vec![self.library.clone()];
+        while let Some(dir) = stack.pop() {
+            for entry in std::fs::read_dir(&dir).unwrap().flatten() {
+                let p = entry.path();
+                if p.is_dir() {
+                    stack.push(p);
+                    continue;
+                }
+                let rel = p
+                    .strip_prefix(&self.library)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                let value = if rel == "library.json" {
+                    self.text_sha(&json!(std::fs::read_to_string(&p).unwrap()))
+                } else if rel.ends_with(".gmap") {
+                    json!("pack")
+                } else {
+                    json!(sha1_hex(&std::fs::read(&p).unwrap(), 40))
+                };
+                found.push((rel, value));
+            }
+        }
+        found.sort_by(|a, b| a.0.cmp(&b.0));
+        Value::Object(found.into_iter().collect())
+    }
+
     /// History's Device Library entries, oldest first.
     fn library_entries(&self) -> Vec<Map<String, Value>> {
         let mut found: Vec<Map<String, Value>> = self
@@ -248,6 +314,60 @@ impl Rig {
             .collect();
         found.reverse();
         found
+    }
+
+    fn side_of(&self, side: Option<&Value>) -> Value {
+        let Some(Value::Object(side)) = side else {
+            return side.cloned().unwrap_or(Value::Null);
+        };
+        let mut out = Map::new();
+        for (key, value) in side {
+            let shown = match key.as_str() {
+                "text" => self.text_sha(value),
+                "files" => Value::Array(
+                    value
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|item| {
+                            let mut item = item.as_object().unwrap().clone();
+                            let kept = item["keptFile"].as_str().unwrap_or("").to_owned();
+                            let shown = match kept.rfind('.') {
+                                _ if kept.is_empty() => String::new(),
+                                Some(dot) => format!("<kept>{}", &kept[dot..]),
+                                None => "<kept>".to_owned(),
+                            };
+                            item.insert("keptFile".into(), json!(shown));
+                            Value::Object(item)
+                        })
+                        .collect(),
+                ),
+                _ => value.clone(),
+            };
+            out.insert(key.clone(), shown);
+        }
+        Value::Object(out)
+    }
+
+    fn shown_entry(&self, entry: &Map<String, Value>, ids: &[String]) -> Value {
+        let of = match entry.get("of") {
+            Some(Value::String(id)) if ids.contains(id) => {
+                json!(ids.iter().position(|i| i == id).unwrap())
+            }
+            other => other.cloned().unwrap_or(Value::Null),
+        };
+        let field = |k: &str| entry.get(k).cloned().unwrap_or(Value::Null);
+        self.norm(&json!({
+            "title": field("title"),
+            "area": field("area"),
+            "kind": field("kind"),
+            "at": entry["at"].as_f64().unwrap() - self.t0,
+            "of": of,
+            "restore": field("restore"),
+            "subject": field("subject"),
+            "before": self.side_of(entry.get("before")),
+            "after": self.side_of(entry.get("after")),
+        }))
     }
 }
 
@@ -262,16 +382,35 @@ fn lib_out(out: &LibResult) -> Value {
     json!({"ok": out.ok, "notes": out.notes, "error": out.error})
 }
 
-/// Every Library change of the Python run, made again, is a step Undo and Redo put back, and
-/// Undo, Redo and History's Restore of its entries work as they did. What the entries and the
-/// files say is not compared since 10 S72-S82 (the entries' words, a configuration's fields):
-/// the focused tests of the Library's owner pin those.
+/// What the golden's answer is checked on: whether it worked and its words.
+fn answer(op: &str, out: &Value) -> Value {
+    match op {
+        "undo" | "redo" => json!({
+            "ok": out["ok"],
+            "notes": out.get("notes").cloned().unwrap_or(json!([])),
+            "error": out.get("error").cloned().unwrap_or(json!("")),
+        }),
+        "restore" => json!({"ok": out["ok"], "message": out["message"]}),
+        // set_settings answers nothing in Python (None).
+        "set_settings" => Value::Null,
+        _ => json!({"ok": out["ok"], "error": out.get("error").cloned().unwrap_or(json!(""))}),
+    }
+}
+
+/// Every Library change of the Python run, made again (`today` names the call the program has
+/// now), is a step Undo and Redo put back, and what it leaves is what was recorded when this
+/// was last reviewed: the answer, Edit's Undo and Redo texts, the History entries it added and
+/// the Library and profiles folders. To record again run this test once with
+/// `GREMLIN_RECORD_GOLDEN=1` and read the diff of `library_history_expected.json` against the
+/// spec before committing it.
 #[test]
-fn every_library_change_of_the_python_run_is_a_step_undo_and_redo_put_back() {
+fn every_library_change_is_the_recorded_history_entry_and_undo_redo_put_it_back() {
     let rig = Rig::new();
     let golden: Value = serde_json::from_str(GOLDEN).unwrap();
     let calls = golden["calls"].as_array().unwrap();
     assert!(calls.len() > 40);
+    let record = std::env::var_os("GREMLIN_RECORD_GOLDEN").is_some();
+    let mut recorded: Vec<Value> = Vec::new();
     let steps = rig.host.steps();
     for (i, call) in calls.iter().enumerate() {
         let op = call["op"].as_str().unwrap();
@@ -288,6 +427,7 @@ fn every_library_change_of_the_python_run_is_a_step_undo_and_redo_put_back() {
                 .collect();
             std::fs::write(rig.real(name), bytes).unwrap();
         }
+        let had = rig.library_entries().len();
         let since = rig.now();
         let args: Vec<Value> = call["args"]
             .as_array()
@@ -319,12 +459,59 @@ fn every_library_change_of_the_python_run_is_a_step_undo_and_redo_put_back() {
                 (out, json!(noted))
             }
         };
-        // `set_settings` answers nothing in Python (None).
-        if op != "set_settings" {
-            assert_eq!(out["ok"], call["out"]["ok"], "{label}: {out}");
+        let found = rig.library_entries();
+        let ids: Vec<String> = found
+            .iter()
+            .map(|e| e["id"].as_str().unwrap().to_owned())
+            .collect();
+        let added: Vec<Value> = found[had..]
+            .iter()
+            .rev()
+            .map(|e| rig.shown_entry(e, &ids))
+            .collect();
+        let got = json!({
+            "out": rig.norm(&answer(op, &out)),
+            "noted": noted,
+            "undoText": steps.undo_text(),
+            "redoText": steps.redo_text(),
+            "added": added,
+            "library": rig.library_files(),
+            "profiles": super::tests::profile_files(&rig.profiles),
+        });
+        if record {
+            let mut entry = call.clone();
+            for (key, value) in got.as_object().unwrap() {
+                entry[key.as_str()] = value.clone();
+            }
+            recorded.push(entry);
+            continue;
         }
-        assert_eq!(noted, call["noted"], "{label}: a step or not");
+        for key in ["out", "noted", "undoText", "redoText", "added", "profiles"] {
+            assert_eq!(got[key], call[key], "{label}: {key}");
+        }
+        assert_eq!(
+            got["library"], call["library"],
+            "{label}: the Library folder"
+        );
     }
+    let found = rig.library_entries();
+    let ids: Vec<String> = found
+        .iter()
+        .map(|e| e["id"].as_str().unwrap().to_owned())
+        .collect();
+    let all: Vec<Value> = found.iter().map(|e| rig.shown_entry(e, &ids)).collect();
+    if record {
+        let text =
+            serde_json::to_string_pretty(&json!({"calls": recorded, "entries": all})).unwrap();
+        std::fs::write(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../test/golden_files/library_history_expected.json"),
+            text + "\n",
+        )
+        .unwrap();
+        return;
+    }
+    assert_eq!(Value::Array(all), golden["entries"], "every Library entry");
 }
 
 #[test]
