@@ -25,3 +25,8 @@ User 2026-12-19: "12, I dont need a notice. 7, use the actual images and edit a 
 - 7: picture on the real screenshot requested; answer pending the picture.
 - 6: theirs vs mine shown; the user replaces theirs with theirs/mine in the window; design proposed; answer pending.
 - 9: explained; answer pending.
+
+User 2026-12-19: "7 ok 6, do an image 9, ok"
+- 7: the amber "already used" box with Use Anyway / Change Mine / Change <command>, as in plg-shots/mock/7-in-use.png, in Map to Control, Rebind and Choose your controls.
+- 9: the plugin draws its own Compare; the Library is untouched.
+- 6: picture requested; answer pending.
