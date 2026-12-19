@@ -1,13 +1,13 @@
 # Program plugins: the design (2026-12-19)
 
-Status: DESIGNED with the user, not built, no spec yet. To-do 205. How each point came about, with the user's words and the sources: STUDY.md. Drawings: `drawings/` (open in a browser; sketches with made-up keys; where they and this page differ, this page is right).
+Status: DESIGNED with the user and checked against the code (`code/README.md`, which corrects six points). NOT approved to build (user, 2026-12-19: "dont start the actual build until I approve it"). No spec yet. To-do 205. How each point came about, with the user's words and the sources: STUDY.md. Drawings: `drawings/` (open in a browser; sketches with made-up keys; where they and this page differ, this page is right).
 
 ## 1. The plugin system
 - A plugin is a folder in the plugins folder: a DLL with a small public C interface (JSON in and out) and the QML files of its window, which Gremlin draws in its own engine. One plugin per program.
 - A **Plugins** menu: the Plugins window, and each plugin that is on. The window (drawing 1) lists them with name, version, maker and state (On, Off, Needs update); the details say what it can do, which files it reads; Open, Turn on / Turn off, Open plugins folder, Remove….
 - Anyone may make plugins. Each is off until turned on; the question (drawing 2) says a plugin is a program that can do anything the user can, with maker, version and file; Cancel is the main button. A changed file asks again. A plugin in use when Gremlin crashed is off at the next start, and Gremlin says so.
 - A plugin made for another interface version is not loaded and says "Needs update".
-- A plugin never changes the profile itself: it hands Gremlin a command, Gremlin makes the binding, with Undo and History.
+- A plugin never changes the profile itself: it hands Gremlin a command, Gremlin makes the binding, with Undo in the plugin's window; History shows it with the next Save Profile.
 - For other makers: a guide and an example plugin, with the layout rules of section 5.
 
 ## 2. Elite Dangerous: Commands (drawings 3 and 4)
