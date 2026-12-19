@@ -21,3 +21,12 @@ User: "lets research how the other programs do the detection." Four read-only ag
 
 ## Not verified
 Frontier launcher and Epic records (neither is installed here); bindED (repository not found); EDDiscovery's current code (Codeberg not readable).
+
+# Research: the words for catching a control (gripe 9), 2026-12-19
+
+User: "what nameing schemes do the other keybinds use for button select, and binding controls?" then "9, c". Three read-only agents (Sonnet), 17:00-17:04: wording-games.md, wording-remappers.md, wording-jg.md.
+
+- Games (thin: several official pages refused): Microsoft Flight Simulator "search by input"; DCS "ADD"; X-Plane has no button (press, the number changes). Elite's own words not confirmed.
+- Remappers (confirmed for three): UCR "Click to bind" / "Press input device"; x360ce "Record" / "Click to record"; reWASD no button, "Press the button you want to add a mapping to". None confirmed uses Listen, Detect or Learn.
+- Joystick Gremlin: R13 "Please press the desired Button." and "Hold ESC for one second to abort."; develop (QML) button "Record Inputs", prompt "Waiting for user input. Hold ESC to abort."; GremlinEx "Listen" ("Listen for input").
+- This program today: Listen (Search, OSC: "Press a control, a key or an OSC button…", "Heard: …", Esc stops); Bind Button (Precision button).
