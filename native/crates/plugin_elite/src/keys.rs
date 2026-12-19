@@ -123,3 +123,18 @@ pub fn name_of_scan(scan: u8, extended: bool) -> Option<String> {
         .find(|e| e.reason.is_none() && e.dik.map(u16::from) == Some(dik))
         .map(|e| display_name(&e.name))
 }
+
+/// Elite's own name of the key with this scan code ("Key_L"), the reverse of [`lookup`]: what
+/// Rebind in Elite writes for a heard key (S27). Names with no counterpart Gremlin can send are
+/// never given (the same rule as [`name_of_scan`]).
+pub fn elite_name_of_scan(scan: u8, extended: bool) -> Option<&'static str> {
+    let dik = if extended {
+        u16::from(scan) + 0x80
+    } else {
+        u16::from(scan)
+    };
+    entries()
+        .iter()
+        .find(|e| e.reason.is_none() && e.dik.map(u16::from) == Some(dik))
+        .map(|e| e.name.as_str())
+}
