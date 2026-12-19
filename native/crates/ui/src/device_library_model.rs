@@ -542,8 +542,6 @@ impl Host for QtHost<'_> {
                     let handle = self.model.qt_thread();
                     let spare = (job.op.clone(), job.ticket, job.change);
                     let name = format!("Device Library {}", job.op);
-                    let token = track(backend.as_ref(), &name);
-                    let held = token.clone();
                     let started = gremlin_core::threads::start(
                         &name,
                         move || {
@@ -553,12 +551,10 @@ impl Host for QtHost<'_> {
                                     ops::finish(&mut host, &job.op, job.ticket, &value, job.change);
                                 }
                             });
-                            untrack(backend.as_ref(), token);
                         },
                         None,
                     );
                     if let Err(e) = started {
-                        untrack(self.backend.as_ref(), held);
                         let value = json!({"ok": false, "error": e.to_string()});
                         ops::finish(self, &spare.0, spare.1, &value, spare.2);
                     }
@@ -593,8 +589,6 @@ impl Host for QtHost<'_> {
                 Effect::Measure => {
                     let backend = Arc::clone(&self.backend);
                     let handle = self.model.qt_thread();
-                    let token = track(backend.as_ref(), "Device Library size");
-                    let held = token.clone();
                     let started = gremlin_core::threads::start(
                         "Device Library size",
                         move || {
@@ -604,37 +598,15 @@ impl Host for QtHost<'_> {
                                     ops::take_size(&mut host, value);
                                 }
                             });
-                            untrack(backend.as_ref(), token);
                         },
                         None,
                     );
                     if started.is_err() {
-                        untrack(self.backend.as_ref(), held);
                         ops::with(self, |ops, _| ops.measure_failed());
                     }
                 }
             }
         }
-    }
-}
-
-/// The background work as Python's `gremlin.threads` lists it (`threads.running()`, and
-/// `threads.shutdown()` waits for it), as when Python started the thread.
-fn track(backend: &dyn Backend, name: &str) -> Value {
-    backend
-        .call("track", vec![json!(name)])
-        .unwrap_or_else(|f| {
-            f.log("Device Library: background work not listed");
-            Value::Null
-        })
-}
-
-fn untrack(backend: &dyn Backend, token: Value) {
-    if token.is_null() {
-        return;
-    }
-    if let Err(f) = backend.call("untrack", vec![token]) {
-        f.log("Device Library: background work not unlisted");
     }
 }
 
