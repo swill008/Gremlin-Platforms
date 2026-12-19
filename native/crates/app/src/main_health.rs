@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use gremlin_core::notices::MainThread;
 use gremlin_core::profile_xml::Profile;
-use gremlin_core::references::{self, type_name};
+use gremlin_core::references::type_name;
 use gremlin_core::search_index::{Callback, SearchIndex, SearchRow};
 use gremlin_core::sync::lock;
 use gremlin_core::usages::{iter_usages, UsageFacts};

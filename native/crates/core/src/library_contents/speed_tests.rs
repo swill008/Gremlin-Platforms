@@ -129,6 +129,7 @@ const GUARDED: [&str; 4] = [
 /// The figures themselves: `--ignored --nocapture`.
 #[test]
 #[ignore = "prints times"]
+#[allow(clippy::print_stdout, reason = "it is there to print")]
 fn print_the_times() {
     let (small, big) = (steps(1, 3), steps(8, 3));
     for ((name, a), (_, b)) in small.iter().zip(&big) {

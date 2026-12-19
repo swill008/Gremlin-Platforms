@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 10 |
+| OPEN | 11 |
 | PARTLY | 3 |
 | HANDS-ON | 2 |
 | PLANNED | 11 |
 | PARKED | 10 |
-| Total | 36 |
+| Total | 37 |
 
 ## Open concerns
 
@@ -66,6 +66,10 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 204. OPEN (checked 2026-12-19) A device file always says `version` 1 while the program's `PACK_FORMAT` is 2, so the check for a file from a newer program can never trigger from a real file (gap LIB-GMAP-VERSION).
     Proof: native/crates/core/src/device_zip.rs:43 (`GMAP_VERSION` 1) against native/crates/core/src/device_pack.rs:48 (`PACK_FORMAT` 2).
+
+206. OPEN (checked 2026-12-19) The Home page holds the window for about a second after a big change of the open profile: its cards walk the whole profile again for every notice (gap HOME-CARDS-REWALK).
+    Measured with 1024 bindings right after Make Active: cantSendChanged handled 5 times at about 75 ms each, moduleFilesChanged 273 ms, bindingsChanged 151 ms, and after them a card reload and one walk per `bound_line`. Each walk is cheaper since (core/src/usages/ask_once.rs, not measured in the program). One walk per burst of notices, shared by the cards, would do.
+    Proof: native/crates/ui/src/module_model.rs:965 (one walk per cantSendChanged); native/crates/app/src/modules_world.rs:246 (`wires`) and 273 (`cant_send_bindings`) each copy and walk the profile; ui/src/module_window/cards.rs:404 (`bound_line`). Timing log and stack samples of the built program, 2026-12-19.
 
 ## Hands-on checks (the user)
 
