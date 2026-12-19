@@ -561,14 +561,23 @@ impl LibraryHost {
             .next()
     }
 
-    /// The module and bindings digests of the stick now, for the profile `profile` ("" or
-    /// "." is the open one): what a cached read of its settings is good for.
+    /// SHARED-CHOICE (the lead swaps in the core function L-ACTIVE writes): the saved profile
+    /// whose bindings a stick's settings now are read with, and None for the open profile. A
+    /// profile the active mark names that is gone or unreadable is the open one, for both
+    /// `now_stamp` and `current_pack`.
+    pub(crate) fn named_profile(&self, device: &DeviceRow) -> Option<String> {
+        let named = device.active.as_ref().map(|a| a.profile.as_str())?;
+        let open = named.is_empty() || named == "." || self.profiles.is_open_path(named);
+        (!open && self.files.is_file(named)).then(|| named.to_owned())
+    }
+
+    /// The module and bindings digests of the stick now, with the profile `named_profile`
+    /// chooses: what a cached read of its settings is good for.
     pub fn now_stamp(&self, world: &StoreWorld<'_>, device: &DeviceRow) -> Option<String> {
         let build = self.build(world);
-        let named = match device.active.as_ref().map(|a| a.profile.as_str()) {
-            Some(p) if !p.is_empty() && p != "." => p.to_owned(),
-            _ => self.profiles.open_path().unwrap_or_default(),
-        };
+        let named = self
+            .named_profile(device)
+            .unwrap_or_else(|| self.profiles.open_path().unwrap_or_default());
         let now = self.copier(world, &build).now(device, &named)?;
         Some(format!("{}|{}", now.module, now.bindings))
     }
@@ -584,11 +593,8 @@ impl LibraryHost {
         let named = self
             .library
             .device(device_key)
-            .and_then(|row| row.active)
-            .map(|active| active.profile)
-            .unwrap_or_default();
-        let open = named.is_empty() || named == "." || self.profiles.is_open_path(&named);
-        if !open {
+            .and_then(|row| self.named_profile(&row));
+        if let Some(named) = named {
             let mut built = None;
             let read = self.profiles.read(&named, &mut |model| {
                 built = Some(build.current_pack(device_key, Some(model)));

@@ -48,6 +48,9 @@ struct ProfileMemo {
 /// How many settings-now / configuration readings are kept.
 const KEPT_CONTENTS: usize = 8;
 
+/// How many taken-out pictures are remembered.
+pub(super) const KEPT_PICTURES: usize = 200;
+
 /// What the owners remember so that looking again reads nothing again: saved profiles
 /// by file (path, time, size), the parsed device files by pack or by the stick's digests
 /// (newest last), the pictures taken out and the photos shown.
@@ -57,6 +60,8 @@ pub(super) struct Memo {
     profiles: HashMap<String, ProfileMemo>,
     contents: Vec<(String, Arc<Contents>)>,
     pictures: HashMap<String, (PathBuf, String)>,
+    /// The keys of `pictures`, oldest first.
+    picture_order: Vec<String>,
     pub(super) photos: HashMap<String, (String, String)>,
 }
 
@@ -65,7 +70,34 @@ impl Memo {
     pub(super) fn clear_files(&mut self) {
         self.contents.clear();
         self.pictures.clear();
+        self.picture_order.clear();
         self.photos.clear();
+    }
+
+    /// Forgets the readings of device files: what they say in words of live facts (vJoy
+    /// module names, control names, the unclaimed-output warning) may have changed.
+    pub(super) fn clear_readings(&mut self) {
+        self.contents.clear();
+    }
+
+    /// Remembers a picture; the oldest go past [`KEPT_PICTURES`].
+    pub(super) fn keep_picture(&mut self, key: String, file: PathBuf, url: String) {
+        if self.pictures.insert(key.clone(), (file, url)).is_none() {
+            self.picture_order.push(key);
+        }
+        while self.picture_order.len() > KEPT_PICTURES {
+            let oldest = self.picture_order.remove(0);
+            self.pictures.remove(&oldest);
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn counts(&self) -> (usize, usize, usize) {
+        (
+            self.contents.len(),
+            self.pictures.len(),
+            self.profiles.len(),
+        )
     }
 }
 
@@ -199,6 +231,11 @@ impl AppLibraryOwners {
             )),
             Some(Ok(bytes)) => Ok(bytes),
         }
+    }
+
+    /// A notice says what readings are worded with may have changed: they are read again.
+    pub fn forget_readings(&self) {
+        self.memo().clear_readings();
     }
 
     pub(super) fn memo(&self) -> MutexGuard<'_, Memo> {
@@ -355,20 +392,29 @@ impl AppLibraryOwners {
                 }
             }
         }
+        // A file that can't be read is asked again next time, not remembered.
+        let mut failed = stamp == "-";
         let row = self
             .host
             .saved_profile_row(path, guid)
-            .filter(|row| row.problem.is_empty())
+            .filter(|row| {
+                failed |= !row.problem.is_empty();
+                row.problem.is_empty()
+            })
             .map(|row| {
                 let mut modes = 0usize;
                 let read = self.host.profiles().read(&row.path, &mut |model| {
                     modes = modes_of(model, guid);
                 });
                 if let Err(why) = read {
+                    failed = true;
                     log::warn!(target: "system", "Device Library: {} not read ({why})", row.name);
                 }
                 json!({"name": row.name, "open": false, "modes": modes, "actions": row.actions})
             });
+        if failed {
+            return row;
+        }
         let mut memo = self.memo();
         let entry = memo
             .profiles
@@ -468,7 +514,7 @@ impl AppLibraryOwners {
         }
         let (file, url) = self.cache_picture(name, bytes)?;
         if let Some(key) = key {
-            self.memo().pictures.insert(key, (file, url.clone()));
+            self.memo().keep_picture(key, file, url.clone());
         }
         Ok(url)
     }
@@ -656,13 +702,17 @@ impl AppLibraryOwners {
         let found = self
             .with_world(|world| self.host.edited(world, device))
             .map(|e| (e.setup, e.module, e.bindings));
-        self.memo().edited.insert(
-            device.key.clone(),
-            EditedMemo {
-                stamp,
-                edited: found.clone(),
-            },
-        );
+        // No answer for a stick that has an active configuration is a read that failed:
+        // it is asked again next time.
+        if found.is_some() {
+            self.memo().edited.insert(
+                device.key.clone(),
+                EditedMemo {
+                    stamp,
+                    edited: found.clone(),
+                },
+            );
+        }
         found
     }
 
