@@ -513,14 +513,9 @@ def test_the_elite_window_lists_commands_from_the_fake_folder(rig: Rig) -> None:
     no_load_error(rig, "elite-dangerous")
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="the Elite window keeps 'Something went wrong / Elite's Bindings folder "
-    "is not set' after the folder has been set and the commands read (seen "
-    "2026-12-19 on the deployed build; a stale error line, not cleared on success)",
-)
 def test_the_elite_window_clears_its_error_once_the_folder_is_set(rig: Rig) -> None:
-    """S14: after Use This Folder worked, no error is left on the window."""
+    """S14: after Use This Folder worked, no error is left on the window. Failed on the
+    first build (the error from the first read stayed, 2026-12-19)."""
     elite_ready(rig)
     set_elite_folder(rig)
     items = rig.wait(ELITE_WINDOW, lambda i: has_text(i, "Ship 12"), "the counts")
