@@ -65,6 +65,12 @@ pub trait UsageFacts: Facts {
     fn vjoy_module_name(&self, _vjoy_id: u32) -> String {
         String::new()
     }
+
+    /// A device's USB vendor and product id while it is plugged in (None: not plugged in or
+    /// not known). The Search index keeps them in its rows as neutral facts (15 S24).
+    fn device_ids(&self, _guid: &str) -> Option<(u16, u16)> {
+        None
+    }
 }
 
 /// One use, by the binding it sits in (device, mode, input, binding).

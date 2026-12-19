@@ -35,6 +35,8 @@ fn expected() -> Value {
 struct Hooked {
     inner: Fake,
     hook: Mutex<Option<Callback>>,
+    /// Vendor and product ids of the devices "plugged in", by guid key.
+    ids: Mutex<HashMap<String, (u16, u16)>>,
 }
 
 impl Hooked {
@@ -43,7 +45,12 @@ impl Hooked {
         Arc::new(Self {
             inner: fake_from(&all["scenarios"][scenario], &all["key_names"]),
             hook: Mutex::new(None),
+            ids: Mutex::new(HashMap::new()),
         })
+    }
+
+    fn set_ids(&self, guid: &str, ids: (u16, u16)) {
+        lock(&self.ids).insert(guid_key(guid), ids);
     }
 
     fn set_hook(&self, hook: Option<Callback>) {
@@ -103,6 +110,9 @@ impl Facts for Hooked {
 impl UsageFacts for Hooked {
     fn vjoy_module_name(&self, vjoy_id: u32) -> String {
         self.inner.vjoy_module_name(vjoy_id)
+    }
+    fn device_ids(&self, guid: &str) -> Option<(u16, u16)> {
+        lock(&self.ids).get(&guid_key(guid)).copied()
     }
 }
 
@@ -914,4 +924,315 @@ fn a_window_becoming_active_finds_copied_profiles_and_else_stays_quiet() {
     assert!(index.refresh_files().unwrap().wait(LONG));
     assert_eq!(index.rows().len(), 6);
     assert_eq!(told.load(Ordering::SeqCst), 1);
+}
+
+// ---- the plugin link, the stick's ids and the file's time on each row (15 S24) -------------
+
+const STICK: &str = "11111111-2222-3333-4444-555555555555";
+const OTHER: &str = "66666666-7777-8888-9999-000000000000";
+
+fn link_property(value: &str) -> String {
+    format!(
+        "<property type=\"string\"><name>plugin-command</name><value>{value}</value></property>"
+    )
+}
+
+/// One root bound to a button, with `link` as its `plugin-command` property when given, and
+/// one Map to Keyboard (Left Control) or Map to vJoy (vJoy 1 button 7) under it.
+fn bound(id: &str, device: &str, button: u32, mode: &str, link: &str, vjoy: bool) -> (String, String) {
+    let child = format!("{id}-child");
+    let input = format!(
+        "<input><device-id>{device}</device-id><input-type>button</input-type><mode>{mode}</mode>\
+<input-id>{button}</input-id><action-configuration><root-action>{id}</root-action>\
+<behavior>button</behavior></action-configuration></input>"
+    );
+    let output = if vjoy {
+        format!(
+            "<action id=\"{child}\" type=\"map-to-vjoy\">\
+<property type=\"int\"><name>vjoy-device-id</name><value>1</value></property>\
+<property type=\"input-type\"><name>vjoy-input-type</name><value>button</value></property>\
+<property type=\"int\"><name>vjoy-input-id</name><value>7</value></property></action>"
+        )
+    } else {
+        format!(
+            "<action id=\"{child}\" type=\"map-to-keyboard\"><input>\
+<property type=\"int\"><name>scan-code</name><value>29</value></property>\
+<property type=\"bool\"><name>is-extended</name><value>False</value></property></input></action>"
+        )
+    };
+    let library = format!(
+        "<action id=\"{id}\" type=\"root\"><actions><action-id>{child}</action-id></actions>{link}</action>{output}"
+    );
+    (input, library)
+}
+
+fn profile_text(parts: &[(String, String)]) -> String {
+    let inputs: String = parts.iter().map(|p| p.0.as_str()).collect();
+    let library: String = parts.iter().map(|p| p.1.as_str()).collect();
+    format!(
+        "<profile version=\"14\"><inputs>{inputs}</inputs>\
+<settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library>{library}</library>\
+<modes><mode>Default</mode><mode parent=\"Default\">Combat</mode></modes><devices/></profile>"
+    )
+}
+
+/// Three bindings: stick button 5 in Default linked to a command and sending vJoy, stick
+/// button 6 with no link sending a key, other stick's button 5 with a value that is no link.
+fn linked_profile() -> String {
+    profile_text(&[
+        bound(
+            "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            STICK,
+            5,
+            "Default",
+            &link_property("elite-dangerous:HeatSink"),
+            true,
+        ),
+        bound(
+            "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+            STICK,
+            6,
+            "Default",
+            "",
+            false,
+        ),
+        bound(
+            "cccccccc-cccc-cccc-cccc-cccccccccccc",
+            OTHER,
+            5,
+            "Default",
+            &link_property("not a link"),
+            false,
+        ),
+    ])
+}
+
+fn rows_of(text: &str, facts: &dyn UsageFacts) -> Vec<SearchRow> {
+    let profile = crate::profile_xml::read(text).unwrap();
+    profile_rows(&profile, facts, "profile", "linked", "linked.xml", "")
+}
+
+fn is_button(row: &SearchRow, id: i64) -> bool {
+    row.input_id == IdKey::Num(id) && row.role == "sends-output"
+}
+
+#[test]
+fn a_row_carries_its_bindings_plugin_link() {
+    let facts = Hooked::new("partly");
+    let rows = rows_of(&linked_profile(), &*facts);
+    let own = |button: i64, mode: &str, device: &str| {
+        rows.iter()
+            .find(|r| {
+                is_button(r, button) && r.mode == mode && guid_key(&r.device_guid) == guid_key(device)
+            })
+            .unwrap_or_else(|| panic!("no row for button {button} in {mode}"))
+    };
+    let linked = own(5, "Default", STICK);
+    assert_eq!(
+        linked.link,
+        Some(Link {
+            plugin: "elite-dangerous".to_owned(),
+            command: "HeatSink".to_owned()
+        })
+    );
+    assert_eq!(own(6, "Default", STICK).link, None, "no property, no link");
+    assert_eq!(
+        own(5, "Default", OTHER).link,
+        None,
+        "a value that is no plugin:command is no link"
+    );
+    // The same binding seen from the child mode that inherits it keeps the link.
+    let inherited = own(5, "Combat", STICK);
+    assert_eq!(inherited.inherited_from, "Default");
+    assert_eq!(inherited.link, linked.link);
+    // Python has no such field: the golden JSON form is unchanged.
+    let value = linked.to_value();
+    for name in ["link", "vid_pid", "stamp_ms"] {
+        assert!(value.get(name).is_none(), "{name} is not in to_value");
+    }
+}
+
+#[test]
+fn a_row_carries_the_sticks_vendor_and_product_id_when_the_program_knew_them() {
+    let facts = Hooked::new("partly");
+    facts.set_ids(STICK, (0x231D, 0x0200));
+    let rows = rows_of(&linked_profile(), &*facts);
+    let stick: Vec<_> = rows
+        .iter()
+        .filter(|r| guid_key(&r.device_guid) == guid_key(STICK))
+        .collect();
+    assert!(!stick.is_empty());
+    assert!(stick.iter().all(|r| r.vid_pid == Some((0x231D, 0x0200))));
+    let other: Vec<_> = rows
+        .iter()
+        .filter(|r| guid_key(&r.device_guid) == guid_key(OTHER))
+        .collect();
+    assert!(!other.is_empty());
+    assert!(other.iter().all(|r| r.vid_pid.is_none()), "unknown stays None");
+}
+
+#[test]
+fn rows_from_a_file_carry_its_modified_time_and_the_open_profile_none() {
+    let facts = Hooked::new("partly");
+    let temp = TempFolder::new("stamp");
+    let file = temp.0.join("linked.xml");
+    fs::write(&file, linked_profile()).unwrap();
+    let modified = fs::metadata(&file)
+        .unwrap()
+        .modified()
+        .unwrap()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as u64;
+    let index = index_over(&temp.0, facts, Arc::new(SystemClock));
+    index.build_with(None);
+    assert!(index.wait(LONG));
+    let rows = index.rows();
+    assert!(!rows.is_empty());
+    assert!(rows.iter().all(|r| r.stamp_ms == Some(modified)), "{rows:?}");
+    assert!(
+        rows.iter().any(|r| r.link.is_some()),
+        "the file's rows carry the link too"
+    );
+
+    // An open profile that was never saved has no file, so no time.
+    let unsaved = ProfileModel::load(&linked_profile(), None, &LoadContext::default()).unwrap();
+    index.rebuild_open(Some(&unsaved));
+    let open: Vec<_> = index
+        .rows()
+        .iter()
+        .filter(|r| r.source == "open")
+        .cloned()
+        .collect();
+    assert!(!open.is_empty());
+    assert!(open.iter().all(|r| r.stamp_ms.is_none()));
+    assert!(open.iter().any(|r| r.link.is_some()));
+}
+
+// ---- the neutral facts for a plugin's recommendations (control_facts) -----------------------
+
+use super::control_facts::{control_facts, parse_vid_pid, vid_pid_text};
+
+fn arc_rows(rows: Vec<SearchRow>) -> Vec<Arc<SearchRow>> {
+    rows.into_iter().map(Arc::new).collect()
+}
+
+fn with_stamp(rows: Vec<SearchRow>, source: &str, name: &str, stamp: u64) -> Vec<SearchRow> {
+    rows.into_iter()
+        .map(|mut r| {
+            r.source = source.to_owned();
+            r.source_name = name.to_owned();
+            r.stamp_ms = Some(stamp);
+            r
+        })
+        .collect()
+}
+
+#[test]
+fn vendor_and_product_ids_read_as_eight_hex_digits_vendor_first() {
+    assert_eq!(parse_vid_pid("231D0200"), Some((0x231D, 0x0200)));
+    assert_eq!(parse_vid_pid(" 231d:0200 "), Some((0x231D, 0x0200)));
+    assert_eq!(parse_vid_pid("231D/0200"), Some((0x231D, 0x0200)));
+    for bad in ["", "231D", "231D02001", "23GD0200"] {
+        assert_eq!(parse_vid_pid(bad), None, "{bad:?}");
+    }
+    assert_eq!(vid_pid_text((0x44F, 0x402)), "044F0402");
+}
+
+#[test]
+fn facts_group_a_sticks_controls_by_what_they_send_where_and_how_recently() {
+    let facts = Hooked::new("partly");
+    facts.set_ids(STICK, (0x231D, 0x0200));
+    // The same linked profile found in two places, the second newer, plus a configuration
+    // of the stick that is plugged in by now but was indexed when it was not.
+    let mut rows = with_stamp(rows_of(&linked_profile(), &*facts), "profile", "Combat", 1_000);
+    rows.extend(with_stamp(
+        rows_of(&linked_profile(), &*facts),
+        "profile",
+        "Mining",
+        5_000,
+    ));
+    let late = Hooked::new("partly");
+    let mut config = with_stamp(rows_of(&linked_profile(), &*late), "library", "Stick configuration", 3_000);
+    assert!(config.iter().all(|r| r.vid_pid.is_none()));
+    config.retain(|r| guid_key(&r.device_guid) == guid_key(STICK));
+    rows.extend(config);
+    let rows = arc_rows(rows);
+
+    let plugged = |guid: &str| (guid_key(guid) == guid_key(STICK)).then_some((0x231D, 0x0200));
+    let got = control_facts(&rows, (0x231D, 0x0200), &plugged, &[]);
+    assert_eq!(got["ok"], true);
+    assert_eq!(got["vidPid"], "231D0200");
+
+    let controls = got["controls"].as_array().unwrap();
+    // Only the stick's own two buttons (5 and 6); the other device is not this model.
+    let ids: Vec<(String, i64)> = controls
+        .iter()
+        .map(|c| {
+            (
+                c["control"]["kind"].as_str().unwrap().to_owned(),
+                c["control"]["id"].as_i64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(ids, vec![("button".to_owned(), 5), ("button".to_owned(), 6)]);
+
+    let five = &controls[0];
+    assert_eq!(five["count"], 3);
+    assert_eq!(five["newest"], 5_000);
+    let uses = five["uses"].as_array().unwrap();
+    let names: Vec<&str> = uses.iter().map(|u| u["sourceName"].as_str().unwrap()).collect();
+    assert_eq!(names, ["Mining", "Stick configuration", "Combat"], "newest first");
+    assert_eq!(uses[0]["link"], "elite-dangerous:HeatSink");
+    assert_eq!(uses[0]["mode"], "Default");
+    assert_eq!(uses[0]["stamp"], 5_000);
+    assert_eq!(
+        uses[0]["outputs"],
+        serde_json::json!([{"type": "vjoy", "vjoy": 1, "kind": "button", "id": 7}])
+    );
+
+    let six = controls[1]["uses"].as_array().unwrap();
+    assert_eq!(six[0]["link"], Value::Null);
+    assert_eq!(
+        six[0]["outputs"],
+        serde_json::json!([{"type": "key", "scan": 29, "extended": false}])
+    );
+}
+
+#[test]
+fn facts_leave_out_other_models_inherited_copies_and_controls_that_send_nothing() {
+    let facts = Hooked::new("partly");
+    facts.set_ids(STICK, (0x231D, 0x0200));
+    facts.set_ids(OTHER, (0x044F, 0x0402));
+    let rows = arc_rows(rows_of(&linked_profile(), &*facts));
+    let nobody = |_: &str| None;
+
+    let other = control_facts(&rows, (0x044F, 0x0402), &nobody, &[]);
+    let controls = other["controls"].as_array().unwrap();
+    assert_eq!(controls.len(), 1, "{other}");
+    assert_eq!(controls[0]["count"], 1);
+
+    let stick = control_facts(&rows, (0x231D, 0x0200), &nobody, &[]);
+    let seen: i64 = stick["controls"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["count"].as_i64().unwrap())
+        .sum();
+    // Button 5 and 6 once each: the Combat mode's inherited copy of button 5 isn't counted.
+    assert_eq!(seen, 2);
+
+    let nobody_here = control_facts(&rows, (0x1234, 0xBEAD), &nobody, &[]);
+    assert_eq!(nobody_here["controls"], serde_json::json!([]));
+}
+
+#[test]
+fn a_guid_the_caller_knows_is_the_model_is_enough_when_no_ids_were_known() {
+    let facts = Hooked::new("partly");
+    let rows = arc_rows(rows_of(&linked_profile(), &*facts));
+    let nobody = |_: &str| None;
+    let none = control_facts(&rows, (0x231D, 0x0200), &nobody, &[]);
+    assert_eq!(none["controls"], serde_json::json!([]));
+    let known = control_facts(&rows, (0x231D, 0x0200), &nobody, &[STICK.to_owned()]);
+    assert_eq!(known["controls"].as_array().unwrap().len(), 2);
 }

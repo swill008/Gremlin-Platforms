@@ -3121,6 +3121,22 @@ impl gremlin_core::usages::UsageFacts for TestFacts<'_> {
     fn vjoy_module_name(&self, vjoy_id: u32) -> String {
         self.engine.output.vjoy_module_name(vjoy_id)
     }
+
+    /// The vendor and product id of a plugged-in device (15 S24, the Search index's rows).
+    fn device_ids(&self, guid: &str) -> Option<(u16, u16)> {
+        let key = guid_key(guid);
+        self.engine
+            .source
+            .devices()
+            .iter()
+            .find(|d| guid_key(&guid_text(&d.device_guid)) == key)
+            .and_then(|d| {
+                Some((
+                    u16::try_from(d.vendor_id).ok()?,
+                    u16::try_from(d.product_id).ok()?,
+                ))
+            })
+    }
 }
 
 /// Whether the file a path names can be opened; a kept sound is in its device's folder in
@@ -3228,6 +3244,12 @@ impl gremlin_core::usages::UsageFacts for EngineFacts {
     fn vjoy_module_name(&self, vjoy_id: u32) -> String {
         self.ask(String::new(), |f| {
             gremlin_core::usages::UsageFacts::vjoy_module_name(f, vjoy_id)
+        })
+    }
+
+    fn device_ids(&self, guid: &str) -> Option<(u16, u16)> {
+        self.ask(None, |f| {
+            gremlin_core::usages::UsageFacts::device_ids(f, guid)
         })
     }
 }

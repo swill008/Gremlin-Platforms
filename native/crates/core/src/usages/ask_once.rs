@@ -123,4 +123,7 @@ impl UsageFacts for AskOnce<'_> {
             self.facts.vjoy_module_name(vjoy_id)
         })
     }
+    fn device_ids(&self, guid: &str) -> Option<(u16, u16)> {
+        self.facts.device_ids(guid)
+    }
 }
