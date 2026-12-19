@@ -1,0 +1,16 @@
+{
+  "interface": 1,
+  "id": "example",
+  "name": "Example plugin",
+  "version": "1.0.0",
+  "maker": "Gremlin-Platforms",
+  "description": "A small plugin for other makers to copy: three keyboard shortcuts you can map to a control. It does not read any game or program.",
+  "can": [
+    "Offer three keyboard shortcuts (Select All, Copy, Paste) as commands.",
+    "Ask Gremlin to map a control you press to one of them."
+  ],
+  "reads": [],
+  "dll": "gremlin_plugin_example.dll",
+  "qml": "ui/Main.qml",
+  "timeoutMs": 2000
+}

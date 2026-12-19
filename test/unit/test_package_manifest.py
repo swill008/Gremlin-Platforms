@@ -18,6 +18,7 @@ No build, no download, no real drivers, nothing outside tmp_path.
 from __future__ import annotations
 
 import io
+import json
 import os
 import pathlib
 import re
@@ -50,6 +51,13 @@ def _fake_source(root: pathlib.Path) -> pathlib.Path:
         _touch(root / folder / "stand_in.txt")
     _touch(root / "qml" / "sub" / "Main.qml", "import QtQuick\n")
     _touch(root / "action_plugins" / "chain" / "ChainAction.qml", "import QtQuick\n")
+    for plugin_id, (_package, dll) in pn.PLUGIN_DLLS.items():
+        _touch(
+            root / "plugins" / plugin_id / "plugin.json",
+            json.dumps({"id": plugin_id, "dll": dll, "qml": "ui/Main.qml"}),
+        )
+        _touch(root / "plugins" / plugin_id / "ui" / "Main.qml", "import QtQuick\n")
+        _touch(root / "plugins" / plugin_id / "data" / "stand_in.json", "{}")
     for name in pn.DATA_FILES:
         _touch(root / name, "{}")
     for rel in pn.DRIVER_DLLS:
@@ -62,6 +70,8 @@ def _fake_release(release: pathlib.Path) -> pathlib.Path:
     """What cargo leaves in target/release."""
     for built in pn.BINARIES:
         _touch(release / built)
+    for _package, dll in pn.PLUGIN_DLLS.values():
+        _touch(release / dll)
     return release
 
 
@@ -115,11 +125,13 @@ def _build(tmp: pathlib.Path) -> pathlib.Path:
     """The script's steps 2 to 6 on fake inputs (no cargo, windeployqt or download)."""
     out = tmp / "out"
     out.mkdir()
-    pn.copy_binaries(_fake_release(tmp / "release"), out)
+    release = _fake_release(tmp / "release")
+    pn.copy_binaries(release, out)
     _fake_qt(out)
     pn.trim_qt(out)
     pn.write_qt_conf(out)
     pn.copy_data(out, _fake_source(tmp / "src"), tmp / "src" / "native")
+    pn.copy_plugin_dlls(release, out)
     pn.unpack_python(_fake_embed(tmp / "embed.zip"), out)
     pn.write_program_files(out)
     return out
@@ -336,11 +348,14 @@ def test_one_cargo_build_of_the_four_programs_with_the_qt_side_on() -> None:
     command = pn.cargo_command()
     assert command[:5] == ["cargo", "build", "--release", "--locked", "-p"]
     packages = [command[i + 1] for i, a in enumerate(command) if a == "-p"]
+    # The four programs, then the shipped plugins' DLLs (15-plugins S12).
     assert packages == [
         "gremlin_app",
         "gremlin_input_tester",
         "gremlin_helper",
         "gremlin_ctl",
+        "gremlin_plugin_example",
+        "gremlin_plugin_elite",
     ]
     assert "gremlin_ui" not in packages  # the cdylib / .pyd is gone
     assert command[-2:] == ["--features", "gremlin_app/qt,gremlin_input_tester/qt"]
@@ -509,3 +524,44 @@ def test_check_catches_a_missing_action_plugins_folder(built: pathlib.Path) -> N
     shutil.rmtree(built / "action_plugins")
     problems = pn.check_folder(built)
     assert any("action_plugins" in p for p in problems), problems
+
+
+def test_shipped_plugins_sit_in_the_plugins_folder_with_their_dll(
+    built: pathlib.Path,
+) -> None:
+    """15-plugins S12, decision 5a: the example (and the Elite plugin) ship in the
+    install under plugins/<id>/ with plugin.json, the DLL and the window's QML."""
+    assert "plugins" in pn.DATA_DIRS
+    assert set(pn.PLUGIN_DLLS) == {"example", "elite-dangerous"}
+    for plugin_id, (_package, dll) in pn.PLUGIN_DLLS.items():
+        folder = built / "plugins" / plugin_id
+        assert (folder / "plugin.json").is_file(), plugin_id
+        assert (folder / dll).is_file(), plugin_id
+        assert (folder / "ui" / "Main.qml").is_file(), plugin_id
+        assert f"plugins/{plugin_id}/{dll}" in pn.required()
+    assert "plugins" in (built / "program-files.txt").read_text().splitlines()
+    assert pn.check_folder(built) == []
+
+
+def test_the_real_example_plugin_matches_its_packaging_entry() -> None:
+    """The repository's plugins/example/plugin.json names the DLL packaging copies."""
+    data = json.loads((_ROOT / "plugins" / "example" / "plugin.json").read_text("utf-8"))
+    assert data["id"] == "example"
+    assert data["dll"] == pn.PLUGIN_DLLS["example"][1]
+    assert (_ROOT / "plugins" / "example" / data["qml"]).is_file()
+    cargo = (_ROOT / "native" / "crates" / "plugin_example" / "Cargo.toml").read_text("utf-8")
+    assert f'name = "{pn.PLUGIN_DLLS["example"][0]}"' in cargo
+
+
+def test_check_catches_a_plugin_whose_dll_is_missing(built: pathlib.Path) -> None:
+    (built / "plugins" / "example" / "gremlin_plugin_example.dll").unlink()
+    problems = pn.check_folder(built)
+    assert any("plugins/example" in p and "dll" in p for p in problems), problems
+
+
+def test_check_catches_a_plugin_whose_manifest_names_another_id(
+    built: pathlib.Path,
+) -> None:
+    manifest = built / "plugins" / "example" / "plugin.json"
+    manifest.write_text(json.dumps({"id": "other", "dll": "x.dll", "qml": "ui/Main.qml"}))
+    assert any("plugin.json id" in p for p in pn.check_folder(built))
