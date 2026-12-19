@@ -116,3 +116,10 @@ Layout rules for every plugin window we make, and for the guide for other makers
 - Every section heading has a "?" with one to three short sentences: what the section is for and what to do. Rows have one only when there is something to explain.
 - At a smaller window or a larger UI scale the sections stack and scroll; nothing shrinks to fit.
 - "Skip the Rest" moves out of the button row (the list's own menu): Continue, Use All Suggestions, Cancel stay.
+
+## Tabs for Elite's four areas (user, 2026-12-19: "we proabbly need to add tabs to this as elite has the 4 sections you discussed earlier. that way we can edit here or point out any diffrences")
+- Tabs General, Ship, SRV, On Foot (Elite's own names and order) in the Commands, Compare and Choose your controls pages, each with its number of differences ("Same" when none). Hardware stays above the tabs: it is for all four.
+- Each tab: "Use Alex's keybinds for Ship" (StartPreset has a line per area, so an area can be taken or left), "Only what's different", and the rows Command, Now, Alex's, Your control. The control is changed there.
+- The user's file by area (names table): General 92 commands, Ship 173, SRV 49, On Foot 59; 49 aren't given an area in that table and need a second source (EliteIntel's ActionCatalog, GPL-3.0) and a check in the game.
+- 62 of the 124 keys, buttons and axes in the user's file do something in more than one group (Q is Thrust Left in the ship and Open Access Panel on foot). So a control mapped for one command also does what that key does in the other areas: normal and often wanted, and said in the row's "?".
+- When one control should send DIFFERENT keys per area, Gremlin has to know the area: by a Gremlin mode per area. The game writes `Status.json` (flags for ship, SRV, on foot), so the mode could follow by itself later. Asked, not decided.
