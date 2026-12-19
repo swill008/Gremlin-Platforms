@@ -971,6 +971,17 @@ pub struct Library {
     offset: UtcOffset,
     new_key: Box<dyn Fn(&str) -> String + Send + Sync>,
     lock: Mutex<()>,
+    /// The configurations a change going on needs ([`Library::holding`]).
+    needed: Mutex<HashSet<String>>,
+}
+
+/// While it lives the autosave limit removes none of the configurations it was made with.
+pub struct Holding<'a>(&'a Library);
+
+impl Drop for Holding<'_> {
+    fn drop(&mut self) {
+        lock(&self.0.needed).clear();
+    }
 }
 
 impl Library {
@@ -999,7 +1010,15 @@ impl Library {
                 format!("{prefix}-{hex}")
             }),
             lock: Mutex::new(()),
+            needed: Mutex::new(HashSet::new()),
         }
+    }
+
+    /// The autosaves a change made on the way remove none of `keys` until this is dropped
+    /// (changes run one at a time).
+    pub fn holding(&self, keys: impl IntoIterator<Item = String>) -> Holding<'_> {
+        *lock(&self.needed) = keys.into_iter().collect();
+        Holding(self)
     }
 
     /// Where each change's History entry goes (`history.record`); none: no entries.
@@ -2351,6 +2370,8 @@ impl Library {
                     o.insert("kind".into(), json!("deleted"));
                     o.insert("name".into(), json!(new_name));
                 }
+                // The stick loses its settings, so it has no configuration now (S82).
+                drop_active(rec, None);
             }
             if let Some(o) = rec.as_object_mut() {
                 o.insert("seen".into(), json!(self.iso()));
@@ -2629,8 +2650,9 @@ impl Library {
     }
 
     /// `_apply_limits`: keeps the newest N autosaves per stick (S19); the
-    /// user's own configurations, `keep_keys`, the active one, the last change's autosaves and
-    /// the newest earlier contents of a replaced configuration (its Undo needs them) stay. The removed setups' files (relative).
+    /// user's own configurations, `keep_keys`, those a change going on needs, the active one and
+    /// what the last change's Undo needs (its autosaves, the one that was active before it, the
+    /// newest earlier contents of a replaced one) stay. The removed setups' files (relative).
     fn apply_limits(
         &self,
         doc: &mut Map<String, Value>,
@@ -2642,6 +2664,7 @@ impl Library {
         };
         let keep = usize::try_from(keep).unwrap_or(1);
         let mut kept: HashSet<String> = keep_keys.cloned().unwrap_or_default();
+        kept.extend(lock(&self.needed).iter().cloned());
         if let Some(Value::Object(last)) = doc.get("lastChange") {
             if let Some(Value::Array(a)) = last.get("autosaves") {
                 kept.extend(
@@ -2649,6 +2672,10 @@ impl Library {
                         .map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_owned)),
                 );
             }
+            let was = last
+                .get("detail")
+                .and_then(|d| d.get("active")?.get("from")?.get("setup")?.as_str());
+            kept.extend(was.map(str::to_owned));
         }
         // The active one stays (S82).
         kept.extend(
@@ -5788,6 +5815,27 @@ mod tests {
         assert!(f.lib.set_active(&device, Some(&active(&again, "", ""))).ok);
         assert!(f.lib.delete_saved_setups(&device).ok);
         assert!(!list_text(&f).contains("\"active\""));
+    }
+
+    /// S82. Old code left the stick's configuration active after its setup was deleted. The mark
+    /// goes in the same action, so History brings it back.
+    #[test]
+    fn deleting_a_sticks_setup_clears_the_active_one_and_history_brings_it_back() {
+        let f = fx();
+        f.module(NAME, GUID);
+        let key = save(&f, "Mine").keys[0].clone();
+        let mark = active(&key, "C:/p/a.xml", "b1");
+        assert!(f.lib.set_active(&f.first().key, Some(&mark)).ok);
+        let before = list_text(&f);
+        let gone = draft("Autosave: stick deleted", "autosave", false, "");
+        assert!(f.lib.keep_setups(NAME, GUID, &[gone], true, "Deleted").ok);
+        assert_eq!(f.first().active, None);
+        let mut entry = Map::new();
+        entry.insert("before".into(), json!({"text": before, "files": []}));
+        entry.insert("after".into(), json!({"text": list_text(&f), "files": []}));
+        let kept = KeptMap(HashMap::new());
+        assert!(f.lib.restore_history(&entry, "before", &kept).0);
+        assert_eq!(f.first().active, Some(mark));
     }
 
     /// S82. Old code kept no profile of an active configuration, so it was not followed.
