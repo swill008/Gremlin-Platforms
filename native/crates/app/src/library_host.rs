@@ -31,7 +31,8 @@ use gremlin_core::library::{
 };
 use gremlin_core::library_build::{DiskExport, Exported, LibraryBuild};
 use gremlin_core::library_copy::{
-    BuildPort, Choices, Copier, CurrentPack, Edited, OpResult, PackPort, ProfilePort, StickPort,
+    bindings_home, BuildPort, Choices, Copier, CurrentPack, Edited, OpResult, PackPort, ProfilePort,
+    StickPort,
 };
 use gremlin_core::library_profiles::{
     OpenProfile, ProfileFiles, ProfileHistory, ProfileRow, Profiles,
@@ -564,14 +565,14 @@ impl LibraryHost {
             .next()
     }
 
-    /// SHARED-CHOICE (the lead swaps in the core function L-ACTIVE writes): the saved profile
-    /// whose bindings a stick's settings now are read with, and None for the open profile. A
-    /// profile the active mark names that is gone or unreadable is the open one, for both
-    /// `now_stamp` and `current_pack`.
+    /// The saved profile, other than the open one, whose bindings a stick's settings now are
+    /// read with ([`bindings_home`]); None: the open profile, also for an active mark whose own
+    /// profile is gone, unreadable or another never-saved one. For `now_stamp` and
+    /// `current_pack` alike.
     pub(crate) fn named_profile(&self, device: &DeviceRow) -> Option<String> {
-        let named = device.active.as_ref().map(|a| a.profile.as_str())?;
-        let open = named.is_empty() || named == "." || self.profiles.is_open_path(named);
-        (!open && self.files.is_file(named)).then(|| named.to_owned())
+        let home = bindings_home(&self.profiles, device.active.as_ref()?);
+        let path = home.path.filter(|_| home.own)?;
+        (!self.profiles.is_open_path(&path)).then_some(path)
     }
 
     /// The module and bindings digests of the stick now, with the profile `named_profile`

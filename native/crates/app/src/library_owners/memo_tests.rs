@@ -127,7 +127,8 @@ fn failures_are_not_remembered_pictures_are_bounded_and_a_gone_profile_is_the_op
             setup: "s".into(),
             profile: gone,
             module: String::new(),
-            bindings: String::new(),
+            bindings: "b".into(),
+            model: String::new(),
         }),
     };
     assert_eq!(owners.host.named_profile(&stick), None);
