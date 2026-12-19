@@ -17,7 +17,7 @@ const LABEL: &str = r#"{"format":"gremlin-device","version":1,"device":"Left sti
 const OWN: &str = "97b77b40-07d8-11f0-8028-444553540000";
 
 /// vJoy 1 and 2 with eight buttons, two axes and a hat, and the key 30 called "A".
-fn facts() -> Fake {
+pub(super) fn facts() -> Fake {
     let vjoy = json!({
         "listed": true,
         "claim": {"buttons": [1, 2, 3, 4, 5, 6, 7, 8], "axes": [1, 2], "hats": [1]},

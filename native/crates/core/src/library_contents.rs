@@ -13,6 +13,8 @@ mod compare;
 mod map;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod speed_tests;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -32,7 +34,7 @@ use crate::modules::{guid_key, UUID_OSC};
 use crate::pack_refs::{refs_of, PackRef};
 use crate::profile_model::actions::child_ids;
 use crate::profile_model::{normalize_uuid, ProfileModel};
-use crate::profile_xml::{parse_element, read_input, Element, Input, Node, Profile};
+use crate::profile_xml::{action_ids, parse_element, read_input, Element, Input, Node, Profile};
 use crate::pyfloat::python_int;
 use crate::references::{
     basename, control_friendly, control_word, friendly_name, friendly_names, has_numbered_axes,
@@ -474,7 +476,7 @@ fn bound_inputs(wires: &Doc) -> Bound {
         .collect();
     library.iter_mut().for_each(plain_ids);
     let library = without_loops(library);
-    let known: HashSet<&str> = library.iter().filter_map(|a| a.attribute("id")).collect();
+    let known = action_ids(&library);
     let mut modes: Vec<String> = Vec::new();
     let mut inputs: Vec<Input> = Vec::new();
     for mode in list("modes") {
@@ -491,11 +493,11 @@ fn bound_inputs(wires: &Doc) -> Bound {
             node.children.retain(|child| match child {
                 Node::Element(e) if e.tag == "action-configuration" => {
                     let root = e.child("root-action").and_then(Element::text);
-                    root.is_some_and(|id| known.contains(normalize_uuid(&id).as_str()))
+                    root.is_some_and(|id| known.contains(&normalize_uuid(&id)))
                 }
                 _ => true,
             });
-            let Ok(mut input) = read_input(&node, &library) else {
+            let Ok(mut input) = read_input(&node, &known) else {
                 continue;
             };
             input.mode.clone_from(&name);

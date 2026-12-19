@@ -76,10 +76,13 @@ pub fn collect_leaves(facts: &dyn UsageFacts, profile: &Profile, action: &Elemen
 
 /// The library action a binding's `root-action` names (Python keeps the action object).
 fn find_action<'a>(profile: &'a Profile, id: &str) -> Option<&'a Element> {
-    let wanted = normalize_uuid(id);
-    profile.library.iter().find(|a| {
-        a.attribute("id")
-            .is_some_and(|i| normalize_uuid(i) == wanted)
+    // A loaded profile has one spelling of every id: the other ones are looked for after it.
+    profile.action(id).or_else(|| {
+        let wanted = normalize_uuid(id);
+        profile.library.iter().find(|a| {
+            a.attribute("id")
+                .is_some_and(|i| normalize_uuid(i) == wanted)
+        })
     })
 }
 

@@ -13,6 +13,8 @@
 //! both round-trip. Raw XML with mixed content is written without added
 //! indentation, so repeated saves do not grow it (to-do 168, Python quirk Q1).
 
+use std::collections::HashSet;
+
 use crate::error::{ErrorText, GremlinError, Result};
 
 /// The version a new profile is written with (Python `Profile.current_version`).
@@ -370,9 +372,10 @@ fn read_root(root: &Element) -> Result<Profile> {
     let library: Vec<Element> = sections("library")
         .flat_map(|l| l.elements().filter(|a| a.tag == "action").cloned())
         .collect();
+    let known = action_ids(&library);
     let mut inputs = Vec::new();
     for node in sections("inputs").flat_map(|s| s.elements().filter(|e| e.tag == "input")) {
-        inputs.push(read_input(node, &library)?);
+        inputs.push(read_input(node, &known)?);
     }
     let (modes, _) = read_modes(sections("modes").flat_map(|s| s.elements()));
     let devices = sections("devices")
@@ -459,8 +462,16 @@ fn is_xml_space(c: char) -> bool {
     matches!(c, ' ' | '\t' | '\n' | '\r')
 }
 
-/// An input block (`<input>`) over the actions it may name.
-pub(crate) fn read_input(node: &Element, library: &[Element]) -> Result<Input> {
+/// The ids of these actions, as `normalize_uuid` gives them.
+pub(crate) fn action_ids(library: &[Element]) -> HashSet<String> {
+    library
+        .iter()
+        .filter_map(|a| a.attribute("id").map(crate::profile_model::normalize_uuid))
+        .collect()
+}
+
+/// An input block (`<input>`) over the actions it may name ([`action_ids`]).
+pub(crate) fn read_input(node: &Element, known: &HashSet<String>) -> Result<Input> {
     let input_type = node.required_text("input-type")?;
     let device_id = node.required_text("device-id")?;
     let input_id = node.required_text("input-id")?;
@@ -470,10 +481,7 @@ pub(crate) fn read_input(node: &Element, library: &[Element]) -> Result<Input> {
         // Python compares UUIDs (`library.has_action(uuid)`) and names them as
         // `str(UUID)`, the input by `InputItem.descriptor()`.
         let wanted = crate::profile_model::normalize_uuid(&root_action);
-        if !library.iter().any(|a| {
-            a.attribute("id")
-                .is_some_and(|id| crate::profile_model::normalize_uuid(id) == wanted)
-        }) {
+        if !known.contains(&wanted) {
             return Err(GremlinError::profile(format!(
                 "{} links to an invalid library item {wanted}",
                 crate::profile_model::python_descriptor_of(&device_id, &input_type, &input_id)
