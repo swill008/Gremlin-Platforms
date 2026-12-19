@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Root PresetName="Sample2" MajorVersion="4" MinorVersion="0">
+  <HumanoidForwardButton>
+    <Primary Device="Keyboard" Key="Key_W" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </HumanoidForwardButton>
+</Root>

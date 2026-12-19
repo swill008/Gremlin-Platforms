@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "gremlin_plugin_elite"
+description = "Elite Dangerous plugin: reads the game's keybinds files and says what Gremlin can offer for each command. A DLL with the plugin C interface (version 1)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+# The DLL is elite_dangerous.dll; rlib so the tests can call the Rust side.
+name = "elite_dangerous"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json.workspace = true
+roxmltree.workspace = true

@@ -1,0 +1,23 @@
+{
+  "interface": 1,
+  "id": "elite-dangerous",
+  "name": "Elite Dangerous: Commands",
+  "version": "1.0.0",
+  "maker": "Gremlin-Platforms",
+  "description": "Reads Elite Dangerous's keybinds files and lists the game's commands. Pick a command, press a control, and Gremlin maps that control to what the game expects: a key, a vJoy button, a vJoy hat direction or half of a vJoy axis. Read only: it never changes the game's files.",
+  "can": [
+    "List and search the game's commands for General, Ship, SRV and On Foot, as the game's keybinds have them.",
+    "Say for each command whether Gremlin can send it, and why not when it can't.",
+    "Ask Gremlin to map a control you press to a command, with the command's name as the binding's Note.",
+    "Remember which of Elite's vJoy numbers is which vJoy device.",
+    "List the bindings it made that no longer match the game's keys, and offer to update them."
+  ],
+  "reads": [
+    "%LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings\\StartPreset.4.start",
+    "%LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings\\*.binds",
+    "The game's own ControlSchemes folder (*.binds), when a preset named in StartPreset.4.start is one of the game's own."
+  ],
+  "dll": "elite_dangerous.dll",
+  "qml": "ui/Main.qml",
+  "timeoutMs": 2000
+}

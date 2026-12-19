@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE Root [
+  <!ENTITY a "aaaaaaaaaa">
+  <!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">
+]>
+<Root PresetName="Custom">
+  <NastyCommand>
+    <Primary Device="Keyboard" Key="Key_&b;" />
+  </NastyCommand>
+</Root>
