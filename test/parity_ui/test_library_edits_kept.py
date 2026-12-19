@@ -30,9 +30,11 @@ from .test_library_configurations import (
     wires,
 )
 from .test_share_devices import (  # noqa: F401 - the fixtures are used by name
+    A_ID,
     NAME,
     PC,
     make_pc,
+    sender_module,
     still_row,
 )
 
@@ -121,7 +123,9 @@ def test_1_bindings_made_since_a_configuration_with_none_are_kept(
 def test_2_the_profile_it_was_made_from_is_gone(make_pc: Callable[..., PC]) -> None:
     """S81: the profile the active configuration came from is not here any
     more: Make Active with 'new' works and the edits are kept (with the open
-    profile's bindings)."""
+    profile's bindings). S82: with that profile gone its bindings can't be
+    compared, so the edit shown is one of the stick's settings (user,
+    2026-12-19: "keep the program as is and fix the test")."""
     pc, dev = start_library(make_pc, "e2")
     one, two = save_two(pc, dev)
     other = pc.home / "c profile.xml"
@@ -134,6 +138,11 @@ def test_2_the_profile_it_was_made_from_is_gone(make_pc: Callable[..., PC]) -> N
     gone, pc.prof = pc.prof, other
     wait_until("the other profile", lambda: buttons_now(pc) == [3, 40, 50])
     gone.unlink()
+    # The stick's settings are edited: a picture and a map chip in its module.
+    (pc.folder / "pictures").mkdir(exist_ok=True)
+    (pc.folder / "pictures" / "photo.png").write_bytes(ph.png(40, 30))
+    module = sender_module("photo.png").replace(A_ID.upper(), pc.gid.upper())
+    (pc.folder / "module.json").write_text(module, "utf-8")
     edited_shown(pc, dev, "'edited since saved' with the profile gone")
     make_key_active(pc, dev, one, "new")
     wait_until("One's bindings", lambda: buttons_now(pc) == BASE, 30.0)
