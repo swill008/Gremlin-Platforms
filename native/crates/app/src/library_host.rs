@@ -31,8 +31,8 @@ use gremlin_core::library::{
 };
 use gremlin_core::library_build::{DiskExport, Exported, LibraryBuild};
 use gremlin_core::library_copy::{
-    bindings_home, BuildPort, Choices, Copier, CurrentPack, Edited, OpResult, PackPort, ProfilePort,
-    StickPort,
+    bindings_home, BuildPort, Choices, Copier, CurrentPack, Edited, OpResult, PackPort,
+    ProfilePort, StickPort,
 };
 use gremlin_core::library_profiles::{
     OpenProfile, ProfileFiles, ProfileHistory, ProfileRow, Profiles,

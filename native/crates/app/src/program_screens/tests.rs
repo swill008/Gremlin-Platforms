@@ -419,11 +419,15 @@ fn an_open_library_reads_again_when_a_module_file_changes() {
     use std::sync::atomic::{AtomicUsize, Ordering};
     let w = world("lib-follows");
     let reads = Arc::new(AtomicUsize::new(0));
-    let counted = Arc::clone(&reads);
+    let forgets = Arc::new(AtomicUsize::new(0));
+    let (counted, forgot) = (Arc::clone(&reads), Arc::clone(&forgets));
     follow_library_changes(
         &w.notices,
         Arc::new(move || {
             counted.fetch_add(1, Ordering::SeqCst);
+        }),
+        Arc::new(move || {
+            forgot.fetch_add(1, Ordering::SeqCst);
         }),
     );
     w.notices
@@ -435,6 +439,14 @@ fn an_open_library_reads_again_when_a_module_file_changes() {
         reads.load(Ordering::SeqCst),
         2,
         "a module file change reads the Library again"
+    );
+    // 10 S78: the readings worded with live facts are read again; old code kept them.
+    w.notices
+        .send(Notice::Plain(Topic::XboxPadsChanged), Origin::Rust);
+    assert_eq!(
+        (reads.load(Ordering::SeqCst), forgets.load(Ordering::SeqCst)),
+        (3, 3),
+        "each notice forgets the readings and reads the Library again"
     );
     w.finish();
 }

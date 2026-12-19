@@ -396,9 +396,8 @@ fn another_never_saved_profile_is_not_the_one_a_configuration_was_saved_from() {
     rig.opens("", &unbound());
     assert_eq!(rig.edited(), (false, false), "its profile is gone");
     rig.settings_edited();
-    let make = |edits: &str| {
-        rig.with(|_, copier| copier.make_active(&two, &Choices::default(), edits))
-    };
+    let make =
+        |edits: &str| rig.with(|_, copier| copier.make_active(&two, &Choices::default(), edits));
     let refused = make("replace");
     assert!(!refused.ok);
     assert!(
@@ -410,9 +409,11 @@ fn another_never_saved_profile_is_not_the_one_a_configuration_was_saved_from() {
     let saved = make("new");
     assert!(saved.ok, "{}", saved.error);
     assert!(
-        saved.warnings.iter().any(|w| w.contains("isn't here any more")),
+        saved
+            .warnings
+            .iter()
+            .any(|w| w.contains("isn't here any more")),
         "{:?}",
         saved.warnings
     );
 }
-

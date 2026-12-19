@@ -799,7 +799,10 @@ pub fn bindings_home(profiles: &dyn ProfilePort, mark: &Active) -> BindingsHome 
             return BindingsHome { path, own };
         }
     }
-    BindingsHome { path: open, own: false }
+    BindingsHome {
+        path: open,
+        own: false,
+    }
 }
 
 fn same_file(a: &str, b: &str) -> bool {
@@ -6306,7 +6309,10 @@ mod tests {
     fn a_rename_survives_a_restart_and_the_same_path_leaves_no_record() {
         let dir = Dir::new();
         let lib = library(&dir, &[]);
-        assert!(lib.note_profile_renamed("C:\\p\\a.xml", "C:\\p\\a.xml", "").ok);
+        assert!(
+            lib.note_profile_renamed("C:\\p\\a.xml", "C:\\p\\a.xml", "")
+                .ok
+        );
         assert!(lib.profile_renames_since("").is_empty());
         assert!(lib.note_profile_renamed("", "C:\\p\\a.xml", "").ok);
         let again = library(&dir, &[]);

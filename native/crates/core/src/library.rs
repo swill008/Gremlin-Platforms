@@ -5896,12 +5896,19 @@ mod tests {
             ..active(&key, ".", "b1")
         };
         assert!(f.lib.set_active(&device, Some(&mark)).ok);
-        assert_eq!(f.first().active.unwrap().model, "run-1", "kept in library.json");
+        assert_eq!(
+            f.first().active.unwrap().model,
+            "run-1",
+            "kept in library.json"
+        );
         assert!(f.lib.note_profile_renamed("", "C:/p/Other.xml", "run-2").ok);
         assert_eq!(f.first().active.unwrap().profile, ".");
         assert!(f.lib.note_profile_renamed("", "C:/p/Mine.xml", "run-1").ok);
         let now = f.first().active.unwrap();
-        assert_eq!((now.profile.as_str(), now.model.as_str()), ("C:/p/Mine.xml", ""));
+        assert_eq!(
+            (now.profile.as_str(), now.model.as_str()),
+            ("C:/p/Mine.xml", "")
+        );
     }
 
     /// S81. Old code had no way to change what a configuration holds.

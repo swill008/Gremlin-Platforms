@@ -26,7 +26,6 @@ use gremlin_ui::main_thread_qt::{self, QtMainThread};
 
 use crate::alias_port::AppAliasPort;
 use crate::device_names::{self, AppInputNames};
-use crate::library_owners::AppLibraryOwners;
 use crate::library_wiring::{self, LibraryParts, ProgramLibrary};
 use crate::profile_host::ProfileHost;
 use crate::program_history;
@@ -386,7 +385,7 @@ pub(crate) fn install_history_library(parts: HistoryLibraryParts<'_>) -> Option<
 fn follow_library_changes(
     notices: &Arc<dyn NoticeHub>,
     refresh: Arc<dyn Fn() + Send + Sync>,
-    owners: &Arc<AppLibraryOwners>,
+    forget_readings: Arc<dyn Fn() + Send + Sync>,
 ) {
     // What the Library's readings say in words of live facts (vJoy module names, control
     // names, an unclaimed output) follows these notices; there is none for the vJoy list.
@@ -395,12 +394,12 @@ fn follow_library_changes(
         Topic::ModuleFilesChanged,
         Topic::XboxPadsChanged,
     ] {
-        let (refresh, owners) = (Arc::clone(&refresh), Arc::clone(owners));
+        let (refresh, forget) = (Arc::clone(&refresh), Arc::clone(&forget_readings));
         notices.subscribe(
             topic,
             Delivery::Direct,
             Arc::new(move |_| {
-                owners.forget_readings();
+                forget();
                 refresh();
             }),
         );
@@ -432,7 +431,10 @@ pub(crate) fn install_library_model(
     follow_library_changes(
         notices,
         Arc::new(gremlin_ui::device_library_model::refresh_all),
-        &library.library_owners,
+        {
+            let owners = Arc::clone(&library.library_owners);
+            Arc::new(move || owners.forget_readings())
+        },
     );
     if let Some(engine) = runtime.engine() {
         engine.follow_device_changes(Arc::new(gremlin_ui::device_library_model::refresh_all));
