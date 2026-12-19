@@ -98,7 +98,14 @@ pub fn table() -> &'static CommandTable {
 /// `Humanoid...` On Foot, `Buggy...` SRV, the camera, map and interface commands General, else Ship.
 fn guess_area(id: &str) -> &'static str {
     const GENERAL: [&str; 9] = [
-        "UI_", "GalaxyMap", "CamZoom", "CamTranslate", "FreeCam", "StoreCamera", "Holo", "Playlist",
+        "UI_",
+        "GalaxyMap",
+        "CamZoom",
+        "CamTranslate",
+        "FreeCam",
+        "StoreCamera",
+        "Holo",
+        "Playlist",
         "Interface",
     ];
     if id.starts_with("Humanoid") {

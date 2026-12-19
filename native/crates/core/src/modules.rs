@@ -5206,20 +5206,31 @@ mod tests {
         assert_eq!(last(&r), wrote(HatDirection::South));
         let writes = lock(&r.devices.writes).len();
         r.module.hold_vjoy_value(1, north, 10, false);
-        assert_eq!(lock(&r.devices.writes).len(), writes, "the release wrote nothing");
+        assert_eq!(
+            lock(&r.devices.writes).len(),
+            writes,
+            "the release wrote nothing"
+        );
         // An axis end; Stop (and Pause) forget the holds: the forgotten one is not returned to.
         // (Checked by what is written, as for the hat: the fake device reads nothing back.)
         let axis_at = |r: &Rig| match lock(&r.devices.writes).last() {
             Some((1, VJoyWrite::Axis(1, v))) => Some(*v),
             _ => None,
         };
-        r.module.hold_vjoy_value(1, VJoyHold::Axis(1, 1.0), 10, true);
+        r.module
+            .hold_vjoy_value(1, VJoyHold::Axis(1, 1.0), 10, true);
         assert_eq!(axis_at(&r), Some(1.0));
         r.module.forget_vjoy_holds();
-        r.module.hold_vjoy_value(1, VJoyHold::Axis(1, -1.0), 11, true);
+        r.module
+            .hold_vjoy_value(1, VJoyHold::Axis(1, -1.0), 11, true);
         assert_eq!(axis_at(&r), Some(-1.0));
-        r.module.hold_vjoy_value(1, VJoyHold::Axis(1, -1.0), 11, false);
-        assert_eq!(axis_at(&r), Some(0.0), "back to the middle, not to the forgotten +1");
+        r.module
+            .hold_vjoy_value(1, VJoyHold::Axis(1, -1.0), 11, false);
+        assert_eq!(
+            axis_at(&r),
+            Some(0.0),
+            "back to the middle, not to the forgotten +1"
+        );
     }
 
     // trace.output: the last value written is kept for buttons too (a bool is a number in

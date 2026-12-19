@@ -96,10 +96,7 @@ pub fn key_from_dik(dik: u8) -> Key {
 
 /// Looks up one of Elite's key names.
 pub fn lookup(name: &str) -> KeyLookup {
-    let Some(entry) = entries()
-        .iter()
-        .find(|e| e.name.eq_ignore_ascii_case(name))
-    else {
+    let Some(entry) = entries().iter().find(|e| e.name.eq_ignore_ascii_case(name)) else {
         return KeyLookup::Unknown;
     };
     match (&entry.reason, entry.dik) {

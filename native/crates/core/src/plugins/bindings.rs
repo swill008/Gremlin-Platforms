@@ -218,8 +218,8 @@ impl BindingRequest {
         if text.len() > MAX_REQUEST_BYTES {
             return Err("The binding request is too big.".to_string());
         }
-        let value: Value =
-            serde_json::from_str(text).map_err(|e| format!("The binding request is not JSON: {e}."))?;
+        let value: Value = serde_json::from_str(text)
+            .map_err(|e| format!("The binding request is not JSON: {e}."))?;
         Self::from_value(&value)
     }
 
@@ -345,7 +345,9 @@ fn parse_direction(obj: &Map<String, Value>) -> Result<Option<HatDirection>, Str
 fn parse_input(value: &Value) -> Result<InputRef, String> {
     let obj = value.as_object().ok_or("\"input\" must be an object.")?;
     let device = text_field(obj, "device")?.to_string();
-    if device.is_empty() || device.chars().count() > MAX_DEVICE || device.chars().any(char::is_control)
+    if device.is_empty()
+        || device.chars().count() > MAX_DEVICE
+        || device.chars().any(char::is_control)
     {
         return Err("\"device\" is not a device id.".to_string());
     }
@@ -386,7 +388,9 @@ fn parse_action(value: &Value) -> Result<ActionRequest, String> {
     match text_field(obj, "type")? {
         "map-to-keyboard" => parse_keyboard(obj),
         "map-to-vjoy" => parse_vjoy(obj),
-        other => Err(format!("\"{other}\" is not an action a plugin may ask for.")),
+        other => Err(format!(
+            "\"{other}\" is not an action a plugin may ask for."
+        )),
     }
 }
 

@@ -45,8 +45,7 @@ impl VjoyOrder {
 
     /// Keeps the order.
     pub fn save(&self, data: &Path) -> Result<(), String> {
-        let text = serde_json::to_string_pretty(&self.to_json())
-            .map_err(|e| e.to_string())?;
+        let text = serde_json::to_string_pretty(&self.to_json()).map_err(|e| e.to_string())?;
         write_atomic(&file_in(data), &text)
     }
 

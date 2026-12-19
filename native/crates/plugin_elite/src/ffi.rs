@@ -12,11 +12,12 @@ use std::sync::Mutex;
 
 static PLUGIN: Mutex<Option<Plugin>> = Mutex::new(None);
 
-const FAILURE_REPLY: &str =
-    r#"{"id":null,"ok":false,"error":{"code":"internal","text":"The plugin failed while answering."}}"#;
+const FAILURE_REPLY: &str = r#"{"id":null,"ok":false,"error":{"code":"internal","text":"The plugin failed while answering."}}"#;
 
 fn answer(request: &str) -> String {
-    let mut guard = PLUGIN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = PLUGIN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let plugin = guard.get_or_insert_with(Plugin::new);
     plugin.handle(request)
 }
@@ -64,6 +65,8 @@ pub unsafe extern "C" fn gremlin_plugin_free(reply: *const c_char) {
 /// Called once before the DLL is unloaded: forgets everything started.
 #[no_mangle]
 pub extern "C" fn gremlin_plugin_shutdown() {
-    let mut guard = PLUGIN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = PLUGIN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     *guard = None;
 }

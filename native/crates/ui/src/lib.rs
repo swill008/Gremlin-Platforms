@@ -53,12 +53,12 @@ pub mod module_window; // H22: Home status cards (ModuleListModel) rules
 pub mod modules_backend; // J2-W9A: the module models' backend trait (Qt-free)
 pub mod notes;
 pub mod option_models;
-pub mod plugins_port; // 15 S1-S10: the program plugins' port (Qt-free; the app installs it)
 pub mod options_window; // H7: Options window list-model rules
 pub mod osc_companion_window; // H15: Companion setup check rules
 pub mod osc_feedback_window; // H15: OSC Module Setup Feedback section rules
 pub mod osc_monitor_window; // H15: OSC Monitor, card line and Add window text rules
 pub mod osc_server_window; // H15: OSC Module Setup server section rules
+pub mod plugins_port; // 15 S1-S10: the program plugins' port (Qt-free; the app installs it)
 pub mod profile_qml; // QML-PROFILE: the Gremlin.Profile models' rules (ui/profile.py)
 pub mod py_value; // H15: Python ints and floats held in JSON values
 #[cfg(feature = "qt_base")]

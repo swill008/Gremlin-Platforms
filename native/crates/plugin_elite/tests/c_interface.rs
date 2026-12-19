@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The four exported C functions (CONTRACT section 2), called the way Gremlin calls them.
-#![allow(unsafe_code, clippy::unwrap_used, clippy::expect_used, reason = "test code")]
+#![allow(
+    unsafe_code,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "test code"
+)]
 
 use serde_json::{json, Value};
 use std::ffi::{CStr, CString};

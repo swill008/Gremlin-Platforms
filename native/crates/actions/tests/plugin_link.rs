@@ -126,7 +126,12 @@ fn wires_of(model: &ProfileModel) -> (Vec<String>, Vec<String>) {
     let strings = |value: &Value| -> Vec<String> {
         value
             .as_array()
-            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
             .unwrap_or_default()
     };
     let inputs = wires["modes"]
@@ -143,10 +148,14 @@ fn save_and_load_keep_the_link() {
     let mut model = load(&profile_text(Some(LINK), true));
     let mut written = Vec::new();
     model
-        .save(Path::new("link-test.xml"), |_| None, |_, bytes| {
-            written = bytes.to_vec();
-            Ok(())
-        })
+        .save(
+            Path::new("link-test.xml"),
+            |_| None,
+            |_, bytes| {
+                written = bytes.to_vec();
+                Ok(())
+            },
+        )
         .unwrap();
     let saved = String::from_utf8(written).unwrap();
     assert!(has_link(&saved), "saved text: {saved}");
@@ -192,7 +201,11 @@ fn library_copy_keeps_the_link() {
     let mut model = load(&profile_text(Some(LINK), true));
     let (inputs, actions) = wires_of(&model);
     model.add_inputs(GUID_B, &inputs, &actions, true).unwrap();
-    assert_eq!(link_count(&model.xml_text()), 2, "both sticks have the link");
+    assert_eq!(
+        link_count(&model.xml_text()),
+        2,
+        "both sticks have the link"
+    );
 }
 
 /// Swap with Another Stick works on the profile itself.
@@ -215,7 +228,12 @@ fn a_configuration_built_and_made_active_keeps_the_link() {
     let strings = |value: &Value| -> Vec<String> {
         value
             .as_array()
-            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
             .unwrap_or_default()
     };
     let inputs: Vec<String> = back["modes"]

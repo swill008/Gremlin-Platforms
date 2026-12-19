@@ -213,7 +213,9 @@ fn text_list(obj: &serde_json::Map<String, Value>, key: &str) -> Result<Vec<Stri
         };
         let s = s.trim();
         if s.chars().count() > MAX_LINE {
-            return Err(format!("An entry of \"{key}\" is longer than {MAX_LINE} characters."));
+            return Err(format!(
+                "An entry of \"{key}\" is longer than {MAX_LINE} characters."
+            ));
         }
         if s.chars().any(char::is_control) {
             return Err(format!("An entry of \"{key}\" holds a control character."));
@@ -232,9 +234,14 @@ fn check_relative(value: &str, key: &str, ending: &str) -> Result<(), String> {
         return Err(format!("\"{key}\" must name a {ending} file."));
     }
     if value.contains(':') || value.starts_with('/') || value.starts_with('\\') {
-        return Err(format!("\"{key}\" must be relative to the plugin's folder."));
+        return Err(format!(
+            "\"{key}\" must be relative to the plugin's folder."
+        ));
     }
-    if value.split(['/', '\\']).any(|part| part == ".." || part == "." || part.is_empty()) {
+    if value
+        .split(['/', '\\'])
+        .any(|part| part == ".." || part == "." || part.is_empty())
+    {
         return Err(format!("\"{key}\" may not leave the plugin's folder."));
     }
     Ok(())

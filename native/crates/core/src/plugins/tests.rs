@@ -18,8 +18,7 @@ struct Dir(PathBuf);
 impl Dir {
     fn new() -> Dir {
         let n = COUNTER.fetch_add(1, Ordering::SeqCst);
-        let path =
-            std::env::temp_dir().join(format!("gremlin-plugins-{}-{n}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("gremlin-plugins-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(&path).unwrap_or_default();
         Dir(path)
@@ -87,7 +86,16 @@ fn ids_are_lower_case_letters_digits_and_hyphens_up_to_40() {
     assert!(valid_plugin_id("a"));
     assert!(valid_plugin_id("elite-dangerous-2"));
     assert!(valid_plugin_id(&"a".repeat(40)));
-    for bad in ["", "Upper", "has space", "under_score", "dot.dot", "../x", "a/b", "é"] {
+    for bad in [
+        "",
+        "Upper",
+        "has space",
+        "under_score",
+        "dot.dot",
+        "../x",
+        "a/b",
+        "é",
+    ] {
         assert!(!valid_plugin_id(bad), "{bad:?}");
     }
     assert!(!valid_plugin_id(&"a".repeat(41)));
@@ -99,7 +107,9 @@ fn ids_are_lower_case_letters_digits_and_hyphens_up_to_40() {
 #[test]
 fn a_missing_manifest_or_missing_field_is_refused_with_a_sentence() {
     let dir = Dir::new();
-    assert!(read_manifest(&dir.path().join("none")).unwrap_err().contains("plugin.json"));
+    assert!(read_manifest(&dir.path().join("none"))
+        .unwrap_err()
+        .contains("plugin.json"));
     for key in ["interface", "id", "name", "version", "dll", "qml"] {
         let mut m = manifest_json("x");
         m.as_object_mut().unwrap().remove(key);
@@ -156,7 +166,11 @@ fn sizes_are_limited() {
     let folder = dir.path().join("big");
     std::fs::create_dir_all(&folder).unwrap();
     let pad = " ".repeat(manifest::MAX_MANIFEST_BYTES as usize + 1);
-    std::fs::write(folder.join("plugin.json"), format!("{}{pad}", manifest_json("big"))).unwrap();
+    std::fs::write(
+        folder.join("plugin.json"),
+        format!("{}{pad}", manifest_json("big")),
+    )
+    .unwrap();
     assert!(read_manifest(&folder).unwrap_err().contains("too big"));
 }
 
@@ -275,7 +289,13 @@ fn a_missing_or_damaged_state_file_means_everything_off() {
     let dir = Dir::new();
     let path = StateFile::in_folder(dir.path());
     assert!(!StateFile::load(&path).is_on("a", "h"));
-    for text in ["", "not json", "[]", "{\"plugins\": 5}", "{\"plugins\": {\"a\": 7}}"] {
+    for text in [
+        "",
+        "not json",
+        "[]",
+        "{\"plugins\": 5}",
+        "{\"plugins\": {\"a\": 7}}",
+    ] {
         std::fs::write(&path, text).unwrap();
         assert!(!StateFile::load(&path).is_on("a", "h"), "{text}");
     }
@@ -363,7 +383,10 @@ fn a_plugin_is_on_while_the_dll_is_the_one_turned_on_and_off_again_when_it_chang
     let found = discover(&none, &user, &state);
     assert_eq!(found[0].state, PluginState::Off);
     let note = found[0].note.as_deref().unwrap();
-    assert!(note.contains("plugin.dll") && note.contains("changed"), "{note}");
+    assert!(
+        note.contains("plugin.dll") && note.contains("changed"),
+        "{note}"
+    );
     // Turning it on again for the new file works.
     state.turn_on("p", &found[0].sha256).unwrap();
     assert_eq!(discover(&none, &user, &state)[0].state, PluginState::On);
@@ -382,9 +405,15 @@ fn the_same_id_in_both_folders_uses_the_shipped_one_and_says_so() {
     let same = found.iter().find(|f| f.manifest.id == "same").unwrap();
     assert!(same.shipped);
     assert_eq!(same.folder, shipped.join("same"));
-    assert_eq!(same.sha256, file_sha256(&shipped.join("same").join("plugin.dll")).unwrap());
+    assert_eq!(
+        same.sha256,
+        file_sha256(&shipped.join("same").join("plugin.dll")).unwrap()
+    );
     let note = same.note.as_deref().unwrap();
-    assert!(note.contains("same id") && note.contains("came with Gremlin"), "{note}");
+    assert!(
+        note.contains("same id") && note.contains("came with Gremlin"),
+        "{note}"
+    );
     assert!(found.iter().any(|f| f.manifest.id == "other" && !f.shipped));
 }
 
@@ -478,11 +507,17 @@ fn a_failed_user_plugin_is_not_hidden_by_a_shipped_one_with_the_same_folder_name
     let shipped = dir.path().join("shipped");
     let user = dir.path().join("user");
     make_plugin(&shipped, "dup", b"s");
+    // A broken plugin.json (a folder with none is the shipped plugin's data folder).
     std::fs::create_dir_all(user.join("dup")).unwrap();
+    std::fs::write(user.join("dup").join("plugin.json"), b"{ not json").unwrap();
     let found = discover(&shipped, &user, &StateFile::default());
     assert_eq!(found.len(), 2);
-    assert!(found.iter().any(|f| matches!(f.state, PluginState::Failed(_))));
-    assert!(found.iter().any(|f| f.shipped && f.state == PluginState::Off));
+    assert!(found
+        .iter()
+        .any(|f| matches!(f.state, PluginState::Failed(_))));
+    assert!(found
+        .iter()
+        .any(|f| f.shipped && f.state == PluginState::Off));
 }
 
 // ---- in-call markers ------------------------------------------------------------------
@@ -494,7 +529,10 @@ fn a_marker_exists_during_a_call_and_is_gone_after() {
     {
         let _marker = InCallMarker::begin(&user, "elite-dangerous").unwrap();
         assert!(user.join("elite-dangerous.in-call").is_file());
-        assert_eq!(crashed_at_last_run(&user), vec!["elite-dangerous".to_string()]);
+        assert_eq!(
+            crashed_at_last_run(&user),
+            vec!["elite-dangerous".to_string()]
+        );
     }
     assert!(!user.join("elite-dangerous.in-call").exists());
     assert!(crashed_at_last_run(&user).is_empty());
@@ -546,7 +584,10 @@ fn a_request_is_the_contract_json() {
     assert_eq!(value["args"], json!({}));
     let long = "m".repeat(65);
     for bad in ["", "Bad", "has space", "a-b", long.as_str()] {
-        assert!(Request::new(1, bad, json!({})).to_json().is_err(), "{bad:?}");
+        assert!(
+            Request::new(1, bad, json!({})).to_json().is_err(),
+            "{bad:?}"
+        );
     }
 }
 
@@ -667,8 +708,14 @@ fn the_contract_example_is_a_valid_binding_request() {
         r.actions[0],
         ActionRequest::MapToKeyboard {
             keys: vec![
-                KeyPress { scan_code: 29, extended: false },
-                KeyPress { scan_code: 38, extended: false }
+                KeyPress {
+                    scan_code: 29,
+                    extended: false
+                },
+                KeyPress {
+                    scan_code: 38,
+                    extended: false
+                }
             ]
         }
     );
@@ -713,7 +760,14 @@ fn a_binding_request_round_trips_through_json() {
 #[test]
 fn all_eight_directions_have_names_and_parse_back() {
     let names = [
-        "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west",
+        "north",
+        "north-east",
+        "east",
+        "south-east",
+        "south",
+        "south-west",
+        "west",
+        "north-west",
     ];
     for (d, n) in HatDirection::ALL.into_iter().zip(names) {
         assert_eq!(d.name(), n);
@@ -869,7 +923,15 @@ fn the_link_is_a_plugin_and_command_property_value() {
     assert_eq!(link.plugin, "elite-dangerous");
     assert_eq!(link.command, "LandingGearToggle");
     assert_eq!(link.property_value(), "elite-dangerous:LandingGearToggle");
-    for bad in ["", "nocolon", ":cmd", "plugin:", "Bad:cmd", "p:has space", "p:a:b"] {
+    for bad in [
+        "",
+        "nocolon",
+        ":cmd",
+        "plugin:",
+        "Bad:cmd",
+        "p:has space",
+        "p:a:b",
+    ] {
         assert_eq!(Link::from_property(bad), None, "{bad:?}");
     }
 }

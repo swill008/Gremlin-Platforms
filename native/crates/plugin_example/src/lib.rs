@@ -43,9 +43,21 @@ struct Command {
 }
 
 const COMMANDS: [Command; 3] = [
-    Command { id: "SelectAll", name: "Select All", keys: &[29, 30] },
-    Command { id: "Copy", name: "Copy", keys: &[29, 46] },
-    Command { id: "Paste", name: "Paste", keys: &[29, 47] },
+    Command {
+        id: "SelectAll",
+        name: "Select All",
+        keys: &[29, 30],
+    },
+    Command {
+        id: "Copy",
+        name: "Copy",
+        keys: &[29, 46],
+    },
+    Command {
+        id: "Paste",
+        name: "Paste",
+        keys: &[29, 47],
+    },
 ];
 
 /// What the plugin knows between calls.
@@ -81,7 +93,11 @@ impl Plugin {
     /// panics on bad input: a request that cannot be read gets an error reply.
     pub fn handle(&mut self, request: &str) -> String {
         let Ok(request) = serde_json::from_str::<Value>(request) else {
-            return error(&Value::Null, "bad_request", "The request was not valid JSON.");
+            return error(
+                &Value::Null,
+                "bad_request",
+                "The request was not valid JSON.",
+            );
         };
         let id = request.get("id").cloned().unwrap_or(Value::Null);
         let Some(method) = request.get("method").and_then(Value::as_str) else {
@@ -104,23 +120,37 @@ impl Plugin {
             "list_commands" => ok(&id, list_commands()),
             "make_binding" => make_binding(&id, &args),
             "sleep" => self.sleep(&id, &args),
-            _ => error(&id, "unknown_method", "The plugin has no method of that name."),
+            _ => error(
+                &id,
+                "unknown_method",
+                "The plugin has no method of that name.",
+            ),
         }
     }
 
     /// `start`: Gremlin's first call. Checks the interface and keeps what Gremlin says.
     fn start(&mut self, id: &Value, args: &Value) -> String {
         if args.get("interface").and_then(Value::as_u64) != Some(u64::from(INTERFACE_VERSION)) {
-            return error(id, "interface", "The plugin was made for another interface version.");
+            return error(
+                id,
+                "interface",
+                "The plugin was made for another interface version.",
+            );
         }
         self.started = true;
-        self.test_mode = args.get("testMode").and_then(Value::as_bool).unwrap_or(false);
+        self.test_mode = args
+            .get("testMode")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
         self.data_folder = args
             .get("dataFolder")
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_owned();
-        ok(id, json!({ "name": "Example plugin", "version": PLUGIN_VERSION }))
+        ok(
+            id,
+            json!({ "name": "Example plugin", "version": PLUGIN_VERSION }),
+        )
     }
 
     /// `sleep {ms}`: a slow call for tests. Refused unless Gremlin started the plugin in
@@ -131,7 +161,11 @@ impl Plugin {
         if !self.test_mode {
             return error(id, "refused", "This method works only in test mode.");
         }
-        let ms = args.get("ms").and_then(Value::as_u64).unwrap_or(0).min(MAX_SLEEP_MS);
+        let ms = args
+            .get("ms")
+            .and_then(Value::as_u64)
+            .unwrap_or(0)
+            .min(MAX_SLEEP_MS);
         std::thread::sleep(std::time::Duration::from_millis(ms));
         ok(id, json!({ "sleptMs": ms }))
     }
@@ -159,7 +193,11 @@ fn make_binding(id: &Value, args: &Value) -> String {
         return error(id, "bad_args", "Press a control first.");
     };
     let Some(found) = COMMANDS.iter().find(|c| c.id == command) else {
-        return error(id, "not_found", "The example plugin has no command of that name.");
+        return error(
+            id,
+            "not_found",
+            "The example plugin has no command of that name.",
+        );
     };
     let keys: Vec<Value> = found
         .keys
@@ -188,7 +226,9 @@ static PLUGIN: Mutex<Plugin> = Mutex::new(Plugin {
 /// error reply: unwinding out of an `extern "C"` function would end the whole program.
 fn dispatch(request: &str) -> String {
     let run = std::panic::catch_unwind(|| {
-        let mut plugin = PLUGIN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut plugin = PLUGIN
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         plugin.handle(request)
     });
     run.unwrap_or_else(|_| error(&Value::Null, "panic", "The plugin failed inside a call."))
@@ -219,7 +259,9 @@ pub mod exports {
         }
         // SAFETY: not null (checked above); the caller promises a NUL-terminated string
         // that lives for this call, and it is copied out before returning.
-        let request = unsafe { CStr::from_ptr(request_json) }.to_string_lossy().into_owned();
+        let request = unsafe { CStr::from_ptr(request_json) }
+            .to_string_lossy()
+            .into_owned();
         // A reply holds no NUL (JSON escapes it), so this cannot fail; null if it did.
         match CString::new(dispatch(&request)) {
             Ok(reply) => reply.into_raw(),

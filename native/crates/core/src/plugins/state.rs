@@ -169,8 +169,8 @@ fn render(entries: &BTreeMap<String, Entry>) -> String {
     for (id, e) in entries {
         plugins.insert(id.clone(), json!({"on": e.on, "sha256": e.sha256}));
     }
-    let mut text =
-        serde_json::to_string_pretty(&json!({"plugins": Value::Object(plugins)})).unwrap_or_default();
+    let mut text = serde_json::to_string_pretty(&json!({"plugins": Value::Object(plugins)}))
+        .unwrap_or_default();
     text.push('\n');
     text
 }
@@ -196,7 +196,9 @@ pub fn discover(shipped: &Path, user: &Path, state: &StateFile) -> Vec<Found> {
         // A shipped plugin keeps its data in <user plugins>\<id>\data: that folder has no
         // plugin.json and is not a plugin of its own.
         let data_only = !u.folder.join("plugin.json").exists()
-            && shipped_found.iter().any(|s| s.folder.file_name() == u.folder.file_name());
+            && shipped_found
+                .iter()
+                .any(|s| s.folder.file_name() == u.folder.file_name());
         if data_only {
             continue;
         }
@@ -417,7 +419,10 @@ impl InCallMarker {
     /// Writes `<user plugins>/<id>.in-call`. An id that isn't a valid plugin id is refused.
     pub fn begin(user_plugins: &Path, id: &str) -> io::Result<InCallMarker> {
         if !manifest::valid_plugin_id(id) {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a plugin id"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "not a plugin id",
+            ));
         }
         std::fs::create_dir_all(user_plugins)?;
         let path = marker_path(user_plugins, id);

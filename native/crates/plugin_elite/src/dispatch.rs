@@ -46,10 +46,12 @@ fn text_arg<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
 }
 
 fn area_index(id: &str) -> Result<usize, PluginError> {
-    AREAS
-        .iter()
-        .position(|(a, _)| *a == id)
-        .ok_or_else(|| err("bad_area", "The area must be general, ship, srv or on-foot."))
+    AREAS.iter().position(|(a, _)| *a == id).ok_or_else(|| {
+        err(
+            "bad_area",
+            "The area must be general, ship, srv or on-foot.",
+        )
+    })
 }
 
 fn path_text(p: &Path) -> String {
@@ -65,7 +67,10 @@ impl Plugin {
     /// Answers one request (a JSON text) with one reply (a JSON text).
     pub fn handle(&mut self, request_json: &str) -> String {
         let Ok(request) = serde_json::from_str::<Value>(request_json) else {
-            return reply_error(&Value::Null, &err("bad_request", "The request was not valid JSON."));
+            return reply_error(
+                &Value::Null,
+                &err("bad_request", "The request was not valid JSON."),
+            );
         };
         let id = request.get("id").cloned().unwrap_or(Value::Null);
         let method = request.get("method").and_then(Value::as_str).unwrap_or("");
@@ -93,7 +98,10 @@ impl Plugin {
             "vjoy_order" => self.vjoy_order_reply(),
             "set_vjoy_order" => self.set_vjoy_order(args),
             "changes" => self.changes(args),
-            _ => Err(err("unknown_method", format!("This plugin has no method {method}."))),
+            _ => Err(err(
+                "unknown_method",
+                format!("This plugin has no method {method}."),
+            )),
         }
     }
 
@@ -101,16 +109,26 @@ impl Plugin {
 
     fn start(&mut self, args: &Value) -> Res {
         if args.get("interface").and_then(Value::as_u64) != Some(u64::from(INTERFACE_VERSION)) {
-            return Err(err("bad_interface", "This plugin speaks interface version 1."));
+            return Err(err(
+                "bad_interface",
+                "This plugin speaks interface version 1.",
+            ));
         }
         let Some(data) = text_arg(args, "dataFolder").filter(|d| !d.is_empty()) else {
             return Err(err("bad_request", "start needs a dataFolder."));
         };
         let data = PathBuf::from(data);
-        std::fs::create_dir_all(&data)
-            .map_err(|e| err("data_folder", format!("The plugin's data folder could not be made ({e}).")))?;
+        std::fs::create_dir_all(&data).map_err(|e| {
+            err(
+                "data_folder",
+                format!("The plugin's data folder could not be made ({e})."),
+            )
+        })?;
         self.data = Some(data);
-        self.test_mode = args.get("testMode").and_then(Value::as_bool).unwrap_or(false);
+        self.test_mode = args
+            .get("testMode")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
         self.test_dir = if self.test_mode {
             std::env::var_os("GREMLIN_TEST_PLUGINS_DIR")
                 .filter(|v| !v.is_empty())
@@ -197,9 +215,12 @@ impl Plugin {
             }
             *slot = Some(path);
         }
-        stored
-            .save(data)
-            .map_err(|e| err("save_failed", format!("The settings could not be saved ({e}).")))?;
+        stored.save(data).map_err(|e| {
+            err(
+                "save_failed",
+                format!("The settings could not be saved ({e})."),
+            )
+        })?;
         self.settings_reply()
     }
 
@@ -207,7 +228,10 @@ impl Plugin {
 
     fn preset_names(&self) -> Result<[Option<String>; 4], PluginError> {
         let folder = self.elite_folder().ok_or_else(|| {
-            err("no_folder", "Elite's Bindings folder is not set. Choose it in the plugin's settings.")
+            err(
+                "no_folder",
+                "Elite's Bindings folder is not set. Choose it in the plugin's settings.",
+            )
         })?;
         let path = folder.join(START_PRESET_FILE);
         if !path.is_file() {
@@ -251,7 +275,10 @@ impl Plugin {
         let path = self.area_file(idx, names)?;
         if !cache.contains_key(&path) {
             let file = binds::read_file(&path).map_err(|e| {
-                err("bad_file", format!("{} could not be used: {}", path.display(), e.0))
+                err(
+                    "bad_file",
+                    format!("{} could not be used: {}", path.display(), e.0),
+                )
             })?;
             cache.insert(path.clone(), file);
         }
@@ -312,7 +339,11 @@ impl Plugin {
         let mut group_names: Vec<(usize, usize, String)> = Vec::new();
         for (pos, info, _) in &items {
             if !group_names.iter().any(|(_, _, g)| *g == info.group) {
-                group_names.push((table.group_rank(area, &info.group), *pos, info.group.clone()));
+                group_names.push((
+                    table.group_rank(area, &info.group),
+                    *pos,
+                    info.group.clone(),
+                ));
             }
         }
         group_names.sort();
@@ -322,7 +353,14 @@ impl Plugin {
             let mut members: Vec<&(usize, CommandInfo, &Command)> =
                 items.iter().filter(|(_, i, _)| i.group == group).collect();
             members.sort_by_key(|(pos, info, _)| {
-                (if info.order == 0 { u32::MAX } else { info.order }, *pos)
+                (
+                    if info.order == 0 {
+                        u32::MAX
+                    } else {
+                        info.order
+                    },
+                    *pos,
+                )
             });
             let list: Vec<Value> = members
                 .iter()
@@ -364,7 +402,10 @@ impl Plugin {
             return Err(err("bad_request", "make_binding needs a command."));
         };
         let Some(input) = args.get("input").filter(|i| i.is_object()) else {
-            return Err(err("bad_request", "make_binding needs the control that was pressed."));
+            return Err(err(
+                "bad_request",
+                "make_binding needs the control that was pressed.",
+            ));
         };
         let order = self.order()?;
         let names = self.preset_names()?;
@@ -373,7 +414,10 @@ impl Plugin {
         let Some((_, info, cmd)) = items.iter().find(|(_, i, _)| i.id == command) else {
             return Err(err(
                 "not_found",
-                format!("The command {command} is not in the {} keybinds.", AREAS[idx].1),
+                format!(
+                    "The command {command} is not in the {} keybinds.",
+                    AREAS[idx].1
+                ),
             ));
         };
         let plan = match offer::plan_command(cmd, &order) {
@@ -398,7 +442,8 @@ impl Plugin {
                     if let Ok((_, items)) = self.area_commands(idx, &names, &mut cache) {
                         for (_, _, cmd) in items {
                             for (_, slot) in cmd.bound_slots() {
-                                for c in std::iter::once(&slot.control).chain(slot.modifiers.iter()) {
+                                for c in std::iter::once(&slot.control).chain(slot.modifiers.iter())
+                                {
                                     if c.device == "vJoy" && !seen.contains(&c.device_index) {
                                         seen.push(c.device_index);
                                     }
@@ -415,9 +460,12 @@ impl Plugin {
     fn set_vjoy_order(&self, args: &Value) -> Res {
         let data = self.data()?;
         let order = VjoyOrder::from_args(args.get("devices")).map_err(|t| err("bad_order", t))?;
-        order
-            .save(data)
-            .map_err(|e| err("save_failed", format!("The vJoy order could not be saved ({e}).")))?;
+        order.save(data).map_err(|e| {
+            err(
+                "save_failed",
+                format!("The vJoy order could not be saved ({e})."),
+            )
+        })?;
         Ok(order.to_json())
     }
 
@@ -536,13 +584,18 @@ fn binding_request(
     };
     if !fits {
         return Err(match plan.need {
-            Need::Button => "This command needs a button or a hat direction, not the control that was pressed.",
+            Need::Button => {
+                "This command needs a button or a hat direction, not the control that was pressed."
+            }
             Need::Axis => "This command needs an axis, not the control that was pressed.",
         }
         .to_string());
     }
     let mut control = Map::new();
-    control.insert("device".into(), input.get("device").cloned().unwrap_or(Value::Null));
+    control.insert(
+        "device".into(),
+        input.get("device").cloned().unwrap_or(Value::Null),
+    );
     control.insert("kind".into(), json!(kind));
     control.insert("id".into(), input.get("id").cloned().unwrap_or(Value::Null));
     if let (true, Some(d)) = (kind == "hat", direction) {

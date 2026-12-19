@@ -126,7 +126,8 @@ fn uses_program_object(line: &str) -> Option<&'static str> {
             from = end;
             let before = line[..start].chars().next_back();
             let after = line[end..].chars().next();
-            if before.is_some_and(is_ident) || after.is_some_and(|c| c.is_alphanumeric() || c == '_')
+            if before.is_some_and(is_ident)
+                || after.is_some_and(|c| c.is_alphanumeric() || c == '_')
             {
                 continue;
             }
@@ -155,7 +156,11 @@ fn shared_module_lists_the_contract_pieces_and_they_stand_alone() {
             continue;
         }
         let parts: Vec<&str> = line.split_whitespace().collect();
-        assert_eq!(parts.len(), 3, "qmldir line `{line}` is not `Type 1.0 path`");
+        assert_eq!(
+            parts.len(),
+            3,
+            "qmldir line `{line}` is not `Type 1.0 path`"
+        );
         let file = dir.join(parts[2]);
         assert!(file.is_file(), "{} does not exist", file.display());
         assert!(
@@ -176,7 +181,10 @@ fn shared_module_lists_the_contract_pieces_and_they_stand_alone() {
     listed.sort();
     let mut want: Vec<String> = SHARED.iter().map(|s| (*s).to_owned()).collect();
     want.sort();
-    assert_eq!(listed, want, "the shared pieces are not the contract's list");
+    assert_eq!(
+        listed, want,
+        "the shared pieces are not the contract's list"
+    );
 }
 
 #[test]

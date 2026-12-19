@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Shared test helpers: a started plugin over fixture files in a folder inside the test folder.
-#![allow(dead_code, clippy::unwrap_used, clippy::expect_used, reason = "test code")]
+#![allow(
+    dead_code,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "test code"
+)]
 
 use elite_dangerous::dispatch::Plugin;
 use serde_json::{json, Value};

@@ -66,7 +66,10 @@ fn stop_answers_and_the_plugin_is_stopped() {
     let mut plugin = started(false);
     let reply = send(&mut plugin, "stop", json!({}));
     assert_eq!(reply["ok"], true);
-    assert_eq!(send(&mut plugin, "echo", json!({}))["error"]["code"], "not_started");
+    assert_eq!(
+        send(&mut plugin, "echo", json!({}))["error"]["code"],
+        "not_started"
+    );
 }
 
 #[test]
@@ -74,15 +77,23 @@ fn echo_gives_the_arguments_back() {
     let mut plugin = started(false);
     let reply = send(&mut plugin, "echo", json!({ "text": "héllo", "n": [1, 2] }));
     assert_eq!(reply["ok"], true);
-    assert_eq!(reply["result"]["echo"], json!({ "text": "héllo", "n": [1, 2] }));
+    assert_eq!(
+        reply["result"]["echo"],
+        json!({ "text": "héllo", "n": [1, 2] })
+    );
 }
 
 #[test]
 fn list_commands_has_the_three_fixed_commands() {
     let mut plugin = started(false);
     let reply = send(&mut plugin, "list_commands", json!({}));
-    let commands = reply["result"]["groups"][0]["commands"].as_array().expect("commands");
-    let ids: Vec<&str> = commands.iter().map(|c| c["id"].as_str().expect("id")).collect();
+    let commands = reply["result"]["groups"][0]["commands"]
+        .as_array()
+        .expect("commands");
+    let ids: Vec<&str> = commands
+        .iter()
+        .map(|c| c["id"].as_str().expect("id"))
+        .collect();
     assert_eq!(ids, ["SelectAll", "Copy", "Paste"]);
     assert!(commands.iter().all(|c| c["offer"] == "keyboard"));
 }
@@ -90,13 +101,20 @@ fn list_commands_has_the_three_fixed_commands() {
 #[test]
 fn make_binding_is_a_keyboard_request_with_note_and_link() {
     let mut plugin = started(false);
-    let reply = send(&mut plugin, "make_binding", json!({ "command": "Copy", "input": control() }));
+    let reply = send(
+        &mut plugin,
+        "make_binding",
+        json!({ "command": "Copy", "input": control() }),
+    );
     assert_eq!(reply["ok"], true);
     let binding = &reply["result"];
     assert_eq!(binding["input"], control());
     assert_eq!(binding["replace"], false);
     assert_eq!(binding["note"], "Copy");
-    assert_eq!(binding["link"], json!({ "plugin": "example", "command": "Copy" }));
+    assert_eq!(
+        binding["link"],
+        json!({ "plugin": "example", "command": "Copy" })
+    );
     // Modifier first: Left Control (29), then C (46).
     assert_eq!(
         binding["actions"],
@@ -110,14 +128,20 @@ fn make_binding_is_a_keyboard_request_with_note_and_link() {
 #[test]
 fn make_binding_says_what_is_wrong() {
     let mut plugin = started(false);
-    let unknown = send(&mut plugin, "make_binding", json!({ "command": "Nope", "input": control() }));
+    let unknown = send(
+        &mut plugin,
+        "make_binding",
+        json!({ "command": "Nope", "input": control() }),
+    );
     assert_eq!(unknown["error"]["code"], "not_found");
     let no_input = send(&mut plugin, "make_binding", json!({ "command": "Copy" }));
     assert_eq!(no_input["error"]["code"], "bad_args");
     let no_command = send(&mut plugin, "make_binding", json!({ "input": control() }));
     assert_eq!(no_command["error"]["code"], "bad_args");
     for reply in [unknown, no_input, no_command] {
-        assert!(reply["error"]["text"].as_str().is_some_and(|t| t.ends_with('.')));
+        assert!(reply["error"]["text"]
+            .as_str()
+            .is_some_and(|t| t.ends_with('.')));
     }
 }
 
@@ -159,12 +183,14 @@ fn exports_round_trip() {
         unsafe {
             let reply = exports::gremlin_plugin_call(request.as_ptr());
             assert!(!reply.is_null());
-            let value = serde_json::from_str(&CStr::from_ptr(reply).to_string_lossy()).expect("JSON");
+            let value =
+                serde_json::from_str(&CStr::from_ptr(reply).to_string_lossy()).expect("JSON");
             exports::gremlin_plugin_free(reply);
             value
         }
     };
-    let start = call(r#"{"id": 1, "method": "start", "args": {"interface": 1, "testMode": false}}"#);
+    let start =
+        call(r#"{"id": 1, "method": "start", "args": {"interface": 1, "testMode": false}}"#);
     assert_eq!(start["ok"], true);
     let echo = call(r#"{"id": 2, "method": "echo", "args": {"a": 1}}"#);
     assert_eq!(echo["result"]["echo"], json!({ "a": 1 }));

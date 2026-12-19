@@ -1154,10 +1154,15 @@ fn plugins_window_command_is_run_as_a_window() {
     assert!(!PAGE_COMMANDS.contains(&"plugins.window"));
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let commands = std::fs::read_to_string(root.join("qml/main_commands.js")).unwrap_or_default();
-    let at = commands.find("id: \"plugins.window\"").unwrap_or(usize::MAX);
+    let at = commands
+        .find("id: \"plugins.window\"")
+        .unwrap_or(usize::MAX);
     assert!(at != usize::MAX, "main_commands.js has no plugins.window");
     assert!(
-        commands[at..].lines().take(3).any(|l| l.contains("window: true")),
+        commands[at..]
+            .lines()
+            .take(3)
+            .any(|l| l.contains("window: true")),
         "plugins.window must be marked window: true"
     );
     let main = std::fs::read_to_string(root.join("qml/Main.qml")).unwrap_or_default();

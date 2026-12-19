@@ -37,12 +37,7 @@ impl Request {
     }
 
     /// Gremlin's first call after loading: `start`.
-    pub fn start(
-        id: u64,
-        data_folder: &Path,
-        test_mode: bool,
-        program_version: &str,
-    ) -> Request {
+    pub fn start(id: u64, data_folder: &Path, test_mode: bool, program_version: &str) -> Request {
         Request::new(
             id,
             "start",

@@ -285,7 +285,10 @@ mod tests {
     }
 
     fn plugin() -> PluginDll {
-        PluginDll::new(PluginFunctions::resolve(DLL_NAME, &FakeExports).unwrap(), None)
+        PluginDll::new(
+            PluginFunctions::resolve(DLL_NAME, &FakeExports).unwrap(),
+            None,
+        )
     }
 
     /// A wrong interface version is reported and no call goes to the plugin. Fails on the
@@ -308,7 +311,10 @@ mod tests {
         let reply = dll.call("{\"id\":1}").unwrap();
         assert_eq!(reply, REPLY.to_str().unwrap());
         assert_eq!(FREES.load(Ordering::SeqCst), 1);
-        assert_eq!(FREED_PTR.load(Ordering::SeqCst).cast_const(), REPLY.as_ptr());
+        assert_eq!(
+            FREED_PTR.load(Ordering::SeqCst).cast_const(),
+            REPLY.as_ptr()
+        );
     }
 
     /// A null reply is an error and there is nothing to free.
@@ -342,7 +348,10 @@ mod tests {
             }
         }
         let err = PluginFunctions::resolve(DLL_NAME, &Without).err().unwrap();
-        assert_eq!(err.to_string(), "plugin has no function gremlin_plugin_free");
+        assert_eq!(
+            err.to_string(),
+            "plugin has no function gremlin_plugin_free"
+        );
     }
 
     /// Real mode is off in tests, so the loader refuses (before touching the file).
@@ -416,7 +425,11 @@ mod tests {
                 .map(|a| name_of(a.as_str().unwrap()))
                 .collect();
             assert_eq!(args, golden_args, "{name} arguments");
-            assert_eq!(ret, name_of(entry["restype"].as_str().unwrap()), "{name} return");
+            assert_eq!(
+                ret,
+                name_of(entry["restype"].as_str().unwrap()),
+                "{name} return"
+            );
         }
     }
 }

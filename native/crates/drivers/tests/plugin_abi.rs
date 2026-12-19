@@ -40,7 +40,9 @@ fn the_header_declares_every_golden_function_and_the_version() {
     let header = abi_file("gremlin_plugin.h");
     let version = golden["interface_version"].as_u64().unwrap();
     assert!(
-        header.contains(&format!("#define GREMLIN_PLUGIN_INTERFACE_VERSION {version}")),
+        header.contains(&format!(
+            "#define GREMLIN_PLUGIN_INTERFACE_VERSION {version}"
+        )),
         "header version differs from plugin_abi.json ({version})"
     );
     for (name, entry) in golden["functions"].as_object().unwrap() {
@@ -56,7 +58,10 @@ fn the_header_declares_every_golden_function_and_the_version() {
             .find(|l| l.contains(&format!("{name}(")) && l.contains("GREMLIN_PLUGIN_EXPORT"))
             .unwrap_or_else(|| panic!("the header does not declare {name}"));
         let squashed = declaration.replace(' ', "");
-        assert!(squashed.contains(&restype.replace(' ', "")), "{name}: return type {restype}");
+        assert!(
+            squashed.contains(&restype.replace(' ', "")),
+            "{name}: return type {restype}"
+        );
         let open = squashed.find('(').unwrap_or(0);
         assert!(
             squashed[open..].starts_with(&format!("({}", params.replace(' ', ""))),

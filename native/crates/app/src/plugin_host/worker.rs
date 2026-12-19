@@ -60,8 +60,11 @@ pub(crate) struct WorkerSetup {
     pub program_version: String,
     pub loader: Arc<dyn Loader>,
     pub clock: Arc<dyn Clock>,
-    pub events: Arc<dyn Fn(&str, WorkerEvent) + Send + Sync>,
+    pub events: EventSink,
 }
+
+/// Where a worker tells the host what happened (plugin id, event).
+pub type EventSink = Arc<dyn Fn(&str, WorkerEvent) + Send + Sync>;
 
 struct Job {
     request: Request,
@@ -166,7 +169,7 @@ impl Worker {
     fn run(self: Arc<Self>) {
         let loader = Arc::clone(&self.setup.loader);
         let dll = self.setup.dll.clone();
-        let library = match self.timed("load", move || loader.load(&dll)) {
+        let library = match self.within_limit("load", move || loader.load(&dll)) {
             Some(Ok(library)) => library,
             Some(Err(text)) => {
                 self.end_failed(&text);
@@ -177,7 +180,8 @@ impl Worker {
                 return;
             }
         };
-        let Some(version) = self.timed("interface version", || library.interface_version()) else {
+        let Some(version) = self.within_limit("interface version", || library.interface_version())
+        else {
             self.abandon(library);
             return;
         };
@@ -204,7 +208,7 @@ impl Worker {
                     Err(e) => e.text,
                     Ok(_) => String::new(),
                 };
-                let _ = self.timed("shutdown", || library.shutdown());
+                let _ = self.within_limit("shutdown", || library.shutdown());
                 self.end_failed(&format!("The plugin did not start: {text}"));
                 return;
             }
@@ -242,7 +246,10 @@ impl Worker {
             self.abandon(library);
             return;
         }
-        if self.timed("shutdown", || library.shutdown()).is_none() {
+        if self
+            .within_limit("shutdown", || library.shutdown())
+            .is_none()
+        {
             self.abandon(library);
             return;
         }
@@ -271,7 +278,7 @@ impl Worker {
         };
         *lock(&self.current) = answer.map(|a| (id, a));
         let began = self.setup.clock.monotonic();
-        let result = self.timed(&request.method, || library.call(&text));
+        let result = self.within_limit(&request.method, || library.call(&text));
         let took = self.setup.clock.monotonic().saturating_sub(began);
         ::log::debug!(
             target: "system",
@@ -299,7 +306,7 @@ impl Worker {
 
     /// Runs one step inside the in-call marker and the time limit. None when the limit ran
     /// out first (the timer said so) or the step panicked.
-    fn timed<T>(&self, step: &str, f: impl FnOnce() -> T) -> Option<T> {
+    fn within_limit<T>(&self, step: &str, f: impl FnOnce() -> T) -> Option<T> {
         let done = Arc::new(AtomicBool::new(false));
         let timer = {
             let done = Arc::clone(&done);

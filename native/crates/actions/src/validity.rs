@@ -1365,7 +1365,11 @@ mod link_and_vjoy_property_tests {
 
     #[test]
     fn a_root_with_a_link_is_finished() {
-        let link = prop("string", "plugin-command", "elite-dangerous:LandingGearToggle");
+        let link = prop(
+            "string",
+            "plugin-command",
+            "elite-dangerous:LandingGearToggle",
+        );
         assert!(errors_of("root", &link).is_empty());
         // Even an odd value is only data: a Save never drops the binding for it.
         assert!(errors_of("root", &prop("string", "plugin-command", "odd")).is_empty());

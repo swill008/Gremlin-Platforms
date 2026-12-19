@@ -332,7 +332,6 @@ fn desk() -> Desk {
     let running = Arc::new(AtomicBool::new(false));
     let mut model = ProfileModel::new();
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
-    model.add_mode("Default").unwrap();
     let flag = Arc::clone(&running);
     model.set_edit_lock(Some(Box::new(move || flag.load(Ordering::SeqCst))));
     let slot = Arc::new(OpenSlot::new(Some(model)));

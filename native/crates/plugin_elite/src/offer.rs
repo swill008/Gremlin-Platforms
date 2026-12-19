@@ -23,10 +23,24 @@ pub enum Need {
 /// One output Gremlin makes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Step {
-    Key { scan: u8, extended: bool },
-    Button { vjoy: u32, id: u32 },
-    Hat { vjoy: u32, id: u32, direction: &'static str },
-    Axis { vjoy: u32, id: u32, end: Option<&'static str> },
+    Key {
+        scan: u8,
+        extended: bool,
+    },
+    Button {
+        vjoy: u32,
+        id: u32,
+    },
+    Hat {
+        vjoy: u32,
+        id: u32,
+        direction: &'static str,
+    },
+    Axis {
+        vjoy: u32,
+        id: u32,
+        end: Option<&'static str>,
+    },
 }
 
 /// What can be offered for one command.
@@ -214,7 +228,11 @@ fn plan_vjoy(slot: &Slot, axis_slot: bool, order: &VjoyOrder) -> Result<(Need, V
             Need::Button
         }
         VControl::Hat(id, direction) => {
-            steps.push(Step::Hat { vjoy, id, direction });
+            steps.push(Step::Hat {
+                vjoy,
+                id,
+                direction,
+            });
             Need::Button
         }
         VControl::Half(id, end) => {
@@ -227,10 +245,16 @@ fn plan_vjoy(slot: &Slot, axis_slot: bool, order: &VjoyOrder) -> Result<(Need, V
         }
         VControl::Axis(id) => {
             if !axis_slot {
-                return Err("A button command is bound to a whole axis; Gremlin can't send that."
-                    .to_string());
+                return Err(
+                    "A button command is bound to a whole axis; Gremlin can't send that."
+                        .to_string(),
+                );
             }
-            steps.push(Step::Axis { vjoy, id, end: None });
+            steps.push(Step::Axis {
+                vjoy,
+                id,
+                end: None,
+            });
             Need::Axis
         }
     };
@@ -303,7 +327,11 @@ pub fn control_text(c: &Control, order: &VjoyOrder) -> String {
 
 /// A slot as text: modifiers first, joined with " + ".
 pub fn slot_text(slot: &Slot, order: &VjoyOrder) -> String {
-    let mut parts: Vec<String> = slot.modifiers.iter().map(|m| control_text(m, order)).collect();
+    let mut parts: Vec<String> = slot
+        .modifiers
+        .iter()
+        .map(|m| control_text(m, order))
+        .collect();
     parts.push(control_text(&slot.control, order));
     parts.join(" + ")
 }
