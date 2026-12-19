@@ -79,7 +79,12 @@ impl InputKey {
     }
 
     fn matches(&self, input: &Input) -> bool {
-        *self == Self::of(input)
+        // Field by field, without making a key: asked for every input of a big profile.
+        input.input_id.trim().parse().unwrap_or(0) == self.input_id
+            && self.mode == input.mode
+            && self.device_id == input.device_id
+            && self.input_type
+                == InputType::from_name(&input.input_type).unwrap_or(InputType::Invalid)
     }
 
     /// Python `InputItem.descriptor` (keys show as their number).
@@ -773,7 +778,7 @@ fn parse_input(node: &Element, has_action: impl Fn(&str) -> bool) -> Result<Inpu
 }
 
 /// UUID-shaped text in `text` (Python `_ACTION_ID`), lower case, in order.
-fn uuids_in(text: &str) -> Vec<String> {
+fn uuids_in(text: &str) -> Vec<(usize, String)> {
     let bytes = text.as_bytes();
     let shape = [8usize, 4, 4, 4, 12];
     let mut out = Vec::new();
@@ -796,7 +801,7 @@ fn uuids_in(text: &str) -> Vec<String> {
             }
         }
         if ok {
-            out.push(text[i..i + 36].to_ascii_lowercase());
+            out.push((i, text[i..i + 36].to_ascii_lowercase()));
             i += 36;
         } else {
             i += 1;
@@ -805,14 +810,16 @@ fn uuids_in(text: &str) -> Vec<String> {
     out
 }
 
-fn replace_ignore_case(text: &str, old: &str, new: &str) -> String {
-    let lower = text.to_ascii_lowercase();
+/// `text` with each id of `new_ids` (lower case) replaced, in one pass.
+fn swap_uuids(text: &str, new_ids: &HashMap<String, String>) -> String {
     let mut out = String::with_capacity(text.len());
     let mut last = 0;
-    for (at, _) in lower.match_indices(old) {
-        out.push_str(&text[last..at]);
-        out.push_str(new);
-        last = at + old.len();
+    for (at, old) in uuids_in(text) {
+        if let Some(new) = new_ids.get(&old) {
+            out.push_str(&text[last..at]);
+            out.push_str(new);
+            last = at + old.len();
+        }
     }
     out.push_str(&text[last..]);
     out
@@ -1607,9 +1614,10 @@ impl ProfileModel {
         let device_id = normalize_uuid(device_id);
         let mut removed = Vec::new();
         if let Some((_, items)) = self.groups.iter_mut().find(|(d, _)| *d == device_id) {
+            let doomed: HashSet<&InputKey> = doomed.iter().collect();
             let (gone, kept): (Vec<Input>, Vec<Input>) = std::mem::take(items)
                 .into_iter()
-                .partition(|i| doomed.iter().any(|k| k.matches(i)));
+                .partition(|i| doomed.contains(&InputKey::of(i)));
             *items = kept;
             removed = gone;
         }
@@ -2246,33 +2254,28 @@ impl ProfileModel {
             (action_xml.to_vec(), input_xml.to_vec())
         };
         let mut library = self.doc.library.clone();
-        let mut added_ids: Vec<String> = Vec::new();
+        let mut added_ids: HashSet<String> = HashSet::new();
         let mut new_actions = Vec::new();
         for block in &action_xml {
             let action = parse_element(block)?;
             let (Some(id), Some(_)) = (action.attribute("id"), action.attribute("type")) else {
                 return Err(profile_error("Incomplete library action specification"));
             };
-            if added_ids.iter().any(|a| a == id) {
+            if !added_ids.insert(id.to_owned()) {
                 return Err(profile_error(format!(
                     "Duplicate library action entry with id '{id}'"
                 )));
             }
-            added_ids.push(id.to_owned());
             new_actions.push(action);
         }
         // Python `Library.from_xml`: actions already here stay first, the file's in order.
-        library.retain(|a| {
-            a.attribute("id")
-                .is_none_or(|id| !added_ids.iter().any(|x| x == id))
-        });
+        library.retain(|a| a.attribute("id").is_none_or(|id| !added_ids.contains(id)));
         library.extend(new_actions);
+        let known: HashSet<&str> = library.iter().filter_map(|a| a.attribute("id")).collect();
         let mut items = Vec::new();
         for block in &input_xml {
             let node = parse_element(block)?;
-            let mut input = parse_input(&node, |id| {
-                library.iter().any(|a| a.attribute("id") == Some(id))
-            })?;
+            let mut input = parse_input(&node, |id| known.contains(id))?;
             input.device_id = device.clone();
             if input.mode.is_empty() {
                 input.mode = "Default".into();
@@ -2294,24 +2297,20 @@ impl ProfileModel {
         action_xml: &[String],
         input_xml: &[String],
     ) -> (Vec<String>, Vec<String>) {
-        let mut mapping: Vec<(String, String)> = Vec::new();
+        let library = self.doc.library.iter();
+        let taken: HashSet<String> = library
+            .filter_map(|a| a.attribute("id").map(str::to_ascii_lowercase))
+            .collect();
+        let mut mapping: HashMap<String, String> = HashMap::new();
         for block in action_xml {
-            for found in uuids_in(block) {
-                let taken = self.doc.library.iter().any(|a| {
-                    a.attribute("id")
-                        .is_some_and(|id| id.eq_ignore_ascii_case(&found))
-                });
-                if taken && !mapping.iter().any(|(old, _)| *old == found) {
+            for (_, found) in uuids_in(block) {
+                if taken.contains(&found) && !mapping.contains_key(&found) {
                     let new = (self.new_id)();
-                    mapping.push((found, new));
+                    mapping.insert(found, new);
                 }
             }
         }
-        let swap = |text: &String| {
-            mapping.iter().fold(text.clone(), |t, (old, new)| {
-                replace_ignore_case(&t, old, new)
-            })
-        };
+        let swap = |text: &String| swap_uuids(text, &mapping);
         (
             action_xml.iter().map(swap).collect(),
             input_xml.iter().map(swap).collect(),

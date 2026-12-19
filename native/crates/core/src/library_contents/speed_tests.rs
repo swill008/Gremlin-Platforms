@@ -94,6 +94,38 @@ fn steps(modes: usize, times: usize) -> Vec<(&'static str, Duration)> {
     out
 }
 
+/// Eight times the bindings take about eight times as long. Looking every action up among all of
+/// them took about 40 times as long (read_input, find_action).
+#[test]
+fn a_big_stick_takes_its_share_of_the_time() {
+    const MOST: f64 = 16.0;
+    // A busy PC can spoil a round, never make slow code quick: one good round is enough.
+    let mut slow: Vec<String> = Vec::new();
+    for _ in 0..4 {
+        let (small, big) = (steps(1, 3), steps(8, 2));
+        slow = small
+            .iter()
+            .zip(&big)
+            .filter(|((name, _), _)| GUARDED.contains(name))
+            .map(|((name, a), (_, b))| (name, b.as_secs_f64() / a.as_secs_f64()))
+            .filter(|(_, times)| *times > MOST)
+            .map(|(name, times)| format!("{name}: {times:.0} times"))
+            .collect();
+        if slow.is_empty() {
+            return;
+        }
+    }
+    panic!("8 times the bindings took more than {MOST} times as long: {slow:?}");
+}
+
+/// The steps long enough to compare.
+const GUARDED: [&str; 4] = [
+    "ProfileModel::load",
+    "collect_wires",
+    "stick_digests",
+    "Contents::read",
+];
+
 /// The figures themselves: `--ignored --nocapture`.
 #[test]
 #[ignore = "prints times"]

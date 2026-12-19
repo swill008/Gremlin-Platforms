@@ -12,9 +12,9 @@ mod canon;
 mod compare;
 mod map;
 #[cfg(test)]
-mod tests;
-#[cfg(test)]
 mod speed_tests;
+#[cfg(test)]
+mod tests;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
