@@ -378,7 +378,7 @@ function topics() {
             + "<li>Before <b>Swap</b>, one of each stick: \"Autosave: before Swap with Right stick\".</li>"
             + "<li>Before <b>Change vJoy Output</b>: \"Autosave: before Change vJoy Output (vJoy 1 → 2)\".</li>"
             + "<li>Before an import onto a stick in <b>Export / Import Device</b>: \"Autosave: before Import Device My F-16\", with the file's name. A refused import keeps none.</li>"
-            + "<li>Before <b>Make Active</b>: \"Autosave: before Restore of DCS F-16\".</li>"
+            + "<li>Before <b>Make Active</b>: \"Autosave: before making “DCS F-16” active\".</li>"
             + "<li>Before <b>Undo</b> puts back a Copy, Swap, Change vJoy Output or Make Active: \"Autosave: before Undo\".</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
