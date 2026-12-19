@@ -42,6 +42,7 @@ The folder's name and the plugin's `id` must be the same. An id uses lower-case 
   "description": "One or two sentences on what the plugin is for.",
   "can": ["One sentence for each thing it can do."],
   "reads": ["%LOCALAPPDATA%\\MyGame\\Bindings"],
+  "writes": ["%LOCALAPPDATA%\\MyGame\\Bindings"],
   "dll": "my_game.dll",
   "qml": "ui/Main.qml",
   "timeoutMs": 2000
@@ -52,6 +53,7 @@ The folder's name and the plugin's `id` must be the same. An id uses lower-case 
 - `id`, `name`, `version`, `maker`, `description`: shown in the Plugins window and in the question that turns the plugin on.
 - `can`: what the plugin can do, one sentence each. The Plugins window shows them.
 - `reads`: the files and folders the plugin reads. List every one. `%VARIABLES%` are allowed. Say nothing here that the plugin doesn't do, and read nothing it doesn't say.
+- `writes`: the files and folders the plugin asks Gremlin to change (see "Changing a game's files" below). List every one, with `%VARIABLES%` as in `reads`; leave it out, or empty, when the plugin changes no files. The Plugins window shows it under "Files it can change", and the question that enables the plugin says "It can change: …".
 - `dll`: a file name in the plugin's folder (no path).
 - `qml`: the window's main file, as a path inside the folder.
 - `timeoutMs`: how long one call may take (2000 if you leave it out, at most 30000).
@@ -131,6 +133,17 @@ Each call has a time limit (`timeoutMs`). When your DLL doesn't answer in time, 
 
 A plugin never changes the profile itself. Gremlin makes the binding, refuses while the profile runs, shows what it did in History at the next save, and the window's **Undo** takes it back.
 
+## Changing a game's files
+
+A plugin never writes a file itself. When it needs to change a game's file (for example a keybinds file), it plans the change and hands the plan to Gremlin, which does the writing:
+
+1. The plugin builds a plan: for each file, its path, the complete new bytes (base64) and the hash it expects to find now, plus a short label for History. It makes the new bytes with an exact-text patch, so every byte outside the part it changes stays the same (byte order mark, line endings, comments).
+2. The window sends the plan with `plugin.applyFiles(planJson)`. The reply is `{"ok": true, "backup": "<name>"}`, or `{"ok": false, "error": "..."}`.
+3. Gremlin first copies only the files being changed to the plugin's data folder, under `backups\<yyyy-MM-dd_HH-mm-ss>\` with a `backup.json`, and keeps the last 30. It then writes the files, reads each back and checks it (the hash, then your plugin's `verify` method with the path and bytes). If anything doesn't match, it puts the backup straight back and replies with the error.
+4. A write is one entry in History (kind `plugin-file`). `plugin.undoFiles()` and **Restore** in History put the backup back.
+
+Writing is allowed while the game runs, and Gremlin shows no notice for it. That is Gremlin's choice for the user's own game files, and a plugin should still be careful: a game may rewrite a file you changed. Write the new file first and switch the game to it last, so that a failure leaves the game on its old settings. Only list in `writes` what you really change.
+
 ## The window
 
 Your `qml` file is loaded by Gremlin in a context of its own. It sees one object, **`plugin`**, and the pieces Gremlin offers plugins. It does not see `backend` and the program's other objects (they are empty in a plugin window). Say it once more: that is a guard against mistakes, not a sandbox.
@@ -139,10 +152,11 @@ Your `qml` file is loaded by Gremlin in a context of its own. It sees one object
 
 - Properties: `pluginId`, `name`, `version`, `profileRunning`, `canUndo`, `busy`.
 - `call(method, argsJson)` returns a request id. The answer comes later in the signal `answered(requestId, replyJson)` (the window never waits).
-- `pressControl()` listens for the next control the user presses on any device (refused while the profile runs: the press would also do what it is bound to). The signals are `controlPressed(json)` and `pressRefused(text)`. `cancelPress()` stops listening.
+- `pressControl(kinds)` listens for the next control the user presses on any device (and, when `kinds` asks for them, keyboard keys and mouse buttons) (refused while the profile runs: the press would also do what it is bound to). The signals are `controlPressed(json)` and `pressRefused(text)`. `cancelPress()` stops listening.
 - `previewBindings(json)` says what a binding request would add, without adding it. `addBindings(json)` adds it. `undo()` takes the last change back.
 - `modes()`, `vjoyDevices()` and `linkedBindings()` list the profile's modes, the vJoy devices and the bindings that carry your plugin's link.
 - `openDataFolder()` opens the plugin's data folder.
+- `applyFiles(planJson)` and `undoFiles()` write and take back files you planned (see "Changing a game's files").
 - The signal `profileChanged()` tells you the open profile changed.
 
 ### The shared pieces
@@ -167,7 +181,7 @@ Every plugin window follows the same rules, so a user who knows one knows them a
 ## What a plugin must not do
 
 - Don't change the profile any other way than a binding request. Don't write to the user's profile, Library or Gremlin's own files.
-- Don't read or write anything it doesn't list in `reads` (or its own data folder).
+- Don't read anything it doesn't list in `reads` (or its own data folder), and don't change anything it doesn't list in `writes`. Never write a game's file yourself: hand the plan to `applyFiles`.
 - Don't call out to the network without saying so in `can`.
 - Don't start threads that call back into Gremlin. There are no callbacks: Gremlin never gives the plugin a function to call.
 - Don't keep Gremlin waiting: finish each call inside the time limit.
@@ -178,7 +192,7 @@ Every plugin window follows the same rules, so a user who knows one knows them a
 
 1. Put the plugin's folder in the plugins folder inside the data folder (Options › Folders › Plugins).
 2. Choose **Plugins › Plugins…**. The window lists every plugin it finds.
-3. In the Plugins window, pick the plugin and read what it can do and which files it reads.
+3. In the Plugins window, pick the plugin and read what it can do, which files it reads and which files it can change.
 4. Choose **Enable**. Gremlin asks first and names the plugin, its maker, its version and its DLL file. **Cancel** is the main button.
 5. A plugin that is on has its own item in the **Plugins** menu that opens its window.
 

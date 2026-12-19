@@ -34,13 +34,13 @@ function topics() {
                 + _how([
                     "Choose <b>Plugins › Plugins…</b> <a href=\"open:plugins.window\">Open ›</a>.",
                     "Pick a plugin in the list.",
-                    "Choose <b>Enable</b>. A box names the plugin, its maker, its version and its file, and asks you to confirm. <b>Cancel</b> is the main button.",
-                    "Choose <b>Open</b> to see the plugin's window. A plugin that is on also has its own item in the <b>Plugins</b> menu."
+                    "Choose <b>Enable</b>. A box names the plugin, its maker, its version and its file, says which files it can change, and asks you to confirm. <b>Cancel</b> is the main button.",
+                    "Choose <b>Settings</b> to see the plugin's window. A plugin that is on also has its own item in the <b>Plugins</b> menu."
                 ])
                 + _see([
                     "<b>On</b>, <b>Off</b> or <b>Needs update</b> beside each plugin, with its name, version and maker.",
-                    "Details for the plugin you picked: what it can do and which files it reads.",
-                    "<b>Enable</b> or <b>Disable</b>, <b>Open</b>, <b>Open Plugins Folder</b> and <b>Remove…</b>."
+                    "Details for the plugin you picked, one box for each part: what it can do, which files it reads, which files it can change, and where it is.",
+                    "<b>Enable</b> or <b>Disable</b>, <b>Settings</b>, <b>Open Plugins Folder</b> and <b>Remove…</b>. Right-click a plugin for <b>Settings</b>, <b>Enable</b> or <b>Disable</b>, <b>Open Plugin's Folder</b> and <b>Remove…</b>."
                 ])
                 + _good([
                     "<b>Needs update</b> means the plugin was made for another version of Gremlin-Platforms. It isn't loaded. Ask its maker for a new one.",
@@ -56,25 +56,28 @@ function topics() {
             id: "plugins-elite-commands",
             section: section,
             title: "Find a command in Elite Dangerous: Commands",
-            body: "<p><b>Elite Dangerous: Commands</b> lists every command in the game, so you can give each one a control on your stick. It reads Elite's own keybinds files. It changes nothing in Elite.</p>"
+            body: "<p><b>Elite Dangerous: Commands</b> lists every command in the game, so you can give each one a control on your stick. It reads Elite's own keybinds files. It changes Elite's files only when you make keybinds active or rebind a command, and it keeps a backup first.</p>"
                 + _how([
                     "Turn the plugin on. See <a href=\"topic:plugins-window\">Turn a plugin on</a>.",
                     "Choose <b>Plugins › Elite Dangerous: Commands</b>.",
                     "Pick a tab: <b>General</b>, <b>Ship</b>, <b>SRV</b> or <b>On Foot</b>.",
-                    "Open a group to see its commands, or type in <b>Find</b>. Groups with a match open by themselves."
+                    "Open a group to see its commands, or type in <b>Find</b>. Groups with a match open by themselves.",
+                    "Right-click a command for <b>Map to Control…</b>, <b>Find uses…</b>, <b>Go to Binding</b>, <b>Remove Binding</b>, <b>Copy Name</b>, <b>Copy Key</b>, <b>Rebind in Elite…</b> and <b>Undo</b>. Right-click a group heading for <b>Open All</b>, <b>Close All</b> and <b>Close Other Groups</b>."
                 ])
                 + _see([
                     "Elite's own groups, in Elite's order. A closed group shows how many commands it holds.",
-                    "For each command, what it is bound to in Elite.",
+                    "For each command, what it is bound to in Elite. A green <b>Mapped</b> tag means a Gremlin binding is linked to it, and a grey <b>Not offered</b> tag means it can't be mapped.",
+                    "<b>Folder found</b> (green) or <b>Folder not found</b> (amber) at the top. When the folder can't be read, the list says <b>Bindings Not Found</b> and the reason is in the box.",
                     "<b>Open All</b> and <b>Close All</b> for the groups.",
                     "A <b>?</b> beside a heading or a row explains it."
                 ])
                 + _good([
-                    "The Elite folder is a setting of the plugin. It is the standard folder at first.",
+                    "<b>Elite's Bindings folder</b> is a setting of the plugin. It is the standard folder at first.",
+                    "<b>Game folder</b> is where Elite is installed. Gremlin finds it in your Steam libraries, Epic and the Frontier launcher. A folder you type wins, and an empty box shows the folder it found in grey.",
                     "Each tab reads its own keybinds file. Elite's <b>StartPreset</b> file says which one.",
                     "The list is long, so only the rows you can see are drawn. The group headings stay while you scroll."
                 ]),
-            related: ["plugins-window", "plugins-map-to-control", "plugins-cannot-offer"]
+            related: ["plugins-window", "plugins-map-to-control", "plugins-cannot-offer", "plugins-keybinds", "plugins-rebind"]
         },
         {
             id: "plugins-map-to-control",
@@ -84,7 +87,7 @@ function topics() {
                 + _how([
                     "Stop the profile if it is running. Pressing a control while it runs would also do what it is bound to.",
                     "Pick a command in <b>Elite Dangerous: Commands</b>.",
-                    "Press the control you want to use.",
+                    "Choose <b>Press to Bind Control</b> and press the control you want to use. A small box says <b>Press a control…</b>, and <b>Esc</b> cancels it.",
                     "Read <b>What will be added</b>. It lists the actions and the vJoy outputs that will be ticked.",
                     "Choose <b>Map to Control</b>. The binding is added in the mode you chose, and its Note is the command's name.",
                     "Choose <b>Undo</b> to take back the plugin's last changes."
@@ -92,7 +95,8 @@ function topics() {
                 + _see([
                     "A <b>Map to Keyboard</b> action, with any modifier keys first, when Elite expects a key.",
                     "A <b>Map to vJoy</b> action when Elite expects a vJoy button, a hat direction or half an axis. A modifier button gets a second one.",
-                    "If the control already does something, the window shows what it does and asks whether to add beside it or to replace it."
+                    "If the control already does something, the window shows what it does and asks whether to add beside it or to replace it.",
+                    "If another command already uses that control, an amber box names it with <b>Use Anyway</b>, <b>Change Mine</b> and <b>Change</b> followed by the other command."
                 ])
                 + _good([
                     "If the vJoy output isn't ticked in Output Module Setup, the plugin ticks it and says so under <b>What will be added</b>.",
@@ -108,13 +112,54 @@ function topics() {
             body: "<p>Elite numbers vJoy devices its own way. <b>vJoy Order…</b> checks that Elite's numbers match yours, so a command lands on the right device.</p>"
                 + _how([
                     "Choose <b>vJoy Order…</b> in <b>Elite Dangerous: Commands</b>.",
-                    "For each of Elite's devices, press a control on the vJoy device you mean."
+                    "For each of Elite's devices, choose <b>Check</b> and move a control that sends to that vJoy device."
                 ])
                 + _good([
                     "You confirm this once. The plugin warns you when your vJoy devices change.",
-                    "Stop the profile first, because pressing a control also does what it is bound to."
+                    "Gremlin follows what the control is bound to in the open profile, in the mode shown in the window. If it sends to another vJoy device, you can choose <b>Use vJoy device 2</b> (or whichever it is) or move another control."
                 ]),
             related: ["plugins-map-to-control", "home-devices-vjoy-output"]
+        },
+        {
+            id: "plugins-keybinds",
+            section: section,
+            title: "Use someone else's keybinds in Elite",
+            body: "<p>Keybinds are a set of key and control assignments for Elite. You can keep your own and imported ones, and one is <b>Active</b>. Importing is done in the Elite window, with no extra screen.</p>"
+                + _how([
+                    "Choose <b>Import Keybinds…</b> in the <b>Keybinds</b> bar at the top and pick the file.",
+                    "Pick the imported keybinds in the bar.",
+                    "Under <b>Their hardware</b>, choose which of your devices stands for each of theirs, or <b>Nothing: leave these empty</b>.",
+                    "Look at the list. Each row shows <b>theirs → mine</b>. Change a single row with <b>Press to Bind Control</b>.",
+                    "Choose <b>Make Active</b>. The window shows what changes in your profile, then writes Elite's files."
+                ])
+                + _see([
+                    "<b>Active in Elite:</b> and the name of the keybinds Elite uses now.",
+                    "A <b>Compare</b> view that lists what differs between two keybinds, tagged Changed, Added or Removed.",
+                    "<b>Recommended: Button 12</b> for a command, taken from your other profiles and configurations. Its <b>?</b> says how it was found.",
+                    "<b>Used in Ship</b> on a control that another command already uses in that area."
+                ])
+                + _good([
+                    "The swap of hardware applies to every command in every area, button for button. A keyboard needs none, and their vJoy stays vJoy.",
+                    "Elite may be running. Gremlin keeps a backup of only the files it changes, and <b>Undo</b> puts them back. It is also in <b>History</b>.",
+                    "Make Active adds a new keybinds file and switches Elite to it last. Your own files are not overwritten."
+                ]),
+            related: ["plugins-elite-commands", "plugins-rebind"]
+        },
+        {
+            id: "plugins-rebind",
+            section: section,
+            title: "Change a key in Elite",
+            body: "<p><b>Rebind in Elite…</b> changes the key or control a command uses inside Elite's own keybinds file.</p>"
+                + _how([
+                    "Right-click a command in <b>Elite Dangerous: Commands</b> and choose <b>Rebind in Elite…</b>.",
+                    "Press the key, mouse button, vJoy button or stick button you want. The small box says <b>Press a control…</b>, and <b>Esc</b> cancels it.",
+                    "If the control is used by another command, choose <b>Use Anyway</b>, <b>Change Mine</b> or change the other command."
+                ])
+                + _good([
+                    "A backup is kept first, and <b>Undo</b> puts the file back.",
+                    "How Elite names a stick has not been checked in the game yet. Try one stick first."
+                ]),
+            related: ["plugins-keybinds", "plugins-elite-commands"]
         },
         {
             id: "plugins-cannot-offer",
@@ -122,7 +167,7 @@ function topics() {
             title: "Why a command can't be offered",
             body: "<p>A command is offered when a key, a mouse button, a vJoy button, a hat direction or half a vJoy axis can do it. Other commands are listed, with the reason behind their <b>?</b>.</p>"
                 + _see([
-                    "A command that Elite binds only to a physical stick can't be offered, because Gremlin-Platforms can't send a stick's own buttons.",
+                    "A command that Elite binds only to a physical stick has the grey <b>Not offered</b> tag, because Gremlin-Platforms can't send a stick's own buttons. You can still change that key with <b>Rebind in Elite…</b>.",
                     "A command bound to an axis movement that can't be sent is also left out.",
                     "A command with no binding in Elite has nothing to copy."
                 ])

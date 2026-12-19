@@ -132,3 +132,6 @@ Tables: Elite key names -> scan codes (checked against `Help.txt`, a test per na
 
 ## 8. Rules every agent follows
 CLAUDE.md change control, working standard rules 2, 3 and 5, temporary-code rule (none expected), no artifacts, `Spec:` lines (`Spec: 15-plugins S..` / `05 S185` etc.), SPDX `GPL-3.0-only` in every new `.rs` and `Cargo.toml`, `unsafe` only in `drivers`/`os_win`/`ui_shim` with `// SAFETY:`, threads only through `core::threads`, time through `Clock`, no `unwrap`/`expect`, no `println!`. Never run `find`, `ls -R`, `grep -r`, `du` or `tree` from `/`, `/dev`, `/proc`, `/cygdrive` or a whole drive (it blue-screens this PC through vJoy). Files stay on E:.
+
+## Note (2026-12-19, F DOCS)
+Step 2 and the gripes were approved the same day and are specified on page 15 S22-S29; the build contract for them is `gripes/CONTRACT.md`. Anything above that says step 2 waits for the in-game checks, "Read only" or "Elite must be closed" is replaced by D-PLUGINS-GRIPES-1, D-PLUGINS-STEP2-MAIN-WINDOW and D-PLUGINS-WRITE-OWN-FILE.
