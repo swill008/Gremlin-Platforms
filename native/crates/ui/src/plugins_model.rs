@@ -66,6 +66,9 @@ pub mod qobject {
         fn remove(self: Pin<&mut PluginsModel>, id: &QString) -> QString;
         #[qinvokable]
         fn open_plugins_folder(self: &PluginsModel);
+        /// Opens the plugin's own folder (Open Plugin's Folder).
+        #[qinvokable]
+        fn open_folder(self: &PluginsModel, id: &QString);
         /// `{ok, text}`: opens the plugin's window; a QML error names its file and line.
         #[qinvokable]
         fn open(self: &PluginsModel, id: &QString) -> QString;
@@ -264,6 +267,12 @@ impl qobject::PluginsModel {
     fn open_plugins_folder(&self) {
         if let Some(port) = plugins_port::port() {
             port.open_plugins_folder();
+        }
+    }
+
+    fn open_folder(&self, id: &QString) {
+        if let Some(port) = plugins_port::port() {
+            port.open_folder(&id.to_string());
         }
     }
 

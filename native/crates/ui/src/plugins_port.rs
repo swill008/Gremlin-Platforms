@@ -84,10 +84,37 @@ pub trait PluginsPort: Send + Sync {
     /// The bindings of the open profile linked to this plugin.
     fn linked_bindings(&self, id: &str) -> String;
     fn open_data_folder(&self, id: &str);
+    /// Opens the plugin's own folder (Open Plugin's Folder in the Plugins window, G8).
+    fn open_folder(&self, id: &str);
+    /// G7: follows a heard control (`{device, kind, id, direction?}`) through the open
+    /// profile's `mode` ("" = its first mode) to the vJoy inputs it sends to:
+    /// `{"targets": [{"vjoy", "kind", "id"}]}`.
+    fn control_targets(&self, control_json: &str, mode: &str) -> String;
+    /// G8: `{"bindings": [{"device", "input", "mode", "bindingIndex"}]}` of the open profile's
+    /// bindings that carry this command (the plugin's link).
+    fn find_uses(&self, command: &str) -> String;
+    /// G8: shows one binding of `find_uses` in the open profile (notice `GoToBinding`).
+    fn go_to_binding(&self, json: &str);
+    /// G8: removes the bindings linked to `command` from the open profile, with Undo:
+    /// `{ok, text, removed}`.
+    fn remove_bindings(&self, id: &str, command: &str) -> String;
+    /// `[{"guid", "name", "vid", "pid", "plugged"}]`: the devices the program knows.
+    fn devices(&self) -> String;
+    /// S24: facts about the profile's other modes, other profiles and Library configurations
+    /// for one stick (`vidPid` is `VVVVPPPP`, 8 hex digits).
+    fn control_facts(&self, vid_pid: &str) -> String;
+    /// S27: writes a plan `{files: [{path, bytes_b64, expectHash}], label}` into the plugin's
+    /// declared folders, with a backup: `{ok, backup, error?}`.
+    fn apply_files(&self, id: &str, plan_json: &str) -> String;
+    /// S27: puts the last written files back from their backup: `{ok, text}`.
+    fn undo_files(&self, id: &str) -> String;
     /// The shown name of a device (`controlPressed`'s `deviceName`).
     fn device_name(&self, guid: &str) -> String;
     /// The vJoy number of a device that is a vJoy device, else None.
     fn vjoy_number(&self, guid: &str) -> Option<u32>;
+    /// The vendor and product number of a device (`controlPressed`'s `vid`, `pid`), None when
+    /// the device is not known or has none (a key, a mouse).
+    fn device_ids(&self, guid: &str) -> Option<(u16, u16)>;
 }
 
 static PORT: RwLock<Option<Arc<dyn PluginsPort>>> = RwLock::new(None);
