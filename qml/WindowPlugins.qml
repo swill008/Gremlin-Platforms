@@ -13,8 +13,8 @@ import Gremlin.Style
 import "confirm.js" as Confirm
 
 // Plugins (15 S3-S5, S8, S11; drawings 1 and 2): every plugin found, its state, what it can do
-// and which files it reads, and the buttons Open, Enable / Disable, Open Plugins Folder and
-// Remove. Its list is the PluginsModel (Gremlin.Backend) Main.qml makes and passes in as
+// and which files it reads, and the buttons Settings, Enable / Disable, Open Plugins Folder and
+// Remove (the same actions are in the right-click menu of a plugin, 15 G8). Its list is the PluginsModel (Gremlin.Backend) Main.qml makes and passes in as
 // `plugins`; Main.qml also builds the Plugins menu from it. Opened by the command plugins.window.
 ApplicationWindow {
     id: _win
@@ -80,9 +80,46 @@ ApplicationWindow {
             : state === "notAnswering" ? "Not answering" : "Off"
     }
 
+    // A list given as text with one item a line, or as an array.
     function lines(text) {
+        if (Array.isArray(text))
+            return text.map(String).filter(l => l.length > 0)
         return String(text || "").split("\n").filter(l => l.length > 0)
     }
+
+    // What the plugin says it can change ("It can change: ..."), one phrase a line.
+    function changesText(writes) {
+        return lines(writes).join(", ")
+    }
+
+    // The one list of what can be done with a plugin: the button bar and the right-click menu
+    // both read it, so they cannot drift apart. `menuOnly` ones have no button.
+    function _actions(info) {
+        if (!info)
+            return []
+        var on = info.state === "on"
+        return [
+            { id: "open", text: "Settings", kind: "main", enabled: on,
+              tip: "Turn the plugin on first." },
+            { id: on ? "off" : "on", text: on ? "Disable" : "Enable", kind: "plain",
+              enabled: info.state !== "needsUpdate",
+              tip: "This plugin needs an update before it can be enabled." },
+            { id: "folder", text: "Open Plugin's Folder", kind: "plain", enabled: true,
+              menuOnly: true },
+            { id: "remove", text: "Remove\u2026", kind: "danger", enabled: true }
+        ]
+    }
+
+    function _do(id, info) {
+        if (id === "open") openIt(info)
+        else if (id === "on") turnOn(info)
+        else if (id === "off") turnOff(info)
+        else if (id === "folder") { if (plugins && info) plugins.openFolder(info.pluginId) }
+        else if (id === "remove") removeIt(info)
+    }
+
+    // The plugin the right-click menu was opened on.
+    property var _menuInfo: null
 
     // Enable asks first (15 S5, drawing 2); Cancel has the focus.
     function turnOn(info) {
@@ -94,10 +131,12 @@ ApplicationWindow {
         } catch (e) {
             q = { name: info.name, maker: info.maker, version: info.version, dllPath: info.dllFile }
         }
+        var changes = changesText(q.writes !== undefined ? q.writes : info.writes)
         Confirm.ask(_win, {
             title: "Enable \u201C" + q.name + "\u201D?",
             text: "A plugin is a program. It can do anything on this PC that you can, such as "
                 + "read and change your files. Enable it only if you trust where it came from."
+                + (changes.length > 0 ? "\n\nIt can change: " + changes : "")
                 + "\n\nMade by: " + q.maker + "\nVersion: " + q.version + "\nFile: " + q.dllPath,
             note: "If this file changes later, the program asks again.",
             action: "Enable",
@@ -156,6 +195,38 @@ ApplicationWindow {
     }
 
     Component.onCompleted: if (plugins) plugins.refresh()
+
+    ContextMenu {
+        id: _menu
+        objectName: "pluginMenu"
+        build: function() {
+            var i = _win._menuInfo
+            if (!i)
+                return MenuModel.menu("plugin", "", [])
+            return MenuModel.menu("plugin", i.name, _win._actions(i).map(a =>
+                MenuModel.action(a.text, function() { _win._do(a.id, i) }, a.enabled,
+                    { shownOff: true, danger: a.kind === "danger",
+                      tip: a.enabled ? "" : (a.tip || "") })))
+        }
+    }
+
+    // One box with the text wrapped inside it (15 G2). Only this window uses it; the Library's
+    // LibraryCard, with a bordered row a line, is left as it is.
+    component TextCard: Rectangle {
+        property alias text: _cardText.text
+        implicitHeight: _cardText.implicitHeight + Style.dp(20)
+        color: Style.bgCard
+        border.color: Style.line
+        radius: Style.dp(3)
+        Label {
+            id: _cardText
+            anchors.fill: parent
+            anchors.margins: Style.dp(10)
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            color: Style.fg
+        }
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -229,7 +300,8 @@ ApplicationWindow {
                                     pluginId: model.pluginId, name: model.name,
                                     version: model.version, maker: model.maker,
                                     description: model.description, can: model.can,
-                                    reads: model.reads, folder: model.folder,
+                                    reads: model.reads, writes: model.writes || "",
+                                    folder: model.folder,
                                     dllFile: model.dllFile, sha256: model.sha256,
                                     shipped: model.shipped, state: model.state, note: model.note
                                 })
@@ -291,6 +363,16 @@ ApplicationWindow {
                                     onTapped: {
                                         _list.currentIndex = _row.index
                                         _list.forceActiveFocus()
+                                    }
+                                }
+                                // A right click picks the row first, then opens its menu.
+                                TapHandler {
+                                    acceptedButtons: Qt.RightButton
+                                    onTapped: (point) => {
+                                        _list.currentIndex = _row.index
+                                        _list.forceActiveFocus()
+                                        _win._menuInfo = _row.info
+                                        _menu.openAt(_row, point.position.x, point.position.y)
                                     }
                                 }
                             }
@@ -409,10 +491,10 @@ ApplicationWindow {
                                     text: "What it can do"
                                     help: "What the plugin says it can do. A plugin is a program, so enable it only if you trust it."
                                 }
-                                LibraryCard {
+                                TextCard {
                                     objectName: "pluginCan"
                                     Layout.fillWidth: true
-                                    rows: _win.picked ? _win.lines(_win.picked.can).map(l => ({ text: l })) : []
+                                    text: _win.picked ? _win.lines(_win.picked.can).join("\n") : ""
                                 }
                             }
 
@@ -426,10 +508,28 @@ ApplicationWindow {
                                     text: "Files it reads"
                                     help: "The files and folders the plugin looks at. It says so itself, so check the list yourself if you aren't sure."
                                 }
-                                LibraryCard {
+                                TextCard {
                                     objectName: "pluginReads"
                                     Layout.fillWidth: true
-                                    rows: _win.picked ? _win.lines(_win.picked.reads).map(l => ({ text: l })) : []
+                                    text: _win.picked ? _win.lines(_win.picked.reads).join("\n") : ""
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                Layout.leftMargin: Style.dp(16)
+                                Layout.rightMargin: Style.dp(16)
+                                spacing: Style.dp(8)
+                                visible: !!_win.picked && _win.lines(_win.picked.writes).length > 0
+                                SectionHeading {
+                                    Layout.fillWidth: true
+                                    text: "It can change"
+                                    help: "The files and folders the plugin may write to. It says so itself, and it writes only when you ask it to."
+                                }
+                                TextCard {
+                                    objectName: "pluginWrites"
+                                    Layout.fillWidth: true
+                                    text: _win.picked ? _win.lines(_win.picked.writes).join("\n") : ""
                                 }
                             }
 
@@ -444,14 +544,14 @@ ApplicationWindow {
                                     text: "Where it is"
                                     help: "The plugin's folder. Remove moves this whole folder to the Recycle Bin."
                                 }
-                                LibraryCard {
+                                TextCard {
                                     objectName: "pluginWhere"
                                     Layout.fillWidth: true
-                                    rows: _win.picked ? [
-                                        { text: _win.picked.folder, detail: _win.picked.shipped
-                                            ? "Comes with the program" : "" },
-                                        { text: _win.picked.dllFile }
-                                    ] : []
+                                    text: _win.picked
+                                        ? _win.picked.folder
+                                            + (_win.picked.shipped ? "  (Comes with the program)" : "")
+                                            + "\n" + _win.picked.dllFile
+                                        : ""
                                 }
                             }
                         }
@@ -486,23 +586,8 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.margins: Style.dp(10)
                         visible: !!_win.picked
-                        items: !_win.picked ? [] : [
-                            { id: "open", text: "Open", kind: "main",
-                              enabled: _win.picked.state === "on",
-                              tip: "Turn the plugin on first." },
-                            { id: _win.picked.state === "on" ? "off" : "on",
-                              text: _win.picked.state === "on" ? "Disable" : "Enable",
-                              kind: "plain",
-                              enabled: _win.picked.state !== "needsUpdate",
-                              tip: "This plugin needs an update before it can be enabled." },
-                            { id: "remove", text: "Remove\u2026", kind: "danger" }
-                        ]
-                        onChosen: (id) => {
-                            if (id === "open") _win.openIt(_win.picked)
-                            else if (id === "on") _win.turnOn(_win.picked)
-                            else if (id === "off") _win.turnOff(_win.picked)
-                            else if (id === "remove") _win.removeIt(_win.picked)
-                        }
+                        items: _win._actions(_win.picked).filter(a => !a.menuOnly)
+                        onChosen: (id) => _win._do(id, _win.picked)
                     }
                 }
             }
