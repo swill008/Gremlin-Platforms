@@ -171,6 +171,49 @@ pub(crate) fn text_to_speech(action: &Element) -> Vec<String> {
     }
 }
 
+/// `root`: finished whatever it carries. The `plugin-command` property (the link to a program
+/// plugin's command, 15-plugins S10) is neutral data and never makes a root unfinished: a
+/// binding is not lost on a Save because a link looks odd.
+pub(crate) fn root(_: &Element) -> Vec<String> {
+    Vec::new()
+}
+
+/// The eight directions of a vJoy hat (`vjoy-hat-direction`).
+const HAT_DIRECTIONS: [&str; 8] = [
+    "north",
+    "north-east",
+    "east",
+    "south-east",
+    "south",
+    "south-west",
+    "west",
+    "north-west",
+];
+
+/// Map to vJoy's two properties for a button that drives a hat direction or half an axis
+/// (05 S185, S186): `vjoy-hat-direction` only on a hat output, one of the eight directions;
+/// `axis-button-end` (`upper` | `lower`) only on an axis output. Absent: as before, no error.
+/// The action itself is `map_to_vjoy.rs`.
+pub(crate) fn map_to_vjoy(action: &Element) -> Vec<String> {
+    let mut errors = Vec::new();
+    let output = text(action, "vjoy-input-type").to_lowercase();
+    if let Some(direction) = value(action, "vjoy-hat-direction") {
+        if output != "hat" {
+            errors.push("A hat direction can only be set on a vJoy hat.".to_owned());
+        } else if !HAT_DIRECTIONS.contains(&direction.as_str()) {
+            errors.push("Choose one of the eight hat directions.".to_owned());
+        }
+    }
+    if let Some(end) = value(action, "axis-button-end") {
+        if output != "axis" {
+            errors.push("Moving an axis to one end can only be set on a vJoy axis.".to_owned());
+        } else if end != "upper" && end != "lower" {
+            errors.push("Choose the upper or the lower end of the axis.".to_owned());
+        }
+    }
+    errors
+}
+
 // ---- new actions (Python `Library.create`: `cls(behavior)` with the label set to the name) ----
 
 /// A new action element: its id (drawn here), then what `body` adds, then the label and
@@ -552,11 +595,9 @@ pub fn register_rules(rules: &mut ActionRules) {
         ("macro", "Macro"),
         ("map-to-logical-device", "Map to Logical Device"),
         ("map-to-mouse", "Map to Mouse"),
-        ("map-to-vjoy", "Map to vJoy"),
         ("map-to-xbox", "Map to Xbox"),
         ("pause-resume", "Pause and Resume"),
         ("response-curve", "Response Curve"),
-        ("root", "Root"),
         ("smart-toggle", "Smart Toggle"),
         ("split-axis", "Split Axis"),
         ("tempo", "Tempo"),
@@ -564,6 +605,8 @@ pub fn register_rules(rules: &mut ActionRules) {
         rules.register(tag, name, finished);
     }
     rules.register("condition", "Condition", condition_rule);
+    rules.register("map-to-vjoy", "Map to vJoy", map_to_vjoy);
+    rules.register("root", "Root", root);
     rules.register(
         "dual-axis-deadzone",
         "Dual Axis Deadzone",
@@ -1294,5 +1337,80 @@ mod tests {
             shown("smart-toggle", InputType::JoystickButton, "delay"),
             "2.0"
         );
+    }
+}
+
+/// The root's link and Map to vJoy's two button properties (15-plugins S10; 05 S185, S186).
+#[cfg(test)]
+mod link_and_vjoy_property_tests {
+    use super::*;
+    use gremlin_core::profile_xml::parse_element;
+
+    fn errors_of(tag: &str, body: &str) -> Vec<String> {
+        let text = format!(
+            "<action id=\"11111111-1111-4111-8111-111111111111\" type=\"{tag}\">{body}</action>"
+        );
+        rules().errors(&parse_element(&text).unwrap())
+    }
+
+    fn prop(kind: &str, name: &str, value: &str) -> String {
+        format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
+    }
+
+    fn vjoy(output: &str, extra: &str) -> Vec<String> {
+        let body = format!(
+            "{}{}{}{extra}",
+            prop("int", "vjoy-device-id", "1"),
+            prop("int", "vjoy-input-id", "1"),
+            prop("input_type", "vjoy-input-type", output)
+        );
+        errors_of("map-to-vjoy", &body)
+    }
+
+    #[test]
+    fn a_root_with_a_link_is_finished() {
+        let link = prop("string", "plugin-command", "elite-dangerous:LandingGearToggle");
+        assert!(errors_of("root", &link).is_empty());
+        // Even an odd value is only data: a Save never drops the binding for it.
+        assert!(errors_of("root", &prop("string", "plugin-command", "odd")).is_empty());
+        assert!(errors_of("root", "").is_empty());
+    }
+
+    #[test]
+    fn a_hat_output_accepts_each_of_the_eight_directions() {
+        for direction in HAT_DIRECTIONS {
+            let extra = prop("string", "vjoy-hat-direction", direction);
+            assert!(vjoy("hat", &extra).is_empty(), "{direction}");
+        }
+    }
+
+    #[test]
+    fn a_hat_direction_is_refused_elsewhere_or_when_unknown() {
+        let north = prop("string", "vjoy-hat-direction", "north");
+        assert_eq!(vjoy("axis", &north).len(), 1);
+        assert_eq!(vjoy("button", &north).len(), 1);
+        let odd = prop("string", "vjoy-hat-direction", "up");
+        assert_eq!(vjoy("hat", &odd).len(), 1);
+        // No property: as today.
+        assert!(vjoy("hat", "").is_empty());
+    }
+
+    #[test]
+    fn an_axis_output_accepts_the_upper_and_lower_end() {
+        for end in ["upper", "lower"] {
+            let extra = prop("string", "axis-button-end", end);
+            assert!(vjoy("axis", &extra).is_empty(), "{end}");
+        }
+    }
+
+    #[test]
+    fn an_axis_end_is_refused_elsewhere_or_when_unknown() {
+        let upper = prop("string", "axis-button-end", "upper");
+        assert_eq!(vjoy("hat", &upper).len(), 1);
+        assert_eq!(vjoy("button", &upper).len(), 1);
+        let odd = prop("string", "axis-button-end", "middle");
+        assert_eq!(vjoy("axis", &odd).len(), 1);
+        assert!(vjoy("axis", "").is_empty());
+        assert!(vjoy("button", "").is_empty());
     }
 }
