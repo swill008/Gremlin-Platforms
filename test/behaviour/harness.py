@@ -36,6 +36,7 @@ PROGRAM_ENV = "GREMLIN_BEHAVIOUR_PROGRAM"
 STICK = "Test Stick"
 STICK_ID = "7e570001-0001-7e57-7e57-000000000001"
 
+PIPE_IDLE_S = 110.0
 START_TIMEOUT_S = 90.0
 # The child's hang watch (test/hang_trace) ends a test program that runs
 # longer than this: the whole session, not one test.
@@ -161,6 +162,7 @@ class Program:
         self.log_path = home / "program-output.txt"
         self.client: ctl.Client | None = None
         self._tree: Any = None
+        self._last_call = time.monotonic()
         self._log: Any = None
 
     def start(self) -> None:
@@ -227,6 +229,7 @@ class Program:
 
     def call(self, name: str, /, **args: Any) -> Any:  # noqa: ANN401
         assert self.client is not None
+        self._last_call = time.monotonic()
         return self.client.call(name, **args)
 
     def send(self, kind: str, number: int, value: Any) -> None:  # noqa: ANN401
@@ -238,10 +241,13 @@ class Program:
 
     def stop(self) -> None:
         if self.client is not None:
-            try:
-                self.client.call("run.stop")
-            except ctl.ClientError:
-                pass
+            # The program drops a connection that is silent for 2 minutes
+            # (core control.rs IDLE): a call on it would only wait.
+            if time.monotonic() - self._last_call < PIPE_IDLE_S:
+                try:
+                    self.client.call("run.stop")
+                except ctl.ClientError:
+                    pass
             self.client.close()
             self.client = None
         if self._tree is not None:

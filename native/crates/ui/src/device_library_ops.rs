@@ -835,6 +835,9 @@ struct PlanTimer {
     generation: u64,
 }
 
+/// What the last refresh read: the devices and the settings.
+type LastRead = (Vec<Value>, Option<Map<String, Value>>);
+
 /// The model's state: the list ([`Library`]) and the changes, plans and steps.
 pub struct Ops {
     pub lib: Library,
@@ -854,7 +857,7 @@ pub struct Ops {
     /// Counts the reads of the list that brought something new (QML's `revision`).
     revision: i32,
     /// The `devices()` and `settings()` of the last read.
-    last_read: Option<(Vec<Value>, Option<Map<String, Value>>)>,
+    last_read: Option<LastRead>,
     /// The next read counts even when its JSON is the same: the stick or the open profile may
     /// have changed.
     stale: bool,
