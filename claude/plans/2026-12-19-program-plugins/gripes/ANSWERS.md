@@ -30,3 +30,8 @@ User 2026-12-19: "7 ok 6, do an image 9, ok"
 - 7: the amber "already used" box with Use Anyway / Change Mine / Change <command>, as in plg-shots/mock/7-in-use.png, in Map to Control, Rebind and Choose your controls.
 - 9: the plugin draws its own Compare; the Library is untouched.
 - 6: picture requested; answer pending.
+
+User 2026-12-19 on 6: "no, I need a gloabal change for the hardware used. if it uses stick xxx, then I can swap stick xxx [mine] for it." / "can this not be on the main screen? Im not sure I want a dedicated screen to do this swap." / "lets put it up top, as it should be step 1"
+- 6: no separate Choose your controls screen. In the Elite window: a Keybinds bar at the top (picker Your keybinds / imported ones, Import Keybinds…, Make Active, "Active in Elite: …"); right under it, for imported keybinds only, the **Their hardware** section (step 1): one line per device in their file with its command count and a drop-down of the user's devices (or "Nothing: leave these empty"); keyboard needs none; their vJoy stays vJoy. The swap is global (every command, every area). The command list then shows theirs → mine per row; a row is changed with Press to Bind Control (exceptions). Pictures: plg-shots/mock/6c-swap-in-main-window.png (hardware section to move to the top).
+
+All answers are in.
