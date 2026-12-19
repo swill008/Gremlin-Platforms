@@ -35,3 +35,15 @@ Button command: `Primary` and `Secondary`, each Device, Key and optional Modifie
 3. A separate program over the control API: a crash can't hurt Gremlin, but it is not a DLL and needs its own copy of the look.
 Facts: Rust has no stable interface between separately built DLLs, so 1 and 2 need the C interface anyway. The program already loads driver DLLs by full path (`native/crates/drivers/src/dll.rs`) and limits the DLL search to its own folder and System32 (`os_win/src/dll_search.rs`).
 A DLL can do anything the user can: plugins are installed by hand, off until the user turns each one on.
+
+## The user's answers (2026-12-19)
+1. A plugin DLL does the work through a small C interface; its window is QML in its own folder, drawn by Gremlin (way 1).
+2. Anyone's plugins are allowed: placed in a plugins folder, with a warning before one is turned on.
+3. The first version lists, searches and maps a command to a control.
+
+## What answer 2 adds
+- The C interface is public: it needs a version number, a written guide and an example plugin, and Gremlin says plainly when a plugin was made for another version.
+- Each plugin is off until turned on; the warning names the plugin, its maker and its folder. A changed DLL (its hash) asks again.
+- A plugin that was running when Gremlin crashed is off at the next start, and Gremlin says so.
+- A plugin never touches the profile itself: it hands Gremlin a command, Gremlin makes the binding, with Undo and History.
+- The plugin's QML runs inside our engine, so it can reach what that engine offers: what it may use has to be limited and checked before the design is final.
