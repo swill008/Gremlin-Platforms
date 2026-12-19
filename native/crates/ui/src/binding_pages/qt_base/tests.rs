@@ -300,3 +300,53 @@ fn the_layout_state_reads_the_engine() {
     assert_eq!(state["rows"][0]["rowKind"], json!("group"));
     assert_eq!(state["undo"], json!(0));
 }
+
+/// A driver that only knows whether its pane has edits.
+struct Stub(std::cell::Cell<bool>);
+
+impl LayoutDriver for Stub {
+    fn role_names(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn row_count(&self) -> usize {
+        0
+    }
+    fn data(&self, _row: i64, _role: i32) -> Option<Value> {
+        None
+    }
+    fn call(&self, _call: BaseCall, _sink: &mut dyn QtSink) -> Value {
+        Value::Null
+    }
+    fn property(&self, _property: BaseProperty) -> Value {
+        Value::Null
+    }
+    fn pane_model(&self) -> usize {
+        0
+    }
+    fn layout_state(&self) -> Value {
+        Value::Null
+    }
+    fn pane_has_edits(&self) -> bool {
+        self.0.get()
+    }
+}
+
+/// PLG-PANE-CHECK: any live page's unsaved pane edits show in the one check the plugins ask,
+/// and a page that is gone no longer counts. Fails on the old code: no registry of live
+/// pages existed (it does not compile there), and the check was never installed, so a plugin's
+/// add was never refused for another page's pane.
+#[test]
+fn any_live_pane_with_edits_is_seen_and_a_gone_page_is_not() {
+    let clean = Rc::new(Stub(std::cell::Cell::new(false)));
+    let dirty = Rc::new(Stub(std::cell::Cell::new(false)));
+    register_live(&(Rc::clone(&clean) as Rc<dyn LayoutDriver>));
+    register_live(&(Rc::clone(&dirty) as Rc<dyn LayoutDriver>));
+    assert!(!any_pane_has_edits());
+    dirty.0.set(true);
+    assert!(any_pane_has_edits());
+    drop(dirty);
+    assert!(!any_pane_has_edits(), "a dropped page's weak entry counts for nothing");
+    // The next registration prunes the dead entry (no leak).
+    register_live(&(Rc::clone(&clean) as Rc<dyn LayoutDriver>));
+    LIVE_DRIVERS.with(|live| assert!(live.borrow().iter().all(|d| d.strong_count() > 0)));
+}

@@ -68,7 +68,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use gremlin_core::event::InputType;
 use serde_json::{json, Value};
@@ -325,6 +325,32 @@ pub trait LayoutDriver {
     fn pane_model(&self) -> usize;
     /// The engine's state for the test helper (E): see the module's contract.
     fn layout_state(&self) -> Value;
+    /// Whether this page's action pane has edits not yet applied (`paneDirty`, read only: no
+    /// step runs, no signal is sent; false while a step runs).
+    fn pane_has_edits(&self) -> bool;
+}
+
+thread_local! {
+    /// The live pages' drivers (weak: a model that is gone drops out), for the plugins'
+    /// "no unsaved edits in any action pane" check (15 S9, PLG-PANE-CHECK). The models and
+    /// the plugin windows' calls are all on the Qt thread, as this is.
+    static LIVE_DRIVERS: RefCell<Vec<Weak<dyn LayoutDriver>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Remembers a page's driver for [`any_pane_has_edits`] (a model's `install`).
+pub fn register_live(driver: &Rc<dyn LayoutDriver>) {
+    LIVE_DRIVERS.with(|live| {
+        let mut live = live.borrow_mut();
+        live.retain(|d| d.strong_count() > 0);
+        live.push(Rc::downgrade(driver));
+    });
+}
+
+/// True when any live page's action pane has edits not yet applied.
+pub fn any_pane_has_edits() -> bool {
+    let drivers: Vec<Rc<dyn LayoutDriver>> =
+        LIVE_DRIVERS.with(|live| live.borrow().iter().filter_map(Weak::upgrade).collect());
+    drivers.iter().any(|d| d.pane_has_edits())
 }
 
 /// One page's engine, its queue and the shown rows.
@@ -585,6 +611,10 @@ fn strings(v: Vec<String>) -> Value {
 }
 
 impl<P: Page> LayoutDriver for Driver<P> {
+    fn pane_has_edits(&self) -> bool {
+        self.engine.try_borrow().is_ok_and(|e| e.pane_dirty())
+    }
+
     fn role_names(&self) -> Vec<String> {
         self.roles.clone()
     }

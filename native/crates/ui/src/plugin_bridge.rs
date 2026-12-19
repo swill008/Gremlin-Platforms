@@ -49,7 +49,7 @@ pub mod qobject {
         /// A call's reply (CONTRACT section 2), or the timeout reply.
         #[qsignal]
         fn answered(self: Pin<&mut PluginBridge>, request_id: i32, reply_json: QString);
-        /// `{"device", "deviceName", "kind", "id", "isVjoy", "vjoyId"?}`.
+        /// `{"device", "deviceName", "kind", "id", "isVjoy", "vjoyId"?, "direction"?}`.
         #[qsignal]
         fn control_pressed(self: Pin<&mut PluginBridge>, json: QString);
         #[qsignal]
@@ -186,6 +186,10 @@ fn pressed_json(heard: &Heard) -> Value {
     });
     if let (Some(n), Value::Object(map)) = (vjoy, &mut out) {
         map.insert("vjoyId".into(), json!(n));
+    }
+    // A pressed hat names its direction (15 S16, PLG-HAT-PRESS).
+    if let (Some(direction), Value::Object(map)) = (&heard.direction, &mut out) {
+        map.insert("direction".into(), json!(direction));
     }
     out
 }
@@ -354,5 +358,30 @@ impl qobject::PluginBridge {
         if let Some(port) = plugins_port::port() {
             port.open_data_folder(&self.id());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn heard(kind: &str, direction: Option<&str>) -> Heard {
+        Heard {
+            guid: "{ABC}".to_owned(),
+            event_type: kind.to_owned(),
+            identifier: vec![1],
+            direction: direction.map(str::to_owned),
+        }
+    }
+
+    /// PLG-HAT-PRESS: a pressed hat's `controlPressed` carries its direction, other controls
+    /// carry none. Fails on the old code: `Heard` had no direction, so the JSON never had one.
+    #[test]
+    fn a_pressed_hat_names_its_direction() {
+        let hat = pressed_json(&heard("hat", Some("north-east")));
+        assert_eq!(hat["kind"], "hat");
+        assert_eq!(hat["direction"], "north-east");
+        let button = pressed_json(&heard("button", None));
+        assert!(button.get("direction").is_none(), "{button}");
     }
 }

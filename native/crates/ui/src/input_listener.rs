@@ -33,12 +33,26 @@ const TYPE_NAMES: [&str; 7] = [
 /// One heard input as the plain map QML gets (`InputListenerModel.plain`): the device's text,
 /// the input type's name and the identifier (a key's scan code and extended flag, or the
 /// input's number).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct Heard {
     pub guid: String,
     pub event_type: String,
     pub identifier: Vec<i64>,
+    /// The hat direction's name (`north` ... `north-west`) when a hat was pressed, kept for the
+    /// plugins' `controlPressed` (PLG-HAT-PRESS). Not part of equality or of [`Heard::to_json`]:
+    /// the rules count one hat once, whatever direction, as before.
+    pub direction: Option<String>,
 }
+
+impl PartialEq for Heard {
+    fn eq(&self, other: &Self) -> bool {
+        self.guid == other.guid
+            && self.event_type == other.event_type
+            && self.identifier == other.identifier
+    }
+}
+
+impl Eq for Heard {}
 
 impl Heard {
     /// `{deviceGuid, eventType, identifier}`.
@@ -60,6 +74,7 @@ impl Heard {
                 .iter()
                 .map(Value::as_i64)
                 .collect::<Option<Vec<_>>>()?,
+            direction: None,
         })
     }
 }

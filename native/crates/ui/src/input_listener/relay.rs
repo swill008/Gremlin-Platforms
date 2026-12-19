@@ -451,10 +451,15 @@ pub fn heard_of(event: &Event) -> Heard {
             extended,
         } => vec![i64::from(scan_code), i64::from(extended)],
     };
+    let direction = match event.value {
+        InputValue::Hat(d) if d != HatDirection::Center => Some(d.name().to_owned()),
+        _ => None,
+    };
     Heard {
         guid: event.device_guid.clone(),
         event_type: event.event_type.name().to_owned(),
         identifier,
+        direction,
     }
 }
 

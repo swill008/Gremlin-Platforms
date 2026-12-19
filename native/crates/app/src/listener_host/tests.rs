@@ -27,6 +27,7 @@ fn heard(event_type: &str, identifier: &[i64]) -> Heard {
         guid: "abc".to_owned(),
         event_type: event_type.to_owned(),
         identifier: identifier.to_vec(),
+        direction: None,
     }
 }
 

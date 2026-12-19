@@ -245,6 +245,27 @@ fn a_hat_counts_unless_centred() {
     assert_eq!(lock(&rig.done).len(), 1);
 }
 
+/// PLG-HAT-PRESS: a heard hat keeps its direction's name (for the plugins' `controlPressed`);
+/// other inputs carry none. Fails on the old code: `Heard` had no `direction` (and the relay
+/// dropped it), so this does not even compile there.
+#[test]
+fn a_heard_hat_keeps_its_direction() {
+    let hat = |direction| {
+        heard_of(&Event::new(
+            InputType::JoystickHat,
+            InputId::Index(1),
+            STICK,
+            InputValue::Hat(direction),
+        ))
+    };
+    assert_eq!(hat(HatDirection::NorthWest).direction.as_deref(), Some("north-west"));
+    assert_eq!(hat(HatDirection::South).direction.as_deref(), Some("south"));
+    assert_eq!(hat(HatDirection::Center).direction, None);
+    assert_eq!(heard_of(&button(STICK, 2, true)).direction, None);
+    // One hat counts once whatever its direction (the rules' equality is unchanged).
+    assert_eq!(hat(HatDirection::North), hat(HatDirection::East));
+}
+
 #[test]
 fn esc_held_for_a_second_cancels_and_a_short_press_does_not() {
     let rig = rig(&["button"], false);

@@ -283,3 +283,24 @@ fn a_plug_or_unplug_reaches_the_window_and_the_run_follows_device_change_behavio
 
     w.finish();
 }
+
+/// PLG-RUNNING: the Run's start/stop hook tells the plugins' windows (`RunningChanged`), so a
+/// plugin window's `profileRunning` signals. Fails on the old code: the hook only told the live
+/// device states, so no `RunningChanged` was ever sent.
+#[test]
+fn a_run_start_or_stop_tells_the_plugin_windows() {
+    use gremlin_ui::plugins_port::{listen, PortEvent};
+    let told = Arc::new(AtomicUsize::new(0));
+    let weak = Arc::downgrade(&told);
+    listen(Box::new(move |event| {
+        let Some(told) = weak.upgrade() else {
+            return false;
+        };
+        if event == PortEvent::RunningChanged {
+            told.fetch_add(1, Ordering::SeqCst);
+        }
+        true
+    }));
+    program_run_watch()();
+    assert!(told.load(Ordering::SeqCst) >= 1, "RunningChanged was told");
+}
