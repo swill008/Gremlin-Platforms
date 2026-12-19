@@ -13,7 +13,7 @@ Status: DESIGNED with the user and checked against the code (`code/README.md`, w
 ## 2. Elite Dangerous: Commands (drawings 3 and 4)
 - Reads the keybinds Elite uses: `StartPreset.4.start` names one file per area (General, Ship, SRV, On Foot); a name can be one of the game's own files.
 - Tabs for the four areas; inside, Elite's own groups in its own order, folding; a closed group says its count and what is in it; Find, Open All, Close All.
-- A command shows what it is bound to. Pick it, press a control, **Map to Control**: Gremlin adds Map to Keyboard or Map to vJoy (with the modifier) to the open profile, ticking the vJoy output when it isn't ticked and saying so, in the chosen mode. A command with nothing Gremlin can send is shown, not offered.
+- A command shows what it is bound to. Pick it, press a control, **Map to Control**: Gremlin adds Map to Keyboard or Map to vJoy (with the modifier) to the open profile, ticking the vJoy output when it isn't ticked and saying so, in the chosen mode. A command with nothing Gremlin can send is shown, not offered. A command on a vJoy hat direction is offered for a button too: Map to vJoy learns to press one hat direction from a button (user, 2026-12-19, answer 1b; `code/README.md`).
 - A control that already does something: shown, and asked: add beside it, or replace.
 - The binding's Note becomes the command's name. The binding remembers plugin and command.
 - **vJoy Order…**: the user confirms once which of Elite's vJoy numbers is which vJoy device.
@@ -37,7 +37,7 @@ Status: DESIGNED with the user and checked against the code (`code/README.md`, w
 Roomy: sections with a heading, space and one job; one line per row; a "?" on each section heading and on rows that have something to explain (the program's one tooltip; the "?" is one shared piece). What the user must know stays on the screen. Small window: sections stack and scroll.
 
 ## 6. Two steps
-1. The plugin system, the Elite plugin's Commands page, the guide and the example.
+1. The plugin system, the Elite plugin's Commands page, Map to vJoy pressing a hat direction from a button, the guide and the example.
 2. Shared keybinds: import, Choose your controls, recommendations, Compare, Make Active with writing to Elite.
 
 ## 7. To be checked with the user in the game
