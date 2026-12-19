@@ -97,3 +97,8 @@ Proposed (not answered yet):
 - The one found most often comes first, then the newest. Each says where it was found. A control that is already used in this mode is shown with what it does now and isn't taken by Use All.
 - Nothing is applied by itself. Only files on this PC are read; nothing is sent anywhere.
 - The program already searches every profile (the Search index): its reader is the one to use.
+
+## The question mark (user, 2026-12-19: "we can add more context with a tool tip, that way it doesnt crowd the gui. with an questionmark?")
+- One line per command; a "?" beside the suggestion opens the program's usual tooltip with where it was found, where it was on the other person's stick, why "Probably", or what uses the control now. It can be reached with the keyboard too.
+- What the user must know before pressing Use stays on the screen (writing guide: a tooltip is never the only place an essential fact lives): the word "Probably" and the tag "In use".
+- The program has no "?" like this today (checked in qml/ 2026-12-19): it becomes one shared piece over the one tooltip owner, so other windows can use it later.
