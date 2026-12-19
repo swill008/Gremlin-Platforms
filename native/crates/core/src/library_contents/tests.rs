@@ -659,14 +659,16 @@ fn a_renamed_sound_is_the_same_and_a_changed_one_is_not() {
     );
 }
 
-/// The words on the map's chips, by node.
-fn chips(map: &MapDoc) -> Vec<&str> {
-    let nodes = map.nodes.as_array().unwrap().iter();
-    nodes.filter_map(|n| n["friendly"].as_str()).collect()
+/// What the map's labels say: the control and what it does.
+fn does(map: &MapDoc) -> Vec<(&str, &str)> {
+    let labels = map.labels.iter();
+    labels.map(|l| (&*l.input, &*l.output)).collect()
 }
 
+/// 10 S79: the map is drawn as it is stored, and what each control does stands beside it.
+/// Old code: the words went into the map's own chips, and its circles grew with them.
 #[test]
-fn the_map_says_what_each_control_does_or_its_name() {
+fn the_map_stays_as_stored_and_its_labels_say_what_each_control_does() {
     let mut one = setup();
     one.binds
         .push(Bind("Landing", "button", 1, vec![vjoy(2, "button", 8)]));
@@ -674,31 +676,59 @@ fn the_map_says_what_each_control_does_or_its_name() {
     one.binds.push(Bind("Landing", "axis", 1, Vec::new()));
     let read = one.read(0);
     let map = read.map("", "does");
+    assert_eq!(map.nodes, one.module["nodes"]);
     assert_eq!(
-        chips(&map),
+        does(&map),
         [
-            "Button 1: vJoy 1 \u{b7} Button 1",
-            "Button 3: No binding",
-            "X Axis: vJoy 1 \u{b7} X Axis",
+            ("Button 1", "vJoy 1 \u{b7} Button 1"),
+            ("Button 3", ""),
+            ("X Axis", "vJoy 1 \u{b7} X Axis"),
         ]
     );
-    assert_eq!(map.nodes[0]["src"], json!("pictures/photo.png"));
+    let names: Vec<&str> = map.labels.iter().map(|l| &*l.name).collect();
+    assert_eq!(names, ["Trigger", "", ""]);
     assert_eq!(
         map.pictures,
         vec![("photo.png".to_owned(), b"the stick".to_vec())]
     );
     assert_eq!(
-        chips(&read.map("Landing", "does")),
+        does(&read.map("Landing", "does")),
         [
-            "Button 1: vJoy 2 \u{b7} Button 8",
-            "Button 3: No binding",
-            "X Axis: vJoy 1 \u{b7} X Axis",
+            ("Button 1", "vJoy 2 \u{b7} Button 8"),
+            ("Button 3", ""),
+            ("X Axis", "vJoy 1 \u{b7} X Axis"),
         ]
     );
-    // The chip's own name, the control's name, its plain name.
+    let plain = read.map("Default", "names");
+    assert_eq!((plain.nodes, plain.labels), (map.nodes, Vec::new()));
+}
+
+/// A label points at the control's hotspot, at the chip when that is hidden or missing, and
+/// at its own place in a group; a control that is on the map twice has one label.
+#[test]
+fn a_label_knows_its_controls_place() {
+    let mut one = setup();
+    one.module["nodes"] = json!([
+        {"id": "a", "kind": "btn", "hwId": 1, "hotFx": 0.125, "hotFy": 0.25, "chipFx": 0.5, "chipFy": 0.5},
+        {"id": "b", "kind": "btn", "hwId": 1, "hotFx": 0.75, "hotFy": 0.75},
+        {"id": "c", "kind": "btn", "hwId": 2, "hotFx": 0.125, "hotFy": 0.25, "hotHidden": true,
+         "chipFx": 0.5, "chipFy": 0.625},
+        {"id": "g", "kind": "group", "chipFx": 0.25, "chipFy": 0.5, "members": [
+            {"kind": "hat", "hwId": 1},
+            {"kind": "btn", "hwId": 3, "ox": 0.125, "oy": 0.25},
+        ]},
+    ]);
+    let map = one.read(0).map("", "does");
+    let places: Vec<(&str, f64, f64)> =
+        map.labels.iter().map(|l| (&*l.input, l.fx, l.fy)).collect();
     assert_eq!(
-        chips(&read.map("Default", "names")),
-        ["Trigger", "Button 3", "Slider"]
+        places,
+        [
+            ("Button 1", 0.125, 0.25),
+            ("Button 2", 0.5, 0.625),
+            ("Hat 1", 0.25, 0.5),
+            ("Button 3", 0.375, 0.75),
+        ]
     );
 }
 

@@ -35,7 +35,7 @@ ColumnLayout {
     readonly property bool large: wantsLarge && tab === "map" && single
     property bool wantsLarge: false
     // A low window gives the other tabs the room: only the name stays above them.
-    readonly property bool brief: single && tab !== "overview" && height < Style.dp(520)
+    readonly property bool brief: single && tab !== "overview" && height < Style.dp(narrow ? 640 : 520)
 
     // | Tabs
 

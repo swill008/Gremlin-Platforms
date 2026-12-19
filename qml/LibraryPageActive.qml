@@ -31,7 +31,6 @@ Item {
     // What to do with the user's edits: "new" | "replace" | "drop" (asked only when `edited`).
     property string edits: "new"
     readonly property var edited: plan && plan.ok && plan.edited ? plan.edited : null
-    readonly property var replacedModes: plan && plan.ok ? (plan.replacedModes || []) : []
     readonly property bool running: typeof backend !== "undefined" && !!backend && backend.gremlinActive === true
     readonly property string refused: running ? "The profile is running."
         : !plan ? "" : !plan.ok ? plan.error : (plan.refused || "")
@@ -61,11 +60,6 @@ Item {
     function accept() {
         lib.makeActive(sourceKey, _before.choices(), edited ? edits : "")
     }
-    function modesText() {
-        var n = replacedModes.length
-        return "It replaces this stick's bindings in " + n + (n === 1 ? " mode: " : " modes: ") + replacedModes.join(", ") + "."
-    }
-
     Connections {
         target: _page.lib
         function onResult(res) {
@@ -94,16 +88,6 @@ Item {
                 visible: text.length > 0
                 color: Style.fg
             }
-            Label {
-                objectName: "libraryActiveModes"
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                textFormat: Text.PlainText
-                visible: _page.replacedModes.length > 0
-                text: _page.modesText()
-                color: Style.fg
-            }
-
             // The user's edits since the active configuration was saved (S76).
             Rectangle {
                 objectName: "libraryActiveEdited"
