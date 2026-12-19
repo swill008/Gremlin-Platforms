@@ -7,6 +7,7 @@
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 
 import Gremlin.Menus
@@ -97,12 +98,12 @@ Item {
             text: "More"
             contentItem: RowLayout {
                 spacing: Style.dp(10)
-                Label { text: _more.text; color: Style.fg }
+                Label { text: _more.text; color: _more.U.Universal.foreground }
                 Text {
                     text: "\uF282"
                     font.family: Style.iconFont
                     font.pixelSize: Style.dp(12)
-                    color: Style.fg
+                    color: _more.U.Universal.foreground
                 }
             }
             onClicked: _menu.openBelow(_more)

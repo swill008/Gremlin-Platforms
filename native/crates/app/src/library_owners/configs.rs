@@ -14,7 +14,7 @@ use gremlin_core::library::{
     os_strerror, setup_title, Active, DeviceRow, ImportTexts, LibResult, OsStyle, GMAP_EXT,
 };
 use gremlin_core::library_build::as_uri;
-use gremlin_core::library_contents::{compare, need_state, Contents};
+use gremlin_core::library_contents::{compare, need_state, Contents, MapLabel};
 use gremlin_core::library_copy::ProfilePort;
 use gremlin_core::library_profiles::background;
 use gremlin_core::modules::guid_key;
@@ -49,10 +49,11 @@ fn object(value: Value) -> Map<String, Value> {
 }
 
 /// The picture names in `value` as the file URLs they were taken out to.
-fn rewrite_refs(value: &mut Value, urls: &HashMap<String, String>) {
+pub(super) fn rewrite_refs(value: &mut Value, urls: &HashMap<String, String>) {
     match value {
         Value::String(text) => {
-            if let Some(url) = urls.get(text.as_str()) {
+            let file = text.strip_prefix("pictures/");
+            if let Some(url) = file.and_then(|file| urls.get(file)) {
                 text.clone_from(url);
             }
         }
@@ -270,7 +271,7 @@ impl AppLibraryOwners {
     }
 
     /// `map_doc(key, mode, show)`'s answer: the map's nodes with the pictures taken out to
-    /// the photo folder, and the picture shown for the device.
+    /// the photo folder, what each control does, and the picture shown for the device.
     pub(super) fn map_answer(&self, key: &str, mode: &str, show: &str) -> Value {
         self.with_world(|world| {
             let contents = match self.read_contents(world, key) {
@@ -295,6 +296,7 @@ impl AppLibraryOwners {
                 "ok": true,
                 "error": "",
                 "nodes": nodes,
+                "labels": doc.labels.iter().map(MapLabel::json).collect::<Vec<_>>(),
                 "photo": self.photo_url_of(key),
             })
         })
