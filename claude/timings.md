@@ -2935,3 +2935,10 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-19 | Lead: program plugins build contract, workspace members, 10 worktrees | lead planning | - | ~6 min | 07:03-07:09 |
 | 2026-12-19 | Program plugins step 1: 10 builder agents side by side (2 Opus, 8 Sonnet), no cargo | agent feature | 15-45 min each (rough guess) | 2-17 min each (FFI 2, ELITE-UI 3, LINK 3, EXAMPLE 4, QML 5, DOCS 5, CORE 7, VJOY 10, ELITE 10, HOST 17) | 07:11-07:28 |
 | 2026-12-19 | Lead: merge 9 branches (no conflicts), validity reconcile, plugins folder setting, deploy script, check + clippy + partial Rust tests, 5 fixes, merge HOST | lead merge + fixes | - | ~8 min | 07:21-07:29 |
+| 2026-12-19 | Program plugins: batch build (program, helper, ctl, tester, 2 plugin DLLs) + deploy | lead build | 3-6 min (rough guess) | 1m50 build, ~2 min with deploy | 07:30-07:31 |
+| 2026-12-19 | Program plugins: full Rust run 1 (fmt, clippy, all tests): 8 failures + lint, fixed | full test run | 7-10 min | 10 min + ~4 min fixes | 07:32-07:46 |
+| 2026-12-19 | FIX (Sonnet): three host gaps (hat press, pane check, running) | agent fix | 10-20 min (rough guess) | 2 min | 07:32-07:34 |
+| 2026-12-19 | E2E (Sonnet): end-to-end plugins window test, 9 pass + 1 real bug found | agent test writing | 20-30 min (rough guess) | 11 min | 07:32-07:43 |
+| 2026-12-19 | Program plugins: full Rust run 2: all pass | full test run | ~10 min | 9 min | 07:43-07:52 |
+| 2026-12-19 | Program plugins: rebuild + Python (1851 pass, 1 QML fail) + audit + window tests (6 fail: Help chapter count) | full test run | ~25 min | 16 min | 07:52-08:08 |
+| 2026-12-19 | Lead: lint, QML test and Help count fixes; window suite again (190, all pass); screenshots vs drawings | lead fixes + full window run | - | ~20 min | 08:08-08:28 |
