@@ -979,11 +979,14 @@ def lib_open(pc: PC) -> None:
     wtools.resize(pc.ui, LIBRARY, 1300, 1300)
 
 
-def lib_import(pc: PC, path: Path) -> dict[str, Any]:
-    """File > Import Device… in the Library; returns the record it made."""
+def lib_import(pc: PC, path: Path, *, own: bool = False) -> dict[str, Any]:
+    """File > Import Device… in the Library; returns the record it made. own:
+    the file is of a stick of this PC (the page offers no separate device), so
+    it is added to that stick and the record is the stick's."""
     ui = pc.ui
     lib_open(pc)
     before = {r["key"] for r in lib_records(pc)}
+    before_setups = {s["key"] for r in lib_records(pc) for s in r["setups"]}
     pc.p.call("test.answer_dialog", path=str(path))
     wtools.click(ui, LIBRARY, [24, 16])
     row = still_row(
@@ -1006,8 +1009,22 @@ def lib_import(pc: PC, path: Path) -> dict[str, Any]:
         lambda r: not any(i["text"] == "Checking…" for i in r),
         "the import page's file",
     )
-    wtools.set_value(ui, LIBRARY, "libraryPageStick", lh.SEPARATE)
+    if not own:
+        wtools.set_value(ui, LIBRARY, "libraryPageStick", lh.SEPARATE)
     ui.press(LIBRARY, "libraryButton_main")
+    if own:
+        wait_until(
+            "the new configuration",
+            lambda: {s["key"] for r in lib_records(pc) for s in r["setups"]}
+            - before_setups,
+            20.0,
+        )
+        lh.wait_page_closed(ui, "import", 30.0)
+        return next(
+            r
+            for r in lib_records(pc)
+            if any(s["key"] not in before_setups for s in r["setups"])
+        )
     wait_until(
         "the new record", lambda: {r["key"] for r in lib_records(pc)} - before, 20.0
     )
@@ -1146,11 +1163,12 @@ def test_5_library_make_active_puts_the_bindings_in_the_open_profile(
     go into the open profile)."""
     pc = make_pc("b5", sender=True)
     ui = pc.ui
-    rec = lib_import(pc, sent.window_file)
+    old = {s["key"] for r in lib_records(pc) for s in r["setups"]}
+    rec = lib_import(pc, sent.window_file, own=True)
     assert pc.inputs() == [("Default", "button", 3), ("Default", "button", 40)]
     # The configuration has no name (the file had none): its row shows its
     # date (10 S73); Make Active (10 S81) puts it on the stick.
-    setup = rec["setups"][0]["key"]
+    setup = next(s["key"] for s in rec["setups"] if s["key"] not in old)
     lh.select_setup(ui, rec["key"], setup)
     lh.press_button(ui, "active")
     lh.wait_page(ui, "active")
