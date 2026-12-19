@@ -1020,7 +1020,7 @@ def lib_select(pc: PC, rec: dict[str, Any]) -> None:
     wtools.wait(
         pc.ui,
         LIBRARY,
-        lambda r: bool(wtools.named_all(r, "libraryButton_copy")),
+        lambda r: bool(wtools.named_all(r, "libraryButton_save")),
         "the Copy button of the chosen row",
     )
 
@@ -1029,7 +1029,7 @@ def lib_copy_to_b(pc: PC, rec: dict[str, Any]) -> list[Item]:
     """Select the record, Copy…, choose B's stick; returns the window's rows."""
     ui = pc.ui
     lib_select(pc, rec)
-    ui.press(LIBRARY, "libraryButton_copy")
+    lh.press_button(ui, "copy")
     wtools.wait(
         ui,
         LIBRARY,
@@ -1187,7 +1187,7 @@ def test_6_copy_while_the_profile_runs_is_refused_and_writes_nothing(
     try:
         lib_select(pc, rec)
         try:
-            ui.press(LIBRARY, "libraryButton_copy")
+            lh.press_button(ui, "copy")
             wtools.wait(
                 ui,
                 LIBRARY,

@@ -444,7 +444,7 @@ def test_name_description_made_by_and_dates_travel_through_export_and_import(
     out.unlink(missing_ok=True)
     pc.p.call("test.answer_dialog", path=str(out))
     lh.press_button(ui, "export")
-    wait_until("the file", out.is_file, 20.0)
+    wait_until("the file", lambda: bool(pc.p.call("state")) and out.is_file(), 30.0)
     label = ph.gmap(out)["label"]
     assert label["name"] == "Cockpit", label
     assert label["note"] == "A wide description", label
@@ -475,7 +475,11 @@ def test_name_description_made_by_and_dates_travel_through_export_and_import(
     odev = lh.device_key(other.ui, NAME)
     lh.select_setup(other.ui, odev, got[0]["key"])
     lh.press_button(other.ui, "export")
-    wait_until("the second file", again.is_file, 20.0)
+    wait_until(
+        "the second file (the message says: %s)" % lh.says(other.ui),
+        lambda: bool(other.p.call("state")) and again.is_file(),
+        30.0,
+    )
     assert ph.gmap(again)["label"]["madeBy"] == "Alex"
 
 
@@ -597,9 +601,9 @@ def test_the_device_map_tab_shows_the_map_as_stored(
         pc.ui,
         LIBRARY,
         lambda r: any(
-            i["name"] == "libraryMapCard" and "Button 1" in str(i["text"]) for i in r
+            i["name"] == "libraryMapLeft" and "Button 1" in str(i["text"]) for i in r
         ),
-        "the chip of Button 1 on the map",
+        "the label box of Button 1 on the map",
     )
 
 

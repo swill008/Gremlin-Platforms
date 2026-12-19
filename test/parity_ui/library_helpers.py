@@ -230,8 +230,10 @@ def press_button(ui: Ui, button: str) -> None:
     ui.press(LIBRARY, "libraryButton_more")
     text = MORE_TEXT.get(button, "")
     deadline = time.monotonic() + WAIT_S
+    places: list[Any] = []
     while True:
-        rows = [i for i in read(ui) if i.get("popup")]
+        # (the menu's own container row also carries the first entry's text)
+        rows = [i for i in read(ui) if i.get("popup") and i["kind"] != "item"]
         row = next(
             (
                 i
@@ -240,7 +242,9 @@ def press_button(ui: Ui, button: str) -> None:
             ),
             None,
         )
-        if row:
+        # The menu slides open: click once three reads agree on its place.
+        places.append((row["x"], row["y"]) if row else None)
+        if row and len(places) >= 3 and len(set(places[-3:])) == 1:
             wtools.click(ui, LIBRARY, wtools.centre(row))
             return
         assert time.monotonic() < deadline, f"no '{button}' button or More entry"
