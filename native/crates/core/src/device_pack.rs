@@ -55,7 +55,7 @@ const LOGICAL_KEY: &str = "logical-device";
 const OSC_KEYS: [&str; 4] = ["inputs", "server", "targets", "feedback"];
 const OSC_NAME: &str = "osc:";
 const KEY_NAME: &str = "key:";
-const MAP_VIEW_KEYS: [&str; 10] = [
+pub(crate) const MAP_VIEW_KEYS: [&str; 10] = [
     "gridOn",
     "snapOn",
     "snapEntOn",
@@ -403,7 +403,7 @@ fn dict_of(v: Option<&Value>) -> Doc {
 }
 
 /// `Path(text).name`: the last part, either separator; "" for "." and "".
-fn path_name(text: &str) -> String {
+pub(crate) fn path_name(text: &str) -> String {
     let trimmed = text.trim_end_matches(['/', '\\']);
     let name = trimmed.rsplit(['/', '\\']).next().unwrap_or("");
     if name == "." {
@@ -790,7 +790,7 @@ pub fn safe_picture_name(name: &str, fallback: &str) -> String {
 }
 
 /// `member_kind(node, member)`: "btn", "axis" or "hat".
-fn member_kind(node: &Value, member: &Value) -> &'static str {
+pub(crate) fn member_kind(node: &Value, member: &Value) -> &'static str {
     let own = member
         .get("kind")
         .filter(|v| truthy(v))
@@ -4474,8 +4474,12 @@ pub mod xml_error;
 
 use sounds::SoundPlan;
 
+pub(crate) use describe::{
+    base_name, calibration_text, groups_lines, logical_lines, mouse_word, osc_lines, view_lines,
+};
 pub use describe::{driver_notes, history_module_text, needs};
 pub use export::{pack_mode_inputs, pack_modes, ExportInfo, ExportPlan, ExportWorld, PackExport};
+pub(crate) use facts::{and_list, named};
 pub use facts::{Facts, LinkFact};
 pub use new_device::{ImportDevice, ImportPieces, ModulePiece};
 pub use undo::{has_actions, ImportUndo, LastImport, UndoOutcome};

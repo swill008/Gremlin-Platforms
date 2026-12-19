@@ -349,20 +349,41 @@ pub fn axis_long_name(id: &IdKey) -> String {
     }
 }
 
+/// The names the user gave the controls of a module file (`claim.friendly`).
+pub fn friendly_names(doc: &Map<String, Value>) -> Map<String, Value> {
+    doc.get("claim")
+        .and_then(|claim| claim.get("friendly"))
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// One of those names by its key ("button:3", "key:30", "osc:<uid>"); "" when it has none.
+pub fn friendly_name(names: &Map<String, Value>, key: &str) -> String {
+    match names
+        .get(key)
+        .filter(|v| crate::device_zip::truthy(Some(*v)))
+    {
+        Some(Value::String(name)) => name.trim().to_owned(),
+        Some(other) => other.to_string(),
+        None => String::new(),
+    }
+}
+
+/// The name of a control by its kind and number; a map chip's "btn" is a button.
+pub fn control_friendly(names: &Map<String, Value>, kind: &str, number: i64) -> String {
+    let kind = if kind == "btn" { "button" } else { kind };
+    friendly_name(names, &format!("{kind}:{number}"))
+}
+
 /// An axis as a message about a module file or pack names it: the user's own name in the
 /// file's claim, else the one axis table's ("X Axis"; 02 S150, D-GG6-WORDS).
 pub fn axis_name_in(doc: &Map<String, Value>, number: i64) -> String {
-    let own = doc
-        .get("claim")
-        .and_then(|claim| claim.get("friendly"))
-        .and_then(|names| names.get(format!("axis:{number}")))
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .trim();
+    let own = control_friendly(&friendly_names(doc), "axis", number);
     if own.is_empty() {
         numbered_axis(has_numbered_axes(doc), number)
     } else {
-        own.to_owned()
+        own
     }
 }
 

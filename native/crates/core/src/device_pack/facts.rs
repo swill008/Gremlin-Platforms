@@ -57,7 +57,7 @@ struct Place {
 type Use = (PackRef, Vec<usize>);
 
 /// "a, b and c".
-fn and_list(parts: &[String]) -> String {
+pub(crate) fn and_list(parts: &[String]) -> String {
     match parts {
         [] => String::new(),
         [only] => only.clone(),
@@ -67,7 +67,7 @@ fn and_list(parts: &[String]) -> String {
 
 /// Controls by name, each kind by number: "Button 1, Button 2 and Hat 1". Four or more buttons
 /// or hats in a row are "Button 65 to Button 128".
-fn named(controls: &[(&str, i64, String)]) -> String {
+pub(crate) fn named(controls: &[(&str, i64, String)]) -> String {
     let mut kinds: Vec<&str> = Vec::new();
     for (kind, _, _) in controls {
         if !kinds.contains(kind) {
