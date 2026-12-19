@@ -76,6 +76,7 @@ impl Memo {
 
     /// Forgets the readings of device files: what they say in words of live facts (vJoy
     /// module names, control names, the unclaimed-output warning) may have changed.
+    #[cfg(any(test, feature = "qt"))]
     pub(super) fn clear_readings(&mut self) {
         self.contents.clear();
     }
@@ -234,6 +235,8 @@ impl AppLibraryOwners {
     }
 
     /// A notice says what readings are worded with may have changed: they are read again.
+    /// The Qt program's notice follower calls it (`program_screens::follow_library_changes`).
+    #[cfg(feature = "qt")]
     pub fn forget_readings(&self) {
         self.memo().clear_readings();
     }

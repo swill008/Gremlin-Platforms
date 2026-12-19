@@ -96,7 +96,11 @@ impl Rig {
 
     /// An edit of the profile open now, as Device Bindings makes it.
     fn edit_open(&self, edit: impl FnOnce(&mut ProfileModel)) {
-        edit(lock(&self.open.profile).as_mut().expect("a profile is open"));
+        edit(
+            lock(&self.open.profile)
+                .as_mut()
+                .expect("a profile is open"),
+        );
     }
 
     fn with<R>(&self, f: impl FnOnce(&LibraryBuild<'_>, &Copier<'_>) -> R) -> R {
