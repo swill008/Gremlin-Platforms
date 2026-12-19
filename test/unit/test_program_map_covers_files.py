@@ -139,6 +139,15 @@ def _program_units() -> list[tuple[str, list[str]]]:
             file_unit(path, *(_rel(p) + "/" for p in path.parents
                               if native in p.parents))
 
+    # Program plugins (page 15): every file under plugins/, or a folder above it
+    # inside plugins/ (not plugins/ itself: its name is in every page).
+    plugins_dir = _ROOT / "plugins"
+    if plugins_dir.is_dir():
+        for path in sorted(plugins_dir.rglob("*")):
+            if path.is_file():
+                file_unit(path, *(_rel(p) + "/" for p in path.parents
+                                  if plugins_dir in p.parents))
+
     units.append(("joystick_gremlin.py", ["joystick_gremlin.py"]))
     units.append(("input_tester.py", ["input_tester.py"]))
     units.append(("dill/", ["dill/"]))
@@ -191,7 +200,7 @@ def test_every_program_file_is_on_a_map_page() -> None:
 # (`gremlin/`, `joystick_gremlin.py`, `input_tester.py` went at the J3 gate).
 _PROGRAM_TOPS = {
     "gremlin", "gremlin_ctl", "qml", "theme", "action_plugins", "dill",
-    "vigem", "vjoy", "native", "joystick_gremlin.py", "input_tester.py",
+    "vigem", "vjoy", "native", "plugins", "joystick_gremlin.py", "input_tester.py",
 }
 # How the pages mark a path as history: one of these words in the same
 # table cell or bullet lead as the path, or within 120 characters after it

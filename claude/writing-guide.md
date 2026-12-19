@@ -100,6 +100,7 @@ name, so the reader knows which one.
 ### Tooltips
 
 - One sentence, at most two, saying what the control does or why it's grey.
+- Exception (D-PROGRAM-PLUGINS, 2026-12-19): the "?" on a section heading of a plugin window may hold up to three short sentences: what the section is for and what to do.
 - Never the only place an essential fact lives: if the reader must know it,
   it goes on the screen.
 - No full stop after a fragment; a full stop after a full sentence.

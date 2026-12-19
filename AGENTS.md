@@ -480,6 +480,7 @@ and `Spec:` lines as Python code (a pure move uses `Spec: none (no behaviour cha
   - `os_win/` - `windows`-crate calls: SendInput, hooks, raw input. `unsafe` lives here.
   - `drivers/` - dill, vJoy, ViGEm, HidHide wrappers over `libloading`. `unsafe` lives here.
   - `actions/` - the built-in actions.
+  - `plugin_elite/`, `plugin_example/` - program plugins (`cdylib`s, not linked into the program): Elite Dangerous: Commands and the example plugin. The program loads them only through `drivers`. Their C exports are the only `unsafe` they need, each with a `// SAFETY:` line.
   - `scripting/` - PyO3 embedding and the script bindings. The only crate that takes the GIL.
   - `ui/` - cxx-qt backend objects.
   - `app/` - the binary: `main`, start-up, thread wiring.
@@ -549,6 +550,8 @@ Ask the owner; don't answer the question a second time somewhere else.
   Every `unsafe` block has a `// SAFETY:` line saying why it holds.
 - Load DLLs with `libloading` only, in one `dll` module per driver. The vJoy loader
   refuses `vJoyInterface.dll` unless `GREMLIN_REAL_VJOY=1`.
+- Program plugins (`claude/program-map/15-plugins.md`): the loader is `drivers/src/plugin_dll.rs`, the one place that loads a plugin DLL (`libloading`, `unsafe`, `// SAFETY:`); everything else about plugins is in `core::plugins` (no Qt) and the app host. A plugin is called from its own thread through `core::threads`, with a time limit, never from the Qt thread. Tests and test mode never load a plugin from the real plugins folder (`real_mode::refused()`); a test plugin loads only with `GREMLIN_TEST_PLUGINS=1` from the folder named by `GREMLIN_TEST_PLUGINS_DIR`.
+- A plugin never touches the profile, vJoy, ViGEm or hardware. It hands the program a request (a binding to add) and the profile's normal owner makes it. Plugin windows use only the `plugin` bridge object and the pieces in `import Gremlin.Shared`; the "?" is the one `HelpMark`.
 - A driver edge is a trait with a fake (`JoystickSource`, `VJoyOutput`, `XboxOutput`);
   tests and the test seam pick the fake at start-up.
 - The dill callback only enqueues: a bounded `try_send`, no blocking, no GIL, no Qt, no
