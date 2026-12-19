@@ -256,6 +256,21 @@ pub const FIELDS: &[(&str, &[Field])] = &[
                 Kind::Bool,
                 Some("False"),
             ),
+            // 05 S185, S186: written only for a hat, and an Absolute axis; "" not set.
+            f(
+                "vjoy_hat_direction",
+                "vjoy-hat-direction",
+                "string",
+                Kind::Str,
+                Some(""),
+            ),
+            f(
+                "axis_button_end",
+                "axis-button-end",
+                "string",
+                Kind::Str,
+                Some(""),
+            ),
         ],
     ),
     (

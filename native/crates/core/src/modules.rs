@@ -29,7 +29,9 @@ use crate::clock::Clock;
 use crate::event::{
     HatDirection, InputId, InputType, InputValue, UUID_KEYBOARD, UUID_LOGICAL_DEVICE,
 };
-use crate::output::{ButtonHolds, VJoyWrite, VJoyWriter, XboxTarget, XboxValue, XboxWriter};
+use crate::output::{
+    ButtonHolds, VJoyHold, VJoyWrite, VJoyWriter, ValueHolds, XboxTarget, XboxValue, XboxWriter,
+};
 use crate::run_scope::{ActionTimer, AtStop, RunScope};
 use crate::sync::lock;
 use crate::trace::{self, Tracer};
@@ -2192,6 +2194,9 @@ struct OutputState {
     last_write_at: Option<Duration>,
     /// Who holds each vJoy button through Map to vJoy.
     holds: ButtonHolds,
+    /// Who holds each vJoy hat direction and axis end through Map to vJoy from a button
+    /// (05 S185, S186).
+    values: ValueHolds,
     /// Why a vJoy device couldn't be opened; not for one another program uses or one the
     /// driver doesn't list. Empty while the driver works.
     open_failed: BTreeMap<u32, String>,
@@ -2475,6 +2480,7 @@ impl OutputModule {
                 .collect();
             let held: Vec<u32> = std::mem::take(&mut state.held).into_iter().collect();
             state.holds.clear();
+            state.values.clear();
             (timers, held)
         };
         for timer in timers {
@@ -2633,10 +2639,35 @@ impl OutputModule {
     /// Sends a value to a claimed vJoy output (`output.write_vjoy`), whoever holds it: a
     /// button let go here is let go for its holders too.
     pub fn write_vjoy_outcome(&self, vjoy_id: u32, write: VJoyWrite) -> WriteOutcome {
-        if let VJoyWrite::Button(button, false) = write {
-            lock(&self.state).holds.overrule(vjoy_id, button);
+        {
+            let mut state = lock(&self.state);
+            if let VJoyWrite::Button(button, false) = write {
+                state.holds.overrule(vjoy_id, button);
+            }
+            state.values.overrule(vjoy_id, write);
         }
         self.send_vjoy(vjoy_id, write)
+    }
+
+    /// Map to vJoy's hat direction or axis end from a button
+    /// ([`VJoyWriter::hold_vjoy_value`]). The state lock is never held over the write.
+    fn hold_value(&self, vjoy_id: u32, hold: VJoyHold, source: u64, pressed: bool) -> bool {
+        let write = {
+            let mut state = lock(&self.state);
+            if pressed {
+                Some(state.values.press(vjoy_id, hold, source))
+            } else {
+                state.values.release(vjoy_id, hold, source)
+            }
+        };
+        let Some(write) = write else {
+            return true;
+        };
+        let written = self.send_vjoy(vjoy_id, write) == WriteOutcome::Written;
+        if pressed && !written {
+            lock(&self.state).values.unpress(vjoy_id, hold, source);
+        }
+        written
     }
 
     /// Map to vJoy's button ([`VJoyWriter::hold_vjoy_button`]). The state lock is never held
@@ -3206,8 +3237,20 @@ impl VJoyWriter for OutputModule {
         self.hold_button(vjoy_id, button, source, pressed)
     }
 
+    fn hold_vjoy_value(
+        &mut self,
+        vjoy_id: u32,
+        hold: VJoyHold,
+        source: u64,
+        pressed: bool,
+    ) -> bool {
+        self.hold_value(vjoy_id, hold, source, pressed)
+    }
+
     fn forget_vjoy_holds(&mut self) {
-        lock(&self.state).holds.clear();
+        let mut state = lock(&self.state);
+        state.holds.clear();
+        state.values.clear();
     }
 }
 
@@ -5133,6 +5176,44 @@ mod tests {
         r.module.hold_vjoy_button(1, 1, 11, true);
         r.module.hold_vjoy_button(1, 1, 11, false);
         assert!(!script.is_pressed());
+    }
+
+    // 05 S185, S186, 06 S195: the output module holds hat directions and axis ends from
+    // buttons: two cardinal neighbours give the diagonal, a release returns to what is still
+    // held, a script's write overrules, and no hold outlives Stop's forgetting.
+    #[test]
+    fn hat_directions_and_axis_ends_held_by_buttons() {
+        let mut r = rig("value-holds");
+        let (vjoy, _) = script_vjoy(&r);
+        r.module.run_started(r.scope.clone());
+        let hat = vjoy.device(1).hat(1);
+        let north = VJoyHold::Hat(1, HatDirection::North);
+        let east = VJoyHold::Hat(1, HatDirection::East);
+        assert!(r.module.hold_vjoy_value(1, north, 10, true));
+        assert_eq!(hat.direction(), HatDirection::North);
+        assert!(r.module.hold_vjoy_value(1, east, 11, true));
+        assert_eq!(hat.direction(), HatDirection::NorthEast);
+        assert!(r.module.hold_vjoy_value(1, north, 10, false));
+        assert_eq!(hat.direction(), HatDirection::East);
+        assert!(r.module.hold_vjoy_value(1, east, 11, false));
+        assert_eq!(hat.direction(), HatDirection::Center);
+        // A script's write overrules: the holder's release changes nothing.
+        r.module.hold_vjoy_value(1, north, 10, true);
+        hat.set_direction(HatDirection::South);
+        r.module.hold_vjoy_value(1, north, 10, false);
+        assert_eq!(hat.direction(), HatDirection::South);
+        // An axis end; Stop (and Pause) forget the holds: the forgotten one is not returned to.
+        let axis = vjoy.device(1).axis(Some(1), None);
+        r.module
+            .hold_vjoy_value(1, VJoyHold::Axis(1, 1.0), 10, true);
+        assert!((axis.value() - 1.0).abs() < 0.01, "{}", axis.value());
+        r.module.forget_vjoy_holds();
+        r.module
+            .hold_vjoy_value(1, VJoyHold::Axis(1, -1.0), 11, true);
+        assert!((axis.value() + 1.0).abs() < 0.01, "{}", axis.value());
+        r.module
+            .hold_vjoy_value(1, VJoyHold::Axis(1, -1.0), 11, false);
+        assert!(axis.value().abs() < 0.01, "{}", axis.value());
     }
 
     // trace.output: the last value written is kept for buttons too (a bool is a number in

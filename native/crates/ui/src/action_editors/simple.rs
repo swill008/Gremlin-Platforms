@@ -171,6 +171,20 @@ const SHAPES: &[&str] = &["center", "one-end"];
 const GENTLE_ENDS: &[&str] = &["start", "end"];
 
 /// Every table-driven editor.
+/// Map to vJoy's `vjoy-hat-direction` (05 S185): not set (""), or one of the eight
+/// directions as the profile stores them.
+pub const VJOY_HAT_DIRECTIONS: &[&str] = &[
+    "",
+    "north",
+    "north-east",
+    "east",
+    "south-east",
+    "south",
+    "south-west",
+    "west",
+    "north-west",
+];
+
 pub const MODELS: &[ModelSpec] = &[
     ModelSpec {
         name: "axis_delta",
@@ -451,6 +465,20 @@ pub const MODELS: &[ModelSpec] = &[
                 "button_inverted",
                 "buttonInvertedChanged",
                 Rule::Plain,
+            ),
+            // 05 S185: a hat output's direction from a button; "" not set.
+            p(
+                "vjoyHatDirection",
+                "vjoy_hat_direction",
+                "vjoyHatDirectionChanged",
+                Rule::OneOf(VJOY_HAT_DIRECTIONS, "Invalid HatDirection in lookup"),
+            ),
+            // 05 S186: an Absolute axis output's end from a button; "" not set.
+            p(
+                "axisButtonEnd",
+                "axis_button_end",
+                "axisButtonEndChanged",
+                Rule::OneOf(&["", "upper", "lower"], "Invalid axis end '{value}'"),
             ),
         ],
         notifies: &[],

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Map to vJoy: feeds a vJoy axis (Absolute, or Relative through a loop on Run timers),
-//! button or hat. Python `action_plugins/map_to_vjoy/__init__.py`.
+//! button or hat. Python `action_plugins/map_to_vjoy/__init__.py`. From a button it also
+//! holds a hat direction (`vjoy-hat-direction`, 05 S185) or an axis end in Absolute mode
+//! (`axis-button-end`, 05 S186) through the output module's holds, let go at Stop and
+//! after a mode change (06 S195).
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -9,7 +12,7 @@ use std::time::{Duration, SystemTime};
 
 use gremlin_core::error::{GremlinError, Result};
 use gremlin_core::event::{Event, HatDirection, InputType, InputValue, Value};
-use gremlin_core::output::{VJoyReader, VJoyWrite};
+use gremlin_core::output::{VJoyHold, VJoyReader, VJoyWrite};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::run_scope::{ActionTimer, AtStop};
 use gremlin_core::sync::lock;
@@ -18,7 +21,7 @@ use gremlin_core::wiring::{
 };
 
 use crate::math::clamp;
-use crate::props::{hat_pressed, read_bool, read_float, read_int, read_named};
+use crate::props::{find, hat_pressed, read_bool, read_float, read_int, read_named, read_string};
 
 /// `RelativeAxisLoop.SCALING_MULTIPLIER` (action_plugins/common.py:39).
 const SCALING_MULTIPLIER: f64 = 1.0 / 1000.0;
@@ -72,6 +75,9 @@ struct State {
     /// `_release_on_end`: the last button write turned the output on (`waits_for_end`,
     /// :66-79). Python leaves it alone at Stop.
     button_held: bool,
+    /// The last write held a hat direction or an axis end from a button (05 S185, S186),
+    /// so the binding waits for the release across a mode change (06 S195).
+    value_held: bool,
     relative: Loop,
 }
 
@@ -117,6 +123,10 @@ struct MapToVjoy {
     axis_mode: AxisMode,
     scaling: f64,
     inverted: bool,
+    /// `vjoy-hat-direction`: a hat output set from a button (05 S185); None: from a hat.
+    hat_direction: Option<HatDirection>,
+    /// `axis-button-end`: +1 or -1, an Absolute axis output held from a button (05 S186).
+    axis_end: Option<f64>,
     activation: Activation,
     /// Who holds the button for the output module: this action on this input (each input
     /// that shares a library action builds its own).
@@ -157,6 +167,26 @@ impl MapToVjoy {
         } else {
             ctx.outputs
                 .hold_vjoy_button(vjoy_id, button, self.source, pressed)
+        }
+    }
+
+    /// A hat direction or axis end from a button (05 S185, S186): held through the output
+    /// module, so several buttons on one control combine and the last release lets go. As
+    /// a button: an action that never sees its release only sets it.
+    fn write_value(&self, hold: VJoyHold, pressed: bool, ctx: &mut ActionContext<'_>) {
+        let vjoy_id = self.target.vjoy_id;
+        let only_sets = pressed
+            && (self.activation.mode != ActivationMode::Both
+                || ctx.has_property(ActionProperty::OneEnd));
+        let written = if only_sets {
+            ctx.outputs.write_vjoy(vjoy_id, hold.write())
+        } else {
+            ctx.outputs
+                .hold_vjoy_value(vjoy_id, hold, self.source, pressed)
+        };
+        if written {
+            lock(&self.state).value_held =
+                pressed && !ctx.has_property(ActionProperty::DisableAutoRelease);
         }
     }
 
@@ -269,9 +299,15 @@ impl Action for MapToVjoy {
         match self.kind {
             InputType::JoystickAxis => {
                 if self.axis_mode == AxisMode::Absolute {
-                    if let InputValue::Axis(v) = value.current {
-                        ctx.outputs
-                            .write_vjoy(vjoy_id, VJoyWrite::Axis(input_id, v));
+                    match (value.current, self.axis_end) {
+                        (InputValue::Axis(v), _) => {
+                            ctx.outputs
+                                .write_vjoy(vjoy_id, VJoyWrite::Axis(input_id, v));
+                        }
+                        (InputValue::Button(pressed), Some(end)) => {
+                            self.write_value(VJoyHold::Axis(input_id, end), pressed, ctx);
+                        }
+                        _ => {}
                     }
                 } else {
                     self.relative_input(event, value, ctx);
@@ -288,23 +324,32 @@ impl Action for MapToVjoy {
                         pressed && !ctx.has_property(ActionProperty::DisableAutoRelease);
                 }
             }
-            InputType::JoystickHat => {
-                if let InputValue::Hat(direction) = value.current {
+            InputType::JoystickHat => match (value.current, self.hat_direction) {
+                (InputValue::Hat(direction), _) => {
                     ctx.outputs
                         .write_vjoy(vjoy_id, VJoyWrite::Hat(input_id, direction));
                 }
-            }
+                (InputValue::Button(pressed), Some(direction)) => {
+                    self.write_value(VJoyHold::Hat(input_id, direction), pressed, ctx);
+                }
+                _ => {}
+            },
             _ => {}
         }
         true
     }
 
     /// True while the output is held: a button on (the last write turned it on and the
-    /// output module still reads it on) or a hat off centre, read back (:66-79).
+    /// output module still reads it on) or a hat off centre, read back (:66-79); a hat
+    /// direction or axis end held from a button while the control still reads off its
+    /// rest (06 S195).
     fn waits_for_end(&self) -> bool {
         if self.is_button() {
             let held = lock(&self.state).button_held;
             return held && self.read_now(InputType::JoystickButton) == InputValue::Button(true);
+        }
+        if lock(&self.state).value_held {
+            return self.read_now(self.kind) != gremlin_core::wiring::neutral(self.kind);
         }
         self.kind == InputType::JoystickHat
             && self.read_now(InputType::JoystickHat) != InputValue::Hat(HatDirection::Center)
@@ -337,6 +382,42 @@ fn to_id(value: i64) -> u32 {
     u32::try_from(value).unwrap_or(0)
 }
 
+/// An optional string property's value; absent or empty is None.
+fn optional_string(element: &Element, name: &str) -> Result<Option<String>> {
+    if find(element, name).is_none() {
+        return Ok(None);
+    }
+    let text = read_string(element, name)?;
+    let text = text.trim();
+    Ok((!text.is_empty()).then(|| text.to_lowercase()))
+}
+
+/// `vjoy-hat-direction` (05 S185): one of the eight directions; the centre or another
+/// name is a profile error.
+fn hat_direction(element: &Element) -> Result<Option<HatDirection>> {
+    let Some(text) = optional_string(element, "vjoy-hat-direction")? else {
+        return Ok(None);
+    };
+    match HatDirection::from_name(&text) {
+        Ok(direction) if direction != HatDirection::Center => Ok(Some(direction)),
+        _ => Err(GremlinError::profile(format!(
+            "Failed parsing property value '{text}' which should be a hat direction"
+        ))),
+    }
+}
+
+/// `axis-button-end` (05 S186): `upper` is +1, `lower` -1; another name is a profile error.
+fn axis_end(element: &Element) -> Result<Option<f64>> {
+    match optional_string(element, "axis-button-end")?.as_deref() {
+        None => Ok(None),
+        Some("upper") => Ok(Some(1.0)),
+        Some("lower") => Ok(Some(-1.0)),
+        Some(text) => Err(GremlinError::profile(format!(
+            "Failed parsing property value '{text}' which should be 'upper' or 'lower'"
+        ))),
+    }
+}
+
 /// `MapToVjoyData._from_xml` (:246-265).
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
@@ -349,12 +430,17 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         ))
     })?;
     let (mut axis_mode, mut scaling, mut inverted) = (AxisMode::Absolute, 1.0, false);
+    let (mut direction, mut end) = (None, None);
     if kind == InputType::JoystickAxis {
         axis_mode = AxisMode::lookup(&read_named(element, "axis-mode", "axis_mode")?)?;
         scaling = read_float(element, "axis-scaling")?;
+        end = axis_end(element)?;
     }
     if kind == InputType::JoystickButton {
         inverted = read_bool(element, "button-inverted")?;
+    }
+    if kind == InputType::JoystickHat {
+        direction = hat_direction(element)?;
     }
     Ok(Some(Box::new(MapToVjoy {
         target: Target {
@@ -366,6 +452,8 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         axis_mode,
         scaling,
         inverted,
+        hat_direction: direction,
+        axis_end: end,
         activation,
         source: SOURCES.fetch_add(1, Ordering::Relaxed),
         state: Arc::new(Mutex::new(State::default())),
@@ -743,6 +831,8 @@ mod tests {
             axis_mode: AxisMode::Absolute,
             scaling: 1.0,
             inverted: false,
+            hat_direction: None,
+            axis_end: None,
             activation: Activation::new(ActivationMode::Both),
             source: 0,
             state: Arc::new(Mutex::new(State {
@@ -1271,5 +1361,308 @@ mod tests {
         w.centre_readers("7e570001-0001-7e57-7e57-0000000000ff");
         w.process_event(button(2, false));
         assert!(on(&rec), "the axis button still holds it");
+    }
+
+    // ---- 05 S185, S186, 06 S195: a hat direction or half an axis from a button ----------
+
+    /// Map to vJoy 1 Hat 1, pointing `direction` from a button.
+    fn hat_from_button(id: &str, direction: &str) -> String {
+        use crate::testkit::prop;
+        crate::testkit::action(
+            id,
+            "map-to-vjoy",
+            &format!(
+                "{}{}{}{}{}",
+                prop("int", "vjoy-device-id", "1"),
+                prop("int", "vjoy-input-id", "1"),
+                prop("input_type", "vjoy-input-type", "hat"),
+                prop("string", "vjoy-hat-direction", direction),
+                prop("activation-mode", "activation-mode", "both"),
+            ),
+        )
+    }
+
+    /// Map to vJoy 1 Axis 3 in `mode`, moved to `end` by a button ("" = no end).
+    fn axis_from_button(id: &str, mode: &str, end: &str) -> String {
+        use crate::testkit::prop;
+        let end = if end.is_empty() {
+            String::new()
+        } else {
+            prop("string", "axis-button-end", end)
+        };
+        crate::testkit::action(
+            id,
+            "map-to-vjoy",
+            &format!(
+                "{}{}{}{}{}{end}{}",
+                prop("int", "vjoy-device-id", "1"),
+                prop("int", "vjoy-input-id", "3"),
+                prop("input_type", "vjoy-input-type", "axis"),
+                prop("axis_mode", "axis-mode", mode),
+                prop("float", "axis-scaling", "1.0"),
+                prop("activation-mode", "activation-mode", "both"),
+            ),
+        )
+    }
+
+    /// Stick button N runs the N-th action of `actions` (each under its own root).
+    fn buttons_on(actions: &[String]) -> gremlin_core::profile_xml::Profile {
+        use crate::props::testkit::{profile, root};
+        let mut library = Vec::new();
+        let mut roots = Vec::new();
+        for (n, action) in actions.iter().enumerate() {
+            // `<action id="ID" ...`: the id is the first quoted text.
+            let child = action.split('"').nth(1).unwrap_or_default();
+            let rt = format!("r{}", n + 1);
+            library.push(root(&rt, child));
+            library.push(action.clone());
+            roots.push(((n + 1).to_string(), rt));
+        }
+        let inputs: Vec<(&str, &str, &str)> = roots
+            .iter()
+            .map(|(input, rt)| ("button", input.as_str(), rt.as_str()))
+            .collect();
+        profile(&inputs, &library)
+    }
+
+    fn hat_now(rec: &gremlin_core::output::Recorder) -> HatDirection {
+        match rec.vjoy_value(1, InputType::JoystickHat, 1) {
+            InputValue::Hat(d) => d,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    fn axis_now(rec: &gremlin_core::output::Recorder) -> f64 {
+        match rec.vjoy_value(1, InputType::JoystickAxis, 3) {
+            InputValue::Axis(v) => v,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// S185: a button points the hat while held and centres it on release.
+    #[test]
+    fn a_button_points_the_hat_while_held() {
+        let p = buttons_on(&[hat_from_button("n", "north-west")]);
+        let (mut w, rec) = recorded(&p, register);
+        w.process_event(button(1, true));
+        assert_eq!(hat_now(&rec), HatDirection::NorthWest);
+        w.process_event(button(1, false));
+        assert_eq!(hat_now(&rec), HatDirection::Center);
+        assert_eq!(
+            rec.take(),
+            [
+                Write::VJoy(1, VJoyWrite::Hat(1, HatDirection::NorthWest)),
+                Write::VJoy(1, VJoyWrite::Hat(1, HatDirection::Center))
+            ]
+        );
+    }
+
+    /// S185: two buttons on neighbouring directions held together give the diagonal;
+    /// releasing one returns to the other, in either order.
+    #[test]
+    fn two_neighbouring_directions_give_the_diagonal() {
+        let p = buttons_on(&[
+            hat_from_button("n", "north"),
+            hat_from_button("e", "east"),
+            hat_from_button("s", "south"),
+            hat_from_button("w", "west"),
+        ]);
+        let (mut w, rec) = recorded(&p, register);
+        for (a, b, both, left) in [
+            (1, 2, HatDirection::NorthEast, HatDirection::East),
+            (2, 3, HatDirection::SouthEast, HatDirection::South),
+            (4, 3, HatDirection::SouthWest, HatDirection::South),
+            (1, 4, HatDirection::NorthWest, HatDirection::West),
+        ] {
+            w.process_event(button(a, true));
+            w.process_event(button(b, true));
+            assert_eq!(hat_now(&rec), both, "{a}+{b}");
+            w.process_event(button(a, false));
+            assert_eq!(hat_now(&rec), left, "{a} let go");
+            w.process_event(button(b, false));
+            assert_eq!(hat_now(&rec), HatDirection::Center);
+        }
+    }
+
+    /// S185: other directions together: the last pressed wins, and releasing it returns
+    /// to the one still held.
+    #[test]
+    fn otherwise_the_last_pressed_wins() {
+        let p = buttons_on(&[
+            hat_from_button("n", "north"),
+            hat_from_button("s", "south"),
+            hat_from_button("ne", "north-east"),
+        ]);
+        let (mut w, rec) = recorded(&p, register);
+        w.process_event(button(1, true));
+        w.process_event(button(2, true));
+        assert_eq!(hat_now(&rec), HatDirection::South, "opposites: the last");
+        w.process_event(button(3, true));
+        assert_eq!(
+            hat_now(&rec),
+            HatDirection::NorthEast,
+            "a diagonal: the last"
+        );
+        w.process_event(button(3, false));
+        assert_eq!(
+            hat_now(&rec),
+            HatDirection::South,
+            "back to the newest held"
+        );
+        w.process_event(button(2, false));
+        assert_eq!(hat_now(&rec), HatDirection::North);
+        w.process_event(button(1, false));
+        assert_eq!(hat_now(&rec), HatDirection::Center);
+    }
+
+    /// Without a direction a button on a hat output does nothing (as before S185), and a
+    /// hat input on a hat output with a direction still follows the hat.
+    #[test]
+    fn a_hat_input_still_follows_the_hat() {
+        let props = [
+            ("vjoy-device-id", "int", "1"),
+            ("vjoy-input-id", "int", "1"),
+            ("vjoy-input-type", "input_type", "hat"),
+        ];
+        let (mut w, rec) = recorded(&single("button", "1", "map-to-vjoy", &props), register);
+        w.process_event(button(1, true));
+        w.process_event(button(1, false));
+        assert!(rec.take().is_empty());
+        let with = [
+            ("vjoy-device-id", "int", "1"),
+            ("vjoy-input-id", "int", "1"),
+            ("vjoy-input-type", "input_type", "hat"),
+            ("vjoy-hat-direction", "string", "north"),
+        ];
+        let (mut w, rec) = recorded(&single("hat", "1", "map-to-vjoy", &with), register);
+        w.process_event(hat(1, HatDirection::South));
+        assert_eq!(hat_now(&rec), HatDirection::South);
+        w.process_event(hat(1, HatDirection::Center));
+        assert_eq!(hat_now(&rec), HatDirection::Center);
+    }
+
+    /// The centre or an unknown name is not a direction: the profile does not load.
+    #[test]
+    fn a_wrong_direction_fails_the_build() {
+        for bad in ["center", "up"] {
+            let p = buttons_on(&[hat_from_button("n", bad)]);
+            let f = crate::props::testkit::factory(register);
+            assert!(
+                gremlin_core::wiring::Wiring::build(&p, &f).is_err(),
+                "{bad}"
+            );
+        }
+        let p = buttons_on(&[axis_from_button("a", "absolute", "middle")]);
+        let f = crate::props::testkit::factory(register);
+        assert!(gremlin_core::wiring::Wiring::build(&p, &f).is_err());
+    }
+
+    /// S186: a button holds the axis at its end while held, back in the middle on release.
+    #[test]
+    fn a_button_holds_half_an_axis() {
+        for (end, value) in [("upper", 1.0), ("lower", -1.0)] {
+            let p = buttons_on(&[axis_from_button("a", "absolute", end)]);
+            let (mut w, rec) = recorded(&p, register);
+            w.process_event(button(1, true));
+            assert_eq!(axis_now(&rec), value, "{end}");
+            w.process_event(button(1, false));
+            assert_eq!(axis_now(&rec), 0.0, "{end}");
+            assert_eq!(axes(&rec), [value, 0.0]);
+        }
+    }
+
+    /// S186: the two ends on two buttons: the last pressed wins, its release returns to
+    /// the other one still held.
+    #[test]
+    fn two_ends_of_an_axis_the_last_pressed_wins() {
+        let p = buttons_on(&[
+            axis_from_button("u", "absolute", "upper"),
+            axis_from_button("l", "absolute", "lower"),
+        ]);
+        let (mut w, rec) = recorded(&p, register);
+        w.process_event(button(1, true));
+        w.process_event(button(2, true));
+        assert_eq!(axis_now(&rec), -1.0);
+        w.process_event(button(2, false));
+        assert_eq!(axis_now(&rec), 1.0);
+        w.process_event(button(1, false));
+        assert_eq!(axis_now(&rec), 0.0);
+    }
+
+    /// S186: a real axis and a button on the same vJoy axis: the last change wins; the
+    /// button's release after the stick moved leaves the stick's value.
+    #[test]
+    fn a_real_axis_and_a_button_the_last_change_wins() {
+        use crate::props::testkit::{profile, root};
+        let library = [
+            root("r1", "b"),
+            root("r2", "s"),
+            axis_from_button("b", "absolute", "upper"),
+            axis_from_button("s", "absolute", ""),
+        ];
+        let p = profile(&[("button", "1", "r1"), ("axis", "2", "r2")], &library);
+        let (mut w, rec) = recorded(&p, register);
+        w.process_event(button(1, true));
+        assert_eq!(axis_now(&rec), 1.0);
+        w.process_event(axis(2, 0.3));
+        assert_eq!(axis_now(&rec), 0.3, "the stick moved last");
+        w.process_event(button(1, false));
+        assert_eq!(axis_now(&rec), 0.3, "the release changes nothing");
+        w.process_event(button(1, true));
+        assert_eq!(axis_now(&rec), 1.0, "the button pressed last");
+        w.process_event(button(1, false));
+        assert_eq!(axis_now(&rec), 0.0);
+    }
+
+    /// S186: Relative mode is unchanged: a button still moves the axis step by step.
+    #[test]
+    fn relative_mode_still_ramps_from_a_button() {
+        let p = buttons_on(&[axis_from_button("a", "relative", "upper")]);
+        let live = Live::new(&p, register);
+        live.send(button(1, true));
+        let first = axes(&live.rec);
+        assert!(
+            !first.is_empty() && first.iter().all(|v| *v < 0.5),
+            "{first:?}"
+        );
+    }
+
+    /// 06 S195: a direction or half axis held by a button is let go by the release after
+    /// a mode change.
+    #[test]
+    fn a_held_direction_or_half_axis_is_let_go_after_a_mode_change() {
+        let p = buttons_on(&[
+            hat_from_button("n", "north"),
+            axis_from_button("a", "absolute", "lower"),
+        ]);
+        let (mut w, rec) = recorded(&p, register);
+        w.process_event(button(1, true));
+        w.process_event(button(2, true));
+        assert_eq!(hat_now(&rec), HatDirection::North);
+        assert_eq!(axis_now(&rec), -1.0);
+        w.apply(Request::SwitchMode("Other".into()));
+        w.process_event(button(1, false));
+        w.process_event(button(2, false));
+        assert_eq!(hat_now(&rec), HatDirection::Center);
+        assert_eq!(axis_now(&rec), 0.0);
+    }
+
+    /// 06 S195: Stop lets go of the holds (the device is released at rest): a hold from
+    /// the last Run never comes back, nor makes a diagonal, in the next one.
+    #[test]
+    fn stop_lets_go_of_a_held_direction() {
+        let p = buttons_on(&[hat_from_button("n", "north"), hat_from_button("e", "east")]);
+        let (mut w, rec) = recorded(&p, register);
+        w.process_event(button(1, true));
+        w.stop();
+        w.start("Default");
+        w.process_event(button(2, true));
+        assert_eq!(
+            hat_now(&rec),
+            HatDirection::East,
+            "no diagonal with a held-over north"
+        );
+        w.process_event(button(2, false));
+        assert_eq!(hat_now(&rec), HatDirection::Center, "nothing to return to");
     }
 }

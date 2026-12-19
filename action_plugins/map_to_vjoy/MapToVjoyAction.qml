@@ -20,6 +20,10 @@ Item {
 
     implicitHeight: _content.height
 
+    // Used on a button, the output may also be a hat direction (05 S185) or
+    // one end of an axis (05 S186).
+    readonly property bool _onButton: _root.action.actionBehavior == "button"
+
 
     // The picker, then its options on their own lines (EW-2): the axis
     // choices wrap when the pane is narrow, "Invert activation" sits under
@@ -33,7 +37,8 @@ Item {
         VJoySelector {
             Layout.fillWidth: true
             Layout.minimumWidth: Style.dp(160)
-            validTypes: [_root.action.actionBehavior]
+            validTypes: _root._onButton ? ["button", "axis", "hat"]
+                                        : [_root.action.actionBehavior]
 
             // Propagate internal changes to the external interface.
             onSelectionChanged: (vjoyId, inputType, inputId) => {
@@ -46,7 +51,8 @@ Item {
             Component.onCompleted: {
                 initialize(
                     _root.action.vjoyDeviceId,
-                    _root.action.actionBehavior,
+                    _root._onButton ? _root.action.vjoyInputType
+                                    : _root.action.actionBehavior,
                     _root.action.vjoyInputId
                 )
             }
@@ -102,6 +108,63 @@ Item {
                         onValueModified: (newValue) => {
                             _root.action.axisScaling = newValue
                         }
+                    }
+                }
+            }
+        }
+        // A button on one end of an axis in Absolute mode (05 S186).
+        Loader {
+            active: _root._onButton && _root.action.vjoyInputType == "axis"
+                    && _root.action.axisMode == "absolute"
+            visible: active
+
+            sourceComponent: RowLayout {
+                spacing: Style.dp(8)
+
+                Label { text: "Button moves the axis to" }
+                ComboBox {
+                    implicitContentWidthPolicy: ComboBox.WidestText
+                    textRole: "label"
+                    valueRole: "value"
+                    model: [
+                        { value: "upper", label: "Upper end" },
+                        { value: "lower", label: "Lower end" },
+                        { value: "", label: "Not set" }
+                    ]
+                    currentIndex: Math.max(0, indexOfValue(_root.action.axisButtonEnd))
+                    onActivated: {
+                        _root.action.axisButtonEnd = currentValue
+                    }
+                }
+            }
+        }
+        // A button on a hat direction (05 S185).
+        Loader {
+            active: _root._onButton && _root.action.vjoyInputType == "hat"
+            visible: active
+
+            sourceComponent: RowLayout {
+                spacing: Style.dp(8)
+
+                Label { text: "Direction" }
+                ComboBox {
+                    implicitContentWidthPolicy: ComboBox.WidestText
+                    textRole: "label"
+                    valueRole: "value"
+                    model: [
+                        { value: "north", label: "North" },
+                        { value: "north-east", label: "North-East" },
+                        { value: "east", label: "East" },
+                        { value: "south-east", label: "South-East" },
+                        { value: "south", label: "South" },
+                        { value: "south-west", label: "South-West" },
+                        { value: "west", label: "West" },
+                        { value: "north-west", label: "North-West" },
+                        { value: "", label: "Not set" }
+                    ]
+                    currentIndex: Math.max(0, indexOfValue(_root.action.vjoyHatDirection))
+                    onActivated: {
+                        _root.action.vjoyHatDirection = currentValue
                     }
                 }
             }

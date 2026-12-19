@@ -68,6 +68,8 @@ mod shared_vjoy_tests;
 mod tests;
 #[cfg(test)]
 mod unknown_tests;
+#[cfg(test)]
+mod vjoy_button_targets_tests;
 
 /// What the editors need from outside the profile (Python read these from singletons).
 pub trait EditorWorld: Send + Sync {

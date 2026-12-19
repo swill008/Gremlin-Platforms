@@ -142,3 +142,45 @@ fn matches_the_python_models_step_by_step() {
     }
     assert!(steps > 300, "{steps} steps");
 }
+
+/// 05 S185, S186: Map to vJoy's Direction and Button moves the axis to take the stored names
+/// or "" (Not set), tell QML through their own signals, and refuse any other name.
+#[test]
+fn map_to_vjoy_direction_and_button_end() {
+    let spec = spec_of("map_to_vjoy").expect("spec");
+    let data: BTreeMap<String, Val> = [
+        ("vjoy_hat_direction".to_owned(), Val::S(String::new())),
+        ("axis_button_end".to_owned(), Val::S(String::new())),
+    ]
+    .into_iter()
+    .collect();
+    let mut e = SimpleEditor::new(spec, data);
+    for (qml, value, signal) in [
+        (
+            "vjoyHatDirection",
+            "north-east",
+            "sig:vjoyHatDirectionChanged",
+        ),
+        ("vjoyHatDirection", "", "sig:vjoyHatDirectionChanged"),
+        ("axisButtonEnd", "upper", "sig:axisButtonEndChanged"),
+        ("axisButtonEnd", "lower", "sig:axisButtonEndChanged"),
+    ] {
+        let o = e.set(qml, Val::S(value.to_owned()));
+        assert!(o.result.is_ok(), "{qml} {value}");
+        let effects: Vec<String> = o.effects.iter().map(Effect::text).collect();
+        assert!(
+            effects.iter().any(|t| t == signal),
+            "{qml} {value}: {effects:?}"
+        );
+        assert_eq!(e.get(qml), Some(Val::S(value.to_owned())));
+    }
+    assert!(e
+        .set("vjoyHatDirection", Val::S("center".to_owned()))
+        .result
+        .is_err());
+    assert!(e
+        .set("axisButtonEnd", Val::S("middle".to_owned()))
+        .result
+        .is_err());
+    assert_eq!(e.get("axisButtonEnd"), Some(Val::S("lower".to_owned())));
+}
