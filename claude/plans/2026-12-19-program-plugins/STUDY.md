@@ -102,3 +102,10 @@ Proposed (not answered yet):
 - One line per command; a "?" beside the suggestion opens the program's usual tooltip with where it was found, where it was on the other person's stick, why "Probably", or what uses the control now. It can be reached with the keyboard too.
 - What the user must know before pressing Use stays on the screen (writing guide: a tooltip is never the only place an essential fact lives): the word "Probably" and the tag "In use".
 - The program has no "?" like this today (checked in qml/ 2026-12-19): it becomes one shared piece over the one tooltip owner, so other windows can use it later.
+
+## Hardware from and to (user, 2026-12-19: "im thinking this needs to show what hardware was detected in the keybind, and what hardware you are applying the changes to")
+- Top of the page: every device named in the keybinds with how many commands it has, and beside each the user's own device it is applied to (a choice; Connected / Not connected). Title: Choose your controls for "X" (replaces "This file uses 2 sticks you don't have").
+- The choice is made for the user only when the same model is here; otherwise it waits ("Choose a stick").
+- The list below has both names as column headings: the control on their device, the control on the user's. Suggestions look at the chosen stick. A control pressed on another of the user's sticks is taken too, and the row names that stick.
+- Keyboard and mouse need no choice. The picture of the user's stick comes from its module.
+- vJoy in somebody's keybinds means they use a remapper: the file can't say which real stick is behind it, so it is shown as "vJoy 1 (their own remapping)".
