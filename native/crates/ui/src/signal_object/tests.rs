@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The `signal` object on the off-screen application (the platform is set inside Qt and
-//! asserted first): the hub's 27 notices come out as the Qt signals of Python's names with
-//! its arguments, QML's emits of the same 27 reach the hub once each, and neither direction
+//! asserted first): the hub's 28 notices come out as the Qt signals of Python's names with
+//! its arguments, QML's emits of the same 28 reach the hub once each, and neither direction
 //! echoes. One test, run in its own process: Qt allows one application per process and every
 //! call from the thread that made it.
 
@@ -79,7 +79,7 @@ fn line(topic: Topic) -> String {
     format!("{}({args})", topic.python_name())
 }
 
-/// QML that listens to all 27 signals (each handler writes `name(args)`), emits all 27 with
+/// QML that listens to all 28 signals (each handler writes `name(args)`), emits all 28 with
 /// the sample arguments, and answers what it heard.
 fn qml_all() -> String {
     let mut handlers = String::new();
@@ -92,7 +92,7 @@ fn qml_all() -> String {
             Notice::InputItemChanged(_) | Notice::SetInputIndex(_) => {
                 ("n", "7".to_owned(), "n".to_owned())
             }
-            Notice::ModeDeleted(_) | Notice::OpenOscModuleSetupAt(_) => {
+            Notice::ModeDeleted(_) | Notice::OpenOscModuleSetupAt(_) | Notice::GoToBinding(_) => {
                 ("a", "\"x\"".to_owned(), "a".to_owned())
             }
             _ => (
@@ -125,7 +125,7 @@ QtObject {{
     )
 }
 
-/// QML that listens to all 27 signals like [`qml_all`] but emits only `configChanged`.
+/// QML that listens to all 28 signals like [`qml_all`] but emits only `configChanged`.
 fn qml_trigger() -> String {
     let all = qml_all();
     let start = all
@@ -232,7 +232,7 @@ fn the_hub_and_the_qt_signals_follow_each_other_once() {
 
     // The hub to Qt: QML emits `configChanged`; the hub's subscriber for it (a Rust owner's)
     // sends the other 26 notices. Each comes out as its Qt signal with its arguments, in
-    // order; the hub got 27 notices, none twice (no echo into the hub, and none handed back to the object).
+    // order; the hub got 28 notices, none twice (no echo into the hub, and none handed back to the object).
     let expected: Vec<String> = Topic::ALL.into_iter().map(line).collect();
     let others: Vec<Notice> = Topic::ALL
         .into_iter()
@@ -263,7 +263,7 @@ fn the_hub_and_the_qt_signals_follow_each_other_once() {
     assert_eq!(hub.take_sent(), sent, "each notice reached the hub once");
     hub.unsubscribe(chain);
 
-    // QML to the hub: its 27 emits reach the hub once each, in order, and its own listeners
+    // QML to the hub: its 28 emits reach the hub once each, in order, and its own listeners
     // hear each once (the hub does not hand them back to the object).
     let all: Vec<Notice> = Topic::ALL
         .into_iter()

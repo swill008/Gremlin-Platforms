@@ -50,6 +50,7 @@ Q_SIGNALS:
     void uiScaleChanged();
     void showError(const QString& message, const QString& details);
     void showNotification(const QString& title, const QString& text);
+    void goToBindingAt(const QString& json);
 
 private:
     // Every emit (QML's or the hub's) reaches the hub once: the first slot of each signal.

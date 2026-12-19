@@ -41,7 +41,8 @@
     P(configChanged)                                                                          \
     P(uiScaleChanged)                                                                         \
     T(showError)                                                                              \
-    T(showNotification)
+    T(showNotification)                                                                       \
+    S(goToBindingAt)
 
 namespace {
 

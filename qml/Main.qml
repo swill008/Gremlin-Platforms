@@ -2730,6 +2730,23 @@ ApplicationWindow {
             }
         }
 
+        // A plugin's window asks to see one of its bindings (15 S19): the same
+        // path as Search's Open. `json` is {device, deviceName, mode, inputType,
+        // inputId, bindingIndex, title}.
+        function onGoToBindingAt(json) {
+            var r
+            try {
+                r = JSON.parse(String(json || ""))
+            } catch (e) {
+                return
+            }
+            if (!r)
+                return
+            _helpFront()
+            goToBinding(r.device, r.mode, r.inputType, r.inputId, r.bindingIndex,
+                        r.title, r.deviceName)
+        }
+
         // OSC Setup's Feedback tab "Edit on the OSC page" (09 S154).
         function onOpenOscPage() {
             if (!uiState)

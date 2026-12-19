@@ -207,6 +207,51 @@ impl HostWorld for ProgramWorld {
             .and_then(|d| u32::try_from(d.vjoy_id).ok())
             .filter(|n| *n > 0)
     }
+
+    fn devices(&self) -> Value {
+        // Every device the driver lists is plugged in now.
+        let list: Vec<Value> = self
+            .listed()
+            .into_iter()
+            .map(|d| {
+                json!({
+                    "guid": d.guid,
+                    "name": d.name,
+                    "vid": d.vendor_id,
+                    "pid": d.product_id,
+                    "plugged": true,
+                })
+            })
+            .collect();
+        Value::Array(list)
+    }
+
+    fn device_ids(&self, guid: &str) -> Option<(u16, u16)> {
+        let wanted = guid.trim().trim_matches(|c| c == '{' || c == '}');
+        self.listed()
+            .into_iter()
+            .find(|d| d.guid.eq_ignore_ascii_case(wanted))
+            .and_then(|d| {
+                Some((
+                    u16::try_from(d.vendor_id).ok()?,
+                    u16::try_from(d.product_id).ok()?,
+                ))
+            })
+    }
+
+    fn go_to_binding(&self, json: &str) {
+        self.notices
+            .send(Notice::GoToBinding(json.to_owned()), Origin::Rust);
+    }
+}
+
+impl ProgramWorld {
+    fn listed(&self) -> Vec<crate::runtime::devices::DeviceInfo> {
+        self.devices
+            .as_ref()
+            .map(|d| d.joystick_devices())
+            .unwrap_or_default()
+    }
 }
 
 /// What the program gives the plugin host.

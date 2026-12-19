@@ -670,6 +670,7 @@ fn every_topic_reaches_its_own_subscribers_only() {
             },
             Topic::ModeDeleted => Notice::ModeDeleted("a".into()),
             Topic::OpenOscModuleSetupAt => Notice::OpenOscModuleSetupAt("Feedback".into()),
+            Topic::GoToBinding => Notice::GoToBinding("{}".into()),
             Topic::ShowError => Notice::ShowError {
                 message: "m".into(),
                 details: String::new(),
