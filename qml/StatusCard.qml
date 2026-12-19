@@ -114,7 +114,7 @@ Rectangle {
     signal openPairing()
     signal openCalibration()
     signal openDeviceInformation()
-    // The Device Library on this card's device: "copy", "swap" or "output".
+    // The Device Library on this card's device: "save", "copy", "swap" or "output".
     signal openDeviceLibrary(string action)
     signal ignoreDevice()
     signal dropAt(real sx, real sy)
@@ -718,6 +718,9 @@ Rectangle {
             MenuModel.section("device", "Device", [
                 _card.damaged === "" ? null
                     : MenuModel.action("Start Fresh…", function() { _card.startFresh() }),
+                // Any input device, the internal inputs too (10 S6, S75).
+                (dest || xbox) ? null
+                    : MenuModel.action("Save Configuration to Library…", function() { _card.openDeviceLibrary("save") }),
                 // Not on output (vJoy, Xbox), Keyboard, OSC or Logical Device
                 // cards (03 S88, 09 S31): they open the Device Library.
                 (dest || xbox || notStick || logical) ? null

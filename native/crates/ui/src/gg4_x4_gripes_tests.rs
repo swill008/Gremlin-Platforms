@@ -4,6 +4,7 @@
 //! from the real sources; each test fails on the QML as it was before the fix.
 
 const LIBRARY: &str = include_str!("../../../../qml/WindowDeviceLibrary.qml");
+const SAVE_PAGE: &str = include_str!("../../../../qml/LibraryPageSave.qml");
 const EDITOR: &str = include_str!("../../../../qml/DialogDeviceMappingEditor.qml");
 const HOME: &str = include_str!("../../../../qml/StatusPage.qml");
 const CARD: &str = include_str!("../../../../qml/StatusCard.qml");
@@ -28,7 +29,7 @@ fn span(src: &str, start: &str, end: &str) -> String {
 
 #[test]
 fn gripe_74_the_menu_open_keeps_a_selection() {
-    let open = span(LIBRARY, "function openOn(", "if (action === \"copy\")");
+    let open = span(LIBRARY, "function _openOn(", "if (action === \"copy\")");
     assert!(
         open.contains("if (!hasSel && lib.selectedKeys.length === 0)")
             && open.contains("lib.select(_lastDevice())"),
@@ -51,13 +52,17 @@ fn gripe_71_a_cut_status_message_shows_its_whole_text_as_a_tooltip() {
 }
 
 #[test]
-fn gripe_38_the_save_setup_dialog_names_a_profile_that_cannot_be_read() {
-    let dlg = span(LIBRARY, "function onResult(res) {\n                if (res.op !== \"profiles\" || res.ticket !== _saveDlg.ticket)", "_saveDlg.recount()");
-    assert!(
-        dlg.contains("can't be read, so it stays as it is."),
-        "{dlg}"
+fn gripe_38_the_save_page_names_a_profile_that_cannot_be_read() {
+    let read = span(
+        SAVE_PAGE,
+        "if (res.op === \"profiles\" && res.ticket === _page.profileTicket)",
+        "_page.skipped = skip",
     );
-    assert!(LIBRARY.contains("objectName: \"librarySaveSkipped\""));
+    assert!(
+        read.contains("can't be read, so it stays as it is."),
+        "{read}"
+    );
+    assert!(SAVE_PAGE.contains("objectName: \"librarySaveSkipped\""));
 }
 
 #[test]

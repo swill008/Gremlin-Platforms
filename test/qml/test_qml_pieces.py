@@ -43,6 +43,7 @@ _EXE = _BUILD / "gremlin_qml_tests.exe"
 _AT_LEAST = {
     "gremlin_style/tst_confirm_dialog.qml": 2,
     "gremlin_style/tst_float_spin_box_format.qml": 4,
+    "gremlin_style/tst_library_details.qml": 12,
     "gremlin_style/tst_message_line.qml": 1,
     "gremlin_style/tst_one_tooltip.qml": 1,
     "gremlin_style/tst_search_box.qml": 10,
