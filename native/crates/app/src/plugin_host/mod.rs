@@ -11,6 +11,9 @@
 //! this through `gremlin_ui::plugins_port`, implemented by [`PortImpl`].
 
 pub(crate) mod apply;
+// B3 (CONTRACT): `facts::control_facts`; B1: `files::{apply_files, undo_files, can_undo}`.
+pub(crate) mod facts;
+pub(crate) mod files;
 #[cfg(feature = "qt")]
 pub(crate) mod program;
 pub(crate) mod worker;
@@ -60,6 +63,13 @@ pub(crate) trait HostWorld: Send + Sync {
     fn vjoy_devices(&self) -> Value;
     fn device_name(&self, guid: &str) -> String;
     fn vjoy_number(&self, guid: &str) -> Option<u32>;
+    /// `[{guid, name, vid, pid, plugged}]`: the devices the program knows (G7, S23').
+    fn devices(&self) -> Value;
+    /// The vendor and product number of a device, None when it is not listed.
+    fn device_ids(&self, guid: &str) -> Option<(u16, u16)>;
+    /// Asks the main window to show one binding (`Topic::GoToBinding`); `json` is
+    /// `{device, deviceName, mode, inputType, inputId, bindingIndex, title}`.
+    fn go_to_binding(&self, json: &str);
 }
 
 /// What the host is made with.
@@ -604,7 +614,7 @@ impl PluginsPort for PortImpl {
     }
 
     fn can_undo(&self, id: &str) -> bool {
-        self.applier.can_undo(id)
+        self.applier.can_undo(id) || files::can_undo(&self.host, id)
     }
 
     fn modes(&self) -> String {
@@ -617,6 +627,99 @@ impl PluginsPort for PortImpl {
 
     fn linked_bindings(&self, id: &str) -> String {
         self.applier.linked(id).to_string()
+    }
+
+    fn open_folder(&self, id: &str) {
+        if let Some(found) = self.host.found(id) {
+            self.host.world().open_folder(&found.folder);
+        }
+    }
+
+    fn control_targets(&self, control_json: &str, mode: &str) -> String {
+        self.applier.targets(control_json, mode).to_string()
+    }
+
+    fn find_uses(&self, command: &str) -> String {
+        // The port call carries no plugin id (the bridge's contract): every plugin's
+        // bindings that carry this command are listed.
+        let mut bindings: Vec<Value> = Vec::new();
+        for (id, _) in self.host.enabled() {
+            if let Some(Value::Array(rows)) = self.applier.uses(&id, command).get("bindings") {
+                bindings.extend(rows.iter().cloned().map(|mut row| {
+                    let device = row["device"].as_str().unwrap_or_default().to_owned();
+                    row["deviceName"] = json!(self.host.world().device_name(&device));
+                    row
+                }));
+            }
+        }
+        json!({"ok": true, "bindings": bindings}).to_string()
+    }
+
+    fn go_to_binding(&self, json: &str) {
+        let Ok(row) = serde_json::from_str::<Value>(json) else {
+            return;
+        };
+        let device = row["device"]
+            .as_str()
+            .or_else(|| row["input"]["device"].as_str())
+            .unwrap_or_default();
+        let kind_number = match row["input"]["kind"].as_str() {
+            Some("axis") => 2,
+            Some("hat") => 4,
+            _ => 3,
+        };
+        let name = row["deviceName"]
+            .as_str()
+            .map(str::to_owned)
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| self.host.world().device_name(device));
+        let title = row["note"]
+            .as_str()
+            .filter(|n| !n.is_empty())
+            .or_else(|| row["link"]["command"].as_str())
+            .unwrap_or_default();
+        let target = json!({
+            "device": device,
+            "deviceName": name,
+            "mode": row["mode"],
+            "inputType": row["inputType"].as_i64().unwrap_or(kind_number),
+            "inputId": row["inputId"].as_i64().or_else(|| row["input"]["id"].as_i64()).unwrap_or(0),
+            "bindingIndex": row["bindingIndex"].as_i64().unwrap_or(0),
+            "title": title,
+        });
+        self.host.world().go_to_binding(&target.to_string());
+    }
+
+    fn remove_bindings(&self, id: &str, command: &str) -> String {
+        let answer = self.applier.remove(id, command);
+        if answer["undo"] == true {
+            plugins_port::tell(PortEvent::UndoChanged);
+        }
+        answer.to_string()
+    }
+
+    fn devices(&self) -> String {
+        self.host.world().devices().to_string()
+    }
+
+    fn control_facts(&self, vid_pid: &str) -> String {
+        facts::control_facts(&self.host, vid_pid)
+    }
+
+    fn apply_files(&self, id: &str, plan_json: &str) -> String {
+        let answer = files::apply_files(&self.host, id, plan_json);
+        plugins_port::tell(PortEvent::UndoChanged);
+        answer
+    }
+
+    fn undo_files(&self, id: &str) -> String {
+        let answer = files::undo_files(&self.host, id);
+        plugins_port::tell(PortEvent::UndoChanged);
+        answer
+    }
+
+    fn device_ids(&self, guid: &str) -> Option<(u16, u16)> {
+        self.host.world().device_ids(guid)
     }
 
     fn open_data_folder(&self, id: &str) {

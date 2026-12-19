@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! MAIN-HOSTS (J3, `qt_base`): the `signal` QML context property, `gremlin.signal.signal`
-//! (`gremlin/signal.py`'s `Signal`, 27 Qt signals) as a QObject over the program's notice hub.
+//! (`gremlin/signal.py`'s `Signal`, 28 Qt signals) as a QObject over the program's notice hub.
 //!
 //! - hub to Qt: [`install`] subscribes every topic ([`Delivery::Auto`], so on the main
 //!   thread, as the Python signal's slots ran) and each notice is emitted as the Qt signal of
@@ -77,6 +77,7 @@ pub fn notice_of(topic: Topic, number: i32, a: &str, b: &str) -> Notice {
         },
         Topic::ModeDeleted => Notice::ModeDeleted(a.to_owned()),
         Topic::OpenOscModuleSetupAt => Notice::OpenOscModuleSetupAt(a.to_owned()),
+        Topic::GoToBinding => Notice::GoToBinding(a.to_owned()),
         Topic::ShowError => Notice::ShowError {
             message: a.to_owned(),
             details: b.to_owned(),
@@ -96,7 +97,9 @@ pub fn arguments_of(notice: &Notice) -> (i32, String, String) {
         Notice::InputItemChanged(n) | Notice::SetInputIndex(n) => {
             (*n, String::new(), String::new())
         }
-        Notice::ModeDeleted(a) | Notice::OpenOscModuleSetupAt(a) => (0, a.clone(), String::new()),
+        Notice::ModeDeleted(a) | Notice::OpenOscModuleSetupAt(a) | Notice::GoToBinding(a) => {
+            (0, a.clone(), String::new())
+        }
         Notice::ModeRenamed { old: a, new: b }
         | Notice::ShowError {
             message: a,

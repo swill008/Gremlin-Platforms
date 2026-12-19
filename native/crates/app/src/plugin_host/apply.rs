@@ -36,7 +36,9 @@ use gremlin_core::profile_model::{
     default_virtual_button, CreateEnv, InputKey, InputSnapshot, ItemRef, ProfileModel,
 };
 use gremlin_core::profile_xml::{Element, Node};
+use gremlin_core::references::type_number;
 use gremlin_core::sync::lock;
+use gremlin_core::usages::walk_actions;
 use serde_json::{json, Map, Value};
 
 /// The root's property holding the link (CONTRACT section 4).
@@ -271,6 +273,162 @@ impl Applier {
             }
         });
         Value::Array(out)
+    }
+
+    /// `controlTargets` (G7): the vJoy inputs a heard control sends to in `mode` ("" = the one
+    /// shown, else the profile's first). Read only: it works while the profile runs and with
+    /// an action pane open. A mode with no binding for the control takes its parent's, as the
+    /// engine does (`wiring`'s lookup: per input, the nearest mode in `mode_chain` that has
+    /// one); `fromMode` names the mode that supplied it.
+    /// `{ok, mode, fromMode, targets: [{vjoy, kind, id, direction?, buttonEnd?}]}` or
+    /// `{ok: false, refused}`.
+    pub(crate) fn targets(&self, control_json: &str, mode: &str) -> Value {
+        let control: Value = match serde_json::from_str(control_json) {
+            Ok(v) => v,
+            Err(_) => return json!({"ok": false, "refused": "The control could not be read."}),
+        };
+        let kind = match control.get("kind").and_then(Value::as_str) {
+            Some("button") => InputType::JoystickButton,
+            Some("axis") => InputType::JoystickAxis,
+            Some("hat") => InputType::JoystickHat,
+            _ => return json!({"ok": false, "refused": "That is not a joystick control."}),
+        };
+        let device = control
+            .get("device")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let id = control.get("id").and_then(Value::as_i64).unwrap_or(0);
+        let direction = control
+            .get("direction")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let mut answer = json!({"ok": false, "refused": NO_PROFILE});
+        self.world.open.with(&mut |model| {
+            let Some(model) = model else { return };
+            let mode = Some(mode.to_owned())
+                .filter(|m| !m.is_empty())
+                .or_else(|| (self.world.current_mode)())
+                .filter(|m| !m.is_empty())
+                .unwrap_or_else(|| model.first_mode());
+            if !model.mode_exists(&mode) {
+                answer = json!({
+                    "ok": false,
+                    "refused": format!("The profile has no mode \"{mode}\"."),
+                });
+                return;
+            }
+            let chain: Vec<String> = model
+                .document()
+                .mode_chain(&mode)
+                .into_iter()
+                .map(str::to_owned)
+                .collect();
+            let mut found: Option<(String, Vec<Value>)> = None;
+            for name in &chain {
+                let key = InputKey::new(&device, kind, id, name);
+                let Some(input) = model.input(&key) else {
+                    continue;
+                };
+                if input.bindings.is_empty() {
+                    continue;
+                }
+                let mut targets: Vec<Value> = Vec::new();
+                for binding in &input.bindings {
+                    // One direction of a hat: only its own bindings (and a whole-hat one).
+                    let own = binding
+                        .virtual_button
+                        .as_ref()
+                        .and_then(|vb| vb.child("hat-direction"))
+                        .and_then(Element::text);
+                    if let (Some(want), Some(own)) = (&direction, &own) {
+                        if want != own {
+                            continue;
+                        }
+                    }
+                    let Some(root) = model.action(&binding.root_action) else {
+                        continue;
+                    };
+                    for action in walk_actions(model.document(), root) {
+                        let Some(target) = action_json(action) else {
+                            continue;
+                        };
+                        // A Map to vJoy with no device is not a target (a broken action).
+                        if target["type"] != "map-to-vjoy" || target["vjoy"] == 0 {
+                            continue;
+                        }
+                        let mut target = target;
+                        if let Some(map) = target.as_object_mut() {
+                            map.remove("type");
+                        }
+                        if !targets.contains(&target) {
+                            targets.push(target);
+                        }
+                    }
+                }
+                found = Some((name.clone(), targets));
+                break;
+            }
+            let (from, targets) = found.unwrap_or_else(|| (mode.clone(), Vec::new()));
+            answer = json!({"ok": true, "mode": mode, "fromMode": from, "targets": targets});
+        });
+        answer
+    }
+
+    /// `findUses` (G8): the plugin's bindings linked to `command`, with the handle Go to
+    /// Binding takes. `{ok, bindings: [{device, input, mode, bindingIndex, inputType,
+    /// inputId, note, actions}]}`.
+    pub(crate) fn uses(&self, plugin: &str, command: &str) -> Value {
+        let rows: Vec<Value> = match self.linked(plugin) {
+            Value::Array(rows) => rows
+                .into_iter()
+                .filter(|r| r["link"]["command"] == command)
+                .map(|mut r| {
+                    if let Some(map) = r.as_object_mut() {
+                        let device = map["input"]["device"].clone();
+                        map.insert("device".into(), device);
+                    }
+                    r
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
+        json!({"ok": true, "bindings": rows})
+    }
+
+    /// `removeBindings` (G8): takes away every binding of the open profile linked to
+    /// `command` of this plugin (never the user's own); Undo puts them back. The checks are
+    /// `add`'s. `{ok, text, removed, undo}`.
+    pub(crate) fn remove(&self, plugin: &str, command: &str) -> Value {
+        let refused = |text: &str| json!({"ok": false, "text": text, "removed": 0, "undo": false});
+        if (self.world.pane_dirty)() {
+            return refused(PANE_OPEN);
+        }
+        let mut outcome: Result<(usize, UndoStep), String> = Err(NO_PROFILE.to_owned());
+        self.world.open.with(&mut |model| {
+            let Some(model) = model else { return };
+            outcome = remove_linked(model, plugin, command);
+        });
+        let (removed, step) = match outcome {
+            Ok(done) => done,
+            Err(text) => return refused(&text),
+        };
+        self.world.open.announce();
+        {
+            let mut undo = lock(&self.undo);
+            let steps = undo.entry(plugin.to_owned()).or_default();
+            steps.push(step);
+            if steps.len() > UNDO_STEPS {
+                steps.remove(0);
+            }
+        }
+        ::log::info!(target: "system", "Plugin {plugin}: removed {removed} binding(s) of {command}");
+        json!({
+            "ok": true,
+            "text": format!("Removed {removed} binding{}.", if removed == 1 { "" } else { "s" }),
+            "removed": removed,
+            "undo": true,
+        })
     }
 
     /// The request read and checked, and the refusals that need no profile.
@@ -732,11 +890,78 @@ fn make(model: &mut ProfileModel, request: &BindingRequest, plan: &Plan) -> Resu
     Ok(())
 }
 
+/// The linked bindings of `command` taken out of the model, with the step that puts them back.
+fn remove_linked(
+    model: &mut ProfileModel,
+    plugin: &str,
+    command: &str,
+) -> Result<(usize, UndoStep), String> {
+    if model.edits_locked() {
+        return Err(RUNNING.to_owned());
+    }
+    // (input, binding indexes), found first: nothing is changed while the model is read.
+    let mut found: Vec<(InputKey, Vec<usize>)> = Vec::new();
+    for input in model.inputs() {
+        let mut indexes = Vec::new();
+        for (index, binding) in input.bindings.iter().enumerate() {
+            let link = model
+                .action(&binding.root_action)
+                .and_then(|root| property_text(root, LINK_PROPERTY))
+                .and_then(|v| Link::from_property(&v));
+            if link.is_some_and(|l| l.plugin == plugin && l.command == command) {
+                indexes.push(index);
+            }
+        }
+        if !indexes.is_empty() {
+            found.push((InputKey::of(input), indexes));
+        }
+    }
+    if found.is_empty() {
+        return Err("Nothing in this profile is linked to that command.".to_owned());
+    }
+    if model.drafts().iter().any(|d| {
+        d.real()
+            .is_some_and(|real| found.iter().any(|(key, _)| key == real))
+    }) {
+        return Err(PANE_ON_INPUT.to_owned());
+    }
+    let step = UndoStep {
+        profile: model.id(),
+        inputs: found
+            .iter()
+            .map(|(key, _)| (key.clone(), model.input_snapshot_keeping_empty(key)))
+            .collect(),
+    };
+    let mut removed = 0;
+    let mut roots: Vec<String> = Vec::new();
+    for (key, indexes) in &found {
+        for index in indexes.iter().rev() {
+            if let Some(root) = model
+                .input(key)
+                .and_then(|i| i.bindings.get(*index))
+                .map(|b| b.root_action.clone())
+            {
+                roots.push(root);
+            }
+            if let Err(error) = model.remove_binding(key, *index) {
+                // Half a removal is never left behind.
+                for (key, snapshot) in step.inputs.iter().rev() {
+                    let _ = model.put_input(key, snapshot.as_ref(), false);
+                }
+                return Err(error.to_string());
+            }
+            removed += 1;
+        }
+    }
+    model.release(&roots);
+    Ok((removed, step))
+}
+
 /// The bindings whose root links to `plugin`, as `linkedBindings` lists them.
 fn linked_bindings(model: &ProfileModel, plugin: &str) -> Vec<Value> {
     let mut out = Vec::new();
     for input in model.inputs() {
-        for binding in &input.bindings {
+        for (binding_index, binding) in input.bindings.iter().enumerate() {
             let Some(root) = model.action(&binding.root_action) else {
                 continue;
             };
@@ -772,6 +997,9 @@ fn linked_bindings(model: &ProfileModel, plugin: &str) -> Vec<Value> {
                 "link": {"plugin": link.plugin, "command": link.command},
                 "input": Value::Object(input_json),
                 "mode": input.mode,
+                "bindingIndex": binding_index,
+                "inputType": type_number(key.input_type),
+                "inputId": key.input_id,
                 "note": binding_note(Some(root)),
                 "actions": actions,
             }));

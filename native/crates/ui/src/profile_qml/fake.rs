@@ -95,7 +95,7 @@ pub fn notice_line(notice: &Notice) -> String {
         Notice::Plain(_) => return format!("notice:{name}"),
         Notice::InputItemChanged(i) | Notice::SetInputIndex(i) => serde_json::json!([i]),
         Notice::ModeRenamed { old, new } => serde_json::json!([old, new]),
-        Notice::ModeDeleted(s) | Notice::OpenOscModuleSetupAt(s) => serde_json::json!([s]),
+        Notice::ModeDeleted(s) | Notice::OpenOscModuleSetupAt(s) | Notice::GoToBinding(s) => serde_json::json!([s]),
         Notice::ShowError { message, details } => serde_json::json!([message, details]),
         Notice::ShowNotification { title, text } => serde_json::json!([title, text]),
     };

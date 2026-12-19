@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Stage J0 contract: the notice hub that replaces `gremlin.signal` (`gremlin/signal.py`,
-//! the `Signal` singleton and its 27 Qt signals). This file is the API only; the hub itself
+//! the `Signal` singleton and its 28 Qt signals). This file is the API only; the hub itself
 //! is J1 group B's (`notices/hub.rs`, `notices/tests.rs`). Changing a topic, a payload or a
 //! delivery rule here is a contract change for the lead (claude/plans/rust-port-j0-contract.md).
 //!
@@ -80,11 +80,14 @@ pub enum Topic {
     ShowError,
     /// `showNotification(str title, str text)`.
     ShowNotification,
+    /// `goToBindingAt(str json)`: a plugin's window asks the main window to show one binding
+    /// (15 S19). Not a signal of `gremlin/signal.py`: added for the program plugins.
+    GoToBinding,
 }
 
 impl Topic {
     /// Every topic, in `gremlin/signal.py` order.
-    pub const ALL: [Topic; 27] = [
+    pub const ALL: [Topic; 28] = [
         Topic::ReloadCurrentInputItem,
         Topic::InputItemChanged,
         Topic::SetInputIndex,
@@ -112,6 +115,7 @@ impl Topic {
         Topic::UiScaleChanged,
         Topic::ShowError,
         Topic::ShowNotification,
+        Topic::GoToBinding,
     ];
 
     /// The Python signal's name (the QML `signal.<name>` handler).
@@ -144,6 +148,7 @@ impl Topic {
             Topic::UiScaleChanged => "uiScaleChanged",
             Topic::ShowError => "showError",
             Topic::ShowNotification => "showNotification",
+            Topic::GoToBinding => "goToBindingAt",
         }
     }
 
@@ -183,6 +188,9 @@ pub enum Notice {
     ModeDeleted(String),
     /// `openOscModuleSetupAt(tab)`.
     OpenOscModuleSetupAt(String),
+    /// `goToBindingAt(json)`: `{device, deviceName, mode, inputType, inputId, bindingIndex,
+    /// title}`.
+    GoToBinding(String),
     /// `showError(message, details)` (`gremlin.signal.display_error`).
     ShowError { message: String, details: String },
     /// `showNotification(title, text)`.
@@ -199,6 +207,7 @@ impl Notice {
             Notice::ModeRenamed { .. } => Topic::ModeRenamed,
             Notice::ModeDeleted(_) => Topic::ModeDeleted,
             Notice::OpenOscModuleSetupAt(_) => Topic::OpenOscModuleSetupAt,
+            Notice::GoToBinding(_) => Topic::GoToBinding,
             Notice::ShowError { .. } => Topic::ShowError,
             Notice::ShowNotification { .. } => Topic::ShowNotification,
         }
@@ -214,6 +223,7 @@ impl Notice {
                 | Topic::ModeRenamed
                 | Topic::ModeDeleted
                 | Topic::OpenOscModuleSetupAt
+                | Topic::GoToBinding
                 | Topic::ShowError
                 | Topic::ShowNotification
         )
@@ -291,6 +301,13 @@ mod contract_tests {
     }
 
     #[test]
+    fn go_to_binding_is_a_text_topic_named_go_to_binding_at() {
+        assert_eq!(Topic::GoToBinding.python_name(), "goToBindingAt");
+        assert!(!Notice::is_plain(Topic::GoToBinding));
+        assert_eq!(Notice::GoToBinding("{}".into()).topic(), Topic::GoToBinding);
+    }
+
+    #[test]
     fn plain_topics_round_trip_and_payload_topics_are_not_plain() {
         let payload = [
             Notice::InputItemChanged(0),
@@ -301,6 +318,7 @@ mod contract_tests {
             },
             Notice::ModeDeleted(String::new()),
             Notice::OpenOscModuleSetupAt(String::new()),
+            Notice::GoToBinding(String::new()),
             Notice::ShowError {
                 message: String::new(),
                 details: String::new(),
