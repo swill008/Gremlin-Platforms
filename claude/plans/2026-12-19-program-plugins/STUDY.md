@@ -88,3 +88,12 @@ Proposed (not answered yet):
 - Text: "This file uses 2 sticks you don't have" with the stick's name when Elite's DeviceMappings.xml has one ("ThrustMasterWarthogJoystick"), else its number.
 Facts: the game's Warthog preset has 92 commands on a stick and no key, its X56 preset 88. Help.txt names Joy_1 to Joy_32 only: buttons above 32 are to be tested. The user's own keybinds use vJoy buttons up to 29, hats and axes on two vJoy devices; other keybinds may use the same ones, as only one set is active at a time.
 Limits: a file with more sticks than there are vJoy devices, or with controls the vJoy device doesn't have, is listed and not guessed.
+
+## Suggestions (user, 2026-12-19)
+"if we have additional profiles and other keybinds that do have the exisitng keybound, we can suggest that? say something like, use xxx key? [found in xxx keybind?] that way as we have more data we can suggest common used keybinds that have been bound to the current hardware/stick?"
+Proposed (not answered yet):
+- For a command without a control, look for the same command on the SAME stick (by device id, else the same model), in this order: the open profile's other modes; the user's other profiles; the Library's configurations of the stick; other imported keybinds whose file names that stick itself.
+- A binding made with the plugin carries its command. One made by hand can be worked out: it sends L, and the keybinds say L is Landing Gear; shown as "probably", because the key may have meant something else then.
+- The one found most often comes first, then the newest. Each says where it was found. A control that is already used in this mode is shown with what it does now and isn't taken by Use All.
+- Nothing is applied by itself. Only files on this PC are read; nothing is sent anywhere.
+- The program already searches every profile (the Search index): its reader is the one to use.
