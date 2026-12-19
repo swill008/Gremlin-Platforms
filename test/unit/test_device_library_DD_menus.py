@@ -79,7 +79,7 @@ def _card_menu(slug: str, name: str, direction: str, bus: str, tab: str) -> dict
             var out = {}
             menuModel().forEach(function(item) {
                 opened = []
-                if (/Another Stick|vJoy Output/.test(item.text))
+                if (/Another Stick|vJoy Output|Save Configuration/.test(item.text))
                     item.run()
                 out[item.text] = opened.slice()
             })

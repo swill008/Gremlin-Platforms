@@ -195,8 +195,8 @@ impl AppLibraryOwners {
         };
         let other = setup.as_ref().is_some_and(|s| s.key != active);
         let (left, right) = if other {
-            // Another configuration: the active one is the left side.
-            match self.read_contents(world, &active) {
+            // Another configuration: the stick as it is now is the left side, as in Compare.
+            match self.read_contents(world, &format!("{NOW}{}", device.key)) {
                 Ok(left) => (left, contents),
                 Err(_) => return Value::Null,
             }

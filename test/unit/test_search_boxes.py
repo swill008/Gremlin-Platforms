@@ -24,6 +24,7 @@ _USES = {
     ("DialogOptions.qml", "_search"): "options",
     ("DialogSearch.qml", "_box"): "search",
     ("HelpSearchBar.qml", "_field"): "help",
+    ("LibraryBindings.qml", "_find"): None,
     ("LiveLogTrace.qml", "_find"): "liveLog",
     ("LogicalPage.qml", "_search"): "assignHardware",
     ("OscMonitorPanel.qml", "_filter"): "oscMonitor",

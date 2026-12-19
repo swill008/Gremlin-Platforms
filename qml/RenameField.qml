@@ -10,13 +10,15 @@ import Gremlin.Style
 // name and opens it (open = true or start()); it shows the name selected
 // with the cursor in it. Enter or leaving it (a click away, Esc's leave,
 // 01 S134) saves once; its own Esc cancels. An empty or unchanged name
-// isn't saved. A name the owner can't take is refused in its renamed
+// isn't saved (empty: unless mayBeEmpty). A name the owner can't take is refused in its renamed
 // handler. ended() follows every edit, with open already false.
 JGTextField {
     id: _root
 
     property string name: ""
     property bool open: false
+    // An empty name is a name too: a configuration without one shows its date (10 S73).
+    property bool mayBeEmpty: false
 
     signal renamed(string newName)
     signal ended()
@@ -40,7 +42,7 @@ JGTextField {
             return
         _editing = false
         var newName = text.trim()
-        if (save && newName.length > 0 && newName !== name)
+        if (save && (newName.length > 0 || mayBeEmpty) && newName !== name)
             renamed(newName)
         open = false
         ended()

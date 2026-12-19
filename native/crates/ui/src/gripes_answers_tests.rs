@@ -55,9 +55,9 @@ fn four_more_greyed_buttons_say_why() {
     assert!(scripts.contains("enabled: !(backend && backend.gremlinActive)"));
     let library = src(include_str!("../../../../qml/WindowDeviceLibrary.qml"));
     for line in [
-        "DisabledReason { target: _swapButton; reason: _lib.swapReason }",
-        "DisabledReason { target: _outputButton; reason: _lib.outputReason }",
-        "DisabledReason { target: _deleteButton; reason: _lib.deleteReason }",
+        "enabled: canSwap, tip: swapReason",
+        "enabled: canOutput, tip: outputReason",
+        "enabled: canDelete, tip: deleteReason",
     ] {
         assert!(library.contains(line), "{line}");
     }

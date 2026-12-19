@@ -36,10 +36,10 @@ fn reset_name_sits_under_rename_and_shows_only_for_a_renamed_device() {
     assert!(device.contains("_lib.resetName()"));
 }
 
-/// A saved setup's menu has no Reset Name (only a device has a name of the user's to reset).
+/// A configuration's menu has no Reset Name (only a device has a name of the user's to reset).
 /// Old source: no entry at all, so this one only pins that it stays out.
 #[test]
-fn a_saved_setup_menu_has_no_reset_name() {
+fn a_configuration_menu_has_no_reset_name() {
     let text = qml();
     let setup = menu(&text, "MenuModel.menu(\"library-setup\"");
     assert!(!setup.contains("Reset Name"));

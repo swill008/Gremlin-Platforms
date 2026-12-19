@@ -205,18 +205,6 @@ fn unhex(text: &str) -> Vec<u8> {
         .collect()
 }
 
-/// The Library's list without the note of the open profile a change keeps (10 S41), which the
-/// Python program never wrote; everything else is compared as it stands.
-pub(super) fn without_open_note(text: &str) -> String {
-    let mut text = text.to_owned();
-    while let Some(at) = text.find("\"open\": {") {
-        let from = text[..at].rfind(',').unwrap();
-        let to = at + text[at..].find('}').unwrap() + 1;
-        text.replace_range(from..to, "");
-    }
-    text
-}
-
 fn golden() -> Value {
     serde_json::from_str(GOLDEN).unwrap()
 }
