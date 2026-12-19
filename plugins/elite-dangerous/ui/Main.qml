@@ -127,6 +127,8 @@ ApplicationWindow {
             _settings = r
             _folderField.text = r.eliteFolder || ""
         } else if (kind === "set_settings") {
+            // The new folder was taken: an error from the old one no longer applies.
+            _error = ""
             _lists = ({})
             ask("settings", {}, "settings")
             ask("areas", {}, "areas")
