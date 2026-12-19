@@ -90,7 +90,7 @@ Item {
                     editable: true
                     onValueModified: _page.dirty = true
                 }
-                Label { text: "autosaves per stick"; color: Style.fg }
+                Label { text: "autosaved configurations per stick"; color: Style.fg }
             }
             Label {
                 Layout.fillWidth: true

@@ -8,7 +8,7 @@ import QtQuick.Layouts
 import Gremlin.Style
 
 // Tidy Library (10 S38), as a page of the Library window: lists what it would remove
-// (autosaves older than a number of months, deleted devices with no saved configurations) and
+// (autosaves older than a number of months, deleted devices with no configurations) and
 // removes only what is still ticked. The list is its own question (01 S140): a red Remove from
 // Library. Enter in the months box only reads the box; it doesn't leave the page.
 Item {
@@ -58,7 +58,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: Style.dp(10)
-            Label { text: "Autosaves older than"; color: Style.fg }
+            Label { text: "Autosaved configurations older than"; color: Style.fg }
             SpinBox {
                 id: _months
                 objectName: "libraryTidyMonths"
@@ -71,7 +71,7 @@ Item {
                 Keys.onReturnPressed: (event) => { event.accepted = true; _page.preview() }
                 Keys.onEnterPressed: (event) => { event.accepted = true; _page.preview() }
             }
-            Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "months, and deleted devices with no saved configurations"; color: Style.fg }
+            Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "months, and deleted devices with no configurations"; color: Style.fg }
         }
 
         ListView {
@@ -104,7 +104,7 @@ Item {
                 objectName: "libraryTidyEmpty"
                 anchors.fill: parent
                 visible: _page.items.length === 0
-                text: "Nothing to tidy. Autosaves and deleted devices you can remove would be listed here."
+                text: "Nothing to tidy. Autosaved configurations and deleted devices you can remove would be listed here."
             }
         }
         Label {
