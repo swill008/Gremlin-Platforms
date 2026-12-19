@@ -54,11 +54,12 @@ A DLL can do anything the user can: plugins are installed by hand, off until the
 6. When a key changes in the game, the plugin lists the bindings that no longer match and offers to update them; nothing changes until the user says so.
 The three windows drawn in the chat are approved: Plugins (list and details), the turn-on question, the Elite Dangerous window (find, press a control, Map to Control).
 
-## Shared keybinds and control schemes (user, 2026-12-19)
+## Shared keybinds (user, 2026-12-19)
 "also remember others share keybinds so we would also import keybinds and use imported keybinds to swap between difffrent control schemes etc."
-- A scheme is one keybind file: the game's own, or one imported from someone else and kept by the plugin with a name, who it is from and a note.
-- A binding made from a command remembers the plugin and the command (never only the key), so switching the scheme looks every command up again. Answer 6 needs the same.
-- Switching shows first what changes, what stays and which commands the new scheme has nothing for; one History entry, Undo.
-- Gremlin and the game must use the same scheme, or the keys sent are wrong. Putting a shared file into the game's folder is WRITING there: the user's earlier answer was read only, so this is asked, not assumed.
+- "Keybinds" are one keybind file: the game's own, or one imported from someone else and kept by the plugin with a name, who it is from and a note.
+- A binding made from a command remembers the plugin and the command (never only the key), so making other keybinds active looks every command up again. Answer 6 needs the same.
+- Switching shows first what changes, what stays and which commands the new keybinds have nothing for; one History entry, Undo.
+- Gremlin and the game must use the same keybinds, or the keys sent are wrong. Putting a shared file into the game's folder is WRITING there: the user's earlier answer was read only, so this is asked, not assumed.
 - A shared file names its owner's sticks: commands bound only to a device that isn't here are shown as such.
 - Not checked: whether Elite lists a new file in its Bindings folder without a restart, and what it does with devices that are missing.
+- Words (user, 2026-12-19: "lets not call it a scheme, since we dont use that in this program naming. lets say this window is a compare windows?"): never "scheme". A file's content is **keybinds** ("Alex's keybinds"); the tab is **Compare**, laid out as the Device Library's Compare (10 S79: "Compare with", "Only what's different", now and other side by side, Changed / Added / Removed); **Make Active** and the tag **Active** as for configurations.
