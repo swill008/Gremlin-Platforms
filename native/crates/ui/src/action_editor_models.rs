@@ -2585,6 +2585,9 @@ pub mod qobject {
         #[qproperty(QString, axis_mode, cxx_name = "axisMode", READ = axis_mode_get, WRITE = axis_mode_set, NOTIFY = axis_mode_changed)]
         #[qproperty(f64, axis_scaling, cxx_name = "axisScaling", READ = axis_scaling_get, WRITE = axis_scaling_set, NOTIFY = axis_scaling_changed)]
         #[qproperty(bool, button_inverted, cxx_name = "buttonInverted", READ = button_inverted_get, WRITE = button_inverted_set, NOTIFY = button_inverted_changed)]
+        // 05 S185, S186 (hand-written: the frozen Python model has neither).
+        #[qproperty(QString, vjoy_hat_direction, cxx_name = "vjoyHatDirection", READ = vjoy_hat_direction_get, WRITE = vjoy_hat_direction_set, NOTIFY = vjoy_hat_direction_changed)]
+        #[qproperty(QString, axis_button_end, cxx_name = "axisButtonEnd", READ = axis_button_end_get, WRITE = axis_button_end_set, NOTIFY = axis_button_end_changed)]
         // BEGIN BASE MapToVjoyModel (gen_bridge.py)
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
@@ -2710,6 +2713,21 @@ pub mod qobject {
 
         fn button_inverted_get(self: &MapToVjoyModel) -> bool;
         fn button_inverted_set(self: Pin<&mut MapToVjoyModel>, value: bool);
+
+        // 05 S185, S186 (hand-written: the frozen Python model has neither).
+        #[qsignal]
+        #[cxx_name = "vjoyHatDirectionChanged"]
+        fn vjoy_hat_direction_changed(self: Pin<&mut MapToVjoyModel>);
+
+        #[qsignal]
+        #[cxx_name = "axisButtonEndChanged"]
+        fn axis_button_end_changed(self: Pin<&mut MapToVjoyModel>);
+
+        fn vjoy_hat_direction_get(self: &MapToVjoyModel) -> QString;
+        fn vjoy_hat_direction_set(self: Pin<&mut MapToVjoyModel>, value: &QString);
+
+        fn axis_button_end_get(self: &MapToVjoyModel) -> QString;
+        fn axis_button_end_set(self: Pin<&mut MapToVjoyModel>, value: &QString);
         // END EDITOR MapToVjoyModel
         // BEGIN EDITOR AxisSensitivityModel (gen_bridge.py)
         #[qobject]
@@ -5907,6 +5925,35 @@ impl qobject::MapToVjoyModel {
     fn button_inverted_set(self: Pin<&mut Self>, value: bool) {
         let (h, a) = (self.handle(), self.rust().address);
         simple_set(h, a, "map_to_vjoy", "buttonInverted", Val::B(value));
+    }
+    // 05 S185, S186 (hand-written: the frozen Python model has neither).
+    fn vjoy_hat_direction_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "map_to_vjoy", "vjoyHatDirection"))
+    }
+    fn vjoy_hat_direction_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "map_to_vjoy",
+            "vjoyHatDirection",
+            Val::S(value.to_string()),
+        );
+    }
+    fn axis_button_end_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "map_to_vjoy", "axisButtonEnd"))
+    }
+    fn axis_button_end_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "map_to_vjoy",
+            "axisButtonEnd",
+            Val::S(value.to_string()),
+        );
     }
 }
 // END IMPL MapToVjoyModel

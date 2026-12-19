@@ -121,8 +121,177 @@ pub trait VJoyWriter: Send {
     fn hold_vjoy_button(&mut self, vjoy_id: u32, button: u32, _source: u64, pressed: bool) -> bool {
         self.write_vjoy(vjoy_id, VJoyWrite::Button(button, pressed))
     }
-    /// Forgets every hold; the buttons stay as they are.
+    /// Map to vJoy's hat direction or axis end from a button (05 S185, S186): `source`
+    /// holds it or lets go; what the holders of that control hold together is written
+    /// ([`ValueHolds`]). False when a write was needed and failed.
+    fn hold_vjoy_value(
+        &mut self,
+        vjoy_id: u32,
+        hold: VJoyHold,
+        _source: u64,
+        pressed: bool,
+    ) -> bool {
+        let write = if pressed { hold.write() } else { hold.rest() };
+        self.write_vjoy(vjoy_id, write)
+    }
+    /// Forgets every hold; the buttons, hats and axes stay as they are.
     fn forget_vjoy_holds(&mut self) {}
+}
+
+/// What Map to vJoy holds on a vJoy control while a button is down (05 S185, S186): a hat
+/// direction, or an axis at one end.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum VJoyHold {
+    /// Hat number, direction (never the centre).
+    Hat(u32, HatDirection),
+    /// Axis number, value (+1 the upper end, -1 the lower end).
+    Axis(u32, f64),
+}
+
+impl VJoyHold {
+    /// The write that holds it.
+    pub fn write(self) -> VJoyWrite {
+        match self {
+            Self::Hat(hat, direction) => VJoyWrite::Hat(hat, direction),
+            Self::Axis(axis, value) => VJoyWrite::Axis(axis, value),
+        }
+    }
+
+    /// The write that lets the control go: the hat centred, the axis in the middle.
+    pub fn rest(self) -> VJoyWrite {
+        match self {
+            Self::Hat(hat, _) => VJoyWrite::Hat(hat, HatDirection::Center),
+            Self::Axis(axis, _) => VJoyWrite::Axis(axis, 0.0),
+        }
+    }
+
+    /// The same control: the same hat, or the same axis.
+    fn same_control(self, other: VJoyHold) -> bool {
+        match (self, other) {
+            (Self::Hat(a, _), Self::Hat(b, _)) | (Self::Axis(a, _), Self::Axis(b, _)) => a == b,
+            _ => false,
+        }
+    }
+
+    /// A direct write to this control.
+    fn written_by(self, write: VJoyWrite) -> bool {
+        match (self, write) {
+            (Self::Hat(a, _), VJoyWrite::Hat(b, _)) | (Self::Axis(a, _), VJoyWrite::Axis(b, _)) => {
+                a == b
+            }
+            _ => false,
+        }
+    }
+}
+
+/// Who holds each vJoy hat direction and axis end through Map to vJoy from a button
+/// (05 S185, S186), kept by the output module beside [`ButtonHolds`] and forgotten with
+/// them (Run start, Stop, Pause, an unplug, 06 S195). Several buttons on one hat: the
+/// last pressed wins, and two held cardinal neighbours give the diagonal between them;
+/// releasing one returns to what is still held, the last one centres the hat. An axis:
+/// the last pressed end wins, the last release puts it in the middle. A direct write to
+/// the control (a real hat or axis, a macro) overrules the holds: their releases change
+/// nothing, so the last change wins.
+#[derive(Debug, Default)]
+pub struct ValueHolds {
+    holds: Vec<ValueHold>,
+    /// Counts presses, so the newest hold is known.
+    presses: u64,
+}
+
+#[derive(Debug)]
+struct ValueHold {
+    vjoy_id: u32,
+    hold: VJoyHold,
+    source: u64,
+    order: u64,
+    overruled: bool,
+}
+
+impl ValueHolds {
+    fn remove(&mut self, vjoy_id: u32, hold: VJoyHold, source: u64) -> Option<ValueHold> {
+        let at = self.holds.iter().position(|h| {
+            h.vjoy_id == vjoy_id && h.source == source && h.hold.same_control(hold)
+        })?;
+        Some(self.holds.remove(at))
+    }
+
+    /// The holds of the control not overruled, newest first.
+    fn live(&self, vjoy_id: u32, hold: VJoyHold) -> Vec<&ValueHold> {
+        let mut live: Vec<&ValueHold> = self
+            .holds
+            .iter()
+            .filter(|h| h.vjoy_id == vjoy_id && h.hold.same_control(hold) && !h.overruled)
+            .collect();
+        live.sort_by(|a, b| b.order.cmp(&a.order));
+        live
+    }
+
+    /// What the live holds of the control write together; the rest when none.
+    fn combined(&self, vjoy_id: u32, hold: VJoyHold) -> VJoyWrite {
+        let live = self.live(vjoy_id, hold);
+        let Some(newest) = live.first() else {
+            return hold.rest();
+        };
+        if let VJoyHold::Hat(hat, direction) = newest.hold {
+            let (x, y) = direction.xy();
+            // A cardinal with a held cardinal at right angles: the diagonal between them.
+            if x == 0 || y == 0 {
+                for other in &live[1..] {
+                    if let VJoyHold::Hat(_, d) = other.hold {
+                        let (ox, oy) = d.xy();
+                        let cardinal = ox == 0 || oy == 0;
+                        if cardinal && x * ox + y * oy == 0 {
+                            if let Some(diagonal) = HatDirection::from_xy(x + ox, y + oy) {
+                                return VJoyWrite::Hat(hat, diagonal);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        newest.hold.write()
+    }
+
+    /// `source` pressed: it holds `hold`; the write to make.
+    pub fn press(&mut self, vjoy_id: u32, hold: VJoyHold, source: u64) -> VJoyWrite {
+        self.remove(vjoy_id, hold, source);
+        self.presses += 1;
+        self.holds.push(ValueHold {
+            vjoy_id,
+            hold,
+            source,
+            order: self.presses,
+            overruled: false,
+        });
+        self.combined(vjoy_id, hold)
+    }
+
+    /// A press whose write failed holds nothing.
+    pub fn unpress(&mut self, vjoy_id: u32, hold: VJoyHold, source: u64) {
+        self.remove(vjoy_id, hold, source);
+    }
+
+    /// `source` lets go; the write to make, None when its hold was overruled.
+    pub fn release(&mut self, vjoy_id: u32, hold: VJoyHold, source: u64) -> Option<VJoyWrite> {
+        let mine = self.remove(vjoy_id, hold, source);
+        if mine.is_some_and(|h| h.overruled) {
+            return None;
+        }
+        Some(self.combined(vjoy_id, hold))
+    }
+
+    /// A direct write to a hat or axis overrules its holds.
+    pub fn overrule(&mut self, vjoy_id: u32, write: VJoyWrite) {
+        self.holds
+            .iter_mut()
+            .filter(|h| h.vjoy_id == vjoy_id && h.hold.written_by(write))
+            .for_each(|h| h.overruled = true);
+    }
+
+    pub fn clear(&mut self) {
+        self.holds.clear();
+    }
 }
 
 /// Who holds each vJoy button down through Map to vJoy (and each Logical Device button through
@@ -558,6 +727,7 @@ pub struct Recorder {
     /// vJoy devices reported lost (tests).
     lost: Arc<Mutex<Vec<u32>>>,
     holds: Arc<Mutex<ButtonHolds>>,
+    values: Arc<Mutex<ValueHolds>>,
 }
 
 impl Recorder {
@@ -628,7 +798,29 @@ impl VJoyWriter for Recorder {
         if let VJoyWrite::Button(button, false) = write {
             lock(&self.holds).overrule(vjoy_id, button);
         }
+        lock(&self.values).overrule(vjoy_id, write);
         self.record_vjoy(vjoy_id, write)
+    }
+
+    fn hold_vjoy_value(
+        &mut self,
+        vjoy_id: u32,
+        hold: VJoyHold,
+        source: u64,
+        pressed: bool,
+    ) -> bool {
+        let write = {
+            let mut values = lock(&self.values);
+            if pressed {
+                Some(values.press(vjoy_id, hold, source))
+            } else {
+                values.release(vjoy_id, hold, source)
+            }
+        };
+        match write {
+            Some(write) => self.record_vjoy(vjoy_id, write),
+            None => true,
+        }
     }
 
     fn hold_vjoy_button(&mut self, vjoy_id: u32, button: u32, source: u64, pressed: bool) -> bool {
@@ -643,6 +835,7 @@ impl VJoyWriter for Recorder {
 
     fn forget_vjoy_holds(&mut self) {
         lock(&self.holds).clear();
+        lock(&self.values).clear();
     }
 }
 
@@ -891,6 +1084,17 @@ impl Outputs {
         pressed: bool,
     ) -> bool {
         self.vjoy.hold_vjoy_button(vjoy_id, button, source, pressed)
+    }
+
+    /// [`VJoyWriter::hold_vjoy_value`].
+    pub fn hold_vjoy_value(
+        &mut self,
+        vjoy_id: u32,
+        hold: VJoyHold,
+        source: u64,
+        pressed: bool,
+    ) -> bool {
+        self.vjoy.hold_vjoy_value(vjoy_id, hold, source, pressed)
     }
 
     /// Pause: a release while paused reaches no binding, so no hold outlives it.
