@@ -73,32 +73,67 @@ pub struct ActiveMove {
     pub from: Option<WasActive>,
     /// What was done with the edits ("new", "replace", "drop" or ""), for the Redo.
     pub edits: String,
-    /// The configuration made from the user's edits: its key and name.
-    pub kept: Option<(String, String)>,
-    /// The configuration the edits replaced, and the autosaved one with its earlier contents.
-    pub replaced: Option<(String, String)>,
+    /// The configuration made from the user's edits.
+    pub kept: Option<KeptEdits>,
+    /// The configuration the edits replaced.
+    pub replaced: Option<Replaced>,
+}
+
+/// A configuration made from the user's edits, as it was made: Undo leaves it when the user
+/// changed it since.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeptEdits {
+    pub key: String,
+    pub name: String,
+    pub description: String,
+    pub made: String,
+}
+
+/// A configuration whose contents are the user's edits now.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Replaced {
+    /// The autosaved configuration with its earlier contents.
+    pub held: String,
+    /// The mark of the edits it holds: what the stick is compared with if they stay in it.
+    pub mark: Active,
+}
+
+fn text(v: &Value, key: &str) -> String {
+    v.get(key)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned()
+}
+
+fn mark_json(mark: &Active) -> Value {
+    json!({"setup": mark.setup, "profile": mark.profile, "module": mark.module,
+           "bindings": mark.bindings})
+}
+
+fn mark_of(v: &Value) -> Active {
+    Active {
+        setup: text(v, "setup"),
+        profile: text(v, "profile"),
+        module: text(v, "module"),
+        bindings: text(v, "bindings"),
+    }
 }
 
 impl ActiveMove {
     fn json(&self) -> Value {
         let from = self.from.as_ref().map(|was| {
-            json!({
-                "setup": was.mark.setup,
-                "profile": was.mark.profile,
-                "module": was.mark.module,
-                "bindings": was.mark.bindings,
-                "editedModule": was.edited.module,
-                "editedBindings": was.edited.bindings,
-            })
+            let mut from = mark_json(&was.mark);
+            from["editedModule"] = json!(was.edited.module);
+            from["editedBindings"] = json!(was.edited.bindings);
+            from
         });
-        let kept = self
-            .kept
-            .as_ref()
-            .map(|(key, name)| json!({"key": key, "name": name}));
+        let kept = self.kept.as_ref().map(
+            |k| json!({"key": k.key, "name": k.name, "description": k.description, "made": k.made}),
+        );
         let replaced = self
             .replaced
             .as_ref()
-            .map(|(key, held)| json!({"key": key, "held": held}));
+            .map(|r| json!({"held": r.held, "mark": mark_json(&r.mark)}));
         json!({"device": self.device, "from": from, "edits": self.edits,
                "kept": kept, "replaced": replaced})
     }
@@ -106,23 +141,12 @@ impl ActiveMove {
     /// The record of a change (`lastChange`); None for one that isn't a Make Active.
     pub fn of_change(change: &Map<String, Value>) -> Option<ActiveMove> {
         let held = change.get("detail")?.get(ACTIVE_KEY)?;
-        let text = |v: &Value, key: &str| {
-            v.get(key)
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_owned()
-        };
         let yes = |v: &Value, key: &str| v.get(key).and_then(Value::as_bool).unwrap_or(false);
         let part = |key: &str| held.get(key).filter(|v| v.is_object());
         Some(ActiveMove {
             device: text(held, "device"),
             from: part("from").map(|f| WasActive {
-                mark: Active {
-                    setup: text(f, "setup"),
-                    profile: text(f, "profile"),
-                    module: text(f, "module"),
-                    bindings: text(f, "bindings"),
-                },
+                mark: mark_of(f),
                 edited: Edited {
                     setup: text(f, "setup"),
                     module: yes(f, "editedModule"),
@@ -130,8 +154,16 @@ impl ActiveMove {
                 },
             }),
             edits: text(held, "edits"),
-            kept: part("kept").map(|k| (text(k, "key"), text(k, "name"))),
-            replaced: part("replaced").map(|r| (text(r, "key"), text(r, "held"))),
+            kept: part("kept").map(|k| KeptEdits {
+                key: text(k, "key"),
+                name: text(k, "name"),
+                description: text(k, "description"),
+                made: text(k, "made"),
+            }),
+            replaced: part("replaced").map(|r| Replaced {
+                held: text(r, "held"),
+                mark: mark_of(&r["mark"]),
+            }),
         })
     }
 }
@@ -294,12 +326,6 @@ impl Made {
                 .and_then(Value::as_array)
                 .into_iter()
                 .flatten()
-        };
-        let text = |v: &Value, key: &str| {
-            v.get(key)
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_owned()
         };
         Made {
             logical: texts(held, "logical"),

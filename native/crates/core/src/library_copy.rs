@@ -33,7 +33,9 @@ use crate::library::{
     built_in_refusal, setup_title, Active, DeviceRow, LibResult, Library, SetupDraft, SetupRow,
     NAME_LIMIT, PARTS, TRIGGERS,
 };
-use crate::library_made::{change_detail, ActiveMove, Made, TakenBack, WasActive};
+use crate::library_made::{
+    change_detail, ActiveMove, KeptEdits, Made, Replaced, TakenBack, WasActive,
+};
 use crate::pack_refs::{refs_of, rewrite, PackRef, RefMoves};
 use crate::profile_model::{
     actions, normalize_uuid, Controls, InputKey, LoadContext, ProfileModel,
@@ -1901,8 +1903,8 @@ impl Copier<'_> {
         })
     }
 
-    /// The mark of `setup_key` as the stick is now; `profile`: where its bindings are. A mark
-    /// with no `bindings` has none to compare.
+    /// The mark of `setup_key` as the stick is now; `profile`: where its bindings are. With no
+    /// profile open there are none to compare (`bindings` "").
     fn mark(&self, dev: &DeviceRow, setup_key: &str, profile: Option<&str>) -> Active {
         let (module, bindings) = self.digests_of(dev, profile);
         let profile = match profile {
@@ -1953,20 +1955,20 @@ impl Copier<'_> {
     }
 
     /// Makes a configuration the active one of its stick as the stick is now (S75, S82);
-    /// `profile`: the one its bindings are in.
+    /// `profile`: the open one, also when the configuration holds no bindings: those made since
+    /// are edits.
     pub fn mark_active(&self, device_key: &str, setup_key: &str, profile: &str) -> LibResult {
         let found = self
             .find_setup(setup_key)
             .filter(|(dev, _)| dev.key == device_key);
-        let Some((dev, setup)) = found else {
+        let Some((dev, _)) = found else {
             return LibResult {
                 error: NOT_HERE.to_owned(),
                 ..LibResult::default()
             };
         };
-        let profile = is_setup_part(&setup.holds, "bindings").then_some(profile);
         self.lib
-            .set_active(device_key, Some(&self.mark(&dev, setup_key, profile)))
+            .set_active(device_key, Some(&self.mark(&dev, setup_key, Some(profile))))
     }
 
     /// What Make Active would do (S69, S81): `notes` says where the bindings go, `edited` what
@@ -2037,12 +2039,6 @@ impl Copier<'_> {
                     .last_change()
                     .is_some_and(|last| last.get("autosaves") == Some(&json!(out.autosaves)));
             if recorded {
-                let back = self
-                    .lib
-                    .set_active(&dev.key, from.as_ref().map(|f| &f.mark));
-                if !back.ok {
-                    out.warnings.push(back.error);
-                }
                 return String::new();
             }
             out.autosaves.clear();
@@ -2066,38 +2062,71 @@ impl Copier<'_> {
             kept: None,
             replaced: None,
         };
-        if let Err(why) = self.keep_edits(dev, &mut moved) {
-            return OpResult::fail(why);
-        }
+        // The autosaves on the way take neither this one nor the one its Undo goes back to.
+        let was = moved.from.as_ref().map(|w| w.mark.setup.clone());
+        let _needed = self
+            .lib
+            .holding(was.into_iter().chain([setup_key.to_owned()]));
+        let said = match self.keep_edits(dev, &mut moved) {
+            Ok(said) => said,
+            Err(why) => return OpResult::fail(why),
+        };
         // As it is now: its own edits may just have gone into it.
         let Some((_, setup)) = self.find_setup(setup_key) else {
             return OpResult::fail(NOT_HERE);
         };
-        // Marked before the autosave: the autosave limit never removes the active one.
-        let first = Active {
-            setup: setup_key.to_owned(),
-            profile: String::new(),
-            module: String::new(),
-            bindings: String::new(),
-        };
-        let marked = self.lib.set_active(&dev.key, Some(&first));
-        if !marked.ok {
-            return OpResult::fail(marked.error);
+        let mut out = self.put_active(dev, &setup, choices, &moved);
+        if out.ok {
+            out.warnings.extend(said);
         }
-        self.put_active(dev, &setup, choices, &moved)
+        out
+    }
+
+    /// The profile with the stick's bindings since `mark`: its own, else (gone, or none was open
+    /// then) the open one. With it what to say when the mark's own is gone.
+    fn edits_profile(&self, mark: &Active) -> (Option<String>, Option<String>) {
+        let readable = |path: &str| self.profiles.read(path, &mut |_| ()).is_ok();
+        let tracked = !mark.bindings.is_empty();
+        if tracked && readable(&mark.profile) {
+            return (Some(mark.profile.clone()), None);
+        }
+        let open = self.profiles.open_path().filter(|path| readable(path));
+        if !tracked {
+            return (open, None);
+        }
+        let was = profile_name(&mark.profile);
+        let why = if self.profiles.exists(&mark.profile) {
+            "can't be read"
+        } else {
+            "isn't here any more"
+        };
+        let kept = match &open {
+            Some(path) => format!(
+                "with the bindings of the open profile, {}",
+                profile_name(path)
+            ),
+            None => "without bindings, because no profile is open".to_owned(),
+        };
+        let said = format!("{was} {why}, so your edits were saved {kept}.");
+        (open, Some(said))
     }
 
     /// The edits since `moved.from` was saved, kept as `moved.edits` says; `moved` gets what
-    /// that made, for its Undo.
-    fn keep_edits(&self, dev: &DeviceRow, moved: &mut ActiveMove) -> Result<(), String> {
+    /// that made, for its Undo. Answers what there is to say about it.
+    fn keep_edits(
+        &self,
+        dev: &DeviceRow,
+        moved: &mut ActiveMove,
+    ) -> Result<Option<String>, String> {
         let Some(was) = moved.from.as_ref().filter(|f| f.edited.any()) else {
-            return Ok(());
+            return Ok(None);
         };
         let Some(setup) = dev.setups.iter().find(|s| s.key == was.mark.setup) else {
             return Err(NOT_HERE.to_owned());
         };
         let own = self.lib.own_name(&dev.name, &dev.guid);
-        let profile = (!was.mark.bindings.is_empty()).then_some(was.mark.profile.as_str());
+        let (home, said) = self.edits_profile(&was.mark);
+        let profile = home.as_deref();
         match moved.edits.as_str() {
             "new" => {
                 let title = edited_name(&setup.name);
@@ -2114,17 +2143,15 @@ impl Copier<'_> {
                         done.error
                     ));
                 }
-                let key = autosave_keys(&done).into_iter().next();
-                moved.kept = key.map(|key| (key, title));
+                moved.kept = done.setups.into_iter().next().map(|s| KeptEdits {
+                    key: s.key,
+                    name: s.name,
+                    description: s.description,
+                    made: s.made,
+                });
             }
             "replace" => {
                 let title = setup_title(setup);
-                if profile.is_none() && is_setup_part(&setup.holds, "bindings") {
-                    // It was made active with no profile open: the edits have no bindings.
-                    return Err(format!(
-                        "\u{201c}{title}\u{201d} would lose its bindings, because they were never put in a profile. Save your edits as a new configuration instead."
-                    ));
-                }
                 let failed = |why: String| {
                     format!("\u{201c}{title}\u{201d} couldn't be replaced ({why}), so nothing was changed.")
                 };
@@ -2132,16 +2159,25 @@ impl Copier<'_> {
                     .build
                     .draft(&own, &dev.guid, profile, &setup.name, &setup.description)
                     .map_err(&failed)?;
+                let own_profile = profile.is_some_and(|p| p == was.mark.profile);
+                let binds = |holds: &[String]| is_setup_part(holds, "bindings");
+                if !own_profile && binds(&setup.holds) && !binds(&draft.holds) {
+                    // The stick's bindings aren't in a profile here, so none of them was edited.
+                    return Err(format!(
+                        "\u{201c}{title}\u{201d} would lose its bindings, because the open profile has none for it. Save your edits as a new configuration instead."
+                    ));
+                }
+                let mark = self.mark(dev, &setup.key, profile);
                 let done = self.lib.replace_setup(&setup.key, &draft);
                 if !done.ok {
                     return Err(failed(done.error));
                 }
                 let held = done.keys.into_iter().nth(1);
-                moved.replaced = held.map(|held| (setup.key.clone(), held));
+                moved.replaced = held.map(|held| Replaced { held, mark });
             }
-            _ => {}
+            _ => return Ok(None),
         }
-        Ok(())
+        Ok(said)
     }
 
     /// The configuration onto its stick, and the mark of the stick as it is then.
@@ -2196,7 +2232,7 @@ impl Copier<'_> {
                 ));
             }
         }
-        let mark = self.mark(dev, &setup.key, home.map(String::as_str));
+        let mark = self.mark(dev, &setup.key, home.or(open.as_ref()).map(String::as_str));
         let marked = self.lib.set_active(&dev.key, Some(&mark));
         if !marked.ok {
             out.warnings.push(not_recorded(&marked.error));
@@ -2205,40 +2241,58 @@ impl Copier<'_> {
     }
 
     /// Undo and Redo of a Make Active (S82): the one that was active is it again (none when it
-    /// was deleted since). The stick has its edits again, so the configuration made from them
-    /// goes, and the one they replaced holds what it did. Answers the move back, for the next
-    /// Undo or Redo; `again` is what a Redo kept of the edits.
+    /// was deleted since). When the stick has its edits again (`whole`), the configuration made
+    /// from them goes, and the one they replaced holds what it did; else they stay there, the
+    /// only place they are. Answers the move back, for the next Undo or Redo; `again` is what a
+    /// Redo kept of the edits.
     fn put_active_back(
         &self,
-        mut moved: ActiveMove,
+        moved: &ActiveMove,
         again: ActiveMove,
+        whole: bool,
         last: &Map<String, Value>,
         out: &mut OpResult,
     ) -> ActiveMove {
-        if let Some((key, held)) = &moved.replaced {
-            let done = self.lib.put_replaced_back(key, held);
-            if !done.ok {
-                out.warnings.push(done.error);
-                // It still holds the edits, so it has none.
-                if let Some(was) = moved.from.as_mut().filter(|w| w.mark.setup == *key) {
-                    was.edited.module = false;
-                    was.edited.bindings = false;
-                }
+        let mut from = moved.from.clone();
+        let mut stays = String::new();
+        if let (Some(was), Some(replaced)) = (from.as_mut(), &moved.replaced) {
+            let key = was.mark.setup.clone();
+            let done = whole.then(|| self.lib.put_replaced_back(&key, &replaced.held));
+            if !done.as_ref().is_some_and(|d| d.ok) {
+                out.warnings.extend(done.map(|d| d.error));
+                // It still holds the edits, so the stick is compared with them.
+                was.mark = replaced.mark.clone();
+                was.edited.module = true;
+                was.edited.bindings = true;
+                stays = self
+                    .find_setup(&key)
+                    .map_or(stays, |(_, s)| setup_title(&s));
             }
         }
         if let Some(dev) = self.lib.device(&moved.device) {
             let here = |key: &str| dev.setups.iter().find(|s| s.key == key);
-            let mark = moved
-                .from
+            let mark = from
                 .as_ref()
                 .filter(|was| here(&was.mark.setup).is_some())
-                .map(|was| self.mark_again(&dev, was, last));
+                .map(|was| self.mark_again(&dev, was, whole, last));
             let mut done = vec![self.lib.set_active(&dev.key, mark.as_ref())];
-            if let Some((key, name)) = &moved.kept {
-                let active = again.from.as_ref().is_some_and(|s| s.mark.setup == *key);
-                if !active && here(key).is_some_and(|s| s.name == *name) {
-                    done.push(self.lib.delete(key));
+            if let Some((kept, now)) = moved.kept.as_ref().and_then(|k| Some((k, here(&k.key)?))) {
+                let active = again
+                    .from
+                    .as_ref()
+                    .is_some_and(|s| s.mark.setup == kept.key);
+                let as_made = (&now.name, &now.description, &now.made)
+                    == (&kept.name, &kept.description, &kept.made);
+                if !whole {
+                    stays = setup_title(now);
+                } else if as_made && !active {
+                    done.push(self.lib.delete(&kept.key));
                 }
+            }
+            if !whole && !stays.is_empty() {
+                out.warnings.push(format!(
+                    "Your edits couldn't all be put back on the stick, so they stay in \u{201c}{stays}\u{201d}."
+                ));
             }
             for failed in done.into_iter().filter(|r| !r.ok) {
                 out.warnings.push(not_recorded(&failed.error));
@@ -2247,9 +2301,16 @@ impl Copier<'_> {
         again
     }
 
-    /// The mark an Undo puts back: what wasn't edited then isn't edited now, what was still is.
-    /// Its profile is followed to the name it was saved under since.
-    fn mark_again(&self, dev: &DeviceRow, was: &WasActive, last: &Map<String, Value>) -> Active {
+    /// The mark an Undo puts back: what wasn't edited then isn't edited now (when the stick is
+    /// `whole`, as it was), what was still is. Its profile is followed to the name it was saved
+    /// under since.
+    fn mark_again(
+        &self,
+        dev: &DeviceRow,
+        was: &WasActive,
+        whole: bool,
+        last: &Map<String, Value>,
+    ) -> Active {
         let mut mark = was.mark.clone();
         let tracked = !mark.bindings.is_empty();
         if tracked {
@@ -2260,6 +2321,9 @@ impl Copier<'_> {
                     mark.profile = to;
                 }
             }
+        }
+        if !whole {
+            return mark;
         }
         let (module, bindings) = self.digests_of(dev, tracked.then_some(mark.profile.as_str()));
         if !was.edited.module {
@@ -3442,6 +3506,18 @@ impl Copier<'_> {
             kept: None,
             replaced: None,
         });
+        // Undo's own autosave takes nothing this needs.
+        let needed = moved.as_ref().map(|m| {
+            let was = m.from.as_ref().map(|w| w.mark.setup.clone());
+            was.into_iter()
+                .chain(m.replaced.as_ref().map(|r| r.held.clone()))
+        });
+        let _needed = self.lib.holding(
+            autosaves
+                .iter()
+                .cloned()
+                .chain(needed.into_iter().flatten()),
+        );
         let made_modes: Vec<(String, Vec<String>)> = made
             .modes
             .iter()
@@ -3454,6 +3530,16 @@ impl Copier<'_> {
         let mut keys: Vec<String> = Vec::new();
         let mut asked: Vec<String> = Vec::new();
         let mut followed: Vec<String> = Vec::new();
+        // The stick gets all of it back: the change is in every profile it was made in, or in
+        // the one that was saved as since; and so is the one the edits were in, changed or not.
+        let edited_in = moved
+            .as_ref()
+            .and_then(|m| m.from.as_ref())
+            .filter(|was| !was.mark.bindings.is_empty())
+            .map(|was| was.mark.profile.clone())
+            .map(|p| if never_saved(&p) { String::new() } else { p });
+        let mut whole =
+            edited_in.is_none_or(|path| !self.follow(vec![path], Some(&last)).is_empty());
         for (_, pairs) in &by_device {
             let dev = &pairs[0].0;
             let mut paths: Vec<String> = Vec::new();
@@ -3468,7 +3554,10 @@ impl Copier<'_> {
                 push_new(&mut asked, path.clone());
             }
             // Undo's own autosave covers the followed profiles too, so Redo reaches them.
+            let before = paths.clone();
             let paths = self.follow(paths, Some(&last));
+            whole &= before.iter().all(|p| paths.contains(p))
+                || paths.iter().any(|p| !before.contains(p));
             for path in &paths {
                 push_new(&mut followed, path.clone());
             }
@@ -3484,12 +3573,15 @@ impl Copier<'_> {
             }
         }
         // A Redo keeps the edits once more, as the Make Active did.
+        let mut said = None;
         if let (true, Some(dev), Some(again)) = (undone, &place, again.as_mut()) {
-            if let Err(why) = self.keep_edits(dev, again) {
-                return OpResult::fail(why);
-            }
+            said = match self.keep_edits(dev, again) {
+                Ok(said) => said,
+                Err(why) => return OpResult::fail(why),
+            };
         }
         let mut out = OpResult::good().with_autosaves(&keys);
+        out.warnings.extend(said);
         for (_, pairs) in &by_device {
             for (index, (dev, setup)) in pairs.iter().enumerate() {
                 // The module file once per stick; the bindings per autosave.
@@ -3505,6 +3597,7 @@ impl Copier<'_> {
                     ..PutBack::default()
                 };
                 let answer = self.restore_one(dev, setup, &how);
+                whole &= answer.ok && answer.failed.is_empty() && answer.warnings.is_empty();
                 out.merge(&answer);
             }
         }
@@ -3517,7 +3610,7 @@ impl Copier<'_> {
         out.logical_changed |= !out.made.logical.is_empty();
         let moved = moved
             .zip(again)
-            .map(|(moved, again)| self.put_active_back(moved, again, &last, &mut out));
+            .map(|(moved, again)| self.put_active_back(&moved, again, whole, &last, &mut out));
         let detail = change_detail(&out.made, moved.as_ref());
         let rec = self.record_change(&op, &keys, &label, detail, !undone);
         if !rec.ok {
