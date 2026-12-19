@@ -1,0 +1,16 @@
+# Answers for the gripes + step 2 build (2026-12-19)
+
+User: "do all of the plan. use multiple agents and code studys." and "as long as you have a backup its fine."
+
+| # | Question | Answer (user's words) | Meaning |
+|---|---|---|---|
+| 1 | Send Once (focus problem) | "why woudl I want this?" | explained; open |
+| 2 | Backup | "ok" | only the files being changed, to `<plugin data>\backups\<date-time>\`, last 30 kept |
+| 3 | Which controls Rebind writes | "everthing" | keyboard, mouse, vJoy and physical sticks from the start (the stick naming is checked in the game by the user) |
+| 4 | Keys the popup can't catch | "b" | no Choose key… list |
+| 5 | Undo for Elite writes | "ok and undo in right click menu." | Undo button in the Elite window, History Restore, and Undo in the right-click menu |
+| 6 | Same-model stick, stand-ins | "I dont understand this question. the intent is to swap the device with mine If Im importing a keybind. so what is a stand in?" | explained; open |
+| 7 | Free vJoy buttons for stand-ins | "same question, what is this for? and why is it done this way?" | explained; open |
+| 8 | Search index change for recommendations | "ok" | make the change (plugin link and stick code in the index) |
+| 9 | Compare view shared | "what is the impact here? what merges? where does the owner live?" | explained; open |
+| 10 | Details layout (gripe 2) | "ok" | one box per section, text wraps, heading line kept |
