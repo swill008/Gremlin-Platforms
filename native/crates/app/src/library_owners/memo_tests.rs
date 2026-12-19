@@ -18,7 +18,7 @@ use gremlin_core::library_profiles::ProfileFiles;
 use super::*;
 use crate::library_host::HistorySteps;
 use crate::library_store::tests::{shared_store, write_layout, EnvOf, NoHistoryHost};
-use crate::profile_host::tests::{world, TestHistory};
+use crate::profile_host::tests::{world, TestHistory, World};
 use crate::profile_host::AppProfileFiles;
 
 const PROFILE: &[u8] = include_bytes!("../library_store/testdata/e2e_in.xml");
@@ -71,7 +71,7 @@ impl ProfileFiles for Counting {
 /// parsed every saved profile, and the matching ones twice.
 #[test]
 fn an_unchanged_saved_profile_is_not_read_again_and_a_changed_one_is() {
-    let (owners, reads, file, root) = rig();
+    let (owners, reads, file, root, _world) = rig();
     let path = file.display().to_string();
     let first = owners.saved_row(&path, GUID);
     let after_first = reads.load(Ordering::SeqCst);
@@ -99,7 +99,7 @@ fn an_unchanged_saved_profile_is_not_read_again_and_a_changed_one_is() {
 /// when the active mark's profile is gone. Each fails on the old code.
 #[test]
 fn failures_are_not_remembered_pictures_are_bounded_and_a_gone_profile_is_the_open_one() {
-    let (owners, _reads, file, root) = rig();
+    let (owners, _reads, file, root, _world) = rig();
     let gone = root.join("gone.xml").display().to_string();
     assert_eq!(owners.saved_row(&gone, GUID), None);
     assert_eq!(owners.memo().counts().2, 0, "a failed read is not kept");
@@ -135,7 +135,8 @@ fn failures_are_not_remembered_pictures_are_bounded_and_a_gone_profile_is_the_op
     let _ = std::fs::remove_dir_all(&root);
 }
 
-fn rig() -> (AppLibraryOwners, Arc<AtomicUsize>, PathBuf, PathBuf) {
+/// The owners over a saved profile file; the world holds that file's folder while it lives.
+fn rig() -> (AppLibraryOwners, Arc<AtomicUsize>, PathBuf, PathBuf, World) {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let root = std::env::temp_dir().join(format!(
         "gremlin-libmemo-test-{}-{}",
@@ -181,5 +182,5 @@ fn rig() -> (AppLibraryOwners, Arc<AtomicUsize>, PathBuf, PathBuf) {
         root.join("photos"),
         Arc::new(NoOs),
     );
-    (owners, reads, file, root)
+    (owners, reads, file, root, w)
 }

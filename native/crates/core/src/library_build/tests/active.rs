@@ -94,6 +94,11 @@ impl Rig {
         *lock(&self.open.profile) = Some(model(text, path));
     }
 
+    /// An edit of the profile open now, as Device Bindings makes it.
+    fn edit_open(&self, edit: impl FnOnce(&mut ProfileModel)) {
+        edit(lock(&self.open.profile).as_mut().expect("a profile is open"));
+    }
+
     fn with<R>(&self, f: impl FnOnce(&LibraryBuild<'_>, &Copier<'_>) -> R) -> R {
         let build = LibraryBuild {
             lib: &self.lib,
@@ -249,12 +254,6 @@ fn edits_whose_profile_is_gone_are_saved_with_the_open_ones_bindings() {
 /// closed without saving, so they were nowhere.
 #[test]
 fn undo_keeps_the_saved_edits_when_the_stick_cant_get_them_back() {
-    let edited = {
-        let mut profile = model(XML, "");
-        let keys = left_keys(&profile);
-        profile.drop_inputs(LEFT_ID, &keys[..1]);
-        profile.xml_text()
-    };
     for (edits, file) in [
         ("new", "a.xml"),
         ("replace", "a.xml"),
@@ -270,7 +269,11 @@ fn undo_keeps_the_saved_edits_when_the_stick_cant_get_them_back() {
         rig.opens(&path, XML);
         let two = rig.save("Two", &path);
         let one = rig.save("One", &path);
-        rig.opens(&path, &edited);
+        // One binding taken out in the open profile (a never-saved one stays the same profile).
+        rig.edit_open(|profile| {
+            let keys = left_keys(profile);
+            profile.drop_inputs(LEFT_ID, &keys[..1]);
+        });
         rig.make_active(&two, edits);
         let name = if edits == "new" {
             "One (edited)"
