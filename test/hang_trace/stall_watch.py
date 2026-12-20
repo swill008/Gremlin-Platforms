@@ -71,7 +71,11 @@ _WT_EXECUTEINTIMERTHREAD = 0x20
 PROGRAM_WATCH: StallWatch | None = None
 
 # Waits on another (watched) program, which aren't a stall of this one.
-_WAITS_ON_A_PROGRAM = (os.sep + "subprocess.py",)
+# pipe_wire.py: a control call waiting for its answer. The program's own limit
+# for a window call is 10 s (window_calls.rs WINDOW_TIMEOUT / HOP_LIMIT), the
+# same as BLOCKED_AFTER, so a call that is only slow under load tripped this
+# watch; the client's call_timeout_s ends a call that never answers.
+_WAITS_ON_A_PROGRAM = (os.sep + "subprocess.py", os.sep + "pipe_wire.py")
 
 
 class TestStalled(BaseException):  # noqa: N818 (reads as what happened)
