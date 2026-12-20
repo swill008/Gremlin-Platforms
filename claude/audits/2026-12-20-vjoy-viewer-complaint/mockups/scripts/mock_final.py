@@ -4,7 +4,9 @@ Example (not in his profile): in Extra, EVO R button 7 sends to vJoy 3 Slider 2
 instead of vJoy 3 button 7. Shows question 9 a) (row kept, dimmed, in Run) and
 question 10 a) (a full axis row for a button sent to an axis; the chip names it).
 """
+
 import sys
+
 from PIL import Image, ImageDraw, ImageFont
 
 run_path, extra_path, out = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -31,7 +33,7 @@ def with_row(path):
     return base, new
 
 
-def draw_row(d, base, lit):
+def draw_row(d, base, lit) -> None:
     track = base.getpixel((1700, 157))
     blue = base.getpixel((1200, 122))
     green = base.getpixel((300, 122))
@@ -44,7 +46,9 @@ def draw_row(d, base, lit):
         d.text((897, y), "vJoy 3 S2", font=font(17), fill=(120, 170, 255), anchor="lm")
         d.rectangle((1047, y - 3, 1845, y + 3), fill=blue)  # pressed: Slider 2 at full
     else:
-        d.text((897, y), "\u2014 in Run", font=font(17), fill=(85, 105, 92), anchor="lm")
+        d.text(
+            (897, y), "\u2014 in Run", font=font(17), fill=(85, 105, 92), anchor="lm"
+        )
 
 
 # Run: button 7 sends to vJoy 3 button 7 as always; its S2 row waits, dimmed.
@@ -62,6 +66,8 @@ blue = base.getpixel((1200, 122))
 x, top = round(x0 + 6 * step), top1 + row_h
 d.rectangle((x + 3, top + 3, x + 31, top + 27), fill=green)
 d.text((x + 17, top + 15), "7", font=font(15, True), fill=(10, 30, 15), anchor="mm")
-d.rectangle((x + 33, top + 3, x + 64, top + 27), fill=(10, 20, 14), outline=blue, width=2)
+d.rectangle(
+    (x + 33, top + 3, x + 64, top + 27), fill=(10, 20, 14), outline=blue, width=2
+)
 d.text((x + 48, top + 15), "S2", font=font(12, True), fill=(230, 240, 255), anchor="mm")
 extra.save(f"{out}/19-all-recommended-extra.png")

@@ -1,4 +1,5 @@
 import sys
+
 from PIL import Image, ImageDraw, ImageFont
 
 src, out = sys.argv[1], sys.argv[2]

@@ -24,7 +24,7 @@ save_btn = src.crop((24, 192, 111, 240))
 close_btn = src.crop((738, 438, 816, 486))
 
 
-def tick(x, y, on):
+def tick(x, y, on) -> None:
     img.paste(box_crop, (x, y))
     if on:
         d.line([(x + 7, y + 16), (x + 13, y + 23), (x + 25, y + 8)], fill=fg, width=3)
@@ -68,8 +68,18 @@ d.rectangle([fx, y - 1, fx + 44, y + 31], outline=(120, 120, 120), width=1)
 d.text((fx + 16, y + 2), "2", font=font, fill=fg)
 d.text((fx + 54, y + 2), "minutes first, then save", font=font, fill=fg)
 y += 38
-d.text((76, y), "Traces the devices ticked on the Trace tab, or every device when", font=small, fill=grey)
-d.text((76, y + 24), "none is ticked. Do the steps while it counts down.", font=small, fill=grey)
+d.text(
+    (76, y),
+    "Traces the devices ticked on the Trace tab, or every device when",
+    font=small,
+    fill=grey,
+)
+d.text(
+    (76, y + 24),
+    "none is ticked. Do the steps while it counts down.",
+    font=small,
+    fill=grey,
+)
 y += 66
 
 img.paste(save_btn, (24, y))

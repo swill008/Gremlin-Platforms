@@ -1,5 +1,7 @@
 """Picture 17: his EVO R card while EVO L button 5 holds Power; other-vJoy chips read "v2 30"."""
+
 import sys
+
 from PIL import Image, ImageDraw, ImageFont
 
 run_path, out = sys.argv[1], sys.argv[2]  # picture 1: Run, button 5 not pressed
@@ -15,11 +17,33 @@ im = Image.open(run_path).convert("RGB")
 d = ImageDraw.Draw(im)
 hdr_bg = im.getpixel((700, 40))
 d.rectangle((415, 22, 1300, 60), fill=hdr_bg)
-d.text((425, 41), "Mode: Power (held)", font=font(21), fill=(170, 190, 175), anchor="lm")
+d.text(
+    (425, 41), "Mode: Power (held)", font=font(21), fill=(170, 190, 175), anchor="lm"
+)
 
 # His Power bindings for EVO R (checked against his 07:58 export): button -> vJoy 2 button.
-power = {15: 30, 11: 31, 12: 32, 13: 33, 14: 34, 20: 35, 16: 36, 17: 37, 18: 38, 19: 39,
-         1: 40, 21: 41, 22: 42, 3: 43, 4: 44, 10: 45, 6: 46, 7: 47, 8: 48, 9: 49}
+power = {
+    15: 30,
+    11: 31,
+    12: 32,
+    13: 33,
+    14: 34,
+    20: 35,
+    16: 36,
+    17: 37,
+    18: 38,
+    19: 39,
+    1: 40,
+    21: 41,
+    22: 42,
+    3: 43,
+    4: 44,
+    10: 45,
+    6: 46,
+    7: 47,
+    8: 48,
+    9: 49,
+}
 top1, top2, step, x0, cw, ch = 461, 505, 78.2, 41, 66, 30
 gap = step - cw
 order = [1, 2, 3, 4, 5] + list(range(6, 30))
@@ -44,8 +68,20 @@ def wide_chip(b):
     c = Image.new("RGB", (w, ch + 6), inner)
     c.paste(left, (0, 0))
     cd = ImageDraw.Draw(c)
-    cd.rounded_rectangle((3 + 33, 3 + 1, 3 + 33 + label_w, 3 + ch - 1), radius=3, fill=box, outline=(110, 150, 200), width=1)
-    cd.text((3 + 33 + label_w // 2, 3 + ch // 2), f"v2 {power[b]}", font=font(11, True), fill=(150, 195, 255), anchor="mm")
+    cd.rounded_rectangle(
+        (3 + 33, 3 + 1, 3 + 33 + label_w, 3 + ch - 1),
+        radius=3,
+        fill=box,
+        outline=(110, 150, 200),
+        width=1,
+    )
+    cd.text(
+        (3 + 33 + label_w // 2, 3 + ch // 2),
+        f"v2 {power[b]}",
+        font=font(11, True),
+        fill=(150, 195, 255),
+        anchor="mm",
+    )
     return c
 
 

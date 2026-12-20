@@ -1,4 +1,5 @@
 import sys
+
 from PIL import Image, ImageDraw, ImageFont
 
 shots, viewer_src, out = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -37,7 +38,7 @@ crop = (262, 505, 1045, 862)
 bg = home.getpixel((700, 836))
 
 
-def home_state(name, outline, line, colour, link):
+def home_state(name, outline, line, colour, link) -> None:
     im = home.copy()
     d = ImageDraw.Draw(im)
     if outline:
@@ -56,15 +57,28 @@ def home_state(name, outline, line, colour, link):
     im.crop(crop).save(f"{out}/{name}.png")
 
 
-home_state("8-home-vjoy-not-claimed", True, "\u26a0 20 outputs used but not claimed", RED, "Claim")
-home_state("9-home-vjoy-no-module", True, "\u26a0 No output module, not sent", RED, "Set up")
+home_state(
+    "8-home-vjoy-not-claimed",
+    True,
+    "\u26a0 20 outputs used but not claimed",
+    RED,
+    "Claim",
+)
+home_state(
+    "9-home-vjoy-no-module", True, "\u26a0 No output module, not sent", RED, "Set up"
+)
 home_state("10-home-vjoy-no-module-unused", False, "No output module yet", GREY, None)
 
 # ---- Output View: the bound but not claimed section ----
 ov = Image.open(f"{shots}/outputview.jpg").convert("RGB")
 d = ImageDraw.Draw(ov)
 y0 = 535
-bx = warn_text(d, (535, y0), "\u26a0 Bound but not claimed, so not sent (20)", 14, RED, True) + 14
+bx = (
+    warn_text(
+        d, (535, y0), "\u26a0 Bound but not claimed, so not sent (20)", 14, RED, True
+    )
+    + 14
+)
 d.rounded_rectangle((bx, y0 - 13, bx + 64, y0 + 13), radius=4, fill=(60, 110, 230))
 d.text((bx + 32, y0), "Claim", font=font(13, True), fill=(255, 255, 255), anchor="mm")
 cols = [535, 596, 657, 718, 779, 840, 901]
@@ -91,7 +105,9 @@ card_v = v.crop((0, 985, v.width, v.height))
 W, H = card_v.size
 split = 1312 - 985  # just above "Mapped buttons"
 hats_h, mode_h = 90, 10
-filler = card_v.crop((0, split - 6, W, split - 5))  # one empty row: card colour and side edges
+filler = card_v.crop(
+    (0, split - 6, W, split - 5)
+)  # one empty row: card colour and side edges
 
 
 def strip(h):
@@ -112,7 +128,9 @@ blue = card_v.getpixel((1200, 122))
 vlabel = (70, 110, 200)
 label = (150, 175, 155)
 
-d.text((425, 40), "Mode: Extra (held)", font=font(21), fill=(170, 190, 175), anchor="lm")
+d.text(
+    (425, 40), "Mode: Extra (held)", font=font(21), fill=(170, 190, 175), anchor="lm"
+)
 d.rectangle((893, 148, 1000, 170), fill=card_v.getpixel((1010, 159)))
 d.text((897, 159), "vJoy 3 S1", font=font(17), fill=vlabel, anchor="lm")
 
@@ -120,8 +138,17 @@ hy = split + 4
 d.text((29, hy), "Mapped hats", font=font(19), fill=label, anchor="lt")
 
 
-def hat(cx, cy, colour, lit):
-    pts = {"N": (0, -1), "NE": (1, -1), "E": (1, 0), "SE": (1, 1), "S": (0, 1), "SW": (-1, 1), "W": (-1, 0), "NW": (-1, -1)}
+def hat(cx, cy, colour, lit) -> None:
+    pts = {
+        "N": (0, -1),
+        "NE": (1, -1),
+        "E": (1, 0),
+        "SE": (1, 1),
+        "S": (0, 1),
+        "SW": (-1, 1),
+        "W": (-1, 0),
+        "NW": (-1, -1),
+    }
     for k, (dx, dy) in pts.items():
         x, y = cx + dx * 20, cy + dy * 20
         c = colour if k == lit else (60, 75, 64)

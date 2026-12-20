@@ -55,6 +55,10 @@ indent-style = "space"
 [tool.ruff.lint]
 extend-select = ["ANN", "I", "E501"]
 
+[tool.ruff.lint.per-file-ignores]
+# Picture scripts kept with an audit as its record (not program code).
+"claude/audits/**/mockups/scripts/*.py" = ["ANN", "E501"]
+
 [tool.pyright]
 include = ["tools/gremlin_mcp"]
 exclude = ["**/__pycache__", "**/.git", "**/.venv", "**/venv"]

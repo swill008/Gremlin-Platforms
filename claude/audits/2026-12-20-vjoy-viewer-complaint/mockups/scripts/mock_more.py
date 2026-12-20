@@ -1,4 +1,5 @@
 import sys
+
 from PIL import Image, ImageDraw, ImageFont
 
 base_path, out = sys.argv[1], sys.argv[2]
@@ -21,18 +22,24 @@ vlabel = (70, 110, 200)
 dim = (85, 105, 92)
 
 
-def header(d, text, pill):
+def header(d, text, pill) -> None:
     d.rectangle((415, 22, 1300, 60), fill=hdr_bg)
     f = font(21, pill)
     if pill:
         w = d.textlength(text, font=f)
-        d.rounded_rectangle((415, 25, 415 + w + 20, 57), radius=8, fill=(40, 90, 120), outline=blue, width=2)
+        d.rounded_rectangle(
+            (415, 25, 415 + w + 20, 57),
+            radius=8,
+            fill=(40, 90, 120),
+            outline=blue,
+            width=2,
+        )
         d.text((425, 41), text, font=f, fill=(235, 245, 255), anchor="lm")
     else:
         d.text((425, 41), text, font=f, fill=(170, 190, 175), anchor="lm")
 
 
-def y_row(d, label, colour, bar_to):
+def y_row(d, label, colour, bar_to) -> None:
     d.rectangle((893, 148, 1030, 171), fill=row_bg)
     d.text((897, 159), label, font=font(17), fill=colour, anchor="lm")
     d.rectangle((1047, 150, 1845, 164), fill=row_bg)

@@ -1,4 +1,5 @@
 import sys
+
 from PIL import Image, ImageDraw, ImageFont
 
 base_path, out = sys.argv[1], sys.argv[2]
@@ -41,6 +42,8 @@ new.save(f"{out}/16-q10-axis-row-for-button.png")
 img = Image.open(f"{out}/16-q10-axis-row-for-button.png")
 d = ImageDraw.Draw(img)
 x, top = round(41 + 6 * 78.2), 461 + row_h
-d.rectangle((x + 33, top + 3, x + 64, top + 27), fill=(10, 20, 14), outline=blue, width=2)
+d.rectangle(
+    (x + 33, top + 3, x + 64, top + 27), fill=(10, 20, 14), outline=blue, width=2
+)
 d.text((x + 48, top + 15), "S2", font=font(11, True), fill=(230, 240, 255), anchor="mm")
 img.save(f"{out}/16-q10-axis-row-for-button.png")
