@@ -95,6 +95,8 @@ pub(crate) trait HealthPort: Send + Sync {
     fn watchdog_running(&self) -> bool;
     /// The input thread ran a no-op within `limit`.
     fn input_answers(&self, limit: Duration) -> bool;
+    /// Driver events dropped because the input thread's queue was full (or none was installed).
+    fn dropped_events(&self) -> u64;
 }
 
 /// The real beats: the engine's input thread and the watchdog's window beat.
@@ -122,6 +124,10 @@ impl HealthPort for ProgramHealth {
 
     fn input_answers(&self, limit: Duration) -> bool {
         self.engine.settle_input(limit)
+    }
+
+    fn dropped_events(&self) -> u64 {
+        self.engine.dropped_events()
     }
 }
 
@@ -190,6 +196,8 @@ pub(crate) struct Parts {
     pub notes_dir: PathBuf,
     /// The running version.
     pub version: String,
+    /// The versions the "Updated" banner covered at start-up (`None`: not decided yet).
+    pub banner: Arc<dyn Fn() -> Option<Vec<String>> + Send + Sync>,
     /// The program's data folder (`support.bundle` writes in its `diagnostics` folder).
     pub data_dir: PathBuf,
     /// The user's home (the test home in test mode): test mode writes only below it.
@@ -231,6 +239,7 @@ impl Parts {
             updates: Arc::new(ProgramUpdates),
             notes_dir: root.join("release-notes"),
             version: version.to_owned(),
+            banner: Arc::new(whats_new::banner_snapshot),
             data_dir,
             home,
             test_mode,
@@ -374,7 +383,8 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         "threads.list",
         CallSpec::new(
             "The program's threads and timers now, and the input thread's and the window \
-             thread's heartbeats (silent_ms). Queue depth and other threads' beats are not kept.",
+             thread's heartbeats (silent_ms) and how many driver events the input queue dropped \
+             (dropped_events). Queue depth and other threads' beats are not kept.",
         )
         .reads(),
         threads_list,
@@ -447,7 +457,7 @@ fn register_waiting(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
             .arg(
                 "timeout_s",
                 Arg::new(ArgType::Float)
-                    .help("How long to wait for each thread (default 2).")
+                    .help("How long to wait for both threads together (default 2).")
                     .min(0.1)
                     .max(10.0),
             ),
@@ -455,7 +465,7 @@ fn register_waiting(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
         );
     }
     {
-        let parts = Arc::clone(parts);
+        let (parts, weak) = (Arc::clone(parts), weak.clone());
         api.register(
             "perf.latency",
             CallSpec::new(
@@ -488,7 +498,7 @@ fn register_waiting(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
                     .max(ROUNDS_MAX as f64),
             )
             .arg("confirm", Arg::new(ArgType::Bool).help("true to go ahead.")),
-            Arc::new(move |args| perf_latency(&parts, args)),
+            Arc::new(move |args| perf_latency(&parts, &weak, args)),
         );
     }
     {
@@ -928,6 +938,7 @@ fn threads_list(p: &Parts, _args: &Map<String, Value>) -> Result<Value, CallErro
         "input": input.map_or(Value::Null, |i| json!({
             "running": i.running,
             "silent_ms": ms(i.silent),
+            "dropped_events": p.health.as_ref().map_or(0, |h| h.dropped_events()),
         })),
         "window": json!({"silent_ms": window.map(ms)}),
         "watchdog": json!({"running": p.health.as_ref().is_some_and(|h| h.watchdog_running())}),
@@ -956,11 +967,13 @@ fn ping(p: &Parts, api: &Weak<ControlApi>, args: &Map<String, Value>) -> Result<
         }),
     };
     let mid = clock.monotonic();
+    // The main thread's wait and the input check share the one limit.
+    let left = limit.saturating_sub(elapsed());
     let input = p.health.as_ref().and_then(|h| h.input()).map(|beat| {
         if !beat.running {
             return json!({"running": false, "answered": false});
         }
-        let answered = p.health.as_ref().is_some_and(|h| h.input_answers(limit));
+        let answered = p.health.as_ref().is_some_and(|h| h.input_answers(left));
         json!({
             "running": true,
             "answered": answered,
@@ -990,7 +1003,12 @@ fn ping(p: &Parts, api: &Weak<ControlApi>, args: &Map<String, Value>) -> Result<
 
 // --- perf.latency ------------------------------------------------------------------------------
 
-fn perf_latency(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
+fn perf_latency(
+    p: &Parts,
+    api: &Weak<ControlApi>,
+    args: &Map<String, Value>,
+) -> Result<Value, CallError> {
+    let api = api.upgrade().ok_or_else(|| not_ready("The control API"))?;
     let engine = p.engine.as_ref().ok_or_else(|| not_ready("The engine"))?;
     if !engine.run_active() {
         return Err(CallError::new(
@@ -1016,27 +1034,16 @@ fn perf_latency(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError
     );
     simulate.insert("kind".into(), json!("button"));
     simulate.insert("id".into(), args.get("id").cloned().unwrap_or(Value::Null));
-    // The ring switches on at the first read; the cursor starts at what is there now.
-    let first = engine.live_recent_outputs(None, 1, &[], false);
-    let enabled_now = first["enabled_now"] == json!(true);
-    let mut cursor = first["next"].as_u64().unwrap_or(0);
-    let mut samples: Vec<f64> = Vec::new();
-    let mut missed = 0u64;
-    for _ in 0..rounds {
-        simulate.insert("value".into(), json!(true));
-        let sent = gremlin_core::clock::program().monotonic();
-        engine.live_simulate(&simulate)?;
-        match wait_for_output(engine, &mut cursor, sent, ROUND_LIMIT) {
-            Some(took) => samples.push(took.as_secs_f64() * 1000.0),
-            None => missed += 1,
-        }
-        // Let go and let the program finish, so the next round starts quiet.
-        simulate.insert("value".into(), json!(false));
-        engine.live_simulate(&simulate)?;
-        engine.settle_input(SETTLE_LIMIT);
-        let drain = engine.live_recent_outputs(Some(cursor), 500, &[], false);
-        cursor = drain["next"].as_u64().unwrap_or(cursor);
-    }
+    let budget = api.time_left(gremlin_core::control::LONG_TIMEOUT);
+    let done = measure(
+        engine.as_ref(),
+        &simulate,
+        rounds,
+        budget,
+        (ROUND_LIMIT, SETTLE_LIMIT),
+    )?;
+    let mut samples = done.samples;
+    let missed = done.missed;
     samples.sort_by(f64::total_cmp);
     let round3 = |x: f64| (x * 1000.0).round() / 1000.0;
     let median = match samples.len() {
@@ -1045,19 +1052,23 @@ fn perf_latency(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError
         n => Some((samples[n / 2 - 1] + samples[n / 2]) / 2.0),
     };
     Ok(json!({
-        "rounds": rounds,
+        "rounds": done.rounds,
+        "asked": rounds,
+        "stopped_early": done.stopped_early,
         "answered": samples.len(),
         "missed": missed,
         "min_ms": samples.first().map(|x| round3(*x)),
         "median_ms": median.map(round3),
         "max_ms": samples.last().map(|x| round3(*x)),
         "samples_ms": samples.iter().map(|x| round3(*x)).collect::<Vec<_>>(),
-        "enabled_now": enabled_now,
+        "enabled_now": done.enabled_now,
         "method": "Real time (monotonic clock) from just before the simulated button press enters at the \
                    input module layer (input.simulate) until the first new entry is in the \
                    outputs ring (outputs.recent). Includes the input thread's handling; leaves \
                    out the device, the Windows driver and the receiving program.",
-        "note": if missed > 0 {
+        "note": if done.stopped_early {
+            json!("Stopped before the rounds asked for were done: the call's time limit is near (the button was let go).")
+        } else if missed > 0 {
             json!("A missed round had no output within 0.5 s: the button may have no binding that writes an output.")
         } else {
             Value::Null
@@ -1065,10 +1076,101 @@ fn perf_latency(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError
     }))
 }
 
+/// What `perf.latency` presses and reads: the engine (a fake in the tests).
+trait LatencyPort {
+    /// A simulated input.
+    fn simulate(&self, args: &Map<String, Value>) -> Result<(), CallError>;
+    /// The outputs ring after `after` (the engine's `live_recent_outputs`).
+    fn outputs(&self, after: Option<u64>, limit: usize) -> Value;
+    /// Lets the input thread finish what was started, for at most `limit`.
+    fn settle(&self, limit: Duration);
+}
+
+impl LatencyPort for Engine {
+    fn simulate(&self, args: &Map<String, Value>) -> Result<(), CallError> {
+        self.live_simulate(args).map(|_| ())
+    }
+
+    fn outputs(&self, after: Option<u64>, limit: usize) -> Value {
+        self.live_recent_outputs(after, limit, &[], false)
+    }
+
+    fn settle(&self, limit: Duration) {
+        self.settle_input(limit);
+    }
+}
+
+/// What the rounds found.
+struct Measured {
+    samples: Vec<f64>,
+    missed: u64,
+    /// Rounds that ran to the end.
+    rounds: u64,
+    stopped_early: bool,
+    enabled_now: bool,
+}
+
+/// Runs up to `rounds` press/release rounds (`base` names the button) within `budget`: a round
+/// starts only while its worst case (`limits`: the wait for an output, then the settle) still
+/// fits, so the call ends inside its own time limit. A press is always followed by its release,
+/// whatever happened to the press or the wait.
+fn measure(
+    port: &dyn LatencyPort,
+    base: &Map<String, Value>,
+    rounds: u64,
+    budget: Duration,
+    limits: (Duration, Duration),
+) -> Result<Measured, CallError> {
+    let (round_limit, settle_limit) = limits;
+    let clock = gremlin_core::clock::program();
+    let begun = clock.monotonic();
+    let mut simulate = base.clone();
+    // The ring switches on at the first read; the cursor starts at what is there now.
+    let first = port.outputs(None, 1);
+    let enabled_now = first["enabled_now"] == json!(true);
+    let mut cursor = first["next"].as_u64().unwrap_or(0);
+    let mut found = Measured {
+        samples: Vec::new(),
+        missed: 0,
+        rounds: 0,
+        stopped_early: false,
+        enabled_now,
+    };
+    for _ in 0..rounds {
+        let left = budget.saturating_sub(clock.monotonic().saturating_sub(begun));
+        if left < round_limit + settle_limit {
+            found.stopped_early = true;
+            break;
+        }
+        simulate.insert("value".into(), json!(true));
+        let sent = clock.monotonic();
+        let pressed = port.simulate(&simulate);
+        let took = if pressed.is_ok() {
+            wait_for_output(port, &mut cursor, sent, round_limit)
+        } else {
+            None
+        };
+        // Let go and let the program finish, so the next round starts quiet.
+        simulate.insert("value".into(), json!(false));
+        let released = port.simulate(&simulate);
+        port.settle(settle_limit);
+        let drain = port.outputs(Some(cursor), 500);
+        cursor = drain["next"].as_u64().unwrap_or(cursor);
+        pressed?;
+        released?;
+        match took {
+            Some(took) => found.samples.push(took.as_secs_f64() * 1000.0),
+            None => found.missed += 1,
+        }
+        found.rounds += 1;
+    }
+    Ok(found)
+}
+
 /// Polls the outputs ring until it holds an entry after `cursor`; the time since `sent`, or
 /// `None` after `limit`. `cursor` moves to what was read.
 fn wait_for_output(
-    engine: &Engine,
+    port: &dyn LatencyPort,
     cursor: &mut u64,
     sent: Duration,
     limit: Duration,
@@ -1076,7 +1178,7 @@ fn wait_for_output(
     let clock = gremlin_core::clock::program();
     let elapsed = || clock.monotonic().saturating_sub(sent);
     loop {
-        let read = engine.live_recent_outputs(Some(*cursor), 50, &[], false);
+        let read = port.outputs(Some(*cursor), 50);
         let found = read["entries"].as_array().is_some_and(|e| !e.is_empty());
         if found {
             let took = elapsed();
@@ -1092,20 +1194,52 @@ fn wait_for_output(
 
 // --- support.bundle ----------------------------------------------------------------------------
 
-/// A file name for the zip: only a name (no folder), ending `.zip`, no characters Windows
-/// refuses.
+/// A file name for the zip: only a name (no folder), ending `.zip`, no control characters or
+/// characters Windows refuses, no name Windows keeps for a device (`CON.zip`, `nul.zip`), no
+/// stem ending in a dot or space (Windows drops them, so the file would not get this name).
 fn zip_name(name: &str) -> Result<(), CallError> {
+    let stem = name
+        .get(..name.len().saturating_sub(".zip".len()))
+        .unwrap_or_default();
     let plain = !name.is_empty()
         && !name.contains(['/', '\\', ':', '*', '?', '"', '<', '>', '|'])
+        && !name.chars().any(char::is_control)
+        && !stem.is_empty()
+        && !stem.ends_with(['.', ' '])
+        && !gremlin_core::stores::is_reserved_file_name(name)
         && name != "."
         && name != "..";
     if !plain || !name.to_lowercase().ends_with(".zip") {
         return Err(bad(
-            "name is a file name ending .zip, without a folder (the zip goes into the data \
-             folder's diagnostics folder).",
+            "name is a file name ending .zip, without a folder, control characters, a trailing \
+             dot or space, or a name Windows keeps (CON, NUL, COM1 ...); the zip goes into the \
+             data folder's diagnostics folder.",
         ));
     }
     Ok(())
+}
+
+/// Makes the file `dest` as a new, empty file so the name is ours: `create_new` refuses a file
+/// that appeared since the check (nothing is ever written over).
+fn reserve_new(dest: &Path) -> Result<(), CallError> {
+    match std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(dest)
+    {
+        Ok(_) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(CallError::new(
+            format!(
+                "{} already exists; support.bundle never writes over a file (give another name).",
+                dest.display()
+            ),
+            Code::Refused,
+        )),
+        Err(e) => Err(CallError::failed(format!(
+            "Could not make {}: {e}",
+            dest.display()
+        ))),
+    }
 }
 
 fn support_bundle(
@@ -1153,8 +1287,6 @@ fn support_bundle(
             Code::Refused,
         ));
     }
-    std::fs::create_dir_all(&folder)
-        .map_err(|e| CallError::failed(format!("Could not make {}: {e}", folder.display())))?;
     // What the zip holds is read on the main thread (the open profile and the window state).
     let slot: Arc<Mutex<Option<Plan>>> = Arc::new(Mutex::new(None));
     let hop: Handler = {
@@ -1177,7 +1309,16 @@ fn support_bundle(
     let files = zip_files(&plan);
     let profile_included = plan_has_profile(&plan);
     let shown = dest.display().to_string();
-    match backend.save(plan, &shown) {
+    // The folder is made only now that there is something to put in it.
+    std::fs::create_dir_all(&folder)
+        .map_err(|e| CallError::failed(format!("Could not make {}: {e}", folder.display())))?;
+    reserve_new(&dest)?;
+    let saved = backend.save(plan, &shown);
+    if !matches!(saved, Some((true, _))) {
+        // Nothing was written: the empty file this call made goes again.
+        let _ = std::fs::remove_file(&dest);
+    }
+    match saved {
         Some((true, text)) => Ok(json!({
             "path": shown,
             "bytes": std::fs::metadata(&dest).map_or(0, |m| m.len()),
@@ -1237,7 +1378,10 @@ fn updates_status(p: &Parts, _args: &Map<String, Value>) -> Result<Value, CallEr
         "latest_version": window.latest_version,
         "newer": newer,
         "can_install": window.can_install,
-        "download": {"received": window.received},
+        "download": {
+            "received": window.received,
+            "total": if window.total > 0 { json!(window.total) } else { Value::Null },
+        },
         "pending": if pending_version.is_empty() {
             Value::Null
         } else {
@@ -1315,10 +1459,12 @@ fn whatsnew_list(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallErro
             })
         })
         .collect();
+    let banner = (p.banner)().unwrap_or_default();
     Ok(json!({
         "current": p.version,
         "versions": rows,
         "total": all.len(),
+        "banner": {"shown": !banner.is_empty(), "versions": banner},
     }))
 }
 

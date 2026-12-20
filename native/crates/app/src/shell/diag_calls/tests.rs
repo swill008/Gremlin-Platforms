@@ -39,6 +39,8 @@ impl TraceTargets for FakeTargets {
 
 struct FakeHealth {
     running: bool,
+    /// The limit (ms) the latest input check was given.
+    asked: Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl HealthPort for FakeHealth {
@@ -54,8 +56,15 @@ impl HealthPort for FakeHealth {
     fn watchdog_running(&self) -> bool {
         true
     }
-    fn input_answers(&self, _limit: Duration) -> bool {
+    fn input_answers(&self, limit: Duration) -> bool {
+        self.asked.store(
+            u64::try_from(limit.as_millis()).unwrap_or(u64::MAX),
+            std::sync::atomic::Ordering::SeqCst,
+        );
         true
+    }
+    fn dropped_events(&self) -> u64 {
+        7
     }
 }
 
@@ -109,6 +118,7 @@ impl UpdatesPort for FakeUpdates {
                 latest_version: "2.0.9".to_owned(),
                 can_install: true,
                 received: 5,
+                total: 300,
                 failed_version: String::new(),
                 error: String::new(),
             }),
@@ -145,13 +155,17 @@ fn parts(tag: &str) -> Parts {
     Parts {
         tracer: Tracer::new(Arc::new(SystemClock) as Arc<dyn Clock>, None),
         targets: Some(Arc::new(FakeTargets)),
-        health: Some(Arc::new(FakeHealth { running: true })),
+        health: Some(Arc::new(FakeHealth {
+            running: true,
+            asked: Arc::default(),
+        })),
         engine: None,
         threads: registry(),
         bundle: Arc::new(|| Some(Arc::new(FakeBundle) as Arc<dyn DiagnosticsBackend>)),
         updates: Arc::new(FakeUpdates),
         notes_dir: notes,
         version: "2.0.6".to_owned(),
+        banner: Arc::new(|| Some(vec!["2.0.6".to_owned()])),
         data_dir: dir.join("Gremlin Platforms"),
         home: dir,
         test_mode: true,
@@ -411,6 +425,34 @@ fn program_ping_answers_for_a_frozen_main_thread() {
     assert!(result(&frozen)["main"]["waited_ms"].is_u64());
 }
 
+/// program.ping: the main thread's wait and the input check share one limit (the old code gave
+/// the input check the whole limit again, so the call could take twice what was asked).
+#[test]
+fn program_ping_shares_its_limit() {
+    let asked = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let mut p = parts("ping-limit");
+    p.health = Some(Arc::new(FakeHealth {
+        running: true,
+        asked: Arc::clone(&asked),
+    }));
+    let api = api_of(p);
+    api.set_main_runner(Box::new(|name, _handler, _args, limit| {
+        gremlin_core::clock::program().sleep(Duration::from_millis(150));
+        Err(timeout_error(name, limit, false))
+    }));
+    let answer = api.dispatch("program.ping", Some(&json!({"timeout_s": 0.3})));
+    assert_eq!(
+        result(&answer)["main"]["answered"],
+        json!(false),
+        "{answer}"
+    );
+    let left = asked.load(std::sync::atomic::Ordering::SeqCst);
+    assert!(
+        left < 250,
+        "the input check got {left} ms of a 300 ms limit"
+    );
+}
+
 /// perf.latency needs a Run (and the engine); without one it is `not_ready`, never a guess.
 #[test]
 fn perf_latency_needs_a_run() {
@@ -425,6 +467,72 @@ fn perf_latency_needs_a_run() {
         Some(&json!({"device": "Test Stick", "id": 0})),
     );
     assert_eq!(code(&bad), "bad_args");
+}
+
+/// A press/release port with no outputs, noting every simulated value.
+struct FakePort {
+    calls: Mutex<Vec<bool>>,
+    fail_press: bool,
+}
+
+impl LatencyPort for FakePort {
+    fn simulate(&self, args: &Map<String, Value>) -> Result<(), CallError> {
+        let pressed = args["value"] == json!(true);
+        lock(&self.calls).push(pressed);
+        if pressed && self.fail_press {
+            return Err(CallError::failed("the press failed half way"));
+        }
+        Ok(())
+    }
+    fn outputs(&self, _after: Option<u64>, _limit: usize) -> Value {
+        json!({"entries": [], "next": 0})
+    }
+    fn settle(&self, _limit: Duration) {}
+}
+
+const SHORT: (Duration, Duration) = (Duration::from_millis(50), Duration::from_millis(50));
+
+/// M13: a press that fails is still let go (the old code returned at the failed press with the
+/// release never sent; the measure function did not exist).
+#[test]
+fn perf_latency_always_releases_what_it_pressed() {
+    let port = FakePort {
+        calls: Mutex::new(Vec::new()),
+        fail_press: true,
+    };
+    let base = Map::new();
+    let out = measure(&port, &base, 3, Duration::from_secs(30), SHORT);
+    assert!(out.is_err());
+    assert_eq!(*lock(&port.calls), vec![true, false], "the release went");
+}
+
+/// M13: the rounds stop while the call's own time limit still has room (the old code ran all
+/// rounds, up to about 50 s against a 30 s limit).
+#[test]
+fn perf_latency_stops_at_its_time_limit() {
+    let port = FakePort {
+        calls: Mutex::new(Vec::new()),
+        fail_press: false,
+    };
+    let base = Map::new();
+    let out = measure(&port, &base, 20, Duration::from_millis(160), SHORT).unwrap();
+    assert!(out.stopped_early);
+    assert!(out.rounds >= 1 && out.rounds < 20, "{}", out.rounds);
+    let calls = lock(&port.calls);
+    assert_eq!(calls.len() as u64, out.rounds * 2);
+    assert_eq!(
+        calls.last(),
+        Some(&false),
+        "the last thing sent is a release"
+    );
+}
+
+/// S91: the input check shows the queue's dropped events (threads.list); the field was missing.
+#[test]
+fn threads_list_shows_the_dropped_events() {
+    let api = api_of(parts("dropped"));
+    let answer = api.dispatch("threads.list", None);
+    assert_eq!(result(&answer)["input"]["dropped_events"], json!(7));
 }
 
 /// support.bundle writes into the data folder's diagnostics folder, never over a file, never
@@ -472,10 +580,68 @@ fn support_bundle_writes_one_zip_safely() {
         .to_string()
         .contains("profile/profile.xml"));
     // A name is a name, not a path.
-    for name in ["..\\x.zip", "a/b.zip", "C:\\x.zip", "notzip.txt"] {
+    for name in [
+        "..\\x.zip",
+        "a/b.zip",
+        "C:\\x.zip",
+        "notzip.txt",
+        "CON.zip",
+        "nul.zip",
+        "com1.zip",
+        "a\u{1}b.zip",
+        "a\nb.zip",
+        "x .zip",
+        "x..zip",
+        ".zip",
+    ] {
         let bad = api.dispatch("support.bundle", Some(&json!({"name": name})));
         assert_eq!(code(&bad), "bad_args", "{name}");
     }
+}
+
+/// The folder is made only once the facts are collected: a failed collect leaves no empty
+/// folder (the old code made it first).
+#[test]
+fn support_bundle_makes_its_folder_only_after_collecting() {
+    struct NoFacts;
+    impl DiagnosticsBackend for NoFacts {
+        fn to_local_path(&self, url: &str) -> String {
+            url.to_owned()
+        }
+        fn collect(&self, _include_profile: bool) -> Option<Plan> {
+            None
+        }
+        fn failure_text(&self, dest: &str) -> String {
+            dest.to_owned()
+        }
+        fn save(&self, _plan: Plan, _dest: &str) -> Option<(bool, String)> {
+            None
+        }
+        fn desktop_folder(&self) -> String {
+            String::new()
+        }
+        fn default_file(&self) -> String {
+            "x.zip".to_owned()
+        }
+        fn log_start_failed(&self, _error: &str) {}
+    }
+    let mut p = parts("bundle-nofacts");
+    p.bundle = Arc::new(|| Some(Arc::new(NoFacts) as Arc<dyn DiagnosticsBackend>));
+    let folder = p.data_dir.join("diagnostics");
+    let api = api_of(p);
+    let failed = api.dispatch("support.bundle", None);
+    assert_eq!(code(&failed), "failed", "{failed}");
+    assert!(!folder.exists(), "no folder was made");
+}
+
+/// `reserve_new` never takes a name that exists (the check and the write are one step).
+#[test]
+fn reserve_new_refuses_an_existing_file() {
+    let dir = temp_dir("reserve");
+    let file = dir.join("a.zip");
+    reserve_new(&file).unwrap();
+    let again = reserve_new(&file).unwrap_err();
+    assert_eq!(again.code, Code::Refused);
 }
 
 /// In test mode the zip goes only below the test home.
@@ -500,6 +666,9 @@ fn updates_status_reads_without_checking() {
     assert_eq!(status["latest_version"], json!("2.0.9"));
     assert_eq!(status["newer"], json!(true));
     assert_eq!(status["skipped_version"], json!("2.0.7"));
+    // S96: the download shows its total when the offered setup's size is known.
+    assert_eq!(status["download"]["received"], json!(5));
+    assert_eq!(status["download"]["total"], json!(300));
     assert_eq!(status["feed"], json!("default"));
     assert_eq!(status["found"][0]["version"], json!("2.0.9"));
     assert!(status["not_provided"]
@@ -525,6 +694,11 @@ fn whatsnew_lists_and_gets_the_shipped_notes() {
     let list = api.dispatch("whatsnew.list", None);
     let list = result(&list);
     assert_eq!(list["current"], json!("2.0.6"));
+    // S97: the banner's state is part of the answer.
+    assert_eq!(
+        list["banner"],
+        json!({"shown": true, "versions": ["2.0.6"]})
+    );
     assert_eq!(list["versions"][0]["version"], json!("2.0.6"));
     assert_eq!(list["versions"][0]["date"], json!("2026-12-19"));
     assert_eq!(list["versions"][0]["installed"], json!(true));

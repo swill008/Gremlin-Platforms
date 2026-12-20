@@ -250,6 +250,41 @@ fn text_list(args: &Map<String, Value>, name: &str) -> Result<Vec<Value>, CallEr
     }
 }
 
+/// A saved profile's path: an existing `.xml` file that opens like a profile (a `<profile` root
+/// within its first 4 KB). A missing file is `not_found`, any other kind of file `refused` (the
+/// Library would otherwise keep bindings out of a folder, a picture or a text file).
+fn real_profile(path: &str) -> Result<(), CallError> {
+    use std::io::Read;
+    let file = std::path::Path::new(path);
+    if !file.is_file() {
+        return Err(CallError::new(
+            format!("There's no profile file '{path}'."),
+            Code::NotFound,
+        ));
+    }
+    let xml = file
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("xml"));
+    let mut head = Vec::new();
+    let read = std::fs::File::open(file).and_then(|f| f.take(4096).read_to_end(&mut head));
+    if !xml || read.is_err() || !String::from_utf8_lossy(&head).contains("<profile") {
+        return Err(CallError::new(
+            format!("'{path}' isn't a profile file (a saved profile is an .xml file)."),
+            Code::Refused,
+        ));
+    }
+    Ok(())
+}
+
+/// `profiles` (saved profiles' paths), each a real profile file.
+fn profile_list(args: &Map<String, Value>) -> Result<Vec<Value>, CallError> {
+    let list = text_list(args, "profiles")?;
+    for item in &list {
+        real_profile(item.as_str().unwrap_or_default())?;
+    }
+    Ok(list)
+}
+
 /// `parts`, every part when none is given; an unknown part is refused.
 fn parts_list(args: &Map<String, Value>) -> Result<Vec<Value>, CallError> {
     let given = text_list(args, "parts")?;
@@ -298,12 +333,7 @@ fn profile_for(
             }
         }
         path => {
-            if !std::path::Path::new(path).is_file() {
-                return Err(CallError::new(
-                    format!("There's no profile file '{path}'."),
-                    Code::NotFound,
-                ));
-            }
+            real_profile(path)?;
             Ok((path.to_owned(), path.to_owned()))
         }
     }
@@ -380,7 +410,7 @@ pub(super) fn library_copy(p: &Parts, args: &Map<String, Value>) -> Result<Value
         json!(stick),
         json!(guid),
         Value::Array(parts),
-        Value::Array(text_list(args, "profiles")?),
+        Value::Array(profile_list(args)?),
         Value::Array(text_list(args, "modes")?),
         args.get("choices").cloned().unwrap_or_else(|| json!({})),
     ];
@@ -415,7 +445,7 @@ pub(super) fn library_swap(p: &Parts, args: &Map<String, Value>) -> Result<Value
         json!([a_name, a_guid]),
         json!([b_name, b_guid]),
         Value::Array(parts_list(args)?),
-        Value::Array(text_list(args, "profiles")?),
+        Value::Array(profile_list(args)?),
     ];
     let plan = ask_op(port, "plan_swap", call.clone())?;
     if !confirmed(args) {

@@ -192,6 +192,8 @@ impl HistoryPort for FakeHistory {
 struct FakeState {
     unsaved: AtomicBool,
     running: AtomicBool,
+    /// The main window isn't up yet.
+    down: AtomicBool,
 }
 
 impl EditState for FakeState {
@@ -200,6 +202,9 @@ impl EditState for FakeState {
     }
     fn run_active(&self) -> bool {
         self.running.load(Ordering::SeqCst)
+    }
+    fn window_up(&self) -> bool {
+        !self.down.load(Ordering::SeqCst)
     }
 }
 
@@ -222,6 +227,7 @@ fn history_parts(tag: &str, ask: bool) -> (Parts, Arc<FakeHistory>, Arc<FakeStat
     let state = Arc::new(FakeState {
         unsaved: AtomicBool::new(false),
         running: AtomicBool::new(false),
+        down: AtomicBool::new(false),
     });
     let mut p = parts(tag, false);
     p.history = Some(history.clone());
@@ -253,6 +259,29 @@ fn history_restore_refuses_an_entry_that_touches_the_control_switch() {
         history.restored.lock().unwrap().is_empty(),
         "nothing was put back"
     );
+}
+
+/// Until the main window is up a restore is `not_ready` and puts nothing back (the old code
+/// restored whatever the program had).
+#[test]
+fn history_restore_waits_for_the_main_window() {
+    let (p, history, state) = history_parts("hist-window", false);
+    let api = api_of(p);
+    state.down.store(true, Ordering::SeqCst);
+    assert_eq!(
+        code(&api.dispatch(
+            "history.restore",
+            Some(&json!({"id": "a", "discard": true}))
+        )),
+        "not_ready"
+    );
+    assert!(history.restored.lock().unwrap().is_empty());
+    state.down.store(false, Ordering::SeqCst);
+    let ok = api.dispatch(
+        "history.restore",
+        Some(&json!({"id": "a", "discard": true})),
+    );
+    assert_eq!(result(&ok)["ok"], json!(true));
 }
 
 #[test]
@@ -449,6 +478,35 @@ fn modules_get_reads_the_module_files() {
         code(&api.dispatch("modules.get", Some(&json!({"device": "nope"})))),
         "not_found"
     );
+}
+
+/// `modules.get` takes a device id in any form (braces, dashes or none, any case), as
+/// `claims.list` does. On the old code only the stored spelling matched: `not_found`.
+#[test]
+fn modules_get_takes_a_guid_in_any_form() {
+    let dir = temp_dir("modules-guid");
+    let stick = dir.join("Test Stick");
+    std::fs::create_dir_all(&stick).unwrap();
+    std::fs::write(
+        stick.join("module.json"),
+        r#"{"device": "Test Stick", "boundGuidLocal": "{ABCDEF01-2345-6789-ABCD-EF0123456789}"}"#,
+    )
+    .unwrap();
+    let mut p = parts("modules-guid-cfg", false);
+    p.modules_dir = Some(dir);
+    let api = api_of(p);
+    for form in [
+        "{ABCDEF01-2345-6789-ABCD-EF0123456789}",
+        "abcdef01-2345-6789-abcd-ef0123456789",
+        "abcdef0123456789abcdef0123456789",
+    ] {
+        let r = api.dispatch("modules.get", Some(&json!({"device": form})));
+        assert_eq!(
+            result(&r)["modules"][0]["name"],
+            json!("Test Stick"),
+            "{form}"
+        );
+    }
 }
 
 /// Control API batch 2: `modules.get` also gives the file's path and last write, and lists a

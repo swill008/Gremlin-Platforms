@@ -138,6 +138,13 @@ pub(super) fn history_restore(p: &Parts, args: &Map<String, Value>) -> Result<Va
         .get("which")
         .and_then(Value::as_str)
         .unwrap_or("before");
+    // A restore reaches the open profile through the main window: not before it is up.
+    if p.state.as_ref().is_some_and(|s| !s.window_up()) {
+        return Err(CallError::new(
+            "The main window isn't up yet. Wait a moment, then try again.",
+            Code::NotReady,
+        ));
+    }
     let entry = port
         .entry(id)
         .ok_or_else(|| CallError::new("That change isn't in History anymore.", Code::NotFound))?;

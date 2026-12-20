@@ -27,7 +27,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use gremlin_core::auto_mapping::MapperWorld;
+use gremlin_core::auto_mapping::{Limits, MapperWorld};
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi};
 use gremlin_core::history::made_by;
 use gremlin_core::modules::{
@@ -41,7 +41,7 @@ use gremlin_ui::calibration::{refused_reason, CalibrationBackend, ModuleRow};
 use gremlin_ui::driver_input_window::{apply_claim, claim_mismatch, SaveInput, SaveParams};
 use serde_json::{json, Map, Value};
 
-use super::info_calls::{bad_args, damaged_modules, not_ready, str_arg};
+use super::info_calls::{bad_args, damaged_modules, matches_module, not_ready, str_arg};
 use crate::runtime::devices::{DeviceList, NOTE_LEFT_OUT, NOTE_OWN_PAD};
 use crate::test_mode::Engine;
 
@@ -67,6 +67,8 @@ pub(crate) struct Parts {
     pub config: Arc<dyn ConfigOwner>,
     /// The HidHide driver edge; none: the program's own (`tester_wiring::program()`).
     pub hidhide: Option<Arc<dyn HidHide>>,
+    /// Takes the program's own HidHide lock around a read; none: the HidHide watch's.
+    pub hidhide_lock: Option<HidHideExclusive>,
     /// The module files' owner; none: the one the Auto Mapping Tool writes through.
     pub store: Option<Arc<dyn ModuleStoreOwner>>,
     /// The Calibration window's backend; none: the one the program installed.
@@ -93,6 +95,7 @@ impl Parts {
             modules_dir,
             config,
             hidhide: None,
+            hidhide_lock: None,
             store: None,
             calibration: None,
             staged: Mutex::new(BTreeMap::new()),
@@ -117,6 +120,18 @@ impl Parts {
             .clone()
             .or_else(|| crate::tester_wiring::program().map(|t| t.driver))
             .ok_or_else(not_ready)
+    }
+
+    /// The program's own HidHide lock (the watch's check lock); none before the program built it.
+    fn hidhide_lock(&self) -> Option<HidHideExclusive> {
+        self.hidhide_lock.clone().or_else(|| {
+            crate::tester_wiring::program().map(|wiring| {
+                let watch = wiring.watch;
+                Arc::new(move |read: &mut dyn FnMut()| {
+                    watch.while_idle(HIDHIDE_WAIT, || read()).is_some()
+                }) as HidHideExclusive
+            })
+        })
     }
 
     fn modules_dir(&self) -> Result<&Path, CallError> {
@@ -260,7 +275,7 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
     add(
         "ssm.status",
         CallSpec::new(
-            "Screen Saver Mode's status: the state, its settings, the test countdown and the hold.",
+            "Screen Saver Mode's status: the state, its settings, the test countdown, the hold, the Device Helper and how many devices are still switched off.",
         )
         .reads(),
         ssm_status,
@@ -315,14 +330,6 @@ fn curve_json(curve: &Curve) -> Value {
         "high": curve.high,
         "with_center": curve.with_center,
     })
-}
-
-/// The module that `asked` names (its name, folder, id or bound id, any case).
-fn matches_module(m: &Module, want: &str) -> bool {
-    [&m.name, &m.slug, &m.folder_id, &m.bound_guid]
-        .iter()
-        .any(|n| !n.is_empty() && n.to_lowercase() == want)
-        || (!m.bound_guid.is_empty() && guid_key(&m.bound_guid) == guid_key(want))
 }
 
 fn damaged_text(path: &Path, reason: &str) -> String {
@@ -578,6 +585,28 @@ fn combine(mode: &str, current: &[u32], given: Option<Vec<u32>>) -> Vec<u32> {
     }
 }
 
+/// The first requested input the vJoy driver doesn't give the device, as a sentence.
+fn beyond_driver(
+    limits: &Limits,
+    axes: &Option<Vec<u32>>,
+    buttons: &Option<Vec<u32>>,
+    hats: &Option<Vec<u32>>,
+) -> Option<String> {
+    let find = |ids: &Option<Vec<u32>>, allowed: &BTreeSet<u32>| {
+        ids.iter()
+            .flatten()
+            .copied()
+            .find(|id| !allowed.contains(id))
+    };
+    if let Some(id) = find(axes, &limits.axes) {
+        return Some(format!("The vJoy driver gives this device no axis {id}."));
+    }
+    if let Some(id) = find(buttons, &limits.buttons) {
+        return Some(format!("The vJoy driver gives this device no button {id}."));
+    }
+    find(hats, &limits.hats).map(|id| format!("The vJoy driver gives this device no hat {id}."))
+}
+
 fn module_set(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
     let dir = p.modules_dir()?;
     let store = p.store()?;
@@ -648,6 +677,17 @@ fn module_set(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> 
             if let Some(bad) = over(&given_hats, hats) {
                 return Err(bad_args(format!("The device has no hat {bad}.")));
             }
+        }
+    }
+    // A vJoy device can't be claimed past what the driver gives it (what claims.list shows as
+    // driver_limits); removing is always allowed.
+    if module.is_output() && mode != "remove" {
+        let limits = crate::mapper_wiring::claim_world()
+            .and_then(|w| w.vjoy_limits(gremlin_core::modules::vjoy_id_from_name(&module.name)));
+        if let Some(why) =
+            limits.and_then(|l| beyond_driver(&l, &given_axes, &given_buttons, &given_hats))
+        {
+            return Err(bad_args(why));
         }
     }
     let sorted = |set: &BTreeSet<u32>| set.iter().copied().collect::<Vec<u32>>();
@@ -928,8 +968,9 @@ fn save_staged(
 
 // --- hidhide.state --------------------------------------------------------------------------------
 
-/// A saved HidHide setting as the program reads it: its text, "" when it has none.
-fn saved_text(config: &dyn ConfigOwner, name: &str) -> String {
+/// A saved HidHide setting as the program reads it: its text, "" when it has none. A setting
+/// the settings owner can't read is "" too, and why is added to `errors` (`settings_error`).
+fn saved_text(config: &dyn ConfigOwner, name: &str, errors: &mut Vec<String>) -> String {
     if !config.exists("display", "hidhide", name) {
         return String::new();
     }
@@ -939,22 +980,47 @@ fn saved_text(config: &dyn ConfigOwner, name: &str) -> String {
         }
         Ok(gremlin_core::config::Value::Int(i)) if i != 0 => i.to_string(),
         Ok(gremlin_core::config::Value::Bool(true)) => "True".to_owned(),
-        _ => String::new(),
+        Ok(_) => String::new(),
+        Err(error) => {
+            errors.push(format!("{name}: {error}"));
+            String::new()
+        }
     }
 }
 
-fn saved_list(text: &str) -> Option<Vec<Value>> {
-    match serde_json::from_str::<Value>(text).ok()? {
-        Value::Array(items) => Some(items),
-        _ => None,
+/// A saved list setting (a JSON list in text); text that isn't a list is added to `errors`.
+fn saved_list(text: &str, name: &str, errors: &mut Vec<String>) -> Option<Vec<Value>> {
+    if text.is_empty() {
+        return None;
+    }
+    match serde_json::from_str::<Value>(text) {
+        Ok(Value::Array(items)) => Some(items),
+        _ => {
+            errors.push(format!("{name}: the saved text isn't a list."));
+            None
+        }
     }
 }
 
 fn hidhide_state(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
     let driver = p.hidhide()?;
-    // One open for all four settings (the driver allows one opener at a time).
-    let state = driver.read_state();
-    let open_error = driver.last_open_error();
+    // One open for all four settings (the driver allows one opener at a time), taken while the
+    // program's own HidHide check is not using the driver.
+    let mut read = None;
+    let mut look = || read = Some((driver.read_state(), driver.last_open_error()));
+    let ran = match p.hidhide_lock() {
+        Some(exclusive) => exclusive(&mut look),
+        None => {
+            look();
+            true
+        }
+    };
+    let Some((state, open_error)) = read.filter(|_| ran) else {
+        return Err(CallError::new(
+            "The program's own HidHide check is using the driver. Try again in a moment.",
+            Code::Busy,
+        ));
+    };
     let in_use = state.is_none() && open_error == ERROR_ACCESS_DENIED;
     let installed = if state.is_some() || in_use {
         json!(true)
@@ -964,25 +1030,34 @@ fn hidhide_state(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallErro
         Value::Null
     };
     let config: &dyn ConfigOwner = &*p.config;
-    let saved_cloak = match saved_text(config, "cloak").to_lowercase().as_str() {
+    let mut errors: Vec<String> = Vec::new();
+    let saved_cloak = match saved_text(config, "cloak", &mut errors)
+        .to_lowercase()
+        .as_str()
+    {
         "on" => json!(true),
         "off" => json!(false),
         _ => Value::Null,
     };
-    let saved_mode = match saved_text(config, "list-mode").to_lowercase().as_str() {
+    let saved_mode = match saved_text(config, "list-mode", &mut errors)
+        .to_lowercase()
+        .as_str()
+    {
         "block" => json!("block"),
         "allow" => json!("allow"),
         _ => Value::Null,
     };
+    let hidden_text = saved_text(config, "hidden-devices", &mut errors);
     let saved_hidden =
-        saved_list(&saved_text(config, "hidden-devices")).map_or(Value::Null, |items| {
+        saved_list(&hidden_text, "hidden-devices", &mut errors).map_or(Value::Null, |items| {
             json!(items
                 .iter()
                 .filter_map(|i| i.as_str().map(str::to_owned))
                 .filter(|t| !t.trim().is_empty())
                 .collect::<Vec<String>>())
         });
-    let saved_programs: Vec<Value> = saved_list(&saved_text(config, "games"))
+    let games_text = saved_text(config, "games", &mut errors);
+    let saved_programs: Vec<Value> = saved_list(&games_text, "games", &mut errors)
         .unwrap_or_default()
         .iter()
         .map(|row| {
@@ -992,6 +1067,7 @@ fn hidhide_state(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallErro
             })
         })
         .collect();
+    let managed = saved_text(config, "managed", &mut errors).to_lowercase() == "yes";
     let start = config.exists("global", "general", "hidhide-on-start")
         && matches!(
             config.value("global", "general", "hidhide-on-start"),
@@ -1009,7 +1085,7 @@ fn hidhide_state(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallErro
             "driver": read(&|s| s.inverse.map(|i| json!(if i { "block" } else { "allow" }))),
             "saved": saved_mode,
         },
-        "controls_hidhide": saved_text(config, "managed").to_lowercase() == "yes",
+        "controls_hidhide": managed,
         "start_automatically": start,
         "programs": {
             "driver": read(&|s| s.apps.as_ref().map(|a| json!(a))),
@@ -1020,6 +1096,7 @@ fn hidhide_state(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallErro
             "saved": saved_hidden,
         },
         "last_error": driver.last_error(),
+        "settings_error": if errors.is_empty() { Value::Null } else { json!(errors.join("; ")) },
         "test_mode_fake": p.test_mode,
     });
     if args.get("devices").and_then(Value::as_bool) == Some(true) {
@@ -1148,6 +1225,13 @@ fn ssm_status_json(engine: &Engine) -> Value {
         "running": mode.running(),
         "test_remaining_s": mode.test_remaining(),
         "hold": {"reason": reason, "subject": subject},
+        // The elevated Device Helper that switches devices off and on, and the devices the
+        // journal lists as not enabled yet (left off, or waiting to be switched back on).
+        "helper": {
+            "running": ssm.disabler().helper_running(),
+            "problem": ssm.disabler().status_text(),
+        },
+        "devices": {"pending_off": ssm.disabler().journal().not_enabled().len()},
         "layer": if ssm.fakes().is_some() { "fake" } else { "real" },
     })
 }
@@ -1785,6 +1869,103 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    /// M14: `hidhide.state` reads the driver only inside the program's own HidHide lock; while
+    /// a check of the watch holds it the call answers `busy` and the driver is not opened (the
+    /// old code opened it at once, a second opener on a one-opener driver).
+    #[test]
+    fn hidhide_state_takes_the_programs_own_lock() {
+        let (engine, dir) = behaviour_engine("hidhide-lock", KEY_LOOPBACK);
+        let driver = Arc::new(FakeHidHide::new());
+        let make = |lock: HidHideExclusive| {
+            let mut parts = parts_in(&engine, &dir, true);
+            parts.hidhide = Some(Arc::clone(&driver) as Arc<dyn HidHide>);
+            parts.hidhide_lock = Some(lock);
+            api_of(parts)
+        };
+        let held = make(Arc::new(|_read: &mut dyn FnMut()| false));
+        let before = driver.calls().len();
+        let busy = held.dispatch("hidhide.state", None);
+        assert_eq!(code(&busy), "busy", "{busy}");
+        assert_eq!(driver.calls().len(), before, "the driver was not opened");
+        let inside = Arc::new(Mutex::new(false));
+        let free = {
+            let inside = Arc::clone(&inside);
+            make(Arc::new(move |read: &mut dyn FnMut()| {
+                *lock(&inside) = true;
+                read();
+                true
+            }))
+        };
+        let ok = free.dispatch("hidhide.state", None);
+        assert_eq!(result(&ok)["installed"], json!(true), "{ok}");
+        assert!(*lock(&inside), "the read ran inside the lock");
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// S101: a saved setting that can't be read as a list is told in `settings_error`
+    /// (the old answer showed it as empty with no word of why).
+    #[test]
+    fn hidhide_state_says_when_a_saved_setting_is_unreadable() {
+        let (engine, dir) = behaviour_engine("hidhide-settings", KEY_LOOPBACK);
+        let config = config_in(&dir);
+        config
+            .register(
+                "display",
+                "hidhide",
+                "games",
+                PropertyType::String,
+                Setting::Text("not a list".to_owned()),
+                "",
+                Map::new(),
+                false,
+            )
+            .unwrap();
+        let mut parts = Parts::program(
+            Arc::clone(&engine),
+            None,
+            None,
+            Arc::clone(&config) as Arc<dyn ConfigOwner>,
+            true,
+        );
+        parts.hidhide = Some(Arc::new(FakeHidHide::new()) as Arc<dyn HidHide>);
+        parts.hidhide_lock = Some(Arc::new(|read: &mut dyn FnMut()| {
+            read();
+            true
+        }));
+        let api = api_of(parts);
+        let state = api.dispatch("hidhide.state", None);
+        let error = result(&state)["settings_error"]
+            .as_str()
+            .unwrap_or_default();
+        assert!(error.contains("games"), "{state}");
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// `module.set` refuses a claim the vJoy driver doesn't give the device.
+    #[test]
+    fn a_claim_past_the_vjoy_driver_is_named() {
+        let limits = Limits {
+            axes: BTreeSet::from([1, 2]),
+            buttons: BTreeSet::from([1, 2, 3]),
+            hats: BTreeSet::from([1]),
+        };
+        assert_eq!(
+            beyond_driver(&limits, &Some(vec![1, 2]), &None, &None),
+            None
+        );
+        assert!(beyond_driver(&limits, &Some(vec![1, 3]), &None, &None)
+            .unwrap()
+            .contains("axis 3"));
+        assert!(beyond_driver(&limits, &None, &Some(vec![4]), &None)
+            .unwrap()
+            .contains("button 4"));
+        assert!(beyond_driver(&limits, &None, &None, &Some(vec![2]))
+            .unwrap()
+            .contains("hat 2"));
+    }
+
     /// `ssm.status` reads; `ssm.test` needs the mode on, counts down on `start`, stops on
     /// `cancel` and runs the sequence on `now`, all over the fakes.
     #[test]
@@ -1797,6 +1978,10 @@ mod tests {
         assert_eq!(status["layer"], json!("fake"));
         assert_eq!(status["settings"]["enabled"], json!(false));
         assert!(status["status"].is_object());
+        // S103: the Device Helper and the devices still switched off are part of the answer.
+        assert_eq!(status["helper"]["running"], json!(false), "{status}");
+        assert!(status["helper"]["problem"].is_string());
+        assert_eq!(status["devices"]["pending_off"], json!(0));
         let off = api.dispatch("ssm.test", Some(&json!({"action": "start"})));
         assert_eq!(code(&off), "refused", "{off}");
         // The refusal names the route that works (the window's switch), never option.set.

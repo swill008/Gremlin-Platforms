@@ -96,6 +96,11 @@ impl RustWhatsNewBackend {
     #[cfg(feature = "qt_base")]
     pub fn new_model_address(&self) -> usize {
         let start = self.start();
+        crate::whats_new::publish_banner(&crate::whats_new::banner_versions(
+            &start.notes_dir,
+            start.banner_last_run(),
+            &start.current,
+        ));
         crate::whats_new_model::new_address(
             &start.current,
             start.banner_last_run(),

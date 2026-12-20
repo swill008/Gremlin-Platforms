@@ -85,6 +85,8 @@ pub(crate) trait EditState: Send + Sync {
     fn unsaved(&self) -> bool;
     /// A Run is going.
     fn run_active(&self) -> bool;
+    /// The main window is up (`Main.qml` loaded): what a restore into the open profile needs.
+    fn window_up(&self) -> bool;
 }
 
 /// Search's rows and labels as one snapshot.
@@ -467,17 +469,25 @@ pub(super) fn damaged_modules(dir: &std::path::Path) -> Vec<(String, PathBuf, St
         .collect()
 }
 
+/// The module that `want` (trimmed and lower-cased) names: its name, folder, id or bound id in
+/// any case, and a bound id in any form (braces, dashes or none: `guid_key`).
+pub(super) fn matches_module(m: &gremlin_core::modules::Module, want: &str) -> bool {
+    [&m.name, &m.slug, &m.folder_id, &m.bound_guid]
+        .iter()
+        .any(|n| !n.is_empty() && n.to_lowercase() == want)
+        || (!m.bound_guid.is_empty()
+            && gremlin_core::modules::guid_key(&m.bound_guid)
+                == gremlin_core::modules::guid_key(want))
+}
+
 fn modules_get(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
     let dir = p.modules_dir.as_ref().ok_or_else(not_ready)?;
     let asked = str_arg(args, "device").trim();
     let want = asked.to_lowercase();
     let mut found = Vec::new();
     for m in gremlin_core::modules::read_modules(dir) {
-        if !want.is_empty() {
-            let names = [&m.name, &m.slug, &m.folder_id, &m.bound_guid];
-            if !names.iter().any(|n| n.to_lowercase() == want) {
-                continue;
-            }
+        if !want.is_empty() && !matches_module(&m, &want) {
+            continue;
         }
         found.push(module_json(&m));
     }
