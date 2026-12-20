@@ -62,7 +62,110 @@ Item {
     // Read only here, for the HidHide update line; reloaded when Home shows.
     // The Rust DriversModel (Gremlin.Backend); it lives as long as this page.
     readonly property DriversModel _homeDrivers: DriversModel {}
-    Component.onCompleted: _homeDrivers.reload()
+    Component.onCompleted: {
+        _homeDrivers.reload()
+        _declareActions()
+    }
+    Component.onDestruction: {
+        var main = Helpers.mainWindow()
+        if (main)
+            main.removePageActions("home")
+    }
+
+    // The Home page's actions (13 S119, S124): cards are named by what the
+    // user sees (the card's name). A click runs the same action.
+    function runAction(id, args) {
+        var main = Helpers.mainWindow()
+        return main ? main.runOwnAction(id, args) : undefined
+    }
+    function _cardNamed(name) {
+        var want = String(name).toLowerCase()
+        for (var i = 0; i < _liveCards.length; ++i) {
+            var c = _liveCards[i]
+            if (String(c.cardName).toLowerCase() === want && cardOnPage(c))
+                return c
+        }
+        return null
+    }
+    function _cardNames() {
+        var out = []
+        for (var i = 0; i < _liveCards.length; ++i) {
+            if (cardOnPage(_liveCards[i]))
+                out.push(String(_liveCards[i].cardName))
+        }
+        return out
+    }
+    function _declareActions() {
+        var main = Helpers.mainWindow()
+        if (!main)
+            return
+        var rowArg = { name: "row", type: "choice", required: true,
+                       about: "The card's shown name.", choices: _cardNames }
+        function needCard(a) { return _cardNamed(a.row) !== null }
+        function noCard() { return "No card on Home has that name." }
+        main.declarePageActions("home", [
+            { id: "home.compactView.set", text: "Compact view", page: "home",
+              args: [ { name: "on", type: "bool", required: false,
+                        about: "True to turn it on; left out, it flips." } ],
+              enabled: function() { return !!_page.model },
+              reason: function() { return "Home has no devices model yet." },
+              checked: function() { return !!(_page.model && _page.model.compactView) },
+              run: function(a) {
+                  var on = (a && a.on !== undefined) ? !!a.on : !_page.model.compactView
+                  _page.model.setCompactView(on)
+              } },
+            { id: "home.showDisconnected.set", text: "Show disconnected", page: "home",
+              args: [ { name: "on", type: "bool", required: false,
+                        about: "True to turn it on; left out, it flips." } ],
+              enabled: function() { return !!_page.model },
+              reason: function() { return "Home has no devices model yet." },
+              checked: function() { return !!(_page.model && _page.model.showDisconnected) },
+              run: function(a) {
+                  var on = (a && a.on !== undefined) ? !!a.on : !_page.model.showDisconnected
+                  _page.model.setShowDisconnected(on)
+              } },
+            { id: "home.finishHidHideUpdate", text: "Finish Update", page: "home",
+              run: function() {
+                  Helpers.createComponent("WindowDrivers.qml", {"finishHidHideOnOpen": true})
+              } },
+            { id: "home.card.select", text: "Select card", page: "home", args: [rowArg],
+              enabled: needCard, reason: noCard,
+              run: function(a) { _cardNamed(a.row).cardFocused() } },
+            { id: "home.card.open", text: "Open Device Bindings", page: "home", args: [rowArg],
+              enabled: needCard, reason: noCard,
+              run: function(a) { _cardNamed(a.row).openDeviceBindings() } },
+            { id: "home.card.outputView", text: "Output View", page: "home", args: [rowArg],
+              enabled: function(a) { var c = _cardNamed(a.row); return c !== null && c.direction === "dest" },
+              reason: function() { return "Only an output card has an Output View." },
+              run: function(a) { _cardNamed(a.row).openOutputView() } },
+            { id: "home.card.claim", text: "Claim", page: "home", args: [rowArg],
+              enabled: function(a) { var c = _cardNamed(a.row); return c !== null && c.vjoyState === "unclaimed" },
+              reason: function() { return "Only a vJoy card with unclaimed outputs has Claim." },
+              run: function(a) { _cardNamed(a.row).claimUnclaimed() } },
+            { id: "home.card.setUp", text: "Set up", page: "home", args: [rowArg],
+              enabled: function(a) { var c = _cardNamed(a.row); return c !== null && c.vjoyLinkText === "Set up" },
+              reason: function() { return "Only a vJoy card with a Set up link has it." },
+              run: function(a) { _cardNamed(a.row).setUpOutput() } },
+            { id: "home.card.resize", text: "Resize card", page: "home",
+              args: [ rowArg,
+                      { name: "width", type: "int", required: true, about: "The card's width." },
+                      { name: "height", type: "int", required: true, about: "The card's height." } ],
+              enabled: needCard, reason: noCard,
+              run: function(a) { _cardNamed(a.row).sizeChanged(a.width, a.height) } },
+            { id: "home.explain.cancel", text: "Cancel", page: "home",
+              enabled: function() { return _explainDialog.opened },
+              reason: function() { return "No Delete Device question is open." },
+              run: function() { _explainDialog.close() } },
+            { id: "home.explain.continue", text: "Continue", page: "home",
+              enabled: function() { return _explainDialog.opened },
+              reason: function() { return "No Delete Device question is open." },
+              run: function() { _explainAdvance = true; _explainDialog.close() } },
+            { id: "home.done.ok", text: "OK", page: "home",
+              enabled: function() { return _doneDialog.opened },
+              reason: function() { return "No notice is open." },
+              run: function() { _doneDialog.close() } }
+        ])
+    }
     property var model: null
     // Cards on show, kept current as the model reloads.
     property int shownCount: 0
@@ -833,24 +936,20 @@ Item {
             spacing: Style.dp(8)
             CheckBox {
                 objectName: "homeCompactView"
+                actionId: "home.compactView.set"
                 text: "Compact view"
                 checked: !!(_page.model && _page.model.compactView)
-                onToggled: {
-                    if (_page.model)
-                        _page.model.setCompactView(checked)
-                }
+                onToggled: _page.runAction("home.compactView.set", {on: checked})
             }
             // The cards of devices seen before that are not plugged in (03 S96):
             // on by default, kept across restarts (the model reads and writes
             // the setting).
             CheckBox {
                 objectName: "homeShowDisconnected"
+                actionId: "home.showDisconnected.set"
                 text: "Show disconnected"
                 checked: !!(_page.model && _page.model.showDisconnected)
-                onToggled: {
-                    if (_page.model)
-                        _page.model.setShowDisconnected(checked)
-                }
+                onToggled: _page.runAction("home.showDisconnected.set", {on: checked})
             }
             Label {
                 objectName: "homeLayoutLabel"
@@ -912,9 +1011,9 @@ Item {
                 }
                 Button {
                     objectName: "homeFinishUpdate"
+                    actionId: "home.finishHidHideUpdate"
                     text: "Finish Update"
-                    onClicked: Helpers.createComponent("WindowDrivers.qml",
-                                                      {"finishHidHideOnOpen": true})
+                    onClicked: _page.runAction("home.finishHidHideUpdate")
                 }
             }
         }
@@ -1053,6 +1152,7 @@ Item {
                 MouseArea {
                     id: _empty
                     objectName: "homeEmptyArea"
+                    property string noAction: "Draws a selection box by dragging; a click only clears the selection."
                     z: -1
                     width: _flick.width
                     height: Math.max(_flick.height, _flow.implicitHeight)
@@ -1389,6 +1489,7 @@ Item {
 
     Popup {
         id: _explainDialog
+        property string popupKind: "message"
         parent: Overlay.overlay
         anchors.centerIn: parent
         modal: true
@@ -1428,16 +1529,15 @@ Item {
                 Layout.alignment: Qt.AlignRight
                 spacing: Style.dp(8)
                 Button {
+                    actionId: "home.explain.cancel"
                     text: "Cancel"
-                    onClicked: _explainDialog.close()
+                    onClicked: _page.runAction("home.explain.cancel")
                 }
                 Button {
+                    actionId: "home.explain.continue"
                     text: "Continue"
                     highlighted: true
-                    onClicked: {
-                        _explainAdvance = true
-                        _explainDialog.close()
-                    }
+                    onClicked: _page.runAction("home.explain.continue")
                 }
             }
         }
@@ -1449,6 +1549,7 @@ Item {
 
     Popup {
         id: _doneDialog
+        property string popupKind: "message"
         parent: Overlay.overlay
         anchors.centerIn: parent
         modal: true
@@ -1480,9 +1581,10 @@ Item {
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 Button {
+                    actionId: "home.done.ok"
                     text: "OK"
                     highlighted: true
-                    onClicked: _doneDialog.close()
+                    onClicked: _page.runAction("home.done.ok")
                 }
             }
         }

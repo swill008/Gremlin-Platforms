@@ -10,6 +10,8 @@ import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 
+import "helpers.js" as Helpers
+
 // The Xbox output's Output View (03 S139, D-XBOX-PADS): one red line when
 // the ViGEmBus driver is missing (the full check is in Xbox Setup), the
 // Find bar once for every pad, then one section per pad that is on and has
@@ -105,7 +107,56 @@ Item {
         findSending = _boundStart
     }
 
-    Component.onCompleted: _loadPadOpen()
+    Component.onCompleted: {
+        _loadPadOpen()
+        _declareActions()
+    }
+    Component.onDestruction: {
+        var main = Helpers.mainWindow()
+        if (main)
+            main.removePageActions("xboxView")
+    }
+
+    // The Xbox page's actions (13 S119, S124): a pad section is named by its
+    // shown title. Open Xbox Setup is the command tools.xboxSetup.
+    function runAction(id, args) {
+        var main = Helpers.mainWindow()
+        return main ? main.runOwnAction(id, args) : undefined
+    }
+    function _padNamed(name) {
+        var want = String(name).toLowerCase()
+        for (var i = 0; i < _sections.count; ++i) {
+            var section = _sections.itemAt(i)
+            if (section && String(section.title).toLowerCase() === want)
+                return section
+        }
+        return null
+    }
+    function _padNames() {
+        var out = []
+        for (var i = 0; i < _sections.count; ++i) {
+            var section = _sections.itemAt(i)
+            if (section)
+                out.push(String(section.title))
+        }
+        return out
+    }
+    function _declareActions() {
+        var main = Helpers.mainWindow()
+        if (!main)
+            return
+        main.declarePageActions("xboxView", [
+            { id: "xboxView.pad.toggle", text: "Fold or open a pad", page: "xboxView",
+              args: [ { name: "row", type: "choice", required: true,
+                        about: "The pad section's shown title.", choices: _padNames } ],
+              enabled: function(a) { return _padNamed(a.row) !== null },
+              reason: function() { return "No pad section has that title." },
+              run: function(a) {
+                  var pad = _padNamed(a.row)
+                  _root.setPadOpen(pad.padId, !pad.open)
+              } }
+        ])
+    }
     onVisibleChanged: if (visible) _driver.reload()
 
     // What the shared Find bar reads from its list: the count across pads,
@@ -177,6 +228,7 @@ Item {
                         Layout.fillWidth: true
                     }
                     AbstractButton {
+                        actionId: "tools.xboxSetup"
                         id: _setupLink
                         objectName: "xboxOpenSetupLink"
                         text: "Open Xbox Setup"
@@ -244,7 +296,7 @@ Item {
                             findType: _find.typeValue
                             findSending: _root.findSending
                             filtering: _find.filtering
-                            onToggleRequested: _root.setPadOpen(padId, !open)
+                            onToggleRequested: _root.runAction("xboxView.pad.toggle", {row: title})
                             onClearFilters: _find.clear()
                         }
                     }

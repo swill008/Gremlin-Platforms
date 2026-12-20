@@ -269,6 +269,7 @@ ApplicationWindow {
         Qt.callLater(offerProfileRecovery)
         Qt.callLater(offerHidHideFinish)
         Qt.callLater(function() { _root._startAsked = true })
+        Qt.callLater(declareMainActions)
     }
 
     Component.onDestruction: () => {
@@ -942,9 +943,9 @@ ApplicationWindow {
     property var _deviceChoices: []
     property string _deviceChoiceCurrent: ""
 
-    function openDeviceList() {
+    function openDeviceListData() {
         if (!deviceListOffered)
-            return
+            return false
         var list = deviceStepList("source")
         // The pile's leader stands for its members, as < and > count them.
         var current = "logical"
@@ -956,6 +957,12 @@ ApplicationWindow {
             list.push({ slug: "logical", card: null, label: "Logical Device" })
         _deviceChoices = list
         _deviceChoiceCurrent = current
+        return true
+    }
+
+    function openDeviceList() {
+        if (!openDeviceListData())
+            return
         var anchor = _configTitle.visible ? _configTitle : _deviceListArrow
         _deviceMenu.popup(anchor, 0, anchor.height)
     }
@@ -995,6 +1002,54 @@ ApplicationWindow {
             openLogicalDevice()
         else if (card.slug)
             openDeviceBindingsForCard(card)
+    }
+
+    // The same choice by the device's shown name (the action's row argument).
+    function chooseDeviceByName(name) {
+        if (!openDeviceListData())
+            return
+        var want = String(name).toLowerCase()
+        for (var i = 0; i < _deviceChoices.length; ++i) {
+            if (String(_deviceChoices[i].label).toLowerCase() === want) {
+                chooseDevice(_deviceChoices[i].card)
+                return
+            }
+        }
+    }
+
+    function toggleVjoyViewer() {
+        Helpers.toggleComponent("DialogInputViewer.qml")
+    }
+
+    function toggleOutputAppearance() {
+        var output = outputPane()
+        if (outputViewPanel && output && output.requestClose) {
+            output.requestClose()
+            return
+        }
+        outputViewPanel = !outputViewPanel
+        rememberDisplayPanel()
+    }
+
+    // The action owner of this window's own actions (the token Commands.openWindow
+    // gave) or of one of its pages: "<token>/<page>".
+    property var _actions: ""
+    function actionOwner(page) {
+        return page ? String(_actions) + "/" + page : String(_actions)
+    }
+    // Pages and the controls of this window run their own declared action
+    // from a click, so a click and an action cannot drift (13 S119).
+    function runOwnAction(id, args) {
+        return Commands.runOwn(_actions, id, args || {})
+    }
+    function declarePageActions(page, specs) {
+        Commands.defineActions(actionOwner(page), specs)
+    }
+    function removePageActions(page) {
+        Commands.removeOwner(actionOwner(page))
+    }
+    function declareMainActions() {
+        Commands.defineActions(actionOwner(""), MainCommands.actionList())
     }
 
     function cycleDeviceBindings(step) {
@@ -2118,6 +2173,7 @@ ApplicationWindow {
                     model: backend ? backend.recentProfiles : []
                     delegate: ThemedMenuItem {
                         required property var modelData
+                        actionId: "main.recent.load"
                         text: _root.fileNameOf(modelData)
                         PointerTip {
                             text: modelData
@@ -2279,16 +2335,18 @@ ApplicationWindow {
 
                     JGToolButton {
                         id: _homeButton
+                        actionId: "view.home"
                         compact: _root.toolbarCompact
                         text: "\uF425"
                         caption: "Home"
                         color: (!uiState || uiState.currentRoom === "status") ? Style.accent : Style.foreground
                         tooltip: qsTr("Home screen")
 
-                        onClicked: () => { closeWorkRoom() }
+                        onClicked: () => { Commands.trigger("view.home") }
                     }
                     JGToolButton {
                         id: _toggleButton
+                        actionId: "main.toggleRun"
                         compact: _root.toolbarCompact
                         text: "\uF448"
                         // Glossary: Run / Stop.
@@ -2296,49 +2354,51 @@ ApplicationWindow {
                         color: backend && backend.gremlinActive ? Style.accent : Style.foreground
                         tooltip: backend && backend.gremlinActive ? qsTr("Stop the profile") : qsTr("Run the profile")
 
-                        onClicked: () => { _root.toggleRun() }
+                        onClicked: () => { _root.runOwnAction("main.toggleRun") }
                     }
 
                     JGToolButton {
                         id: _vjoyViewerButton
+                        actionId: "main.vjoyViewer.toggle"
                         compact: _root.toolbarCompact
                         text: "\uF788"
                         tooltip: qsTr("Show or hide the vJoy Viewer")
                         caption: "vJoy Viewer"
 
-                        onClicked: () => {
-                            Helpers.toggleComponent("DialogInputViewer.qml")
-                        }
+                        onClicked: () => { _root.runOwnAction("main.vjoyViewer.toggle") }
                     }
 
                     // 01 S58 (D-01-INPUT-TESTER-BUTTON): starts the separate
                     // Input Tester, as Tools › Viewers › Input Tester… does.
                     JGToolButton {
                         id: _inputTesterButton
+                        actionId: "tools.inputTester"
                         compact: _root.toolbarCompact
                         text: ""
                         tooltip: qsTr("Input Tester: see what other programs see through HidHide")
                         caption: "Input Tester"
 
-                        onClicked: () => { openInputTester() }
+                        onClicked: () => { Commands.trigger("tools.inputTester") }
                     }
 
                     // 01 S58 (D-01-SEARCH): every use of an input, output,
                     // mode or action type, as Tools › Mapping › Search… does.
                     JGToolButton {
                         id: _searchButton
+                        actionId: "tools.search"
                         compact: _root.toolbarCompact
                         text: ""
                         tooltip: qsTr("Search every profile: keys, actions, names and outputs")
                         caption: "Search"
 
-                        onClicked: () => { openSearch(null) }
+                        onClicked: () => { Commands.trigger("tools.search") }
                     }
 
                     // 01 S197 (D-01-HEALTH): bindings whose output isn't found
                     // in the open profile; opens Tools › Health.
                     JGToolButton {
                         id: _healthButton
+                        actionId: "tools.health"
                         objectName: "healthToolbarButton"
                         readonly property int brokenCount: (backend ? backend.healthBrokenCount : 0)
                             + (_root.pluginNoticesInRedNumber ? _root.pluginNotices.length : 0)
@@ -2369,38 +2429,42 @@ ApplicationWindow {
 
                     JGToolButton {
                         id: _deviceMappingEditorButton
+                        actionId: "tools.deviceMappingEditor"
                         compact: _root.toolbarCompact
                         text: "\uF47F"
                         tooltip: qsTr("Device Mapping Editor: Open a blank device map")
                         caption: "Mapping Editor"
 
-                        onClicked: () => { openBlankDeviceMappingEditor() }
+                        onClicked: () => { Commands.trigger("tools.deviceMappingEditor") }
                     }
 
                     // Every page (01 S58, 10 S2): the window on no device.
                     JGToolButton {
                         id: _deviceLibraryButton
+                        actionId: "tools.deviceLibrary"
                         compact: _root.toolbarCompact
                         text: "\uF447"
                         tooltip: qsTr("Every device and its configurations")
                         caption: "Device Library"
 
-                        onClicked: () => { _root.openDeviceLibrary("", "", "") }
+                        onClicked: () => { Commands.trigger("tools.deviceLibrary") }
                     }
 
                     JGToolButton {
                         id: _logicalButton
+                        actionId: "tools.logical"
                         compact: _root.toolbarCompact
                         text: "\uF2D6"
                         caption: "Logical Device"
                         color: (uiState && uiState.currentRoom === "configuration" && uiState.currentTab === "logical") ? Style.accent : Style.foreground
                         tooltip: qsTr("Open the Logical Device page")
 
-                        onClicked: () => { openLogicalDevice() }
+                        onClicked: () => { Commands.trigger("tools.logical") }
                     }
 
                     JGToolButton {
                         id: _optionsButton
+                        actionId: "tools.options"
                         compact: _root.toolbarCompact
                         text: "\uF3E5"
                         // The program's settings and, under This profile, the open
@@ -2408,9 +2472,7 @@ ApplicationWindow {
                         caption: "Options"
                         tooltip: qsTr("Options: settings for the whole program")
 
-                        onClicked: () => {
-                            Helpers.createComponent("DialogOptions.qml")
-                        }
+                        onClicked: () => { Commands.trigger("tools.options") }
                     }
                 }
             }
@@ -2514,11 +2576,10 @@ ApplicationWindow {
 
                     Button {
                         id: _manageModesButton
+                        actionId: "tools.manageModes"
                         text: "Manage Modes"
                         Layout.rightMargin: Style.dp(10)
-                        onClicked: () => {
-                            Helpers.createComponent("DialogManageModes.qml")
-                        }
+                        onClicked: () => { Commands.trigger("tools.manageModes") }
                     }
 
                     // The mode as 04 S102 shows it (header, "(held)", pill).
@@ -2663,6 +2724,7 @@ ApplicationWindow {
                 text: _root.newestPluginNotice
                       ? _root.newestPluginNotice.plugin + ": " + _root.newestPluginNotice.text : ""
                 TapHandler {
+                    property string actionId: "tools.health"
                     onTapped: Commands.trigger("tools.health")
                 }
                 HoverHandler {
@@ -2979,29 +3041,32 @@ ApplicationWindow {
                             font.pixelSize: Style.dp(22)
                             font.bold: true
                             TapHandler {
+                                property string actionId: "main.device.list"
                                 enabled: _root.deviceListOffered
-                                onTapped: _root.openDeviceList()
+                                onTapped: _root.runOwnAction("main.device.list")
                             }
                         }
                         IconButton {
+                            actionId: "main.module.previous"
                             text: "\uF284"
                             font.pixelSize: Style.dp(18)
                             visible: configDirection !== ""
                             enabled: (configDirection === "dest" ? _root.destModuleCount : _root.sourceModuleCount) > 1
                             opacity: enabled ? 1 : 0.35
-                            onClicked: configDirection === "dest" ? _root.cycleOutput(-1) : _root.cycleDeviceBindings(-1)
+                            onClicked: _root.runOwnAction("main.module.previous")
                             PointerTip {
                                 text: configDirection === "dest" ? "Previous output module" : "Previous input module"
                                 show: true
                             }
                         }
                         IconButton {
+                            actionId: "main.module.next"
                             text: "\uF285"
                             font.pixelSize: Style.dp(18)
                             visible: configDirection !== ""
                             enabled: (configDirection === "dest" ? _root.destModuleCount : _root.sourceModuleCount) > 1
                             opacity: enabled ? 1 : 0.35
-                            onClicked: configDirection === "dest" ? _root.cycleOutput(1) : _root.cycleDeviceBindings(1)
+                            onClicked: _root.runOwnAction("main.module.next")
                             PointerTip {
                                 text: configDirection === "dest" ? "Next output module" : "Next input module"
                                 show: true
@@ -3025,17 +3090,19 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 Layout.maximumWidth: Math.ceil(implicitWidth)
                                 TapHandler {
+                                    property string actionId: "main.device.list"
                                     enabled: _root.deviceListOffered
-                                    onTapped: _root.openDeviceList()
+                                    onTapped: _root.runOwnAction("main.device.list")
                                 }
                             }
                             IconButton {
                                 id: _deviceListArrow
                                 objectName: "deviceListArrow"
+                                actionId: "main.device.list"
                                 text: "\uF282"
                                 font.pixelSize: Style.dp(14)
                                 visible: _root.deviceListOffered
-                                onClicked: _root.openDeviceList()
+                                onClicked: _root.runOwnAction("main.device.list")
                             }
                             Item { Layout.fillWidth: true }
                             ThemedMenu {
@@ -3045,6 +3112,7 @@ ApplicationWindow {
                                     model: _root._deviceChoices
                                     delegate: ThemedMenuItem {
                                         required property var modelData
+                                        actionId: "main.device.choose"
                                         text: modelData.label
                                         highlighted: String(modelData.slug) === _root._deviceChoiceCurrent
                                         onTriggered: () => { _root.chooseDevice(modelData.card) }
@@ -3080,19 +3148,12 @@ ApplicationWindow {
                 // button on the page bar (XboxDevice.qml pageBar, 03 S139).
                 Button {
                     objectName: "outputAppearanceButton"
+                    actionId: "main.outputAppearance.toggle"
                     visible: configDirection === "dest" && !(uiState && uiState.currentTab === "xbox")
                     text: outputViewPanel ? "Hide Appearance" : "Appearance…"
                     // Hiding goes through the panel's close, which asks about unsaved
                     // display options and then hides it.
-                    onClicked: {
-                        var output = outputPane()
-                        if (outputViewPanel && output && output.requestClose) {
-                            output.requestClose()
-                            return
-                        }
-                        outputViewPanel = !outputViewPanel
-                        rememberDisplayPanel()
-                    }
+                    onClicked: _root.runOwnAction("main.outputAppearance.toggle")
                 }
             }
 

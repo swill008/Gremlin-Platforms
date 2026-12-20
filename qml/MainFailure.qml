@@ -44,6 +44,7 @@ ApplicationWindow {
         }
 
         Button {
+            noAction: "The start-failure window has no declared actions; it only quits."
             Layout.alignment: Qt.AlignBottom | Qt.AlignHCenter
             Layout.preferredWidth: Style.dp(100)
 

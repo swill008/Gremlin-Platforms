@@ -25,6 +25,9 @@ Rectangle {
     readonly property string undoText: _state.undoText
     // While true the Undo link is hidden (e.g. the window is busy).
     property bool busy: false
+    // The id of the hosting window's action that does what the Undo link
+    // does (13 S120); the window declares it and names it here.
+    property string undoActionId: ""
 
     function show(text, failed, undoText, onUndo) {
         _state.text = text === undefined || text === null ? "" : String(text)
@@ -94,6 +97,7 @@ Rectangle {
             font.underline: true
             color: Style.accent
             MouseArea {
+                property string actionId: _root.undoActionId
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
@@ -108,6 +112,7 @@ Rectangle {
         ToolButton {
             id: _close
             objectName: "messageClose"
+            noAction: "Only hides this message line; nothing else changes."
             Layout.alignment: Qt.AlignVCenter
             text: ""
             font.family: Style.iconFont

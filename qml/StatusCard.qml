@@ -428,6 +428,9 @@ Rectangle {
 
     MouseArea {
         id: _grab
+        // A click picks the card; a double click or Enter opens its bindings
+        // (home.card.open); a drag moves it. The page declares both.
+        property string actionId: "home.card.select"  // also home.card.open, home.card.claim, home.card.setUp
         z: 5
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -567,6 +570,7 @@ Rectangle {
 
     Button {
         id: _outputButton
+        actionId: "home.card.outputView"
         visible: _card.direction === "dest" && !_card.compactView
         z: 32
         anchors.left: parent.left
@@ -618,6 +622,7 @@ Rectangle {
 
     MouseArea {
         id: _east
+        property string actionId: "home.card.resize"
         z: 20
         width: Style.dp(10)
         anchors.top: parent.top
@@ -637,6 +642,7 @@ Rectangle {
     }
     MouseArea {
         id: _south
+        property string actionId: "home.card.resize"
         z: 20
         height: Style.dp(10)
         anchors.left: parent.left
@@ -656,6 +662,7 @@ Rectangle {
     }
     MouseArea {
         id: _corner
+        property string actionId: "home.card.resize"
         z: 21
         width: Style.dp(18)
         height: Style.dp(18)

@@ -28,6 +28,11 @@ RowLayout {
 
     readonly property string shownText: undone.length ? undone : lastChange
 
+    // The ids of the hosting window's own Undo and Redo actions (13 S120):
+    // each window that shows this bar declares them and names them here.
+    property string undoActionId: ""
+    property string redoActionId: ""
+
     signal undo()
     signal redo()
 
@@ -36,6 +41,7 @@ RowLayout {
     Button {
         id: _undo
         objectName: "undoBarUndo"
+        actionId: _root.undoActionId
         text: "Undo"
         flat: true
         enabled: _root.canUndo
@@ -64,6 +70,7 @@ RowLayout {
     Button {
         id: _redo
         objectName: "undoBarRedo"
+        actionId: _root.redoActionId
         text: "Redo"
         flat: true
         enabled: _root.canRedo
