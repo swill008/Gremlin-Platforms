@@ -876,20 +876,15 @@ def test_the_server_starts_the_way_claude_code_starts_it(
     paths: the server must find gremlin.pipe_wire (reference/python) by
     itself. It once looked at the repository root, where the J3 gate removed
     gremlin/, so every tool failed with "No module named 'gremlin'"."""
-    import subprocess  # noqa: PLC0415
+    import proc_tree  # noqa: PLC0415  # pyright: ignore[reportMissingImports]  (test/)
 
     code = (
         "import runpy, sys; "
         f"runpy.run_path({str(_SERVER)!r}, run_name='gremlin_mcp_check'); "
         "import mcp_ctl_client; print('ok')"
     )
-    done = subprocess.run(
-        [sys.executable, "-I", "-c", code],
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
+    done = proc_tree.run(
+        [sys.executable, "-I", "-c", code], timeout=60, cwd=tmp_path, text=True
     )
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == "ok"

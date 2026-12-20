@@ -4,12 +4,16 @@
 
 """Audit M3: a QML window that asks before it closes must also tell `program.exit`.
 
-`program.exit` asks every window `hasUnsavedWork()` (or `displayUnsaved()` on the main window,
-native/crates/ui_shim/src/window_tools.cpp `unsaved_windows_json`). A window whose `onClosing`
-refuses the close to ask a question (`accepted = false`) but defines none of those loses its
+`program.exit` asks every window `hasUnsavedWork()` (or `displayUnsaved()` on the main
+window,
+native/crates/ui_shim/src/window_tools.cpp `unsaved_windows_json`). A window whose
+`onClosing`
+refuses the close to ask a question (`accepted = false`) but defines none of those loses
+its
 edits silently when the program quits. These tests read the QML source.
 
-Fails on the code before the fix: SensitivityWindow.qml asked on close through `_model.unsaved`
+Fails on the code before the fix: SensitivityWindow.qml asked on close through
+`_model.unsaved`
 and defined no `hasUnsavedWork()`.
 """
 
@@ -20,17 +24,20 @@ import re
 
 QML = pathlib.Path(__file__).resolve().parents[2] / "qml"
 
-# A window that refuses its close to ask a question: its onClosing sets `<arg>.accepted = false`.
+# A window that refuses its close to ask a question: its onClosing sets `<arg>.accepted
+# = false`.
 ASKS = re.compile(r"onClosing:[^\n]*\n(?:(?!\n    \S).)*?\.accepted\s*=\s*false", re.S)
 SAYS = re.compile(r"function\s+(hasUnsavedWork|displayUnsaved)\s*\(")
 
 # Windows that ask but are answered for elsewhere, or are known gaps outside this fix.
-# DialogDeviceMappingEditor: the main window's `deviceMappingEditorNeedsLeave()` is asked
+# DialogDeviceMappingEditor: the main window's `deviceMappingEditorNeedsLeave()` is
+# asked
 # for it (checked below).
-COVERED_BY_MAIN = {"DialogDeviceMappingEditor.qml": "function deviceMappingEditorNeedsLeave("}
-# KNOWN GAP (reported 2026-12-20, owner QML): WindowDeviceLibrary asks "Leave this page?"
-# on close but says nothing to program.exit. Remove it from this set when it defines
-# hasUnsavedWork() (the test below then insists on it).
+COVERED_BY_MAIN = {
+    "DialogDeviceMappingEditor.qml": "function deviceMappingEditorNeedsLeave("
+}
+# Windows known to ask without telling program.exit (none: WindowDeviceLibrary was the
+# last, fixed 2026-12-20). A name here must still be a gap: the test insists.
 KNOWN_GAPS: set[str] = set()
 
 
@@ -58,7 +65,9 @@ def test_every_window_that_asks_before_closing_tells_program_exit() -> None:
     for name in _asking_windows():
         text = (QML / name).read_text(encoding="utf-8")
         if SAYS.search(text):
-            assert name not in KNOWN_GAPS, f"{name} now answers: drop it from KNOWN_GAPS"
+            assert name not in KNOWN_GAPS, (
+                f"{name} now answers: drop it from KNOWN_GAPS"
+            )
             continue
         if name in KNOWN_GAPS:
             continue
@@ -67,8 +76,9 @@ def test_every_window_that_asks_before_closing_tells_program_exit() -> None:
             continue
         missing.append(name)
     assert not missing, (
-        f"{missing} ask before closing but define no hasUnsavedWork()/displayUnsaved(): "
-        "program.exit would drop their edits without a word"
+        f"{missing} ask before closing but define no "
+        "hasUnsavedWork()/displayUnsaved(): program.exit would drop their edits "
+        "without a word"
     )
 
 
@@ -79,6 +89,7 @@ def test_the_sensitivity_window_answers_with_its_models_unsaved() -> None:
 
 
 def test_the_device_pack_window_does_not_refuse_its_close() -> None:
-    # DialogDevicePack's onClosing only keeps the import and drops the preview: it asks nothing,
+    # DialogDevicePack's onClosing only keeps the import and drops the preview: it asks
+    # nothing,
     # so it needs no hasUnsavedWork() (audit M3 check).
     assert "DialogDevicePack.qml" not in _asking_windows()

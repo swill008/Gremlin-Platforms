@@ -7,7 +7,8 @@ process, driven only through the control API (spec 13 S32-S37).
 
 Nothing here imports the program's code: the program is a command line
 (BEHAVIOUR_PROGRAM, default today's Python program) and every check goes
-through tools/gremlin_mcp/mcp_ctl_client.py over the pipe, so the same tests can later run
+through tools/gremlin_mcp/mcp_ctl_client.py over the pipe, so the same tests can later
+run
 against another build of the program (the Rust port) unchanged.
 """
 
@@ -61,7 +62,8 @@ def rust_program() -> pathlib.Path:
     )
 
 
-# The file that marks a temporary USERPROFILE as a test home: test.snapshot and test.restore
+# The file that marks a temporary USERPROFILE as a test home: test.snapshot and
+# test.restore
 # refuse without it (audit M1/Q4; native test_mode/snapshots.rs TEST_HOME_MARKER). The
 # parity_ui harness starts its programs through this class, so both harnesses write it.
 TEST_HOME_MARKER = "gremlin-test-home.marker"
@@ -70,16 +72,20 @@ QT_FALLBACK_PLUGINS = pathlib.Path("C:/Qt/6.11.2/msvc2022_64/plugins")
 
 
 def find_qt_plugins(
-    exe: pathlib.Path, environ: Mapping[str, str] | None = None,
+    exe: pathlib.Path,
+    environ: Mapping[str, str] | None = None,
     fallback: pathlib.Path = QT_FALLBACK_PLUGINS,
 ) -> pathlib.Path | None:
     """The Qt plugin folder with the off-screen platform (platforms/qoffscreen.dll),
-    searched like native/crates/app/tests/window_audit.rs `find_plugins`: QT_PLUGIN_PATH,
+    searched like native/crates/app/tests/window_audit.rs `find_plugins`:
+    QT_PLUGIN_PATH,
     next to the exe, plugins/, qt/plugins/, the Qt install QMAKE names, then the
     fallback install. A start without it shows a modal Windows error box."""
     env = os.environ if environ is None else environ
     options: list[pathlib.Path] = []
-    options += [pathlib.Path(p) for p in env.get("QT_PLUGIN_PATH", "").split(os.pathsep) if p]
+    options += [
+        pathlib.Path(p) for p in env.get("QT_PLUGIN_PATH", "").split(os.pathsep) if p
+    ]
     options += [exe.parent, exe.parent / "plugins", exe.parent / "qt" / "plugins"]
     if env.get("QMAKE"):
         options.append(pathlib.Path(env["QMAKE"]).parent.parent / "plugins")
@@ -194,8 +200,11 @@ class Program:
         (self.home / TEST_HOME_MARKER).write_text("test home\n", encoding="utf-8")
         self._log = open(self.log_path, "w", encoding="utf-8", errors="replace")
         self._tree = proc_tree.popen(
-            command, cwd=ROOT, env=program_child_env(self.home, plugins),
-            stdout=self._log, stderr=self._log,
+            command,
+            cwd=ROOT,
+            env=program_child_env(self.home, plugins),
+            stdout=self._log,
+            stderr=self._log,
         )
         self.client = self._connect()
 
@@ -264,8 +273,9 @@ class Program:
             self._log = None
 
 
-def _edited(source: pathlib.Path, folder: pathlib.Path,
-            changes: Mapping[str, Mapping[str, str]]) -> pathlib.Path:
+def _edited(
+    source: pathlib.Path, folder: pathlib.Path, changes: Mapping[str, Mapping[str, str]]
+) -> pathlib.Path:
     """A copy of the profile with properties of library actions changed:
     {action id: {property name: value}} (as the program would save them)."""
     tree = ElementTree.parse(source)
@@ -295,8 +305,9 @@ class Gremlin:
 
     # profiles and the Run
 
-    def load(self, name: str, changes: Mapping[str, Mapping[str, str]] | None = None
-             ) -> None:
+    def load(
+        self, name: str, changes: Mapping[str, Mapping[str, str]] | None = None
+    ) -> None:
         """Opens test/behaviour/profiles/<name> (a copy, optionally with
         changed action properties) and starts the Run."""
         source = PROFILES / name
