@@ -130,10 +130,11 @@ fn api() -> Arc<ControlApi> {
             .arg("what", Arg::new(ArgType::Str).required())
             .arg("field", Arg::new(ArgType::Str))
             .arg("equals", Arg::new(ArgType::Any))
-            .arg("kind", Arg::new(ArgType::Str))
-            .arg("title", Arg::new(ArgType::Str))
-            .arg("visible", flag())
-            .arg("timeout_s", Arg::new(ArgType::Float)),
+            .arg("not_equals", Arg::new(ArgType::Any))
+            .arg("exists", flag())
+            .arg("args", Arg::new(ArgType::Object))
+            .arg("timeout_s", Arg::new(ArgType::Float))
+            .arg("interval_ms", Arg::new(ArgType::Int)),
     );
     api
 }
@@ -580,16 +581,6 @@ fn the_program_plugins_and_wait_words_make_their_calls() {
             vec!["wait", "until", "state", "paused", "true", "5"],
             "wait.until",
             json!({"what": "state", "field": "paused", "equals": true, "timeout_s": 5.0}),
-        ),
-        (
-            vec!["wait", "until", "event", "profile_changed"],
-            "wait.until",
-            json!({"what": "event", "kind": "profile_changed"}),
-        ),
-        (
-            vec!["wait", "until", "window", "Health", "gone", "0.5"],
-            "wait.until",
-            json!({"what": "window", "title": "Health", "visible": false, "timeout_s": 0.5}),
         ),
     ] {
         assert_eq!(

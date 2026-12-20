@@ -267,14 +267,22 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool, backend
     );
     api.register(
         "window.screenshot",
-        spec("A PNG of one window {window, path}.", SCREENSHOT_TIMEOUT)
-            .arg("window", window_arg())
-            .arg(
-                "path",
-                Arg::new(ArgType::Str)
-                    .required()
-                    .help("the full path of a .png file"),
-            ),
+        spec(
+            "A PNG of one window, or of one item {window, path, item?, margin?}.",
+            SCREENSHOT_TIMEOUT,
+        )
+        .arg("window", window_arg())
+        .arg("item", opt_str("an item (objectName or text) to cut out"))
+        .arg(
+            "margin",
+            Arg::new(ArgType::Int).help("pixels around the item, 0-200 (with item)"),
+        )
+        .arg(
+            "path",
+            Arg::new(ArgType::Str)
+                .required()
+                .help("the full path of a .png file"),
+        ),
         tool("window.screenshot", Arc::clone(&program)),
     );
     api.register(
@@ -636,4 +644,32 @@ fn register_test_calls(api: &ControlApi, program: &Arc<str>) {
             ),
         tool("test.fire_timers", Arc::clone(program)),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gremlin_core::clock::SystemClock;
+
+    /// Fails on the old code: `window.screenshot` declared only `window` and `path`, so the
+    /// handler's `item` and `margin` were refused as `bad_args` before it ran (13 S81).
+    #[test]
+    fn screenshot_takes_item_and_margin() {
+        let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
+        register(&api, "Program", true, 0);
+        let answer = api.dispatch(
+            "window.screenshot",
+            Some(&json!({"window": "Nothing", "path": "x.png", "item": "Save", "margin": 4})),
+        );
+        let code = answer.get("code").and_then(Value::as_str).unwrap_or("");
+        assert_ne!(code, "bad_args", "{answer}");
+        let calls = api.calls_list();
+        let shot = calls
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["name"] == "window.screenshot")
+            .unwrap();
+        assert!(shot["args"].get("item").is_some() && shot["args"].get("margin").is_some());
+    }
 }

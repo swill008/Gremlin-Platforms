@@ -200,8 +200,7 @@ waits until the program is idle or something is true
 
 positional arguments:
   {until,idle}
-  rest          until: state FIELD VALUE [SECONDS]; event KIND [SECONDS]; window
-                TITLE shown|gone [SECONDS]; idle: [SECONDS]
+  rest          until: state FIELD VALUE [SECONDS]; idle: [SECONDS]
 
 options:
   -h, --help    show this help message and exit

@@ -227,7 +227,7 @@ fn json_mode_writes_the_error_as_json_too() {
     assert!(err.starts_with(TOP_USAGE));
     assert_eq!(
         out,
-        "{\"ok\": false, \"code\": \"bad_args\", \"error\": \"argument COMMAND: invalid choice: 'bogus' (choose from 'state', 'devices', 'run', 'profile', 'commands', 'run-command', 'option', 'options', 'trace', 'log', 'windows', 'window', 'call', 'help')\", \"exit\": 2}\n"
+        "{\"ok\": false, \"code\": \"bad_args\", \"error\": \"argument COMMAND: invalid choice: 'bogus' (choose from 'state', 'devices', 'run', 'profile', 'commands', 'run-command', 'option', 'options', 'trace', 'log', 'windows', 'window', 'program', 'plugins', 'wait', 'call', 'help')\", \"exit\": 2}\n"
     );
     // --json after the command counts as well.
     let (code, out, _) = run(&["run", "foo", "--json"]);
@@ -271,20 +271,16 @@ fn the_new_words_refuse_a_mistyped_line() {
         wait,
         "the following arguments are required: action",
     );
-    wrong(
-        &["wait", "until"],
-        wait,
-        "wait until takes state, event or window",
-    );
+    wrong(&["wait", "until"], wait, "wait until takes state");
     wrong(
         &["wait", "until", "state", "run"],
         wait,
         "wait until takes: state FIELD VALUE [SECONDS]",
     );
     wrong(
-        &["wait", "until", "window", "Health", "open"],
+        &["wait", "until", "window", "Health", "gone"],
         wait,
-        "wait until takes: window TITLE shown|gone [SECONDS]",
+        "wait until takes state",
     );
     wrong(
         &["wait", "idle", "x"],

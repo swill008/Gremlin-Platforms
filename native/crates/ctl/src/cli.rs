@@ -508,38 +508,18 @@ fn wait_request(words: &[String]) -> Result<Request, UsageError> {
     }
     let what = rest.first().map_or("", String::as_str);
     let more = &rest[rest.len().min(1)..];
-    // (fewest, most) words after the condition's name, the last one optional SECONDS.
-    let (low, high, shape) = match what {
-        "state" => (2, 3, "state FIELD VALUE [SECONDS]"),
-        "event" => (1, 2, "event KIND [SECONDS]"),
-        "window" => (2, 3, "window TITLE shown|gone [SECONDS]"),
-        _ => {
-            return Err(UsageError("wait until takes state, event or window".into()));
-        }
-    };
-    if more.len() < low || more.len() > high {
+    // `wait.until` polls a read call; the word `state` polls the read call `state`.
+    if what != "state" {
+        return Err(UsageError("wait until takes state".into()));
+    }
+    let shape = "state FIELD VALUE [SECONDS]";
+    if more.len() < 2 || more.len() > 3 {
         return Err(UsageError(format!("wait until takes: {shape}")));
     }
     call_args.insert("what".into(), text(what));
-    match what {
-        "state" => {
-            call_args.insert("field".into(), text(&more[0]));
-            call_args.insert("equals".into(), parse_value(&more[1]));
-        }
-        "event" => {
-            call_args.insert("kind".into(), text(&more[0]));
-        }
-        _ => {
-            call_args.insert("title".into(), text(&more[0]));
-            let visible = match more[1].as_str() {
-                "shown" => true,
-                "gone" => false,
-                _ => return Err(UsageError(format!("wait until takes: {shape}"))),
-            };
-            call_args.insert("visible".into(), Value::Bool(visible));
-        }
-    }
-    if let Some(secs) = more.get(low) {
+    call_args.insert("field".into(), text(&more[0]));
+    call_args.insert("equals".into(), parse_value(&more[1]));
+    if let Some(secs) = more.get(2) {
         call_args.insert("timeout_s".into(), wait_seconds(secs)?);
     }
     Ok(("wait.until".into(), call_args))
