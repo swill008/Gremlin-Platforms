@@ -47,7 +47,8 @@ from . import window_tools as wt
 from . import wtools
 from .harness import Item, Ui, exit_program, named, texts
 
-TMP = Path("E:/RustBuild/tmp")
+# His exports, kept for this test on the user's word (2026-12-20); never committed.
+TMP = Path("E:/RustBuild/testdata/vjoy-complaint-2026-12-20")
 STICKS = TMP / "gmap-2026-12-20"
 VJOYS = TMP / "gmap-2026-12-20-vjoy"
 BUNDLE = TMP / "diag-2026-12-20-0744"
