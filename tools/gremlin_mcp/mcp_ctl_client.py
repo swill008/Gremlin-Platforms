@@ -225,6 +225,12 @@ class Client:
                 # couldn't finish: the call may have run.
                 self._drop()
                 raise StoppedAnswering() from None
+            except BaseException:
+                # Interrupted between the request and its whole answer
+                # (Ctrl-C, a test's stall watch): that answer may still come
+                # and would be read as the next call's, so the connection goes.
+                self._drop()
+                raise
         if not isinstance(reply, dict) or "ok" not in reply:
             raise CallError(f"Unreadable answer to '{name}'.")
         if not reply["ok"]:

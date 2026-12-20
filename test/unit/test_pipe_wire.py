@@ -395,6 +395,41 @@ def test_partial_frame_times_out_and_closes(
     assert srv.closed
 
 
+class _Interrupt(BaseException):
+    """What the test stall watch (TestStalled) or Ctrl-C raises mid-wait."""
+
+
+def test_interrupted_recv_closes_and_leaves_no_read_posted(
+    pipe: Pipe, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """H4: an exception in the wait for an answer used to leave the
+    overlapped read posted and the connection open. The next call's read
+    queued behind it: the stray read took the late answer's length, the
+    next read took body bytes as a length, and the client gave up
+    (StoppedAnswering at the test's teardown)."""
+    name, make, conns = pipe
+    _, srv, cli = _pair(name, make, conns)
+    real_wait = cli._wait
+
+    def interrupted(event: int, deadline: float | None) -> str:
+        monkeypatch.setattr(cli, "_wait", real_wait)
+        raise _Interrupt
+
+    monkeypatch.setattr(cli, "_wait", interrupted)
+    with pytest.raises(_Interrupt):
+        cli.recv(WAIT_S)
+    # The read was cancelled and the connection closed: nothing posted is
+    # left to swallow the bytes of a later answer.
+    assert cli.closed
+    with pytest.raises(w.PipeError) as e:
+        cli.send({"next": 1})
+    assert e.value.code == "closed"
+    # The server sees the client gone (not a half-read stream).
+    with pytest.raises(w.PipeError):
+        srv.send({"late": "answer"})
+        srv.recv(WAIT_S)
+
+
 def test_close_from_other_thread_wakes_recv(pipe: Pipe) -> None:
     name, make, conns = pipe
     _, srv, _ = _pair(name, make, conns)

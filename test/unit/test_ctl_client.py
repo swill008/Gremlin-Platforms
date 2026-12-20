@@ -15,10 +15,9 @@ import threading
 from collections.abc import Iterator
 from pathlib import Path
 
-import pytest
-
-from gremlin import pipe_wire
 import mcp_ctl_client as client  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp/)
+import pytest
+from gremlin import pipe_wire
 
 pytestmark = pytest.mark.skipif(os.name != "nt", reason="AF_PIPE is Windows only")
 
@@ -26,7 +25,7 @@ pytestmark = pytest.mark.skipif(os.name != "nt", reason="AF_PIPE is Windows only
 class Pipe:
     """Answers hello, then behaves as `mode` says for every other call:
     "close" closes the pipe, "silent" never answers, "error" answers a coded
-    error."""
+    error, "echo" answers {"call": <the call's name>}."""
 
     def __init__(self, mode: str) -> None:
         self.mode = mode
@@ -34,6 +33,8 @@ class Pipe:
         self.address = r"\\.\pipe\gremlin-ctl-client-test-" + secrets.token_hex(8)
         self.listener = pipe_wire.Listener(self.address, self.key, "control")
         self.done = threading.Event()
+        # The calls that reached the fake program, in order.
+        self.calls: list[str] = []
         threading.Thread(target=self._serve, daemon=True).start()
 
     def _serve(self) -> None:
@@ -49,6 +50,7 @@ class Pipe:
                     request = conn.recv(timeout=30)
                 except pipe_wire.PipeError:
                     return
+                self.calls.append(request["call"])
                 if request["call"] == "hello":
                     reply = {
                         "ok": True,
@@ -56,6 +58,8 @@ class Pipe:
                     }
                 elif self.mode == "close":
                     return
+                elif self.mode == "echo":
+                    reply = {"ok": True, "result": {"call": request["call"]}}
                 elif self.mode == "silent":
                     self.done.wait(10)
                     return
@@ -65,7 +69,10 @@ class Pipe:
                         "error": "No such thing.",
                         "code": "not_found",
                     }
-                conn.send(reply)
+                try:
+                    conn.send(reply)
+                except pipe_wire.PipeError:  # the client left (H4 tests)
+                    return
         finally:
             conn.close()
 
@@ -121,6 +128,66 @@ def test_a_call_error_carries_the_answers_code(pipe: Pipe) -> None:
         conn.call("window.read", window="X")
     assert e.value.code == "not_found"
     assert str(e.value) == "No such thing."
+
+
+class _Interrupt(BaseException):
+    """What the test stall watch (TestStalled) or Ctrl-C raises mid-call."""
+
+
+@pytest.mark.parametrize("pipe", ["echo"], indirect=True)
+def test_an_interrupted_call_never_hands_its_answer_to_the_next(
+    pipe: Pipe, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """H4: an interruption between the request and its answer used to keep
+    the connection, so the next call read the interrupted call's answer as
+    its own ("the next call went through at once") and every call after
+    was one answer behind. Now the connection goes with the interruption."""
+    with client.connect() as conn:
+        wire = conn._conn  # noqa: SLF001 - this client's pipe only, not the fake's
+        assert wire is not None
+        real_recv = wire.recv
+
+        def interrupted(*args: object, **kw: object) -> dict:
+            monkeypatch.setattr(wire, "recv", real_recv)
+            raise _Interrupt
+
+        monkeypatch.setattr(wire, "recv", interrupted)
+        with pytest.raises(_Interrupt):
+            conn.call("program.ping")
+        try:
+            answer = conn.call("state")
+        except client.StoppedAnswering:
+            answer = None
+        assert answer != {"call": "program.ping"}, "read the earlier call's answer"
+        assert answer is None
+
+
+@pytest.mark.parametrize("pipe", ["echo"], indirect=True)
+def test_a_call_interrupted_while_waiting_drops_the_connection(
+    pipe: Pipe, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """H4: interrupted inside the wait for the answer (where the stall
+    watch found the client), the call drops its connection; the next call
+    is not sent on a pipe with a stray read still posted."""
+    with client.connect() as conn:
+        assert conn.call("program.ping") == {"call": "program.ping"}
+        wire = conn._conn  # noqa: SLF001 - this client's pipe only, not the fake's
+        assert wire is not None
+        real_wait = wire._wait  # noqa: SLF001
+
+        def interrupted(event: int, deadline: object) -> str:
+            monkeypatch.setattr(wire, "_wait", real_wait)
+            raise _Interrupt
+
+        monkeypatch.setattr(wire, "_wait", interrupted)
+        with pytest.raises(_Interrupt):
+            conn.call("window.resize")
+        with pytest.raises(client.StoppedAnswering):
+            conn.call("state")
+    # Not sent at all: on a kept connection it ran, and its answer was lost
+    # behind the stray read.
+    pipe.done.wait(0.5)
+    assert "state" not in pipe.calls
 
 
 def test_a_left_over_file_of_another_version_is_not_running(endpoint: Path) -> None:
