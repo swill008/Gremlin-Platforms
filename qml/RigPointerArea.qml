@@ -10,6 +10,8 @@ import Gremlin.Style
 // All mouse, wheel and key input of the Device Mapping Editor: picking, dragging,
 // drawing, resizing, band selection and the right-click menus.
 MouseArea {
+    // The canvas: its drags are reached by deviceMap.chip.move, deviceMap.property.set and the Arrange commands.
+    property string noAction: "The canvas only routes pointer input; its changes are separate actions."
     property var ed: null
     property var menuTarget: null
     property var menu: null

@@ -355,6 +355,7 @@ Item {
         // Drag out a guide: down from the top ruler gives a horizontal one,
         // right from the left ruler a vertical one.
         MouseArea {
+            property string actionId: "deviceMap.guide.add"
             anchors.fill: parent
             preventStealing: true
             property int index: -1
@@ -442,6 +443,7 @@ Item {
         // held, so no item is picked or moved (07 S14). A middle-drag pans
         // everywhere (_midPan).
         MouseArea {
+            property string noAction: "Only pans the view; the view.* actions set the zoom."
             objectName: "dmeSpacePan"
             anchors.fill: parent
             z: 20

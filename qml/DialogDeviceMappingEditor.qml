@@ -403,7 +403,14 @@ ApplicationWindow {
     }
     // Not yet shown for the first time counts as able: the opening's load runs before the show.
     property bool _shownOnce: false
-    onVisibleChanged: if (visible) _shownOnce = true
+    onVisibleChanged: {
+        if (visible) {
+            _shownOnce = true
+            _registerActions()
+        } else {
+            _unregisterActions()
+        }
+    }
     readonly property bool _canPaint: visibility !== Window.Minimized && (visible || !_shownOnce)
     on_CanPaintChanged: if (!_canPaint) _dropPaintMark()
     Connections {
@@ -1106,6 +1113,368 @@ ApplicationWindow {
         requestActivate()
     }
 
+    // --- the control API's action list (13 S118-S127) --------------------------
+    // One declaration: the Insert, Arrange, Leader, Format and Edit commands
+    // come from rig_commands.js (RigCommands.actions); the rest are the
+    // window's own below. A menu item, a key, a button and the API all run the
+    // same function (act(id, args) runs one of these by its id).
+    property string _actions: ""
+    readonly property string _needEdit: "Start editing the device map first (File > Edit Mapping)."
+    readonly property string _needDevice: "Choose a device first."
+
+    function act(id, args) {
+        if (!_actions.length)
+            return undefined
+        return Commands.runOwn(_actions, "deviceMap." + id, args || {})
+    }
+
+    function _registerActions() {
+        if (_actions.length)
+            return
+        _actions = Commands.openWindow(_editorWin, "deviceMap")
+        Commands.defineActions(_actions, RigCommands.actions(_editorWin._ed, function(id) {
+            if (id.indexOf("edit.") === 0)
+                _editorWin.runEdit(id)
+            else
+                _editorWin.runCmd(id)
+        }))
+        Commands.defineActions(_actions, _windowActions())
+    }
+
+    function _unregisterActions() {
+        if (!_actions.length)
+            return
+        var t = _actions
+        _actions = ""
+        Commands.closeWindow(t)
+    }
+
+    Component.onDestruction: _unregisterActions()
+
+    // A tick-like action: `on` sets it, no `on` flips it.
+    function _onArg(args, now) {
+        return (args && args.on !== undefined) ? !!args.on : !now
+    }
+
+    function _windowActions() {
+        var NE = _needEdit
+        var ND = _needDevice
+        var onArg = [ { name: "on", type: "bool", required: false, about: "On or off; left out, it flips." } ]
+        function ed() { return _editorWin._ed() }
+        function a(id, text, run, o) {
+            var s = { id: "deviceMap." + id, text: text, run: run }
+            for (var k in (o || {}))
+                s[k] = o[k]
+            return s
+        }
+        var editing_ = function() { return _editorWin.editing }
+        var layerRow = [ { name: "row", type: "string", required: true,
+                           about: "The layer's shown name, or its key (id:part) when several rows share a name." } ]
+        var layersOpen = function() { return _layersSide.open && _editorWin.editing }
+        var layersWhy = function() { return _editorWin.editing ? "Layers is not open." : NE }
+        var needEdit = function() { return NE }
+        var out = [
+            a("mapping.edit", "Edit Mapping", function() { _editorWin.enterEdit() },
+              { shortcut: "Ctrl+E", enabled: function() { return _editorWin.canEnterEdit },
+                reason: function() { return _editorWin.editing ? "The map is already being edited." : ND } }),
+            a("mapping.save", "Save", function() { _editorWin.saveEdit() },
+              { shortcut: "Ctrl+S", enabled: editing_, reason: needEdit }),
+            a("mapping.cancel", "Cancel", function() { _editorWin.cancelEdit() },
+              { shortcut: "Ctrl+Shift+W", enabled: editing_, reason: needEdit }),
+            a("history.open", "History", function() { _editorWin.openHistory() },
+              { shortcut: "Ctrl+H", enabled: function() { return _editorWin.targetName.length > 0 }, reason: function() { return ND } }),
+            a("device.open", "Device",
+              function(args) {
+                  var rows = _devices.listRows() || []
+                  var want = String(args.row).toLowerCase()
+                  for (var i = 0; i < rows.length; i++) {
+                      if (String(rows[i].label || rows[i].name).toLowerCase() === want)
+                          return _editorWin.openForDevice(rows[i].name, rows[i].guid)
+                  }
+                  return { error: "No device called '" + args.row + "'." }
+              },
+              { args: [ { name: "row", type: "string", required: true, about: "The device's shown name.",
+                          choices: function() { return (_devices.listRows() || []).map(function(r) { return String(r.label || r.name) }) } } ] }),
+            a("device.menu", "Choose a Device", function() { return _editorWin.openDeviceMenu() }),
+            a("template.save", "Save Layout as Template…", function() { if ((_editorWin.layoutNow() || []).length > 0) _templateNameDlg.open() },
+              { shortcut: "Ctrl+Shift+S", enabled: function() { return _editorWin.targetName.length > 0 && (_editorWin.layoutNow() || []).length > 0 },
+                reason: function() { return _editorWin.targetName.length ? "The layout is empty." : ND } }),
+            a("template.apply", "Apply Template",
+              function(args) { _editorWin.openCopyLayout({ name: args.row, template: true }) },
+              { args: [ { name: "row", type: "string", required: true, about: "The template's name.",
+                          choices: function() { return (_editorWin.templateList || []).map(function(t) { return t.name }) } } ],
+                enabled: function() { return _editorWin.targetName.length > 0 && _editorWin.templateList.length > 0 },
+                reason: function() { return _editorWin.targetName.length ? "There are no templates yet." : ND } }),
+            a("template.manage", "Manage Templates…", function() { _templatesDlg.open() },
+              { shortcut: "Ctrl+Shift+T", enabled: function() { return _editorWin.targetName.length > 0 }, reason: function() { return ND } }),
+            a("printExport.open", "Print & Export…", function() { _editorWin.openPrintExport() },
+              { shortcut: "Ctrl+P", enabled: function() { return _editorWin.targetName.length > 0 }, reason: function() { return ND } }),
+            a("window.close", "Close", function() { _editorWin.close() }, { shortcut: "Ctrl+W" }),
+            a("edit.undo", "Undo", function() { var e = ed(); if (e) e.undo() },
+              { shortcut: "Ctrl+Z", enabled: function() { var e = ed(); return _editorWin.editing && !!e && !!e.canUndo }, reason: function() { return _editorWin.editing ? "Nothing to undo." : NE } }),
+            a("edit.redo", "Redo", function() { var e = ed(); if (e) e.redo() },
+              { shortcut: "Ctrl+Y", enabled: function() { var e = ed(); return _editorWin.editing && !!e && !!e.canRedo }, reason: function() { return _editorWin.editing ? "Nothing to redo." : NE } }),
+            a("edit.pasteImage", "Paste Image", function() { _editorWin.pastePicture() },
+              { shortcut: "Ctrl+Shift+V", enabled: function() { return _editorWin.editing && _hw.clipboardHasImage },
+                reason: function() { return _editorWin.editing ? "There is no image on the clipboard." : NE } }),
+            a("background.edit", "Edit Background", function() { _editorWin.setEditPlane("background") },
+              { enabled: function() { return _editorWin.editing && !_editorWin.bgMode }, reason: function() { return _editorWin.editing ? "The background is already being edited." : NE } }),
+            a("background.toggle", "Edit Background or Foreground", function() { _editorWin.toggleEditPlane() },
+              { shortcut: "Ctrl+B", enabled: editing_, reason: needEdit }),
+            a("background.done", "Done Editing the Background", function() { _editorWin.setEditPlane("foreground") },
+              { enabled: function() { return _editorWin.bgMode }, reason: function() { return "The background is not being edited." } }),
+            a("background.addImage", "Add Background Image…", function() { _bgPictureDialog.open() },
+              { shortcut: "Ctrl+I", enabled: editing_, reason: needEdit }),
+            a("background.clear", "Clear Background", function() { _editorWin.clearBackground() },
+              { enabled: editing_, reason: needEdit }),
+            a("plane.move", "Move to the Other Plane", function() { if (!_editorWin.typingNow()) _editorWin.moveSelectionToOtherPlane() },
+              { shortcut: "Ctrl+Shift+B", enabled: editing_, reason: needEdit }),
+            a("layout.copyFrom", "Copy Device Map from Device",
+              function(args) {
+                  var rows = _editorWin.savedLayouts || []
+                  for (var i = 0; i < rows.length; i++) {
+                      if (String(rows[i].name).toLowerCase() === String(args.row).toLowerCase())
+                          return _editorWin.openCopyLayout(rows[i])
+                  }
+                  return { error: "No saved layout called '" + args.row + "'." }
+              },
+              { args: [ { name: "row", type: "string", required: true, about: "The device whose layout to copy.",
+                          choices: function() { return (_editorWin.savedLayouts || []).map(function(r) { return r.name }) } } ],
+                enabled: function() { return _editorWin.targetName.length > 0 && _editorWin.savedLayouts.length > 0 },
+                reason: function() { return _editorWin.targetName.length ? "No other device has a saved layout." : ND } }),
+            a("layout.mirror", "Mirror Layout", function() { _editorWin.mirrorNow() }, { shortcut: "Ctrl+M", enabled: editing_, reason: needEdit }),
+            a("layout.reset", "Reset Layout", function() { _editorWin.askResetLayout() },
+              { enabled: editing_, reason: needEdit, destructive: true, undoable: true }),
+            a("options.open", "Device Map Options…", function() { _editorWin.openOptions() }, { shortcut: "Ctrl+," }),
+            a("view.zoomIn", "Zoom In", function() { _editorWin.zoomStep(1.25) }, { shortcut: "Ctrl+=" }),
+            a("view.zoomOut", "Zoom Out", function() { _editorWin.zoomStep(0.8) }, { shortcut: "Ctrl+-" }),
+            a("view.zoomPage", "Zoom to Fit Page", function() { _editorWin.zoomToPage() }, { shortcut: "Ctrl+1" }),
+            a("view.zoomSelection", "Zoom to Selection", function() { _editorWin.zoomToSelection() },
+              { shortcut: "Ctrl+2", enabled: function() { var e = ed(); return !!(e && e.selectedIds && e.selectedIds.length) }, reason: function() { return "Select an item first." } }),
+            a("view.fitImage", "Fit to Image Frame", function() { _editorWin.fitToPhotoFrame() },
+              { shortcut: "Ctrl+3", enabled: function() { return _editorWin.editing && !_editorWin.fittedThisEdit },
+                reason: function() { return _editorWin.editing ? "The map is already fitted to the frame." : NE } }),
+            a("view.reset", "Reset View", function() { _editorWin.resetViewNow() }, { shortcut: "Ctrl+0" }),
+            a("panel.chips", "Chips", function(args) { if (_onArg(args, _chipsSide.open) !== _chipsSide.open) _chipsSide.toggle() },
+              { args: onArg, shortcut: "F6", enabled: editing_, reason: needEdit, checked: function() { return _chipsSide.open } }),
+            a("panel.layers", "Layers", function(args) { if (_onArg(args, _layersSide.open) !== _layersSide.open) _layersSide.toggle() },
+              { args: onArg, shortcut: "F7", enabled: editing_, reason: needEdit, checked: function() { return _layersSide.open } }),
+            a("panel.properties", "Properties", function(args) {
+                  var now = _editorWin.propsOn && _layersSide.open
+                  if (_onArg(args, now) !== now) _editorWin.toggleProps()
+              },
+              { args: onArg, shortcut: "F4", enabled: editing_, reason: needEdit, checked: function() { return _editorWin.propsOn && _layersSide.open } }),
+            a("layers.search", "Search layers…", function() { _editorWin.searchLayers() }, { shortcut: "Ctrl+F", enabled: editing_, reason: needEdit }),
+            a("view.rulers", "Rulers", function(args) { _opts.set("rulers", _onArg(args, _opts.values["rulers"] === true)) },
+              { args: onArg, shortcut: "Ctrl+R", checked: function() { return _opts.values["rulers"] === true } }),
+            a("view.guides", "Show Guides", function(args) { _editorWin.setGuidesShown(_onArg(args, _editorWin.guidesOn)) },
+              { args: onArg, shortcut: "Ctrl+;", checked: function() { return _editorWin.guidesOn } }),
+            a("guides.clear", "Clear Guides", function() { var e = ed(); if (e) e.clearRulerGuides() },
+              { enabled: function() { return _editorWin.guidesX.length + _editorWin.guidesY.length > 0 }, reason: function() { return "There are no guides." } }),
+            a("grid.show", "Show Grid", function(args) { _editorWin.setGridPref("gridOn", _onArg(args, _editorWin.gridOn)) },
+              { args: onArg, shortcut: "Ctrl+'", checked: function() { return _editorWin.gridOn } }),
+            a("grid.size", "Grid Size", function(args) { _editorWin.setGridPref("gridSize", Number(args.size)) },
+              { args: [ { name: "size", type: "choice", required: true, about: "Grid size.",
+                          choices: function() { return ["1", "2", "4", "8", "12", "16", "24", "32", "48", "64", "200", "400"] } } ] }),
+            a("snap.grid", "Snap to Grid", function(args) { _editorWin.setGridPref("snapOn", _onArg(args, _editorWin.snapOn)) },
+              { args: onArg, shortcut: "Ctrl+Shift+'", checked: function() { return _editorWin.snapOn } }),
+            a("snap.entities", "Snap to Entities", function(args) { _editorWin.setGridPref("snapEntOn", _onArg(args, _editorWin.snapEntOn)) },
+              { args: onArg, shortcut: "Ctrl+Shift+;", checked: function() { return _editorWin.snapEntOn } }),
+            a("printArea.show", "Show Print Area", function(args) { _editorWin.setPrintAreaShown(_onArg(args, _editorWin.printAreaOn)) },
+              { args: onArg, enabled: editing_, reason: needEdit, checked: function() { return _editorWin.printAreaOn } }),
+            a("printArea.set", "Set Print Area", function() { _editorWin.armPrintArea() },
+              { enabled: editing_, reason: needEdit }),
+            a("printArea.clear", "Clear Print Area", function() { var e = ed(); if (e) e.clearPrintArea() },
+              { enabled: function() { return _editorWin.editing && !!_editorWin.printArea }, reason: function() { return _editorWin.editing ? "There is no print area." : NE } }),
+            a("printArea.color", "Print Area Color…", function() { _editorWin.openPrintAreaColor() }),
+            a("panels.reset", "Reset Panels", function() { _editorWin.resetPanels() }),
+            a("chipText.set", "Chip Text", function(args) { _opts.set("chip-text", args.mode) },
+              { args: [ { name: "mode", type: "choice", required: true, about: "What a chip shows.",
+                          choices: function() { return ["Name", "Action", "Name and action"] } } ] }),
+            a("labelsMode.set", "Labels Mode", function(args) { _editorWin.labelMode = (args.mode === "Follow the Program") ? "" : args.mode },
+              { args: [ { name: "mode", type: "choice", required: true, about: "The mode whose labels show.",
+                          choices: function() { return ["Follow the Program"].concat(_editorWin.profileModes || []) } } ] }),
+            a("layers.close", "Close Layers", function() { _layersSide.fold() }, { enabled: function() { return _layersSide.open }, reason: function() { return "Layers is not open." } }),
+            a("layers.showAll", "Show All", function() { var e = ed(); if (e) e.showAll() }, { enabled: editing_, reason: needEdit }),
+            a("layers.unlockAll", "Unlock All", function() { var e = ed(); if (e) e.unlockAll() }, { enabled: editing_, reason: needEdit }),
+            a("layers.filter", "Show a kind of layer", function(args) { _layersPanel.toggleKind(args.kind) },
+              { args: [ { name: "kind", type: "string", required: true, about: "The kind's key: all, chip, shape, line, picture, text or table." } ],
+                enabled: function() { return _layersSide.open }, reason: function() { return "Layers is not open." } }),
+            a("layers.select", "Select a layer", function(args) {
+                  var f = _layersPanel.rowNamed(args.row)
+                  if (f.error)
+                      return f
+                  _layersPanel.select(f.row, 0)
+              }, { args: layerRow, enabled: layersOpen, reason: layersWhy }),
+            a("layers.open", "Open or close a layer's parts", function(args) {
+                  var f = _layersPanel.rowNamed(args.row)
+                  if (f.error)
+                      return f
+                  _layersPanel.toggleOpen(f.row.id)
+              }, { args: layerRow, enabled: layersOpen, reason: layersWhy }),
+            a("layers.delete", "Delete a layer", function(args) {
+                  var f = _layersPanel.rowNamed(args.row)
+                  if (f.error)
+                      return f
+                  _layersPanel.deleteRow(f.row)
+              }, { args: layerRow, enabled: layersOpen, reason: layersWhy }),
+            a("layers.flag", "Hide or lock a layer", function(args) {
+                  var f = _layersPanel.rowNamed(args.row)
+                  if (f.error)
+                      return f
+                  _layersPanel.flag(f.row, args.flag)
+              }, { args: layerRow.concat([ { name: "flag", type: "choice", required: true, about: "What to switch.",
+                                             choices: function() { return ["hidden", "locked"] } } ]),
+                   enabled: layersOpen, reason: layersWhy }),
+            a("layers.move", "Move a layer", function(args) { return _layersPanel.moveRowBefore(args.row, args.before === undefined ? "" : args.before) },
+              { args: layerRow.concat([ { name: "before", type: "string", required: false, about: "The row it goes above; left out, to the bottom of its plane." } ]),
+                enabled: layersOpen, reason: layersWhy }),
+            a("property.linkSize", "Keep proportions", function(args) { var e = ed(); if (e) e.linkSize = _onArg(args, !!e.linkSize) },
+              { args: onArg, enabled: function() { return !!ed() && _editorWin.editing }, reason: needEdit,
+                checked: function() { var e = ed(); return !!e && !!e.linkSize } }),
+            a("guide.add", "Add a ruler guide", function(args) {
+                  var e = ed()
+                  if (e.beginGesture)
+                      e.beginGesture()
+                  e.addRulerGuide(args.axis, Math.max(0, Math.min(1, Number(args.position))))
+                  if (e.endGesture)
+                      e.endGesture()
+              },
+              { args: [ { name: "axis", type: "choice", required: true, about: "x for a vertical guide, y for a horizontal one.", choices: function() { return ["x", "y"] } },
+                        { name: "position", type: "number", required: true, about: "0 to 1 across the page." } ],
+                enabled: function() { return _editorWin.editing && !!ed() }, reason: needEdit }),
+            a("help.open", "Help", function() { _editorWin.openGuide() }, { shortcut: "F1" }),
+            a("shortcuts.open", "Keyboard Shortcuts…", function() { _editorWin.openShortcuts() }, { shortcut: "Ctrl+K" }),
+            a("favourite.toggle", "Favourite", function(args) { _editorWin.toggleFavourite(args.command) },
+              { args: [ { name: "command", type: "string", required: true, about: "The command's id, without the window part." } ],
+                enabled: function() { return _editorWin.favouritesReady }, reason: function() { return "Favourites are not available." } }),
+            a("status.undo", "Undo (status line)", function() {
+                  var run = _editorWin._statusUndo
+                  _editorWin._statusUndo = null
+                  if (run)
+                      run()
+              }, { enabled: function() { return !!_editorWin._statusUndo }, reason: function() { return "There is nothing to undo in the status line." } }),
+            a("copyLayout.cancel", "Cancel", function() { _copyDlg.close() },
+              { enabled: function() { return _copyDlg.visible }, reason: function() { return "The copy question is not open." } }),
+            a("copyLayout.apply", "Copy Device Map", function(args) {
+                  var row = _editorWin._copyFrom
+                  var mirror = (args && args.mirror !== undefined) ? !!args.mirror : _copyMirror.checked
+                  var bg = (args && args.background !== undefined) ? !!args.background : _copyBg.checked
+                  _copyDlg.close()
+                  _editorWin.copyLayoutFrom(row, mirror, bg)
+              },
+              { args: [ { name: "mirror", type: "bool", required: false, about: "Mirror left to right (the question's tick)." },
+                        { name: "background", type: "bool", required: false, about: "Copy the background too (the question's tick)." } ],
+                enabled: function() { return _copyDlg.visible }, reason: function() { return "The copy question is not open." } }),
+            a("style.cancel", "Cancel", function() { _styleNameDlg.close() },
+              { enabled: function() { return _styleNameDlg.visible }, reason: function() { return "The style name question is not open." } }),
+            a("style.save", "Save Style", function(args) {
+                  var name = (args && args.name !== undefined) ? String(args.name) : _styleName.text
+                  _styleNameDlg.close()
+                  _editorWin.saveStyleAs(name)
+              },
+              { args: [ { name: "name", type: "string", required: false, about: "The style's name; left out, what is typed." } ],
+                enabled: function() { return _styleNameDlg.visible }, reason: function() { return "The style name question is not open." } }),
+            a("templateName.cancel", "Cancel", function() { _templateNameDlg.close() },
+              { enabled: function() { return _templateNameDlg.visible }, reason: function() { return "The template name question is not open." } }),
+            a("templateName.save", "Save Template", function(args) {
+                  var name = (args && args.name !== undefined) ? String(args.name) : _templateName.text
+                  _templateNameDlg.close()
+                  _editorWin.saveTemplateAs(name, false)
+              },
+              { args: [ { name: "name", type: "string", required: false, about: "The template's name; left out, what is typed." } ],
+                enabled: function() { return _templateNameDlg.visible }, reason: function() { return "The template name question is not open." } }),
+            a("templates.rename", "Rename Template", function(args) { _templatesDlg.renaming = args.row },
+              { args: [ { name: "row", type: "string", required: true, about: "The template's name." } ],
+                enabled: function() { return _templatesDlg.visible }, reason: function() { return "The Templates window is not open." } }),
+            a("templates.export", "Export Template…", function(args) {
+                  _templateExportFile.templateName = args.row
+                  _templateExportFile.open()
+              },
+              { args: [ { name: "row", type: "string", required: true, about: "The template's name." } ],
+                enabled: function() { return _templatesDlg.visible }, reason: function() { return "The Templates window is not open." } }),
+            a("templates.delete", "Delete Template", function(args) { _editorWin.askDeleteTemplate(args.row) },
+              { args: [ { name: "row", type: "string", required: true, about: "The template's name." } ],
+                destructive: true, undoable: false,
+                enabled: function() { return _templatesDlg.visible }, reason: function() { return "The Templates window is not open." } }),
+            a("templates.import", "Import…", function() { _templateImportFile.open() },
+              { enabled: function() { return _templatesDlg.visible }, reason: function() { return "The Templates window is not open." } }),
+            a("templates.close", "Close", function() { _templatesDlg.close() },
+              { enabled: function() { return _templatesDlg.visible }, reason: function() { return "The Templates window is not open." } }),
+            a("pool.reset", "Reset", function() { _editorWin.clearPoolFilter() }),
+            a("chip.add", "Add a chip from the pool",
+              function(args) {
+                  var e = ed()
+                  var items = _editorWin.resItems || []
+                  var want = String(args.row).toLowerCase()
+                  for (var i = 0; i < items.length; i++) {
+                      var shown = String(items[i].friendly || e.hardwareLabel(items[i].kind, items[i].hwId))
+                      if (shown.toLowerCase() === want) {
+                          e.addChiplet(items[i].kind, items[i].hwId, e.fxToX(Number(args.x)), e.fyToY(Number(args.y)), _opts.values["chip-only"] === true)
+                          _editorWin.refreshReservoir()
+                          return
+                      }
+                  }
+                  return { error: "No pool chip called '" + args.row + "'." }
+              },
+              { args: [ { name: "row", type: "string", required: true, about: "The pool chip's shown name." },
+                        { name: "x", type: "number", required: true, about: "Left to right, 0 to 1 of the page." },
+                        { name: "y", type: "number", required: true, about: "Top to bottom, 0 to 1 of the page." } ],
+                enabled: function() { return !!ed() && _editorWin.editing }, reason: function() { return NE } }),
+            a("panels.split", "Move the Layers and Properties divider", function(args) {
+                  var kept = Math.max(0.2, Math.min(0.8, Number(args.share)))
+                  _editorWin.propsSplit = kept
+                  _opts.setPropsSplit(kept)
+              },
+              { args: [ { name: "share", type: "number", required: true, about: "The Layers share of the height, 0.2 to 0.8." } ],
+                enabled: function() { return _editorWin.propsShown }, reason: function() { return "The Properties panel is not shown." } }),
+            a("color.pick", "Pick a color", function(args) { _colorPop.takeHex(String(args.hex)) },
+              { args: [ { name: "hex", type: "string", required: true, about: "A color such as #22C55E." } ],
+                enabled: function() { return _colorPop.visible }, reason: function() { return "The color picker is not open." } }),
+            a("color.set", "Set the picker's hue, saturation and value", function(args) {
+                  _colorPop.setHsv(args)
+              },
+              { args: [ { name: "hue", type: "number", required: false, about: "0 to 1." },
+                        { name: "saturation", type: "number", required: false, about: "0 to 1." },
+                        { name: "value", type: "number", required: false, about: "0 to 1." } ],
+                enabled: function() { return _colorPop.visible }, reason: function() { return "The color picker is not open." } }),
+            a("color.pin", "Pin the color picker", function(args) { _colorPop.pinned = _onArg(args, _colorPop.pinned) },
+              { args: onArg, checked: function() { return _colorPop.pinned },
+                enabled: function() { return _colorPop.visible }, reason: function() { return "The color picker is not open." } }),
+            a("color.pickFromMap", "Pick from Map", function() { _editorWin.startEyedropper(_colorPop.field) },
+              { enabled: function() { return _colorPop.visible }, reason: function() { return "The color picker is not open." } })
+        ]
+        return out
+    }
+
+    // The handlers the menu items had inline, now named so the menu and the
+    // action share them.
+    function armPrintArea() {
+        var e = _ed()
+        if (!e)
+            return
+        setPrintAreaShown(true)
+        e.printAreaArm = true
+        if (e.showFindMessage)
+            e.showFindMessage("Drag on the map to set the print area. Esc cancels.")
+    }
+    function openPrintAreaColor() {
+        var e = _ed()
+        openColorField("printAreaColor", (e && e.printAreaColor.length) ? e.printAreaColor : String(Style.dangerBright), null)
+    }
+    function askDeleteTemplate(name) {
+        Confirm.ask(_editorWin.contentItem, {
+            title: "Delete template “" + name + "”?",
+            text: "Layouts you made from it don't change.",
+            undoable: false,
+            action: "Delete Template",
+            onAccept: function() {
+                _hw.deleteTemplate(name)
+                _editorWin.refreshTemplates()
+            }
+        })
+    }
+
     Component.onCompleted: {
         _hw.responseBegin("window.map_editor_open")
         try {
@@ -1675,12 +2044,13 @@ ApplicationWindow {
                 parent: _star.row
             }
             MouseArea {
+                property string actionId: "deviceMap.favourite.toggle"
                 id: _starArea
                 anchors.fill: parent
                 anchors.margins: -Style.dp(4)
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: _star.toggle()
+                onClicked: _editorWin.act("favourite.toggle", {command: _star.cmdId})
             }
         }
     }
@@ -2697,6 +3067,7 @@ ApplicationWindow {
         id: _cmdItemComp
         ThemedMenuItem {
             property string cmdId: ""
+            property string actionId: "deviceMap." + cmdId
             // Worked out again each time its menu opens (cmdRev goes up in
             // refreshCommandTexts): what the editor's state changes without
             // telling (a picture's shape, the stacking) is read fresh (07 S161).
@@ -2755,6 +3126,7 @@ ApplicationWindow {
         id: _cmdKeyComp
         Shortcut {
             property string cmdId: ""
+            property string actionId: "deviceMap." + cmdId
             property string cmdKey: ""
             enabled: _editorWin.cmdKeyOk(cmdId, cmdKey)
             onActivated: _editorWin.runCmd(cmdId)
@@ -3227,17 +3599,20 @@ ApplicationWindow {
                       : "This device's background stays. Nothing is saved until you save, and Undo puts the old layout back."
             }
             CheckBox {
+                property string noAction: "A tick that Copy Device Map reads when it runs."
                 id: _copyBg
                 objectName: "dmeCopyBgTick"
                 checked: false
                 text: "Copy the background too"
             }
             CheckBox {
+                property string noAction: "A tick that Copy Device Map reads when it runs."
                 id: _copyMirror
                 checked: true
                 text: "Mirror left to right (for the other hand's stick)"
             }
             CheckBox {
+                property string noAction: "Only sets the Mirror pictures option value."
                 text: "Mirror images too"
                 enabled: _copyMirror.checked
                 checked: _opts.values["mirror-pictures"] === true
@@ -3247,17 +3622,15 @@ ApplicationWindow {
                 Layout.alignment: Qt.AlignRight
                 spacing: Style.dp(8)
                 Button {
+                    property string actionId: "deviceMap.copyLayout.cancel"
                     text: "Cancel"
-                    onClicked: _copyDlg.close()
+                    onClicked: _editorWin.act("copyLayout.cancel")
                 }
                 Button {
+                    property string actionId: "deviceMap.copyLayout.apply"
                     text: _editorWin._copyFrom && _editorWin._copyFrom.template ? "Apply Template" : "Copy Device Map"
                     highlighted: true
-                    onClicked: {
-                        var row = _editorWin._copyFrom
-                        _copyDlg.close()
-                        _editorWin.copyLayoutFrom(row, _copyMirror.checked, _copyBg.checked)
-                    }
+                    onClicked: _editorWin.act("copyLayout.apply", {mirror: _copyMirror.checked, background: _copyBg.checked})
                 }
             }
         }
@@ -3313,19 +3686,17 @@ ApplicationWindow {
                 Layout.alignment: Qt.AlignRight
                 spacing: Style.dp(8)
                 Button {
+                    property string actionId: "deviceMap.style.cancel"
                     text: "Cancel"
-                    onClicked: _styleNameDlg.close()
+                    onClicked: _editorWin.act("style.cancel")
                 }
                 Button {
+                    property string actionId: "deviceMap.style.save"
                     id: _styleSave
                     text: "Save"
                     highlighted: true
                     enabled: _styleName.text.trim().length > 0
-                    onClicked: {
-                        var name = _styleName.text
-                        _styleNameDlg.close()
-                        _editorWin.saveStyleAs(name)
-                    }
+                    onClicked: _editorWin.act("style.save", {name: _styleName.text})
                 }
             }
         }
@@ -3395,19 +3766,17 @@ ApplicationWindow {
                 Layout.alignment: Qt.AlignRight
                 spacing: Style.dp(8)
                 Button {
+                    property string actionId: "deviceMap.templateName.cancel"
                     text: "Cancel"
-                    onClicked: _templateNameDlg.close()
+                    onClicked: _editorWin.act("templateName.cancel")
                 }
                 Button {
+                    property string actionId: "deviceMap.templateName.save"
                     id: _templateSave
                     text: "Save"
                     highlighted: true
                     enabled: _templateName.text.trim().length > 0
-                    onClicked: {
-                        var name = _templateName.text
-                        _templateNameDlg.close()
-                        _editorWin.saveTemplateAs(name, false)
-                    }
+                    onClicked: _editorWin.act("templateName.save", {name: _templateName.text})
                 }
             }
         }
@@ -3474,32 +3843,20 @@ ApplicationWindow {
                         text: modelData.name + "  ·  " + modelData.count + (modelData.count === 1 ? " item" : " items")
                     }
                     Button {
+                        property string actionId: "deviceMap.templates.rename"
                         text: "Rename"
-                        onClicked: _templatesDlg.renaming = modelData.name
+                        onClicked: _editorWin.act("templates.rename", {row: modelData.name})
                     }
                     Button {
+                        property string actionId: "deviceMap.templates.export"
                         text: "Export…"
-                        onClicked: {
-                            _templateExportFile.templateName = modelData.name
-                            _templateExportFile.open()
-                        }
+                        onClicked: _editorWin.act("templates.export", {row: modelData.name})
                     }
                     DangerButton {
+                        property string actionId: "deviceMap.templates.delete"
                         objectName: "templateDelete"
                         text: "Delete"
-                        onClicked: {
-                            var name = modelData.name
-                            Confirm.ask(_editorWin.contentItem, {
-                                title: "Delete template “" + name + "”?",
-                                text: "Layouts you made from it don't change.",
-                                undoable: false,
-                                action: "Delete Template",
-                                onAccept: function() {
-                                    _hw.deleteTemplate(name)
-                                    _editorWin.refreshTemplates()
-                                }
-                            })
-                        }
+                        onClicked: _editorWin.act("templates.delete", {row: modelData.name})
                     }
                 }
             }
@@ -3512,13 +3869,15 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 spacing: Style.dp(8)
                 Button {
+                    property string actionId: "deviceMap.templates.import"
                     text: "Import…"
-                    onClicked: _templateImportFile.open()
+                    onClicked: _editorWin.act("templates.import")
                 }
                 Item { Layout.fillWidth: true }
                 Button {
+                    property string actionId: "deviceMap.templates.close"
                     text: "Close"
-                    onClicked: _templatesDlg.close()
+                    onClicked: _editorWin.act("templates.close")
                 }
             }
         }
@@ -3626,19 +3985,23 @@ ApplicationWindow {
                     _editorWin.refreshTemplates()
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.mapping.edit"
                     text: "Edit Mapping"
                     hint: "Ctrl+E"
                     enabled: _editorWin.canEnterEdit
-                    onTriggered: _editorWin.enterEdit()
+                    onTriggered: _editorWin.act("mapping.edit")
                 }
-                ThemedMenuItem { text: "Save"; hint: "Ctrl+S"; enabled: _editorWin.editing; onTriggered: _editorWin.saveEdit() }
-                ThemedMenuItem { text: "Cancel"; hint: "Ctrl+Shift+W"; enabled: _editorWin.editing; onTriggered: _editorWin.cancelEdit() }
+                ThemedMenuItem {
+                    property string actionId: "deviceMap.mapping.save"; text: "Save"; hint: "Ctrl+S"; enabled: _editorWin.editing; onTriggered: _editorWin.act("mapping.save")}
+                ThemedMenuItem {
+                    property string actionId: "deviceMap.mapping.cancel"; text: "Cancel"; hint: "Ctrl+Shift+W"; enabled: _editorWin.editing; onTriggered: _editorWin.act("mapping.cancel")}
                 // This map's saved versions.
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.history.open"
                     text: "History"
                     hint: "Ctrl+H"
                     enabled: _editorWin.targetName.length > 0
-                    onTriggered: _editorWin.openHistory()
+                    onTriggered: _editorWin.act("history.open")
                 }
                 ThemedMenuSeparator {}
                 ThemedMenu {
@@ -3651,10 +4014,11 @@ ApplicationWindow {
                     enabled: _editorWin.targetName.length > 0
                     beforeShow: _editorWin.refreshTemplates
                     ThemedMenuItem {
+                        property string actionId: "deviceMap.template.save"
                         text: "Save Layout as Template…"
                         hint: "Ctrl+Shift+S"
                         enabled: (_editorWin.layoutNow() || []).length > 0
-                        onTriggered: _templateNameDlg.open()
+                        onTriggered: _editorWin.act("template.save")
                     }
                     ThemedMenu {
                         id: _applyTemplateMenu
@@ -3672,23 +4036,26 @@ ApplicationWindow {
                         }
                     }
                     ThemedMenuItem {
+                        property string actionId: "deviceMap.template.manage"
                         text: "Manage Templates…"
                         hint: "Ctrl+Shift+T"
-                        onTriggered: _templatesDlg.open()
+                        onTriggered: _editorWin.act("template.manage")
                     }
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.printExport.open"
                     text: "Print & Export…"
                     hint: "Ctrl+P"
                     enabled: _editorWin.targetName.length > 0
-                    onTriggered: _editorWin.openPrintExport()
+                    onTriggered: _editorWin.act("printExport.open")
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.window.close"
                     text: "Close"
                     hint: "Ctrl+W"
-                    onTriggered: _editorWin.close()
+                    onTriggered: _editorWin.act("window.close")
                 }
             }
             ThemedMenu {
@@ -3702,67 +4069,76 @@ ApplicationWindow {
                     _editorWin.savedLayouts = _hw.savedLayouts(_editorWin.targetName)
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.edit.undo"
                     text: "Undo"
                     hint: "Ctrl+Z"
                     // Only while editing: the history is of edits.
                     enabled: { var e = _ed(); return editing && e ? e.canUndo : false }
-                    onTriggered: { var e = _ed(); if (e) e.undo() }
+                    onTriggered: _editorWin.act("edit.undo")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.edit.redo"
                     text: "Redo"
                     hint: "Ctrl+Y"
                     enabled: { var e = _ed(); return editing && e ? e.canRedo : false }
-                    onTriggered: { var e = _ed(); if (e) e.redo() }
+                    onTriggered: _editorWin.act("edit.redo")
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.edit.cut"
                     objectName: "dmeCut"
                     text: "Cut"
                     hint: "Ctrl+X"
                     enabled: { var e = _ed(); return editing && !!e && e.selectedId !== "" }
-                    onTriggered: _editorWin.cutNow()
+                    onTriggered: _editorWin.act("edit.cut")
                     Component.onCompleted: _editorWin.addStar(this, "edit.cut")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.edit.copy"
                     text: "Copy"
                     hint: "Ctrl+C"
                     enabled: { var e = _ed(); return !!e && e.selectedId !== "" }
-                    onTriggered: _editorWin.runEdit("edit.copy")
+                    onTriggered: _editorWin.act("edit.copy")
                     Component.onCompleted: _editorWin.addStar(this, "edit.copy")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.edit.paste"
                     text: "Paste"
                     hint: "Ctrl+V"
                     enabled: { var e = _ed(); return !!e && !!e.copiedNodes && e.copiedNodes.length > 0 }
-                    onTriggered: _editorWin.runEdit("edit.paste")
+                    onTriggered: _editorWin.act("edit.paste")
                     Component.onCompleted: _editorWin.addStar(this, "edit.paste")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.edit.pasteImage"
                     text: "Paste Image"
                     hint: "Ctrl+Shift+V"
                     enabled: editing && _hw.clipboardHasImage
-                    onTriggered: pastePicture()
+                    onTriggered: _editorWin.act("edit.pasteImage")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.edit.duplicate"
                     text: "Duplicate"
                     hint: "Ctrl+D"
                     enabled: { var e = _ed(); return !!e && e.selectedId !== "" }
-                    onTriggered: _editorWin.runEdit("edit.duplicate")
+                    onTriggered: _editorWin.act("edit.duplicate")
                     Component.onCompleted: _editorWin.addStar(this, "edit.duplicate")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.edit.delete"
                     text: "Delete"
                     hint: "Delete"
                     enabled: { var e = _ed(); return editing && !!e && e.selectedId !== "" }
-                    onTriggered: _editorWin.deleteOrBreak()
+                    onTriggered: _editorWin.act("edit.delete")
                     Component.onCompleted: _editorWin.addStar(this, "edit.delete")
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.edit.selectAll"
                     text: "Select All"
                     hint: "Ctrl+A"
                     enabled: editing
-                    onTriggered: _editorWin.runEdit("edit.selectAll")
+                    onTriggered: _editorWin.act("edit.selectAll")
                     Component.onCompleted: _editorWin.addStar(this, "edit.selectAll")
                 }
                 ThemedMenuSeparator {}
@@ -3774,25 +4150,28 @@ ApplicationWindow {
                     // in it needs editing (07 S39).
                     enabled: editing
                     ThemedMenuItem {
+                        property string actionId: "deviceMap.background.edit"
                         objectName: "dmeEditBackground"
                         text: "Edit Background"
                         hint: "Ctrl+B"
                         enabled: editing && !_editorWin.bgMode
-                        onTriggered: _editorWin.setEditPlane("background")
+                        onTriggered: _editorWin.act("background.edit")
                     }
                     ThemedMenuSeparator {}
                     ThemedMenuItem {
+                        property string actionId: "deviceMap.background.addImage"
                         objectName: "dmeAddBgPicture"
                         text: "Add Background Image…"
                         hint: "Ctrl+I"
                         enabled: editing
-                        onTriggered: _bgPictureDialog.open()
+                        onTriggered: _editorWin.act("background.addImage")
                     }
                     ThemedMenuItem {
+                        property string actionId: "deviceMap.background.clear"
                         objectName: "dmeClearBackground"
                         text: "Clear Background"
                         enabled: editing
-                        onTriggered: _editorWin.clearBackground()
+                        onTriggered: _editorWin.act("background.clear")
                     }
                 }
                 ThemedMenuSeparator {}
@@ -3814,18 +4193,21 @@ ApplicationWindow {
                     }
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.layout.mirror"
                     text: "Mirror Layout"
                     hint: "Ctrl+M"
                     enabled: editing
-                    onTriggered: _editorWin.mirrorNow()
+                    onTriggered: _editorWin.act("layout.mirror")
                 }
-                ThemedMenuItem { text: "Reset Layout"; enabled: editing; onTriggered: _editorWin.askResetLayout() }
+                ThemedMenuItem {
+                    property string actionId: "deviceMap.layout.reset"; text: "Reset Layout"; enabled: editing; onTriggered: _editorWin.act("layout.reset")}
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.options.open"
                     objectName: "dmeOptionsItem"
                     text: "Device Map Options…"
                     hint: "Ctrl+,"
-                    onTriggered: _editorWin.openOptions()
+                    onTriggered: _editorWin.act("options.open")
                 }
             }
             ThemedMenu {
@@ -3833,100 +4215,111 @@ ApplicationWindow {
                 objectName: "dmeMenuView"
                 title: "View"
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.view.zoomIn"
                     text: "Zoom In"
                     hint: "Ctrl+="
-                    onTriggered: _editorWin.zoomStep(1.25)
+                    onTriggered: _editorWin.act("view.zoomIn")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.view.zoomOut"
                     text: "Zoom Out"
                     hint: "Ctrl+-"
-                    onTriggered: _editorWin.zoomStep(0.8)
+                    onTriggered: _editorWin.act("view.zoomOut")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.view.zoomPage"
                     text: "Zoom to Fit Page"
                     hint: "Ctrl+1"
-                    onTriggered: _editorWin.zoomToPage()
+                    onTriggered: _editorWin.act("view.zoomPage")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.view.zoomSelection"
                     text: "Zoom to Selection"
                     hint: "Ctrl+2"
                     enabled: { var e = _ed(); return !!(e && e.selectedIds && e.selectedIds.length) }
-                    onTriggered: _editorWin.zoomToSelection()
+                    onTriggered: _editorWin.act("view.zoomSelection")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.view.fitImage"
                     text: "Fit to Image Frame"
                     hint: "Ctrl+3"
                     enabled: editing && !fittedThisEdit
-                    onTriggered: fitToPhotoFrame()
+                    onTriggered: _editorWin.act("view.fitImage")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.view.reset"
                     text: "Reset View"
                     hint: "Ctrl+0"
-                    onTriggered: _editorWin.resetViewNow()
+                    onTriggered: _editorWin.act("view.reset")
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.panel.chips"
                     text: "Chips"
                     hint: "F6"
                     enabled: editing
                     checkable: true
                     checked: _chipsSide.open
-                    onTriggered: _chipsSide.toggle()
+                    onTriggered: _editorWin.act("panel.chips", {on: checked})
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.panel.layers"
                     text: "Layers"
                     hint: "F7"
                     enabled: editing
                     checkable: true
                     checked: _layersSide.open
-                    onTriggered: _layersSide.toggle()
+                    onTriggered: _editorWin.act("panel.layers", {on: checked})
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.panel.properties"
                     objectName: "dmePropertiesItem"
                     text: "Properties"
                     hint: "F4"
                     enabled: editing
                     checkable: true
                     checked: _editorWin.propsOn && _layersSide.open
-                    onTriggered: {
-                        _editorWin.toggleProps()
-                        checked = Qt.binding(() => _editorWin.propsOn && _layersSide.open)
-                    }
+                    onTriggered: { _editorWin.act("panel.properties", {on: checked}); checked = Qt.binding(() => _editorWin.propsOn && _layersSide.open) }
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.layers.search"
                     text: "Search layers…"
                     hint: "Ctrl+F"
                     enabled: editing
-                    onTriggered: _editorWin.searchLayers()
+                    onTriggered: _editorWin.act("layers.search")
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.view.rulers"
                     text: "Rulers"
                     hint: "Ctrl+R"
                     checkable: true
                     checked: _opts.values["rulers"] === true
-                    onTriggered: _opts.set("rulers", checked)
+                    onTriggered: _editorWin.act("view.rulers", {on: checked})
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.view.guides"
                     text: "Show Guides"
                     hint: "Ctrl+;"
                     checkable: true
                     checked: _editorWin.guidesOn
-                    onTriggered: _editorWin.setGuidesShown(checked)
+                    onTriggered: _editorWin.act("view.guides", {on: checked})
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.guides.clear"
                     text: "Clear Guides"
                     enabled: _editorWin.guidesX.length + _editorWin.guidesY.length > 0
-                    onTriggered: { var e = _ed(); if (e) e.clearRulerGuides() }
+                    onTriggered: _editorWin.act("guides.clear")
                 }
                 ThemedMenu {
                     title: "Grid"
                     ThemedMenuItem {
+                        property string actionId: "deviceMap.grid.show"
                         text: "Show Grid"
                         hint: "Ctrl+'"
                         checkable: true
                         checked: _editorWin.gridOn
-                        onTriggered: _editorWin.setGridPref("gridOn", checked)
+                        onTriggered: _editorWin.act("grid.show", {on: checked})
                     }
                     ThemedMenuSeparator {}
                     ThemedMenu {
@@ -3934,73 +4327,66 @@ ApplicationWindow {
                         Repeater {
                             model: [1, 2, 4, 8, 12, 16, 24, 32, 48, 64, 200, 400]
                             ThemedMenuItem {
+                                property string actionId: "deviceMap.grid.size"
                                 required property int modelData
                                 text: String(modelData)
                                 checkable: true
                                 checked: { var e = _ed(); return !!e && e.gridSize === modelData }
-                                onTriggered: _editorWin.setGridPref("gridSize", modelData)
+                                onTriggered: _editorWin.act("grid.size", {size: String(modelData)})
                             }
                         }
                     }
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.snap.grid"
                     text: "Snap to Grid"
                     hint: "Ctrl+Shift+'"
                     checkable: true
                     checked: _editorWin.snapOn
-                    onTriggered: _editorWin.setGridPref("snapOn", checked)
+                    onTriggered: _editorWin.act("snap.grid", {on: checked})
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.snap.entities"
                     text: "Snap to Entities"
                     hint: "Ctrl+Shift+;"
                     checkable: true
                     checked: _editorWin.snapEntOn
-                    onTriggered: _editorWin.setGridPref("snapEntOn", checked)
+                    onTriggered: _editorWin.act("snap.entities", {on: checked})
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.printArea.show"
                     objectName: "dmeShowPrintArea"
                     text: "Show Print Area"
                     enabled: editing
                     checkable: true
                     checked: _editorWin.printAreaOn
-                    onTriggered: {
-                        _editorWin.setPrintAreaShown(checked)
-                        // Follows the store again (Print & Export shows it too).
-                        checked = Qt.binding(() => _editorWin.printAreaOn)
-                    }
+                    onTriggered: { _editorWin.act("printArea.show", {on: checked}); checked = Qt.binding(() => _editorWin.printAreaOn) }
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.printArea.set"
                     text: "Set Print Area"
                     hint: "Alt+drag"
                     enabled: editing
-                    onTriggered: {
-                        var e = _ed()
-                        if (!e)
-                            return
-                        _editorWin.setPrintAreaShown(true)
-                        e.printAreaArm = true
-                        if (e.showFindMessage)
-                            e.showFindMessage("Drag on the map to set the print area. Esc cancels.")
-                    }
+                    onTriggered: _editorWin.act("printArea.set")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.printArea.clear"
                     text: "Clear Print Area"
                     enabled: editing && !!_editorWin.printArea
-                    onTriggered: { var e = _ed(); if (e) e.clearPrintArea() }
+                    onTriggered: _editorWin.act("printArea.clear")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.printArea.color"
                     text: "Print Area Color…"
-                    onTriggered: {
-                        var e = _ed()
-                        _editorWin.openColorField("printAreaColor", (e && e.printAreaColor.length) ? e.printAreaColor : String(Style.dangerBright), null)
-                    }
+                    onTriggered: _editorWin.act("printArea.color")
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.panels.reset"
                     objectName: "dmeResetPanels"
                     text: "Reset Panels"
-                    onTriggered: _editorWin.resetPanels()
+                    onTriggered: _editorWin.act("panels.reset")
                 }
             }
             // Insert, Arrange and Format (07 S134): filled from
@@ -4045,11 +4431,12 @@ ApplicationWindow {
                     Repeater {
                         model: ["Name", "Action", "Name and action"]
                         ThemedMenuItem {
+                            property string actionId: "deviceMap.chipText.set"
                             required property string modelData
                             text: modelData
                             checkable: true
                             checked: String(_opts.values["chip-text"] || "Name") === modelData
-                            onTriggered: _opts.set("chip-text", modelData)
+                            onTriggered: _editorWin.act("chipText.set", {mode: modelData})
                         }
                     }
                 }
@@ -4057,10 +4444,11 @@ ApplicationWindow {
                     id: _labelModeMenu
                     title: "Labels Mode"
                     ThemedMenuItem {
+                        property string actionId: "deviceMap.labelsMode.set"
                         text: "Follow the Program"
                         checkable: true
                         checked: _editorWin.labelMode === ""
-                        onTriggered: _editorWin.labelMode = ""
+                        onTriggered: _editorWin.act("labelsMode.set", {mode: "Follow the Program"})
                     }
                     ThemedMenuSeparator {}
                     Instantiator {
@@ -4082,15 +4470,17 @@ ApplicationWindow {
                 objectName: "dmeMenuHelp"
                 title: "Help"
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.help.open"
                     text: "Help"
                     hint: "F1"
-                    onTriggered: _editorWin.openGuide()
+                    onTriggered: _editorWin.act("help.open")
                 }
                 ThemedMenuItem {
+                    property string actionId: "deviceMap.shortcuts.open"
                     objectName: "dmeKeyboardShortcuts"
                     text: "Keyboard Shortcuts…"
                     hint: "Ctrl+K"
-                    onTriggered: _editorWin.openShortcuts()
+                    onTriggered: _editorWin.act("shortcuts.open")
                 }
             }
         }
@@ -4141,6 +4531,7 @@ ApplicationWindow {
                         _editorWin.openDeviceMenu()
                     }
                     MouseArea {
+                        property string actionId: "deviceMap.device.menu"
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: _viewOnlyDevice.activate()
@@ -4163,6 +4554,7 @@ ApplicationWindow {
                         _editorWin.enterEdit()
                     }
                     MouseArea {
+                        property string actionId: "deviceMap.mapping.edit"
                         anchors.fill: parent
                         enabled: parent.enabled
                         cursorShape: Qt.PointingHandCursor
@@ -4216,6 +4608,7 @@ ApplicationWindow {
 
                             // Its background: takes the clicks (not the map's).
                             MouseArea {
+                                property string noAction: "Only keeps clicks on the pool from reaching the map."
                                 anchors.fill: parent
                                 z: 0
                                 acceptedButtons: Qt.AllButtons
@@ -4287,13 +4680,15 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     spacing: Style.dp(6)
                                     Button {
+                                        property string actionId: "deviceMap.pool.reset"
                                         objectName: "poolReset"
                                         text: "Reset"
                                         implicitHeight: Style.dp(28)
-                                        onClicked: clearPoolFilter()
+                                        onClicked: _editorWin.act("pool.reset")
                                     }
                                     // Device Map Options → Chip only, here where chips are added.
                                     CheckBox {
+                                        property string noAction: "Only sets the Chip only option value."
                                         objectName: "poolChipOnly"
                                         // Its whole label whenever the panel has room
                                         // (the spacer after it takes what is left);
@@ -4365,6 +4760,7 @@ ApplicationWindow {
                                                     }
                                                 }
                                                 MouseArea {
+                                                    property string actionId: "deviceMap.chip.add"
                                                     id: _poolChipHover
                                                     anchors.fill: parent
                                                     z: 2
@@ -4449,12 +4845,14 @@ ApplicationWindow {
                                 font.pixelSize: Style.dp(12)
                             }
                             Button {
+                                property string actionId: "deviceMap.background.done"
                                 objectName: "dmeBgDone"
                                 text: "Done"
                                 font.pixelSize: Style.dp(11)
-                                onClicked: _editorWin.setEditPlane("foreground")
+                                onClicked: _editorWin.act("background.done")
                             }
                             CheckBox {
+                                property string noAction: "Only sets the Show foreground faintly option value."
                                 objectName: "dmeFgFaintTick"
                                 text: "Show foreground faintly"
                                 font.pixelSize: Style.dp(11)
@@ -4672,6 +5070,7 @@ ApplicationWindow {
                     restoreMode: Binding.RestoreNone
                 }
                 MouseArea {
+                    property string actionId: "deviceMap.chip.add"
                     anchors.fill: parent
                     z: 40
                     visible: poolDrag
@@ -4730,6 +5129,7 @@ ApplicationWindow {
                                     ? Math.round((parent.height - _rightBody.grip) * _rightBody.share)
                                     : parent.height
                             ed: _editorWin._ed()
+                            host: _editorWin
                             showTitle: false
                             onCloseRequested: _layersSide.fold()
                         }
@@ -4751,6 +5151,7 @@ ApplicationWindow {
                                 color: _dividerArea.containsMouse || _dividerArea.pressed ? Style.accent : Style.lineStrong
                             }
                             MouseArea {
+                                property string actionId: "deviceMap.panels.split"
                                 id: _dividerArea
                                 anchors.fill: parent
                                 anchors.topMargin: -Style.dp(2)
@@ -4793,6 +5194,7 @@ ApplicationWindow {
                             anchors.top: _propsDivider.bottom
                             anchors.bottom: parent.bottom
                             ed: _editorWin._ed()
+                            host: _editorWin
                             onCloseRequested: _editorWin.propsOn = false
                         }
                     }
@@ -4886,267 +5288,302 @@ ApplicationWindow {
                     font.pixelSize: Style.dp(11)
                     color: Style.accent
                     MouseArea {
+                        property string actionId: "deviceMap.status.undo"
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            // Once: the link goes so a second click can't undo twice.
-                            var run = _editorWin._statusUndo
-                            _editorWin._statusUndo = null
-                            if (run)
-                                run()
-                        }
+                        onClicked: _editorWin.act("status.undo")
                     }
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.edit.delete"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Delete"
-                    onActivated: deleteOrBreak()
+                    onActivated: _editorWin.act("edit.delete")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.edit.delete"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Backspace"
-                    onActivated: deleteOrBreak()
+                    onActivated: _editorWin.act("edit.delete")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.edit.undo"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Ctrl+Z"
-                    onActivated: { var e = _ed(); if (e) e.undo() }
+                    onActivated: _editorWin.act("edit.undo")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.edit.redo"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Ctrl+Shift+Z"
-                    onActivated: { var e = _ed(); if (e) e.redo() }
+                    onActivated: _editorWin.act("edit.redo")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.edit.redo"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Ctrl+Y"
-                    onActivated: { var e = _ed(); if (e) e.redo() }
+                    onActivated: _editorWin.act("edit.redo")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.edit.pasteImage"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Ctrl+Shift+V"
-                    onActivated: pastePicture()
+                    onActivated: _editorWin.act("edit.pasteImage")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.lock"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Ctrl+L"
-                    onActivated: _editorWin.runCmd("lock")
+                    onActivated: _editorWin.act("lock")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.unlockAll"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Ctrl+Shift+L"
-                    onActivated: _editorWin.runCmd("unlockAll")
+                    onActivated: _editorWin.act("unlockAll")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.group"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Ctrl+G"
                     // As Group Selected: only when it would do something.
-                    onActivated: _editorWin.runCmd("group")
+                    onActivated: _editorWin.act("group")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.breakGroup"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Ctrl+Shift+G"
-                    onActivated: _editorWin.runCmd("breakGroup")
+                    onActivated: _editorWin.act("breakGroup")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.edit.duplicate"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Ctrl+D"
-                    onActivated: _editorWin.runEdit("edit.duplicate")
+                    onActivated: _editorWin.act("edit.duplicate")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.edit.cut"
                     // Edit > Cut (07 S135).
                     sequence: "Ctrl+X"
                     enabled: keyOk(editing)
-                    onActivated: cutNow()
+                    onActivated: _editorWin.act("edit.cut")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.edit.copy"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Ctrl+C"
-                    onActivated: _editorWin.runEdit("edit.copy")
+                    onActivated: _editorWin.act("edit.copy")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.edit.paste"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Ctrl+V"
-                    onActivated: _editorWin.runEdit("edit.paste")
+                    onActivated: _editorWin.act("edit.paste")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.shortcuts.open"
                     enabled: _editorWin.keysHere
                     sequence: "Ctrl+K"
-                    onActivated: _editorWin.openShortcuts()
+                    onActivated: _editorWin.act("shortcuts.open")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.layers.search"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Ctrl+F"
-                    onActivated: searchLayers()
+                    onActivated: _editorWin.act("layers.search")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.help.open"
                     enabled: _editorWin.keysHere
                     sequence: "F1"
-                    onActivated: _editorWin.openGuide()
+                    onActivated: _editorWin.act("help.open")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.mapping.save"
                     enabled: _editorWin.keysHere && (editing)
                     sequence: "Ctrl+S"
-                    onActivated: saveEdit()
+                    onActivated: _editorWin.act("mapping.save")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.printExport.open"
                     sequence: "Ctrl+P"
                     enabled: _editorWin.keysHere && (_editorWin.targetName.length > 0)
-                    onActivated: _editorWin.openPrintExport()
+                    onActivated: _editorWin.act("printExport.open")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.plane.move"
                     // Move to Background / Move to Foreground (07 S121).
                     sequence: "Ctrl+Shift+B"
                     enabled: _editorWin.keysHere && (editing)
-                    onActivated: {
-                        if (!_editorWin.typingNow())
-                            _editorWin.moveSelectionToOtherPlane()
-                    }
+                    onActivated: _editorWin.act("plane.move")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.background.toggle"
                     // Background mode in and out (07 S113).
                     sequence: "Ctrl+B"
                     enabled: _editorWin.keysHere && (editing)
-                    onActivated: _editorWin.toggleEditPlane()
+                    onActivated: _editorWin.act("background.toggle")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.background.done"
                     // Esc leaves Background mode once nothing else is
                     // going on (a selection, a drawing tool, a rename or
                     // Set Print Area take Esc first, in the editor).
                     sequence: "Esc"
                     enabled: _editorWin.keysHere && (_editorWin.bgMode && _editorWin.escLeavesBackground())
-                    onActivated: _editorWin.setEditPlane("foreground")
+                    onActivated: _editorWin.act("background.done")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.view.zoomPage"
                     enabled: _editorWin.keysHere
                     sequence: "Ctrl+1"
-                    onActivated: _editorWin.zoomToPage()
+                    onActivated: _editorWin.act("view.zoomPage")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.view.zoomSelection"
                     enabled: _editorWin.keysHere
                     sequence: "Ctrl+2"
-                    onActivated: _editorWin.zoomToSelection()
+                    onActivated: _editorWin.act("view.zoomSelection")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.view.reset"
                     enabled: _editorWin.keysHere
                     // As View > Reset View: in and out of Edit, and kept.
                     sequence: "Ctrl+0"
-                    onActivated: _editorWin.resetViewNow()
+                    onActivated: _editorWin.act("view.reset")
                 }
                 // The menus' other keys (07 S133): each only while its menu
                 // command can be used and nothing is being typed (keyOk).
                 // Keys that need Shift for their sign also come as the
                 // shifted sign, and a press both match runs it once.
                 Shortcut {
+                    property string actionId: "deviceMap.mapping.edit"
                     sequence: "Ctrl+E"
                     enabled: keyOk(canEnterEdit)
-                    onActivated: enterEdit()
+                    onActivated: _editorWin.act("mapping.edit")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.history.open"
                     sequence: "Ctrl+H"
                     enabled: keyOk(targetName.length > 0)
-                    onActivated: openHistory()
+                    onActivated: _editorWin.act("history.open")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.window.close"
                     sequence: "Ctrl+W"
                     enabled: keyOk(true)
-                    onActivated: _editorWin.close()
+                    onActivated: _editorWin.act("window.close")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.mapping.cancel"
                     sequence: "Ctrl+Shift+W"
                     enabled: keyOk(editing)
-                    onActivated: cancelEdit()
+                    onActivated: _editorWin.act("mapping.cancel")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.template.save"
                     sequence: "Ctrl+Shift+S"
                     enabled: keyOk(targetName.length > 0)
-                    onActivated: {
-                        if ((layoutNow() || []).length > 0)
-                            _templateNameDlg.open()
-                    }
+                    onActivated: _editorWin.act("template.save")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.template.manage"
                     sequence: "Ctrl+Shift+T"
                     enabled: keyOk(targetName.length > 0)
-                    onActivated: _templatesDlg.open()
+                    onActivated: _editorWin.act("template.manage")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.view.fitImage"
                     sequence: "Ctrl+3"
                     enabled: keyOk(editing && !fittedThisEdit)
-                    onActivated: fitToPhotoFrame()
+                    onActivated: _editorWin.act("view.fitImage")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.edit.selectAll"
                     sequence: "Ctrl+A"
                     enabled: keyOk(editing)
-                    onActivated: _editorWin.runEdit("edit.selectAll")
+                    onActivated: _editorWin.act("edit.selectAll")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.layout.mirror"
                     sequence: "Ctrl+M"
                     enabled: keyOk(editing)
-                    onActivated: mirrorNow()
+                    onActivated: _editorWin.act("layout.mirror")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.options.open"
                     sequence: "Ctrl+,"
                     enabled: keyOk(true)
-                    onActivated: openOptions()
+                    onActivated: _editorWin.act("options.open")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.panel.chips"
                     sequence: "F6"
                     enabled: keyOk(editing)
-                    onActivated: _chipsSide.toggle()
+                    onActivated: _editorWin.act("panel.chips")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.panel.layers"
                     sequence: "F7"
                     enabled: keyOk(editing)
-                    onActivated: _layersSide.toggle()
+                    onActivated: _editorWin.act("panel.layers")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.panel.properties"
                     sequence: "F4"
                     enabled: keyOk(editing)
-                    onActivated: toggleProps()
+                    onActivated: _editorWin.act("panel.properties")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.view.zoomIn"
                     sequences: ["Ctrl+=", "Ctrl++"]
                     enabled: keyOk(true)
-                    onActivated: zoomStep(1.25)
-                    onActivatedAmbiguously: zoomStep(1.25)
+                    onActivated: _editorWin.act("view.zoomIn")
+                    onActivatedAmbiguously: _editorWin.act("view.zoomIn")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.view.zoomOut"
                     sequence: "Ctrl+-"
                     enabled: keyOk(true)
-                    onActivated: zoomStep(0.8)
+                    onActivated: _editorWin.act("view.zoomOut")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.view.rulers"
                     sequence: "Ctrl+R"
                     enabled: keyOk(true)
-                    onActivated: _opts.set("rulers", _opts.values["rulers"] !== true)
+                    onActivated: _editorWin.act("view.rulers")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.view.guides"
                     sequence: "Ctrl+;"
                     enabled: keyOk(true)
-                    onActivated: setGuidesShown(!guidesOn)
+                    onActivated: _editorWin.act("view.guides")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.grid.show"
                     sequence: "Ctrl+'"
                     enabled: keyOk(true)
-                    onActivated: setGridPref("gridOn", !gridOn)
+                    onActivated: _editorWin.act("grid.show")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.snap.grid"
                     sequences: ["Ctrl+Shift+'", "Ctrl+\""]
                     enabled: keyOk(true)
-                    onActivated: setGridPref("snapOn", !snapOn)
-                    onActivatedAmbiguously: setGridPref("snapOn", !snapOn)
+                    onActivated: _editorWin.act("snap.grid")
+                    onActivatedAmbiguously: _editorWin.act("snap.grid")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.snap.entities"
                     sequences: ["Ctrl+Shift+;", "Ctrl+:"]
                     enabled: keyOk(true)
-                    onActivated: setGridPref("snapEntOn", !snapEntOn)
-                    onActivatedAmbiguously: setGridPref("snapEntOn", !snapEntOn)
+                    onActivated: _editorWin.act("snap.entities")
+                    onActivatedAmbiguously: _editorWin.act("snap.entities")
                 }
                 Shortcut {
+                    property string actionId: "deviceMap.background.addImage"
                     sequence: "Ctrl+I"
                     enabled: keyOk(editing)
-                    onActivated: _bgPictureDialog.open()
+                    onActivated: _editorWin.act("background.addImage")
                 }
                 Item { Layout.fillWidth: true; visible: !editing }
             }
@@ -5194,6 +5631,7 @@ ApplicationWindow {
     }
 
     MouseArea {
+        property string noAction: "Takes the color under the pointer; color.pick sets one by value."
         id: _eyedrop
         parent: _editorWin.contentItem
         anchors.fill: parent
@@ -5295,6 +5733,20 @@ ApplicationWindow {
             }
         }
 
+        // Sets hue, saturation and value together (each 0 to 1; one left out
+        // stays), the same push a drag on the colour square or the hue bar makes.
+        function setHsv(a) {
+            _setting = true
+            if (a.hue !== undefined)
+                hh = Math.max(0, Math.min(1, Number(a.hue)))
+            if (a.saturation !== undefined)
+                ss = Math.max(0, Math.min(1, Number(a.saturation)))
+            if (a.value !== undefined)
+                vv = Math.max(0, Math.min(1, Number(a.value)))
+            _setting = false
+            pushLive()
+        }
+
         function takeHex(hex) {
             _setHsv(Qt.color(hex))
             pushLive()
@@ -5327,6 +5779,7 @@ ApplicationWindow {
                     color: Style.fg
                     font.bold: true
                     MouseArea {
+                        property string noAction: "Only moves the picker window; its place is not a setting."
                         anchors.fill: parent
                         cursorShape: Qt.SizeAllCursor
                         property point _start
@@ -5354,12 +5807,13 @@ ApplicationWindow {
                     text: _colorPop.pinned ? "\uF4EC" : "\uF4EB"
                     color: _colorPop.pinned ? Style.menuAccent : (_pickPinArea.containsMouse ? Style.menuText : Style.menuTextOff)
                     MouseArea {
+                        property string actionId: "deviceMap.color.pin"
                         id: _pickPinArea
                         anchors.fill: parent
                         anchors.margins: -Style.dp(4)
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: _colorPop.pinned = !_colorPop.pinned
+                        onClicked: _editorWin.act("color.pin")
                     }
                     ToolTip.visible: _pickPinArea.containsMouse
                     ToolTip.text: _colorPop.pinned ? "Unpin: a click outside closes the picker" : "Pin: keep the picker open"
@@ -5405,6 +5859,7 @@ ApplicationWindow {
                     }
                 }
                 MouseArea {
+                    property string actionId: "deviceMap.color.set"
                     anchors.fill: parent
                     preventStealing: true
                     function take(mx, my) {
@@ -5448,6 +5903,7 @@ ApplicationWindow {
                     border.width: Style.dp(2)
                 }
                 MouseArea {
+                    property string actionId: "deviceMap.color.set"
                     anchors.fill: parent
                     preventStealing: true
                     function take(mx) {
@@ -5508,8 +5964,9 @@ ApplicationWindow {
                         color: modelData
                         border.color: Style.lineStrong
                         MouseArea {
+                            property string actionId: "deviceMap.color.pick"
                             anchors.fill: parent
-                            onClicked: _colorPop.takeHex(modelData)
+                            onClicked: _editorWin.act("color.pick", {hex: modelData})
                         }
                     }
                 }
@@ -5535,16 +5992,18 @@ ApplicationWindow {
                         color: modelData
                         border.color: Style.lineStrong
                         MouseArea {
+                            property string actionId: "deviceMap.color.pick"
                             anchors.fill: parent
-                            onClicked: _colorPop.takeHex(modelData)
+                            onClicked: _editorWin.act("color.pick", {hex: modelData})
                         }
                     }
                 }
             }
             Button {
+                property string actionId: "deviceMap.color.pickFromMap"
                 text: "Pick from Map"
                 Layout.fillWidth: true
-                onClicked: _editorWin.startEyedropper(_colorPop.field)
+                onClicked: _editorWin.act("color.pickFromMap")
             }
         }
     }

@@ -17,6 +17,8 @@ Rectangle {
     id: _panel
 
     property var ed: null
+    // The window that declares the actions (DialogDeviceMappingEditor.act).
+    property var host: null
     readonly property var model: (ed && ed.propsModel) ? ed.propsModel() : ({ title: "", locked: false, fields: [] })
     readonly property real rowH: Style.dp(26)
     readonly property int textPx: Style.dp(13)
@@ -75,11 +77,12 @@ Rectangle {
                 font.pixelSize: Style.dp(16)
                 color: _closeArea.containsMouse ? Style.fgStrong : Style.fgMuted
                 MouseArea {
+                    property string actionId: "deviceMap.panel.properties"
                     id: _closeArea
                     anchors.fill: parent
                     anchors.margins: -Style.dp(4)
                     hoverEnabled: true
-                    onClicked: _panel.closeRequested()
+                    onClicked: _panel.host.act("panel.properties", {on: false})
                 }
             }
         }
@@ -172,10 +175,11 @@ Rectangle {
                         color: !_row.enabled ? Style.fgDisabled
                              : (on ? Style.accent : (_linkArea.containsMouse ? Style.fg : Style.fgMuted))
                         MouseArea {
+                            property string actionId: "deviceMap.property.linkSize"
                             id: _linkArea
                             anchors.fill: parent
                             hoverEnabled: true
-                            onClicked: if (_panel.ed) _panel.ed.linkSize = !_panel.ed.linkSize
+                            onClicked: _panel.host.act("property.linkSize")
                         }
                         ToolTip.visible: _linkArea.containsMouse
                         ToolTip.text: "Keep proportions"
@@ -228,10 +232,11 @@ Rectangle {
                                 color: parent.on ? Style.onColor : Style.fg
                             }
                             MouseArea {
+                                property string actionId: "deviceMap.property.set"
                                 id: _optArea
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                onClicked: _panel.ed.setProp(_row.field.key, modelData.value)
+                                onClicked: _panel.host.act("property.set", {key: _row.field.key, value: String(modelData.value)})
                             }
                         }
                     }
@@ -239,13 +244,14 @@ Rectangle {
 
                 // A button (Reset Picture): runs the field's key.
                 Button {
+                    property string actionId: "deviceMap.property.set"
                     objectName: "propButton_" + _row.field.key
                     visible: _row.field.kind === "button"
                     enabled: _row.field.kind === "button" && !!_row.field.enabled
                     Layout.preferredHeight: _panel.rowH
                     text: _row.field.kind === "button" ? _row.field.label : ""
                     font.pixelSize: _panel.textPx - Style.dp(1)
-                    onClicked: _panel.ed.setProp(_row.field.key, "")
+                    onClicked: _panel.host.act("property.set", {key: _row.field.key, value: ""})
                 }
 
                 // A colour: its swatch and hex; click to open the picker.
@@ -257,8 +263,9 @@ Rectangle {
                     color: _row.field.kind === "colour" ? _row.field.value : Style.clear
                     border.color: Style.lineStrong
                     MouseArea {
+                        property string actionId: "deviceMap.property.set"
                         anchors.fill: parent
-                        onClicked: _panel.ed.setProp(_row.field.key, "")
+                        onClicked: _panel.host.act("property.set", {key: _row.field.key, value: ""})
                     }
                 }
                 Label {

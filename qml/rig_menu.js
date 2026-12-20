@@ -37,6 +37,7 @@ function _cmdAct(id, text, run, enabled, hint, own) {
             run()
     }, enabled, hint)
     a.cmd = id
+    a.actionId = "deviceMap." + id
     return a
 }
 
@@ -44,6 +45,7 @@ function _cmdAct(id, text, run, enabled, hint, own) {
 function _cmdTog(id, text, checked, run, enabled) {
     var t = _tog(text, checked, run, enabled)
     t.cmd = id
+    t.actionId = "deviceMap." + id
     return t
 }
 
