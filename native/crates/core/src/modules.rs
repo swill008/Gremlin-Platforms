@@ -2200,6 +2200,28 @@ struct OutputState {
     /// Why a vJoy device couldn't be opened; not for one another program uses or one the
     /// driver doesn't list. Empty while the driver works.
     open_failed: BTreeMap<u32, String>,
+    /// Buttons and hats pressed since the viewer last read, per vJoy (`vjoy_taps`).
+    taps: BTreeMap<u32, Taps>,
+}
+
+/// "Pressed since last read" marks of one vJoy: a fixed bitmap, no allocation per write
+/// (D-02-VIEWER-QUICK-TAP). Bit n-1 is button n (1..=128) or hat n (1..=32).
+#[derive(Default, Clone, Copy)]
+struct Taps {
+    buttons: u128,
+    hats: u32,
+}
+
+impl Taps {
+    fn mark(&mut self, write: VJoyWrite) {
+        match write {
+            VJoyWrite::Button(n @ 1..=128, true) => self.buttons |= 1u128 << (n - 1),
+            VJoyWrite::Hat(n @ 1..=32, d) if d != HatDirection::Center => {
+                self.hats |= 1u32 << (n - 1);
+            }
+            _ => {}
+        }
+    }
 }
 
 /// The output module (`gremlin/modules/output.py`): actions write through it (it is the
@@ -2481,6 +2503,7 @@ impl OutputModule {
             let held: Vec<u32> = std::mem::take(&mut state.held).into_iter().collect();
             state.holds.clear();
             state.values.clear();
+            state.taps.clear();
             (timers, held)
         };
         for timer in timers {
@@ -2508,6 +2531,7 @@ impl OutputModule {
                 .map(|(_, t)| t)
                 .collect();
             let held: Vec<u32> = std::mem::take(&mut state.held).into_iter().collect();
+            state.taps.clear();
             (timers, held)
         };
         for timer in timers {
@@ -2826,6 +2850,7 @@ impl OutputModule {
         let now = self.now();
         let mut state = lock(&self.state);
         state.last_active.insert(vjoy_id, now);
+        state.taps.entry(vjoy_id).or_default().mark(write);
         self.note_write(&mut state);
         WriteOutcome::Written
     }
@@ -2903,6 +2928,32 @@ impl OutputModule {
             }
         }
         state
+    }
+
+    /// Buttons and hats of a held vJoy pressed since the last call, cleared by it, so a
+    /// press and release between two reads still shows (`output.vjoy_taps`, S153). A hat
+    /// is reported as (Kind::Hat, hat number): any non-centre direction written marks it,
+    /// the direction itself is not kept. Empty when the program doesn't hold the device.
+    pub fn vjoy_taps(&self, vjoy_id: u32) -> Vec<(Kind, u32)> {
+        let mut state = lock(&self.state);
+        if !state.held.contains(&vjoy_id) {
+            return Vec::new();
+        }
+        let Some(taps) = state.taps.remove(&vjoy_id) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for bit in 0..128u32 {
+            if taps.buttons & (1u128 << bit) != 0 {
+                out.push((Kind::Button, bit + 1));
+            }
+        }
+        for bit in 0..32u32 {
+            if taps.hats & (1u32 << bit) != 0 {
+                out.push((Kind::Hat, bit + 1));
+            }
+        }
+        out
     }
 
     /// Sends a value to an Xbox control (`output.write_xbox`): a pass-through to ViGEm, to
@@ -3856,6 +3907,42 @@ mod tests {
         );
         r.module.run_stopped();
         assert!(r.module.vjoy_state(1, &claim).is_empty());
+    }
+
+    // S153: a press and release between two reads is reported once, then cleared; a hat is
+    // reported by number; nothing for a vJoy not held. Fails on old code: `vjoy_taps` did
+    // not exist (and nothing marked presses), so the viewer saw only the value at the poll.
+    #[test]
+    fn a_quick_tap_between_two_reads_is_reported_once_then_cleared() {
+        let r = rig("taps");
+        assert!(r.module.vjoy_taps(1).is_empty());
+        assert_eq!(r.module.run_started(r.scope.clone()), vec![1]);
+        assert!(r.module.write_vjoy(1, VJoyWrite::Button(2, true)));
+        assert!(r.module.write_vjoy(1, VJoyWrite::Button(2, false)));
+        assert_eq!(r.module.vjoy_taps(1), vec![(Kind::Button, 2)]);
+        assert!(r.module.vjoy_taps(1).is_empty());
+        // A release alone marks nothing.
+        assert!(r.module.write_vjoy(1, VJoyWrite::Button(1, false)));
+        assert!(r.module.vjoy_taps(1).is_empty());
+    }
+
+    #[test]
+    fn a_hat_tap_is_reported_by_hat_number_and_a_vjoy_not_held_has_none() {
+        let r = rig("taps_hat");
+        assert_eq!(r.module.run_started(r.scope.clone()), vec![1]);
+        r.module
+            .write_vjoy(1, VJoyWrite::Hat(1, HatDirection::North));
+        r.module
+            .write_vjoy(1, VJoyWrite::Hat(1, HatDirection::Center));
+        assert!(r.module.write_vjoy(1, VJoyWrite::Button(1, true)));
+        assert_eq!(
+            r.module.vjoy_taps(1),
+            vec![(Kind::Button, 1), (Kind::Hat, 1)]
+        );
+        assert!(r.module.vjoy_taps(2).is_empty());
+        r.module.write_vjoy(1, VJoyWrite::Button(1, true));
+        r.module.run_stopped();
+        assert!(r.module.vjoy_taps(1).is_empty());
     }
 
     // G6: `gate.dest_last_change`: a button that went on first, then an axis that moved more
