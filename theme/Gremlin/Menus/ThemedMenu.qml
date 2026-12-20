@@ -33,7 +33,10 @@ T.Menu {
     overlap: Style.dp(2)
     font.pixelSize: Style.menuTextPx
 
-    delegate: ThemedMenuItem {}
+    // A row made from an Action: the Action's own id (13 S127).
+    delegate: ThemedMenuItem {
+        actionId: action && action.actionId !== undefined ? String(action.actionId) : ""
+    }
 
     contentItem: ListView {
         implicitHeight: contentHeight

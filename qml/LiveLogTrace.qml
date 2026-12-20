@@ -299,7 +299,7 @@ ColumnLayout {
                     model: _root.view.pointNames
                     delegate: ThemedMenuItem {
                         required property string modelData
-                        property string actionId: "liveLog.trace.point"
+                        actionId: "liveLog.trace.point"
                         text: modelData
                         checkable: true
                         checked: _root.view.points.indexOf(modelData) >= 0

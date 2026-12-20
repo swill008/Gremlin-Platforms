@@ -55,7 +55,7 @@ ApplicationWindow {
             { id: "xboxSetup.openDrivers", text: "Open Drivers",
               run: function() { Helpers.createComponent("WindowDrivers.qml") } },
             { id: "xboxSetup.testDriver", text: "Test",
-              run: function() { _driverCheck._status.openGameControllers() } },
+              run: function() { _driverCheck.openTest() } },
             { id: "xboxSetup.ok", text: "OK", destructive: true, undoable: true,
               args: [{ name: "pads", type: "int", required: false,
                        about: "The number of Xbox pads to use; without it the box's value is used." }],
@@ -114,6 +114,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             // Open Drivers (06 S188).
             onDriversRequested: _win._act("xboxSetup.openDrivers")
+            onTestRequested: _win._act("xboxSetup.testDriver")
         }
 
         RowLayout {

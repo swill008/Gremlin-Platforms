@@ -244,7 +244,7 @@ Rectangle {
 
                 // A button (Reset Picture): runs the field's key.
                 Button {
-                    property string actionId: "deviceMap.property.set"
+                    actionId: "deviceMap.property.set"
                     objectName: "propButton_" + _row.field.key
                     visible: _row.field.kind === "button"
                     enabled: _row.field.kind === "button" && !!_row.field.enabled

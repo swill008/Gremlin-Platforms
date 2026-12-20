@@ -321,15 +321,23 @@ Item {
 
         ThemedMenuItem {
             objectName: "responseCurveAddPoint"
-            command: "editor.responseCurve.add.point"
+            actionId: "editor.responseCurve.add.point"
+            text: "Add Point Here"
+            onTriggered: ActionKinds.run(_root, actionId)
         }
         ThemedMenuItem {
             objectName: "responseCurveDeletePoint"
-            command: "editor.responseCurve.delete.point"
+            actionId: "editor.responseCurve.delete.point"
+            text: "Delete Point"
+            hint: "Delete"
+            enabled: _root.action ? _root.canDeletePoint() : false
+            onTriggered: ActionKinds.run(_root, actionId)
         }
         ThemedMenuItem {
             objectName: "responseCurveResetDefault"
-            command: "editor.responseCurve.reset.default"
+            actionId: "editor.responseCurve.reset.default"
+            text: "Reset to Default"
+            onTriggered: ActionKinds.run(_root, actionId)
         }
     }
 

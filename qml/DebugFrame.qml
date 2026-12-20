@@ -6,6 +6,7 @@ import QtQuick
 import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
+import Gremlin.Menus
 import "helpers.js" as Helpers
 
 // Red debug mode (gremlin/ui/debug_mode.py adds this to every window): while
@@ -88,10 +89,12 @@ Item {
 
         MouseArea {
             id: _badgeMouse
+            // The main menu's Live Log Reader command (13 S119).
+            property string actionId: "debug.liveLog"
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: Helpers.createComponent("DialogLiveLog.qml")
+            onClicked: Commands.trigger(actionId)
         }
     }
 }

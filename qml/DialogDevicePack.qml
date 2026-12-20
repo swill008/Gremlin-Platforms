@@ -13,6 +13,7 @@ import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
+import "confirm.js" as Confirm
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -785,6 +786,12 @@ ApplicationWindow {
         _warnText.text = warningText(p)
         _warnFoot.text = warningFoot(p)
         _createLogical.checked = true
+        // 13 S123: action.run with confirm answers this question Yes at once (as Import).
+        var answer = Confirm.takeAutoYes(_warn.title)
+        if (answer === "yes" || answer === "discard") {
+            runImport()
+            return
+        }
         _warn.open()
     }
 
@@ -987,7 +994,7 @@ ApplicationWindow {
               run: function(a) { toggleFold(String(a.row)); return {} } },
             // Opens the question below (_warn): answered with the two warn actions.
             _act("devicePack.import", "Import", function() { return importReason().length === 0 },
-                 function() { return importReason() }, askImport),
+                 function() { return importReason() }, askImport, { destructive: true, undoable: true }),
             _act("devicePack.restoreImport", "Restore Import", function() { return canUndo && !running && !_importing },
                  "There is no import to restore.", undoImport),
             _act("devicePack.warn.cancel", "Cancel", function() { return _warn.visible }, "No question is open.",
@@ -1074,6 +1081,9 @@ ApplicationWindow {
     Dialog {
         id: _warn
         objectName: "packWarning"
+        // S123: the open question action.run answers with asked (Confirm's list).
+        onOpened: Confirm.noteOpen(_warn, _win, title)
+        onClosed: Confirm.noteClosed(_warn)
         title: _win.importTarget === "new" ? "Import as a New Device?" : "Replace with This File?"
         modal: true
         // Closes at once: the button must not stay under the pointer for a second click.

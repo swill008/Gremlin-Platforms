@@ -106,14 +106,8 @@ Window {
           args: [ { name: "row", type: "string", required: true, about: "The group's shown name.",
                     choices: function() { return (opts ? opts.groups : []).map(function(g) { return g.title }) } } ],
           run: function(args) {
-              var gs = opts ? opts.groups : []
-              for (var i = 0; i < gs.length; i++) {
-                  if (String(gs[i].title).toLowerCase() === String(args.row).toLowerCase()) {
-                      opts.paneGroup = gs[i].key
-                      return
-                  }
-              }
-              return { error: "No group called '" + args.row + "'." }
+              opts.paneGroup = Commands.matchRow(opts ? opts.groups : [], args.row,
+                                                 function(g) { return String(g.title) }).key
           } },
         { id: "deviceMapOptions.option.toggle", text: "Turn an option on or off",
           args: [ { name: "key", type: "string", required: true, about: "The option's key." },

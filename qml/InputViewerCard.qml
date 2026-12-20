@@ -125,6 +125,8 @@ ColumnLayout {
     // A chip's right-click menu: Find uses… (D-01-SEARCH-INDEX), Search on
     // what sends to its vJoy button: 'vjoy:"<device> button <n>"'.
     property string _menuQuery: ""
+    property int _menuVjoy: 0
+    property int _menuInput: 0
     property string _menuTitle: ""
 
     function chipQuery(vjoyId, vjoyInput) {
@@ -133,6 +135,8 @@ ColumnLayout {
 
     function openChipMenu(chip, vjoyId, vjoyInput, vjoyLabel, x, y) {
         _menuQuery = chipQuery(vjoyId, vjoyInput)
+        _menuVjoy = Number(vjoyId)
+        _menuInput = Number(vjoyInput)
         _menuTitle = vjoyLabel
         _chipMenu.openAt(chip, x, y)
     }
@@ -140,7 +144,9 @@ ColumnLayout {
     ContextMenu {
         id: _chipMenu
         build: function() {
-            return ControlMenu.findUsesMenu("vjoy-viewer-chip", _root._menuTitle, _root._menuQuery)
+            return ControlMenu.findUsesMenu("vjoy-viewer-chip", _root._menuTitle, _root._menuQuery,
+                                            { owner: "", id: "viewer.findUses", run: _root.runAction,
+                                              args: { vjoy: _root._menuVjoy, button: _root._menuInput } })
         }
     }
 

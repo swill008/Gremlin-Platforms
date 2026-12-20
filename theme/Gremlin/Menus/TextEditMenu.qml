@@ -17,12 +17,14 @@ ThemedMenu {
     readonly property bool _selected: !!editor && editor.selectedText.length > 0
 
     ThemedMenuItem {
+        noAction: "Only edits the text in its field, a value."
         text: qsTr("Undo")
         hint: "Ctrl+Z"
         enabled: control._writable && control.editor.canUndo
         onTriggered: control.editor.undo()
     }
     ThemedMenuItem {
+        noAction: "Only edits the text in its field, a value."
         text: qsTr("Redo")
         hint: "Ctrl+Y"
         enabled: control._writable && control.editor.canRedo
@@ -30,30 +32,35 @@ ThemedMenu {
     }
     ThemedMenuSeparator {}
     ThemedMenuItem {
+        noAction: "Only edits the text in its field, a value."
         text: qsTr("Cut")
         hint: "Ctrl+X"
         enabled: control._writable && control._selected
         onTriggered: control.editor.cut()
     }
     ThemedMenuItem {
+        noAction: "Only edits the text in its field, a value."
         text: qsTr("Copy")
         hint: "Ctrl+C"
         enabled: control._selected
         onTriggered: control.editor.copy()
     }
     ThemedMenuItem {
+        noAction: "Only edits the text in its field, a value."
         text: qsTr("Paste")
         hint: "Ctrl+V"
         enabled: control._writable && control.editor.canPaste
         onTriggered: control.editor.paste()
     }
     ThemedMenuItem {
+        noAction: "Only edits the text in its field, a value."
         text: qsTr("Delete")
         enabled: control._writable && control._selected
         onTriggered: control.editor.remove(control.editor.selectionStart, control.editor.selectionEnd)
     }
     ThemedMenuSeparator {}
     ThemedMenuItem {
+        noAction: "Only edits the text in its field, a value."
         text: qsTr("Select All")
         hint: "Ctrl+A"
         enabled: !!control.editor && control.editor.length > 0

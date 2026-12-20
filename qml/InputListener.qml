@@ -116,6 +116,7 @@ Item {
         anchors.right: parent.right
 
         Compact.RecordButton {
+            noAction: "Only opens the listener, which waits for a real input press."
             description: "Record Input"
             onClicked: () => { _popup.open() }
         }

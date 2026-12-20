@@ -508,6 +508,7 @@ ApplicationWindow {
                             visible: _list.count === 0
                             text: "No plugins found. Put a plugin's folder in the plugins folder."
                             actionText: "Open Plugins Folder"
+                            actionId: "plugins.openPluginsFolder"
                             onAction: Commands.runOwn(_win._acts, "plugins.openPluginsFolder")
                         }
                     }

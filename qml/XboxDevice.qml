@@ -11,6 +11,7 @@ import Gremlin.Style
 import Gremlin.UI
 
 import "helpers.js" as Helpers
+import "control_menu.js" as ControlMenu
 
 // The Xbox output's Output View (03 S139, D-XBOX-PADS): one red line when
 // the ViGEmBus driver is missing (the full check is in Xbox Setup), the
@@ -146,6 +147,14 @@ Item {
         if (!main)
             return
         main.declarePageActions("xboxView", [
+            // A row's right-click menu (S124): Find uses… on what sends to that pad control.
+            { id: "xboxView.findUses", text: "Find uses…", page: "xboxView",
+              args: [ { name: "pad", type: "int", required: true, about: "The pad's number." },
+                      { name: "control", type: "string", required: true,
+                        about: "The control as the row key names it: <kind> <target>, e.g. button a." } ],
+              run: function(a) {
+                  ControlMenu.openSearch("xbox:" + ControlMenu.quoted(a.pad + " " + a.control))
+              } },
             { id: "xboxView.pad.toggle", text: "Fold or open a pad", page: "xboxView",
               args: [ { name: "row", type: "choice", required: true,
                         about: "The pad section's shown title.", choices: _padNames } ],

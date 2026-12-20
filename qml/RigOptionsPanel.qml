@@ -248,7 +248,7 @@ Item {
                                 }
 
                                 Switch {
-                                    property string actionId: "deviceMapOptions.option.toggle"
+                                    actionId: "deviceMapOptions.option.toggle"
                                     enabled: _row.on
                                     visible: _row.modelData.kind === "bool"
                                     checked: _row.value === true

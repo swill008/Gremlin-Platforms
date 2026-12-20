@@ -15,6 +15,10 @@ Item {
 
     property alias text: _text.text
     property string actionText: ""
+    // 13 S127: the host's action for the button (its window's action list), or why it has
+    // none; set by the host that sets actionText.
+    property string actionId: ""
+    property string noAction: ""
 
     signal action()
 
@@ -39,6 +43,9 @@ Item {
 
         Button {
             objectName: "emptyStateAction"
+            // The host's action for its button (13 S127), or why it has none.
+            actionId: _root.actionId
+            noAction: _root.noAction
             Layout.alignment: Qt.AlignHCenter
             visible: _root.actionText.length > 0
             text: _root.actionText

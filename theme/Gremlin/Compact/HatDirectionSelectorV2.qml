@@ -21,6 +21,7 @@ Item {
         id: _checkboxes
 
         Compact.CheckBox {
+            noAction: "Only ticks one hat direction, a value."
             font.family: Style.iconFont
             font.pixelSize: Style.dp(14)
             font.weight: 800
@@ -30,6 +31,7 @@ Item {
         }
 
         Compact.CheckBox {
+            noAction: "Only ticks one hat direction, a value."
             font.family: Style.iconFont
             font.pixelSize: Style.dp(14)
             font.weight: 800
@@ -39,6 +41,7 @@ Item {
         }
 
         Compact.CheckBox {
+            noAction: "Only ticks one hat direction, a value."
             font.family: Style.iconFont
             font.pixelSize: Style.dp(14)
             font.weight: 800
@@ -48,6 +51,7 @@ Item {
         }
 
         Compact.CheckBox {
+            noAction: "Only ticks one hat direction, a value."
             font.family: Style.iconFont
             font.pixelSize: Style.dp(14)
             font.weight: 800
@@ -57,6 +61,7 @@ Item {
         }
 
         Compact.CheckBox {
+            noAction: "Only ticks one hat direction, a value."
             font.family: Style.iconFont
             font.pixelSize: Style.dp(14)
             font.weight: 800
@@ -66,6 +71,7 @@ Item {
         }
 
         Compact.CheckBox {
+            noAction: "Only ticks one hat direction, a value."
             font.family: Style.iconFont
             font.pixelSize: Style.dp(14)
             font.weight: 800
@@ -75,6 +81,7 @@ Item {
         }
 
         Compact.CheckBox {
+            noAction: "Only ticks one hat direction, a value."
             font.family: Style.iconFont
             font.pixelSize: Style.dp(14)
             font.weight: 800
@@ -84,6 +91,7 @@ Item {
         }
 
         Compact.CheckBox {
+            noAction: "Only ticks one hat direction, a value."
             font.family: Style.iconFont
             font.pixelSize: Style.dp(14)
             font.weight: 800

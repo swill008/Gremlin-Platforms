@@ -73,6 +73,7 @@ Item {
     }
 
     TapHandler {
+        property string noAction: "Only shows the help tip, as hovering does."
         enabled: _root.richContent !== null
         onTapped: _root._activate()
     }

@@ -212,6 +212,7 @@ Item {
                         font.family: Style.iconFont
                         font.pixelSize: Style.dp(12)
                         MouseArea {
+                            property string noAction: "Only pins or folds the side panel."
                             id: _iconArea
                             anchors.fill: parent
                             anchors.margins: -Style.dp(4)
@@ -258,6 +259,7 @@ Item {
             // The inner edge resizes it (open only: folded, that edge is the
             // ajar drawer, which opens it).
             MouseArea {
+                property string noAction: "Only resizes the side panel by dragging."
                 id: _grip
                 objectName: "sideGrip"
                 readonly property real grip: Style.dp(6)
@@ -299,6 +301,7 @@ Item {
                 visible: !_side.open
 
                 MouseArea {
+                    property string noAction: "Only shows or folds the side panel."
                     id: _stripArea
                     objectName: "sideStripArea"
                     anchors.fill: parent
@@ -341,6 +344,7 @@ Item {
                         text: _side.pinned ? "" : ""
                         color: _side.pinned ? Style.accent : (_pinArea.containsMouse ? Style.fg : Style.fgMuted)
                         MouseArea {
+                            property string noAction: "Only pins the side panel beside the map."
                             id: _pinArea
                             anchors.fill: parent
                             enabled: _sliceRow.shown

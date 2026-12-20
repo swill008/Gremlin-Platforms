@@ -378,16 +378,11 @@ ApplicationWindow {
             a("copyTo.open", "Copy to other axes…", function() { _root._copyTicks = ({}); _copyPopup.open() },
               { enabled: function() { return _root._canEdit && _root._otherAxes.length > 0 }, reason: function() { return _root._canEdit ? "No other axes." : editWhy() } }),
             a("copyTo.tick", "Tick an axis to copy to", function(args) {
-                  var rows = _root._otherAxes
-                  for (var i = 0; i < rows.length; i++) {
-                      if (String(rows[i].name).toLowerCase() === String(args.row).toLowerCase()) {
-                          var ticks = Object.assign({}, _root._copyTicks)
-                          ticks[rows[i].key] = (args.on !== undefined) ? !!args.on : !ticks[rows[i].key]
-                          _root._copyTicks = ticks
-                          return
-                      }
-                  }
-                  return { error: "No axis called '" + args.row + "'." }
+                  var row = Menus.Commands.matchRow(_root._otherAxes, args.row, function(r) { return String(r.name) },
+                                              function(r) { return String(r.key) })
+                  var ticks = Object.assign({}, _root._copyTicks)
+                  ticks[row.key] = (args.on !== undefined) ? !!args.on : !ticks[row.key]
+                  _root._copyTicks = ticks
               },
               { args: rowArg.concat([ { name: "on", type: "bool", required: false, about: "On or off; left out, it flips." } ]),
                 enabled: function() { return _copyPopup.opened }, reason: function() { return "Copy to other axes is not open." } }),
@@ -405,6 +400,18 @@ ApplicationWindow {
               },
               { args: [ { name: "row", type: "choice", required: true, about: "The starting shape.", choices: function() { return ["Linear", "Gentle", "Very gentle", "Half speed"] } } ],
                 enabled: function() { return _root._basicNow && _root._editable }, reason: function() { return _root._editable ? "Only the Basic curve has a Start from pick." : "The profile is running." } }),
+            a("shape.set", "Axis shape", function(args) { _root._choose("shape", args.shape) },
+              { args: [ { name: "shape", type: "choice", required: true, about: "center (sticks) or one-end (throttles).",
+                          choices: function() { return ["center", "one-end"] } } ],
+                enabled: function() { return _root._editable }, reason: function() { return "The profile is running." } }),
+            a("gentle.set", "Gentle at", function(args) { _root._model.setGentle(args.at); _root._commit() },
+              { args: [ { name: "at", type: "choice", required: true, about: "Where the curve is gentle: none, center, start or end.",
+                          choices: function() { return ["none", "center", "start", "end"] } } ],
+                enabled: function() { return _root._editable }, reason: function() { return "The profile is running." } }),
+            a("works.set", "How the button works", function(args) { _root._choose("works", args.works) },
+              { args: [ { name: "works", type: "choice", required: true, about: "held (Hold) or switched (Toggle).",
+                          choices: function() { return ["held", "switched"] } } ],
+                enabled: function() { return _root._editable }, reason: function() { return "The profile is running." } }),
             a("precision.set", "Precision mode", function(args) { _root._choose("precisionOn", (args && args.on !== undefined) ? !!args.on : !_model.precisionOn) },
               { args: [ { name: "on", type: "bool", required: false, about: "On or off; left out, it flips." } ],
                 checked: function() { return _model.precisionOn }, enabled: function() { return _root._editable }, reason: function() { return "The profile is running." } }),
@@ -456,7 +463,7 @@ ApplicationWindow {
         compact: false
 
         Menus.ThemedMenuItem {
-            property string actionId: "sensitivity.undo"
+            actionId: "sensitivity.undo"
             objectName: "sensitivityMenuUndo"
             text: "Undo"
             hint: "Ctrl+Z"
@@ -464,7 +471,7 @@ ApplicationWindow {
             onTriggered: _root.act("undo")
         }
         Menus.ThemedMenuItem {
-            property string actionId: "sensitivity.redo"
+            actionId: "sensitivity.redo"
             objectName: "sensitivityMenuRedo"
             text: "Redo"
             hint: "Ctrl+Y"
@@ -473,7 +480,7 @@ ApplicationWindow {
         }
         Menus.ThemedMenuSeparator {}
         Menus.ThemedMenuItem {
-            property string actionId: "sensitivity.curve.copy"
+            actionId: "sensitivity.curve.copy"
             objectName: "sensitivityMenuCopy"
             text: _root._copyText
             shown: _model.precisionOn
@@ -481,14 +488,14 @@ ApplicationWindow {
             onTriggered: _root.act("curve.copy")
         }
         Menus.ThemedMenuItem {
-            property string actionId: "sensitivity.curve.resetLinear"
+            actionId: "sensitivity.curve.resetLinear"
             objectName: "sensitivityMenuReset"
             text: "Reset to Linear"
             enabled: _root._canEdit
             onTriggered: _root.act("curve.resetLinear")
         }
         Menus.ThemedMenuItem {
-            property string actionId: "sensitivity.curve.resetDefault"
+            actionId: "sensitivity.curve.resetDefault"
             objectName: "sensitivityMenuResetDefault"
             text: "Reset to Default"
             shown: _root._basicNow
@@ -497,7 +504,7 @@ ApplicationWindow {
         }
         Menus.ThemedMenuSeparator {}
         Menus.ThemedMenuItem {
-            property string actionId: "sensitivity.revert"
+            actionId: "sensitivity.revert"
             objectName: "sensitivityMenuRevert"
             text: "Revert to Saved"
             enabled: _root._canEdit && _root._canRevert
@@ -984,7 +991,7 @@ ApplicationWindow {
                             ToolTip.visible: _copyHover.hovered && _root._otherAxes.length === 0
                             ToolTip.text: "No other axes"
                             Button {
-                                property string actionId: "sensitivity.copyTo.open"
+                                actionId: "sensitivity.copyTo.open"
                                 id: _copyButton
                                 objectName: "sensitivityCopyButton"
                                 anchors.fill: parent
@@ -1046,13 +1053,15 @@ ApplicationWindow {
                                     objectName: "sensitivityShapeCenter"
                                     text: "Center (sticks)"
                                     checked: _model.shape === "center"
-                                    onClicked: _root._choose("shape", "center")
+                                    actionId: "sensitivity.shape.set"
+                                    onClicked: _root.act("shape.set", { shape: "center" })
                                 }
                                 Choice {
                                     objectName: "sensitivityShapeOneEnd"
                                     text: "One end (throttles)"
                                     checked: _model.shape === "one-end"
-                                    onClicked: _root._choose("shape", "one-end")
+                                    actionId: "sensitivity.shape.set"
+                                    onClicked: _root.act("shape.set", { shape: "one-end" })
                                 }
                             }
                             Item { Layout.fillWidth: true }
@@ -1079,7 +1088,7 @@ ApplicationWindow {
                                 objectName: "sensitivityCurveKind"
                                 enabled: _root._editable
                                 SegmentButton {
-                                    property string actionId: "sensitivity.kind.set"
+                                    actionId: "sensitivity.kind.set"
                                     objectName: "sensitivityKindBasic"
                                     tip: "Curvature and Output range, or a Start from pick."
                                     text: "Basic"
@@ -1087,7 +1096,7 @@ ApplicationWindow {
                                     onClicked: _root.act("kind.set", {kind: "basic"})
                                 }
                                 SegmentButton {
-                                    property string actionId: "sensitivity.kind.set"
+                                    actionId: "sensitivity.kind.set"
                                     objectName: "sensitivityKindAdvanced"
                                     tip: "Your own points, curve type and deadzone."
                                     text: "Advanced"
@@ -1112,7 +1121,7 @@ ApplicationWindow {
                                 }
                                 Row {
                                     SegmentButton {
-                                        property string actionId: "sensitivity.editing.set"
+                                        actionId: "sensitivity.editing.set"
                                         objectName: "sensitivityEditNormal"
                                         tip: _editingChoice.tip
                                         text: "Normal"
@@ -1121,7 +1130,7 @@ ApplicationWindow {
                                         onClicked: _root.act("editing.set", {which: "normal"})
                                     }
                                     SegmentButton {
-                                        property string actionId: "sensitivity.editing.set"
+                                        actionId: "sensitivity.editing.set"
                                         objectName: "sensitivityEditPrecision"
                                         tip: _editingChoice.tip
                                         text: "Precision"
@@ -1165,7 +1174,7 @@ ApplicationWindow {
                                         Repeater {
                                             model: ["Linear", "Gentle", "Very gentle", "Half speed"]
                                             Button {
-                                                property string actionId: "sensitivity.pick"
+                                                actionId: "sensitivity.pick"
                                                 required property string modelData
                                                 objectName: "sensitivity_" + _root._which + "Pick_" + modelData.replace(" ", "_")
                                                 text: modelData
@@ -1202,10 +1211,8 @@ ApplicationWindow {
                                                     visible: modelData.style === "" || modelData.style === _model.shape
                                                     text: modelData.text
                                                     checked: _model.gentle === modelData.key
-                                                    onClicked: {
-                                                        _root._model.setGentle(modelData.key)
-                                                        _root._commit()
-                                                    }
+                                                    actionId: "sensitivity.gentle.set"
+                                                    onClicked: _root.act("gentle.set", { at: modelData.key })
                                                 }
                                             }
                                         }
@@ -1475,7 +1482,7 @@ ApplicationWindow {
                                     text: "Precision mode"
                                 }
                                 Switch {
-                                    property string actionId: "sensitivity.precision.set"
+                                    actionId: "sensitivity.precision.set"
                                     id: _precisionSwitch
                                     objectName: "sensitivityPrecisionSwitch"
                                     enabled: _root._editable
@@ -1522,7 +1529,7 @@ ApplicationWindow {
                                         }
                                     }
                                     Button {
-                                        property string actionId: "sensitivity.button.bind"
+                                        actionId: "sensitivity.button.bind"
                                         id: _pressButton
                                         objectName: "sensitivityPressButton"
                                         text: "Bind Button"
@@ -1549,14 +1556,16 @@ ApplicationWindow {
                                         tip: "Hold gives precision while you hold the button down. Toggle turns it on with one press and off with the next."
                                         text: "Hold"
                                         checked: _model.works === "held"
-                                        onClicked: _root._choose("works", "held")
+                                        actionId: "sensitivity.works.set"
+                                        onClicked: _root.act("works.set", { works: "held" })
                                     }
                                     Choice {
                                         objectName: "sensitivityWorksSwitched"
                                         tip: _holdRadio.tip
                                         text: "Toggle"
                                         checked: _model.works === "switched"
-                                        onClicked: _root._choose("works", "switched")
+                                        actionId: "sensitivity.works.set"
+                                        onClicked: _root.act("works.set", { works: "switched" })
                                     }
                                 }
                             }
@@ -1606,7 +1615,7 @@ ApplicationWindow {
             }
             // Grey when the axis has no saved sensitivity or the profile runs.
             Button {
-                property string actionId: "sensitivity.remove"
+                actionId: "sensitivity.remove"
                 id: _removeButton
                 objectName: "sensitivityRemove"
                 enabled: _model.hasSensitivity && !_model.running
@@ -1616,7 +1625,7 @@ ApplicationWindow {
             Item { Layout.fillWidth: true }
             // With unsaved edits it asks first (onClosing).
             Button {
-                property string actionId: "sensitivity.cancel"
+                actionId: "sensitivity.cancel"
                 objectName: "sensitivityCancel"
                 text: "Cancel"
                 leftPadding: Style.dp(24)
@@ -1624,7 +1633,7 @@ ApplicationWindow {
                 onClicked: _root.act("cancel")
             }
             Button {
-                property string actionId: "sensitivity.save"
+                actionId: "sensitivity.save"
                 id: _saveButton
                 objectName: "sensitivitySave"
                 leftPadding: Style.dp(28)
@@ -1673,7 +1682,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     spacing: Style.dp(10)
                     CheckBox {
-                        property string actionId: "sensitivity.copyTo.tick"
+                        actionId: "sensitivity.copyTo.tick"
                         objectName: "sensitivityCopyTo_" + modelData.key
                         Layout.preferredWidth: Style.dp(160)
                         text: modelData.name
@@ -1709,7 +1718,7 @@ ApplicationWindow {
                 ToolTip.visible: _copyGoHover.hovered
                 ToolTip.text: "Axes you copy to count as edited until you choose Save."
                 Button {
-                    property string actionId: "sensitivity.copyTo.go"
+                    actionId: "sensitivity.copyTo.go"
                     id: _copyGo
                     objectName: "sensitivityCopyGo"
                     anchors.fill: parent
@@ -1810,7 +1819,7 @@ ApplicationWindow {
                     text: "Press a key or button. To stop, hold Esc."
                 }
                 Button {
-                    property string actionId: "sensitivity.press.cancel"
+                    actionId: "sensitivity.press.cancel"
                     objectName: "sensitivityPressCancel"
                     text: "Cancel"
                     Layout.alignment: Qt.AlignHCenter

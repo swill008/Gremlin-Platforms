@@ -251,7 +251,26 @@ ApplicationWindow {
                    function() { return pageOpen && typeof page.profilesTickAll === "function" },
                    "This page has no list of profiles.", function() { page.profilesTickAll() }),
             _plain("library.page.accept", "OK", function() { return pageOpen && page.mainEnabled && !busy }, "Nothing to accept.", acceptPage),
-            _plain("library.page.cancel", "Cancel", function() { return pageOpen }, "No page is open.", leavePage)
+            _plain("library.page.cancel", "Cancel", function() { return pageOpen }, "No page is open.", leavePage),
+            // The row menu's own items (S43-S50).
+            _rowAction("library.editDescription", "Edit Description", function() { return hasSel && free && !several }, one,
+                       function() { _details.editDescription() }),
+            _rowAction("library.remove", "Remove from Library…",
+                       function() { return free && hasSel && isDevice && !builtIn && !deviceConnected && !several },
+                       "Select a device that isn't plugged in.", askRemove, { destructive: true, undoable: true }),
+            _rowAction("library.deleteConfigurations", "Delete Configurations…",
+                       function() { return free && hasSel && isDevice && deviceConnected && !several && _kept(details.key).length > 0 },
+                       "Select a connected device that has saved configurations.", askDeleteSetups,
+                       { destructive: true, undoable: true }),
+            _rowAction("library.showInHistory", "Show in History", function() { return hasSel && !several }, one,
+                       function() { toMain("history", isSetup ? details.deviceKey : details.key) }),
+            _rowAction("library.moduleSetup.open", "Open Module Setup…", function() { return hasSel && !several && isDevice && stickHere },
+                       "Select a connected device first.", function() { toMain("moduleSetup", details.key) }),
+            _rowAction("library.deviceMap.open", "Open Device Mapping Editor",
+                       function() { return hasSel && !several && isDevice && stickHere },
+                       "Select a connected device first.", function() { toMain("deviceMappingEditor", details.key) }),
+            _rowAction("library.showOnHome", "Show on Home", function() { return hasSel && !several && isDevice && stickHere },
+                       "Select a connected device first.", function() { toMain("home", details.key) })
         ])
     }
     // The detail buttons' ids (LibraryButtons) and the actions they run.
@@ -413,8 +432,10 @@ ApplicationWindow {
     }
     function _undoHeader() {
         return [
-            { label: "Undo", enabled: free && undoText.length > 0, run: function() { _lib.undo() } },
-            { label: "Redo", enabled: free && redoText.length > 0, run: function() { _lib.redo() } }
+            { label: "Undo", enabled: free && undoText.length > 0, actionId: "library.undo",
+              run: function() { _lib.act("library.undo") } },
+            { label: "Redo", enabled: free && redoText.length > 0, actionId: "library.redo",
+              run: function() { _lib.act("library.redo") } }
         ]
     }
 
@@ -836,15 +857,22 @@ ApplicationWindow {
     // The row the menu is for ("" = empty space in the list).
     property string menuKey: ""
 
+    // A right-click menu row that runs one of the window's actions (its click is the action).
+    function _menuRow(id, text, enabled, opts) {
+        var o = opts || {}
+        o.actionId = id
+        return MenuModel.action(text, function() { _lib.act(id) }, enabled, o)
+    }
+
     function rowMenuModel() {
         if (!lib)
             return MenuModel.menu("", "", [], [])
         if (!menuKey.length)
             return MenuModel.menu("library-space", "Device Library", [
-                MenuModel.action("Import Device…", function() { _importFile.open() }, !busy),
-                MenuModel.action("Expand All", function() { _lib.lib.setAllOpen(true) }),
-                MenuModel.action("Collapse All", function() { _lib.lib.setAllOpen(false) }),
-                MenuModel.action("Device Library Settings…", function() { _lib.openPage("settings", null) }, !busy)
+                _menuRow("library.import", "Import Device…", !busy),
+                _menuRow("library.expandAll", "Expand All"),
+                _menuRow("library.collapseAll", "Collapse All"),
+                _menuRow("library.settings", "Device Library Settings…", !busy)
             ], [], _lib._undoHeader())
         var d = details
         var row = _rowOf(menuKey)
@@ -852,12 +880,13 @@ ApplicationWindow {
             var what = manyAction()
             var title = picked.length + (row && row.kind === "device" ? " devices" : " configurations")
             return MenuModel.menu("library-many", title, [
-                what === "delete" ? MenuModel.action("Delete…", function() { _lib.askMany() }, free, { danger: true }) : null,
-                what === "remove" ? MenuModel.action("Remove from Library…", function() { _lib.askMany() }, free, { danger: true }) : null,
+                what === "delete" ? _menuRow("library.delete", "Delete…", free, { danger: true }) : null,
+                what === "remove" ? _menuRow("library.delete", "Remove from Library…", free, { danger: true }) : null,
                 // A plugged-in stick among them: Remove greyed out, its tooltip
                 // says why, not an empty menu (D-10-MENU-TIPS).
                 what === "" && row && row.kind === "device"
                     ? MenuModel.action("Remove from Library…", function() {}, false, {
+                          actionId: "library.delete",
                           shownOff: true,
                           tip: "Remove from Library only works on devices that aren't plugged in." })
                     : null
@@ -868,61 +897,62 @@ ApplicationWindow {
             var tip = { shownOff: true, tip: stickHere ? "" : stickReason }
             return MenuModel.menu("library-setup", d.title || d.name, [
                 isActive ? null
-                    : MenuModel.action("Make Active", function() { _lib.openMakeActive() }, !busy && stickHere, tip),
+                    : _menuRow("library.makeActive", "Make Active", !busy && stickHere, tip),
                 isActive || isAutosave
-                    ? MenuModel.action("Save Configuration to Library…", function() { _lib.openSave() }, canSave) : null,
-                MenuModel.action("Edit Bindings…", function() { _lib.editBindings() }, !busy && stickHere, tip),
+                    ? _menuRow("library.save", "Save Configuration to Library…", canSave) : null,
+                _menuRow("library.editBindings", "Edit Bindings…", !busy && stickHere, tip),
                 isAutosave ? null
-                    : MenuModel.action("Copy to Another Stick…", function() { _lib.openCopy() }, canCopy),
-                MenuModel.action("Export…", function() { _lib.exportSaved() }, canExport),
+                    : _menuRow("library.copy", "Copy to Another Stick…", canCopy),
+                _menuRow("library.export", "Export…", canExport),
                 isAutosave ? null
-                    : MenuModel.action("Change vJoy Output…", function() { _lib.openOutput() }, canOutput),
-                MenuModel.action("Rename…", function() { _lib.startRename() }, free, { hint: "F2" }),
-                MenuModel.action("Edit Description", function() { _details.editDescription() }, free),
-                MenuModel.action("Show in History", function() { _lib.toMain("history", d.deviceKey) }),
-                MenuModel.action("Delete…", function() { _lib.askDelete() }, free, { danger: true })
+                    : _menuRow("library.output", "Change vJoy Output…", canOutput),
+                _menuRow("library.rename", "Rename…", free, { hint: "F2" }),
+                _menuRow("library.editDescription", "Edit Description", free),
+                _menuRow("library.showInHistory", "Show in History"),
+                _menuRow("library.delete", "Delete…", free, { danger: true })
             ], [], _lib._undoHeader())
         }
         if (builtIn)
             return MenuModel.menu("library-builtin", d.name + " · Internal input", [
-                MenuModel.action("Save Configuration to Library…", function() { _lib.openSave() }, canSave),
-                MenuModel.action("Edit Bindings…", function() { _lib.editBindings() }, !busy),
-                MenuModel.action("Export…", function() { _lib.exportCurrent() }, canExport),
-                MenuModel.action("Rename…", function() { _lib.startRename() }, free, { hint: "F2" }),
-                d.renamed === true ? MenuModel.action("Reset Name", function() { _lib.resetName() }, free) : null,
-                MenuModel.action("Edit Description", function() { _details.editDescription() }, free)
+                _menuRow("library.save", "Save Configuration to Library…", canSave),
+                _menuRow("library.editBindings", "Edit Bindings…", !busy),
+                _menuRow("library.export", "Export…", canExport),
+                _menuRow("library.rename", "Rename…", free, { hint: "F2" }),
+                d.renamed === true ? _menuRow("library.resetName", "Reset Name", free) : null,
+                _menuRow("library.editDescription", "Edit Description", free)
             ], [], _lib._undoHeader())
         var connected = d.connected === true
         // D-10-DELETE-CLARITY: the title names the state the delete items
         // depend on; each one's tooltip says what it does (D-10-MENU-TIPS).
         var stateText = connected ? "Connected" : (d.state === "deleted" ? "Deleted" : "Not connected")
         return MenuModel.menu("library-device", d.name + " · " + stateText, [
-            MenuModel.action("Save Configuration to Library…", function() { _lib.openSave() }, canSave),
-            MenuModel.action("Edit Bindings…", function() { _lib.editBindings() }, !busy && stickHere),
-            MenuModel.action("Copy to Another Stick…", function() { _lib.openCopy() }, canCopy),
-            MenuModel.action("Export…", function() { _lib.exportCurrent() }, canExport),
-            MenuModel.action("Swap with Another Stick…", function() { _lib.openSwap() }, canSwap),
-            MenuModel.action("Change vJoy Output…", function() { _lib.openOutput() }, canOutput),
-            MenuModel.action("Rename…", function() { _lib.startRename() }, free, { hint: "F2" }),
-            d.renamed === true ? MenuModel.action("Reset Name", function() { _lib.resetName() }, free) : null,
-            MenuModel.action("Edit Description", function() { _details.editDescription() }, free),
+            _menuRow("library.save", "Save Configuration to Library…", canSave),
+            _menuRow("library.editBindings", "Edit Bindings…", !busy && stickHere),
+            _menuRow("library.copy", "Copy to Another Stick…", canCopy),
+            _menuRow("library.export", "Export…", canExport),
+            _menuRow("library.swap", "Swap with Another Stick…", canSwap),
+            _menuRow("library.output", "Change vJoy Output…", canOutput),
+            _menuRow("library.rename", "Rename…", free, { hint: "F2" }),
+            d.renamed === true ? _menuRow("library.resetName", "Reset Name", free) : null,
+            _menuRow("library.editDescription", "Edit Description", free),
             // It has a card on Home: plugged in, or a module file here.
-            MenuModel.action("Open Module Setup…", function() { _lib.toMain("moduleSetup", d.key) }, stickHere),
-            MenuModel.action("Open Device Mapping Editor", function() { _lib.toMain("deviceMappingEditor", d.key) }, stickHere),
-            MenuModel.action("Show on Home", function() { _lib.toMain("home", d.key) }, stickHere),
-            MenuModel.action("Show in History", function() { _lib.toMain("history", d.key) }),
+            _menuRow("library.moduleSetup.open", "Open Module Setup…", stickHere),
+            _menuRow("library.deviceMap.open", "Open Device Mapping Editor", stickHere),
+            _menuRow("library.showOnHome", "Show on Home", stickHere),
+            _menuRow("library.showInHistory", "Show in History"),
             row && row.hasChildren
-                ? MenuModel.action(row.open ? "Collapse" : "Expand", function() { _lib.lib.toggleOpen(d.key) })
+                ? MenuModel.action(row.open ? "Collapse" : "Expand", function() { _lib.act("library.toggle", { row: d.key }) },
+                                  true, { actionId: "library.toggle" })
                 : null,
             connected ? null
-                : MenuModel.action("Remove from Library…", function() { _lib.askRemove() }, free,
+                : _menuRow("library.remove", "Remove from Library…", free,
                                    { danger: true, tip: "The Library no longer keeps it or its configurations" }),
             connected
-                ? MenuModel.action("Clear Setup…", function() { _lib.askClearSetup() }, free,
+                ? _menuRow("library.clearSetup", "Clear Setup…", free,
                                    { danger: true, tip: "This removes its settings. The stick stays plugged in." })
                 : null,
             connected && _kept(d.key).length > 0
-                ? MenuModel.action("Delete Configurations…", function() { _lib.askDeleteSetups() }, free,
+                ? _menuRow("library.deleteConfigurations", "Delete Configurations…", free,
                                    { danger: true, tip: "This removes only the configurations. Its settings stay." })
                 : null
         ], [], _lib._undoHeader())
@@ -1080,11 +1110,11 @@ ApplicationWindow {
             ThemedMenu {
                 id: _fileMenu
                 title: "File"
-                ThemedMenuItem { command: "library.import" }
-                ThemedMenuItem { command: "library.export" }
-                ThemedMenuItem { command: "library.openFolder" }
+                ThemedMenuItem { actionId: "library.import"; owner: _lib._actions }
+                ThemedMenuItem { actionId: "library.export"; owner: _lib._actions }
+                ThemedMenuItem { actionId: "library.openFolder"; owner: _lib._actions }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { command: "library.close" }
+                ThemedMenuItem { actionId: "library.close"; owner: _lib._actions }
             }
             ThemedMenu {
                 id: _editMenu
@@ -1093,7 +1123,7 @@ ApplicationWindow {
                 ThemedMenuItem {
                     id: _undoItem
                     objectName: "libraryUndoItem"
-                    command: "library.undo"
+                    actionId: "library.undo"; owner: _lib._actions
                     hint: "Ctrl+Z"
                     shown: _lib.undoText.length > 0
                     ToolTip.visible: hovered && _lib.undoTitle.length > 0
@@ -1102,28 +1132,28 @@ ApplicationWindow {
                 ThemedMenuItem {
                     id: _redoItem
                     objectName: "libraryRedoItem"
-                    command: "library.redo"
+                    actionId: "library.redo"; owner: _lib._actions
                     hint: "Ctrl+Y"
                     shown: _lib.redoText.length > 0
                     ToolTip.visible: hovered && _lib.redoTitle.length > 0
                     ToolTip.text: _lib.redoTitle
                 }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { command: "library.rename"; hint: "F2" }
-                ThemedMenuItem { command: "library.delete"; danger: true }
+                ThemedMenuItem { actionId: "library.rename"; owner: _lib._actions; hint: "F2" }
+                ThemedMenuItem { actionId: "library.delete"; owner: _lib._actions; danger: true }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { command: "library.tidy" }
+                ThemedMenuItem { actionId: "library.tidy"; owner: _lib._actions }
             }
             ThemedMenu {
                 id: _deviceMenu
                 title: "Device"
-                ThemedMenuItem { command: "library.save" }
-                ThemedMenuItem { command: "library.makeActive" }
-                ThemedMenuItem { command: "library.editBindings" }
+                ThemedMenuItem { actionId: "library.save"; owner: _lib._actions }
+                ThemedMenuItem { actionId: "library.makeActive"; owner: _lib._actions }
+                ThemedMenuItem { actionId: "library.editBindings"; owner: _lib._actions }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { command: "library.copy" }
-                ThemedMenuItem { command: "library.swap" }
-                ThemedMenuItem { command: "library.output" }
+                ThemedMenuItem { actionId: "library.copy"; owner: _lib._actions }
+                ThemedMenuItem { actionId: "library.swap"; owner: _lib._actions }
+                ThemedMenuItem { actionId: "library.output"; owner: _lib._actions }
             }
             ThemedMenu {
                 id: _viewMenu
@@ -1132,24 +1162,24 @@ ApplicationWindow {
                     model: ["connected", "notConnected", "deleted"]
                     delegate: ThemedMenuItem {
                         required property string modelData
-                        command: "library.filter." + modelData
+                        actionId: "library.filter." + modelData; owner: _lib._actions
                     }
                 }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { command: "library.expandAll" }
-                ThemedMenuItem { command: "library.collapseAll" }
+                ThemedMenuItem { actionId: "library.expandAll"; owner: _lib._actions }
+                ThemedMenuItem { actionId: "library.collapseAll"; owner: _lib._actions }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { command: "library.search"; hint: "Ctrl+F" }
+                ThemedMenuItem { actionId: "library.search"; owner: _lib._actions; hint: "Ctrl+F" }
             }
             ThemedMenu {
                 id: _settingsMenu
                 title: "Settings"
-                ThemedMenuItem { command: "library.settings" }
+                ThemedMenuItem { actionId: "library.settings"; owner: _lib._actions }
             }
             ThemedMenu {
                 id: _helpMenu
                 title: "Help"
-                ThemedMenuItem { command: "library.help"; hint: "F1" }
+                ThemedMenuItem { actionId: "library.help"; owner: _lib._actions; hint: "F1" }
             }
         }
 
@@ -1608,6 +1638,7 @@ ApplicationWindow {
         MessageLine {
             id: _message
             objectName: "libraryMessage"
+            undoActionId: "library.undo"
             Layout.fillWidth: true
             // The Undo link only while there is something to undo.
             busy: !_lib.free || _lib.undoText.length === 0
@@ -1661,8 +1692,10 @@ ApplicationWindow {
                     redoTip: _lib.redoTitle
                     lastChange: _lib.undoTitle.length ? "Last change: " + _lib.undoTitle : ""
                     undone: _lib.justUndid && _lib.redoTitle.length ? "Undone: " + _lib.redoTitle : ""
-                    onUndo: _lib.undo()
-                    onRedo: _lib.redo()
+                    undoActionId: "library.undo"
+                    redoActionId: "library.redo"
+                    onUndo: _lib.act("library.undo")
+                    onRedo: _lib.act("library.redo")
                 }
                 // Takes what the status and the last change leave, to the right edge,
                 // and shortens its front when that is less than the folder's text.

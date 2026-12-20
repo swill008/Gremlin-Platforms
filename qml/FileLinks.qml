@@ -96,6 +96,7 @@ ColumnLayout {
                     color: _row.here ? Style.fgMuted : Style.warn
                 }
                 Button {
+                    noAction: "Only opens the file chooser; the chosen file is the link."
                     objectName: "fileLinkButton"
                     text: "Link…"
                     onClicked: {

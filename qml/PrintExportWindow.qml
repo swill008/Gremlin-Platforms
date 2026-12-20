@@ -485,13 +485,13 @@ Window {
                 RowLayout {
                     enabled: _win.onPaper
                     RadioButton {
-                        property string actionId: "printExport.orientation.portrait"
+                        actionId: "printExport.orientation.portrait"
                         text: "Portrait"
                         checked: !_win.setup.landscape
                         onClicked: _win.act("orientation.portrait")
                     }
                     RadioButton {
-                        property string actionId: "printExport.orientation.landscape"
+                        actionId: "printExport.orientation.landscape"
                         text: "Landscape"
                         checked: !!_win.setup.landscape
                         onClicked: _win.act("orientation.landscape")
@@ -512,14 +512,14 @@ Window {
                 Label { objectName: "printPage"; text: "Page"; color: Style.fgMuted }
                 RowLayout {
                     RadioButton {
-                        property string actionId: "printExport.page.dark"
+                        actionId: "printExport.page.dark"
                         objectName: "printDark"
                         text: "Dark"
                         checked: !_win.setup.light
                         onClicked: _win.act("page.dark")
                     }
                     RadioButton {
-                        property string actionId: "printExport.page.light"
+                        actionId: "printExport.page.light"
                         objectName: "printLight"
                         text: "Light"
                         checked: !!_win.setup.light
@@ -528,7 +528,7 @@ Window {
                 }
                 // Off: the background plane is left out (07 S123).
                 CheckBox {
-                    property string actionId: "printExport.background.include"
+                    actionId: "printExport.background.include"
                     objectName: "printIncludeBg"
                     text: "Include background"
                     checked: _win.includeBg
@@ -574,7 +574,7 @@ Window {
                             onValueModified: _win.host.setPrint("scale", value)
                         }
                         CheckBox {
-                            property string actionId: "printExport.freeform"
+                            actionId: "printExport.freeform"
                             objectName: "printFreeform"
                             text: "Freeform (As Drawn)"
                             checked: !_win.onPaper
@@ -599,7 +599,7 @@ Window {
                 Item { Layout.fillHeight: true }
 
                 Button {
-                    property string actionId: "printExport.print"
+                    actionId: "printExport.print"
                     Layout.fillWidth: true
                     text: "Print…"
                     onClicked: _win.act("print")
@@ -607,7 +607,7 @@ Window {
                 // One export at a time (07 S101): written in the
                 // background, the window stays usable meanwhile.
                 Button {
-                    property string actionId: "printExport.export.pdf"
+                    actionId: "printExport.export.pdf"
                     objectName: "printExportPdf"
                     Layout.fillWidth: true
                     text: "Export PDF…"
@@ -617,7 +617,7 @@ Window {
                 RowLayout {
                     Layout.fillWidth: true
                     Button {
-                        property string actionId: "printExport.export.png"
+                        actionId: "printExport.export.png"
                         objectName: "printExportPng"
                         Layout.fillWidth: true
                         text: "Export PNG…"
@@ -625,7 +625,7 @@ Window {
                         onClicked: _win.act("export.png")
                     }
                     Button {
-                        property string actionId: "printExport.export.jpg"
+                        actionId: "printExport.export.jpg"
                         objectName: "printExportJpg"
                         Layout.fillWidth: true
                         text: "Export JPG…"
@@ -650,7 +650,7 @@ Window {
                     text: "Exporting…"
                 }
                 Button {
-                    property string actionId: "printExport.close"
+                    actionId: "printExport.close"
                     Layout.fillWidth: true
                     text: "Close"
                     onClicked: _win.act("close")

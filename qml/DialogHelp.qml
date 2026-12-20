@@ -574,8 +574,8 @@ ApplicationWindow {
     }
 
     // Ctrl+F: the search box's own (SearchBox, 01 S141).
-    Shortcut { sequence: "F3"; onActivated: _win.step(1) }
-    Shortcut { sequence: "Shift+F3"; onActivated: _win.step(-1) }
+    Shortcut { sequence: "F3"; onActivated: Commands.runOwn(_win._acts, "help.search.next") }
+    Shortcut { sequence: "Shift+F3"; onActivated: Commands.runOwn(_win._acts, "help.search.previous") }
 
     ColumnLayout {
         anchors.fill: parent

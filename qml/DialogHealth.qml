@@ -689,24 +689,24 @@ ApplicationWindow {
         // Read before ThemedMenu hides what cannot be used: a handler of the
         // opening signal here can run after it, too late for the first right-click.
         beforeShow: function() { fixes = _model.fixes() }
-        // Each row is a declared action of this window (command: its id).
+        // Each row is one of this window's declared actions (actionId; owner: its token).
         ThemedMenuItem {
-            command: "health.open"
+            actionId: "health.open"; owner: _root._actions
         }
         ThemedMenuItem {
             objectName: "healthChangeTarget"
-            command: "health.changeTarget"
+            actionId: "health.changeTarget"; owner: _root._actions
         }
         ThemedMenuItem {
             objectName: "healthRemoveBinding"
-            command: "health.removeBinding"
+            actionId: "health.removeBinding"; owner: _root._actions
         }
         ThemedMenuItem {
-            command: "health.copyText"
+            actionId: "health.copyText"; owner: _root._actions
         }
         ThemedMenuItem {
             objectName: "healthUndo"
-            command: "health.undo"
+            actionId: "health.undo"; owner: _root._actions
         }
     }
 

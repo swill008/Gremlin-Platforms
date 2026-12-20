@@ -162,6 +162,8 @@ T.Popup {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
+                    // 13 S127: the command or action the row runs.
+                    property string actionId: String(_row.modelData.id || "")
                     onPositionChanged: _palette.pick = _row.index
                     onClicked: _palette.runPick(_row.index)
                 }

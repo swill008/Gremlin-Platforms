@@ -182,6 +182,7 @@ Item {
             CheckBox {
                 id: _tick
                 objectName: "searchTagTick"
+                noAction: "Only adds or takes out the tag filter, a value."
                 visible: _box.tagWindow !== ""
                 Layout.preferredHeight: _box.boxHeight
                 topPadding: 0
@@ -277,6 +278,7 @@ Item {
                                 border.width: Style.dp(1)
                                 // A click on the words: back into text.
                                 MouseArea {
+                                    property string noAction: "Only puts a tag back into the search text to edit."
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: _box.editTag(_chip.index)
@@ -304,6 +306,7 @@ Item {
                                         color: _chipArea.containsMouse ? Style.fgStrong : Style.fgMuted
                                     }
                                     MouseArea {
+                                        property string noAction: "Only takes a tag out of the search text."
                                         id: _chipArea
                                         anchors.fill: parent
                                         hoverEnabled: true
@@ -328,6 +331,7 @@ Item {
                     ToolTip.visible: _clearArea.containsMouse
                     ToolTip.text: "Clear the search (Esc)"
                     MouseArea {
+                        property string noAction: "Only empties the search text, a value."
                         id: _clearArea
                         anchors.fill: parent
                         anchors.margins: -Style.dp(4)

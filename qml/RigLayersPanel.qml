@@ -115,8 +115,9 @@ Rectangle {
         if (hits.length === 1)
             return { row: hits[0] }
         if (hits.length)
-            return { error: "More than one row is called '" + name + "': " + hits.map(rowKey).join(", ") + "." }
-        return { error: "No row called '" + name + "'." }
+            return { error: "More than one row is called '" + name + "': " + hits.map(rowKey).join(", ") + ".",
+                     code: "bad_args" }
+        return { error: "No row called '" + name + "'.", code: "not_found" }
     }
 
     // Moves the row so it sits just above another (a row key or shown name;

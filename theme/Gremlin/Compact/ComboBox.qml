@@ -31,6 +31,7 @@ T.ComboBox {
     // Rows and list in the menus' style (Gremlin.Menus); long lists get a
     // search box.
     delegate: Menus.DropdownRow {
+        noAction: "Only picks a value of the drop-down list."
         combo: control
     }
 

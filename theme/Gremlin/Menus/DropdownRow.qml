@@ -12,6 +12,11 @@ import Gremlin.Style
 T.ItemDelegate {
     id: control
 
+    // 13 S119, S127: the action this control runs (its window's action list), or
+    // why it has none. window.read rows give it as "action" (and "exempt").
+    property string actionId: ""
+    property string noAction: ""
+
     required property int index
     // The ComboBox this row belongs to.
     property var combo: null

@@ -38,6 +38,7 @@ const COUNTED: &[&str] = &[
     "JGToolButton",
     "ConfigSectionButton",
     "TesterButton",
+    "RecordButton",
     "CheckBox",
     "Switch",
     "RadioButton",
@@ -154,6 +155,17 @@ struct Element {
     open: usize,
     /// Brace depth the element starts at (0 = the file's root element).
     depth: usize,
+    /// `component Name: Type {`: an inline component's definition (its uses are checked).
+    component: Option<String>,
+}
+
+/// The inline component name before `start` (`component Name: ` on the same line), if any.
+fn component_name(masked: &str, start: usize) -> Option<String> {
+    let line = masked[..start].rsplit('\n').next().unwrap_or("");
+    let rest = line.trim_end().strip_suffix(':')?.trim_end();
+    let mut words = rest.split_whitespace().rev();
+    let name = words.next()?;
+    (words.next() == Some("component")).then(|| name.to_owned())
 }
 
 /// Every `Name {` in the masked text (strings skipped).
@@ -190,6 +202,7 @@ fn elements(masked: &str) -> Vec<Element> {
                         start,
                         open: j,
                         depth,
+                        component: component_name(masked, start),
                     });
                 }
             }
@@ -236,6 +249,13 @@ enum Value {
 
 /// The value of property `key` set in `own` (an assignment, not a `property` declaration).
 fn property(own: &str, key: &str) -> Option<Value> {
+    property_in(own, key, false)
+}
+
+/// As `property`; with `declared`, a `property string <key>: <value>` declaration with a
+/// value counts too (a mouse area or tap handler has no such property of its own, so it
+/// declares it inline, CONTRACT section 1).
+fn property_in(own: &str, key: &str, declared: bool) -> Option<Value> {
     let mut from = 0;
     while let Some(p) = own[from..].find(key) {
         let at = from + p;
@@ -249,7 +269,7 @@ fn property(own: &str, key: &str) -> Option<Value> {
         }
         let prefix = own[..at].trim_end();
         let last_two: Vec<&str> = prefix.split_whitespace().rev().take(2).collect();
-        if last_two.len() == 2 && last_two[1] == "property" {
+        if last_two.len() == 2 && last_two[1] == "property" && !(declared && last_two[0] == "string") {
             continue; // `property string actionId: ""` declares it
         }
         if prefix.ends_with("property") {
@@ -300,29 +320,55 @@ fn line_of(text: &str, at: usize) -> usize {
 fn scan_qml(text: &str) -> Scan {
     let masked = mask_comments(text);
     let mut scan = Scan::default();
-    for el in elements(&masked) {
-        let counted = COUNTED.contains(&el.kind.as_str());
+    let all = elements(&masked);
+    // `component Toggle: Button { ... }`: a use of Toggle is a counted control too; when the
+    // definition itself sets `actionId` / `command` / `noAction`, every use has it.
+    let mut local: Vec<String> = Vec::new();
+    let mut local_done: Vec<String> = Vec::new();
+    for e in all.iter().filter(|e| COUNTED.contains(&e.kind.as_str())) {
+        let Some(name) = e.component.clone() else { continue };
+        let Some(close) = match_brace(masked.as_bytes(), e.open) else { continue };
+        let own = own_text(&masked, e.open, close);
+        let set = matches!(property(&own, "actionId"), Some(Value::Binding))
+            || matches!(property(&own, "actionId"), Some(Value::Literal(ref id)) if !id.trim().is_empty())
+            || property(&own, "command").is_some()
+            || matches!(property(&own, "noAction"), Some(Value::Literal(ref r)) if words(r) >= 3);
+        if set {
+            local_done.push(name.clone());
+        }
+        local.push(name);
+    }
+    for el in all {
+        let counted = COUNTED.contains(&el.kind.as_str()) || local.contains(&el.kind);
         let link = LINKS.contains(&el.kind.as_str());
         let Some(close) = match_brace(masked.as_bytes(), el.open) else {
             continue;
         };
         let own = own_text(&masked, el.open, close);
-        let action = property(&own, "actionId").or_else(|| property(&own, "command"));
+        let action = property_in(&own, "actionId", link).or_else(|| property(&own, "command"));
         if let Some(Value::Literal(id)) = &action {
             scan.ids.push((line_of(text, el.start), id.clone()));
         }
-        if el.depth == 0 || !(counted || link) {
-            continue; // a file's root element defines the control; it is not a use
+        // A file's root element defines the control, and so does an inline component of a
+        // counted type (its uses are checked); an inline mouse area's own handler acts, so it
+        // is checked where it is defined.
+        if el.depth == 0 || (counted && el.component.is_some()) || !(counted || link) {
+            continue;
         }
         if link && !HANDLERS.iter().any(|h| property(&own, h).is_some()) {
             continue; // a mouse area that only hovers or tracks does not act
+        }
+        if local_done.contains(&el.kind) && property(&own, "actionId").is_none()
+            && property(&own, "noAction").is_none()
+        {
+            continue; // its inline component's definition names the action
         }
         let finding = |why: &str| Finding {
             line: line_of(text, el.start),
             kind: el.kind.clone(),
             why: why.to_owned(),
         };
-        match (&action, property(&own, "noAction")) {
+        match (&action, property_in(&own, "noAction", link)) {
             (Some(Value::Literal(id)), _) if id.trim().is_empty() => {
                 scan.findings.push(finding("empty actionId"));
             }
@@ -594,6 +640,25 @@ mod scanner {
             why("Button { readonly property string noAction: \"x y z\" }").len(),
             1
         );
+    }
+
+    #[test]
+    fn a_link_may_declare_its_action_inline() {
+        assert!(why("Item {\n MouseArea { property string actionId: \"a.b\"; onClicked: x() }\n}").is_empty());
+        assert!(why("Item {\n TapHandler { property string noAction: \"only shows a tip\"; onTapped: x() }\n}").is_empty());
+        assert_eq!(why("Item {\n MouseArea { property string actionId: \"\"; onClicked: x() }\n}").len(), 1);
+    }
+
+    /// Fails on the old code: an inline component's definition was taken for a use and its
+    /// uses (`Toggle { }`) went unchecked.
+    #[test]
+    fn an_inline_component_is_a_definition_and_its_uses_count() {
+        let f = why("component Toggle: Button { checkable: true }\nToggle { text: \"A\" }\nToggle { actionId: \"a.b\" }");
+        assert_eq!(f, vec!["Toggle no actionId and no noAction".to_owned()]);
+        let d = why("component Del: Button { actionId: \"a.del\" }\nDel { }");
+        assert!(d.is_empty());
+        let g = why("component Grip: MouseArea { onPressed: x() }\nGrip { }");
+        assert_eq!(g, vec!["MouseArea no actionId and no noAction".to_owned()]);
     }
 
     #[test]

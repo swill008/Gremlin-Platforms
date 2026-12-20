@@ -12,6 +12,7 @@ import Gremlin.Style
 import Gremlin.UI
 
 import "control_menu.js" as ControlMenu
+import "helpers.js" as Helpers
 
 // One pad's section on the Xbox Output View (03 S139, D-XBOX-PADS): a
 // header that folds it ("Xbox 360 N", what drives it, how many controls are
@@ -110,8 +111,16 @@ Rectangle {
     ContextMenu {
         id: _rowMenu
         build: function() {
+            var parts = String(_root._menuKey).split(":")
             return ControlMenu.findUsesMenu("xbox-output-row", _root._menuTitle,
-                                            _root.findQuery(_root._menuKey))
+                                            _root.findQuery(_root._menuKey),
+                                            { owner: "", id: "xboxView.findUses",
+                                              run: function(id, args) {
+                                                  var main = Helpers.mainWindow()
+                                                  return main ? main.runOwnAction(id, args) : undefined
+                                              },
+                                              args: { pad: Number(_root.padId),
+                                                      control: parts[1] + " " + parts.slice(2).join(":") } })
         }
     }
 

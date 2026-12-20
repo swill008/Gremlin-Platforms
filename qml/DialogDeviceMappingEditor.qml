@@ -200,10 +200,11 @@ ApplicationWindow {
             // Listed during an edit too: switching asks to save first.
             checkable: true
             checked: name === _editorWin.targetName
+            actionId: "deviceMap.device.open"
             onTriggered: {
                 // A click flips 'checked': the tick follows the device shown.
                 checked = Qt.binding(() => name === _editorWin.targetName)
-                _editorWin.openForDevice(name, guid)
+                _editorWin.act("device.open", { row: guid.length ? guid : label })
             }
         }
         // File → Device: the devices to switch to, under their own heading.
@@ -1185,15 +1186,12 @@ ApplicationWindow {
               { shortcut: "Ctrl+H", enabled: function() { return _editorWin.targetName.length > 0 }, reason: function() { return ND } }),
             a("device.open", "Device",
               function(args) {
-                  var rows = _devices.listRows() || []
-                  var want = String(args.row).toLowerCase()
-                  for (var i = 0; i < rows.length; i++) {
-                      if (String(rows[i].label || rows[i].name).toLowerCase() === want)
-                          return _editorWin.openForDevice(rows[i].name, rows[i].guid)
-                  }
-                  return { error: "No device called '" + args.row + "'." }
+                  var r = Commands.matchRow(_devices.listRows() || [], args.row,
+                                            function(d) { return String(d.label || d.name) },
+                                            function(d) { return String(d.guid || "") })
+                  return _editorWin.openForDevice(r.name, r.guid)
               },
-              { args: [ { name: "row", type: "string", required: true, about: "The device's shown name.",
+              { args: [ { name: "row", type: "string", required: true, about: "The device's shown name, or its GUID when two share a name.",
                           choices: function() { return (_devices.listRows() || []).map(function(r) { return String(r.label || r.name) }) } } ] }),
             a("device.menu", "Choose a Device", function() { return _editorWin.openDeviceMenu() }),
             a("template.save", "Save Layout as Template…", function() { if ((_editorWin.layoutNow() || []).length > 0) _templateNameDlg.open() },
@@ -1231,12 +1229,8 @@ ApplicationWindow {
               { shortcut: "Ctrl+Shift+B", enabled: editing_, reason: needEdit }),
             a("layout.copyFrom", "Copy Device Map from Device",
               function(args) {
-                  var rows = _editorWin.savedLayouts || []
-                  for (var i = 0; i < rows.length; i++) {
-                      if (String(rows[i].name).toLowerCase() === String(args.row).toLowerCase())
-                          return _editorWin.openCopyLayout(rows[i])
-                  }
-                  return { error: "No saved layout called '" + args.row + "'." }
+                  return _editorWin.openCopyLayout(Commands.matchRow(_editorWin.savedLayouts || [], args.row,
+                                                                     function(r) { return String(r.name) }))
               },
               { args: [ { name: "row", type: "string", required: true, about: "The device whose layout to copy.",
                           choices: function() { return (_editorWin.savedLayouts || []).map(function(r) { return r.name }) } } ],
@@ -1405,17 +1399,11 @@ ApplicationWindow {
             a("chip.add", "Add a chip from the pool",
               function(args) {
                   var e = ed()
-                  var items = _editorWin.resItems || []
-                  var want = String(args.row).toLowerCase()
-                  for (var i = 0; i < items.length; i++) {
-                      var shown = String(items[i].friendly || e.hardwareLabel(items[i].kind, items[i].hwId))
-                      if (shown.toLowerCase() === want) {
-                          e.addChiplet(items[i].kind, items[i].hwId, e.fxToX(Number(args.x)), e.fyToY(Number(args.y)), _opts.values["chip-only"] === true)
-                          _editorWin.refreshReservoir()
-                          return
-                      }
-                  }
-                  return { error: "No pool chip called '" + args.row + "'." }
+                  var it = Commands.matchRow(_editorWin.resItems || [], args.row, function(c) {
+                      return String(c.friendly || e.hardwareLabel(c.kind, c.hwId))
+                  })
+                  e.addChiplet(it.kind, it.hwId, e.fxToX(Number(args.x)), e.fyToY(Number(args.y)), _opts.values["chip-only"] === true)
+                  _editorWin.refreshReservoir()
               },
               { args: [ { name: "row", type: "string", required: true, about: "The pool chip's shown name." },
                         { name: "x", type: "number", required: true, about: "Left to right, 0 to 1 of the page." },
@@ -3067,7 +3055,7 @@ ApplicationWindow {
         id: _cmdItemComp
         ThemedMenuItem {
             property string cmdId: ""
-            property string actionId: "deviceMap." + cmdId
+            actionId: "deviceMap." + cmdId
             // Worked out again each time its menu opens (cmdRev goes up in
             // refreshCommandTexts): what the editor's state changes without
             // telling (a picture's shape, the stacking) is read fresh (07 S161).
@@ -3599,20 +3587,20 @@ ApplicationWindow {
                       : "This device's background stays. Nothing is saved until you save, and Undo puts the old layout back."
             }
             CheckBox {
-                property string noAction: "A tick that Copy Device Map reads when it runs."
+                noAction: "A tick that Copy Device Map reads when it runs."
                 id: _copyBg
                 objectName: "dmeCopyBgTick"
                 checked: false
                 text: "Copy the background too"
             }
             CheckBox {
-                property string noAction: "A tick that Copy Device Map reads when it runs."
+                noAction: "A tick that Copy Device Map reads when it runs."
                 id: _copyMirror
                 checked: true
                 text: "Mirror left to right (for the other hand's stick)"
             }
             CheckBox {
-                property string noAction: "Only sets the Mirror pictures option value."
+                noAction: "Only sets the Mirror pictures option value."
                 text: "Mirror images too"
                 enabled: _copyMirror.checked
                 checked: _opts.values["mirror-pictures"] === true
@@ -3622,12 +3610,12 @@ ApplicationWindow {
                 Layout.alignment: Qt.AlignRight
                 spacing: Style.dp(8)
                 Button {
-                    property string actionId: "deviceMap.copyLayout.cancel"
+                    actionId: "deviceMap.copyLayout.cancel"
                     text: "Cancel"
                     onClicked: _editorWin.act("copyLayout.cancel")
                 }
                 Button {
-                    property string actionId: "deviceMap.copyLayout.apply"
+                    actionId: "deviceMap.copyLayout.apply"
                     text: _editorWin._copyFrom && _editorWin._copyFrom.template ? "Apply Template" : "Copy Device Map"
                     highlighted: true
                     onClicked: _editorWin.act("copyLayout.apply", {mirror: _copyMirror.checked, background: _copyBg.checked})
@@ -3686,12 +3674,12 @@ ApplicationWindow {
                 Layout.alignment: Qt.AlignRight
                 spacing: Style.dp(8)
                 Button {
-                    property string actionId: "deviceMap.style.cancel"
+                    actionId: "deviceMap.style.cancel"
                     text: "Cancel"
                     onClicked: _editorWin.act("style.cancel")
                 }
                 Button {
-                    property string actionId: "deviceMap.style.save"
+                    actionId: "deviceMap.style.save"
                     id: _styleSave
                     text: "Save"
                     highlighted: true
@@ -3766,12 +3754,12 @@ ApplicationWindow {
                 Layout.alignment: Qt.AlignRight
                 spacing: Style.dp(8)
                 Button {
-                    property string actionId: "deviceMap.templateName.cancel"
+                    actionId: "deviceMap.templateName.cancel"
                     text: "Cancel"
                     onClicked: _editorWin.act("templateName.cancel")
                 }
                 Button {
-                    property string actionId: "deviceMap.templateName.save"
+                    actionId: "deviceMap.templateName.save"
                     id: _templateSave
                     text: "Save"
                     highlighted: true
@@ -3843,17 +3831,17 @@ ApplicationWindow {
                         text: modelData.name + "  ·  " + modelData.count + (modelData.count === 1 ? " item" : " items")
                     }
                     Button {
-                        property string actionId: "deviceMap.templates.rename"
+                        actionId: "deviceMap.templates.rename"
                         text: "Rename"
                         onClicked: _editorWin.act("templates.rename", {row: modelData.name})
                     }
                     Button {
-                        property string actionId: "deviceMap.templates.export"
+                        actionId: "deviceMap.templates.export"
                         text: "Export…"
                         onClicked: _editorWin.act("templates.export", {row: modelData.name})
                     }
                     DangerButton {
-                        property string actionId: "deviceMap.templates.delete"
+                        actionId: "deviceMap.templates.delete"
                         objectName: "templateDelete"
                         text: "Delete"
                         onClicked: _editorWin.act("templates.delete", {row: modelData.name})
@@ -3869,13 +3857,13 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 spacing: Style.dp(8)
                 Button {
-                    property string actionId: "deviceMap.templates.import"
+                    actionId: "deviceMap.templates.import"
                     text: "Import…"
                     onClicked: _editorWin.act("templates.import")
                 }
                 Item { Layout.fillWidth: true }
                 Button {
-                    property string actionId: "deviceMap.templates.close"
+                    actionId: "deviceMap.templates.close"
                     text: "Close"
                     onClicked: _editorWin.act("templates.close")
                 }
@@ -3985,19 +3973,19 @@ ApplicationWindow {
                     _editorWin.refreshTemplates()
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.mapping.edit"
+                    actionId: "deviceMap.mapping.edit"
                     text: "Edit Mapping"
                     hint: "Ctrl+E"
                     enabled: _editorWin.canEnterEdit
                     onTriggered: _editorWin.act("mapping.edit")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.mapping.save"; text: "Save"; hint: "Ctrl+S"; enabled: _editorWin.editing; onTriggered: _editorWin.act("mapping.save")}
+                    actionId: "deviceMap.mapping.save"; text: "Save"; hint: "Ctrl+S"; enabled: _editorWin.editing; onTriggered: _editorWin.act("mapping.save")}
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.mapping.cancel"; text: "Cancel"; hint: "Ctrl+Shift+W"; enabled: _editorWin.editing; onTriggered: _editorWin.act("mapping.cancel")}
+                    actionId: "deviceMap.mapping.cancel"; text: "Cancel"; hint: "Ctrl+Shift+W"; enabled: _editorWin.editing; onTriggered: _editorWin.act("mapping.cancel")}
                 // This map's saved versions.
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.history.open"
+                    actionId: "deviceMap.history.open"
                     text: "History"
                     hint: "Ctrl+H"
                     enabled: _editorWin.targetName.length > 0
@@ -4014,7 +4002,7 @@ ApplicationWindow {
                     enabled: _editorWin.targetName.length > 0
                     beforeShow: _editorWin.refreshTemplates
                     ThemedMenuItem {
-                        property string actionId: "deviceMap.template.save"
+                        actionId: "deviceMap.template.save"
                         text: "Save Layout as Template…"
                         hint: "Ctrl+Shift+S"
                         enabled: (_editorWin.layoutNow() || []).length > 0
@@ -4029,14 +4017,15 @@ ApplicationWindow {
                             delegate: ThemedMenuItem {
                                 required property var modelData
                                 text: modelData.name + "…"
-                                onTriggered: _editorWin.openCopyLayout({ name: modelData.name, template: true })
+                                actionId: "deviceMap.template.apply"
+                                onTriggered: _editorWin.act("template.apply", { row: modelData.name })
                             }
                             onObjectAdded: (index, object) => _applyTemplateMenu.insertItem(index, object)
                             onObjectRemoved: (index, object) => _applyTemplateMenu.removeItem(object)
                         }
                     }
                     ThemedMenuItem {
-                        property string actionId: "deviceMap.template.manage"
+                        actionId: "deviceMap.template.manage"
                         text: "Manage Templates…"
                         hint: "Ctrl+Shift+T"
                         onTriggered: _editorWin.act("template.manage")
@@ -4044,7 +4033,7 @@ ApplicationWindow {
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.printExport.open"
+                    actionId: "deviceMap.printExport.open"
                     text: "Print & Export…"
                     hint: "Ctrl+P"
                     enabled: _editorWin.targetName.length > 0
@@ -4052,7 +4041,7 @@ ApplicationWindow {
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.window.close"
+                    actionId: "deviceMap.window.close"
                     text: "Close"
                     hint: "Ctrl+W"
                     onTriggered: _editorWin.act("window.close")
@@ -4069,7 +4058,7 @@ ApplicationWindow {
                     _editorWin.savedLayouts = _hw.savedLayouts(_editorWin.targetName)
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.edit.undo"
+                    actionId: "deviceMap.edit.undo"
                     text: "Undo"
                     hint: "Ctrl+Z"
                     // Only while editing: the history is of edits.
@@ -4077,7 +4066,7 @@ ApplicationWindow {
                     onTriggered: _editorWin.act("edit.undo")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.edit.redo"
+                    actionId: "deviceMap.edit.redo"
                     text: "Redo"
                     hint: "Ctrl+Y"
                     enabled: { var e = _ed(); return editing && e ? e.canRedo : false }
@@ -4085,7 +4074,7 @@ ApplicationWindow {
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.edit.cut"
+                    actionId: "deviceMap.edit.cut"
                     objectName: "dmeCut"
                     text: "Cut"
                     hint: "Ctrl+X"
@@ -4094,7 +4083,7 @@ ApplicationWindow {
                     Component.onCompleted: _editorWin.addStar(this, "edit.cut")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.edit.copy"
+                    actionId: "deviceMap.edit.copy"
                     text: "Copy"
                     hint: "Ctrl+C"
                     enabled: { var e = _ed(); return !!e && e.selectedId !== "" }
@@ -4102,7 +4091,7 @@ ApplicationWindow {
                     Component.onCompleted: _editorWin.addStar(this, "edit.copy")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.edit.paste"
+                    actionId: "deviceMap.edit.paste"
                     text: "Paste"
                     hint: "Ctrl+V"
                     enabled: { var e = _ed(); return !!e && !!e.copiedNodes && e.copiedNodes.length > 0 }
@@ -4110,14 +4099,14 @@ ApplicationWindow {
                     Component.onCompleted: _editorWin.addStar(this, "edit.paste")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.edit.pasteImage"
+                    actionId: "deviceMap.edit.pasteImage"
                     text: "Paste Image"
                     hint: "Ctrl+Shift+V"
                     enabled: editing && _hw.clipboardHasImage
                     onTriggered: _editorWin.act("edit.pasteImage")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.edit.duplicate"
+                    actionId: "deviceMap.edit.duplicate"
                     text: "Duplicate"
                     hint: "Ctrl+D"
                     enabled: { var e = _ed(); return !!e && e.selectedId !== "" }
@@ -4125,7 +4114,7 @@ ApplicationWindow {
                     Component.onCompleted: _editorWin.addStar(this, "edit.duplicate")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.edit.delete"
+                    actionId: "deviceMap.edit.delete"
                     text: "Delete"
                     hint: "Delete"
                     enabled: { var e = _ed(); return editing && !!e && e.selectedId !== "" }
@@ -4134,7 +4123,7 @@ ApplicationWindow {
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.edit.selectAll"
+                    actionId: "deviceMap.edit.selectAll"
                     text: "Select All"
                     hint: "Ctrl+A"
                     enabled: editing
@@ -4150,7 +4139,7 @@ ApplicationWindow {
                     // in it needs editing (07 S39).
                     enabled: editing
                     ThemedMenuItem {
-                        property string actionId: "deviceMap.background.edit"
+                        actionId: "deviceMap.background.edit"
                         objectName: "dmeEditBackground"
                         text: "Edit Background"
                         hint: "Ctrl+B"
@@ -4159,7 +4148,7 @@ ApplicationWindow {
                     }
                     ThemedMenuSeparator {}
                     ThemedMenuItem {
-                        property string actionId: "deviceMap.background.addImage"
+                        actionId: "deviceMap.background.addImage"
                         objectName: "dmeAddBgPicture"
                         text: "Add Background Image…"
                         hint: "Ctrl+I"
@@ -4167,7 +4156,7 @@ ApplicationWindow {
                         onTriggered: _editorWin.act("background.addImage")
                     }
                     ThemedMenuItem {
-                        property string actionId: "deviceMap.background.clear"
+                        actionId: "deviceMap.background.clear"
                         objectName: "dmeClearBackground"
                         text: "Clear Background"
                         enabled: editing
@@ -4186,24 +4175,25 @@ ApplicationWindow {
                         delegate: ThemedMenuItem {
                             required property var modelData
                             text: modelData.name + "…"
-                            onTriggered: _editorWin.openCopyLayout(modelData)
+                            actionId: "deviceMap.layout.copyFrom"
+                            onTriggered: _editorWin.act("layout.copyFrom", { row: modelData.name })
                         }
                         onObjectAdded: (index, object) => _copyMenu.insertItem(index, object)
                         onObjectRemoved: (index, object) => _copyMenu.removeItem(object)
                     }
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.layout.mirror"
+                    actionId: "deviceMap.layout.mirror"
                     text: "Mirror Layout"
                     hint: "Ctrl+M"
                     enabled: editing
                     onTriggered: _editorWin.act("layout.mirror")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.layout.reset"; text: "Reset Layout"; enabled: editing; onTriggered: _editorWin.act("layout.reset")}
+                    actionId: "deviceMap.layout.reset"; text: "Reset Layout"; enabled: editing; onTriggered: _editorWin.act("layout.reset")}
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.options.open"
+                    actionId: "deviceMap.options.open"
                     objectName: "dmeOptionsItem"
                     text: "Device Map Options…"
                     hint: "Ctrl+,"
@@ -4215,46 +4205,46 @@ ApplicationWindow {
                 objectName: "dmeMenuView"
                 title: "View"
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.view.zoomIn"
+                    actionId: "deviceMap.view.zoomIn"
                     text: "Zoom In"
                     hint: "Ctrl+="
                     onTriggered: _editorWin.act("view.zoomIn")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.view.zoomOut"
+                    actionId: "deviceMap.view.zoomOut"
                     text: "Zoom Out"
                     hint: "Ctrl+-"
                     onTriggered: _editorWin.act("view.zoomOut")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.view.zoomPage"
+                    actionId: "deviceMap.view.zoomPage"
                     text: "Zoom to Fit Page"
                     hint: "Ctrl+1"
                     onTriggered: _editorWin.act("view.zoomPage")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.view.zoomSelection"
+                    actionId: "deviceMap.view.zoomSelection"
                     text: "Zoom to Selection"
                     hint: "Ctrl+2"
                     enabled: { var e = _ed(); return !!(e && e.selectedIds && e.selectedIds.length) }
                     onTriggered: _editorWin.act("view.zoomSelection")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.view.fitImage"
+                    actionId: "deviceMap.view.fitImage"
                     text: "Fit to Image Frame"
                     hint: "Ctrl+3"
                     enabled: editing && !fittedThisEdit
                     onTriggered: _editorWin.act("view.fitImage")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.view.reset"
+                    actionId: "deviceMap.view.reset"
                     text: "Reset View"
                     hint: "Ctrl+0"
                     onTriggered: _editorWin.act("view.reset")
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.panel.chips"
+                    actionId: "deviceMap.panel.chips"
                     text: "Chips"
                     hint: "F6"
                     enabled: editing
@@ -4263,7 +4253,7 @@ ApplicationWindow {
                     onTriggered: _editorWin.act("panel.chips", {on: checked})
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.panel.layers"
+                    actionId: "deviceMap.panel.layers"
                     text: "Layers"
                     hint: "F7"
                     enabled: editing
@@ -4272,7 +4262,7 @@ ApplicationWindow {
                     onTriggered: _editorWin.act("panel.layers", {on: checked})
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.panel.properties"
+                    actionId: "deviceMap.panel.properties"
                     objectName: "dmePropertiesItem"
                     text: "Properties"
                     hint: "F4"
@@ -4282,7 +4272,7 @@ ApplicationWindow {
                     onTriggered: { _editorWin.act("panel.properties", {on: checked}); checked = Qt.binding(() => _editorWin.propsOn && _layersSide.open) }
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.layers.search"
+                    actionId: "deviceMap.layers.search"
                     text: "Search layers…"
                     hint: "Ctrl+F"
                     enabled: editing
@@ -4290,7 +4280,7 @@ ApplicationWindow {
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.view.rulers"
+                    actionId: "deviceMap.view.rulers"
                     text: "Rulers"
                     hint: "Ctrl+R"
                     checkable: true
@@ -4298,7 +4288,7 @@ ApplicationWindow {
                     onTriggered: _editorWin.act("view.rulers", {on: checked})
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.view.guides"
+                    actionId: "deviceMap.view.guides"
                     text: "Show Guides"
                     hint: "Ctrl+;"
                     checkable: true
@@ -4306,7 +4296,7 @@ ApplicationWindow {
                     onTriggered: _editorWin.act("view.guides", {on: checked})
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.guides.clear"
+                    actionId: "deviceMap.guides.clear"
                     text: "Clear Guides"
                     enabled: _editorWin.guidesX.length + _editorWin.guidesY.length > 0
                     onTriggered: _editorWin.act("guides.clear")
@@ -4314,7 +4304,7 @@ ApplicationWindow {
                 ThemedMenu {
                     title: "Grid"
                     ThemedMenuItem {
-                        property string actionId: "deviceMap.grid.show"
+                        actionId: "deviceMap.grid.show"
                         text: "Show Grid"
                         hint: "Ctrl+'"
                         checkable: true
@@ -4327,7 +4317,7 @@ ApplicationWindow {
                         Repeater {
                             model: [1, 2, 4, 8, 12, 16, 24, 32, 48, 64, 200, 400]
                             ThemedMenuItem {
-                                property string actionId: "deviceMap.grid.size"
+                                actionId: "deviceMap.grid.size"
                                 required property int modelData
                                 text: String(modelData)
                                 checkable: true
@@ -4338,7 +4328,7 @@ ApplicationWindow {
                     }
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.snap.grid"
+                    actionId: "deviceMap.snap.grid"
                     text: "Snap to Grid"
                     hint: "Ctrl+Shift+'"
                     checkable: true
@@ -4346,7 +4336,7 @@ ApplicationWindow {
                     onTriggered: _editorWin.act("snap.grid", {on: checked})
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.snap.entities"
+                    actionId: "deviceMap.snap.entities"
                     text: "Snap to Entities"
                     hint: "Ctrl+Shift+;"
                     checkable: true
@@ -4355,7 +4345,7 @@ ApplicationWindow {
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.printArea.show"
+                    actionId: "deviceMap.printArea.show"
                     objectName: "dmeShowPrintArea"
                     text: "Show Print Area"
                     enabled: editing
@@ -4364,26 +4354,26 @@ ApplicationWindow {
                     onTriggered: { _editorWin.act("printArea.show", {on: checked}); checked = Qt.binding(() => _editorWin.printAreaOn) }
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.printArea.set"
+                    actionId: "deviceMap.printArea.set"
                     text: "Set Print Area"
                     hint: "Alt+drag"
                     enabled: editing
                     onTriggered: _editorWin.act("printArea.set")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.printArea.clear"
+                    actionId: "deviceMap.printArea.clear"
                     text: "Clear Print Area"
                     enabled: editing && !!_editorWin.printArea
                     onTriggered: _editorWin.act("printArea.clear")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.printArea.color"
+                    actionId: "deviceMap.printArea.color"
                     text: "Print Area Color…"
                     onTriggered: _editorWin.act("printArea.color")
                 }
                 ThemedMenuSeparator {}
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.panels.reset"
+                    actionId: "deviceMap.panels.reset"
                     objectName: "dmeResetPanels"
                     text: "Reset Panels"
                     onTriggered: _editorWin.act("panels.reset")
@@ -4431,7 +4421,7 @@ ApplicationWindow {
                     Repeater {
                         model: ["Name", "Action", "Name and action"]
                         ThemedMenuItem {
-                            property string actionId: "deviceMap.chipText.set"
+                            actionId: "deviceMap.chipText.set"
                             required property string modelData
                             text: modelData
                             checkable: true
@@ -4444,7 +4434,7 @@ ApplicationWindow {
                     id: _labelModeMenu
                     title: "Labels Mode"
                     ThemedMenuItem {
-                        property string actionId: "deviceMap.labelsMode.set"
+                        actionId: "deviceMap.labelsMode.set"
                         text: "Follow the Program"
                         checkable: true
                         checked: _editorWin.labelMode === ""
@@ -4458,7 +4448,8 @@ ApplicationWindow {
                             text: modelData
                             checkable: true
                             checked: _editorWin.labelMode === modelData
-                            onTriggered: _editorWin.labelMode = modelData
+                            actionId: "deviceMap.labelsMode.set"
+                            onTriggered: _editorWin.act("labelsMode.set", { mode: modelData })
                         }
                         onObjectAdded: (index, object) => _labelModeMenu.insertItem(index + 2, object)
                         onObjectRemoved: (index, object) => _labelModeMenu.removeItem(object)
@@ -4470,13 +4461,13 @@ ApplicationWindow {
                 objectName: "dmeMenuHelp"
                 title: "Help"
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.help.open"
+                    actionId: "deviceMap.help.open"
                     text: "Help"
                     hint: "F1"
                     onTriggered: _editorWin.act("help.open")
                 }
                 ThemedMenuItem {
-                    property string actionId: "deviceMap.shortcuts.open"
+                    actionId: "deviceMap.shortcuts.open"
                     objectName: "dmeKeyboardShortcuts"
                     text: "Keyboard Shortcuts…"
                     hint: "Ctrl+K"
@@ -4680,7 +4671,7 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     spacing: Style.dp(6)
                                     Button {
-                                        property string actionId: "deviceMap.pool.reset"
+                                        actionId: "deviceMap.pool.reset"
                                         objectName: "poolReset"
                                         text: "Reset"
                                         implicitHeight: Style.dp(28)
@@ -4688,7 +4679,7 @@ ApplicationWindow {
                                     }
                                     // Device Map Options → Chip only, here where chips are added.
                                     CheckBox {
-                                        property string noAction: "Only sets the Chip only option value."
+                                        noAction: "Only sets the Chip only option value."
                                         objectName: "poolChipOnly"
                                         // Its whole label whenever the panel has room
                                         // (the spacer after it takes what is left);
@@ -4845,14 +4836,14 @@ ApplicationWindow {
                                 font.pixelSize: Style.dp(12)
                             }
                             Button {
-                                property string actionId: "deviceMap.background.done"
+                                actionId: "deviceMap.background.done"
                                 objectName: "dmeBgDone"
                                 text: "Done"
                                 font.pixelSize: Style.dp(11)
                                 onClicked: _editorWin.act("background.done")
                             }
                             CheckBox {
-                                property string noAction: "Only sets the Show foreground faintly option value."
+                                noAction: "Only sets the Show foreground faintly option value."
                                 objectName: "dmeFgFaintTick"
                                 text: "Show foreground faintly"
                                 font.pixelSize: Style.dp(11)
@@ -6000,7 +5991,7 @@ ApplicationWindow {
                 }
             }
             Button {
-                property string actionId: "deviceMap.color.pickFromMap"
+                actionId: "deviceMap.color.pickFromMap"
                 text: "Pick from Map"
                 Layout.fillWidth: true
                 onClicked: _editorWin.act("color.pickFromMap")

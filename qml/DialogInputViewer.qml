@@ -12,6 +12,7 @@ import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
+import "control_menu.js" as ControlMenu
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -70,6 +71,11 @@ ApplicationWindow {
     Component.onCompleted: () => {
         _acts = Commands.openWindow(_inputViewer, "viewer")
         Commands.defineActions(_acts, [
+            // A chip's right-click menu (S124): Find uses… on what sends to that vJoy button.
+            { id: "viewer.findUses", text: qsTr("Find uses…"),
+              args: [ { name: "vjoy", type: "int", required: true, about: "The vJoy device's number." },
+                      { name: "button", type: "int", required: true, about: "The button's number." } ],
+              run: (a) => { ControlMenu.openSearch("vjoy:" + ControlMenu.quoted(a.vjoy + " button " + a.button)) } },
             { id: "viewer.axesOverTime", text: qsTr("Axes over time"),
               args: [ { name: "row", type: "string", required: true,
                         about: "The device's shown name.",

@@ -555,6 +555,7 @@ Popup {
                     spacing: Style.dp(4)
                     Label {
                         MouseArea {
+                            property string noAction: "Only drags the pinned menu to a new place."
                             anchors.fill: parent
                             enabled: _menu.stayOpen || _menu.pinned
                             cursorShape: enabled ? Qt.SizeAllCursor : Qt.ArrowCursor
@@ -590,6 +591,7 @@ Popup {
                         text: _menu.pinned ? "\uF4EC" : "\uF4EB"
                         color: _menu.pinned ? Style.menuAccent : (_pinArea.containsMouse ? Style.menuText : Style.menuTextOff)
                         MouseArea {
+                            property string noAction: "Only pins the menu so it stays open."
                             id: _pinArea
                             anchors.fill: parent
                             anchors.margins: -Style.dp(4)
@@ -619,6 +621,8 @@ Popup {
                                 color: _headBtn.on ? Style.menuText : Style.menuTextOff
                             }
                             MouseArea {
+                                // 13 S127: the row's action (MenuModel opts.actionId), or why it has none.
+                                property string actionId: _headBtn.modelData.actionId || ""
                                 id: _headArea
                                 anchors.fill: parent
                                 hoverEnabled: true
@@ -726,6 +730,7 @@ Popup {
                 elide: Text.ElideRight
             }
             MouseArea {
+                property string noAction: "Only opens or closes a section of this menu."
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
@@ -776,6 +781,8 @@ Popup {
             ToolTip.visible: !!(it && it.tip) && _rowArea.containsMouse
             ToolTip.text: it && it.tip ? it.tip : ""
             MouseArea {
+                // 13 S127: the row's action (MenuModel opts.actionId), or why it has none.
+                property string actionId: it && it.actionId ? it.actionId : ""
                 id: _rowArea
                 anchors.fill: parent
                 hoverEnabled: true
@@ -807,6 +814,7 @@ Popup {
                 text: on ? "\uF586" : "\uF588"
                 color: on ? Style.menuAccent : (_starArea.containsMouse ? Style.menuText : Style.menuTextOff)
                 MouseArea {
+                    property string noAction: "Only marks the row as one of this menu's favourites."
                     id: _starArea
                     anchors.fill: parent
                     anchors.margins: -Style.dp(4)
@@ -851,6 +859,8 @@ Popup {
             implicitHeight: _menu.rowH
             hot: !!(it && it.enabled && _menu.focusRow === rowIndex)
             MouseArea {
+                // 13 S127: the row's action (MenuModel opts.actionId), or why it has none.
+                property string actionId: _fav.it && _fav.it.actionId ? _fav.it.actionId : ""
                 anchors.fill: parent
                 hoverEnabled: true
                 readonly property bool on: !!(_fav.it && _fav.it.enabled)
@@ -892,6 +902,7 @@ Popup {
                 text: "\uF659"
                 color: _removeArea.containsMouse ? Style.menuDanger : Style.menuTextOff
                 MouseArea {
+                    property string noAction: "Only takes the row out of this menu's favourites."
                     id: _removeArea
                     anchors.fill: parent
                     anchors.margins: -Style.dp(4)
@@ -1025,6 +1036,8 @@ Popup {
                         color: _goArea.containsMouse ? Style.onColor : Style.menuText
                     }
                     MouseArea {
+                        // 13 S127: the row's action (MenuModel opts.actionId), or why it has none.
+                        property string actionId: _numRow.it && _numRow.it.actionId ? _numRow.it.actionId : ""
                         id: _goArea
                         anchors.fill: parent
                         hoverEnabled: true
@@ -1051,6 +1064,8 @@ Popup {
                         color: Style.menuText
                     }
                     MouseArea {
+                        // 13 S127: the row's action (MenuModel opts.actionId), or why it has none.
+                        property string actionId: _numRow.it && _numRow.it.actionId ? _numRow.it.actionId : ""
                         id: _stepArea
                         anchors.fill: parent
                         hoverEnabled: true
@@ -1166,6 +1181,8 @@ Popup {
                                 : (_choiceRow.it && _choiceRow.it.enabled ? Style.menuText : Style.menuTextOff)
                         }
                         MouseArea {
+                            // 13 S127: the row's action (MenuModel opts.actionId), or why it has none.
+                            property string actionId: _choiceRow.it && _choiceRow.it.actionId ? _choiceRow.it.actionId : ""
                             id: _optArea
                             anchors.fill: parent
                             hoverEnabled: true

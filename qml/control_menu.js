@@ -556,7 +556,11 @@ function findUsesItem(textOrQuery, act) {
     var text = searchTextOf(textOrQuery)
     if (act && act.id)
         return _M().action("Find uses…", function() {
-            _C().runOwn(act.owner, act.id, act.args || {})
+            // A card with no window token of its own runs it through its host (act.run).
+            if (typeof act.run === "function")
+                act.run(act.id, act.args || {})
+            else
+                _C().runOwn(act.owner, act.id, act.args || {})
         }, text.length > 0, { actionId: act.id })
     return _M().action("Find uses…", function() { openSearch(text) }, text.length > 0)
 }

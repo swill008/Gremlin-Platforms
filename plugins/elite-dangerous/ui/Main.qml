@@ -951,6 +951,17 @@ ApplicationWindow {
                       if (qsTr("Elite's vJoy %1").arg(d[i].eliteIndex + 1).toLowerCase() === String(a.row).toLowerCase()) {
                           _check = null; startPress("order:" + i); return }
               } },
+            { id: P + "order.useVjoy", text: qsTr("Use vJoy device"),
+              args: [{ name: "vjoy", type: "int", required: true,
+                       about: qsTr("One of the vJoy devices the last Check offered.") }],
+              enabled: function () { return !!_check && (_check.picks || []).length > 0 },
+              reason: function () { return qsTr("Check an Elite vJoy device first.") },
+              run: function (a) {
+                  if ((_check.picks || []).indexOf(a.vjoy) < 0)
+                      return { error: qsTr("The last Check offered vJoy devices %1.").arg(_check.picks.join(", ")),
+                               code: "bad_args" }
+                  useVjoy(_check.index, a.vjoy)
+              } },
             { id: P + "folder.use", text: qsTr("Use This Folder"),
               args: [{ name: "path", type: "string", required: true, about: qsTr("The bindings folder.") }],
               run: function (a) { ask("set_settings", { bindingsFolder: a.path }, "set_settings", "folder") } },
@@ -2365,8 +2376,9 @@ ApplicationWindow {
                                 delegate: Button {
                                     required property var modelData
                                     objectName: "eliteUseVjoy_" + modelData
+                                    actionId: "plugin.eliteDangerous.order.useVjoy"
                                     text: qsTr("Use vJoy device %1").arg(modelData)
-                                    onClicked: _root.useVjoy(_root._check.index, modelData)
+                                    onClicked: _root.act("order.useVjoy", { vjoy: modelData })
                                 }
                             }
                         }

@@ -412,6 +412,8 @@ function _fold(text) {
     return String(text || "").trim().toLowerCase()
 }
 
+// A window answers to its shown title (also without the unsaved mark) and to its key
+// (S120), so action.list can name a window it has just opened by its key.
 function _names(w) {
     var title = _fold(w.win ? w.win.title : "")
     var out = []
@@ -419,6 +421,8 @@ function _names(w) {
         out.push(title)
     if (title.indexOf("* ") === 0)
         out.push(title.substring(2).trim())
+    if (w.key)
+        out.push(_fold(w.key))
     return out
 }
 
@@ -618,7 +622,12 @@ function _checkArgs(a, args) {
 function _failure(id, e) {
     if (e && e.actionError)
         return { error: e.message, code: e.code }
-    var text = String(e && e.message !== undefined ? e.message : e).trim().replace(/\.$/, "")
+    var text = String(e && e.message !== undefined ? e.message : e).trim()
+    // A run may also throw Error("<code>: <sentence>") with one of the call error codes.
+    var coded = /^(not_found|bad_args|not_ready|failed):\s*(.*)$/.exec(text)
+    if (coded)
+        return { error: coded[2], code: coded[1] }
+    text = text.replace(/\.$/, "")
     return { error: "The action '" + id + "' failed: " + text + ".", code: "failed" }
 }
 
@@ -709,6 +718,25 @@ function runOwn(token, id, args) {
     return a.run(given)
 }
 
+// A window's own menu item for one of its actions (ThemedMenuItem with actionId and
+// owner) reads its state here as the menu opens: {text, enabled, checkable, checked,
+// visible (undefined when the action declares none), shortcut}, or null when the window
+// has no such action.
+function actionState(token, id) {
+    var a = _findAction(token, id)
+    if (!a)
+        return null
+    return {
+        text: String(a.text || ""),
+        enabled: !!_ask(a.enabled, {}, true),
+        checkable: typeof a.checked === "function",
+        checked: typeof a.checked === "function" ? !!_ask(a.checked, {}, false) : false,
+        visible: a.visible === undefined ? undefined
+            : (typeof a.visible === "function" ? !!_ask(a.visible, {}, true) : !!a.visible),
+        shortcut: a.shortcut ? String(a.shortcut) : ""
+    }
+}
+
 // A message box (S117, S123) declares its buttons' actions (message.yes, message.ok, ...)
 // on the window it shows in while it is open: the owner to remove when it closes, or ""
 // when that window declared no actions.
@@ -720,6 +748,14 @@ function defineMessage(win, specs) {
     removeOwner(owner)
     defineActions(owner, specs)
     return owner
+}
+
+// A plugin window's key (13 S126): "plugin." and the plugin id with each hyphen dropped
+// and the next letter upper case ("elite-dangerous" is "plugin.eliteDangerous").
+function pluginKey(pluginId) {
+    return "plugin." + String(pluginId || "").replace(/-+([A-Za-z0-9])/g, function(m, c) {
+        return c.toUpperCase()
+    })
 }
 
 // The open windows that declared actions: [{key, title, token}].

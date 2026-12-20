@@ -515,12 +515,9 @@ ApplicationWindow {
                         about: "The hint's shown text.",
                         choices: () => (_model.nothingFoundHints || []).map(h => h.text) } ],
               run: (a) => {
-                  var hs = _model.nothingFoundHints || []
-                  for (var i = 0; i < hs.length; i++)
-                      if (String(hs[i].text).toLowerCase() === String(a.row).toLowerCase()) {
-                          _model.applyHint(hs[i].action)
-                          self.focusBox()
-                      }
+                  var h = Commands.matchRow(_model.nothingFoundHints || [], a.row, x => String(x.text))
+                  _model.applyHint(h.action)
+                  self.focusBox()
               } },
             { id: "search.didYouMean", text: qsTr("Use the suggested spelling"),
               enabled: () => String(_model.didYouMean || "").length > 0,
@@ -1156,22 +1153,22 @@ ApplicationWindow {
         // Read before ThemedMenu hides what cannot be used: a handler of the
         // opening signal here can run after it, too late for the first right-click.
         beforeShow: function() { fixes = _root.fixesOf(_root.current) }
-        // Each row is a declared action of this window (command: its id).
-        ThemedMenuItem { command: "search.open" }
-        ThemedMenuItem { command: "search.openInMappingEditor" }
-        ThemedMenuItem { command: "search.copyText" }
-        ThemedMenuItem { command: "search.searchForTarget" }
+        // Each row is one of this window's declared actions (actionId; owner: its token).
+        ThemedMenuItem { actionId: "search.open"; owner: _root._actions }
+        ThemedMenuItem { actionId: "search.openInMappingEditor"; owner: _root._actions }
+        ThemedMenuItem { actionId: "search.copyText"; owner: _root._actions }
+        ThemedMenuItem { actionId: "search.searchForTarget"; owner: _root._actions }
         ThemedMenuItem {
             objectName: "searchRemoveBinding"
-            command: "search.removeBinding"
+            actionId: "search.removeBinding"; owner: _root._actions
         }
         ThemedMenuItem {
             objectName: "searchChangeTarget"
-            command: "search.changeTarget"
+            actionId: "search.changeTarget"; owner: _root._actions
         }
         ThemedMenuItem {
             objectName: "searchUndo"
-            command: "search.undo"
+            actionId: "search.undo"; owner: _root._actions
         }
     }
 

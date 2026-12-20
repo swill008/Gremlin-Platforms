@@ -20,6 +20,7 @@ Compact.ComboBox {
     property int scrollStep: 3
 
     delegate: Menus.DropdownRow {
+        noAction: "Only picks a value of the drop-down list."
         combo: control
 
         Base.WrappingTooltip {

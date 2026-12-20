@@ -77,6 +77,10 @@ ApplicationWindow {
         var editable = function(a) { return !_root._locked && _root._mode(a.row) !== "" }
         var whyEdit = function(a) { return _root._locked ? Style.stopToEdit : noMode(a) }
         Commands.defineActions(_actions, [
+            // The mode's right-click menu (S124): Find uses… in the Search window.
+            { id: "modes.findUses", text: "Find uses…", args: [rowArg],
+              enabled: function(a) { return _root._mode(a.row) !== "" }, reason: noMode,
+              run: function(a) { ControlMenu.openSearch("mode:" + ControlMenu.quoted(_root._mode(a.row))) } },
             { id: "modes.add", text: "Add Mode",
               args: [{ name: "name", type: "string", required: false,
                        about: "The new mode's name; without it the name box opens." }],
@@ -159,7 +163,9 @@ ApplicationWindow {
         id: _modeMenu
         build: function() {
             return ControlMenu.findUsesMenu("mode", _root._menuMode,
-                                            "mode:" + ControlMenu.quoted(_root._menuMode))
+                                            "mode:" + ControlMenu.quoted(_root._menuMode),
+                                            { owner: _root._actions, id: "modes.findUses",
+                                              args: { row: _root._menuMode } })
         }
     }
 

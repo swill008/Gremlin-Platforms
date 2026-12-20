@@ -18,8 +18,12 @@ Item {
     id: _bar
     // The action each button id runs (the window gives them: library.save, ...).
     readonly property var actionIds: Window.window && Window.window._buttonActions ? Window.window._buttonActions : ({})
+    // An item's action: its own actionId, else the one the window gives its button id.
+    function actionOf(entry) {
+        return entry ? String(entry.actionId || actionIds[entry.id] || "") : ""
+    }
 
-    // [{id, text, kind: "main" | "plain" | "danger", enabled, tip}]: tip says why a greyed one
+    // [{id, text, kind: "main" | "plain" | "danger", enabled, tip, actionId?}]: tip says why a greyed one
     // is greyed. At most one danger.
     property var items: []
     // The ones that are always under More.
@@ -82,7 +86,7 @@ Item {
                 Button {
                     id: _button
                     objectName: "libraryButton_" + (_slot.entry.id || "")
-                    actionId: _bar.actionIds[_slot.entry.id] || ""
+                    actionId: _bar.actionOf(_slot.entry)
                     anchors.fill: parent
                     text: _slot.entry.text || ""
                     highlighted: _slot.entry.kind === "main"
@@ -123,7 +127,7 @@ Item {
     DangerButton {
         id: _redButton
         objectName: "libraryButton_" + (_bar._red ? _bar._red.id : "")
-        actionId: _bar._red ? (_bar.actionIds[_bar._red.id] || "") : ""
+        actionId: _bar.actionOf(_bar._red)
         visible: _bar._red !== null
         anchors.right: parent.right
         width: Math.min(implicitWidth, _bar.width * 0.5)
@@ -142,7 +146,8 @@ Item {
         build: function() {
             return MenuModel.menu("library-more", "", _bar._under.map(i =>
                 MenuModel.action(i.text, function() { _bar.chosen(i.id) }, i.enabled !== false,
-                                 { shownOff: true, tip: i.enabled !== false ? "" : (i.tip || "") })), [])
+                                 { shownOff: true, tip: i.enabled !== false ? "" : (i.tip || ""),
+                                   actionId: _bar.actionOf(i) })), [])
         }
     }
 }

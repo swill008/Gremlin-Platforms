@@ -1128,9 +1128,9 @@ Item {
                             title: "Layout"
                             open: openLayout
                             onToggled: (v) => { openLayout = v }
-                            FlagBox { text: "Show pads"; source: showPads; onUserSet: (v) => { showPads = v } }
-                            FlagBox { text: "Show hats"; source: showHats; onUserSet: (v) => { showHats = v } }
-                            FlagBox { text: "Show meters"; source: showMeters; onUserSet: (v) => { showMeters = v } }
+                            FlagBox { noAction: "Only shows or hides a part of the view."; text: "Show pads"; source: showPads; onUserSet: (v) => { showPads = v } }
+                            FlagBox { noAction: "Only shows or hides a part of the view."; text: "Show hats"; source: showHats; onUserSet: (v) => { showHats = v } }
+                            FlagBox { noAction: "Only shows or hides a part of the view."; text: "Show meters"; source: showMeters; onUserSet: (v) => { showMeters = v } }
                         }
 
                         FoldSection {
@@ -1207,6 +1207,7 @@ Item {
                                 Repeater {
                                     model: axisModel
                                     delegate: FlagBox {
+                                        noAction: "Only shows or hides one axis meter of the view."
                                         required property int hw
                                         required property string name
                                         Layout.preferredWidth: Style.dp(155)

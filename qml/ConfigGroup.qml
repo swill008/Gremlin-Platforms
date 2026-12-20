@@ -113,6 +113,7 @@ ColumnLayout {
                     }
 
                     Switch {
+                        noAction: "Only sets the option's on or off value."
                         Layout.alignment: Qt.AlignRight
 
                         checked: model.value
@@ -225,6 +226,7 @@ ColumnLayout {
                         readOnly: true
                     }
                     Button {
+                        noAction: "Only opens the chooser; the chosen path is the value."
                         text: "Select"
                         // 01 S143: the shared chooser, in the last folder
                         // used (else the setting's own folder).
@@ -235,6 +237,7 @@ ColumnLayout {
                         }
                     }
                     Button {
+                        noAction: "Only sets the path value back to its default."
                         visible: properties["allow_reset"] === true
                         text: "Reset"
                         onClicked: () => {

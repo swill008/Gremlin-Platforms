@@ -541,6 +541,7 @@ ApplicationWindow {
 
                     RedToggle {
                         id: _liveButton
+                        actionId: "liveLog.debug.live"
                         caption: "Live"
                         checked: _debug.live
                         tipOff: "Catch every line the program logs, as it happens"
@@ -755,6 +756,7 @@ ApplicationWindow {
                     spacing: Style.dp(8)
 
                     RedToggle {
+                        actionId: "liveLog.monitor.monitor"
                         caption: "Monitor"
                         checked: _monitor.monitoring
                         tipOff: "Show each input the running profile handles, as it happens"

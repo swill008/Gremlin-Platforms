@@ -94,6 +94,7 @@ Item {
                     return
                 }
             }
+            throw new Error("not_found: No running program called '" + a.row + "'.")
         }
     })
     // A click runs its declared action; with no hosting owner, its own code.

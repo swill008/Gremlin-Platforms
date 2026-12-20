@@ -118,6 +118,9 @@ Item {
     // and how each handle moves its edges.
     component Grip: MouseArea {
         id: _grip
+        // A drag (S125): the Print & Export window's printExport.area.move and
+        // printExport.area.zoom actions set the same area by value.
+        property string noAction: "Only drags the print area; Print & Export's area actions set it."
         // Which edges move: "n", "se", ... or "move" for the whole area.
         property string edges: "move"
         property var start: null

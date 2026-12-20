@@ -23,6 +23,7 @@ import "main_commands.js" as MainCommands
 import "device_library_open.js" as DeviceLibraryOpen
 import "help_links.js" as HelpLinks
 import "control_menu.js" as ControlMenu
+import "action_bridge.js" as ActionBridge
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -260,6 +261,13 @@ ApplicationWindow {
         // same Commands.trigger the menus and the palette use.
         if (backend)
             backend.setCommandBridge(_apiCommandList, _apiRunCommand)
+        // The action list (13 S118-S119): this window's token first, so its own and its
+        // pages' actions have an owner; action.list opens a closed tool window by its
+        // title or key through _openWindowByName.
+        _actions = Commands.openWindow(_root, "main")
+        Commands.setWindowOpener(_openWindowByName)
+        if (backend)
+            backend.setActionBridge(ActionBridge.apiActionList, ActionBridge.apiActionRun)
         _windowPlacement.restore(_root)
         Qt.callLater(function() { _placementTracked = true })
         refreshSourceModuleCount()
@@ -273,6 +281,7 @@ ApplicationWindow {
     }
 
     Component.onDestruction: () => {
+        Commands.closeWindow(String(_actions))
         if (Style.helpLinks && Style.helpLinks.check === _helpLinkCheck)
             Style.helpLinks = null
     }
@@ -1034,7 +1043,10 @@ ApplicationWindow {
     // The action owner of this window's own actions (the token Commands.openWindow
     // gave) or of one of its pages: "<token>/<page>".
     property var _actions: ""
-    function actionOwner(page) {
+    // The owner a box shown in this window (the driver prompt) or an Options row adds
+    // its own actions under (as DialogOptions gives it).
+    readonly property string actionOwner: String(_actions)
+    function pageOwner(page) {
         return page ? String(_actions) + "/" + page : String(_actions)
     }
     // Pages and the controls of this window run their own declared action
@@ -1043,13 +1055,76 @@ ApplicationWindow {
         return Commands.runOwn(_actions, id, args || {})
     }
     function declarePageActions(page, specs) {
-        Commands.defineActions(actionOwner(page), specs)
+        Commands.defineActions(pageOwner(page), specs)
     }
     function removePageActions(page) {
-        Commands.removeOwner(actionOwner(page))
+        Commands.removeOwner(pageOwner(page))
     }
     function declareMainActions() {
-        Commands.defineActions(actionOwner(""), MainCommands.actionList())
+        Commands.defineActions(pageOwner(""), MainCommands.actionList())
+    }
+
+    // 13 S119: action.list {page} shows one of this window's pages first, as its own
+    // menu command does; false when there is no such page (or it needs a device: an
+    // Output View opens from its card's action).
+    function showPage(pageKey) {
+        switch (String(pageKey)) {
+        case "home":
+            closeWorkRoom()
+            return true
+        case "bindings":
+            openDeviceBindingsForFocus()
+            return true
+        case "logical":
+            openLogicalDevice()
+            return true
+        case "keyboard":
+        case "osc": {
+            var card = _moduleModel ? _moduleModel.cardMap(String(pageKey)) : null
+            if (!card)
+                return false
+            openDeviceBindingsForCard(card)
+            return true
+        }
+        case "xboxView": {
+            var pad = _moduleModel ? _moduleModel.cardMap("xbox") : null
+            if (!pad || !pad.slug)
+                return false
+            openXboxOutputView()
+            return true
+        }
+        default:
+            return false
+        }
+    }
+
+    // The tool windows action.list may open (S119), by window key (S120); a name that is
+    // not a key is matched against the commands' shown text.
+    readonly property var _windowCommands: ({
+        viewer: "tools.vjoyViewer", calibration: "tools.calibration", hidhide: "tools.hidhide",
+        xboxSetup: "tools.xboxSetup", drivers: "tools.drivers", deviceInfo: "tools.deviceInfo",
+        library: "tools.deviceLibrary", devicePack: "tools.devicePack",
+        deviceMap: "tools.deviceMappingEditor", autoMapping: "tools.autoMappingTool",
+        modes: "tools.manageModes", search: "tools.search", health: "tools.health",
+        plugins: "plugins.window", screenSaver: "tools.screenSaverMode", history: "tools.history",
+        options: "tools.options", liveLog: "debug.liveLog", help: "help.guide",
+        update: "help.updates", whatsNew: "help.whatsNew", diagnostics: "help.diagnostics",
+        about: "help.about"
+    })
+    function _openWindowByName(name) {
+        var want = String(name || "").trim()
+        var id = _windowCommands[want] || ""
+        if (!id.length) {
+            var fold = want.toLowerCase()
+            for (var k in _windowCommands) {
+                var text = String(Commands.textOf(_windowCommands[k]) || "")
+                if (text.replace(/[\u2026.]+$/, "").trim().toLowerCase() === fold) {
+                    id = _windowCommands[k]
+                    break
+                }
+            }
+        }
+        return id.length > 0 && Commands.trigger(id)
     }
 
     function cycleDeviceBindings(step) {
@@ -2540,6 +2615,7 @@ ApplicationWindow {
 
                         delegate: DropdownRow {
                             combo: _modeSelector
+                            noAction: "Only picks a value of the drop-down list."
                         }
 
                         onActivated: () => {

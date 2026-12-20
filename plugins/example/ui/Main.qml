@@ -49,7 +49,7 @@ ApplicationWindow {
     // plugin.<pluginId>.<verb>[.<object>]; a hyphen in the plugin id becomes camelCase.
     // A control's click calls act(id, args), which runs the same function as the API's action.run.
     property string _actions: ""
-    readonly property string _idp: "plugin." + plugin.pluginId + "."
+    readonly property string _idp: Commands.pluginKey(plugin.pluginId) + "."
     function act(id, args) { return Commands.runOwn(_actions, _idp + id, args || ({})) }
 
     function _commandNames() {
@@ -103,7 +103,7 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
-        _actions = Commands.openWindow(_root, "plugin." + plugin.pluginId)
+        _actions = Commands.openWindow(_root, Commands.pluginKey(plugin.pluginId))
         Commands.defineActions(_actions, _declare())
         _listId = plugin.call("list_commands", "{}")
     }

@@ -19,9 +19,13 @@ Rectangle {
 
     // Open Drivers: Main opens Tools › Drivers.
     signal driversRequested()
+    // Test ViGEmBus was clicked: the host runs its xboxSetup.testDriver action (openTest).
+    signal testRequested()
 
     // Asks again (installed, running, version).
     function reload() { _status.reload() }
+    // Opens Windows' game controller test (what Test ViGEmBus does).
+    function openTest() { _status.openGameControllers() }
 
     readonly property XboxDriverStatus _status: XboxDriverStatus {}
 
@@ -81,7 +85,7 @@ Rectangle {
                 objectName: "xboxTestDriver"
                 actionId: "xboxSetup.testDriver"
                 text: "Test ViGEmBus"
-                onClicked: _status.openGameControllers()
+                onClicked: _check.testRequested()
             }
         }
     }

@@ -120,7 +120,8 @@ function _favourites() {
         if (!cmdApplies(id))
             continue
         var info = typeof cmdInfo === "function" ? cmdInfo(id) : null
-        out.push({ kind: "action", cmd: id, text: (info && info.text) || id, hint: (info && info.key) || "",
+        out.push({ kind: "action", cmd: id, actionId: "deviceMap." + id,
+                   text: (info && info.text) || id, hint: (info && info.key) || "",
                    enabled: true, run: (function(c) { return function() { cmdRun(c) } })(id) })
     }
     return out

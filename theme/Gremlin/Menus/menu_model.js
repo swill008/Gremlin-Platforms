@@ -10,7 +10,7 @@
 //           for it
 // title     the bold first line (what was clicked); empty for none
 // header    small buttons beside the title, e.g. Undo and Redo:
-//           [{ label, enabled, run }]
+//           [{ label, enabled, run, actionId }]
 // quick     the most used rows, always shown
 // sections  collapsible groups of rows, one open at a time
 //
@@ -21,6 +21,10 @@
 //   choice  a row of values as small buttons; the menu stays open
 //   number  a value to type (optionally with ‹ › steps and a button)
 //   entry   text to type, Enter applies it
+//
+// Every row takes opts.actionId (13 S119, S127): the declared action its click runs (the
+// window's or page's action list, or a main-menu command id); the menu's row gives it to
+// window.read as "action".
 
 function _clean(items) {
     return (items || []).filter(function(it) { return !!it })
@@ -49,49 +53,55 @@ function _on(enabled) {
 // opts: danger (red text, for deletes), hint (shown on the right, e.g. a
 // shortcut), keepOpen (the menu stays open after it runs), tip (a hover
 // tooltip saying what it does), shownOff (shown greyed out even where
-// unavailable items are hidden, so its tip can say why).
+// unavailable items are hidden, so its tip can say why), actionId.
 function action(text, run, enabled, opts) {
     var o = opts || {}
     return {
         kind: "action", text: text, run: run, enabled: _on(enabled),
         danger: !!o.danger, hint: o.hint || "", keepOpen: !!o.keepOpen,
-        tip: o.tip || "", shownOff: !!o.shownOff
+        tip: o.tip || "", shownOff: !!o.shownOff, actionId: o.actionId || ""
     }
 }
 
-function toggle(text, checked, run, enabled) {
-    return { kind: "toggle", text: text, checked: !!checked, run: run, enabled: _on(enabled) }
+// opts: actionId.
+function toggle(text, checked, run, enabled, opts) {
+    var o = opts || {}
+    return { kind: "toggle", text: text, checked: !!checked, run: run, enabled: _on(enabled),
+             actionId: o.actionId || "" }
 }
 
 // values and labels: the choices (labels default to the values). current: the
-// chosen value, or a function(value) -> bool. set: function(value).
-function pick(text, values, labels, current, set, enabled) {
-    var opts = []
+// chosen value, or a function(value) -> bool. set: function(value). opts: actionId.
+function pick(text, values, labels, current, set, enabled, opts) {
+    var o = opts || {}
+    var choices = []
     for (var i = 0; i < values.length; i++) {
         var v = values[i]
         var on = typeof current === "function" ? !!current(v) : v === current
-        opts.push({ value: v, text: labels ? labels[i] : String(v), checked: on })
+        choices.push({ value: v, text: labels ? labels[i] : String(v), checked: on })
     }
-    return { kind: "choice", text: text, options: opts, run: set, enabled: _on(enabled) }
+    return { kind: "choice", text: text, options: choices, run: set, enabled: _on(enabled),
+             actionId: o.actionId || "" }
 }
 
 // opts: step (shows ‹ › buttons), go (a button that runs with the value, e.g.
-// "Add"; without it Enter applies the typed value), integer, closeOnGo.
+// "Add"; without it Enter applies the typed value), integer, closeOnGo, actionId.
 function number(text, value, min, max, suffix, set, enabled, opts) {
     var o = opts || {}
     return {
         kind: "number", text: text, value: value, min: min, max: max,
         suffix: suffix || "", run: set, enabled: _on(enabled),
-        step: o.step || 0, go: o.go || "", integer: !!o.integer, closeOnGo: !!o.closeOnGo
+        step: o.step || 0, go: o.go || "", integer: !!o.integer, closeOnGo: !!o.closeOnGo,
+        actionId: o.actionId || ""
     }
 }
 
-// Text to type; Enter runs it. opts: placeholder, keepOpen.
+// Text to type; Enter runs it. opts: placeholder, keepOpen, actionId.
 function entry(text, run, enabled, opts) {
     var o = opts || {}
     return {
         kind: "entry", text: text, run: run, enabled: _on(enabled),
-        placeholder: o.placeholder || "", keepOpen: !!o.keepOpen
+        placeholder: o.placeholder || "", keepOpen: !!o.keepOpen, actionId: o.actionId || ""
     }
 }
 
@@ -102,9 +112,10 @@ function command(id, text) {
     if (!c || !Commands.isVisible(id))
         return null
     if (Commands.isCheckable(id))
-        return toggle(text || c.text, Commands.isChecked(id), function() { Commands.trigger(id) }, Commands.isEnabled(id))
+        return toggle(text || c.text, Commands.isChecked(id), function() { Commands.trigger(id) },
+                      Commands.isEnabled(id), { actionId: id })
     return action(text || c.text, function() { Commands.trigger(id) }, Commands.isEnabled(id),
-                  { hint: c.shortcut || "" })
+                  { hint: c.shortcut || "", actionId: id })
 }
 
 // The section last opened for each kind of thing, for this session, shared
