@@ -281,6 +281,60 @@ def gremlin_run_command(
     return _call("command.run", id=id, wait=wait)
 
 
+@_tool(_READ)
+def gremlin_actions(
+    window: _Window,
+    page: Annotated[
+        str | None,
+        Field(
+            description="Show this page of the window first, then list its "
+            "actions (the page names come from the first answer)."
+        ),
+    ] = None,
+) -> str:
+    """List the actions of one window: each button, menu item, link and
+    acting check box, with its id, shown text, whether it can be used now and
+    why not. A closed window is opened first. Use the ids with
+    gremlin_action_run; they replace pressing buttons by their text."""
+    return _call("action.list", window=window, page=page)
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_action_run(
+    window: _Window,
+    action: Annotated[str, Field(description="The action id, from gremlin_actions.")],
+    args: Annotated[
+        dict[str, Any] | None,
+        Field(
+            description="The action's arguments (for example the row of a "
+            "row action), as listed by gremlin_actions."
+        ),
+    ] = None,
+    confirm: Annotated[
+        bool | None,
+        Field(
+            description="true: answer Yes to the question a destructive "
+            "action asks (it is logged). Left out, the question is asked "
+            "as when clicked."
+        ),
+    ] = None,
+    wait: _Wait = None,
+) -> str:
+    """Run one action of a window with no click (any action, including ones
+    that change or delete things). Answers {"ran": true} when its code has
+    returned, or {"ran": false, "reason"} when it can't be used now. An
+    unknown action id is an error (not_found). With wait true the answer
+    also has settled."""
+    return _call(
+        "action.run",
+        window=window,
+        action=action,
+        args=args,
+        confirm=confirm,
+        wait=wait,
+    )
+
+
 # Options -------------------------------------------------------------------
 
 _Key = Annotated[
