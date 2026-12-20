@@ -40,3 +40,6 @@ Tier 2:
 - Support: support.bundle (log, settings, versions zipped for a bug report), options.changed.
 - Help: help.get / search, updates.status, whatsnew.
 Safety stays as above; anything that touches the real PC (HidHide changes, device resets, displays off, driver install, Xbox pads, deletes) is test-mode-only or needs a confirm flag; no updates.install.
+
+## Answers for batch 1 (user 2026-12-19: "all as recommended except: 2b")
+1a waits don't block other calls; 2b plugins.enable is allowed with an explicit `confirm: true` flag; 3a input.simulate allowed in normal mode while a profile runs, never touching hardware; 4a outputs.recent in normal mode, off until first asked, a short ring; 5a reuse existing names (state for run status, test.step_clock for clock advance, the program's log call for errors) and add only new ones; 6a program.restart refused in test mode; 7a undo/redo take a scope plus an API undo list for the API's own binding changes and undo.list; 8a profile.export copies to a file without changing the open profile, profile.import merges another profile's bindings into the open one with Undo; 9a confirm: true for library.apply and outputs.release_all, osc.send test-mode only in batch 1, history.restore refuses entries that touch the "Allow control" switch.
