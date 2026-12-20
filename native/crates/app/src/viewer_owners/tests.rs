@@ -886,6 +886,11 @@ fn bound_input(kind: &str, id: i64, mode: &str, root: &str) -> String {
 /// Button 2: only in Extra, on the other vJoy (vJoy 2 button 30). Button 3: button 3 in
 /// Run, Slider 2 in Extra. Button 5: Change Mode, Temporary, to Extra. Button 4: Previous.
 fn load_mode_profile(r: &Rig) {
+    load_mode_profile_with(r, &[], &[]);
+}
+
+/// [`load_mode_profile`] plus more library actions and inputs.
+fn load_mode_profile_with(r: &Rig, more_library: &[String], more_inputs: &[String]) {
     let ids = |n: u32| format!("00000000-0000-4000-8000-{n:012}");
     let library = [
         map_action(&ids(1), &ids(101), 1, "axis", 2),
@@ -897,6 +902,9 @@ fn load_mode_profile(r: &Rig) {
         change_action(&ids(7), &ids(107), "Temporary", "Extra"),
         change_action(&ids(8), &ids(108), "Previous", ""),
     ]
+    .into_iter()
+    .chain(more_library.iter().cloned())
+    .collect::<Vec<_>>()
     .join("\n");
     let inputs = [
         bound_input("axis", 2, "Run", &ids(1)),
@@ -908,6 +916,9 @@ fn load_mode_profile(r: &Rig) {
         bound_input("button", 5, "Run", &ids(7)),
         bound_input("button", 4, "Run", &ids(8)),
     ]
+    .into_iter()
+    .chain(more_inputs.iter().cloned())
+    .collect::<Vec<_>>()
     .join("\n");
     let text = format!(
         r#"<?xml version="1.0" ?>
@@ -990,4 +1001,54 @@ fn the_rows_follow_the_running_mode_with_inheritance() {
     assert!(!cross[0].dimmed);
     assert_eq!((cross[0].out_kind.as_str(), cross[0].vjoy_input), ("axis", 8));
     assert_eq!(cross[0].in_type, 3, "the row reads the button's live value");
+}
+
+/// 03 S154 (inheritance as at run time, wiring.rs `lookup`): a child mode's own binding for an
+/// input replaces the parent's even when it sends nothing to vJoy. Button 6 sends to vJoy 1
+/// button 6 in Run; in Extra it is bound to a keyboard key. Old code: the nearest mode with a
+/// Map to vJoy decided, so Extra showed Run's button 6 live, and the row was not dimmed.
+#[test]
+fn a_child_modes_own_keyboard_binding_replaces_the_parents_vjoy_target() {
+    let r = rig("viewer-modes-keyboard");
+    let ids = |n: u32| format!("00000000-0000-4000-8000-{n:012}");
+    let key = format!(
+        r#"<action id="{root}" type="root"><actions><action-id>{id}</action-id></actions></action>
+        <action id="{id}" type="map-to-keyboard"/>"#,
+        root = ids(20),
+        id = ids(120)
+    );
+    load_mode_profile_with(
+        &r,
+        &[map_action(&ids(21), &ids(121), 1, "button", 6), key],
+        &[
+            bound_input("button", 6, "Run", &ids(21)),
+            bound_input("button", 6, "Extra", &ids(20)),
+        ],
+    );
+    let six = |rows: &[gremlin_core::module_pairing::PairRow]| by_id(rows, 6).clone();
+    let run = six(&module_pair_rows(&*r.owners, LEFT, "Left stick", 3).unwrap());
+    assert!(!run.dimmed);
+    assert_eq!(run.partner, "6");
+    *r.world.mode.lock().unwrap() = "Extra".to_owned();
+    let extra = six(&module_pair_rows(&*r.owners, LEFT, "Left stick", 3).unwrap());
+    assert!(extra.dimmed, "Extra's keyboard binding replaces Run's vJoy target");
+    assert_eq!(extra.vjoy_label, "\u{2014} in Extra");
+    assert_eq!(extra.out_kind, "");
+}
+
+/// Picture 12: the hats row reads "vJoy 1 Hat 1", not the short "vJoy 1 H1" other screens use.
+/// Old code: the row's label was the shared short text with "H1".
+#[test]
+fn a_hat_row_reads_hat_in_full() {
+    let r = rig("viewer-hat-label");
+    let ids = |n: u32| format!("00000000-0000-4000-8000-{n:012}");
+    load_mode_profile_with(
+        &r,
+        &[map_action(&ids(30), &ids(130), 1, "hat", 1)],
+        &[bound_input("hat", 1, "Run", &ids(30))],
+    );
+    let hats = module_pair_rows(&*r.owners, LEFT, "Left stick", 4).unwrap();
+    let hat = by_id(&hats, 1);
+    assert!(hat.vjoy_label.starts_with("vJoy 1 Hat 1"), "{}", hat.vjoy_label);
+    assert_eq!(hat.partner, "H1", "the chip keeps its short half");
 }
