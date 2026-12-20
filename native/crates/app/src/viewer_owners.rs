@@ -37,12 +37,12 @@ use gremlin_core::modules::{
 };
 use gremlin_core::owners::ModuleStoreOwner;
 use gremlin_core::pairing::{guid_text, ItemRow, PairingPort, RefRow};
-use gremlin_core::profile_xml::Input;
+use gremlin_core::profile_xml::{Element, Input, Profile};
 use gremlin_core::pyfloat::python_int;
 use gremlin_core::references::{self, IdKey, Target};
 use gremlin_core::store_host::StoreHost;
 use gremlin_core::sync::lock;
-use gremlin_core::usages::{item_usages_alone, Ref, UsageFacts};
+use gremlin_core::usages::{children_of, item_usages_alone, Ref, UsageFacts};
 use gremlin_ui::backends::viewer::{install, RustViewerBackend, ViewerOwners};
 use gremlin_ui::input_viewer_window::claimed::DeviceShape;
 use gremlin_ui::input_viewer_window::live_state::{LiveDevice, StateEntry};
@@ -73,6 +73,9 @@ pub(crate) trait ViewerWorld: Send + Sync {
     fn gremlin_running(&self) -> bool;
     /// `shared_state.runtime_active()`.
     fn runtime_active(&self) -> bool;
+    /// The mode the running profile is in ("" while nothing runs): what the vJoy Viewer's
+    /// rows follow (03 S154).
+    fn run_mode(&self) -> String;
     /// `threads.assert_main(what)`: `Some("Type: message")` when it raised.
     fn assert_main(&self, what: &str) -> Option<String>;
 }
@@ -267,6 +270,46 @@ fn input_type_of(kind: &str) -> InputType {
 
 fn pair(device: &DeviceInfo) -> (String, String) {
     (device.guid.clone(), device.name.clone())
+}
+
+/// A `<property>`'s value of an action element.
+fn action_prop(action: &Element, name: &str) -> Option<String> {
+    action
+        .elements()
+        .filter(|e| e.tag == "property")
+        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
+        .map(|p| p.child("value").and_then(Element::text).unwrap_or_default())
+}
+
+/// The first `<target-mode>`'s name inside a Change Mode.
+fn first_target_mode(action: &Element) -> Option<String> {
+    for child in action.elements() {
+        if child.tag == "target-mode" {
+            return action_prop(child, "name").filter(|n| !n.is_empty());
+        }
+        if let Some(found) = first_target_mode(child) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+/// The partner text of the first Change Mode in `action` or the actions inside it (03
+/// S155): its target mode for a Switch or Temporary, else its word.
+fn change_mode_word(profile: &Profile, action: &Element, depth: usize) -> Option<String> {
+    if depth > 32 {
+        return None;
+    }
+    if action.attribute("type") == Some("change-mode") {
+        let kind = action_prop(action, "change-type").unwrap_or_default();
+        return match kind.as_str() {
+            "Previous" | "Unwind" | "Cycle" => Some(kind),
+            _ => Some(first_target_mode(action).unwrap_or_else(|| "Mode".to_owned())),
+        };
+    }
+    children_of(profile, action)
+        .into_iter()
+        .find_map(|child| change_mode_word(profile, child, depth + 1))
 }
 
 impl DestFacts for AppViewerOwners {
@@ -475,6 +518,56 @@ impl ModulePairingPort for AppViewerOwners {
     fn osc_uid(&self, kind: &str, number: i64) -> String {
         self.world.osc_uid(kind, number)
     }
+
+    fn item_mode(&self, index: usize) -> String {
+        lock(&self.items)
+            .get(index)
+            .map(|i| i.mode.clone())
+            .unwrap_or_default()
+    }
+
+    /// The running mode; while nothing runs, the profile's top mode (the first one).
+    fn active_mode(&self) -> String {
+        let running = self.world.run_mode();
+        if !running.is_empty() {
+            return running;
+        }
+        self.profile.with_open(|model| {
+            model
+                .document()
+                .modes
+                .first()
+                .map(|m| m.name.clone())
+                .unwrap_or_default()
+        })
+    }
+
+    fn mode_chain(&self, mode: &str) -> Vec<String> {
+        let chain: Vec<String> = self.profile.with_open(|model| {
+            model
+                .document()
+                .mode_chain(mode)
+                .into_iter()
+                .map(str::to_owned)
+                .collect()
+        });
+        if chain.is_empty() {
+            vec![mode.to_owned()]
+        } else {
+            chain
+        }
+    }
+
+    fn item_change_mode(&self, index: usize) -> Option<String> {
+        let item = lock(&self.items).get(index).cloned()?;
+        self.profile.with_open(|model| {
+            let profile = model.document();
+            item.bindings.iter().find_map(|binding| {
+                let root = profile.action(&binding.root_action)?;
+                change_mode_word(profile, root, 0)
+            })
+        })
+    }
 }
 
 impl ViewerOwners for AppViewerOwners {
@@ -573,6 +666,19 @@ impl ViewerOwners for AppViewerOwners {
 
     fn vjoy_held(&self, vjoy_id: i64) -> bool {
         u32::try_from(vjoy_id).is_ok_and(|id| self.output.vjoy_held(id))
+    }
+
+    /// The output module's quick taps since the last poll (03 S153): ("button", n) or
+    /// ("hat", n), so a press shorter than the poll still lights its chip.
+    fn vjoy_taps(&self, vjoy_id: i64) -> Vec<(String, i64)> {
+        let Ok(id) = u32::try_from(vjoy_id) else {
+            return Vec::new();
+        };
+        self.output
+            .vjoy_taps(id)
+            .into_iter()
+            .map(|(kind, number)| (kind.name().to_owned(), i64::from(number)))
+            .collect()
     }
 
     /// `hardware.plugged_in`: a built-in (Keyboard, OSC, the Logical Device, vJoy, the Xbox

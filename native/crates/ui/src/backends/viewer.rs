@@ -15,11 +15,11 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::module_pairing::{
-    claim_friendly, claim_of, device_map_rows, device_rows, ids, module_pair_rows,
-    ModulePairingPort,
+    claim_friendly, claim_of, cross_axis_rows, device_map_rows, device_rows, ids,
+    module_pair_rows, sent_vjoys, ModulePairingPort, PairRow,
 };
 use gremlin_core::modules::guid_key;
-use gremlin_core::pairing::{guid_text, mapped_rows};
+use gremlin_core::pairing::guid_text;
 use gremlin_core::sync::lock;
 
 use crate::input_viewer_window::claimed::DeviceShape;
@@ -39,6 +39,9 @@ pub trait ViewerOwners: ModulePairingPort {
     fn vjoy_hat_state(&self, vjoy_id: i64) -> Vec<StateEntry>;
     /// `output.vjoy_held(vjoy_id)`.
     fn vjoy_held(&self, vjoy_id: i64) -> bool;
+    /// `output.vjoy_taps(vjoy_id)`: the buttons ("button", n) and hats ("hat", n) pressed
+    /// since the last call, cleared by it (03 S153).
+    fn vjoy_taps(&self, vjoy_id: i64) -> Vec<(String, i64)>;
     /// `hardware.plugged_in(guid, name)`.
     fn plugged_in(&self, guid: &str, name: &str) -> bool;
     /// The last position (-1..1) the program saw on each axis of a hardware device: (axis
@@ -115,21 +118,33 @@ impl ViewerBackend for RustViewerBackend {
         }
     }
 
+    /// The axis model holds the card's Mapped axes (the stick's axes, then every button or
+    /// hat that sends to a vJoy axis, 03 S157) and its Mapped hats (S156); the button model
+    /// its buttons, Change Mode chips included (S155). Every row follows the active mode
+    /// (S154).
     fn mapped_rows(&self, guid: &str, device_name: &str, kind: Kind) -> Vec<MappedRow> {
-        let input_type = if kind == Kind::Axis { 2 } else { 3 };
-        match module_pair_rows(&*self.owners, guid, device_name, input_type) {
-            Ok(rows) => rows
-                .into_iter()
-                .map(|r| MappedRow {
-                    identifier: r.identifier,
-                    label: r.label,
-                    vjoy_id: r.vjoy_id,
-                    vjoy_input: r.vjoy_input,
-                    vjoy_label: r.vjoy_label,
-                    vjoy_guid: r.vjoy_guid,
-                    dest_claimed: r.dest_claimed,
-                })
-                .collect(),
+        let owners = &*self.owners;
+        let read = || -> gremlin_core::error::Result<Vec<MappedRow>> {
+            let mut rows = Vec::new();
+            if kind == Kind::Axis {
+                for r in module_pair_rows(owners, guid, device_name, 2)? {
+                    rows.push(window_row(r, "axis"));
+                }
+                for r in cross_axis_rows(owners, guid, device_name)? {
+                    rows.push(window_row(r, "axis"));
+                }
+                for r in module_pair_rows(owners, guid, device_name, 4)? {
+                    rows.push(window_row(r, "hat"));
+                }
+            } else {
+                for r in module_pair_rows(owners, guid, device_name, 3)? {
+                    rows.push(window_row(r, "button"));
+                }
+            }
+            Ok(rows)
+        };
+        match read() {
+            Ok(rows) => rows,
             Err(e) => self.failed("a module's inputs", e),
         }
     }
@@ -138,21 +153,20 @@ impl ViewerBackend for RustViewerBackend {
         guid_text(guid).map(|uid| guid_key(&uid))
     }
 
+    /// Every vJoy the source sends to in any mode (03 S154: a mode change lights another
+    /// vJoy's outputs at once, with no new watch list).
     fn watched_vjoy(&self, guid: &str) -> Vec<(String, i64)> {
         let mut watched: HashSet<String> = HashSet::new();
-        // Axes, buttons and hats.
-        for input_type in [2, 3, 4] {
-            match mapped_rows(&*self.owners, guid, input_type) {
-                Ok(rows) => {
-                    for row in rows {
-                        let key = guid_key(&row.vjoy_guid);
-                        if !key.is_empty() {
-                            watched.insert(key);
-                        }
+        match sent_vjoys(&*self.owners, guid) {
+            Ok(ids) => {
+                for id in ids {
+                    let key = guid_key(&self.owners.vjoy_guid(id));
+                    if !key.is_empty() {
+                        watched.insert(key);
                     }
                 }
-                Err(e) => return self.failed("the vJoy devices a module sends to", e),
             }
+            Err(e) => return self.failed("the vJoy devices a module sends to", e),
         }
         self.owners
             .vjoy_ids_by_guid()
@@ -257,12 +271,36 @@ impl ViewerBackend for RustViewerBackend {
         self.owners.vjoy_hat_state(vjoy_id)
     }
 
+    fn vjoy_taps(&self, vjoy_id: i64) -> Vec<(String, i64)> {
+        self.owners.vjoy_taps(vjoy_id)
+    }
+
     fn runtime_active(&self) -> bool {
         self.owners.runtime_active()
     }
 
     fn assert_main(&self, what: &str) -> Option<String> {
         self.owners.assert_main(what)
+    }
+}
+
+/// A pairing row as the window's, in its card section ("axis", "hat" or "button").
+fn window_row(r: PairRow, section: &str) -> MappedRow {
+    MappedRow {
+        identifier: r.identifier,
+        label: r.label,
+        vjoy_id: r.vjoy_id,
+        vjoy_input: r.vjoy_input,
+        vjoy_label: r.vjoy_label,
+        vjoy_guid: r.vjoy_guid,
+        dest_claimed: r.dest_claimed,
+        section: section.to_owned(),
+        in_type: r.in_type,
+        out_kind: r.out_kind,
+        out_vjoy: r.out_vjoy,
+        partner: r.partner,
+        other_vjoy: r.other_vjoy,
+        dimmed: r.dimmed,
     }
 }
 

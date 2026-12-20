@@ -17,7 +17,7 @@ use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
 use gremlin_core::event::{HatDirection, InputType};
 use gremlin_core::health::Facts;
 use gremlin_core::module_pairing::{
-    device_map_rows, device_rows, module_pair_rows, viewer_device_rows,
+    cross_axis_rows, device_map_rows, device_rows, module_pair_rows, viewer_device_rows,
 };
 use gremlin_core::modules::{ConnectedDevice, ConnectedVJoy, OutputModule, UUID_OSC};
 use gremlin_core::notices::hub::Hub;
@@ -187,6 +187,8 @@ impl UsageFacts for QuietFacts {}
 struct World2 {
     aliases: HashMap<String, String>,
     running: AtomicBool,
+    /// The running mode `run_mode` answers ("" while nothing runs).
+    mode: std::sync::Mutex<String>,
 }
 
 impl ViewerWorld for World2 {
@@ -213,6 +215,9 @@ impl ViewerWorld for World2 {
     }
     fn runtime_active(&self) -> bool {
         self.running.load(Ordering::SeqCst)
+    }
+    fn run_mode(&self) -> String {
+        self.mode.lock().unwrap().clone()
     }
     fn assert_main(&self, what: &str) -> Option<String> {
         Some(format!("MainThreadError: {what}"))
@@ -438,8 +443,14 @@ fn the_three_lists_come_from_the_device_list_the_store_and_the_output_module() {
     let viewer = install_program(Arc::clone(&r.owners));
     assert!(backend().is_some());
     assert_eq!(viewer.device_rows().len(), sources.len());
+    // The axis model's own axes are the pairing's (it also holds the hats and the buttons
+    // that send to an axis, 03 S156, S157).
     assert_eq!(
-        viewer.mapped_rows(LEFT, "Left stick", ViewKind::Axis).len(),
+        viewer
+            .mapped_rows(LEFT, "Left stick", ViewKind::Axis)
+            .iter()
+            .filter(|r| r.in_type == 2)
+            .count(),
         axes.len()
     );
     assert_eq!(viewer.watched_vjoy(LEFT), vec![(guid_key(VJOY), 1)]);
@@ -826,4 +837,157 @@ fn the_output_module_of_a_vjoy_is_the_first_one_that_resolves_to_it() {
         json!([5]),
         "bbb resolves to vJoy 1, aaa does not"
     );
+}
+
+// ---- vJoy Viewer follows the mode (03 S154-S157, to-do 211 VIEWER-COMPLAINT) --------------
+
+/// A Map to vJoy action (`id`) and its root (`root`).
+fn map_action(root: &str, id: &str, vjoy: i64, kind: &str, input: i64) -> String {
+    format!(
+        r#"<action id="{root}" type="root"><actions><action-id>{id}</action-id></actions></action>
+        <action id="{id}" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>{vjoy}</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>{input}</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>{kind}</value></property>
+        </action>"#
+    )
+}
+
+/// A Change Mode action (`id`) of `change` type to `target` (none for "") and its root.
+fn change_action(root: &str, id: &str, change: &str, target: &str) -> String {
+    let target = if target.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"<target-mode><property type="string"><name>name</name><value>{target}</value></property></target-mode>"#
+        )
+    };
+    format!(
+        r#"<action id="{root}" type="root"><actions><action-id>{id}</action-id></actions></action>
+        <action id="{id}" type="change-mode">
+            <property type="string"><name>change-type</name><value>{change}</value></property>
+            {target}
+        </action>"#
+    )
+}
+
+/// An input of Left stick in `mode` whose binding is the root `root`.
+fn bound_input(kind: &str, id: i64, mode: &str, root: &str) -> String {
+    let device = LEFT.to_lowercase();
+    format!(
+        r#"<input><device-id>{device}</device-id><input-type>{kind}</input-type><mode>{mode}</mode>
+        <input-id>{id}</input-id><action-configuration><root-action>{root}</root-action>
+        <behavior>{kind}</behavior></action-configuration></input>"#
+    )
+}
+
+/// The person's setup in small (complaint 2026-12-20): Run and Extra (Extra inherits Run).
+/// Axis 2: Y in Run, Slider 1 in Extra. Button 1: button 1 in Run (inherited by Extra).
+/// Button 2: only in Extra, on the other vJoy (vJoy 2 button 30). Button 3: button 3 in
+/// Run, Slider 2 in Extra. Button 5: Change Mode, Temporary, to Extra. Button 4: Previous.
+fn load_mode_profile(r: &Rig) {
+    let ids = |n: u32| format!("00000000-0000-4000-8000-{n:012}");
+    let library = [
+        map_action(&ids(1), &ids(101), 1, "axis", 2),
+        map_action(&ids(2), &ids(102), 1, "axis", 7),
+        map_action(&ids(3), &ids(103), 1, "button", 1),
+        map_action(&ids(4), &ids(104), 2, "button", 30),
+        map_action(&ids(5), &ids(105), 1, "button", 3),
+        map_action(&ids(6), &ids(106), 1, "axis", 8),
+        change_action(&ids(7), &ids(107), "Temporary", "Extra"),
+        change_action(&ids(8), &ids(108), "Previous", ""),
+    ]
+    .join("\n");
+    let inputs = [
+        bound_input("axis", 2, "Run", &ids(1)),
+        bound_input("axis", 2, "Extra", &ids(2)),
+        bound_input("button", 1, "Run", &ids(3)),
+        bound_input("button", 2, "Extra", &ids(4)),
+        bound_input("button", 3, "Run", &ids(5)),
+        bound_input("button", 3, "Extra", &ids(6)),
+        bound_input("button", 5, "Run", &ids(7)),
+        bound_input("button", 4, "Run", &ids(8)),
+    ]
+    .join("\n");
+    let text = format!(
+        r#"<?xml version="1.0" ?>
+<profile version="16">
+    <inputs>{inputs}</inputs>
+    <settings><startup-mode>Run</startup-mode></settings>
+    <library>{library}</library>
+    <modes><mode>Run</mode><mode parent="Run">Extra</mode></modes>
+    <scripts/>
+    <devices/>
+</profile>"#
+    );
+    let path = r.w.dir.0.join("modes.xml");
+    std::fs::write(&path, text).unwrap();
+    r.w.host.load(&path).unwrap();
+}
+
+fn by_id(rows: &[gremlin_core::module_pairing::PairRow], id: i64) -> &gremlin_core::module_pairing::PairRow {
+    rows.iter().find(|r| r.identifier == id).unwrap_or_else(|| panic!("no row {id}"))
+}
+
+/// 03 S154, S155, S157 while nothing runs: the rows show the top mode (Run). Old code: one
+/// row per input with its first target in profile order whatever the mode, no Change Mode
+/// row (button 5 and 4 had none), no dimmed row (button 2 had its Extra target as if it
+/// were always on), no `out_kind` / `partner`.
+#[test]
+fn the_rows_show_the_top_mode_while_nothing_runs() {
+    let r = rig("viewer-modes-run");
+    load_mode_profile(&r);
+    let owners = &*r.owners;
+    assert_eq!(owners.active_mode(), "Run", "the profile's first mode");
+    assert_eq!(owners.mode_chain("Extra"), vec!["Extra".to_owned(), "Run".to_owned()]);
+    let axes = module_pair_rows(owners, LEFT, "Left stick", 2).unwrap();
+    let y = by_id(&axes, 2);
+    assert_eq!((y.vjoy_input, y.out_kind.as_str(), y.partner.as_str()), (2, "axis", "Y"));
+    assert!(!y.dimmed);
+    let buttons = module_pair_rows(owners, LEFT, "Left stick", 3).unwrap();
+    let mut ids: Vec<i64> = buttons.iter().map(|b| b.identifier).collect();
+    ids.sort_unstable();
+    assert_eq!(ids, vec![1, 2, 3, 4, 5], "every wired button has its row, dimmed or not");
+    assert_eq!(by_id(&buttons, 1).partner, "1");
+    let two = by_id(&buttons, 2);
+    assert!(two.dimmed, "button 2 sends only in Extra");
+    assert_eq!(two.vjoy_label, "\u{2014} in Run");
+    assert_eq!(by_id(&buttons, 3).partner, "3");
+    let five = by_id(&buttons, 5);
+    assert_eq!((five.out_kind.as_str(), five.partner.as_str()), ("mode", "Extra"));
+    assert_eq!(by_id(&buttons, 4).partner, "Previous");
+    // Button 3 sends to Slider 2 in Extra: it has an axis row, dimmed in Run.
+    let cross = cross_axis_rows(owners, LEFT, "Left stick").unwrap();
+    assert_eq!(cross.len(), 1);
+    assert_eq!(cross[0].label, "B3");
+    assert!(cross[0].dimmed);
+}
+
+/// 03 S154 (inheritance), S157 (cross-kind rows, "v2 30"): in Extra the rows change. Old
+/// code: axis 2 stayed on Y, button 2 read vJoy 1 (no other-vJoy mark), button 3 kept
+/// button 3 and read vJoy button 8 for Slider 2.
+#[test]
+fn the_rows_follow_the_running_mode_with_inheritance() {
+    let r = rig("viewer-modes-extra");
+    load_mode_profile(&r);
+    *r.world.mode.lock().unwrap() = "Extra".to_owned();
+    let owners = &*r.owners;
+    assert_eq!(owners.active_mode(), "Extra");
+    let axes = module_pair_rows(owners, LEFT, "Left stick", 2).unwrap();
+    let y = by_id(&axes, 2);
+    assert_eq!((y.vjoy_input, y.partner.as_str()), (7, "S1"));
+    let buttons = module_pair_rows(owners, LEFT, "Left stick", 3).unwrap();
+    assert_eq!(by_id(&buttons, 1).partner, "1", "inherited from Run");
+    let two = by_id(&buttons, 2);
+    assert!(!two.dimmed);
+    assert_eq!((two.out_vjoy, two.vjoy_input), (2, 30));
+    assert!(two.other_vjoy, "vJoy 1 is the card's usual vJoy");
+    assert_eq!(two.partner, "v2 30");
+    let three = by_id(&buttons, 3);
+    assert_eq!((three.out_kind.as_str(), three.partner.as_str()), ("axis", "S2"));
+    assert_eq!(by_id(&buttons, 5).partner, "Extra", "the Change Mode is inherited");
+    let cross = cross_axis_rows(owners, LEFT, "Left stick").unwrap();
+    assert!(!cross[0].dimmed);
+    assert_eq!((cross[0].out_kind.as_str(), cross[0].vjoy_input), ("axis", 8));
+    assert_eq!(cross[0].in_type, 3, "the row reads the button's live value");
 }

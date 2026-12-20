@@ -292,3 +292,50 @@ fn every_list_of_every_world_is_pythons() {
     }
     let _ = key;
 }
+
+// ---- 03 S154, S157 (to-do 211 VIEWER-COMPLAINT) -------------------------------------------
+
+fn target(mode: &str, kind: &str, vjoy: i64, input: i64) -> ModeTarget {
+    ModeTarget {
+        mode: mode.to_owned(),
+        out_kind: kind.to_owned(),
+        vjoy_id: vjoy,
+        vjoy_input: input,
+        word: String::new(),
+    }
+}
+
+fn chain(modes: &[&str]) -> Vec<String> {
+    modes.iter().map(|m| (*m).to_owned()).collect()
+}
+
+/// S154: the mode's own binding wins, else the nearest parent's; none in the chain is none.
+/// (New: old code had no modes at all.)
+#[test]
+fn the_active_modes_target_is_its_own_else_its_parents() {
+    let targets = [target("Run", "axis", 1, 2), target("Extra", "axis", 1, 7)];
+    assert_eq!(target_in(&targets, &chain(&["Extra", "Run"])).unwrap().vjoy_input, 7);
+    assert_eq!(target_in(&targets, &chain(&["Power", "Run"])).unwrap().vjoy_input, 2);
+    assert_eq!(target_in(&targets, &chain(&["Run"])).unwrap().vjoy_input, 2);
+    let only_extra = [target("Extra", "button", 2, 30)];
+    assert!(target_in(&only_extra, &chain(&["Run"])).is_none(), "dimmed in Run");
+}
+
+/// S157: the card's usual vJoy is the one most of its top-mode rows send to (lower number on
+/// a tie); Change Modes and rows with nothing in the top mode don't count.
+#[test]
+fn the_usual_vjoy_is_the_one_most_top_mode_rows_send_to() {
+    let rows = [
+        vec![target("Run", "axis", 3, 1)],
+        vec![target("Run", "button", 3, 1), target("Power", "button", 2, 30)],
+        vec![target("Power", "button", 2, 31)],
+        vec![target("Run", "mode", 0, 0)],
+        vec![target("Run", "button", 2, 5)],
+    ];
+    let refs: Vec<&[ModeTarget]> = rows.iter().map(Vec::as_slice).collect();
+    assert_eq!(usual_vjoy(&refs, &chain(&["Run"])), 3);
+    let tie = [vec![target("Run", "button", 4, 1)], vec![target("Run", "button", 2, 1)]];
+    let refs: Vec<&[ModeTarget]> = tie.iter().map(Vec::as_slice).collect();
+    assert_eq!(usual_vjoy(&refs, &chain(&["Run"])), 2);
+    assert_eq!(usual_vjoy(&[], &chain(&["Run"])), 0);
+}

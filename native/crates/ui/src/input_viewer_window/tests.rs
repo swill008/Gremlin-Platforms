@@ -38,6 +38,8 @@ struct Fake {
     unplugged: Mutex<Vec<String>>,
     /// What `axis_positions` knows.
     positions: Mutex<Vec<(i64, f64)>>,
+    /// The output module's quick taps, handed out once.
+    taps: Mutex<Vec<(String, i64)>>,
 }
 
 impl ViewerBackend for Fake {
@@ -113,6 +115,9 @@ impl ViewerBackend for Fake {
     fn vjoy_hat_state(&self, _vjoy_id: i64) -> Vec<live_state::StateEntry> {
         self.hat_state.lock().unwrap().clone()
     }
+    fn vjoy_taps(&self, _vjoy_id: i64) -> Vec<(String, i64)> {
+        std::mem::take(&mut *self.taps.lock().unwrap())
+    }
     fn runtime_active(&self) -> bool {
         *self.runtime.lock().unwrap()
     }
@@ -144,6 +149,7 @@ fn mapped_row(v: &Value) -> MappedRow {
         vjoy_label: s(&v["vjoyLabel"]),
         vjoy_guid: s(&v["vjoyGuid"]),
         dest_claimed: v["destClaimed"].as_bool().unwrap(),
+        ..MappedRow::default()
     }
 }
 
@@ -208,7 +214,8 @@ fn the_mapped_lists_are_python_s_order_and_cells() {
         let expected = case["expected"].as_array().unwrap();
         assert_eq!(list.row_count(), expected.len(), "{name}");
         for (row, want) in expected.iter().enumerate() {
-            for (i, role) in MAPPED_ROLES.iter().enumerate() {
+            // Python's seven roles; the mode roles (03 S154-S157) have their own tests.
+            for (i, role) in MAPPED_ROLES.iter().enumerate().take(7) {
                 let id = USER_ROLE + 1 + i as i32;
                 let cell = list.data(row, id).unwrap();
                 let w = &want[*role];
@@ -233,6 +240,7 @@ fn a_mapped_list_without_a_guid_or_a_name_is_empty_and_asks_nobody() {
         vjoy_label: "y".into(),
         vjoy_guid: "z".into(),
         dest_claimed: true,
+        ..MappedRow::default()
     }];
     let mut list = MappedList::new(Kind::Axis);
     assert!(list.read(&fake).is_empty());
@@ -280,9 +288,10 @@ fn an_unknown_row_or_role_is_nothing() {
         vjoy_label: "l".into(),
         vjoy_guid: "g".into(),
         dest_claimed: false,
+        ..MappedRow::default()
     }]);
     assert_eq!(mapped.data(0, USER_ROLE), None);
-    assert_eq!(mapped.data(0, USER_ROLE + 8), None);
+    assert_eq!(mapped.data(0, USER_ROLE + 1 + MAPPED_ROLES.len() as i32), None);
     assert_eq!(mapped.data(1, USER_ROLE + 1), None);
     assert_eq!(mapped.data(0, USER_ROLE + 1), Some(Cell::Int(4)));
     assert_eq!(role_id(&MAPPED_ROLES, "destClaimed"), Some(USER_ROLE + 7));
@@ -1037,4 +1046,139 @@ fn a_card_starts_at_the_sticks_real_position() {
     assert_eq!(st.lock().unwrap().axis_value(1), 0.75);
     assert_eq!(st.lock().unwrap().axis_value(2), -1.0);
     assert_eq!(st.lock().unwrap().axis_value(3), 0.0);
+}
+
+// ---- 03 S153, S156, S157 (to-do 211, VIEWER-COMPLAINT) ------------------------------------
+
+fn running_fake_watching(vjoy: i64) -> (Fake, Mutex<PairLive>) {
+    let fake = Fake::default();
+    *fake.running.lock().unwrap() = true;
+    *fake.hardware.lock().unwrap() = Some("stick".into());
+    *fake.watched.lock().unwrap() = vec![("vjoykey".into(), vjoy)];
+    let st = Mutex::new(PairLive::default());
+    pair_set_guid(&st, &fake, "{stick}", &mut |_| {});
+    (fake, st)
+}
+
+/// 03 S153: a press and release between two polls still reaches the chip. Old code: the
+/// poll read only the held state, so a tap was never seen (and `vjoy_taps` didn't exist).
+#[test]
+fn a_quick_tap_between_two_polls_lights_its_button_for_one_poll() {
+    let (fake, st) = running_fake_watching(2);
+    *fake.taps.lock().unwrap() = vec![("button".into(), 30)];
+    let mut notes = Vec::new();
+    pair_poll_vjoy(&st, &fake, &mut |n| notes.push(n));
+    assert_eq!(st.lock().unwrap().vjoy_button_value("vjoykey", 30), 1.0);
+    assert!(notes.contains(&Note::Button));
+    // The next poll has no tap: the chip goes dark (after the card's 100 ms hold).
+    pair_poll_vjoy(&st, &fake, &mut |_| {});
+    assert_eq!(st.lock().unwrap().vjoy_button_value("vjoykey", 30), 0.0);
+}
+
+/// 03 S156 with S153: a hat tap lights its vJoy hat without a direction; a held hat keeps its
+/// own. Old code: the poll read no hats at all.
+#[test]
+fn the_poll_reads_each_vjoy_hats_direction_and_a_hat_tap() {
+    let (fake, st) = running_fake_watching(3);
+    *fake.hat_state.lock().unwrap() = vec![live_state::StateEntry {
+        kind: "hat".into(),
+        id: 1,
+        value: 0.0,
+        hat: (1, 1),
+        present: true,
+    }];
+    let mut notes = Vec::new();
+    pair_poll_vjoy(&st, &fake, &mut |n| notes.push(n));
+    assert_eq!(st.lock().unwrap().vjoy_hat_direction("vjoykey", 1), hat_code(1, 1));
+    assert!(notes.contains(&Note::Hat));
+    *fake.hat_state.lock().unwrap() = Vec::new();
+    *fake.taps.lock().unwrap() = vec![("hat".into(), 2)];
+    pair_poll_vjoy(&st, &fake, &mut |_| {});
+    let live = st.lock().unwrap();
+    assert_eq!(live.vjoy_hat_direction("vjoykey", 2), HAT_ON);
+    assert_eq!(live.vjoy_hat_direction("vjoykey", 1), 0.0);
+}
+
+/// 03 S156: the hats row shows the stick hat's own direction. Old code kept only on / off.
+#[test]
+fn a_stick_hats_direction_is_kept_for_the_hats_row() {
+    let (_fake, st) = running_fake_watching(1);
+    let hat = |value| LiveEvent {
+        device_key: "stick".into(),
+        kind: EventKind::Hat,
+        identifier: Some(1),
+        value: None,
+        pressed: None,
+        hat: Some(value),
+    };
+    pair_on_event(&st, &hat(HatValue::Pair(Some((-1.0, 0.0)))), &mut |_| {});
+    assert_eq!(st.lock().unwrap().hat_direction(1), hat_code(-1, 0));
+    assert_eq!(st.lock().unwrap().hat_value(1), 1.0, "hat_value keeps its on / off");
+    pair_on_event(&st, &hat(HatValue::Pair(Some((0.0, 0.0)))), &mut |_| {});
+    assert_eq!(st.lock().unwrap().hat_direction(1), 0.0);
+    pair_on_event(&st, &hat(HatValue::Pair(None)), &mut |_| {});
+    assert_eq!(st.lock().unwrap().hat_direction(1), HAT_ON);
+}
+
+/// Every direction has its own code, and centre is 0.
+#[test]
+fn each_hat_direction_has_its_own_code() {
+    let mut seen = std::collections::HashSet::new();
+    for x in -1..=1 {
+        for y in -1..=1 {
+            let code = hat_code(x, y);
+            if x == 0 && y == 0 {
+                assert_eq!(code, 0.0);
+            } else {
+                assert!(code > 0.0 && code != HAT_ON);
+                assert!(seen.insert(code as i64));
+            }
+        }
+    }
+}
+
+/// 03 S156, S157: the axis model holds the axis rows (a stick's own axes, then a button that
+/// sends to an axis) and then the hat rows; the new roles reach QML. Old code: no
+/// `section` / `outKind` / `partner` / `dimmed` roles, rows sorted by input only.
+#[test]
+fn the_axis_model_orders_axes_then_buttons_on_axes_then_hats_with_their_roles() {
+    let fake = Fake::default();
+    let row = |section: &str, in_type, identifier, out_kind: &str, partner: &str| MappedRow {
+        identifier,
+        label: format!("{identifier}"),
+        section: section.into(),
+        in_type,
+        out_kind: out_kind.into(),
+        partner: partner.into(),
+        ..MappedRow::default()
+    };
+    *fake.mapped.lock().unwrap() = vec![
+        row("hat", 4, 1, "hat", "H1"),
+        row("axis", 3, 7, "axis", "S2"),
+        row("axis", 2, 2, "axis", "Y"),
+        row("axis", 2, 1, "", "\u{2014}"),
+    ];
+    let mut list = MappedList::new(Kind::Axis);
+    list.set_guid("{g}");
+    list.set_device_name("Stick");
+    let rows = list.read(&fake);
+    let order: Vec<(String, i64)> = rows.iter().map(|r| (r.section.clone(), r.identifier)).collect();
+    assert_eq!(
+        order,
+        vec![
+            ("axis".into(), 1),
+            ("axis".into(), 2),
+            ("axis".into(), 7),
+            ("hat".into(), 1)
+        ]
+    );
+    list.set(rows);
+    let role = |name| role_id(&MAPPED_ROLES, name).unwrap();
+    assert_eq!(list.data(2, role("partner")), Some(Cell::Text("S2".into())));
+    assert_eq!(list.data(2, role("outKind")), Some(Cell::Text("axis".into())));
+    assert_eq!(list.data(2, role("inType")), Some(Cell::Int(3)));
+    assert_eq!(list.data(3, role("section")), Some(Cell::Text("hat".into())));
+    assert_eq!(list.data(0, role("dimmed")), Some(Cell::Bool(false)));
+    assert_eq!(list.data(0, role("otherVjoy")), Some(Cell::Bool(false)));
+    assert_eq!(list.data(0, role("outVjoy")), Some(Cell::Int(0)));
 }

@@ -265,6 +265,9 @@ impl ViewerOwners for Owners {
     fn vjoy_held(&self, _vjoy_id: i64) -> bool {
         self.held.load(Ordering::SeqCst)
     }
+    fn vjoy_taps(&self, _vjoy_id: i64) -> Vec<(String, i64)> {
+        Vec::new()
+    }
     fn plugged_in(&self, guid: &str, _name: &str) -> bool {
         guid.starts_with("97b7")
     }
@@ -338,6 +341,9 @@ fn the_lists_reach_the_window_as_pythons_rows() {
                     kind,
                 )
                 .iter()
+                // The golden is Python's list of one input kind: the axis model also holds the
+                // buttons on axes and the hats (03 S156, S157), checked in core.
+                .filter(|r| r.in_type == case["type"].as_i64().unwrap())
                 .map(|r| {
                     json!({"identifier": r.identifier, "label": r.label, "vjoyId": r.vjoy_id,
                            "vjoyInput": r.vjoy_input, "vjoyLabel": r.vjoy_label,
@@ -487,7 +493,12 @@ fn input_events_reach_the_card_while_the_lists_rebuild() {
                     // Wired or not as the edit stands, each list is a whole one.
                     let rows = be.device_rows();
                     assert!(rows.len() <= 1, "round {round}");
-                    let axes = be.mapped_rows(&left, "Left stick", Kind::Axis).len();
+                    // The stick's own axes (the model also holds its hats, 03 S156).
+                    let axes = be
+                        .mapped_rows(&left, "Left stick", Kind::Axis)
+                        .iter()
+                        .filter(|r| r.in_type == 2)
+                        .count();
                     assert!(axes <= 1, "round {round}: {axes} axes");
                     let buttons = be.mapped_rows(&left, "Left stick", Kind::Button).len();
                     assert!(
