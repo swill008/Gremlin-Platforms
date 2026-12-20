@@ -148,7 +148,7 @@ fn names(paths: &[PathBuf]) -> String {
 // ---- where a plugin may write ------------------------------------------------------------
 
 /// `%NAME%` replaced from `env`; None when a name is not set or a `%` is left open.
-fn expand(text: &str, env: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+pub(crate) fn expand(text: &str, env: &dyn Fn(&str) -> Option<String>) -> Option<String> {
     let mut out = String::new();
     let mut rest = text;
     while let Some(start) = rest.find('%') {
@@ -164,7 +164,7 @@ fn expand(text: &str, env: &dyn Fn(&str) -> Option<String>) -> Option<String> {
 }
 
 /// The manifest's `writes` folders that are there, as the system names them.
-fn write_folders(manifest: &Manifest) -> Vec<PathBuf> {
+pub(crate) fn write_folders(manifest: &Manifest) -> Vec<PathBuf> {
     let env = |name: &str| std::env::var(name).ok();
     manifest
         .writes
@@ -181,14 +181,19 @@ enum Rule {
     Test { root: PathBuf, real: Vec<PathBuf> },
 }
 
+/// Test mode's folder (`GREMLIN_TEST_PLUGINS_DIR`, else the system temp folder), as the
+/// system names it: the only place test mode writes or watches.
+pub(crate) fn test_root() -> Result<PathBuf, String> {
+    let root = std::env::var_os(gremlin_drivers::plugin_dll::TEST_DIR_ENV)
+        .map_or_else(std::env::temp_dir, PathBuf::from);
+    std::fs::canonicalize(&root)
+        .map_err(|e| format!("The test folder {} can't be used: {e}", root.display()))
+}
+
 fn rule_for(host: &PluginHost, manifest: &Manifest) -> Result<Rule, String> {
     if host.setup.test_mode {
-        let root = std::env::var_os(gremlin_drivers::plugin_dll::TEST_DIR_ENV)
-            .map_or_else(std::env::temp_dir, PathBuf::from);
-        let root = std::fs::canonicalize(&root)
-            .map_err(|e| format!("The test folder {} can't be used: {e}", root.display()))?;
         return Ok(Rule::Test {
-            root,
+            root: test_root()?,
             real: write_folders(manifest),
         });
     }
@@ -521,6 +526,9 @@ fn write_set(
         done.push((path.clone(), before.clone()));
         if let Err(error) = write_one(host, path, new.as_deref()) {
             let failed = roll_back(host, &done);
+            // Our own writes and put-backs are not news to the plugin (item 15).
+            let touched: Vec<PathBuf> = done.iter().map(|(p, _)| p.clone()).collect();
+            host.watch_rebaseline(&manifest.id, &touched);
             let back = if failed.is_empty() {
                 "Every file was put back from the backup.".to_owned()
             } else {
@@ -534,6 +542,10 @@ fn write_set(
             return Err(Fail::Other(format!("{error} {back}")));
         }
     }
+    // The folder watch takes these as they are now: the plugin is not told of its own write
+    // (gripe list 2 item 15).
+    let written: Vec<PathBuf> = plan.iter().map(|(p, _, _)| p.clone()).collect();
+    host.watch_rebaseline(&manifest.id, &written);
     prune_backups(host, &manifest.id);
     record(host, manifest, label, &backup, &plan);
     let step = Step {

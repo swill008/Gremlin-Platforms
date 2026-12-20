@@ -746,7 +746,7 @@ impl AppProgram {
         // 15 S1-S10: the program plugins, after the Auto Mapping Tool's world (a plugin's
         // binding ticks its vJoy output through it); found and started before any QML loads.
         if let (Some(profile), Some(folders)) = (profile.as_ref(), self.folders.as_ref()) {
-            let _plugins =
+            let plugins =
                 crate::plugin_host::program::install(crate::plugin_host::program::PluginParts {
                     engine_address,
                     shipped: self.root.join("plugins"),
@@ -763,6 +763,16 @@ impl AppProgram {
                     ),
                     devices: runtime.devices().cloned(),
                 });
+            // Gripe list 2 item 16: plugins that list "devices" hear what was plugged in or
+            // out, window open or not (the port keeps the host; this only follows it).
+            if let Some(engine) = runtime.engine() {
+                let host = Arc::downgrade(&plugins);
+                engine.follow_device_changes(Arc::new(move || {
+                    if let Some(host) = host.upgrade() {
+                        host.devices_changed();
+                    }
+                }));
+            }
         }
         // `InputModuleRuntime().event`: the Xbox page's live pad view (queued to its models).
         if let Some(engine) = runtime.engine() {

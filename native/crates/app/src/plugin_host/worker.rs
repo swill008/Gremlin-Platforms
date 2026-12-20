@@ -9,6 +9,13 @@
 //! plugin turns it off at the next start.
 //!
 //! The main thread never waits here: [`Worker::call`] and [`Worker::stop`] only queue.
+//!
+//! The program's own calls (gripe list 2 items 9, 15, 16) ride the same thread:
+//! [`Worker::push`] queues `files_changed`, `event` and the like behind the window's calls,
+//! coalesced and not counted as busy; `tick {}` runs every `tickSeconds` when nothing else
+//! waits. They have the same time limit as any call (a push over it stops the plugin). A
+//! reply's `notices` (to any call) go to the program's notices store through
+//! [`WorkerSetup::notices`].
 
 use std::collections::VecDeque;
 use std::panic::{self, AssertUnwindSafe};
@@ -23,13 +30,19 @@ use gremlin_core::plugins::{InCallMarker, PluginLibrary, Reply, Request, INTERFA
 use gremlin_core::sync::{lock, Event};
 use gremlin_core::threads;
 use gremlin_ui::plugins_port::Answer;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use super::Loader;
 
 /// How long the thread waits for work before it looks at its queue again (a bound, not a
 /// poll the work depends on: a queued call wakes it at once).
 const IDLE_WAIT: Duration = Duration::from_secs(1);
+/// The most program calls waiting at once; a further one drops the oldest.
+pub(crate) const MAX_PUSHES: usize = 32;
+/// The most notices one reply hands on (the store keeps few per plugin anyway).
+const MAX_NOTICES_PER_REPLY: usize = 10;
+/// The most paths one `files_changed` carries (merged ones included); more set `truncated`.
+pub(crate) const MAX_CHANGED_PATHS: usize = 200;
 
 /// What a worker tells its host (on the worker's thread or the deadline timer's).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,10 +74,17 @@ pub(crate) struct WorkerSetup {
     pub loader: Arc<dyn Loader>,
     pub clock: Arc<dyn Clock>,
     pub events: EventSink,
+    /// The manifest's `tickSeconds`: `tick {}` this often while nothing else waits.
+    pub tick: Option<Duration>,
+    /// Where a reply's `notices` go (the program: `notices::add`).
+    pub notices: NoticeSink,
 }
 
 /// Where a worker tells the host what happened (plugin id, event).
 pub type EventSink = Arc<dyn Fn(&str, WorkerEvent) + Send + Sync>;
+
+/// Where a reply's notices go: (plugin id, level, text).
+pub type NoticeSink = Arc<dyn Fn(&str, &str, &str) + Send + Sync>;
 
 struct Job {
     request: Request,
@@ -74,7 +94,67 @@ struct Job {
 #[derive(Default)]
 struct Queue {
     jobs: VecDeque<Job>,
+    /// The program's own calls ([`Worker::push`]): after the window's, nobody waits for them.
+    pushes: VecDeque<Request>,
     stopping: bool,
+}
+
+/// Puts a program call in the queue, coalesced: one `tick` at most; a second `files_changed`
+/// merges its paths into the waiting one; an `event` replaces a waiting one of its kind (the
+/// newest goes last); past [`MAX_PUSHES`] the oldest is dropped.
+pub(crate) fn coalesce(pushes: &mut VecDeque<Request>, request: Request) {
+    match request.method.as_str() {
+        "tick" if pushes.iter().any(|r| r.method == "tick") => return,
+        "files_changed" => {
+            if let Some(waiting) = pushes.iter_mut().find(|r| r.method == "files_changed") {
+                merge_paths(&mut waiting.args, &request.args);
+                return;
+            }
+        }
+        "event" => {
+            let kind = request.args.get("kind").cloned();
+            pushes.retain(|r| !(r.method == "event" && r.args.get("kind").cloned() == kind));
+        }
+        _ => {}
+    }
+    pushes.push_back(request);
+    while pushes.len() > MAX_PUSHES {
+        if let Some(dropped) = pushes.pop_front() {
+            ::log::debug!(target: "system", "Plugin call {} dropped: too many waiting", dropped.method);
+        }
+    }
+}
+
+/// `into.paths` gets the `from.paths` it doesn't have, up to [`MAX_CHANGED_PATHS`].
+fn merge_paths(into: &mut Value, from: &Value) {
+    let mut paths: Vec<Value> = into
+        .get("paths")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut truncated = into.get("truncated") == Some(&Value::Bool(true))
+        || from.get("truncated") == Some(&Value::Bool(true));
+    for path in from
+        .get("paths")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        if paths.contains(path) {
+            continue;
+        }
+        if paths.len() >= MAX_CHANGED_PATHS {
+            truncated = true;
+            break;
+        }
+        paths.push(path.clone());
+    }
+    let mut args = serde_json::Map::new();
+    args.insert("paths".into(), Value::Array(paths));
+    if truncated {
+        args.insert("truncated".into(), Value::Bool(true));
+    }
+    *into = Value::Object(args);
 }
 
 /// The program's request ids for its own calls (`start`, `stop`); a window's calls bring theirs.
@@ -95,6 +175,8 @@ pub(crate) struct Worker {
     pending: AtomicUsize,
     /// The running call's answer, taken by whichever comes first: the reply or the deadline.
     current: Mutex<Option<(u64, Answer)>>,
+    /// A program call the plugin doesn't know was logged once.
+    told_unknown: AtomicBool,
 }
 
 impl Worker {
@@ -109,6 +191,7 @@ impl Worker {
             answering: AtomicBool::new(true),
             pending: AtomicUsize::new(0),
             current: Mutex::new(None),
+            told_unknown: AtomicBool::new(false),
         });
         let running = Arc::clone(&worker);
         let stopper = Arc::downgrade(&worker);
@@ -144,6 +227,24 @@ impl Worker {
             queue.jobs.push_back(Job { request, answer });
         }
         self.wake.set();
+    }
+
+    /// Queues one of the program's own calls (`files_changed`, `event`, ...): after the
+    /// window's calls, coalesced (see [`coalesce`]), not counted as busy, under the same time
+    /// limit. Any thread; it only locks the queue. False when the plugin takes no more calls.
+    pub(crate) fn push(&self, method: &str, args: Value) -> bool {
+        if !self.answering() {
+            return false;
+        }
+        {
+            let mut queue = lock(&self.queue);
+            if queue.stopping {
+                return false;
+            }
+            coalesce(&mut queue.pushes, Request::new(next_own_id(), method, args));
+        }
+        self.wake.set();
+        true
     }
 
     /// Asks the thread to send `stop`, shut the plugin down and end; returns at once.
@@ -217,25 +318,42 @@ impl Worker {
                 return;
             }
         }
+        let clock = Arc::clone(&self.setup.clock);
+        let mut next_tick = self.setup.tick.map(|every| clock.monotonic() + every);
         loop {
             self.wake.clear();
-            let (job, stopping) = {
+            let (job, push, stopping) = {
                 let mut queue = lock(&self.queue);
-                (queue.jobs.pop_front(), queue.stopping)
+                let job = queue.jobs.pop_front();
+                let push = if job.is_none() && !queue.stopping {
+                    queue.pushes.pop_front()
+                } else {
+                    None
+                };
+                (job, push, queue.stopping)
             };
-            match job {
-                Some(job) => {
-                    let _ = self.send(&*library, job.request, Some(job.answer));
-                    self.pending.fetch_sub(1, Ordering::SeqCst);
-                    if !self.answering() {
-                        self.abandon(library);
-                        return;
-                    }
-                }
-                None if stopping => break,
-                None => {
-                    let _ = self.wake.wait_timeout(IDLE_WAIT);
-                }
+            if let Some(job) = job {
+                let _ = self.send(&*library, job.request, Some(job.answer));
+                self.pending.fetch_sub(1, Ordering::SeqCst);
+            } else if stopping {
+                break;
+            } else if let Some(request) = push {
+                self.send_own(&*library, request);
+            } else if next_tick.is_some_and(|at| clock.monotonic() >= at) {
+                self.send_own(&*library, Request::new(next_own_id(), "tick", json!({})));
+                // From the end of this tick: a slow one never piles up, missed ones are skipped.
+                next_tick = self.setup.tick.map(|every| clock.monotonic() + every);
+            } else {
+                let wait = next_tick.map_or(IDLE_WAIT, |at| {
+                    at.saturating_sub(clock.monotonic())
+                        .clamp(Duration::from_millis(1), IDLE_WAIT)
+                });
+                let _ = self.wake.wait_timeout(wait);
+                continue;
+            }
+            if !self.answering() {
+                self.abandon(library);
+                return;
             }
         }
         self.end_queue();
@@ -256,6 +374,46 @@ impl Worker {
         self.answering.store(false, Ordering::SeqCst);
         drop(library);
         self.tell(WorkerEvent::Stopped);
+    }
+
+    /// One of the program's own calls; nobody waits for the reply. A plugin that doesn't
+    /// know the method says so once in the log.
+    fn send_own(&self, library: &dyn PluginLibrary, request: Request) {
+        let method = request.method.clone();
+        if let Some(Reply {
+            outcome: Err(error),
+            ..
+        }) = self.send(library, request, None)
+        {
+            if error.code == "unknown_method" {
+                if !self.told_unknown.swap(true, Ordering::SeqCst) {
+                    ::log::debug!(target: "system", "Plugin {}: does not take {method}", self.setup.id);
+                }
+            } else {
+                ::log::debug!(target: "system", "Plugin {}: {method}: {}", self.setup.id, error.text);
+            }
+        }
+    }
+
+    /// A reply's `notices: [{level, text}]` go to the notices store.
+    fn hand_notices(&self, reply: &Reply) {
+        let Ok(result) = &reply.outcome else {
+            return;
+        };
+        let Some(list) = result.get("notices").and_then(Value::as_array) else {
+            return;
+        };
+        for notice in list.iter().take(MAX_NOTICES_PER_REPLY) {
+            let text = notice.get("text").and_then(Value::as_str).unwrap_or("");
+            if text.trim().is_empty() {
+                continue;
+            }
+            let level = notice
+                .get("level")
+                .and_then(Value::as_str)
+                .unwrap_or("info");
+            (self.setup.notices)(&self.setup.id, level, text);
+        }
     }
 
     /// One request, timed; the answer (if any) gets the reply. None: it ran over its limit
@@ -301,6 +459,7 @@ impl Worker {
         if let Some((_, answer)) = taken {
             answer(reply.to_json());
         }
+        self.hand_notices(&reply);
         Some(reply)
     }
 
@@ -383,6 +542,7 @@ impl Worker {
         let jobs: Vec<Job> = {
             let mut queue = lock(&self.queue);
             queue.stopping = true;
+            queue.pushes.clear();
             queue.jobs.drain(..).collect()
         };
         for job in jobs {

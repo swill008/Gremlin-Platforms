@@ -9,13 +9,22 @@
 //! The Qt-free owner of manifests, state and markers is `gremlin_core::plugins`; loading a DLL
 //! is `gremlin_drivers::plugin_dll::PluginDll` behind [`Loader`]. The QML side reads all of
 //! this through `gremlin_ui::plugins_port`, implemented by [`PortImpl`].
+//!
+//! While a plugin is on, window open or not (gripe list 2 items 9, 15, 16): the folders its
+//! manifest lists under `watch` are watched ([`watch`]), `tickSeconds` gives it a background
+//! `tick` (in [`worker`]), the program events it lists reach it ([`events`]), and its replies'
+//! notices go to the notices store ([`notices`]).
 
 pub(crate) mod apply;
+pub(crate) mod events;
 // B3 (CONTRACT): `facts::control_facts`; B1: `files::{apply_files, undo_files, can_undo}`.
 pub(crate) mod facts;
 pub(crate) mod files;
+pub(crate) mod notices;
+mod port_more;
 #[cfg(feature = "qt")]
 pub(crate) mod program;
+pub(crate) mod watch;
 pub(crate) mod worker;
 
 #[cfg(test)]
@@ -28,14 +37,18 @@ use std::time::Duration;
 
 use gremlin_core::clock::Clock;
 use gremlin_core::plugins::{
-    crashed_at_last_run, discover, file_sha256, state::clear_in_call, Found, PluginLibrary,
-    PluginState, Reply, Request, StateFile,
+    crashed_at_last_run, discover, file_sha256, state::clear_in_call, Found, Manifest,
+    PluginLibrary, PluginState, Reply, Request, StateFile,
 };
 use gremlin_core::sync::lock;
-use gremlin_ui::plugins_port::{self, Answer, PluginInfo, PluginRow, PluginsPort, PortEvent};
+use gremlin_core::threads::TimerHandle;
+use gremlin_ui::plugins_port::{
+    self, Answer, PluginInfo, PluginNotice, PluginRow, PluginsPort, PortEvent,
+};
 use serde_json::{json, Value};
 
 use apply::Applier;
+use watch::PluginWatch;
 use worker::{Worker, WorkerEvent, WorkerSetup};
 
 /// Loads a plugin's DLL (the program: `PluginDll::open`; tests: fakes).
@@ -101,6 +114,21 @@ pub(crate) struct PluginHost {
     setup: HostSetup,
     me: Weak<PluginHost>,
     inner: Mutex<Inner>,
+    /// The watched folders per plugin ([`watch`]); its own lock, held only by a poll and a
+    /// re-baseline (never with `inner`).
+    watches: Mutex<HashMap<String, PluginWatch>>,
+    /// The one folder watch timer while a plugin watches.
+    watch_timer: Mutex<Option<TimerHandle>>,
+    /// The devices plugged in when last looked ([`events::devices_changed`]).
+    devices: Mutex<Vec<Value>>,
+}
+
+impl Drop for PluginHost {
+    fn drop(&mut self) {
+        if let Some(timer) = lock(&self.watch_timer).take() {
+            timer.cancel();
+        }
+    }
 }
 
 /// `<user plugins>\<id>\data`: the plugin's own data (CONTRACT, lead's decisions).
@@ -118,6 +146,11 @@ fn state_name(state: &PluginState) -> &'static str {
     }
 }
 
+/// The manifest lists `kind` under `events`.
+fn hears(manifest: &Manifest, kind: &str) -> bool {
+    manifest.events.iter().any(|k| k == kind)
+}
+
 fn ok_text(ok: bool, text: &str) -> String {
     json!({"ok": ok, "text": text}).to_string()
 }
@@ -132,12 +165,20 @@ impl PluginHost {
                 state,
                 ..Inner::default()
             }),
+            watches: Mutex::new(HashMap::new()),
+            watch_timer: Mutex::new(None),
+            devices: Mutex::new(Vec::new()),
         })
     }
 
     /// At start: a plugin left in a call is turned off (said once), the plugins are found
     /// and every plugin that is on gets its thread.
     pub(crate) fn start(&self) {
+        // Devices plugged in now are not news; running and profile changes reach plugins.
+        *lock(&self.devices) = events::device_list(&self.setup.world.devices());
+        if let Some(me) = self.me.upgrade() {
+            events::listen(&me);
+        }
         let crashed = crashed_at_last_run(&self.setup.user);
         {
             let mut inner = lock(&self.inner);
@@ -247,10 +288,22 @@ impl PluginHost {
                     host.on_worker(id, event);
                 }
             }),
+            tick: (found.manifest.tick_seconds > 0)
+                .then(|| Duration::from_secs(found.manifest.tick_seconds)),
+            notices: Arc::new(|id: &str, level: &str, text: &str| notices::add(id, level, text)),
         };
         match Worker::start(setup) {
             Ok(worker) => {
+                // Runs after `start` answers (the queue waits for it): the plugin knows
+                // whether the profile runs without asking.
+                if hears(&found.manifest, "running") {
+                    let running = self.setup.world.profile_running();
+                    let _ = worker.push("event", json!({"kind": "running", "running": running}));
+                }
                 lock(&self.inner).workers.insert(id, worker);
+                if !found.manifest.watch.is_empty() {
+                    self.start_watch_timer();
+                }
             }
             Err(error) => {
                 ::log::error!(target: "system", "Plugin {id}: its thread didn't start: {error}");
@@ -314,6 +367,111 @@ impl PluginHost {
 
     fn worker(&self, id: &str) -> Option<Arc<Worker>> {
         lock(&self.inner).workers.get(id).cloned()
+    }
+
+    /// The workers of the plugins that are on and list `kind` under `events`.
+    pub(crate) fn workers_hearing(&self, kind: &str) -> Vec<Arc<Worker>> {
+        let inner = lock(&self.inner);
+        inner
+            .workers
+            .iter()
+            .filter(|(id, _)| {
+                inner
+                    .found
+                    .iter()
+                    .any(|f| f.manifest.id == **id && hears(&f.manifest, kind))
+            })
+            .map(|(_, w)| Arc::clone(w))
+            .collect()
+    }
+
+    /// Keeps `now` as the devices plugged in; the list before.
+    pub(crate) fn swap_devices(&self, now: Vec<Value>) -> Vec<Value> {
+        std::mem::replace(&mut *lock(&self.devices), now)
+    }
+
+    /// The engine's device listener: plugins listing `devices` hear what came and went.
+    pub(crate) fn devices_changed(&self) {
+        events::devices_changed(self);
+    }
+
+    /// Starts the one folder watch timer unless it runs.
+    fn start_watch_timer(&self) {
+        let mut timer = lock(&self.watch_timer);
+        if timer.as_ref().is_some_and(TimerHandle::is_alive) {
+            return;
+        }
+        let me = self.me.clone();
+        *timer = Some(self.setup.clock.call_every(
+            "plugin folder watch",
+            watch::POLL,
+            Arc::new(move || {
+                if let Some(host) = me.upgrade() {
+                    host.poll_watches();
+                }
+            }),
+        ));
+    }
+
+    /// One look at every watching plugin's folders (the timer's work): changes go to the
+    /// plugin as `files_changed {paths}`. No `inner` lock is held while files are read.
+    pub(crate) fn poll_watches(&self) {
+        let targets: Vec<(String, Arc<Worker>, Manifest)> = {
+            let inner = lock(&self.inner);
+            inner
+                .workers
+                .iter()
+                .filter(|(_, w)| w.answering())
+                .filter_map(|(id, w)| {
+                    let f = inner.found.iter().find(|f| f.manifest.id == *id)?;
+                    (!f.manifest.watch.is_empty())
+                        .then(|| (id.clone(), Arc::clone(w), f.manifest.clone()))
+                })
+                .collect()
+        };
+        if targets.is_empty() {
+            lock(&self.watches).clear();
+            if let Some(timer) = lock(&self.watch_timer).take() {
+                timer.cancel();
+            }
+            return;
+        }
+        let mut changed: Vec<(Arc<Worker>, Value)> = Vec::new();
+        {
+            let mut watches = lock(&self.watches);
+            watches.retain(|id, _| targets.iter().any(|(t, _, _)| t == id));
+            for (id, worker, manifest) in &targets {
+                let fresh = watches.get(id).is_none_or(|w| {
+                    !w.worker
+                        .upgrade()
+                        .is_some_and(|old| Arc::ptr_eq(&old, worker))
+                });
+                if fresh {
+                    let folders = watch::folders_for(self.setup.test_mode, manifest)
+                        .unwrap_or_else(|why| {
+                            ::log::info!(target: "system", "Plugin {id}: {why}");
+                            Vec::new()
+                        });
+                    watches.insert(
+                        id.clone(),
+                        PluginWatch::new(Arc::downgrade(worker), folders),
+                    );
+                }
+                if let Some(args) = watches.get_mut(id).and_then(PluginWatch::poll) {
+                    changed.push((Arc::clone(worker), args));
+                }
+            }
+        }
+        for (worker, args) in changed {
+            let _ = worker.push("files_changed", args);
+        }
+    }
+
+    /// The host wrote these files for the plugin: its watch takes them as they are now.
+    pub(crate) fn watch_rebaseline(&self, id: &str, paths: &[PathBuf]) {
+        if let Some(watch) = lock(&self.watches).get_mut(id) {
+            watch.rebaseline(paths);
+        }
     }
 
     /// Every plugin found, as the Plugins window shows it.
@@ -420,6 +578,8 @@ impl PluginHost {
         if let Some(worker) = worker {
             worker.stop();
         }
+        lock(&self.watches).remove(id);
+        notices::clear_plugin(id);
         self.setup.world.switched(id, &name, false);
         ::log::info!(target: "system", "Plugin {id} disabled");
         self.refresh();
@@ -449,6 +609,7 @@ impl PluginHost {
             }
             inner.runtime.remove(id);
         }
+        notices::clear_plugin(id);
         ::log::info!(target: "system", "Plugin {id} removed to the Recycle Bin");
         self.refresh();
         plugins_port::tell(PortEvent::Changed);
@@ -740,5 +901,17 @@ impl PluginsPort for PortImpl {
 
     fn vjoy_number(&self, guid: &str) -> Option<u32> {
         self.host.world().vjoy_number(guid)
+    }
+
+    fn open_path(&self, path: &str) -> String {
+        port_more::open_path(&self.host, path)
+    }
+
+    fn notices(&self) -> Vec<PluginNotice> {
+        port_more::notice_list(&self.host)
+    }
+
+    fn dismiss_notice(&self, id: u64) {
+        notices::dismiss(id);
     }
 }

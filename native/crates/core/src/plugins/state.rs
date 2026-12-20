@@ -268,6 +268,9 @@ fn stub(folder: &Path) -> Manifest {
         dll: String::new(),
         qml: String::new(),
         timeout_ms: manifest::DEFAULT_TIMEOUT_MS,
+        watch: Vec::new(),
+        tick_seconds: 0,
+        events: Vec::new(),
     }
 }
 
