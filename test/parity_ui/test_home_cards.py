@@ -14,6 +14,7 @@ the card's outline colour or a folder's files stays in those files
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Iterator
 
 import pytest
@@ -25,7 +26,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 from . import card_helpers as ch
 from . import pack_helpers as ph
 from . import wtools
-from .harness import Ui
+from .harness import POLL_S, Ui
 
 
 @pytest.fixture
@@ -109,6 +110,24 @@ def write_vjoy_claim(program: Program, without_buttons: list[int]) -> None:
     path.write_text(json.dumps(doc), encoding="utf-8")
 
 
+def answer_load_notice(program: Program) -> None:
+    """The load says "Test Stick: 1 binding output not found." (an unclaimed
+    output can't be sent, S78a; 01 S195) in a box over the main window: answer
+    it, or the box takes the next click. Found by its words: a tooltip is a
+    popup too."""
+    main = ch.main_title(program)
+    deadline = time.monotonic() + 3.0
+    while time.monotonic() < deadline:
+        if any(
+            i.get("popup")
+            and i.get("text") == "Test Stick: 1 binding output not found."
+            for i in program.call("window.read", window=main, details=True)["items"]
+        ):
+            program.call("window.press", window=main, button="OK")
+            return
+        time.sleep(POLL_S)
+
+
 def test_the_vjoy_card_counts_outputs_used_but_not_claimed(
     program: Program, ui: Ui, base: None
 ) -> None:
@@ -149,6 +168,7 @@ def test_the_vjoy_cards_claim_link_claims_the_used_outputs(
     # program: the link's signal had no handler, so nothing was written.
     write_vjoy_claim(program, [5])
     ph.load_profile(program, [(1, "Default", "vjoy", 5)])
+    answer_load_notice(program)
     main = ch.main_title(program)
     ui.wait_for(main, text="⚠ 1 output used but not claimed")
     wtools.click(ui, main, "· Claim")
