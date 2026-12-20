@@ -340,6 +340,9 @@ pub struct Entry {
     pub expose: bool,
     /// Set by `register`; `purge_unused` removes entries that never got it.
     pub registered: bool,
+    /// The default the option was registered with (13 S-options.changed, 11a); `None` until
+    /// registered (an entry read from the file has no default before its option registers).
+    pub default: Option<Value>,
 }
 
 /// Something the user is told once (the layer above shows it).
@@ -585,6 +588,10 @@ impl Config {
             );
         }
         let mut inner = lock(&self.inner);
+        // A re-read keeps the defaults the options registered with (11a).
+        for (key, entry) in &mut data {
+            entry.default = inner.data.get(key).and_then(|e| e.default.clone());
+        }
         inner.view = Some(settings_view(&data));
         inner.data = data;
         inner.last_reload = Some(self.clock.monotonic());
@@ -829,6 +836,14 @@ impl Config {
         lock(&self.inner).data.get(key).cloned()
     }
 
+    /// The default the option registered with, if it has registered (11a).
+    pub fn default_of(&self, key: &Key) -> Option<Value> {
+        lock(&self.inner)
+            .data
+            .get(key)
+            .and_then(|e| e.default.clone())
+    }
+
     /// Puts one setting as it is (no checks, no save).
     pub fn put_raw(&self, key: Key, entry: Entry) {
         lock(&self.inner).data.insert(key, entry);
@@ -893,11 +908,14 @@ impl Config {
             }
             description.clone_into(&mut entry.description);
             entry.registered = true;
+            // The file's value stays; the registered default is only recorded (11a).
+            entry.default = Some(initial);
         } else {
             inner.data.insert(
                 key.clone(),
                 Entry {
-                    value: initial,
+                    value: initial.clone(),
+                    default: Some(initial),
                     data_type,
                     description: description.to_owned(),
                     properties,
@@ -1507,6 +1525,7 @@ fn parse_entry(entry: &Json) -> std::result::Result<Entry, String> {
         properties,
         expose,
         registered: false,
+        default: None,
     })
 }
 
@@ -3741,5 +3760,33 @@ mod tests {
             ),
             "Incorrect type for property 'min', expected '<class 'float'>' but got '<class 'int'>' in entry ('s', 'g', 'n')"
         );
+    }
+
+    /// 11a: a new option records its default; an option already in the file keeps the file's
+    /// value and records the registered default; an entry never registered has none.
+    /// Fails on the old code: `Entry` had no default (`default_of` did not exist).
+    #[test]
+    fn entry_keeps_its_registered_default() {
+        let dir = Dir::new();
+        write(
+            &dir,
+            &json!({"global": {"general": {"a": entry("int", json!("7"))}}}).to_string(),
+        );
+        let cfg = open(&dir);
+        cfg.load_now();
+        let key = |n: &str| ("global".to_owned(), "general".to_owned(), n.to_owned());
+        assert_eq!(cfg.default_of(&key("a")), None);
+        reg_int(&cfg, "a", 3);
+        reg_int(&cfg, "b", 5);
+        assert_eq!(
+            cfg.value("global", "general", "a").ok(),
+            Some(Value::Int(7))
+        );
+        assert_eq!(cfg.default_of(&key("a")), Some(Value::Int(3)));
+        assert_eq!(cfg.default_of(&key("b")), Some(Value::Int(5)));
+        cfg.set("global", "general", "b", Value::Int(9))
+            .unwrap_or_default();
+        assert_eq!(cfg.default_of(&key("b")), Some(Value::Int(5)));
+        assert_eq!(cfg.default_of(&key("zz")), None);
     }
 }

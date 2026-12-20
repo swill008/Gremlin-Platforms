@@ -145,3 +145,33 @@ fn a_shown_qml_file_dialog_popup_takes_the_queued_answer() {
     assert_eq!(title, format!("popup accepted file:///{path}"));
     assert_eq!(run("popup", None, "popup-cancel"), "popup rejected");
 }
+
+/// 12a: the real Help book comes out of the QML engine as JSON: chapters, topics with their
+/// HTML bodies, and each topic's visible text. Fails on the old code: `help_book_json` did not
+/// exist.
+#[test]
+fn the_help_book_is_dumped_as_json() {
+    let json = with_app(|| {
+        assert_eq!(app_platform_name(), "offscreen", "refusing to go on");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../qml");
+        help_book_json(&root.to_string_lossy())
+    });
+    let book: serde_json::Value = serde_json::from_str(&json).expect(&json);
+    assert!(book.get("error").is_none(), "{json}");
+    let chapters = book["chapters"].as_array().unwrap();
+    let topics = book["topics"].as_array().unwrap();
+    let plain = book["plain"].as_array().unwrap();
+    assert!(chapters.len() >= 10, "{} chapters", chapters.len());
+    assert!(topics.len() > 20);
+    assert_eq!(topics.len(), plain.len());
+    assert!(topics
+        .iter()
+        .all(|t| t["id"].is_string() && t["title"].is_string()));
+    assert!(topics
+        .iter()
+        .all(|t| t["body"].as_str().is_some_and(|b| b.contains('<'))));
+    assert!(plain.iter().all(|p| !p.as_str().unwrap().contains("<p>")));
+    // A missing folder is an error text, not a crash.
+    let none = with_app(|| help_book_json("Z:/no/such/qml"));
+    assert!(serde_json::from_str::<serde_json::Value>(&none).unwrap()["error"].is_string());
+}

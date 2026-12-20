@@ -1363,6 +1363,15 @@ impl Program for AppProgram {
                 );
                 super::live_calls::register(api, engine);
             }
+            // Control API batch 2: options.changed, help.get, help.search.
+            super::options_calls::register(
+                api,
+                super::options_calls::Parts::program(
+                    Arc::clone(&config),
+                    self.root.join("qml"),
+                    self.test_mode(),
+                ),
+            );
             // The plugins (they read the plugin port when a call runs).
             super::plugin_calls::register(api);
             // Read-only calls registered elsewhere: `wait.until` may poll them.

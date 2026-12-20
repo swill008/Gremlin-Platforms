@@ -824,7 +824,7 @@ fn key_text(key: &Key) -> String {
 
 /// `_option_keys`: the settings Options shows that are stored settings: key -> (sidebar
 /// section, group title), in Options' order.
-fn option_keys(p: &Parts, b: &dyn OptionsBackend) -> Vec<(Key, (String, String))> {
+pub(super) fn option_keys(p: &Parts, b: &dyn OptionsBackend) -> Vec<(Key, (String, String))> {
     let mut found: Vec<(Key, (String, String))> = Vec::new();
     for section in b.sections() {
         for group in section.groups.unwrap_or_default() {
@@ -929,13 +929,30 @@ fn shown_setting(
     props: &Map<String, Value>,
 ) -> Result<Value, CallError> {
     if (key.0.as_str(), key.1.as_str(), key.2.as_str()) == START_WITH_WINDOWS {
-        return Ok(json_of(&b.entry_value(key, EntryRole::Value)));
+        return Ok(live_value(b, key));
     }
     let stored = p
         .config
         .value(&key.0, &key.1, &key.2)
         .map_err(|e| fault(&e))?;
-    Ok(match stored {
+    Ok(shown_value(Some(b), key, props, stored))
+}
+
+/// A live setting's value as Options reads it (Start with Windows: Windows' own list).
+pub(super) fn live_value(b: &dyn OptionsBackend, key: &Key) -> Value {
+    json_of(&b.entry_value(key, EntryRole::Value))
+}
+
+/// A stored value (the setting's own or its registered default) as Options shows it: a choice
+/// in its shown words, a path as text; a hat as the Options backend words it (its name
+/// without one).
+pub(super) fn shown_value(
+    b: Option<&dyn OptionsBackend>,
+    key: &Key,
+    props: &Map<String, Value>,
+    stored: Setting,
+) -> Value {
+    match stored {
         Setting::Bool(v) => json!(v),
         Setting::Int(v) => json!(v),
         Setting::Float(v) => json!(v),
@@ -945,8 +962,11 @@ fn shown_setting(
             json!(if text == "." && !folder { "" } else { &text })
         }
         Setting::Json(v) => v,
-        Setting::Hat(_) => json_of(&b.entry_value(key, EntryRole::Value)),
-    })
+        Setting::Hat(h) => b.map_or_else(
+            || json!(h.name()),
+            |b| json_of(&b.entry_value(key, EntryRole::Value)),
+        ),
+    }
 }
 
 /// A selection's choices in the words Options shows.
