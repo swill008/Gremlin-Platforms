@@ -100,6 +100,7 @@ pub fn notice_line(notice: &Notice) -> String {
         }
         Notice::ShowError { message, details } => serde_json::json!([message, details]),
         Notice::ShowNotification { title, text } => serde_json::json!([title, text]),
+        Notice::Event { data, .. } => serde_json::json!([data]),
     };
     format!(
         "notice:{name}{}",

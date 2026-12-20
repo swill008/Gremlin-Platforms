@@ -93,7 +93,8 @@ pub fn notice_of(topic: Topic, number: i32, a: &str, b: &str) -> Notice {
 /// The signal's arguments for a notice: `(number, a, b)`.
 pub fn arguments_of(notice: &Notice) -> (i32, String, String) {
     match notice {
-        Notice::Plain(_) => (0, String::new(), String::new()),
+        // A program event (13 S62) is never a Qt signal (the object follows `Topic::ALL`).
+        Notice::Plain(_) | Notice::Event { .. } => (0, String::new(), String::new()),
         Notice::InputItemChanged(n) | Notice::SetInputIndex(n) => {
             (*n, String::new(), String::new())
         }

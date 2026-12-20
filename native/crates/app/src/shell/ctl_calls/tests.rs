@@ -811,17 +811,49 @@ fn the_program_calls_answer_and_check_before_quitting() {
     assert_eq!(got["code"], "busy");
     let text = got["error"].as_str().unwrap();
     assert!(text.contains("the open profile") && text.contains("\"Calibrate\""));
-    gremlin_core::sync::Event::new().wait_timeout(program_calls::EXIT_DELAY * 2);
     assert_eq!(quits.load(Ordering::SeqCst), 0);
-    // discard: true ends it anyway, without asking.
+    // discard: true ends it anyway, without asking (a caller in the program: the quit
+    // starts once the answer is back with it).
     let got = api.dispatch("program.exit", Some(&json!({"discard": true})));
     assert_eq!(got["result"]["exiting"], true);
     assert_eq!(got["result"]["discarded"], true);
-    gremlin_core::sync::Event::new().wait_timeout(program_calls::EXIT_DELAY * 3);
     assert_eq!(quits.load(Ordering::SeqCst), 1);
     // Without the program's facts the calls answer not ready.
     let (bare, _) = batch_api(&dir, None, Vec::new(), false);
     assert_eq!(bare.dispatch("program.version", None)["code"], "not_ready");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+// Fails on the old code (M11): the quit started on a 300 ms timer whatever happened to the
+// answer, the restart flag was set before the timer, and an exit in the middle of a batch let
+// the later calls run while the program quit.
+#[test]
+fn an_exit_quits_after_its_answer_is_written_and_only_last_in_a_batch() {
+    let dir = temp_dir("exit-after");
+    let quits = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unsaved = Arc::new(std::sync::Mutex::new(Unsaved::default()));
+    let program = facts(&dir, Arc::clone(&quits), unsaved);
+    let restart = Arc::clone(&program.restart);
+    let (api, _) = batch_api(&dir, Some(program), Vec::new(), false);
+    let early = json!({"call": "api.batch", "args": {"calls": [
+        {"call": "program.restart"}, {"call": "program.version"}
+    ]}});
+    assert_eq!(api.handle_request(&early)["code"], "bad_args");
+    let last = json!({"call": "api.batch", "args": {"calls": [
+        {"call": "program.version"}, {"call": "program.restart"}
+    ]}});
+    let got = api.handle_request(&last);
+    assert_eq!(
+        got["result"]["results"][1]["result"]["exiting"], true,
+        "{got}"
+    );
+    // Nothing quits, and no restart is armed, until the server has written the answer.
+    gremlin_core::sync::Event::new().wait_timeout(std::time::Duration::from_millis(400));
+    assert_eq!(quits.load(Ordering::SeqCst), 0);
+    assert!(!restart.load(Ordering::SeqCst));
+    api.answered();
+    assert_eq!(quits.load(Ordering::SeqCst), 1);
+    assert!(restart.load(Ordering::SeqCst));
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -889,6 +921,9 @@ fn log_marks_since_and_the_errors_view() {
         json!(["2026-12-19 20:00:01,000      ERROR it broke"])
     );
     assert!(got["result"]["qt"].is_array());
+    // S65: the qt.log marker and the Health count (null: no Health in a test).
+    assert!(got["result"]["next"].is_u64(), "{got}");
+    assert_eq!(got["result"]["health"], Value::Null);
     let _ = std::fs::remove_dir_all(dir);
 }
 

@@ -27,7 +27,7 @@ use std::time::Duration;
 
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::event::{Event, InputId, InputType, InputValue};
-use gremlin_core::notices::NoticeHub;
+use gremlin_core::notices::{NoticeHub, Topic};
 use gremlin_core::sync::lock;
 use gremlin_ui::backends::main_backend::RunPort;
 use gremlin_ui::input_listener::relay::{Hear, Wants};
@@ -255,12 +255,25 @@ impl RunEvents for WindowEvents {
             // The box Python's `CodeRunner` showed: "Could not run the profile."
             show_start_failed(&*self.notices, error);
         }
+        if ok {
+            // The control API's event feed (13 S62).
+            let profile = self
+                .profile
+                .profile_path()
+                .map(|path| path.display().to_string());
+            crate::shell::ctl_calls::send_event(
+                &*self.notices,
+                Topic::RunStarted,
+                &json!({ "profile": profile }),
+            );
+        }
         self.waits.started(ok, error);
     }
 
     fn on_run_stopped(&self) {
         self.window.call("on_run_stopped", &json!([]));
         (self.run_watch)();
+        crate::shell::ctl_calls::send_event(&*self.notices, Topic::RunStopped, &json!({}));
         self.waits.stopped();
     }
 

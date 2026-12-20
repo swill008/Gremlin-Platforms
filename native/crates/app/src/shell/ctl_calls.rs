@@ -275,7 +275,8 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         "log",
         CallSpec::new(
             "The last lines of a log {which, lines}; which: \"errors\" gives the system log's \
-             error lines and Qt's last messages (QML warnings and errors).",
+             error lines, Qt's last messages (QML warnings and errors) with the qt.log marker \
+             after them (next), and the Health count (health).",
         )
         .reads()
         .arg(
@@ -344,29 +345,38 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
             Arg::new(ArgType::Bool).help("true: end without saving any unsaved changes."),
         )
     };
-    add(
-        "program.exit",
-        save_args(
-            main_spec(
-                "Ends the program the ordinary way (the Run stops, the Device Helper closes, the \
+    // The exits leave their quit to the API, to start after the answer (M11); in api.batch
+    // only as the last call.
+    let exits = [
+        (
+            "program.exit",
+            false,
+            "Ends the program the ordinary way (the Run stops, the Device Helper closes, the \
              window's place is saved) after answering; busy, naming them, while the profile or a \
-             window has unsaved changes, unless discard {save?, discard?}.",
-            )
-            .timeout(LONG_TIMEOUT),
+             window has unsaved changes, unless discard {save?, discard?}. In api.batch only as \
+             the last call.",
         ),
-        |p, args| program_calls::exit(p, args, false),
-    );
-    add(
-        "program.restart",
-        save_args(
-            main_spec(
-                "Ends the program and starts it again, as program.exit {save?, discard?}; refused \
+        (
+            "program.restart",
+            true,
+            "Ends the program and starts it again, as program.exit {save?, discard?}; refused \
              in test mode.",
-            )
-            .timeout(LONG_TIMEOUT),
         ),
-        |p, args| program_calls::exit(p, args, true),
-    );
+    ];
+    for (name, restart, summary) in exits {
+        let parts = Arc::clone(parts);
+        let weak = Arc::downgrade(api);
+        api.register(
+            name,
+            save_args(main_spec(summary).timeout(LONG_TIMEOUT)).ends_program(),
+            Arc::new(move |args| {
+                let api = weak
+                    .upgrade()
+                    .ok_or_else(|| failed("The control API has ended."))?;
+                program_calls::exit(&parts, args, restart, &api)
+            }),
+        );
+    }
     add(
         "program.version",
         CallSpec::new("The program's version, release, commit, build time and API version.")
@@ -417,6 +427,9 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
 
     // log.mark / log.since.
     let marks = Arc::new(AtomicU64::new(0));
+    // Which file each marker handed out was in (M12: a rotation is found by the file).
+    let markers = Arc::new(log_calls::Markers::default());
+    let mark_markers = Arc::clone(&markers);
     let mark_ring = Arc::clone(&ring);
     let logs = parts.logs_dir.clone().unwrap_or_default();
     api.register(
@@ -432,7 +445,7 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
         ),
         Arc::new(move |args| {
             let text = log_calls::text_arg(args, "text");
-            let answer = log_calls::mark(&logs, &marks, text);
+            let answer = log_calls::mark(&logs, &marks, &mark_markers, text);
             mark_ring.push("mark", json!({"n": answer["n"], "text": text}));
             Ok(answer)
         }),
@@ -482,6 +495,7 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
                     usize::try_from(n).unwrap_or(usize::MAX)
                 });
             Ok(log_calls::since(
+                &markers,
                 &log_calls::log_path(&logs, which),
                 after,
                 log_calls::text_arg(args, "contains"),
@@ -1310,8 +1324,9 @@ fn log_lines(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
         // last lines (LOG_LINES_MAX of them are scanned) and Qt's last messages.
         let path = log_calls::log_path(&dir, "system");
         let scanned = tail(&path, gremlin_core::control::LOG_LINES_MAX as usize);
-        let (qt, _, _) = super::qt_log::recent().since(0);
-        let mut answer = log_calls::errors(scanned, qt, count);
+        let (qt, next, _) = super::qt_log::recent().since(0);
+        let health = crate::main_health::program_health().map(|h| h.count());
+        let mut answer = log_calls::errors(scanned, qt, next, health, count);
         answer["file"] = json!(path.display().to_string());
         return Ok(answer);
     }
@@ -1324,6 +1339,7 @@ mod log_calls;
 mod program_calls;
 mod waits;
 
+pub(crate) use events::{send_event, DeviceWatch, WindowWatch};
 pub(crate) use program_calls::{real_unsaved, ProgramParts};
 
 #[cfg(test)]
