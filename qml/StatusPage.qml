@@ -116,6 +116,8 @@ Item {
     signal openDeviceMappingEditor(var card)
     signal openOutputView(var card)
     signal configureModule(var card)
+    // The vJoy card's Claim (03 S159): claim the outputs bindings use that its module doesn't.
+    signal claimUnclaimedOutputs(var card)
     signal openAutoMappingTool(var card)
     signal openPairing(var card)
     signal openCalibration(var card)
@@ -651,6 +653,10 @@ Item {
         card.openDeviceMappingEditor.connect(function() { _page.openDeviceMappingEditor(_page.pack(card)) })
         card.openOutputView.connect(function() { _page.openOutputView(_page.pack(card)) })
         card.onConfigureModule.connect(function() { _page.configureModule(_page.pack(card)) })
+        // The vJoy card's links (03 S159): Set up opens Module Setup (it makes the vJoy's output
+        // module); Claim is the Output View's Claim, answered by the window that owns it.
+        card.setUpOutput.connect(function() { _page.configureModule(_page.pack(card)) })
+        card.claimUnclaimed.connect(function() { _page.claimUnclaimedOutputs(_page.pack(card)) })
         card.onOpenAutoMappingTool.connect(function() { _page.openAutoMappingTool(_page.pack(card)) })
         card.onOpenPairing.connect(function() { _page.openPairing(_page.pack(card)) })
         card.onOpenCalibration.connect(function() { _page.openCalibration(_page.pack(card)) })
@@ -783,6 +789,10 @@ Item {
         // Bindings this device sends that can't be sent (D-05-CANT-SEND).
         card.cantSendCount = info.cantSendCount || 0
         card.cantSendTip = info.cantSendTip || ""
+        // A vJoy card's own state (03 S159).
+        card.vjoyState = info.vjoyState || ""
+        card.vjoyCount = info.vjoyCount || 0
+        card.vjoyTip = info.vjoyTip || ""
         card.tab = info.tab || "physical"
         card.target = info.target || ""
         card.lastLine = info.lastLine || ""

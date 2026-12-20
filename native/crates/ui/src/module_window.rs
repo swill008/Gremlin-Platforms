@@ -494,6 +494,11 @@ pub struct Card {
     pub vjoy_id: i64,
     pub cant_send_count: i64,
     pub cant_send_tip: String,
+    /// A vJoy card's own state (03 S159): "unclaimed", "no-module", "none-yet" or "".
+    pub vjoy_state: String,
+    /// "unclaimed": how many outputs are used but not claimed; "no-module": how many bindings send.
+    pub vjoy_count: i64,
+    pub vjoy_tip: String,
     pub has_image: bool,
     /// False for the card of a device seen before that is not plugged in (03 S96).
     pub connected: bool,
@@ -526,6 +531,9 @@ impl Default for Card {
             vjoy_id: 0,
             cant_send_count: 0,
             cant_send_tip: String::new(),
+            vjoy_state: String::new(),
+            vjoy_count: 0,
+            vjoy_tip: String::new(),
             has_image: false,
             connected: true,
         }
@@ -708,6 +716,60 @@ pub fn apply_cant_send(rows: &mut [Card], bindings: &[CantSend]) -> Vec<usize> {
         }
     }
     changed
+}
+
+/// What sends to one vJoy (03 S159): the bindings that send to it and the outputs they use
+/// that its output module doesn't claim, each as a tooltip line.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct VJoyUse {
+    pub vjoy_id: i64,
+    /// How many bindings send to this vJoy.
+    pub senders: usize,
+    /// One line per used output the module doesn't claim ("Button 5 (sent by A, B)").
+    pub unclaimed: Vec<String>,
+}
+
+/// `apply_vjoy_states` (03 S159, the vJoy counterpart of the source card's red line): a vJoy card
+/// with an output module and used outputs it doesn't claim reads "unclaimed"; one with bindings
+/// sending to it and no module reads "no-module"; one with neither reads "none-yet"; every
+/// other card and a vJoy that is fine read "". Returns the indexes of the cards that changed.
+pub fn apply_vjoy_states(rows: &mut [Card], uses: &[VJoyUse]) -> Vec<usize> {
+    let mut changed = Vec::new();
+    for (idx, row) in rows.iter_mut().enumerate() {
+        let (state, count, tip) = if row.direction == "dest" && row.vjoy_id != 0 {
+            let used = uses.iter().find(|u| u.vjoy_id == row.vjoy_id);
+            let senders = used.map_or(0, |u| u.senders);
+            if !row.is_module {
+                if senders > 0 {
+                    ("no-module", senders as i64, String::new())
+                } else {
+                    ("none-yet", 0, String::new())
+                }
+            } else if let Some(u) = used.filter(|u| !u.unclaimed.is_empty()) {
+                ("unclaimed", u.unclaimed.len() as i64, unclaimed_tip(&u.unclaimed))
+            } else {
+                ("", 0, String::new())
+            }
+        } else {
+            ("", 0, String::new())
+        };
+        if (state, count, &tip) != (row.vjoy_state.as_str(), row.vjoy_count, &row.vjoy_tip) {
+            row.vjoy_state = state.to_string();
+            row.vjoy_count = count;
+            row.vjoy_tip = tip;
+            changed.push(idx);
+        }
+    }
+    changed
+}
+
+/// The first ten lines, then "... and n more" (as `cant_send_tip`).
+pub fn unclaimed_tip(lines: &[String]) -> String {
+    let mut out: Vec<String> = lines.iter().take(CANT_SEND_TIP_LIMIT).cloned().collect();
+    if lines.len() > CANT_SEND_TIP_LIMIT {
+        out.push(format!("\u{2026} and {} more", lines.len() - CANT_SEND_TIP_LIMIT));
+    }
+    out.join("\n")
 }
 
 /// `_card_status`: damaged, a vJoy another program holds (`in_use_elsewhere` is asked only

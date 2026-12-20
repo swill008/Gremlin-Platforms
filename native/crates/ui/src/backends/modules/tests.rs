@@ -247,6 +247,9 @@ impl ModulesWorld for World {
     fn cant_send_bindings(&self) -> Vec<CantSend> {
         Vec::new()
     }
+    fn vjoy_uses(&self, _vjoys: &[(i64, String)]) -> Vec<VJoyUse> {
+        Vec::new()
+    }
     fn vjoy_in_use_elsewhere(&self, _id: i64) -> bool {
         false
     }

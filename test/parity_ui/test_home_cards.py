@@ -13,6 +13,7 @@ the card's outline colour or a folder's files stays in those files
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 
 import pytest
@@ -92,3 +93,50 @@ def test_the_card_menu_has_export_and_import_device(
     assert not any(t.startswith("Export Device") for t in unsaved), unsaved
     assert "Import Device…" in unsaved
     wtools.key(ui, ch.main_title(program), "Esc")
+
+
+def vjoy_texts(ui: Ui, program: Program) -> list[str]:
+    return ch.card_texts(ui, program, "vJoy 1")
+
+
+def write_vjoy_claim(program: Program, without_buttons: list[int]) -> None:
+    """vJoy 1's module file with these buttons not claimed."""
+    path = ph.modules(program) / "vJoy 1" / "module.json"
+    doc = ch.doc(path)
+    doc["claim"]["buttons"] = [
+        b for b in doc["claim"]["buttons"] if b not in without_buttons
+    ]
+    path.write_text(json.dumps(doc), encoding="utf-8")
+
+
+def test_the_vjoy_card_counts_outputs_used_but_not_claimed(
+    program: Program, ui: Ui, base: None
+) -> None:
+    # 03 S159: button 5 is sent but its module doesn't claim it. Fails on the old
+    # program: the vJoy card shows no line and no Claim link.
+    write_vjoy_claim(program, [5])
+    ph.load_profile(program, [(1, "Default", "vjoy", 5)])
+    ui.wait_for(ch.main_title(program), text="⚠ 1 output used but not claimed")
+    texts = vjoy_texts(ui, program)
+    assert "· Claim" in texts, texts
+
+
+def test_the_vjoy_card_says_when_it_has_no_module_and_bindings_send_to_it(
+    program: Program, ui: Ui, base: None
+) -> None:
+    # 03 S159: red "No output module, not sent" with Set up. Fails on the old program.
+    (ph.modules(program) / "vJoy 1" / "module.json").unlink()
+    ph.load_profile(program, [(1, "Default", "vjoy", 5)])
+    ui.wait_for(ch.main_title(program), text="⚠ No output module, not sent")
+    assert "· Set up" in vjoy_texts(ui, program)
+
+
+def test_the_vjoy_card_with_no_module_and_nothing_sent_is_grey_no_module_yet(
+    program: Program, ui: Ui, base: None
+) -> None:
+    # 03 S159: grey "No output module yet", no link. Fails on the old program.
+    (ph.modules(program) / "vJoy 1" / "module.json").unlink()
+    ph.load_profile(program, [(5, "Default", "logical", 9)])
+    ui.wait_for(ch.main_title(program), text="No output module yet")
+    texts = vjoy_texts(ui, program)
+    assert not any(t.startswith("·") for t in texts), texts

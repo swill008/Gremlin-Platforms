@@ -23,7 +23,7 @@ use gremlin_ui::backends::hardware_host::RustHardwareHost;
 use gremlin_ui::backends::hidhide::SplitShares;
 use gremlin_ui::backends::modules::ModulesWorld;
 use gremlin_ui::driver_input_window::{DeviceInfo, Key, OscItem};
-use gremlin_ui::module_window::{CantSend, PhysicalDevice, VJoyDevice, Wire};
+use gremlin_ui::module_window::{CantSend, PhysicalDevice, VJoyDevice, VJoyUse, Wire};
 use serde_json::{json, Value};
 
 use crate::known_controls::DeviceControls;
@@ -283,6 +283,37 @@ impl ModulesWorld for ProgramModulesWorld {
             .collect()
     }
 
+    /// What sends to each vJoy and which of the outputs used it doesn't claim (03 S159): the
+    /// senders are the open profile's Map to vJoy uses; the unclaimed list is the core's
+    /// `bound_unclaimed` against the output module's claim, one tooltip line per output.
+    fn vjoy_uses(&self, vjoys: &[(i64, String)]) -> Vec<VJoyUse> {
+        let Some(engine) = self.engine.upgrade() else {
+            return Vec::new();
+        };
+        let facts = engine.program_facts();
+        let document: Profile = self.profile.with_open(|model| model.document().clone());
+        let senders = self.wires();
+        vjoys
+            .iter()
+            .map(|(id, guid)| {
+                let count = senders
+                    .iter()
+                    .filter(|(_, word, number)| word == "vjoy" && number == id)
+                    .count();
+                let claim = u32::try_from(*id).map(|n| facts.vjoy_claim(n)).unwrap_or_default();
+                let unclaimed = gremlin_core::bound_unclaimed::bound_unclaimed(&document, guid, &claim)
+                    .iter()
+                    .map(unclaimed_line)
+                    .collect();
+                VJoyUse {
+                    vjoy_id: *id,
+                    senders: count,
+                    unclaimed,
+                }
+            })
+            .collect()
+    }
+
     /// `output.vjoy_in_use_elsewhere(id)`: the driver says another program holds it.
     fn vjoy_in_use_elsewhere(&self, id: i64) -> bool {
         let (Some(engine), Ok(id)) = (self.engine.upgrade(), u32::try_from(id)) else {
@@ -484,3 +515,14 @@ pub(crate) mod store_calls;
 
 #[cfg(test)]
 mod tests;
+
+/// One tooltip line of an output that is used but not claimed: "Button 5 (sent by A, B)".
+fn unclaimed_line(item: &gremlin_core::bound_unclaimed::Unclaimed) -> String {
+    let name = item.kind.name();
+    let mut chars = name.chars();
+    let kind: String = chars
+        .next()
+        .map(|c| c.to_uppercase().chain(chars).collect())
+        .unwrap_or_default();
+    format!("{kind} {} (sent by {})", item.index, item.sent_by.join(", "))
+}

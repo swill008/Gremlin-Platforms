@@ -39,7 +39,7 @@ use crate::driver_input_window::{
     apply_claim, save_input_of, DeviceInfo, Key, OscItem, SaveParams,
 };
 use crate::module_window::{
-    apply_view, keyboard_guid, logical_guid, osc_guid, xbox_guid, CantSend, Card, Cards,
+    apply_view, keyboard_guid, logical_guid, osc_guid, xbox_guid, CantSend, Card, Cards, VJoyUse,
     DisconnectedDevice, PhysicalDevice, Status, VJoyDevice, Wire,
 };
 use crate::modules_backend::ModulesBackend;
@@ -84,6 +84,9 @@ pub trait ModulesWorld: Send + Sync {
     fn wires(&self) -> Vec<Wire>;
     /// `output.cant_send_bindings()`.
     fn cant_send_bindings(&self) -> Vec<CantSend>;
+    /// What sends to each vJoy (number, device id) and which used outputs its output module
+    /// doesn't claim (03 S159).
+    fn vjoy_uses(&self, vjoys: &[(i64, String)]) -> Vec<VJoyUse>;
     /// `output.vjoy_in_use_elsewhere(id)`.
     fn vjoy_in_use_elsewhere(&self, id: i64) -> bool;
     /// `id(shared_state.current_profile)`.
@@ -1183,6 +1186,10 @@ impl Cards for RustModulesBackend {
 
     fn cant_send_bindings(&self) -> Vec<CantSend> {
         self.world.cant_send_bindings()
+    }
+
+    fn vjoy_uses(&self, vjoys: &[(i64, String)]) -> Vec<VJoyUse> {
+        self.world.vjoy_uses(vjoys)
     }
 }
 
