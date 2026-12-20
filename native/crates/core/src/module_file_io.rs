@@ -20,7 +20,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, RwLock};
 use std::time::Duration;
 
 use serde_json::{Map, Value};
@@ -248,16 +248,41 @@ fn py_mkdir(path: &Path, parents: bool, exist_ok: bool) -> Result<(), WriteError
     }
 }
 
+/// Keeps this program's own reads of a module file out of the instant a save swaps it in.
+/// Readers already retried "not found" and "access denied" a bounded number of turns, yet
+/// CI (2026-12-20) still saw 133 empty reads in one save-while-reading stress that never
+/// fails on a desktop; which error the runner gave isn't known. With the gate no reader of
+/// this program can open the file, or still hold it, while it is renamed, whatever the file
+/// system does during the replace. A swap holds it only for one rename call, never while it
+/// waits between attempts; a reader only for its one read.
+static SWAP_GATE: RwLock<()> = RwLock::new(());
+
+/// `run` (one read of a module file) never overlaps a swap in this program (`SWAP_GATE`).
+pub fn read_beside_swaps<R>(run: impl FnOnce() -> R) -> R {
+    let _reading = SWAP_GATE
+        .read()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    run()
+}
+
+/// One rename, with this program's readers held out (`SWAP_GATE`).
+fn rename_gated(temporary: &Path, path: &Path) -> io::Result<()> {
+    let _swapping = SWAP_GATE
+        .write()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    fs::rename(temporary, path)
+}
+
 /// `_swap`: Windows refuses the swap while another program (antivirus, an indexer) has the
 /// file open for a moment: tried again after a short wait, then the last refusal is returned.
 fn swap(temporary: &Path, path: &Path, clock: &dyn Clock) -> io::Result<()> {
     for wait in SWAP_WAITS {
-        if fs::rename(temporary, path).is_ok() {
+        if rename_gated(temporary, path).is_ok() {
             return Ok(());
         }
         clock.sleep(wait);
     }
-    fs::rename(temporary, path)
+    rename_gated(temporary, path)
 }
 
 /// `write_bytes`: writes the whole file safely: a temporary file, then a swap. A crash
