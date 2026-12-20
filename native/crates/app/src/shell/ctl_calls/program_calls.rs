@@ -184,7 +184,7 @@ pub(crate) fn iso_utc(secs: u64) -> String {
 #[cfg(test)]
 pub(crate) fn now_iso() -> String {
     iso_utc(
-        std::time::SystemTime::now()
+        gremlin_core::clock::Clock::now(&gremlin_core::clock::SystemClock)
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_secs()),
     )

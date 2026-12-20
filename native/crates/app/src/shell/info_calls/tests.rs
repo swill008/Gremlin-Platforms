@@ -44,7 +44,10 @@ fn config(dir: &std::path::Path) -> Arc<Config> {
             PropertyType::Int,
             Setting::Int(7),
             "Hidden.",
-            Map::new(),
+            json!({"min": 0, "max": 100})
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
             false,
         )
         .unwrap();

@@ -30,6 +30,9 @@ use serde_json::{json, Value};
 /// The check Health's toolbar number counts.
 const NOT_FOUND: &str = "notFound";
 
+/// The open profiles' rows, each with its findings.
+type OpenFindings = Vec<(Arc<SearchRow>, Vec<Finding>)>;
+
 /// The toolbar's Health number and its change notice.
 pub(crate) struct HealthCount {
     index: Arc<SearchIndex>,
@@ -67,7 +70,7 @@ impl HealthCount {
         not(feature = "qt"),
         allow(dead_code, reason = "the control API's info calls (feature qt)")
     )]
-    pub(crate) fn open_findings(&self) -> Result<Vec<(Arc<SearchRow>, Vec<Finding>)>, String> {
+    pub(crate) fn open_findings(&self) -> Result<OpenFindings, String> {
         if self.index.status().state != "ready" {
             return Err("Search is still reading the profiles. Try again in a moment.".to_owned());
         }

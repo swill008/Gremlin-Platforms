@@ -81,7 +81,7 @@ impl Events {
                 next = entry.n;
                 break;
             }
-            if kinds.is_some_and(|k| !k.iter().any(|kind| *kind == entry.kind)) {
+            if kinds.is_some_and(|k| !k.contains(&entry.kind)) {
                 continue;
             }
             events.push(json!({

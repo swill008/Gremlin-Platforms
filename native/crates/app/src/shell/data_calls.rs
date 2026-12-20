@@ -59,31 +59,40 @@ pub(crate) struct LibraryUndo {
     pub texts: Arc<dyn Fn() -> (String, String) + Send + Sync>,
 }
 
+/// A program query with no argument.
+type Query<T> = Arc<dyn Fn() -> T + Send + Sync>;
+/// A plugin's Undo by id.
+type PluginUndo = Arc<dyn Fn(&str) -> Option<Value> + Send + Sync>;
+/// What a new action of a type reads.
+type EnvFor = Arc<dyn Fn(&str, InputType) -> CreateEnv + Send + Sync>;
+/// Writes a file safely; the reason when it couldn't.
+type WriteFile = Arc<dyn Fn(&Path, &[u8]) -> Result<(), String> + Send + Sync>;
+
 /// What the calls read and ask of the program.
 pub(crate) struct World {
     pub open: Arc<dyn OpenProfile>,
     pub claims: Arc<dyn ClaimPort>,
     /// What a new action of a type reads (`ProfileHost::create_env_for`).
-    pub env_for: Arc<dyn Fn(&str, InputType) -> CreateEnv + Send + Sync>,
+    pub env_for: EnvFor,
     /// What a profile load needs (`ProfileHost::load_context`).
-    pub load_context: Arc<dyn Fn() -> LoadContext + Send + Sync>,
+    pub load_context: Query<LoadContext>,
     /// Writes a file safely (`module_file_io::write_bytes`); the reason when it couldn't.
-    pub write_file: Arc<dyn Fn(&Path, &[u8]) -> Result<(), String> + Send + Sync>,
+    pub write_file: WriteFile,
     /// The main window's `Backend` (None: no window, e.g. a headless test).
     pub window: Option<Arc<dyn Window>>,
     /// A Run is going.
-    pub running: Arc<dyn Fn() -> bool + Send + Sync>,
+    pub running: Query<bool>,
     /// The Run's mode (None while stopped).
-    pub run_mode: Arc<dyn Fn() -> Option<String> + Send + Sync>,
+    pub run_mode: Query<Option<String>>,
     /// An action pane has edits not applied (05 S31-S34).
-    pub pane_dirty: Arc<dyn Fn() -> bool + Send + Sync>,
+    pub pane_dirty: Query<bool>,
     /// Manage Modes' Undo (true) or Redo (false): the step's label, or why not.
     pub modes_replay: Arc<dyn Fn(bool) -> Result<String, String> + Send + Sync>,
-    pub library: Arc<dyn Fn() -> Option<LibraryUndo> + Send + Sync>,
+    pub library: Query<Option<LibraryUndo>>,
     /// A plugin's Undo (`plugins_port`): `{ok, text}`; None without a plugin host.
-    pub plugin_undo: Arc<dyn Fn(&str) -> Option<Value> + Send + Sync>,
+    pub plugin_undo: PluginUndo,
     /// The program has a vJoy output (Map to vJoy can be made).
-    pub vjoy_output: Arc<dyn Fn() -> bool + Send + Sync>,
+    pub vjoy_output: Query<bool>,
     pub journal: Arc<Journal>,
 }
 
@@ -1169,7 +1178,7 @@ fn actions_types(w: &World, args: &Map<String, Value>) -> Result<Value, CallErro
         if let Some(scratch) = scratch.as_mut() {
             let behavior = kinds.first().copied().unwrap_or(InputType::JoystickButton);
             let made = scratch
-                .create_action(tag, behavior, None, false, &CreateEnv::default())
+                .create_action(tag, behavior, None, false, &(w.env_for)(tag, behavior))
                 .and_then(|id| scratch.action(&id).cloned());
             if let Some(action) = made {
                 let fields: Vec<Value> = action

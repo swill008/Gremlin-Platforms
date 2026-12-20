@@ -328,16 +328,16 @@ pub(crate) fn register(api: &ControlApi) {
     register_over(api, Arc::new(Live));
 }
 
+/// One call's work over a plugin host.
+type PluginWork = fn(&dyn Plugins, &Map<String, Value>) -> Result<Value, CallError>;
+
 /// The same over any host (the tests').
 pub(crate) fn register_over(api: &ControlApi, plugins: Arc<dyn Plugins>) {
-    let add =
-        |name: &str,
-         spec: CallSpec,
-         work: fn(&dyn Plugins, &Map<String, Value>) -> Result<Value, CallError>| {
-            let plugins = Arc::clone(&plugins);
-            let handler: Handler = Arc::new(move |args| work(&*plugins, args));
-            api.register(name, spec, handler);
-        };
+    let add = |name: &str, spec: CallSpec, work: PluginWork| {
+        let plugins = Arc::clone(&plugins);
+        let handler: Handler = Arc::new(move |args| work(&*plugins, args));
+        api.register(name, spec, handler);
+    };
     add(
         "plugins.list",
         CallSpec::new(
@@ -501,7 +501,8 @@ mod tests {
         }
         fn call(&self, id: &str, request_id: u64, method: &str, args_json: &str, answer: Answer) {
             lock(&self.called).push((id.to_owned(), method.to_owned(), args_json.to_owned()));
-            if let Some(reply) = lock(&self.reply).clone() {
+            let reply = lock(&self.reply).clone();
+            if let Some(reply) = reply {
                 answer(reply.replace("$ID", &request_id.to_string()));
             }
             // none: the answer is dropped, as a plugin that never answers would.
