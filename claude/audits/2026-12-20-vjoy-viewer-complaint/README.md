@@ -469,6 +469,15 @@ sends in every mode, and no button sends to an axis), so pictures 18 (Run) and 1
 Slider 2 instead of vJoy 3 button 7. Picture 18 shows the kept, dimmed row (9 a);
 picture 19 shows it lit as a full axis row, with chip 7 naming S2 (10 a).
 
+**User answers, 2026-12-20 ("approve all as recommended"):** question 9 a) (a row
+whose input sends nothing in the active mode stays, dimmed "— in <mode>", and
+lights at the switch) and question 10 a) (every vJoy axis an input sends to gets a
+full row under Mapped axes; a button's chip names its axis; the row keeps its
+output's kind so the right vJoy value is read). **All questions are decided.**
+Pictures to build from: 1, 12, 17, 18, 19 (with 8-11 for Home and the Output
+View, 2-6 for the mode pill). Build waits for the user's word; the spec is updated
+first.
+
 ### What to ask the person for
 
 1. The whole `C:\Users\<user>\Gremlin Platforms\modules` folder, or at least every
