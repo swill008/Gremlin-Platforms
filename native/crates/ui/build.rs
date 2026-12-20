@@ -89,6 +89,8 @@ const QT_FILES: &[&str] = &[
     "src/device_library_model.rs",
     // J2-W5 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode, Screen Saver Mode)
     "src/debug_mode_model.rs",
+    // PILL (to-do 211): the mode badge's shared object
+    "src/mode_notice_model.rs",
     "src/diagnostics_model.rs",
     "src/live_debug_model.rs",
     "src/trace_model.rs",

@@ -3594,6 +3594,19 @@ ApplicationWindow {
         onPicked: (selectedFile) => exportTo(selectedFile, "pdf")
     }
 
+    // The mode badge at the right of the menu bar (07 S165, 04 S102): the
+    // header "Mode: <name>" and the pill. A Labels Mode chosen by hand is
+    // shown as the mode, with no pill.
+    ModeBadge {
+        objectName: "dmeModeBadge"
+        z: 2
+        anchors.right: parent.right
+        anchors.rightMargin: Style.dp(10)
+        anchors.top: parent.top
+        height: _menuBar.height
+        fixedMode: _editorWin.labelMode
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
