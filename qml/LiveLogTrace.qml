@@ -22,10 +22,48 @@ ColumnLayout {
 
     // The tab's TraceView (DialogLiveLog.qml keeps it for the tab's dot).
     required property TraceView view
+    // Runs one of the Live Log window's declared actions: (id, args) => ... (set by
+    // DialogLiveLog, which owns the declarations, 13 S119).
+    property var runAction: function(id, args) {}
+
+    // The tree's rows by name (a control is "<device> / <control>"), for the actions.
+    function treeNames() {
+        var out = []
+        for (var i = 0; i < _tree.count; i++) {
+            var it = _tree.itemAtIndex(i)
+            if (it && it.rowKind !== "sep" && it.rowKind !== "header")
+                out.push(it.rowName)
+        }
+        return out
+    }
+    function _treeRow(name) {
+        var key = String(name).toLowerCase()
+        for (var i = 0; i < _tree.count; i++) {
+            var it = _tree.itemAtIndex(i)
+            if (it && it.rowKind !== "sep" && it.rowKind !== "header"
+                    && it.rowName.toLowerCase() === key)
+                return it
+        }
+        return null
+    }
+    function hasTreeRow(name) { return _treeRow(name) !== null }
+    function tickNamed(name, on) { var it = _treeRow(name); if (it) it.applyTick(on) }
+    function toggleNamed(name) { var it = _treeRow(name); if (it) view.toggleOpen(it.device) }
+    function pointChosen(name, on) { view.setPoint(name, on) }
     // Keeps to the newest line while scrolled to the end.
     property bool follow: true
     // The open Clear Trace File question (01 S140), for tests.
     property var _question: null
+
+    // The notice's "Go to line" (liveLog.trace.goToNotice).
+    function goToNotice() {
+        var at = _root.view.noticeLine()
+        if (at < 0)
+            return
+        _root.follow = false
+        _lines.currentIndex = at
+        _lines.positionViewAtIndex(at, ListView.Center)
+    }
 
     // Asks once (01 S140); the file is emptied only on the red button.
     function _askClearFile() {
@@ -95,6 +133,7 @@ ColumnLayout {
             font.bold: true
         }
         MouseArea {
+            property string noAction: "Only raises the tick box's clicked signal; the row's handler runs liveLog.trace.tick."
             anchors.fill: parent
             anchors.margins: -Style.dp(3)
             cursorShape: Qt.PointingHandCursor
@@ -201,7 +240,8 @@ ColumnLayout {
             text: _root.view.tracing ? "Tracing on" : "Tracing off"
             font.bold: true
             checked: _root.view.tracing
-            onToggled: _root.view.tracing = checked
+            actionId: "liveLog.trace.switch"
+            onToggled: _root.runAction("liveLog.trace.switch", {checked: checked})
             ToolTip.visible: hovered
             ToolTip.text: _root.view.tracing
                 ? "Stop tracing (it also stops from Debug › Tracing)"
@@ -210,9 +250,10 @@ ColumnLayout {
         }
         CheckBox {
             objectName: "traceKeepOn"
+            actionId: "liveLog.trace.keepOn"
             text: "Keep tracing on after a restart"
             checked: _root.view.keepOn
-            onToggled: _root.view.keepOn = checked
+            onToggled: _root.runAction("liveLog.trace.keepOn", {checked: checked})
             ToolTip.visible: hovered
             ToolTip.text: "Tracing and the ticked rows start again when the "
                 + "program starts"
@@ -247,6 +288,8 @@ ColumnLayout {
 
         Button {
             id: _pointsButton
+            // Opens the Points menu: no action of its own, its rows are liveLog.trace.point.
+            noAction: "Opens the Points menu, whose rows are the liveLog.trace.point action."
             text: "Points: " + _root.view.pointsText + " ▾"
             onClicked: _pointsMenu.open()
             ThemedMenu {
@@ -256,31 +299,34 @@ ColumnLayout {
                     model: _root.view.pointNames
                     delegate: ThemedMenuItem {
                         required property string modelData
+                        property string actionId: "liveLog.trace.point"
                         text: modelData
                         checkable: true
                         checked: _root.view.points.indexOf(modelData) >= 0
-                        onTriggered: _root.view.setPoint(modelData, checked)
+                        onTriggered: _root.runAction("liveLog.trace.point", {row: modelData, checked: checked})
                     }
                 }
             }
         }
 
         Button {
+            actionId: "liveLog.trace.clearView"
             text: qsTr("Clear View")
             ToolTip.visible: hovered
             ToolTip.text: "Empty this view (trace.log keeps every line)"
-            onClicked: {
-                _root.follow = true
-                _root.view.clearView()
-            }
+            onClicked: _root.runAction("liveLog.trace.clearView", {})
         }
         Button {
+            actionId: "liveLog.trace.showFile"
             text: qsTr("Show Trace File")
-            onClicked: _root.view.showFile()
+            onClicked: _root.runAction("liveLog.trace.showFile", {})
         }
         Button {
             id: _optionsButton
             objectName: "traceOptions"
+            // Opens the options panel: no action of its own; the panel's button is
+            // liveLog.trace.clearFile.
+            noAction: "Opens the options panel, whose acting button is liveLog.trace.clearFile."
             text: qsTr("Options ▾")
             onClicked: _options.opened ? _options.close() : _options.open()
 
@@ -358,11 +404,12 @@ ColumnLayout {
                     }
                     DangerButton {
                         objectName: "traceClearFile"
+                        actionId: "liveLog.trace.clearFile"
                         text: qsTr("Clear Trace File…")
                         enabled: _root.view.hasFile
                         ToolTip.visible: hovered
                         ToolTip.text: "Delete trace.log and its older copy (asks first)"
-                        onClicked: _root._askClearFile()
+                        onClicked: _root.runAction("liveLog.trace.clearFile", {})
                     }
                 }
             }
@@ -430,6 +477,36 @@ ColumnLayout {
                             : Style.dp(26)
                         objectName: "traceRow_" + rowKind + "_" + rowText
 
+                        // The row's name for the actions: a control is "<device> / <control>".
+                        readonly property string rowName: rowKind === "control" && device !== ""
+                            ? device + " / " + rowText : rowText
+
+                        // Ticks or unticks the row (what the tick box and liveLog.trace.tick do).
+                        function applyTick(on) {
+                            if (rowKind === "device")
+                                _root.view.setDevice(device, on)
+                            else if (rowKind === "oos")
+                                _root.view.setOutOfStep(device, on)
+                            else if (rowKind === "hidhide")
+                                _root.view.setHidhide(on)
+                            else if (rowKind === "screen-saver")
+                                _root.view.setScreenSaver(on)
+                            else if (rowKind === "window")
+                                _root.view.setWindow(on)
+                            else if (rowKind === "timing")
+                                _root.view.setTiming(on)
+                            else if (rowKind === "osc")
+                                _root.view.setOscAll(on)
+                            else if (rowKind === "osc-area")
+                                _root.view.setOsc(controlKind, on)
+                            else if (rowKind === "response")
+                                _root.view.setResponseAll(on)
+                            else if (rowKind === "response-part")
+                                _root.view.setResponse(controlKind, on)
+                            else
+                                _root.view.setTick(device, controlKind, controlIndex, on)
+                        }
+
                         Rectangle {
                             visible: _row.rowKind === "sep"
                             anchors.verticalCenter: parent.verticalCenter
@@ -466,41 +543,19 @@ ColumnLayout {
                                 text: _row.countText === "" ? "" : (_row.expanded ? "▾" : "▸")
                                 color: Style.fgMuted
                                 MouseArea {
+                                    property string actionId: "liveLog.trace.toggleOpen"
                                     anchors.fill: parent
                                     anchors.margins: -Style.dp(4)
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: _root.view.toggleOpen(_row.device)
+                                    onClicked: _root.runAction("liveLog.trace.toggleOpen", {row: _row.rowName})
                                 }
                             }
                             Tick {
                                 objectName: "traceTick_" + _row.rowKind + "_" + _row.rowText
+                                property string actionId: "liveLog.trace.tick"
                                 tickState: _row.check
-                                onClicked: {
-                                    var on = _row.check !== 2
-                                    if (_row.rowKind === "device")
-                                        _root.view.setDevice(_row.device, on)
-                                    else if (_row.rowKind === "oos")
-                                        _root.view.setOutOfStep(_row.device, on)
-                                    else if (_row.rowKind === "hidhide")
-                                        _root.view.setHidhide(on)
-                                    else if (_row.rowKind === "screen-saver")
-                                        _root.view.setScreenSaver(on)
-                                    else if (_row.rowKind === "window")
-                                        _root.view.setWindow(on)
-                                    else if (_row.rowKind === "timing")
-                                        _root.view.setTiming(on)
-                                    else if (_row.rowKind === "osc")
-                                        _root.view.setOscAll(on)
-                                    else if (_row.rowKind === "osc-area")
-                                        _root.view.setOsc(_row.controlKind, on)
-                                    else if (_row.rowKind === "response")
-                                        _root.view.setResponseAll(on)
-                                    else if (_row.rowKind === "response-part")
-                                        _root.view.setResponse(_row.controlKind, on)
-                                    else
-                                        _root.view.setTick(_row.device, _row.controlKind,
-                                                           _row.controlIndex, on)
-                                }
+                                onClicked: _root.runAction("liveLog.trace.tick",
+                                    {row: _row.rowName, checked: _row.check !== 2})
                             }
                             Label {
                                 Layout.fillWidth: true
@@ -516,9 +571,10 @@ ColumnLayout {
                                 ToolTip.visible: _rowHover.hovered && _row.tip.length > 0
                                 ToolTip.text: _row.tip
                                 MouseArea {
+                                    property string actionId: "liveLog.trace.toggleOpen"
                                     anchors.fill: parent
                                     enabled: _row.rowKind === "device" && _row.countText !== ""
-                                    onClicked: _root.view.toggleOpen(_row.device)
+                                    onClicked: _root.runAction("liveLog.trace.toggleOpen", {row: _row.rowName})
                                 }
                             }
                             Label {
@@ -552,9 +608,10 @@ ColumnLayout {
                     }
                     Switch {
                         objectName: "traceOscTestMode"
+                        actionId: "liveLog.trace.oscTestMode"
                         text: "OSC test mode"
                         checked: _oscTest.on
-                        onToggled: _oscTest.turn(checked)
+                        onToggled: _root.runAction("liveLog.trace.oscTestMode", {checked: checked})
                         ToolTip.visible: hovered
                         ToolTip.text: "Listens only on 127.0.0.1 so you can check OSC inside "
                             + "this PC. It's off each time the program starts."
@@ -570,10 +627,11 @@ ColumnLayout {
                     }
                     Button {
                         objectName: "traceOscSendTest"
+                        actionId: "liveLog.trace.oscSendTest"
                         visible: _oscTest.on
                         text: qsTr("Send test message")
                         enabled: !_oscTest.busy
-                        onClicked: _oscTest.send()
+                        onClicked: _root.runAction("liveLog.trace.oscSendTest", {})
                     }
                     Label {
                         objectName: "traceOscTestResult"
@@ -626,9 +684,10 @@ ColumnLayout {
                         wrapMode: Text.WordWrap
                     }
                     Button {
+                        actionId: "liveLog.trace.dismissClearError"
                         text: "✕"
                         flat: true
-                        onClicked: _root.view.dismissClearError()
+                        onClicked: _root.runAction("liveLog.trace.dismissClearError", {})
                     }
                 }
             }
@@ -654,22 +713,17 @@ ColumnLayout {
                         wrapMode: Text.WordWrap
                     }
                     Button {
+                        actionId: "liveLog.trace.goToNotice"
                         text: qsTr("Go to line")
-                        onClicked: {
-                            var at = _root.view.noticeLine()
-                            if (at < 0)
-                                return
-                            _root.follow = false
-                            _lines.currentIndex = at
-                            _lines.positionViewAtIndex(at, ListView.Center)
-                        }
+                        onClicked: _root.runAction("liveLog.trace.goToNotice", {})
                     }
                     Button {
+                        actionId: "liveLog.trace.dismissNotice"
                         text: "✕"
                         flat: true
                         ToolTip.visible: hovered
                         ToolTip.text: "Hide this notice (the line stays)"
-                        onClicked: _root.view.dismissNotice()
+                        onClicked: _root.runAction("liveLog.trace.dismissNotice", {})
                     }
                 }
             }

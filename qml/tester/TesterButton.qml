@@ -12,6 +12,9 @@ Rectangle {
 
     property string text: ""
     property bool checked: false
+    // For the action-list guard (13 S127): the Input Tester is outside the control API.
+    property string actionId: ""
+    property string noAction: ""
     signal clicked()
 
     implicitWidth: _label.implicitWidth + Style.dp(22)
@@ -34,6 +37,7 @@ Rectangle {
     }
 
     MouseArea {
+        property string noAction: "Raises the button's clicked signal; the user of the button names the action."
         id: _area
         anchors.fill: parent
         hoverEnabled: true

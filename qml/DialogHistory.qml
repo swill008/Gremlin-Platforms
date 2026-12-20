@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 
 import Gremlin.Backend
+import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
@@ -238,7 +239,102 @@ ApplicationWindow {
         filterLabel = ""
         applyFilter()
     }
-    Component.onCompleted: applyFilter()
+    // The window's declared actions (13 S119, S124). A change is named by its shown
+    // title or by its entry id; without `row`, the change selected now.
+    property string _actions: ""
+    function _closeActions() {
+        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
+    }
+    onClosing: _closeActions()
+    Component.onDestruction: _closeActions()
+    function _entryFor(row) {
+        var key = String(row === undefined ? "" : row).toLowerCase()
+        if (key === "")
+            return selected
+        for (var i = 0; i < _list.count; i++) {
+            var it = _list.itemAtIndex(i)
+            if (it && (it.entryId.toLowerCase() === key || it.title.toLowerCase() === key))
+                return it.entryId
+        }
+        return ""
+    }
+    function _rowArg(required) {
+        return { name: "row", type: "string", required: required,
+                 about: "The change's shown title or its entry id."
+                     + (required ? "" : " Without it, the selected change."),
+                 choices: () => {
+                     var out = []
+                     for (var i = 0; i < _list.count; i++) {
+                         var it = _list.itemAtIndex(i)
+                         if (it) out.push(it.title)
+                     }
+                     return out
+                 } }
+    }
+    function _needChange(a) {
+        return _entryFor(a && a.row) !== "" && !isCleared
+    }
+    Component.onCompleted: {
+        applyFilter()
+        _actions = Commands.openWindow(_root, "history")
+        Commands.defineActions(_actions, [
+            { id: "history.refresh", text: "Refresh",
+              run: () => { _model.refresh(); _root.showNew() } },
+            { id: "history.clear", text: "Clear History\u2026",
+              destructive: true, undoable: false,
+              enabled: () => !(backend && backend.gremlinActive),
+              reason: () => qsTr("Stop the profile to clear History."),
+              run: () => { _root.askClear() } },
+            { id: "history.showAll", text: "Show All",
+              enabled: () => _root.aboutText().length > 0,
+              reason: () => qsTr("History is not filtered."),
+              run: () => { _root.showAll() } },
+            { id: "history.showNew", text: "Show",
+              enabled: () => _model.newCount > 0,
+              reason: () => qsTr("There are no new changes."),
+              run: () => { _root.showNew() } },
+            { id: "history.select", text: qsTr("Select a change"), args: [_rowArg(true)],
+              enabled: (a) => _entryFor(a && a.row) !== "",
+              reason: () => qsTr("No such change in the list."),
+              run: (a) => { _root.pick(_entryFor(a.row)) } },
+            { id: "history.group.toggle", text: qsTr("Open or close a run of changes"),
+              args: [_rowArg(true)],
+              enabled: (a) => _entryFor(a && a.row) !== "",
+              reason: () => qsTr("No such change in the list."),
+              run: (a) => {
+                  for (var i = 0; i < _list.count; i++) {
+                      var it = _list.itemAtIndex(i)
+                      if (it && it.entryId === _entryFor(a.row)) {
+                          _model.toggleGroup(it.groupKey)
+                          break
+                      }
+                  }
+              } },
+            { id: "history.restoreBefore", text: "Restore to before this change",
+              args: [_rowArg(false)], destructive: true, undoable: true,
+              enabled: (a) => _needChange(a) && (a && a.row ? true : shown.canRestoreBefore === true),
+              reason: () => qsTr("Select a change that can be restored first."),
+              run: (a) => { if (a && a.row) pick(_entryFor(a.row)); _root.restore("before") } },
+            { id: "history.restoreAfter", text: "Restore to after this change",
+              args: [_rowArg(false)], destructive: true, undoable: true,
+              enabled: (a) => _needChange(a) && (a && a.row ? true : shown.canRestoreAfter === true),
+              reason: () => qsTr("Select a change that can be restored first."),
+              run: (a) => { if (a && a.row) pick(_entryFor(a.row)); _root.restore("after") } },
+            { id: "history.toggleFull", text: "Show full before/after",
+              enabled: () => selected.length > 0 && !isCleared,
+              reason: () => qsTr("Select a change first."),
+              checked: () => showFull,
+              run: () => { _root.showFull = !_root.showFull } },
+            { id: "history.previousChange", text: "Previous Change",
+              enabled: () => diffAt > 0,
+              reason: () => qsTr("This is the first change block."),
+              run: () => { _root.goToChange(_root.diffAt - 1) } },
+            { id: "history.nextChange", text: "Next Change",
+              enabled: () => diffAt < diffBlocks.length - 1,
+              reason: () => qsTr("This is the last change block."),
+              run: () => { _root.goToChange(_root.diffAt + 1) } }
+        ])
+    }
     // Back at the front: tags and the new-changes count are read again; the
     // rows, selection and scroll stay (new changes wait for Show).
     onActiveChanged: {
@@ -421,17 +517,16 @@ ApplicationWindow {
             // rows already shown stay.
             Button {
                 objectName: "historyRefresh"
+                actionId: "history.refresh"
                 text: "Refresh"
                 focusPolicy: Qt.NoFocus
-                onClicked: {
-                    _model.refresh()
-                    _root.showNew()
-                }
+                onClicked: Commands.runOwn(_root._actions, "history.refresh")
             }
             // 08 S12b: refused while the profile runs.
             DangerButton {
                 id: _clearButton
                 objectName: "historyClear"
+                actionId: "history.clear"
                 text: "Clear History\u2026"
                 focusPolicy: Qt.NoFocus
                 enabled: !(backend && backend.gremlinActive)
@@ -439,7 +534,7 @@ ApplicationWindow {
                 ToolTip.text: _clearButton.enabled
                     ? "Deletes every change in History and its kept copies"
                     : "Stop the profile to clear History"
-                onClicked: _root.askClear()
+                onClicked: Commands.runOwn(_root._actions, "history.clear")
             }
         }
 
@@ -454,9 +549,11 @@ ApplicationWindow {
                 elide: Text.ElideRight
             }
             Button {
+                objectName: "historyShowAll"
+                actionId: "history.showAll"
                 text: "Show All"
                 focusPolicy: Qt.NoFocus
-                onClicked: _root.showAll()
+                onClicked: Commands.runOwn(_root._actions, "history.showAll")
             }
         }
 
@@ -491,7 +588,8 @@ ApplicationWindow {
                               + " · <a href=\"show\">Show</a>"
                         color: Style.fg
                         linkColor: Style.accent
-                        onLinkActivated: _root.showNew()
+                        // The link is the history.showNew action.
+                        onLinkActivated: Commands.runOwn(_root._actions, "history.showNew")
                     }
                 }
 
@@ -537,8 +635,9 @@ ApplicationWindow {
                         color: _root.selected === entryId ? Style.alpha(Style.accent, 0.25) : "transparent"
                         border.color: _root.selected === entryId ? Style.accent : "transparent"
                         MouseArea {
+                            property string actionId: "history.select"
                             anchors.fill: parent
-                            onClicked: _root.pick(_entryRow.entryId)
+                            onClicked: Commands.runOwn(_root._actions, "history.select", {row: _entryRow.entryId})
                         }
                         RowLayout {
                             id: _rowText
@@ -551,13 +650,14 @@ ApplicationWindow {
                             // A run's head: ▸ / ▾ opens or closes it.
                             ToolButton {
                                 objectName: "historyGroupToggle:" + _entryRow.entryId
+                                actionId: "history.group.toggle"
                                 visible: _entryRow.groupFirst && _entryRow.groupSize > 1
                                 text: _entryRow.groupOpen ? "▾" : "▸"
                                 focusPolicy: Qt.NoFocus
                                 Layout.alignment: Qt.AlignTop
                                 implicitWidth: Style.dp(22)
                                 implicitHeight: Style.dp(22)
-                                onClicked: _model.toggleGroup(_entryRow.groupKey)
+                                onClicked: Commands.runOwn(_root._actions, "history.group.toggle", {row: _entryRow.entryId})
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -690,22 +790,24 @@ ApplicationWindow {
                     Button {
                         id: _restoreBefore
                         objectName: "historyRestoreBefore"
+                        actionId: "history.restoreBefore"
                         text: "Restore to before this change"
                         highlighted: true
                         focusPolicy: Qt.NoFocus
                         enabled: _root.shown.canRestoreBefore === true
-                        onClicked: _root.restore("before")
+                        onClicked: Commands.runOwn(_root._actions, "history.restoreBefore")
                     }
                     Label {
                         id: _restoreAfter
                         objectName: "historyRestoreAfter"
+                        // The link is the history.restoreAfter action (a label, not a control).
                         readonly property bool enabledLink: _root.shown.canRestoreAfter === true
                         textFormat: Text.StyledText
                         text: enabledLink ? "<a href=\"after\">Restore to after this change</a>"
                                           : "Restore to after this change"
                         color: enabledLink ? Style.fg : Style.fgMuted
                         linkColor: Style.accent
-                        onLinkActivated: _root.restore("after")
+                        onLinkActivated: Commands.runOwn(_root._actions, "history.restoreAfter")
                         ToolTip.visible: _afterHover.hovered && (_root.shown.effectAfter || "").length > 0
                         ToolTip.text: _root.shown.effectAfter || ""
                         HoverHandler { id: _afterHover }
@@ -714,11 +816,12 @@ ApplicationWindow {
                     Label {
                         id: _showFullLink
                         objectName: "historyShowFull"
+                        // The link is the history.toggleFull action.
                         textFormat: Text.StyledText
                         text: "<a href=\"full\">" + (_root.showFull ? "Hide full before/after"
                                                                      : "Show full before/after") + "</a>"
                         linkColor: Style.accent
-                        onLinkActivated: _root.showFull = !_root.showFull
+                        onLinkActivated: Commands.runOwn(_root._actions, "history.toggleFull")
                     }
                 }
                 // 08 S104: both sides move together to a change.
@@ -729,17 +832,19 @@ ApplicationWindow {
                     Item { Layout.fillWidth: true }
                     Button {
                         objectName: "historyPreviousChange"
+                        actionId: "history.previousChange"
                         text: "Previous Change"
                         focusPolicy: Qt.NoFocus
                         enabled: _root.diffAt > 0
-                        onClicked: _root.goToChange(_root.diffAt - 1)
+                        onClicked: Commands.runOwn(_root._actions, "history.previousChange")
                     }
                     Button {
                         objectName: "historyNextChange"
+                        actionId: "history.nextChange"
                         text: "Next Change"
                         focusPolicy: Qt.NoFocus
                         enabled: _root.diffAt < _root.diffBlocks.length - 1
-                        onClicked: _root.goToChange(_root.diffAt + 1)
+                        onClicked: Commands.runOwn(_root._actions, "history.nextChange")
                     }
                 }
                 RowLayout {

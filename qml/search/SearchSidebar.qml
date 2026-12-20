@@ -23,6 +23,9 @@ Rectangle {
         return all.filter(function(f) { return f.group === group })
     }
 
+    // Runs one of the window's declared actions: (id, args) => ... (set by DialogSearch).
+    property var runAction: function(id, args) {}
+
     readonly property var scopes: [
         { name: "all", label: "All profiles" },
         { name: "this", label: "This profile only" },
@@ -47,11 +50,12 @@ Rectangle {
         CheckBox {
             required property var modelData
             objectName: "searchFilter:" + modelData.name
+            actionId: "search.filter"
             Layout.fillWidth: true
             focusPolicy: Qt.NoFocus
             checked: !!modelData.on
             text: modelData.label + " (" + modelData.count + ")"
-            onToggled: _side.search.setFilter(modelData.name, checked)
+            onToggled: _side.runAction("search.filter", {row: modelData.label, checked: checked})
             contentItem: Label {
                 text: parent.text
                 wrapMode: Text.Wrap
@@ -78,6 +82,7 @@ Rectangle {
                 delegate: RadioButton {
                     required property var modelData
                     objectName: "searchLookIn:" + modelData.name
+                    actionId: "search.lookIn"
                     Layout.fillWidth: true
                     focusPolicy: Qt.NoFocus
                     text: modelData.label
@@ -90,7 +95,7 @@ Rectangle {
                     }
                     checked: _side.search && _side.search.lookIn === modelData.name
                     onClicked: {
-                        _side.search.lookIn = modelData.name
+                        _side.runAction("search.lookIn", {value: modelData.name})
                         checked = Qt.binding(() => _side.search && _side.search.lookIn === modelData.name)
                     }
                 }

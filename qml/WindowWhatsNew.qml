@@ -75,6 +75,36 @@ ApplicationWindow {
 
     // Get Update…: the Update window with the offer the check already
     // found; with none (yet) it is Help > Check for Updates (S203c).
+    // The window's declared actions (13 S119); a version's row is its number.
+    property string _actions: ""
+    function _closeActions() {
+        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
+    }
+    onClosing: _closeActions()
+    Component.onDestruction: _closeActions()
+    Component.onCompleted: {
+        _actions = Commands.openWindow(_root, "whatsNew")
+        Commands.defineActions(_actions, [
+            { id: "whatsNew.checkForUpdates", text: qsTr("Check for Updates"),
+              run: () => { Commands.trigger("help.updates") } },
+            { id: "whatsNew.toggle", text: qsTr("Open or close a version"),
+              args: [ { name: "row", type: "string", required: true,
+                        about: "The version number, for example 2.0.7.",
+                        choices: () => _root.sections.map(s => s.version) } ],
+              enabled: () => !!whatsNew,
+              reason: () => qsTr("The change list is not loaded."),
+              run: (a) => { whatsNew.toggleSection(String(a.row)) } },
+            { id: "whatsNew.getUpdate", text: qsTr("Get Update…"),
+              enabled: () => _root.sections.some(s => s.getUpdate),
+              reason: () => qsTr("No newer version was found."),
+              run: () => { _root.getUpdate() } },
+            { id: "whatsNew.showMore", text: qsTr("Show more"),
+              enabled: () => whatsNew ? whatsNew.hasMore : false,
+              reason: () => qsTr("Every version is shown."),
+              run: () => { whatsNew.showMore() } }
+        ])
+    }
+
     function getUpdate() {
         if (updater && updater.state === "available")
             Helpers.createComponent("DialogUpdate.qml")
@@ -110,8 +140,9 @@ ApplicationWindow {
             // Exactly Help > Check for Updates (S114).
             Button {
                 objectName: "whatsNewCheckForUpdates"
+                actionId: "whatsNew.checkForUpdates"
                 text: qsTr("Check for Updates")
-                onClicked: Commands.trigger("help.updates")
+                onClicked: Commands.runOwn(_root._actions, "whatsNew.checkForUpdates")
             }
         }
 
@@ -244,7 +275,8 @@ ApplicationWindow {
                                 }
 
                                 TapHandler {
-                                    onTapped: if (whatsNew) whatsNew.toggleSection(_section.modelData.version)
+                                    property string actionId: "whatsNew.toggle"
+                                    onTapped: Commands.runOwn(_root._actions, "whatsNew.toggle", {row: _section.modelData.version})
                                 }
                                 HoverHandler { id: _headerHover; cursorShape: Qt.PointingHandCursor }
                             }
@@ -277,12 +309,13 @@ ApplicationWindow {
                             Button {
                                 id: _getUpdate
                                 objectName: "whatsNewGetUpdate"
+                                actionId: "whatsNew.getUpdate"
                                 visible: _section.modelData.open && _section.modelData.getUpdate
                                 Layout.leftMargin: Style.dp(10)
                                 Layout.topMargin: Style.dp(6)
                                 Layout.bottomMargin: Style.dp(10)
                                 text: qsTr("Get Update…")
-                                onClicked: _root.getUpdate()
+                                onClicked: Commands.runOwn(_root._actions, "whatsNew.getUpdate")
                             }
                         }
                     }
@@ -291,11 +324,12 @@ ApplicationWindow {
                 // Ten more older versions each time (S203b).
                 Button {
                     objectName: "whatsNewShowMore"
+                    actionId: "whatsNew.showMore"
                     visible: whatsNew ? whatsNew.hasMore : false
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: Style.dp(4)
                     text: qsTr("Show more")
-                    onClicked: whatsNew.showMore()
+                    onClicked: Commands.runOwn(_root._actions, "whatsNew.showMore")
                 }
             }
         }

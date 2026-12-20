@@ -91,6 +91,7 @@ Rectangle {
             }
             ToolButton {
                 objectName: "searchDetailClose"
+                actionId: "search.detail.close"
                 text: "×"
                 focusPolicy: Qt.NoFocus
                 ToolTip.visible: hovered
@@ -182,6 +183,7 @@ Rectangle {
             spacing: Style.dp(4)
             Button {
                 objectName: "searchDetailOpen"
+                actionId: "search.open"
                 Layout.fillWidth: true
                 text: "Open"
                 focusPolicy: Qt.NoFocus
@@ -189,6 +191,7 @@ Rectangle {
             }
             Button {
                 objectName: "searchDetailMappingEditor"
+                actionId: "search.openInMappingEditor"
                 Layout.fillWidth: true
                 text: "Open in Device Mapping Editor"
                 focusPolicy: Qt.NoFocus
@@ -197,6 +200,7 @@ Rectangle {
             }
             Button {
                 objectName: "searchDetailTarget"
+                actionId: "search.searchForTarget"
                 Layout.fillWidth: true
                 text: "Search for this target"
                 focusPolicy: Qt.NoFocus
@@ -205,6 +209,7 @@ Rectangle {
             }
             Button {
                 objectName: "searchDetailRemove"
+                actionId: "search.removeBinding"
                 Layout.fillWidth: true
                 visible: !!(_detail.fixes && _detail.fixes.remove)
                 text: "Remove binding…"
@@ -213,6 +218,7 @@ Rectangle {
             }
             Button {
                 objectName: "searchDetailChangeTarget"
+                actionId: "search.changeTarget"
                 Layout.fillWidth: true
                 visible: !!(_detail.fixes && _detail.fixes.changeTarget)
                 text: "Change target…"
@@ -222,6 +228,7 @@ Rectangle {
         }
         Button {
             objectName: "searchDetailUndo"
+            actionId: "search.undo"
             Layout.fillWidth: true
             visible: _detail.canUndo
             text: "Undo"

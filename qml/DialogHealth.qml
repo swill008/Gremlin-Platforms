@@ -66,7 +66,135 @@ ApplicationWindow {
         function onEditRefused(title, why) { _root.tell(title, why) }
     }
 
-    onClosing: _model.close()
+    onClosing: { _model.close(); _closeActions() }
+    Component.onDestruction: _closeActions()
+
+    // The window's declared actions (13 S119, S124). A line is named by its input's shown
+    // name (or its custom name), matched without case; without `row`, the line picked now.
+    property string _actions: ""
+    function _closeActions() {
+        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
+    }
+    function _lineNames(i) {
+        var r = _model.get(i) || {}
+        return [String(r.inputLabel || ""), String(r.customName || "")].filter(n => n.length > 0)
+    }
+    function _lineFor(row) {
+        var key = String(row === undefined ? "" : row).toLowerCase()
+        if (key === "")
+            return current
+        for (var i = 0; i < _list.count; i++)
+            if (_lineNames(i).some(n => n.toLowerCase() === key))
+                return i
+        return -1
+    }
+    function _rowArg(required) {
+        return { name: "row", type: "string", required: required,
+                 about: "The line's shown input name."
+                     + (required ? "" : " Without it, the line picked now."),
+                 choices: () => {
+                     var out = []
+                     for (var i = 0; i < _list.count; i++)
+                         out = out.concat(_lineNames(i).slice(0, 1))
+                     return out
+                 } }
+    }
+    function _declare() {
+        var self = _root
+        Commands.defineActions(_actions, [
+            { id: "health.lookIn", text: qsTr("Look in"),
+              args: [ { name: "value", type: "choice", required: true,
+                        about: "Where to look.",
+                        choices: () => (self._model.scopes || []).map(s => s.name) } ],
+              run: (a) => { self._model.lookIn = String(a.value) } },
+            { id: "health.check", text: qsTr("Checks"),
+              args: [ { name: "row", type: "string", required: true,
+                        about: "The check's shown name.",
+                        choices: () => (self._model.checks || []).map(c => c.label) },
+                      { name: "checked", type: "bool", required: true,
+                        about: "True to show the lines this check finds." } ],
+              run: (a) => {
+                  var key = String(a.row).toLowerCase()
+                  var cs = self._model.checks || []
+                  for (var i = 0; i < cs.length; i++)
+                      if (String(cs[i].label).toLowerCase() === key || cs[i].name === a.row)
+                          self._model.setCheck(cs[i].name, a.checked)
+              } },
+            { id: "health.select", text: qsTr("Pick a line"), args: [_rowArg(true)],
+              enabled: (a) => self._lineFor(a && a.row) >= 0,
+              reason: () => qsTr("No such line in the list."),
+              run: (a) => { self.pick(self._lineFor(a.row), 0) } },
+            { id: "health.open", text: "Open", args: [_rowArg(false)],
+              enabled: (a) => a && a.row ? self._lineFor(a.row) >= 0 : self._model.selectedCount === 1,
+              reason: () => qsTr("Pick one line first."),
+              run: (a) => {
+                  if (a && a.row) self.pick(self._lineFor(a.row), 0)
+                  self.open(self.current)
+              } },
+            { id: "health.changeTarget", text: "Change target\u2026", args: [_rowArg(false)],
+              enabled: () => !!_rowMenu.fixes.changeTarget,
+              reason: () => qsTr("This line has no target to change."),
+              run: (a) => {
+                  if (a && a.row) self.pick(self._lineFor(a.row), 0)
+                  _rowMenu.fixes = self._model.fixes()
+                  self.askChangeTarget()
+              } },
+            { id: "health.removeBinding", text: "Remove binding\u2026", args: [_rowArg(false)],
+              destructive: true, undoable: true,
+              enabled: () => !!_rowMenu.fixes.remove,
+              reason: () => qsTr("This line has no binding to remove."),
+              run: (a) => {
+                  if (a && a.row) self.pick(self._lineFor(a.row), 0)
+                  _rowMenu.fixes = self._model.fixes()
+                  self.askRemove()
+              } },
+            { id: "health.copyText", text: "Copy as text", run: () => { self._model.copyText() } },
+            { id: "health.undo", text: "Undo", shortcut: "Ctrl+Z",
+              enabled: () => !!self._model.canUndo,
+              reason: () => qsTr("There is nothing to undo."),
+              run: () => { self.undo() } },
+            { id: "health.fold.toggle", text: qsTr("Fold or unfold a heading"), args: [_rowArg(true)],
+              run: (a) => {
+                  var i = self._lineFor(a.row)
+                  if (i >= 0) self._model.toggleFold(i)
+              } },
+            { id: "health.link", text: "Link\u2026",
+              args: [ _rowArg(false),
+                      { name: "path", type: "string", required: false,
+                        about: "The file the line points at, where the file chooser opens." } ],
+              enabled: () => self.current >= 0,
+              reason: () => qsTr("Pick a line first."),
+              run: (a) => {
+                  if (a && a.row) self.pick(self._lineFor(a.row), 0)
+                  self.startLink(String(a && a.path ? a.path : ""))
+              } },
+            { id: "health.fix.follow", text: qsTr("Follow a fix link"),
+              args: [ { name: "link", type: "string", required: true,
+                        about: "The command id the link opens." } ],
+              run: (a) => { self.follow(String(a.link)) } },
+            { id: "health.plugins.dismiss", text: qsTr("Dismiss"),
+              args: [ { name: "row", type: "string", required: true,
+                        about: "The notice's id.",
+                        choices: () => self.pluginNotices.map(n => String(n.id)) } ],
+              run: (a) => { self._pluginsModel.dismissNotice(a.row) } },
+            { id: "message.ok", text: "OK",
+              enabled: () => _message.visible,
+              reason: () => qsTr("No message is open."),
+              run: () => { _message.close() } },
+            { id: "health.target.change", text: "Change",
+              enabled: () => _targetBox.visible && _targetBox.vjoyId > 0,
+              reason: () => qsTr("Open Change target first, and pick a target."),
+              run: () => {
+                  self._model.changeTarget(_targetBox.vjoyId, _targetBox.inputType,
+                                           _targetBox.inputId)
+                  _targetBox.close()
+              } },
+            { id: "health.target.cancel", text: "Cancel",
+              enabled: () => _targetBox.visible,
+              reason: () => qsTr("Change target is not open."),
+              run: () => { _targetBox.close() } }
+        ])
+    }
 
     // The plugins' notices (Plugins part): the same list the main window's footer shows.
     readonly property PluginsModel _pluginsModel: PluginsModel {
@@ -82,7 +210,11 @@ ApplicationWindow {
         }
         pluginNotices = list
     }
-    Component.onCompleted: readNotices()
+    Component.onCompleted: {
+        readNotices()
+        _actions = Commands.openWindow(_root, "health")
+        _declare()
+    }
 
     function itemOf(index) {
         if (index < 0 || index >= _list.count)
@@ -243,12 +375,13 @@ ApplicationWindow {
                             delegate: RadioButton {
                                 required property var modelData
                                 objectName: "healthLookIn:" + modelData.name
+                                actionId: "health.lookIn"
                                 Layout.fillWidth: true
                                 focusPolicy: Qt.NoFocus
                                 text: modelData.label
                                 checked: _model.lookIn === modelData.name
                                 onClicked: {
-                                    _model.lookIn = modelData.name
+                                    Commands.runOwn(_root._actions, "health.lookIn", {value: modelData.name})
                                     checked = Qt.binding(() => _model.lookIn === modelData.name)
                                 }
                             }
@@ -260,6 +393,7 @@ ApplicationWindow {
                             delegate: CheckBox {
                                 required property var modelData
                                 objectName: "healthCheck:" + modelData.name
+                                actionId: "health.check"
                                 Layout.fillWidth: true
                                 focusPolicy: Qt.NoFocus
                                 checked: !!modelData.on
@@ -271,7 +405,7 @@ ApplicationWindow {
                                     color: Style.fg
                                     verticalAlignment: Text.AlignVCenter
                                 }
-                                onToggled: _model.setCheck(modelData.name, checked)
+                                onToggled: Commands.runOwn(_root._actions, "health.check", {row: modelData.label, checked: checked})
                             }
                         }
                     }
@@ -350,8 +484,11 @@ ApplicationWindow {
 
                             // Clicks with their keys (Ctrl/Shift); the row's
                             // own hover (the ⚠ reason) still shows.
+                            // One area: a click runs health.select (health.fold.toggle on a heading,
+                            // health.open on a double click); a right click opens the line's menu.
                             MouseArea {
                                 objectName: "healthLineMouse:" + _line.index
+                                property string actionId: "health.select"
                                 anchors.fill: parent
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: _line.heading ? Qt.ArrowCursor : Qt.PointingHandCursor
@@ -452,10 +589,11 @@ ApplicationWindow {
                                 }
                                 Button {
                                     objectName: "healthWhyLink:" + index
+                                    actionId: "health.link"
                                     visible: !!modelData.canLink
                                     text: "Link…"
                                     highlighted: true
-                                    onClicked: _root.startLink(String(modelData.path || ""))
+                                    onClicked: Commands.runOwn(_root._actions, "health.link", {path: String(modelData.path || "")})
                                 }
                                 Label {
                                     objectName: "healthWhyFix:" + index
@@ -465,7 +603,8 @@ ApplicationWindow {
                                     text: String(modelData.fixHtml)
                                     color: Style.fg
                                     linkColor: Style.accent
-                                    onLinkActivated: (link) => _root.follow(link)
+                                    // The link is the health.fix.follow action.
+                                    onLinkActivated: (link) => Commands.runOwn(_root._actions, "health.fix.follow", {link: String(link)})
                                     MouseArea {
                                         anchors.fill: parent
                                         acceptedButtons: Qt.NoButton
@@ -523,8 +662,9 @@ ApplicationWindow {
                             }
                             Button {
                                 objectName: "healthPluginDismiss"
+                                actionId: "health.plugins.dismiss"
                                 text: qsTr("Dismiss")
-                                onClicked: _pluginsModel.dismissNotice(modelData.id)
+                                onClicked: Commands.runOwn(_root._actions, "health.plugins.dismiss", {row: String(modelData.id)})
                             }
                         }
                     }
@@ -549,33 +689,24 @@ ApplicationWindow {
         // Read before ThemedMenu hides what cannot be used: a handler of the
         // opening signal here can run after it, too late for the first right-click.
         beforeShow: function() { fixes = _model.fixes() }
+        // Each row is a declared action of this window (command: its id).
         ThemedMenuItem {
-            text: "Open"
-            enabled: _model.selectedCount === 1
-            onTriggered: _root.open(_root.current)
+            command: "health.open"
         }
         ThemedMenuItem {
             objectName: "healthChangeTarget"
-            text: "Change target…"
-            enabled: !!_rowMenu.fixes.changeTarget
-            onTriggered: _root.askChangeTarget()
+            command: "health.changeTarget"
         }
         ThemedMenuItem {
             objectName: "healthRemoveBinding"
-            text: "Remove binding…"
-            enabled: !!_rowMenu.fixes.remove
-            onTriggered: _root.askRemove()
+            command: "health.removeBinding"
         }
         ThemedMenuItem {
-            text: "Copy as text"
-            onTriggered: _model.copyText()
+            command: "health.copyText"
         }
         ThemedMenuItem {
             objectName: "healthUndo"
-            text: "Undo"
-            hint: "Ctrl+Z"
-            shown: !!_model.canUndo
-            onTriggered: _root.undo()
+            command: "health.undo"
         }
     }
 
@@ -583,6 +714,7 @@ ApplicationWindow {
     Popup {
         id: _message
         objectName: "healthMessage"
+        property string popupKind: "message"
         property alias text: _messageText.text
         property alias title: _messageTitle.text
         modal: true
@@ -609,9 +741,10 @@ ApplicationWindow {
                 color: Style.fg
             }
             Button {
+                actionId: "message.ok"
                 Layout.alignment: Qt.AlignRight
                 text: "OK"
-                onClicked: _message.close()
+                onClicked: Commands.runOwn(_root._actions, "message.ok")
             }
         }
     }
@@ -667,17 +800,15 @@ ApplicationWindow {
                 spacing: Style.dp(8)
                 Button {
                     objectName: "healthTargetOk"
+                    actionId: "health.target.change"
                     text: "Change"
                     enabled: _targetBox.vjoyId > 0
-                    onClicked: {
-                        _model.changeTarget(_targetBox.vjoyId, _targetBox.inputType,
-                                            _targetBox.inputId)
-                        _targetBox.close()
-                    }
+                    onClicked: Commands.runOwn(_root._actions, "health.target.change")
                 }
                 Button {
+                    actionId: "health.target.cancel"
                     text: "Cancel"
-                    onClicked: _targetBox.close()
+                    onClicked: Commands.runOwn(_root._actions, "health.target.cancel")
                 }
             }
         }

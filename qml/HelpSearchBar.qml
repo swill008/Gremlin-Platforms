@@ -46,6 +46,8 @@ Item {
     property int _inScopeCount: 0
 
     signal resultsChanged(var results)
+    // Runs one of the Help window's declared actions: (id, args) => ... (set by DialogHelp).
+    property var runAction: function(id, args) {}
     signal next()
     signal previous()
 
@@ -149,6 +151,7 @@ Item {
 
             IconButton {
                 objectName: "helpSearchPrevious"
+                actionId: "help.search.previous"
                 visible: _bar.searching
                 enabled: _bar.total > 0
                 focusPolicy: Qt.NoFocus
@@ -158,11 +161,12 @@ Item {
                 implicitHeight: Style.dp(24)
                 ToolTip.visible: hovered
                 ToolTip.text: "Previous match (Shift+F3)"
-                onClicked: _bar.previous()
+                onClicked: _bar.runAction("help.search.previous", {})
             }
 
             IconButton {
                 objectName: "helpSearchNext"
+                actionId: "help.search.next"
                 visible: _bar.searching
                 enabled: _bar.total > 0
                 focusPolicy: Qt.NoFocus
@@ -172,7 +176,7 @@ Item {
                 implicitHeight: Style.dp(24)
                 ToolTip.visible: hovered
                 ToolTip.text: "Next match (F3)"
-                onClicked: _bar.next()
+                onClicked: _bar.runAction("help.search.next", {})
             }
         }
 
@@ -189,11 +193,12 @@ Item {
         CheckBox {
             id: _allBox
             objectName: "helpSearchAll"
+            actionId: "help.search.all"
             visible: _bar.scopedChapter !== ""
             text: "Search all of Help"
             checked: _bar.allOfHelp
             focusPolicy: Qt.NoFocus
-            onToggled: _bar.allOfHelp = checked
+            onToggled: _bar.runAction("help.search.all", {checked: checked})
             ToolTip.visible: hovered
             ToolTip.text: "Also list matching topics from the other chapters, under their chapter's name"
         }

@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 
+import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 import Gremlin.Backend
@@ -70,7 +71,134 @@ ApplicationWindow {
         _debug.live = false
         _monitor.monitoring = false
     }
-    onClosing: _stopAll()
+    onClosing: { _stopAll(); _closeActions() }
+
+    // The window's declared actions (13 S119). (`_actions` is a layout below.)
+    property string _acts: ""
+    function _closeActions() {
+        if (_acts !== "") { Commands.closeWindow(_acts); _acts = "" }
+    }
+    function _clearConfig_() {
+        _win._askClear("Clear the Config log?",
+            "This removes everything shown here. The log starts empty each time the program starts anyway.",
+            function() {
+                _configView.follow = true
+                _log.clear()
+            })
+    }
+    function _clearDebug_() {
+        if (_debug.session) {
+            _debugView.follow = true
+            _debug.clearView()
+            return
+        }
+        _win._askClear(
+            "Clear " + _debug.path.split(/[\\/]/).pop() + "?",
+            "This removes every line in the file.",
+            function() {
+                _debugView.follow = true
+                _debug.clear()
+            })
+    }
+    function _declare() {
+        var self = _win
+        var tabs = ["Config", "Debug", "Input Monitor", "Trace"]
+        var boolArg = (about) => [ { name: "checked", type: "bool", required: true, about: about } ]
+        Commands.defineActions(_acts, [
+            { id: "liveLog.tab", text: qsTr("Tab"),
+              args: [ { name: "value", type: "choice", required: true, about: "The tab to show.",
+                        choices: () => tabs } ],
+              run: (a) => { var i = tabs.indexOf(String(a.value)); if (i >= 0) _tabs.currentIndex = i } },
+            { id: "liveLog.config.clearLog", text: qsTr("Clear Log"), destructive: true, undoable: false,
+              run: () => { self._clearConfig_() } },
+            { id: "liveLog.config.copyAll", text: qsTr("Copy All"), run: () => { self._log.copyAll() } },
+            { id: "liveLog.debug.live", text: qsTr("Live"), args: boolArg("True to catch every line as it happens."),
+              checked: () => self._debug.live,
+              run: (a) => { self._debug.live = a.checked; _debugView.toEnd() } },
+            { id: "liveLog.debug.startEmpty", text: qsTr("Start empty"), args: boolArg("True to clear the view when Live starts."),
+              checked: () => self._debug.startEmpty,
+              run: (a) => { self._debug.startEmpty = a.checked } },
+            { id: "liveLog.debug.showFile", text: qsTr("Show Log File"),
+              enabled: () => self._debug.session && !self._debug.live,
+              reason: () => qsTr("Only after Live has stopped."),
+              run: () => { self._debug.showFile(); _debugView.toEnd() } },
+            { id: "liveLog.debug.loadWhole", text: qsTr("Load Whole File"),
+              enabled: () => self._debug.truncated && !self._debug.session,
+              reason: () => qsTr("The whole file is shown already."),
+              run: () => { _debugView.follow = true; self._debug.loadWhole() } },
+            { id: "liveLog.debug.clearLog", text: qsTr("Clear Log"), destructive: true, undoable: false,
+              enabled: () => self._debug.session || (self._debug.exists && self._debug.file !== "all"),
+              reason: () => qsTr("Pick one log first; All logs is not cleared at once."),
+              run: () => { self._clearDebug_() } },
+            { id: "liveLog.debug.openFolder", text: qsTr("Open Logs Folder"), run: () => { self._debug.openFolder() } },
+            { id: "liveLog.debug.copyShown", text: qsTr("Copy Shown"), run: () => { self._debug.copyShown() } },
+            { id: "liveLog.debug.saveFeed", text: qsTr("Save Feed\u2026"),
+              args: [ { name: "path", type: "string", required: false,
+                        about: "The text file to write; without it the Save dialog opens." } ],
+              enabled: () => self._debug.session,
+              reason: () => qsTr("Only a Live session can be saved."),
+              run: (a) => { if (a && a.path) self._debug.saveTo(String(a.path)); else _saveFeed.open() } },
+            { id: "liveLog.debug.saveDiagnostics", text: qsTr("Save Diagnostics\u2026"),
+              run: () => { Helpers.createComponent("DialogSaveDiagnostics.qml") } },
+            { id: "liveLog.monitor.monitor", text: qsTr("Monitor"), args: boolArg("True to watch inputs."),
+              checked: () => self._monitor.monitoring,
+              run: (a) => { self._monitor.monitoring = a.checked; _monitorView.toEnd() } },
+            { id: "liveLog.monitor.showUnbound", text: qsTr("Inputs with no bindings"),
+              args: boolArg("True to also show inputs with no bindings."),
+              checked: () => self._monitor.showUnbound,
+              run: (a) => { self._monitor.showUnbound = a.checked } },
+            { id: "liveLog.monitor.clear", text: qsTr("Clear"),
+              run: () => { _monitorView.follow = true; self._monitor.clear() } },
+            { id: "liveLog.monitor.copyShown", text: qsTr("Copy Shown"), run: () => { self._monitor.copyShown() } },
+            // The Trace tab's controls (LiveLogTrace.qml calls these through runAction).
+            { id: "liveLog.trace.switch", text: qsTr("Tracing"), args: boolArg("True to turn tracing on."),
+              checked: () => self._trace.tracing,
+              run: (a) => { self._trace.tracing = a.checked } },
+            { id: "liveLog.trace.keepOn", text: qsTr("Keep tracing on after a restart"),
+              args: boolArg("True to start tracing again at the next start."),
+              checked: () => self._trace.keepOn,
+              run: (a) => { self._trace.keepOn = a.checked } },
+            { id: "liveLog.trace.point", text: qsTr("Points"),
+              args: [ { name: "row", type: "string", required: true, about: "The point's shown name.",
+                        choices: () => self._trace.pointNames },
+                      { name: "checked", type: "bool", required: true, about: "True to show that point." } ],
+              run: (a) => { _traceTab.pointChosen(String(a.row), a.checked) } },
+            { id: "liveLog.trace.clearView", text: qsTr("Clear View"),
+              run: () => { _traceTab.follow = true; self._trace.clearView() } },
+            { id: "liveLog.trace.showFile", text: qsTr("Show Trace File"), run: () => { self._trace.showFile() } },
+            { id: "liveLog.trace.clearFile", text: qsTr("Clear Trace File\u2026"),
+              destructive: true, undoable: false,
+              enabled: () => self._trace.hasFile, reason: () => qsTr("There is no trace file."),
+              run: () => { _traceTab._askClearFile() } },
+            { id: "liveLog.trace.tick", text: qsTr("Tick a control"),
+              args: [ { name: "row", type: "string", required: true,
+                        about: "The row's shown name; a control is \"<device> / <control>\".",
+                        choices: () => _traceTab.treeNames() },
+                      { name: "checked", type: "bool", required: true, about: "True to follow it." } ],
+              enabled: (a) => !a || a.row === undefined || _traceTab.hasTreeRow(a.row),
+              reason: () => qsTr("No such row in the tree."),
+              run: (a) => { _traceTab.tickNamed(String(a.row), a.checked) } },
+            { id: "liveLog.trace.toggleOpen", text: qsTr("Open or close a device"),
+              args: [ { name: "row", type: "string", required: true, about: "The device's shown name.",
+                        choices: () => _traceTab.treeNames() } ],
+              run: (a) => { _traceTab.toggleNamed(String(a.row)) } },
+            { id: "liveLog.trace.oscTestMode", text: qsTr("OSC test mode"), args: boolArg("True to turn OSC test mode on."),
+              run: (a) => { _traceTab.oscTest.turn(a.checked) } },
+            { id: "liveLog.trace.oscSendTest", text: qsTr("Send test message"),
+              enabled: () => _traceTab.oscTest.on && !_traceTab.oscTest.busy,
+              reason: () => qsTr("Turn OSC test mode on first."),
+              run: () => { _traceTab.oscTest.send() } },
+            { id: "liveLog.trace.dismissClearError", text: qsTr("Dismiss"),
+              enabled: () => self._trace.clearError.length > 0, reason: () => qsTr("There is no error shown."),
+              run: () => { self._trace.dismissClearError() } },
+            { id: "liveLog.trace.goToNotice", text: qsTr("Go to line"),
+              enabled: () => self._trace.notice.length > 0, reason: () => qsTr("There is no notice shown."),
+              run: () => { _traceTab.goToNotice() } },
+            { id: "liveLog.trace.dismissNotice", text: qsTr("Hide this notice"),
+              enabled: () => self._trace.notice.length > 0, reason: () => qsTr("There is no notice shown."),
+              run: () => { self._trace.dismissNotice() } }
+        ])
+    }
     property bool _choicesBack: false
     // The open Clear Log question (01 S140), for tests.
     property var _question: null
@@ -89,7 +217,7 @@ ApplicationWindow {
             onCancel: function() { _win._question = null }
         })
     }
-    Component.onDestruction: _stopAll()
+    Component.onDestruction: { _stopAll(); _closeActions() }
 
     Timer {
         interval: 400
@@ -126,6 +254,8 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        _acts = Commands.openWindow(_win, "liveLog")
+        _declare()
         _applyColours()
         _debug.attachView(_debugView.document)
         // The last tab, Log and Show chosen (Find starts empty, Live off).
@@ -345,15 +475,17 @@ ApplicationWindow {
             Layout.fillWidth: true
             // Kept once the last choices are back (not while the bar is made).
             onCurrentIndexChanged: if (_win._choicesBack) _debug.saveTab(currentIndex)
-            TabButton { text: "Config"; width: implicitWidth }
+            TabButton { actionId: "liveLog.tab"; text: "Config"; width: implicitWidth }
             // A red dot while Live or the monitor runs, seen from any tab.
-            TabButton { text: _debug.live ? "Debug ●" : "Debug"; width: implicitWidth }
+            TabButton { actionId: "liveLog.tab"; text: _debug.live ? "Debug ●" : "Debug"; width: implicitWidth }
             TabButton {
+                actionId: "liveLog.tab"
                 text: _monitor.monitoring ? "Input Monitor ●" : "Input Monitor"
                 width: implicitWidth
             }
             TabButton {
                 objectName: "traceTab"
+                actionId: "liveLog.tab"
                 text: _trace.tracing ? "Trace ●" : "Trace"
                 width: implicitWidth
             }
@@ -386,17 +518,14 @@ ApplicationWindow {
                     Layout.alignment: Qt.AlignRight
                     DangerButton {
                         id: _clearConfig
+                        actionId: "liveLog.config.clearLog"
                         text: qsTr("Clear Log")
-                        onClicked: _win._askClear("Clear the Config log?",
-                            "This removes everything shown here. The log starts empty each time the program starts anyway.",
-                            function() {
-                                _configView.follow = true
-                                _log.clear()
-                            })
+                        onClicked: Commands.runOwn(_win._acts, "liveLog.config.clearLog")
                     }
                     Button {
+                        actionId: "liveLog.config.copyAll"
                         text: qsTr("Copy All")
-                        onClicked: _log.copyAll()
+                        onClicked: Commands.runOwn(_win._acts, "liveLog.config.copyAll")
                     }
                 }
             }
@@ -416,15 +545,13 @@ ApplicationWindow {
                         checked: _debug.live
                         tipOff: "Catch every line the program logs, as it happens"
                         tipOn: "Stop Live (what was caught stays on screen)"
-                        onToggled: {
-                            _debug.live = checked
-                            _debugView.toEnd()
-                        }
+                        onToggled: Commands.runOwn(_win._acts, "liveLog.debug.live", {checked: checked})
                     }
                     CheckBox {
+                        actionId: "liveLog.debug.startEmpty"
                         text: "Start empty"
                         checked: _debug.startEmpty
-                        onToggled: _debug.startEmpty = checked
+                        onToggled: Commands.runOwn(_win._acts, "liveLog.debug.startEmpty", {checked: checked})
                         ToolTip.visible: hovered
                         ToolTip.text: "Clears the view when Live starts. "
                             + "Otherwise new lines are added to what's shown."
@@ -510,12 +637,10 @@ ApplicationWindow {
                         elide: Text.ElideMiddle
                     }
                     Button {
+                        actionId: "liveLog.debug.showFile"
                         visible: _debug.session && !_debug.live
                         text: qsTr("Show Log File")
-                        onClicked: {
-                            _debug.showFile()
-                            _debugView.toEnd()
-                        }
+                        onClicked: Commands.runOwn(_win._acts, "liveLog.debug.showFile")
                     }
                     Label {
                         color: Style.fgMuted
@@ -538,11 +663,9 @@ ApplicationWindow {
                         wrapMode: Text.WordWrap
                     }
                     Button {
+                        actionId: "liveLog.debug.loadWhole"
                         text: qsTr("Load Whole File")
-                        onClicked: {
-                            _debugView.follow = true
-                            _debug.loadWhole()
-                        }
+                        onClicked: Commands.runOwn(_win._acts, "liveLog.debug.loadWhole")
                     }
                 }
 
@@ -588,43 +711,35 @@ ApplicationWindow {
 
                         DangerButton {
                             id: _clearDebug
+                            actionId: "liveLog.debug.clearLog"
                             // A session: empty the view only, never a file.
                             text: _debug.session ? qsTr("Clear View") : qsTr("Clear Log")
                             // All logs: one file at a time is cleared, not all.
                             enabled: _debug.session || (_debug.exists && _debug.file !== "all")
-                            onClicked: {
-                                if (_debug.session) {
-                                    _debugView.follow = true
-                                    _debug.clearView()
-                                    return
-                                }
-                                _win._askClear(
-                                    "Clear " + _debug.path.split(/[\\/]/).pop() + "?",
-                                    "This removes every line in the file.",
-                                    function() {
-                                        _debugView.follow = true
-                                        _debug.clear()
-                                    })
-                            }
+                            onClicked: Commands.runOwn(_win._acts, "liveLog.debug.clearLog")
                         }
                         Button {
+                            actionId: "liveLog.debug.openFolder"
                             text: qsTr("Open Logs Folder")
-                            onClicked: _debug.openFolder()
+                            onClicked: Commands.runOwn(_win._acts, "liveLog.debug.openFolder")
                         }
                         Button {
+                            actionId: "liveLog.debug.copyShown"
                             text: qsTr("Copy Shown")
-                            onClicked: _debug.copyShown()
+                            onClicked: Commands.runOwn(_win._acts, "liveLog.debug.copyShown")
                         }
                         Button {
+                            actionId: "liveLog.debug.saveFeed"
                             visible: _debug.session
                             text: qsTr("Save Feed…")
-                            onClicked: _saveFeed.open()
+                            onClicked: Commands.runOwn(_win._acts, "liveLog.debug.saveFeed")
                         }
                         // The same as Help → Save Diagnostics… (01 S132).
                         Button {
                             id: _saveDiagnostics
+                            actionId: "liveLog.debug.saveDiagnostics"
                             text: qsTr("Save Diagnostics…")
-                            onClicked: Helpers.createComponent("DialogSaveDiagnostics.qml")
+                            onClicked: Commands.runOwn(_win._acts, "liveLog.debug.saveDiagnostics")
                         }
                     }
                 }
@@ -644,10 +759,7 @@ ApplicationWindow {
                         checked: _monitor.monitoring
                         tipOff: "Show each input the running profile handles, as it happens"
                         tipOn: "Stop the Input Monitor"
-                        onToggled: {
-                            _monitor.monitoring = checked
-                            _monitorView.toEnd()
-                        }
+                        onToggled: Commands.runOwn(_win._acts, "liveLog.monitor.monitor", {checked: checked})
                     }
 
                     SearchBox {
@@ -698,9 +810,10 @@ ApplicationWindow {
                     Layout.fillWidth: true
 
                     CheckBox {
+                        actionId: "liveLog.monitor.showUnbound"
                         text: "Inputs with no bindings"
                         checked: _monitor.showUnbound
-                        onToggled: _monitor.showUnbound = checked
+                        onToggled: Commands.runOwn(_win._acts, "liveLog.monitor.showUnbound", {checked: checked})
                         ToolTip.visible: hovered
                         ToolTip.text: "Also show inputs that have no bindings (dimmed)"
                     }
@@ -708,15 +821,14 @@ ApplicationWindow {
                     Item { Layout.fillWidth: true }
 
                     Button {
+                        actionId: "liveLog.monitor.clear"
                         text: qsTr("Clear")
-                        onClicked: {
-                            _monitorView.follow = true
-                            _monitor.clear()
-                        }
+                        onClicked: Commands.runOwn(_win._acts, "liveLog.monitor.clear")
                     }
                     Button {
+                        actionId: "liveLog.monitor.copyShown"
                         text: qsTr("Copy Shown")
-                        onClicked: _monitor.copyShown()
+                        onClicked: Commands.runOwn(_win._acts, "liveLog.monitor.copyShown")
                     }
                 }
             }
@@ -725,6 +837,7 @@ ApplicationWindow {
             LiveLogTrace {
                 id: _traceTab
                 view: _trace
+                runAction: (id, args) => Commands.runOwn(_win._acts, id, args)
             }
         }
     }

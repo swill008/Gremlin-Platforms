@@ -78,6 +78,9 @@ Rectangle {
 
     MouseArea {
         id: _mouse
+        // A click runs search.select (search.fold.toggle on a heading, search.open on a double
+        // click); the window's handlers of the signals below run those actions.
+        property string actionId: "search.select"
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton

@@ -172,16 +172,19 @@ Window {
                 }
                 TesterButton {
                     objectName: "copyPathButton"
+                    noAction: "The Input Tester is its own program, outside the control API."
                     text: "Copy path"
                     onClicked: tester.copyPath()
                 }
                 TesterButton {
                     objectName: "refreshButton"
+                    noAction: "The Input Tester is its own program, outside the control API."
                     text: "Refresh"
                     onClicked: tester.refresh()
                 }
                 TesterButton {
                     objectName: "copyResultButton"
+                    noAction: "The Input Tester is its own program, outside the control API."
                     text: "Copy result"
                     onClicked: tester.copyResult()
                 }
@@ -241,6 +244,7 @@ Window {
                 }
                 TesterButton {
                     objectName: "restartTesterButton"
+                    noAction: "The Input Tester is its own program, outside the control API."
                     text: "Restart tester"
                     checked: true
                     onClicked: tester.restartTester()
@@ -306,6 +310,7 @@ Window {
                         }
                         MouseArea {
                             id: _tabArea
+                            property string noAction: "Picks a tab of the Input Tester program, outside the control API."
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
@@ -316,6 +321,7 @@ Window {
             }
             TesterSwitch {
                 objectName: "followInputSwitch"
+                noAction: "The Input Tester is its own program, outside the control API."
                 anchors.right: parent.right
                 anchors.rightMargin: Style.dp(14)
                 anchors.verticalCenter: parent.verticalCenter
@@ -447,6 +453,7 @@ Window {
                                 }
                                 MouseArea {
                                     id: _detailsArea
+                                    property string noAction: "Folds details in the Input Tester program, outside the control API."
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
