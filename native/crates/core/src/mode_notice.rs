@@ -5,7 +5,6 @@
 //! "Not running" with no Run) and the pill "Run → Extra · Boost (EVO R Button 5)". Made once
 //! here so the windows only show them and cannot disagree.
 
-use crate::clock::Clock;
 use crate::event::{InputId, InputType};
 
 /// One mode change of a Run, made by the wiring on the input thread.

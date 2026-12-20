@@ -1495,9 +1495,9 @@ pub struct BuildContext<'a> {
     logical: &'a LogicalDevice,
     next_virtual: &'a Cell<u32>,
     place: String,
-    /// The bound input's device name and input word ("EVO R", "Button 5"), for a Change
-    /// Mode's cause (04 S101); None outside a binding.
-    source: Option<(String, String)>,
+    /// The bound input's device id, profile device name and input word ("{GUID}", "EVO R",
+    /// "Button 5"), for a Change Mode's cause (04 S101); None outside a binding.
+    source: Option<(String, String, String)>,
     depth: Cell<usize>,
     /// The input type the action under construction works as: the binding's behaviour, or
     /// what a container such as Axis Delta sets for its children (05 S164).
