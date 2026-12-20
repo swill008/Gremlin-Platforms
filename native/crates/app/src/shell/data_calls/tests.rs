@@ -884,3 +884,85 @@ fn pack_undo_forgets_the_api_steps() {
         .unwrap()
         .is_empty());
 }
+
+/// 13 S7: an input the API changed has its History entry marked "(by API)" whoever saves: a
+/// `bindings.set`, then a save outside the API (as the window's Save, no `made_by`), marks
+/// that input's entry and not one of another input edited by hand; the save forgets the mark,
+/// so the next hand edit of that input is not marked. Fails on the old code: the API's
+/// writes left no mark on the model, so a save outside `made_by("api")` marked nothing.
+#[test]
+fn an_api_edit_is_marked_by_api_whoever_saves() {
+    let desk = desk();
+    let api = desk.ok("bindings.add", keyboard_add(3));
+    desk.ok("bindings.add", keyboard_add(5));
+    let path = desk.dir.0.join("marked.xml");
+    let (by_api, by_hand) = (
+        InputKey::new(STICK, InputType::JoystickButton, 3, "Default"),
+        InputKey::new(STICK, InputType::JoystickButton, 5, "Default"),
+    );
+    // The window's Save: the model's save, its entries recorded with no `made_by`.
+    let save = |folder: &str| {
+        let saved = desk
+            .with(|m| m.save(&path, |_| None, |_, _| Ok(())))
+            .unwrap();
+        let h =
+            crate::library_host::tests::history(&desk.dir.0.join(folder), Arc::new(SystemClock));
+        gremlin_core::history_profile::record_save(
+            &h,
+            &path.to_string_lossy(),
+            "marked.xml",
+            saved.before.as_deref(),
+            &saved.text,
+            &|_: &str, _: &str| "Stick".to_owned(),
+            &saved.by_api,
+        );
+        h.flush();
+        let entries: Vec<(String, Value)> = h
+            .entries(Some("profile"))
+            .iter()
+            .filter(|e| e.get("kind").and_then(Value::as_str) == Some("input"))
+            .map(|e| {
+                (
+                    e.get("title")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned(),
+                    e.get("by").cloned().unwrap_or(Value::Null),
+                )
+            })
+            .collect();
+        (saved, entries)
+    };
+    // The two adds go with the first save.
+    let (first, _) = save("history-1");
+    assert_eq!(first.by_api, [by_api.clone(), by_hand.clone()]);
+
+    desk.ok(
+        "bindings.set",
+        json!({"id": api["action_id"], "settings": {"keys": [{"scan": 31, "extended": true}]}}),
+    );
+    desk.with(|m| m.remove_binding(&by_hand, 0)).unwrap();
+    let (second, entries) = save("history-2");
+    assert_eq!(second.by_api, [by_api.clone()]);
+    let marked = |button: &str| {
+        entries
+            .iter()
+            .find(|(title, _)| title.contains(button))
+            .unwrap_or_else(|| panic!("no entry for {button}: {entries:?}"))
+            .clone()
+    };
+    let (title, by) = marked("Button 3");
+    assert!(title.ends_with(" (by API)"), "{title}");
+    assert_eq!(by, "api");
+    let (title, by) = marked("Button 5");
+    assert!(!title.contains("(by API)"), "{title}");
+    assert_eq!(by, Value::Null);
+
+    // The save forgot the mark: a hand edit of the same input now is not marked.
+    desk.with(|m| m.remove_binding(&by_api, 0)).unwrap();
+    let (third, entries) = save("history-3");
+    assert!(third.by_api.is_empty());
+    assert_eq!(entries.len(), 1, "{entries:?}");
+    assert!(!entries[0].0.contains("(by API)"), "{entries:?}");
+    assert_eq!(entries[0].1, Value::Null);
+}

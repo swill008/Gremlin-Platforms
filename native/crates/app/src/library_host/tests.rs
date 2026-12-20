@@ -98,7 +98,8 @@ impl HistoryHost for Host {
     }
 }
 
-fn history(folder: &Path, clock: Arc<dyn Clock>) -> Arc<History> {
+/// A History in `folder` over the test host (also the control API's tests, 13 S7).
+pub(crate) fn history(folder: &Path, clock: Arc<dyn Clock>) -> Arc<History> {
     History::shared(Box::new(FolderFiles::new(folder)), Arc::new(Host), clock)
 }
 
@@ -319,6 +320,7 @@ fn a_profile_save_is_recorded_in_history() {
         "C:/p/one.xml",
         Some(&before),
         &w.host.with_open(|m| m.xml_text()),
+        &[],
     );
     h.flush();
     let titles: Vec<String> = h
@@ -368,6 +370,7 @@ fn history_names_a_saved_device_by_the_one_rule() {
             "C:/p/one.xml",
             None,
             &text(id),
+            &[],
         );
     }
     h.flush();

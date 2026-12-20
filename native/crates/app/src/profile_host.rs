@@ -57,8 +57,8 @@ use gremlin_core::module_file_io;
 use gremlin_core::notices::hub::hold_back;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use gremlin_core::profile_model::{
-    normalize_uuid, ActionDefaults, ActionRules, CreateEnv, ItemRef, LoadContext, OscLookup,
-    OutsideEdits, ProfileModel,
+    normalize_uuid, ActionDefaults, ActionRules, CreateEnv, InputKey, ItemRef, LoadContext,
+    OscLookup, OutsideEdits, ProfileModel,
 };
 use gremlin_core::profile_xml::Element;
 use gremlin_core::recovery::{Offer, ProfileRecovery, RecoveryTimer, INTERVAL};
@@ -353,15 +353,16 @@ impl ProfileHistory for HistoryRecorder {
         search_index::note_saved(Path::new(path));
     }
 
-    fn record_save(&self, path: &str, before: Option<&str>, text: &str) {
+    fn record_save(&self, path: &str, before: Option<&str>, text: &str, by_api: &[InputKey]) {
         let path = path.to_owned();
+        let by_api = by_api.to_vec();
         let name = file_name(&path).to_owned();
         let before = before.map(str::to_owned);
         let text = text.to_owned();
         let env = Arc::clone(&self.env);
         self.history.later(move |h| {
             let rule = |guid: &str, held: &str| history_name(env.as_ref(), guid, held);
-            history_profile::record_save(h, &path, &name, before.as_deref(), &text, &rule);
+            history_profile::record_save(h, &path, &name, before.as_deref(), &text, &rule, &by_api);
         });
     }
 }
@@ -742,8 +743,12 @@ impl ProfileHost {
         gremlin_core::trace_response::timed("profile.history", || {
             self.history.note_saved(&shown);
             if saved.before.as_deref() != Some(saved.text.as_str()) {
-                self.history
-                    .record_save(&shown, saved.before.as_deref(), &saved.text);
+                self.history.record_save(
+                    &shown,
+                    saved.before.as_deref(),
+                    &saved.text,
+                    &saved.by_api,
+                );
             }
         });
         self.env.trace("SAVE", "Profile", "to_xml", path, "ok");

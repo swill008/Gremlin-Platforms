@@ -85,7 +85,13 @@ impl ProfileFiles for Disk {
 struct Saves(Mutex<Vec<String>>);
 
 impl ProfileHistory for Saves {
-    fn record_save(&self, path: &str, _before: Option<&str>, _text: &str) {
+    fn record_save(
+        &self,
+        path: &str,
+        _before: Option<&str>,
+        _text: &str,
+        _by_api: &[crate::profile_model::InputKey],
+    ) {
         lock(&self.0).push(profile_name(path));
     }
 }
