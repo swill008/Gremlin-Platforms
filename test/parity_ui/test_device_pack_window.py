@@ -32,6 +32,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
     Program,
 )
 
+from . import card_helpers as ch
 from . import pack_helpers as ph
 from . import window_tools as wt
 from .harness import WAIT_S, Ui, named, texts
@@ -105,24 +106,8 @@ def _home_menu(ui: Ui, program: Program, card: str, entry: str) -> None:
     at = ph.centre(cardrow)
     answer = program.call("window.click", window=main, at=at, button="right")
     ui.transcript.append({"click": main, "at": at, "button": "right", "answer": answer})
-    # The submenu keeps the state it was left in: closed (▸) or open (▾).
-    ui.wait_for(main, stable=True)
-    heads = [
-        i["text"]
-        for p in ui.popups()
-        for i in p.get("items", [])
-        if i["text"][2:] == "Device" and i["text"][:1] in "▸▾"
-    ]
-    assert heads, "no Device submenu"
-    if heads[0].startswith("▸"):
-        wt.click(ui, main, heads[0])
-    ui.wait_for(main, text=entry)
-    row = next(
-        (i for p in ui.popups() for i in p.get("items", []) if i["text"] == entry),
-        None,
-    )
-    assert row, f"no menu entry {entry!r}"
-    wt.click(ui, main, ph.centre(row))
+    # The Device submenu, opened when closed, then the entry (the shared card menu reader).
+    ch.choose(ui, program, entry, submenu="Device")
 
 
 def test_home_card_export_opens_the_export_tab_on_that_device(
