@@ -174,7 +174,7 @@ impl VJoySpec {
 
     /// `id:axes:buttons:hats` for each device, comma separated (`GREMLIN_TEST_VJOYS`, 13 S114).
     /// Ids 1-16 and not repeated, axes 0-8, buttons 0-128, hats 0-4.
-    pub fn parse_list(text: &str) -> Result<Vec<Self>, String> {
+    pub fn parse_list(text: &str) -> std::result::Result<Vec<Self>, String> {
         let mut specs: Vec<Self> = Vec::new();
         for item in text.split(',').map(str::trim).filter(|i| !i.is_empty()) {
             let parts: Vec<&str> = item.split(':').map(str::trim).collect();
@@ -205,7 +205,7 @@ impl VJoySpec {
     }
 
     /// The ranges `parse_list` keeps to.
-    pub fn check(&self) -> Result<(), String> {
+    pub fn check(&self) -> std::result::Result<(), String> {
         if !(1..=16).contains(&self.id) {
             return Err(format!("vJoy id {} is outside 1-16", self.id));
         }

@@ -33,13 +33,16 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
+from behaviour.harness import (  # pyright: ignore[reportMissingImports]
+    AnotherCopyOpen,
+    Program,
+)
 
 from . import card_helpers as ch
 from . import pack_helpers as ph
 from . import window_tools as wt
 from . import wtools
-from .harness import Item, Ui, named, texts
+from .harness import Item, Ui, exit_program, named, texts
 
 TMP = Path("E:/RustBuild/tmp")
 STICKS = TMP / "gmap-2026-12-20"
