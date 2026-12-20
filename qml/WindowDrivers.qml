@@ -12,6 +12,7 @@ import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
 import Gremlin.Menus
+import "confirm.js" as Confirm
 
 // Tools › Drivers (06 S185): vJoy, ViGEmBus and HidHide with what is
 // installed and what is available, the vJoy device choice, and Apply, which
@@ -130,6 +131,7 @@ ApplicationWindow {
     // refusals outside test mode (13 S123).
     property string _actions: ""
     readonly property string actionOwner: _actions
+    property bool _userClick: false
     function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
     function _driverRow(name) {
         var n = String(name || "").toLowerCase()
@@ -199,10 +201,16 @@ ApplicationWindow {
               } },
             { id: "drivers.apply", text: "Apply", enabled: idle, reason: busy,
               run: function() { _win.startApply() } },
-            { id: "drivers.restartNow", text: "Restart now",
+            { id: "drivers.restartNow", text: "Restart now", destructive: true,
               enabled: function() { return _drv.restartNeeded && !_win._restartDismissed },
               reason: function() { return "No restart is needed." },
-              run: function() { _drv.restartNow() } },
+              // A user's click restarts as before; through action.run it needs confirm: true
+              // (the armed answer), else it restarts nothing and answers bad_args.
+              run: function() {
+                  if (!_win._userClick && !Confirm.takeAutoYes("Restart Windows"))
+                      return { error: "Restarting Windows needs confirm: true.", code: "bad_args" }
+                  _drv.restartNow()
+              } },
             { id: "drivers.restartLater", text: "Restart later",
               enabled: function() { return _drv.restartNeeded && !_win._restartDismissed },
               reason: function() { return "No restart is needed." },
@@ -944,7 +952,11 @@ ApplicationWindow {
                     objectName: "driversRestartNow"
                     actionId: "drivers.restartNow"
                     text: "Restart now"
-                    onClicked: _win._act("drivers.restartNow")
+                    onClicked: {
+                        _win._userClick = true
+                        _win._act("drivers.restartNow")
+                        _win._userClick = false
+                    }
                 }
                 Button {
                     objectName: "driversRestartLater"

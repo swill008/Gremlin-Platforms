@@ -135,3 +135,13 @@ def test_hidhide_and_drivers_list_without_running_anything(ui: Ui) -> None:
     )
     assert refused["ran"] is False
     assert refused["reason"]
+    # Restarting Windows is destructive: the API run needs confirm: true (the run is
+    # refused without it). Old code: not destructive, so confirm: true was bad_args.
+    assert drivers["drivers.restartNow"]["destructive"] is True
+    confirmed = ui.call(
+        "action.run",
+        window="Drivers",
+        action="drivers.restartNow",
+        confirm=True,
+    )
+    assert confirmed["ran"] is False  # no restart is needed here, so nothing runs
