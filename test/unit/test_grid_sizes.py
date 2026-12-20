@@ -18,7 +18,9 @@ def test_size_menu_starts_at_one() -> None:
     menu = qml[qml.index('title: "Size"'):]
     model = re.search(r"model: \[([\d, ]+)\]", menu)
     assert model, "View > Grid > Size has no list of sizes"
-    assert 'setGridPref("gridSize", modelData)' in menu
+    # The item runs the declared deviceMap.grid.size action, whose run sets the size.
+    assert '_editorWin.act("grid.size", {size: String(modelData)})' in menu
+    assert 'setGridPref("gridSize", Number(args.size))' in qml
     sizes = [int(v) for v in model.group(1).split(",")]
     assert sizes[:3] == [1, 2, 4]
 

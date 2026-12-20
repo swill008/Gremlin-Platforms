@@ -100,8 +100,13 @@ def test_search_row_menu_reads_the_fixes_before_rows_are_hidden() -> None:
     menu = search[search.index('objectName: "searchRowMenu"') :][:2500]
     assert "onAboutToShow" not in menu
     assert "beforeShow: function() { fixes = _root.fixesOf(_root.current) }" in menu
-    assert "enabled: !!_rowMenu.fixes.remove" in menu
-    assert "enabled: !!_rowMenu.fixes.changeTarget" in menu
+    # The rows are declared actions (actionId); each one's own enabled rule reads
+    # the fixes of the result it is run on, so Remove / Change target stay off
+    # for a result with nothing to fix.
+    assert 'actionId: "search.removeBinding"' in menu
+    assert 'actionId: "search.changeTarget"' in menu
+    assert ").remove," in search
+    assert ").changeTarget," in search
 
 
 def test_search_looks_again_when_it_becomes_active() -> None:

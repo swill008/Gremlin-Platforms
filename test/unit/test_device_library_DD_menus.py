@@ -70,6 +70,7 @@ def _card_menu(slug: str, name: str, direction: str, bus: str, tab: str) -> dict
         + " var _card = { damaged: '', canStackSelected: false, connected: true,"
         + " notConnectedWhy: 'why', openDeviceLibrary: function(action) { opened.push(action) } };"
         # The menu's own helpers, which menuModel() calls (03 S88, S96).
+        + _function_source(_text("qml/StatusCard.qml"), "_row")
         + _function_source(_text("qml/StatusCard.qml"), "_needsDevice")
         + _function_source(_text("qml/StatusCard.qml"), "_sensitivityOffered")
         + " _card._sensitivityOffered = _sensitivityOffered;"
@@ -152,7 +153,10 @@ def test_the_toolbar_has_the_device_library_button_not_home() -> None:
     assert 'caption: "Device Library"' in block
     assert r'text: "\uF447"' in block  # Bootstrap Icons journals (D-FIXLIST-B1)
     assert 'qsTr("Every device and its configurations")' in block
-    assert '_root.openDeviceLibrary("", "", "")' in block
+    # The click runs the Tools > Device Setup command (main_commands.js, checked
+    # below, opens the Library); the button names it as its action.
+    assert 'actionId: "tools.deviceLibrary"' in block
+    assert 'Commands.trigger("tools.deviceLibrary")' in block
 
 
 def test_tools_device_setup_has_device_library_not_swap_devices() -> None:

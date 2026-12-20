@@ -29,9 +29,13 @@ _NEW = (
 
 
 def _shown_strings() -> list[str]:
-    # Quoted strings, minus objectNames and the dialog's settings name.
+    # Quoted strings, minus objectNames, the dialog's settings name and the
+    # action ids (actionId, action declarations' id, _act's first argument,
+    # the window key), which are names for programs, not words on screen.
     text = _QML.read_text(encoding="utf-8")
-    text = re.sub(r"(objectName|name):\s*\"[^\"]*\"", "", text)
+    text = re.sub(r"(objectName|name|actionId|id):\s*\"[^\"]*\"", "", text)
+    text = re.sub(r"(_act\(|openWindow\(_win, )\"[^\"]*\"", "", text)
+    text = re.sub(r"^import .*$", "", text, flags=re.M)
     text = "\n".join(ln.split("//")[0] for ln in text.splitlines())
     return re.findall(r"\"([^\"]*)\"", text)
 

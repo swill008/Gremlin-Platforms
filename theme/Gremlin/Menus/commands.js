@@ -347,7 +347,8 @@ function _removeOwnerActions(owner) {
 }
 
 function _findAction(token, id) {
-    var list = _actions[token] || []
+    // A page passes its owner ("w3/logical"); a window its token ("w3").
+    var list = _actions[_tokenOfOwner(token)] || []
     for (var i = 0; i < list.length; i++) {
         if (list[i].id === id)
             return list[i]

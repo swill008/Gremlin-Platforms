@@ -57,7 +57,8 @@ def test_menu_comes_from_the_standard_menu(page: str) -> None:
 
 def test_standard_menu_has_appearance_row() -> None:
     body = _function_body(_source("control_menu.js"), "standardMenu")
-    assert re.search(r'quick\.push\(M\.action\("Appearance…"', body)
+    row = r"quick\.push\(_row\(page, key \+ \"\.appearance\", \"Appearance…\""
+    assert re.search(row, body)
 
 
 # --- the Appearance: PageAppearance ------------------------------------------

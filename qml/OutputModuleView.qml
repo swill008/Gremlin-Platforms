@@ -49,7 +49,8 @@ Item {
     readonly property color colorLive: colorLiveSet.length ? colorLiveSet : Style.ok
     readonly property color colorMeter: colorMeterSet.length ? colorMeterSet : Style.info
     readonly property color colorPress: colorPressSet.length ? colorPressSet : Style.ok
-    property string colorScreen: "#00000000"
+    readonly property string noColour: "#00000000"
+    property string colorScreen: noColour
     property string screenImage: ""
     property string _colorTarget: "live"
     property string toastText: "Display Options Saved"
@@ -608,19 +609,19 @@ Item {
               run: function(a) {
                   var cur = { screen: colorScreen, live: colorLive, meter: colorMeter, press: colorPress }[a.target]
                   _colorTarget = a.target
-                  _colorDlg.selectedColor = (a.target === "screen" && cur === "#00000000") ? Style.bgPage : cur
+                  _colorDlg.selectedColor = (a.target === "screen" && cur === noColour) ? Style.bgPage : cur
                   _colorDlg.open()
               } },
             { id: "outputView.appearance.color.reset", text: "Clear or Default colour", page: "outputView",
               args: [targetArg],
               enabled: function(a) {
                   if (!_root.showPanel) return false
-                  return { screen: colorScreen !== "#00000000", live: colorLiveSet.length > 0,
+                  return { screen: colorScreen !== noColour, live: colorLiveSet.length > 0,
                            meter: colorMeterSet.length > 0, press: colorPressSet.length > 0 }[a.target]
               },
               reason: function() { return "That colour is already the default." },
               run: function(a) {
-                  if (a.target === "screen") colorScreen = "#00000000"
+                  if (a.target === "screen") colorScreen = noColour
                   else if (a.target === "live") colorLiveSet = ""
                   else if (a.target === "meter") colorMeterSet = ""
                   else colorPressSet = ""

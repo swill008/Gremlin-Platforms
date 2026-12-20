@@ -23,6 +23,11 @@ Item {
     property string deviceName: ""
     property string _actionTitle: "Remap"
     property var calls: []
+    property string _menuGroup: ""
+    // The window token and owner the page's menu rows run their actions by
+    // (Commands.runOwn): stdMenu declares ControlMenu.standardActions here.
+    property string _actions: Commands.openWindow(_root, "harness")
+    property string _actionOwner: ""
 
     QtObject {
         id: _layout
@@ -43,7 +48,17 @@ Item {
         function setUserName(k, v) { _root.log("setUserName " + k + "=" + v) }
         function findQuery(k) { return { kind: "input", deviceGuid: "dev", inputType: 3, inputId: k } }
     }
-    QtObject { id: _tree; property var picked: [] }
+    QtObject {
+        id: _tree
+        property var picked: []
+        // A row or group is found by the key or title the menu gives it.
+        function rowNamed(name, kinds) {
+            return { key: String(name), title: "Button 1", userName: "Fire",
+                     groupName: String(name) }
+        }
+        function rowsNamed(name, kinds) { return [rowNamed(name, kinds)] }
+        function select(k, add) { }
+    }
     QtObject { id: _devices; function rowCount() { return 2 } }
     QtObject { id: _groupDialog; property string text: ""; property bool visible: false }
 
@@ -85,6 +100,18 @@ Item {
     function openAction(p, s, t) { log("openAction " + p + " " + s) }
     function deleteActionAsked(p, s, t) { log("deleteAction " + p + " " + s) }
     function _askDeleteAction(p, s, t) { log("deleteAction " + p + " " + s) }
+
+    // ControlMenu.standardMenu with the page's actions declared first, as
+    // the real pages do (their rows run those actions).
+    function stdMenu(opts) {
+        opts.actionKey = opts.kind
+        var specs = ControlMenu.standardActions(_root, opts.kind, {
+            layout: opts.layout, tree: _tree, addAction: opts.addAction,
+            clearName: opts.clearName, renameGroup: opts.renameGroup,
+            sortSystemLabel: opts.sortSystemLabel })
+        _actionOwner = ControlMenu.declare(_root, opts.kind, specs)
+        return ControlMenu.standardMenu(_root, opts)
+    }
 
     function oldMenu() {
 %OLD%
@@ -150,8 +177,13 @@ Item {
     }
 
     function actionDump(kind) {
+        // The rows run <kind>.action.open / .action.delete, declared as a page does.
+        var specs = ControlMenu.standardActions(_root, kind, {
+            layout: _layout, tree: _tree, addAction: function() { },
+            openAction: function(k, s, t) { openAction(k, s, t) } })
+        _actionOwner = ControlMenu.declare(_root, kind, specs)
         var m = ControlMenu.actionMenu({ kind: kind, title: _actionTitle,
-            open: function() { log("open") }, remove: function() { log("remove") } })
+            page: _root, key: kind, row: _menuKey, seq: 0 })
         calls = []
         m.quick[0].run()
         m.quick[1].run()

@@ -95,6 +95,8 @@ def _smoke(capture: bool) -> None:
     out: dict = {}
     for page, builder in _builders().items():
         old = _old_body(page) if capture else "        return null"
+        # The page's rows run its declared actions: the harness declares them.
+        builder = builder.replace("ControlMenu.standardMenu(_root, {", "stdMenu({")
         src = template.replace("%NEW%", builder).replace("%OLD%", old)
         comp = QtQml.QQmlComponent(engine)
         comp.setData(src.encode("utf-8"), here)
@@ -199,7 +201,12 @@ def test_rows_run_the_page_handlers(tmp_path: pathlib.Path) -> None:
                 "quick": ["action|Open|on", "action|Delete|on|danger"],
                 "sections": [],
             },
-            "calls": ["open", "remove"],
+            # Open and Delete run the page's declared actions (<kind>.action.open
+            # / .action.delete), which call its open and ask-delete handlers.
+            "calls": [
+                "openAction dev:button:1 0",
+                "deleteAction dev:button:1 0",
+            ],
         }
 
 
