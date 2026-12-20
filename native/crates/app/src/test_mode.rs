@@ -2464,6 +2464,15 @@ impl Engine {
         Ok(self.with_settled(json!({"device": guid_text(&guid), "listed": listed}), args))
     }
 
+    /// `wait.idle`'s input step (control API batch 1): true once the input thread has run
+    /// everything queued before this call and the keys it sent are out, within `limit` (real
+    /// time); false if it didn't answer in time.
+    pub(crate) fn settle_input(&self, limit: Duration) -> bool {
+        let done = self.input.call_wait(|| (), limit).is_ok();
+        self.settle_keys();
+        done
+    }
+
     /// `settle: true` on `test.plug` / `test.unplug` (13 S62, the approved device.fake_add /
     /// fake_remove): `settled` is true once the main thread has run what the plug queued
     /// before the answer (the device list, Library and windows follow it there); false if
@@ -7014,6 +7023,31 @@ pub(crate) mod tests {
         assert_eq!(no_device["code"], json!("bad_args"), "{no_device}");
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// `settle_input` answers once the input thread has handled what was queued before it.
+    /// Fails on the old code: there was no `settle_input`.
+    #[test]
+    fn settle_input_waits_for_the_input_thread() {
+        let (runtime, engine, dir) = runtime_engine("settleinput");
+        // A key sent through the input thread, then the settle: the key is out.
+        let sent = engine.on_input(
+            |engine| {
+                engine.key_heard(&KeyEvent {
+                    scan_code: 30,
+                    is_extended: false,
+                    is_pressed: true,
+                    is_injected: false,
+                    is_own: false,
+                });
+            },
+            Duration::from_secs(2),
+        );
+        assert!(sent.is_ok());
+        assert!(engine.settle_input(Duration::from_secs(2)));
+        assert!(engine.table.key_pressed(30, false));
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
     }
 
     /// `test.read_outputs {since}` (13 S61): `next` marks the lists' ends; with it only what
