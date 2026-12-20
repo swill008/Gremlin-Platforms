@@ -12,6 +12,7 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QPointer>
 #include <QtCore/QSet>
+#include <QtCore/QThread>
 #include <QtCore/QTimer>
 #include <QtCore/QUrl>
 #include <QtGui/QClipboard>
@@ -660,11 +661,24 @@ QJsonObject menu_json(QObject* menu, int depth)
 // a FileDialog object only when no popup of its kind is shown (one answer per dialog).
 class DialogWatch : public QObject {
 public:
+    // The watch once installed (the main thread's object); nullptr before.
+    static inline QPointer<DialogWatch> g_watch;
+
     explicit DialogWatch(QObject* parent) : QObject(parent)
     {
         m_timer.setInterval(100);
         QObject::connect(&m_timer, &QTimer::timeout, this, [this] { scan(); });
         m_timer.start();
+    }
+
+    // Shown file and folder dialogs the scan hasn't answered yet (main thread only).
+    std::size_t pending() const
+    {
+        std::size_t n = 0;
+        for (const QPointer<QObject>& dialog : shown_dialogs())
+            if (!dialog.isNull() && !m_answered.contains(dialog))
+                ++n;
+        return n;
     }
 
 private:
@@ -778,8 +792,27 @@ std::int32_t fire_timers(std::size_t window, rust::Str name)
 void dialog_watch_install()
 {
     static QPointer<QObject> watch;
-    if (watch.isNull() && QCoreApplication::instance() != nullptr)
+    if (watch.isNull() && QCoreApplication::instance() != nullptr) {
         watch = new DialogWatch(QCoreApplication::instance());
+        DialogWatch::g_watch = static_cast<DialogWatch*>(watch.data());
+    }
+}
+
+// wait.idle (13 S63): file dialogs shown that the watch hasn't answered yet; 0 with no watch.
+// Asks the main thread (blocking) when called from another one.
+std::size_t dialogs_pending()
+{
+    QPointer<DialogWatch> watch = DialogWatch::g_watch;
+    QCoreApplication* app = QCoreApplication::instance();
+    if (watch.isNull() || app == nullptr)
+        return 0;
+    if (QThread::currentThread() == app->thread())
+        return watch->pending();
+    std::size_t n = 0;
+    QMetaObject::invokeMethod(
+        watch.data(), [&n, watch] { n = watch.isNull() ? 0 : watch->pending(); },
+        Qt::BlockingQueuedConnection);
+    return n;
 }
 
 // ---- window.close, window.press, window.type, window.screenshot (13 S29) ----------------------

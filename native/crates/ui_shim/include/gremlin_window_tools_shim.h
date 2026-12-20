@@ -62,6 +62,9 @@ std::int32_t fire_timers(std::size_t window, rust::Str name);
 // FolderDialog is answered with the next queued answer (take_dialog_answer, Rust) or
 // cancelled. Once; test mode only (the caller's check).
 void dialog_watch_install();
+// wait.idle (13 S63): how many shown file or folder dialogs the watch hasn't answered yet
+// (0 when it isn't installed). Safe from any thread; asks the main thread.
+std::size_t dialogs_pending();
 
 // window.close: closes the window; whether it is still shown afterwards (it asked first).
 bool close_window(std::size_t window);

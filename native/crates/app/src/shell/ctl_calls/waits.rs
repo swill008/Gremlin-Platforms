@@ -10,7 +10,8 @@
 //!   lists; none: the whole result) meets the condition. No condition: the value is truthy.
 //! * `wait.idle {timeout_s?}`: the program has settled: the main thread ran what was queued
 //!   (two hops: the first runs the queue, the second what the first queued), then each extra
-//!   settle step the program gives (`Parts::idle_steps`).
+//!   settle step the program gives (`Parts::idle_steps`; test mode's first one waits for a
+//!   file dialog still awaiting its answer, 13 S63), then two hops again.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -164,15 +165,20 @@ pub(crate) fn settle(api: &ControlApi, steps: &[IdleStep], limit: Duration) -> b
     let start = clock.monotonic();
     let left = || limit.saturating_sub(clock.monotonic().saturating_sub(start));
     let hop: Handler = Arc::new(|_| Ok(Value::Null));
-    for _ in 0..2 {
-        if api
-            .on_main("wait.idle", Arc::clone(&hop), Map::new(), left())
-            .is_err()
-        {
-            return false;
-        }
+    let hops = |count: usize| {
+        (0..count).all(|_| {
+            api.on_main("wait.idle", Arc::clone(&hop), Map::new(), left())
+                .is_ok()
+        })
+    };
+    if !hops(2) {
+        return false;
     }
-    steps.iter().all(|step| step(left()))
+    if !steps.iter().all(|step| step(left())) {
+        return false;
+    }
+    // A step may have set work going on the main thread (a dialog's answer starts a load).
+    steps.is_empty() || hops(2)
 }
 
 /// `wait.idle`.

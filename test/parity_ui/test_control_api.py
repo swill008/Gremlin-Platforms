@@ -117,9 +117,6 @@ def test_command_run_can_wait_for_its_work(program: Program, tmp_path: Path) -> 
     shutil.copy(PROFILES / "amore_load_profile.xml", path)
     need(program, "test.answer_dialog", path=str(path))
     need(program, "command.run", id="file.load", wait=True)
-    # The test-mode dialog answer is picked up on the dialog scanner's next
-    # tick (100 ms), which `wait: true` does not yet wait for: wait on state.
-    need(program, "wait.until", what="state", field="profile", not_equals="")
     assert "Waited" in str(program.call("state").get("profile"))
 
 

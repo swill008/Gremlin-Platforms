@@ -40,6 +40,8 @@ pub mod ffi {
         fn fire_timers(window: usize, name: &str) -> i32;
         /// `test.answer_dialog`: answers each shown QML file or folder dialog (test mode).
         fn dialog_watch_install();
+        /// `wait.idle`: shown file or folder dialogs the watch hasn't answered yet.
+        fn dialogs_pending() -> usize;
         /// `window.close`: closes the window; true when it is still shown afterwards.
         fn close_window(window: usize) -> bool;
         /// The titles of the shown windows with unsaved edits, as a JSON array (`program.exit`).
@@ -91,7 +93,7 @@ pub mod ffi {
 
 pub use ffi::{
     activate, animations_set, ui_effects_enabled, click_held, clipboard_set_text, clipboard_text, close_window,
-    dialog_watch_install, field_text, finish_edit, fire_timers, focus_item, focused_id, folder_of,
+    dialog_watch_install, dialogs_pending, field_text, finish_edit, fire_timers, focus_item, focused_id, folder_of,
     grab_window, grab_window_rect, hold_item, items_json, key, menu_read, mouse, platform_name,
     resize, scroll_item, set_text, set_value, type_keys, unsaved_windows_json, window_geometry,
     window_source, windows_json,
