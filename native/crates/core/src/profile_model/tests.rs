@@ -129,18 +129,18 @@ fn a_save_hands_over_the_inputs_the_api_changed_and_forgets_them() {
         3,
         "Default",
     );
-    model.mark_api_changed(&[key.clone()]);
-    model.mark_api_changed(&[key.clone()]);
+    model.mark_api_changed(std::slice::from_ref(&key));
+    model.mark_api_changed(std::slice::from_ref(&key));
     let saved = model
         .save(Path::new("p.xml"), |_| None, |_, _| Ok(()))
         .unwrap();
-    assert_eq!(saved.by_api, [key.clone()]);
+    assert_eq!(saved.by_api, std::slice::from_ref(&key));
     let again = model
         .save(Path::new("p.xml"), |_| None, |_, _| Ok(()))
         .unwrap();
     assert!(again.by_api.is_empty());
     // A save that fails keeps them for the next one.
-    model.mark_api_changed(&[key.clone()]);
+    model.mark_api_changed(std::slice::from_ref(&key));
     assert!(model
         .save(
             Path::new("p.xml"),
