@@ -14,7 +14,8 @@
 //! (`QMetaObject.invokeMethod` on the signal).
 //!
 //! `setCommandBridge(list, run)` keeps the two JavaScript functions (as QVariants of QJSValue)
-//! here and calls them through C++ (`src/backend.cpp`).
+//! here and calls them through C++ (`src/backend.cpp`); `setActionBridge(list, run)` keeps the
+//! action list's two (`qml/action_bridge.js`, 13 S118), called with the request's JSON text.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -138,6 +139,8 @@ pub mod qobject {
         #[qinvokable]
         fn set_command_bridge(self: &Backend, list_fn: &QVariant, run_fn: &QVariant);
         #[qinvokable]
+        fn set_action_bridge(self: &Backend, list_fn: &QVariant, run_fn: &QVariant);
+        #[qinvokable]
         fn pause_input_highlighting(self: &Backend, holder: &QString);
         #[qinvokable]
         fn resume_input_highlighting(self: &Backend, holder: &QString);
@@ -199,7 +202,7 @@ use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QString, QStringList, QVariant};
 use serde_json::{json, Value};
 
-use crate::main_window::backend::{BackendHost, BackendRules, HighlightEvent, JsResult};
+use crate::main_window::backend::{ActionJs, BackendHost, BackendRules, HighlightEvent, JsResult};
 use crate::main_window::hosts::{facts, BackendLink, BackendObject};
 use crate::main_window::ui_state::UiStateRules;
 use crate::main_window::PyError;
@@ -223,6 +226,37 @@ thread_local! {
 struct Bridge {
     list: Option<QVariant>,
     run: Option<QVariant>,
+    /// `setActionBridge`'s two (13 S118).
+    action_list: Option<QVariant>,
+    action_run: Option<QVariant>,
+}
+
+/// The action list's functions as the rules call them.
+struct InnerActionJs<'a>(&'a Inner);
+
+impl ActionJs for InnerActionJs<'_> {
+    fn callable(&mut self, which: &str) -> bool {
+        let bridge = self.0.bridge.borrow();
+        let function = if which == "action_list" {
+            bridge.action_list.as_ref()
+        } else {
+            bridge.action_run.as_ref()
+        };
+        function.is_some_and(qobject::js_callable)
+    }
+
+    fn call(&mut self, which: &str, request: &str) -> JsResult {
+        // Cloned first: the call may reach this object again.
+        let function = {
+            let bridge = self.0.bridge.borrow();
+            if which == "action_list" {
+                bridge.action_list.clone()
+            } else {
+                bridge.action_run.clone()
+            }
+        };
+        function.map_or_else(JsResult::default, |f| js_call(&f, Some(request)))
+    }
 }
 
 /// Everything one `Backend` object works with.
@@ -524,6 +558,19 @@ impl qobject::Backend {
             .set_command_bridge(!list_fn.is_null(), !run_fn.is_null());
     }
 
+    fn set_action_bridge(&self, list_fn: &QVariant, run_fn: &QVariant) {
+        let Some(inner) = self.inner() else { return };
+        let valid = |v: &QVariant| (!v.is_null()).then(|| v.clone());
+        {
+            let mut bridge = inner.bridge.borrow_mut();
+            bridge.action_list = valid(list_fn);
+            bridge.action_run = valid(run_fn);
+        }
+        inner
+            .rules
+            .set_action_bridge(!list_fn.is_null(), !run_fn.is_null());
+    }
+
     fn pause_input_highlighting(&self, holder: &QString) {
         let holder = holder.to_string();
         self.slot(|_, h| {
@@ -702,6 +749,20 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
                     "gremlin_paused" => return inner.link.gremlin_paused().map(Value::Bool),
                     "gremlin_active" => return inner.link.gremlin_active().map(Value::Bool),
                     "current_mode" => return Ok(Value::String(inner.rules.window_mode())),
+                    // 13 S118: the action list, over the two functions this object keeps.
+                    "action_list" | "action_run" | "action_bridge" => {
+                        let mut host = inner.link.host(inner);
+                        let mut js = InnerActionJs(inner);
+                        return match name {
+                            "action_list" => {
+                                inner.rules.api_action_list(&mut *host, &mut js, args.get(0))
+                            }
+                            "action_run" => {
+                                inner.rules.api_action_run(&mut *host, &mut js, args.get(0))
+                            }
+                            _ => Ok(Value::Bool(inner.rules.action_bridge(&mut js))),
+                        };
+                    }
                     _ => {}
                 }
                 let mut host = inner.link.host(inner);
@@ -732,6 +793,8 @@ fn main_only(name: &str) -> Option<&'static str> {
         "run_profile" => Some("Backend.run_profile"),
         "command_list" => Some("Backend.command_list"),
         "run_command_id" => Some("Backend.run_command_id"),
+        "action_list" => Some("Backend.api_action_list"),
+        "action_run" => Some("Backend.api_action_run"),
         _ => None,
     }
 }

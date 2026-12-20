@@ -1125,3 +1125,205 @@ fn a_device_change_that_stops_nothing_stays_silent() {
         .unwrap();
     assert!(!host.log.iter().any(|l| l.starts_with("notify:")));
 }
+
+// ---- the one action list (13 S118-S123) -------------------------------------------------
+
+/// The action list's JavaScript functions: callable or not, the requests they were given and
+/// the answer (JSON text) each gives.
+#[derive(Default)]
+struct FakeActions {
+    callable: bool,
+    answer: String,
+    thrown: bool,
+    requests: Vec<(String, Value)>,
+}
+
+impl ActionJs for FakeActions {
+    fn callable(&mut self, _which: &str) -> bool {
+        self.callable
+    }
+    fn call(&mut self, which: &str, request: &str) -> JsResult {
+        self.requests
+            .push((which.to_owned(), serde_json::from_str(request).unwrap()));
+        JsResult {
+            is_error: self.thrown,
+            variant: Some(Value::String(self.answer.clone())),
+            text: self.answer.clone(),
+            bool_value: false,
+        }
+    }
+}
+
+fn actions_answering(answer: Value) -> (BackendRules, FakeActions) {
+    let rules = BackendRules::new();
+    rules.set_action_bridge(true, true);
+    let js = FakeActions {
+        callable: true,
+        answer: answer.to_string(),
+        ..FakeActions::default()
+    };
+    (rules, js)
+}
+
+fn code_of(e: &PyError) -> &str {
+    e.code.as_deref().unwrap_or("")
+}
+
+/// Before Main.qml hands the bridge over, both calls answer not_ready. Old code: no action
+/// list at all (`api_action_list` didn't exist; the calls were unknown).
+#[test]
+fn the_action_calls_are_not_ready_before_the_bridge() {
+    let rules = BackendRules::new();
+    let mut host = plain_host();
+    let mut js = FakeActions {
+        callable: true,
+        ..FakeActions::default()
+    };
+    let e = rules
+        .api_action_list(&mut host, &mut js, Some(&json!({"window": "Device Library"})))
+        .unwrap_err();
+    assert_eq!(code_of(&e), "not_ready");
+    rules.set_action_bridge(true, true);
+    js.callable = false;
+    let e = rules
+        .api_action_run(
+            &mut host,
+            &mut js,
+            Some(&json!({"window": "Device Library", "action": "library.delete"})),
+        )
+        .unwrap_err();
+    assert_eq!(code_of(&e), "not_ready");
+    assert!(js.requests.is_empty());
+}
+
+/// action.list hands the window and page to the QML side and answers its records. Old code:
+/// no such call.
+#[test]
+fn action_list_forwards_the_window_and_page() {
+    let records = json!({"window": "Gremlin", "key": "main", "actions": [
+        {"id": "file.save", "text": "Save", "window": "main", "args": [], "enabled": false,
+         "reason": "Open a profile first.", "destructive": false, "undoable": false}]});
+    let (rules, mut js) = actions_answering(records.clone());
+    let mut host = plain_host();
+    let got = rules
+        .api_action_list(&mut host, &mut js, Some(&json!({"window": " Gremlin ", "page": "home"})))
+        .unwrap();
+    assert_eq!(got, records);
+    assert_eq!(
+        js.requests,
+        vec![("action_list".to_owned(), json!({"window": "Gremlin", "page": "home"}))]
+    );
+    // A disabled action carries its reason (S121).
+    assert_eq!(got["actions"][0]["reason"], "Open a profile first.");
+    assert!(host.log.iter().any(|l| l == "assert_main:Backend.api_action_list"));
+}
+
+/// The QML side's {error, code} becomes that call error: an unknown id is not_found with
+/// its sentence (S118). Old code: no such call.
+#[test]
+fn an_unknown_action_is_not_found() {
+    let (rules, mut js) = actions_answering(json!({
+        "error": "No action called 'library.nope' in Device Library.", "code": "not_found"}));
+    let mut host = plain_host();
+    let e = rules
+        .api_action_run(
+            &mut host,
+            &mut js,
+            Some(&json!({"window": "Device Library", "action": "library.nope"})),
+        )
+        .unwrap_err();
+    assert_eq!(code_of(&e), "not_found");
+    assert_eq!(e.message, "No action called 'library.nope' in Device Library.");
+}
+
+/// Arguments are checked before anything runs (S122): missing window or action, args that
+/// aren't an object, confirm that isn't true or false are bad_args and reach no QML. Old
+/// code: no such call.
+#[test]
+fn action_run_checks_its_arguments_first() {
+    let (rules, mut js) = actions_answering(json!({"ran": true}));
+    let mut host = plain_host();
+    for bad in [
+        json!({"window": "Device Library"}),
+        json!({"action": "library.delete"}),
+        json!({"window": "Device Library", "action": "library.delete", "args": [1]}),
+        json!({"window": "Device Library", "action": "library.delete", "confirm": "yes"}),
+        json!({"window": 3, "action": "library.delete"}),
+    ] {
+        let e = rules
+            .api_action_run(&mut host, &mut js, Some(&bad))
+            .unwrap_err();
+        assert_eq!(code_of(&e), "bad_args", "{bad}");
+    }
+    assert!(js.requests.is_empty());
+    // The QML side's own args check (a value not in choices) comes back as bad_args too.
+    let (rules, mut js) = actions_answering(json!({
+        "error": "'mode' must be one of: a, b.", "code": "bad_args"}));
+    let e = rules
+        .api_action_run(
+            &mut host,
+            &mut js,
+            Some(&json!({"window": "W", "action": "w.set", "args": {"mode": "c"}})),
+        )
+        .unwrap_err();
+    assert_eq!(code_of(&e), "bad_args");
+}
+
+/// A disabled action answers ran false with its reason; confirm and args reach the QML side
+/// as given; a question it answered comes back (S121, S123). Old code: no such call.
+#[test]
+fn action_run_answers_disabled_and_confirmed() {
+    let (rules, mut js) = actions_answering(json!({"ran": false, "reason": "Select a device first."}));
+    let mut host = plain_host();
+    let got = rules
+        .api_action_run(
+            &mut host,
+            &mut js,
+            Some(&json!({"window": "Device Library", "action": "library.delete"})),
+        )
+        .unwrap();
+    assert_eq!(got, json!({"ran": false, "reason": "Select a device first."}));
+    assert_eq!(
+        js.requests[0].1,
+        json!({"window": "Device Library", "action": "library.delete", "args": {}, "confirm": false})
+    );
+
+    let (rules, mut js) = actions_answering(json!({"ran": true, "answered": "Delete EVO R?"}));
+    let got = rules
+        .api_action_run(
+            &mut host,
+            &mut js,
+            Some(&json!({"window": "Device Library", "action": "library.delete",
+                         "args": {"row": "EVO R"}, "confirm": true})),
+        )
+        .unwrap();
+    assert_eq!(got["answered"], "Delete EVO R?");
+    assert_eq!(js.requests[0].1["confirm"], true);
+    assert_eq!(js.requests[0].1["args"], json!({"row": "EVO R"}));
+}
+
+/// A thrown JavaScript error or an answer that isn't JSON is failed, never a silent success.
+/// Old code: no such call.
+#[test]
+fn a_broken_action_answer_is_failed() {
+    let (rules, mut js) = actions_answering(json!({"ran": true}));
+    js.thrown = true;
+    js.answer = "TypeError: x is undefined".to_owned();
+    let mut host = plain_host();
+    let args = json!({"window": "W", "action": "w.go"});
+    let e = rules
+        .api_action_run(&mut host, &mut js, Some(&args))
+        .unwrap_err();
+    assert_eq!(code_of(&e), "failed");
+    js.thrown = false;
+    js.answer = "not json".to_owned();
+    let e = rules
+        .api_action_run(&mut host, &mut js, Some(&args))
+        .unwrap_err();
+    assert_eq!(code_of(&e), "failed");
+    js.answer = json!({"result": 1}).to_string();
+    let e = rules
+        .api_action_run(&mut host, &mut js, Some(&args))
+        .unwrap_err();
+    assert_eq!(code_of(&e), "failed");
+}

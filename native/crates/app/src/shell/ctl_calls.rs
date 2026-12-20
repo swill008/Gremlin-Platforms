@@ -709,7 +709,7 @@ fn backend_call(p: &Parts, name: &str, args: &Value) -> Result<Value, CallError>
 }
 
 /// [`backend_call`] for the `Backend` at `address`.
-fn backend_call_at(address: usize, name: &str, args: &Value) -> Result<Value, CallError> {
+pub(crate) fn backend_call_at(address: usize, name: &str, args: &Value) -> Result<Value, CallError> {
     if address == 0 {
         return Err(CallError::new(
             "The program's window isn't ready yet. Wait a moment, then try again.",
@@ -748,19 +748,22 @@ fn command_run(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError>
                     .and_then(|row| row["text"].as_str().map(str::to_owned))
             })
             .unwrap_or_default();
-        if is_displays_off_command(id) || is_displays_off_command(&text) {
+        if is_refused_command(id) || is_refused_command(&text) {
             return Err(CallError::new(DISPLAYS_OFF_REFUSED, Code::Refused));
         }
     }
     backend_call(p, "api_command_run", &json!([Value::Object(args.clone())]))
 }
 
-/// What `command.run` says about the command that turns the real displays off (6a).
-const DISPLAYS_OFF_REFUSED: &str =
+/// What `command.run` and `action.run` say about the command that turns the real displays off
+/// (6a).
+pub(crate) const DISPLAYS_OFF_REFUSED: &str =
     "Turning the displays off switches off the real monitors, so it runs in test mode only.";
 
-/// A command id or text that means "Turn displays off now": letters and digits only, any case.
-fn is_displays_off_command(name: &str) -> bool {
+/// The one refusal list (13 S104, S118): a command or action id, or its shown text, that is
+/// refused through the API outside test mode ("Turn displays off now": letters and digits
+/// only, any case). `command.run` and `action.run` both look here.
+pub(crate) fn is_refused_command(name: &str) -> bool {
     let plain: String = name
         .chars()
         .filter(char::is_ascii_alphanumeric)

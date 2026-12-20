@@ -9,10 +9,21 @@
 // host is any Item in the asking window (or the Window itself). One question
 // at a time per window: asking while one is open there does nothing and
 // returns null. Returns the open ConfirmDialog otherwise.
+//
+// The control API (13 S123, the action list): action.run with confirm: true
+// arms autoYes for the one action it runs; a question asked while armed is
+// answered at once (Yes; a Save / Discard question Save, or Discard when
+// asked for) without opening, and takeAnswered() gives its title for the
+// log. Without confirm, openSince(seq) names the question the action left
+// open. The program's other message boxes (DismissibleDialog) take part
+// through takeAutoYes / noteOpen / noteClosed.
 .pragma library
 
 var _component = null
-var _open = []  // [{ root: window's root item, dialog }]
+var _open = []  // [{ root: window's root item, dialog, title, seq }]
+var _seq = 0
+var _armed = ""      // "", "yes" or "discard": the next question's answer
+var _answered = ""   // the title of the question answered while armed
 
 function _rootItem(host) {
     if (!host)
@@ -37,6 +48,79 @@ function isOpen(host) {
     return false
 }
 
+// The topmost item above it: an ApplicationWindow's contentItem is not its root.
+function _top(item) {
+    while (item && item.parent)
+        item = item.parent
+    return item
+}
+
+// One-shot: the next question asked answers answer ("yes" or "discard") at
+// once. Armed only for the synchronous run of one action (the bridge clears
+// it after), so a question it asks belongs to it; host names the window.
+function autoYes(host, answer) {
+    _armed = answer === "discard" ? "discard" : "yes"
+    _answered = ""
+}
+
+function clearAutoYes() {
+    _armed = ""
+}
+
+// For a message box: the armed answer ("yes" / "discard"), or "" when none;
+// taking it disarms and records title as answered.
+function takeAutoYes(title) {
+    var answer = _armed
+    if (answer.length) {
+        _armed = ""
+        _answered = String(title || "")
+    }
+    return answer
+}
+
+// The title of the question answered while armed ("" when none); cleared.
+function takeAnswered() {
+    var t = _answered
+    _answered = ""
+    return t
+}
+
+// How many questions have opened so far (a mark for openSince).
+function seq() {
+    return _seq
+}
+
+// A message box that is not a ConfirmDialog opened or closed.
+function noteOpen(dialog, host, title) {
+    noteClosed(dialog)
+    _seq++
+    _open.push({ root: _top(_rootItem(host)), dialog: dialog, title: String(title || ""),
+                 seq: _seq, other: true })
+}
+
+function noteClosed(dialog) {
+    _forget(dialog)
+}
+
+// The question open now in host's window ("" when none).
+function openTitle(host) {
+    var top = _top(_rootItem(host))
+    for (var i = _open.length - 1; i >= 0; --i) {
+        if (_top(_open[i].root) === top)
+            return _open[i].title
+    }
+    return ""
+}
+
+// The newest question still open that opened after mark ("" when none).
+function openSince(mark) {
+    for (var i = _open.length - 1; i >= 0; --i) {
+        if (_open[i].seq > mark)
+            return _open[i].title
+    }
+    return ""
+}
+
 function _forget(dialog) {
     for (var i = _open.length - 1; i >= 0; --i) {
         if (_open[i].dialog === dialog)
@@ -53,6 +137,12 @@ function ask(host, options) {
     }
     if (isOpen(root))
         return null
+    // The control API's confirm: true (S123): answered Yes, nothing opens.
+    if (takeAutoYes(opts.title).length) {
+        if (typeof opts.onAccept === "function")
+            opts.onAccept()
+        return null
+    }
     if (!_component)
         _component = Qt.createComponent(Qt.resolvedUrl("ConfirmDialog.qml"))
     if (_component.status !== 1) {  // Component.Ready
@@ -69,7 +159,8 @@ function ask(host, options) {
     })
     if (!dialog)
         return null
-    _open.push({ root: root, dialog: dialog })
+    _seq++
+    _open.push({ root: root, dialog: dialog, title: String(opts.title || ""), seq: _seq })
     var finish = function(fn) {
         _forget(dialog)
         dialog.destroy()

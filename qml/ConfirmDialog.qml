@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Menus
 import Gremlin.Style
 
 // 01 S140: the one question asked before every delete, remove or clear.
@@ -15,6 +16,26 @@ Popup {
     id: _root
 
     objectName: "confirmDialog"
+
+    // 13 S117: a box with a question; its buttons are the actions message.yes and
+    // message.cancel of the window it shows in while it is open (S123).
+    readonly property string popupKind: "message"
+    property string _messageOwner: ""
+
+    function _declareActions() {
+        _messageOwner = Commands.defineMessage(_body.Window.window, [
+            { id: "message.yes", text: _root.actionText, destructive: false,
+              run: function() { _root.accept() } },
+            { id: "message.cancel", text: _root.cancelText,
+              run: function() { _root.cancel() } }
+        ])
+    }
+
+    function _forgetActions() {
+        if (_messageOwner.length)
+            Commands.removeOwner(_messageOwner)
+        _messageOwner = ""
+    }
 
     property string titleText: ""
     property string bodyText: ""
@@ -50,8 +71,12 @@ Popup {
     y: parent ? Math.round((parent.height - height) / 2) : 0
     width: parent ? Math.min(parent.width - Style.dp(40), Style.dp(460)) : Style.dp(460)
 
-    onOpened: _cancel.forceActiveFocus()
+    onOpened: {
+        _cancel.forceActiveFocus()
+        _declareActions()
+    }
     onClosed: {
+        _forgetActions()
         if (_accepted)
             confirmed()
         else
@@ -66,6 +91,7 @@ Popup {
     }
 
     contentItem: ColumnLayout {
+        id: _body
         spacing: Style.dp(12)
 
         // Enter anywhere in the question cancels (the buttons take theirs first).
@@ -106,6 +132,7 @@ Popup {
             DangerButton {
                 id: _go
                 objectName: "confirmAction"
+                actionId: "message.yes"
                 text: _root.actionText
                 onClicked: _root.accept()
                 Keys.onReturnPressed: _root.cancel()
@@ -115,6 +142,7 @@ Popup {
             Button {
                 id: _cancel
                 objectName: "confirmCancel"
+                actionId: "message.cancel"
                 text: _root.cancelText
                 onClicked: _root.cancel()
                 Keys.onReturnPressed: _root.cancel()

@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 
+import Gremlin.Menus
 import Gremlin.Style
 
 Popup {
@@ -16,6 +17,30 @@ Popup {
     property string detailedText: ""
 
     signal accepted()
+
+    // 13 S117: a box with a message; OK and Copy Details are the actions message.ok
+    // and message.copyDetails of the window it shows in while it is open (S123).
+    readonly property string popupKind: "message"
+    property string _messageOwner: ""
+
+    function _copyDetails() {
+        _details.selectAll()
+        _details.copy()
+        _details.deselect()
+    }
+
+    onOpened: {
+        var specs = [ { id: "message.ok", text: "OK", run: function() { root.close() } } ]
+        if (root.detailedText.length > 0)
+            specs.push({ id: "message.copyDetails", text: "Copy Details",
+                         run: function() { root._copyDetails() } })
+        _messageOwner = Commands.defineMessage(_column.Window.window, specs)
+    }
+    onClosed: {
+        if (_messageOwner.length)
+            Commands.removeOwner(_messageOwner)
+        _messageOwner = ""
+    }
 
     // As tall as its text, never taller than the window; long details scroll (108).
     width: Math.min(Style.dp(800), parent ? parent.width - Style.dp(20) : Style.dp(800))
@@ -100,16 +125,14 @@ Popup {
 
             // For a bug report: the details as text.
             Button {
+                actionId: "message.copyDetails"
                 text: "Copy Details"
                 visible: root.detailedText.length > 0
-                onClicked: () => {
-                    _details.selectAll()
-                    _details.copy()
-                    _details.deselect()
-                }
+                onClicked: () => { root._copyDetails() }
             }
 
             Button {
+                actionId: "message.ok"
                 text: "OK"
 
                 onClicked: () => { root.close() }

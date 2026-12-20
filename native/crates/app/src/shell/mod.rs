@@ -23,6 +23,8 @@ pub(crate) mod quit;
 pub(crate) mod startup;
 
 #[cfg(feature = "qt")]
+pub(crate) mod action_calls; // 13 S118: action.list / action.run, the one action list
+#[cfg(feature = "qt")]
 pub(crate) mod ctl_calls;
 #[cfg(feature = "qt")]
 pub(crate) mod data_calls; // control API batch 1: profile, bindings, modes and Undo calls

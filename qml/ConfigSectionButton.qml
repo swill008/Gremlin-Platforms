@@ -12,6 +12,11 @@ import Gremlin.Style
 AbstractButton {
     id: _button
 
+    // 13 S119, S127: the action this control runs (its window's action list), or
+    // why it has none. window.read rows give it as "action" (and "exempt").
+    property string actionId: ""
+    property string noAction: ""
+
     property bool current: false
 
     Layout.fillWidth: true
