@@ -233,6 +233,18 @@ function actionList() {
           enabled: function() { return deviceListOffered },
           reason: function() { return "Open a device page first." },
           run: function(args) { chooseDeviceByName(args.row) } },
+        { id: "main.whatsNewBanner.open", text: "What's New",
+          enabled: function() { return _whatsNewBanner.shown },
+          reason: function() { return "The What's New banner is not showing." },
+          run: function() {
+              if (whatsNew)
+                  whatsNew.showBannerNotes()
+              _whatsNewBanner.openNotes()
+          } },
+        { id: "main.whatsNewBanner.dismiss", text: "Close What's New banner",
+          enabled: function() { return _whatsNewBanner.shown },
+          reason: function() { return "The What's New banner is not showing." },
+          run: function() { if (whatsNew) whatsNew.dismissBanner() } },
         { id: "main.recent.load", text: "Recent profile",
           args: [ { name: "row", type: "choice", required: true,
                     about: "The profile's file name, as the Recent menu shows it.",
