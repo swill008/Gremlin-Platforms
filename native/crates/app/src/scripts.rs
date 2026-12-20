@@ -27,6 +27,7 @@ use gremlin_core::event::{
     Event, HatDirection, InputId, InputType, InputValue, Value, UUID_KEYBOARD, UUID_LOGICAL_DEVICE,
 };
 use gremlin_core::keys::{KeyLayout, KeyTables};
+use gremlin_core::mode_notice::ModeCause;
 use gremlin_core::modules::{OutputModule, ScriptVJoy, VJoyFailed, UUID_OSC};
 use gremlin_core::output::{Key, MouseButton};
 use gremlin_core::profile_xml::{Binding, Element, Input, Profile};
@@ -858,17 +859,24 @@ impl AppRequests {
     fn push(&self, request: Request) {
         lock(&self.requests).push(request);
     }
+
+    /// A mode request from a script, named as the script's for the mode pill (04 S101).
+    fn push_mode(&self, request: Request) {
+        let mut waiting = lock(&self.requests);
+        waiting.push(Request::Cause(ModeCause::Script));
+        waiting.push(request);
+    }
 }
 
 impl ScriptApp for AppRequests {
     fn switch_mode(&self, name: &str) {
-        self.push(Request::SwitchMode(name.to_owned()));
+        self.push_mode(Request::SwitchMode(name.to_owned()));
     }
     fn previous_mode(&self) {
-        self.push(Request::PreviousMode);
+        self.push_mode(Request::PreviousMode);
     }
     fn cycle_modes(&self, names: &[String]) {
-        self.push(Request::CycleModes(names.to_vec()));
+        self.push_mode(Request::CycleModes(names.to_vec()));
     }
     fn run_macro(&self, description: MacroDescription, _default_delay: f64) {
         self.queue(&description, MacroOp::Run);

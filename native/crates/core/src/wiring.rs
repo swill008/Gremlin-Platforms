@@ -1713,9 +1713,8 @@ pub enum Request {
     /// (`load_profile._load_on_main`, 06 S16, S105). The wiring only keeps it for the app
     /// ([`Wiring::take_profile_loads`]); a Stop before then drops it.
     LoadProfile(String),
-    /// What made the next mode request (04 S101): a Change Mode action pushes its input just
-    /// before its mode request. A mode request from a binding with no cause before it is a
-    /// script's ([`ModeCause::Script`]).
+    /// What made the next mode request (04 S101): a Change Mode action pushes its input, and
+    /// a script [`ModeCause::Script`], just before its mode request. One with none has no cause.
     Cause(ModeCause),
 }
 
@@ -2987,14 +2986,10 @@ impl Dispatch {
         });
     }
 
-    /// The requests a binding made, after it ran. A mode request with no [`Request::Cause`]
-    /// before it came from a script (only Change Mode and scripts ask for modes, and Change
-    /// Mode always names its input).
+    /// The requests a binding made, after it ran. Each mode request carries the
+    /// [`Request::Cause`] its asker put before it (Change Mode, a script); none, no cause.
     fn apply_requests(&mut self, outputs: &mut Outputs) {
         for request in self.requests.take() {
-            if request.is_mode() && self.pending_cause.is_none() {
-                self.pending_cause = Some(ModeCause::Script);
-            }
             self.apply(outputs, request);
         }
     }
@@ -3890,8 +3885,8 @@ mod tests {
     }
 
     /// 04 S101: Run start is a record with no previous mode and no cause (no pill); a mode
-    /// request a binding makes without a cause is a script's; the Mode box gives its own
-    /// cause; Stop's own change has none.
+    /// request with no cause before it carries none (scripts name themselves, scripts.rs);
+    /// the Mode box gives its own cause; Stop's own change has none.
     #[test]
     fn mode_change_records_carry_previous_mode_and_cause() {
         let p = profile(
@@ -3919,7 +3914,7 @@ mod tests {
             (script[0].previous.as_str(), script[0].mode.as_str()),
             ("Default", "Child")
         );
-        assert_eq!(script[0].cause, Some(ModeCause::Script));
+        assert_eq!(script[0].cause, None);
         assert!(!script[0].held);
 
         w.apply_with_cause(Request::SwitchMode("Other".into()), ModeCause::ModeList);
