@@ -295,13 +295,13 @@ impl ModulesWorld for ProgramModulesWorld {
         let senders = self.wires();
         vjoys
             .iter()
-            .map(|(id, guid)| {
+            .map(|(id, _guid)| {
                 let count = senders
                     .iter()
                     .filter(|(_, word, number)| word == "vjoy" && number == id)
                     .count();
                 let claim = u32::try_from(*id).map(|n| facts.vjoy_claim(n)).unwrap_or_default();
-                let unclaimed = gremlin_core::bound_unclaimed::bound_unclaimed(&document, guid, &claim)
+                let unclaimed = gremlin_core::bound_unclaimed::bound_unclaimed(&document, *id, Some(&claim))
                     .iter()
                     .map(unclaimed_line)
                     .collect();
