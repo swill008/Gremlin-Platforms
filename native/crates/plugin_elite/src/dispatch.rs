@@ -166,10 +166,24 @@ impl Plugin {
             "compare" => self.compare(args),
             "recommend" => self.recommend(args),
             "in_use" => self.in_use(args),
-            "rebind_plan" => self.rebind_plan(args),
-            "make_active_plan" => self.make_active_plan(args),
+            // Plans Gremlin will write are noted, so the watch doesn't take them for
+            // changes made outside Gremlin (15 S33).
+            "rebind_plan" => {
+                let plan = self.rebind_plan(args)?;
+                self.note_plan(&plan);
+                Ok(plan)
+            }
+            "make_active_plan" => {
+                let plan = self.make_active_plan(args)?;
+                self.note_plan(&plan);
+                Ok(plan)
+            }
             "verify" => self.verify(args),
-            "move_plan" => moves::move_plan(self, args),
+            "move_plan" => {
+                let plan = moves::move_plan(self, args)?;
+                self.note_plan(&plan);
+                Ok(plan)
+            }
             "device_check" => device_check::run(self, args),
             "tick" | "files_changed" => snapshots::tick(self, args),
             "snapshots" => snapshots::list(self, args),
@@ -216,6 +230,14 @@ impl Plugin {
         };
         self.machine = game_folder::machine(self.test_mode);
         Ok(json!({"interface": INTERFACE_VERSION}))
+    }
+
+    /// Notes a file plan for the background watch (snapshots::note_plan); no data
+    /// folder means nothing to note.
+    fn note_plan(&self, plan: &Value) {
+        if let Ok(data) = self.data() {
+            snapshots::note_plan(data, plan);
+        }
     }
 
     pub(crate) fn data(&self) -> Result<&Path, PluginError> {
