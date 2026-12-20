@@ -497,7 +497,12 @@ pub fn record_save(
                 text("inputId").to_owned(),
                 text("mode").to_owned(),
             );
-            !run.contains(&key)
+            // Skipped only while the input still has the actions the run left on it: one
+            // edited again after the run is a change of its own, and gets its entry.
+            let still = run
+                .get(&key)
+                .is_some_and(|left| left.get("actions") == c.after.get("actions"));
+            !still
         });
     }
     let mut profile = Map::new();
@@ -614,10 +619,13 @@ pub fn record_run(
             "input",
         );
         marked.push((
-            device_id,
-            input.input_type.clone(),
-            input.input_id.clone(),
-            input.mode.clone(),
+            (
+                device_id,
+                input.input_type.clone(),
+                input.input_id.clone(),
+                input.mode.clone(),
+            ),
+            snapshot_value(input.after.as_ref()),
         ));
     }
     history.mark_run_inputs(path, marked);

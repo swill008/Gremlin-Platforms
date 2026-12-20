@@ -240,6 +240,7 @@ ApplicationWindow {
                             _claimOutputs.checked,
                             _mapper.toolbarMode
                         )
+                        _undoRun.undoable = tools.canUndoRun()
                         // The ticked modules stay ticked and selected, so
                         // Create again uses them (08 S105, D-08-AUTOMAP-KEEP).
                     }
@@ -257,7 +258,7 @@ ApplicationWindow {
                         text: "Overwrite used inputs is on. This removes every action already on the selected "
                             + "inputs in that mode, macros included, and replaces them "
                             + "with new ones.",
-                        note: "To undo this, open History and use Restore to before this change on the Auto Mapping Tool entry.",
+                        note: "To undo this, use Undo this run in the result, or Restore to before this change in History.",
                         action: "Replace Actions",
                         onAccept: function() {
                             _mapper._question = null
@@ -265,6 +266,24 @@ ApplicationWindow {
                         },
                         onCancel: function() { _mapper._question = null }
                     })
+                }
+            }
+
+            Button {
+                id: _undoRun
+
+                // True while the last run's History entry can be restored (08 S97).
+                property bool undoable: false
+
+                objectName: "undoRunButton"
+                text: "Undo this run"
+                enabled: undoable
+                ToolTip.visible: hovered
+                ToolTip.text: "Puts back every input and claim the last run changed, as the Auto Mapping Tool entry's Restore to before this change in History does."
+
+                onClicked: () => {
+                    _statusMessage.text = tools.undoRun()
+                    undoable = tools.canUndoRun()
                 }
             }
 

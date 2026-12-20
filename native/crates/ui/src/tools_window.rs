@@ -26,6 +26,15 @@ pub trait ToolsBackend: Send + Sync {
         claim_outputs: bool,
         toolbar_mode: &str,
     ) -> Result<String, String>;
+    /// Whether the last run's Undo this run can still be done (08 S97).
+    fn can_undo_run(&self) -> bool {
+        false
+    }
+    /// The last run's History entry, Restore to before this change (08 S97): the answer line,
+    /// or the reason it could not be.
+    fn undo_run(&self) -> Result<String, String> {
+        Err("There is no run to undo.".to_owned())
+    }
     /// `signal.profileChanged`, `reloadCurrentInputItem` and `configChanged` emitted, in that
     /// order.
     fn emit_changed(&self);
@@ -91,6 +100,23 @@ pub fn create_mappings(
         be.set_overwrite_used(overwrite);
     }
     Ok(feedback)
+}
+
+/// The Undo this run button is on (08 S97).
+pub fn can_undo_run(be: &dyn ToolsBackend) -> bool {
+    be.profile_open() && be.can_undo_run()
+}
+
+/// Undo this run (08 S97): the run's History entry, Restore to before this change, then the
+/// pages are told the profile changed. The text is the answer or the reason it could not be.
+pub fn undo_run(be: &dyn ToolsBackend) -> String {
+    match be.undo_run() {
+        Ok(text) => {
+            be.emit_changed();
+            text
+        }
+        Err(text) => text,
+    }
 }
 
 /// `Tools.lastOverwriteUsedInputs`.

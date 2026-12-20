@@ -837,6 +837,12 @@ impl gremlin_ui::tools_window::ToolsBackend for AppTools {
             },
         )
     }
+    fn can_undo_run(&self) -> bool {
+        self.mapper.can_undo()
+    }
+    fn undo_run(&self) -> Result<String, String> {
+        self.mapper.undo()
+    }
     fn emit_changed(&self) {
         use gremlin_core::notices::{Notice, Origin, Topic};
         for topic in [
