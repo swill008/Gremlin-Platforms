@@ -4,9 +4,11 @@
 //! vJoy and Xbox drivers (the fakes in test mode, `runtime::drivers`), and keys and mouse input remembered instead of sent. Each
 //! keeps what `test.read_outputs` answers.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::event::{Event, HatDirection, InputId, InputType, InputValue, UUID_KEYBOARD};
 use gremlin_core::modules::{
     guid_key, InputModules, Kind, OpenError, OutputModule, VJoyDevices, XboxPads, UUID_OSC,
@@ -43,6 +45,122 @@ pub fn core_hat(direction: DriverHat) -> HatDirection {
     HatDirection::from_xy(x, y).unwrap_or(HatDirection::Center)
 }
 
+/// How many recent outputs the ring keeps (13 S68).
+pub const RECENT_LIMIT: usize = 500;
+
+/// The control API's `outputs.recent` (13 S68): the last [`RECENT_LIMIT`] things the program
+/// wrote to its outputs (vJoy, Xbox, keys, mouse), newest last, each with a number (`seq`).
+/// Off until the first call asks for it (the Input Monitor's capture works the same way), so
+/// a Run pays one atomic read per write until then. Keys are kept by scan code and
+/// virtual key only, never as text (a macro may type a password; user 2026-12-19, 3a/4a).
+#[derive(Clone)]
+pub struct RecentOutputs(Arc<RecentShared>);
+
+struct RecentShared {
+    on: AtomicBool,
+    clock: Arc<dyn Clock>,
+    origin: std::time::Duration,
+    ring: Mutex<Ring>,
+}
+
+struct Ring {
+    entries: VecDeque<Value>,
+    /// The number the next entry gets (the first is 1).
+    next: u64,
+}
+
+impl Default for RecentOutputs {
+    fn default() -> Self {
+        let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+        let origin = clock.monotonic();
+        Self(Arc::new(RecentShared {
+            on: AtomicBool::new(false),
+            clock,
+            origin,
+            ring: Mutex::new(Ring {
+                entries: VecDeque::new(),
+                next: 1,
+            }),
+        }))
+    }
+}
+
+impl RecentOutputs {
+    /// Switches the ring on; true when it was off (the first ask).
+    pub fn enable(&self) -> bool {
+        !self.0.on.swap(true, Ordering::SeqCst)
+    }
+
+    pub fn is_on(&self) -> bool {
+        self.0.on.load(Ordering::SeqCst)
+    }
+
+    /// Forgets what is kept (the numbers go on).
+    pub fn clear(&self) {
+        lock(&self.0.ring).entries.clear();
+    }
+
+    /// Keeps one output; `make` builds the entry's own fields and runs only when the ring is
+    /// on. `kind` is "vjoy", "xbox", "keyboard" or "mouse".
+    pub fn note(&self, kind: &'static str, make: impl FnOnce() -> Value) {
+        if !self.is_on() {
+            return;
+        }
+        let mut entry = make();
+        let ms = self
+            .0
+            .clock
+            .monotonic()
+            .saturating_sub(self.0.origin)
+            .as_millis();
+        let mut ring = lock(&self.0.ring);
+        if let Some(map) = entry.as_object_mut() {
+            map.insert("seq".into(), json!(ring.next));
+            map.insert("t_ms".into(), json!(u64::try_from(ms).unwrap_or(u64::MAX)));
+            map.insert("kind".into(), json!(kind));
+        }
+        ring.next += 1;
+        if ring.entries.len() >= RECENT_LIMIT {
+            ring.entries.pop_front();
+        }
+        ring.entries.push_back(entry);
+    }
+
+    /// The entries numbered after `after` (all when none), of these kinds (all when empty),
+    /// at most `limit`, oldest first. `next` is the number to give as `after` next time;
+    /// `dropped` is how many entries after `after` fell out of the ring before they were read.
+    pub fn read(&self, after: Option<u64>, limit: usize, kinds: &[String]) -> Value {
+        let ring = lock(&self.0.ring);
+        let oldest = ring
+            .entries
+            .front()
+            .map_or(ring.next, |e| e["seq"].as_u64().unwrap_or(0));
+        let from = after.map_or(0, |n| n.saturating_add(1));
+        let dropped = after.map_or(0, |_| oldest.saturating_sub(from));
+        let mut last = after.unwrap_or_else(|| ring.next.saturating_sub(1));
+        let mut entries = Vec::new();
+        for entry in &ring.entries {
+            let seq = entry["seq"].as_u64().unwrap_or(0);
+            if seq < from {
+                continue;
+            }
+            if entries.len() >= limit {
+                break;
+            }
+            last = seq;
+            let kind = entry["kind"].as_str().unwrap_or_default();
+            if kinds.is_empty() || kinds.iter().any(|k| k == kind) {
+                entries.push(entry.clone());
+            }
+        }
+        // Nothing new and no `after`: start from the newest, so the next call sees only later ones.
+        if after.is_none() && entries.is_empty() {
+            last = ring.next.saturating_sub(1);
+        }
+        json!({"entries": entries, "next": last, "dropped": dropped})
+    }
+}
+
 /// A raw vJoy axis value as -1..1, 4 places (Python `_axis_unit`, the fake's `read`).
 fn axis_unit(raw: i32) -> f64 {
     let half = f64::from(VJOY_AXIS_MAX) / 2.0;
@@ -55,6 +173,8 @@ fn axis_unit(raw: i32) -> f64 {
 pub struct VJoyOut {
     fake: Arc<dyn VJoyDriver>,
     history: Arc<Mutex<BTreeMap<u32, Vec<Value>>>>,
+    /// `outputs.recent`'s ring: every write that lands, while someone has asked for it.
+    recent: RecentOutputs,
 }
 
 impl VJoyOut {
@@ -62,7 +182,13 @@ impl VJoyOut {
         Self {
             fake,
             history: Arc::default(),
+            recent: RecentOutputs::default(),
         }
+    }
+
+    /// The ring of recent outputs: the one the key, mouse and Xbox senders share.
+    pub fn recent(&self) -> &RecentOutputs {
+        &self.recent
     }
 
     /// Forgets the writes (test.reset).
@@ -212,6 +338,10 @@ impl VJoyDevices for VJoyOut {
                 json!({"kind": "hat", "id": hat, "value": [x, y]})
             }
         };
+        self.recent.note("vjoy", || {
+            json!({"vjoy": vjoy_id, "control": change["kind"], "id": change["id"],
+                   "value": change["value"]})
+        });
         self.note(vjoy_id, change);
         Ok(())
     }
@@ -398,11 +528,22 @@ impl InputState for AppInputs {
 #[derive(Clone)]
 pub struct XboxOut {
     fake: Arc<dyn XboxDriver>,
+    recent: RecentOutputs,
 }
 
 impl XboxOut {
     pub fn new(fake: Arc<dyn XboxDriver>) -> Self {
-        Self { fake }
+        Self {
+            fake,
+            recent: RecentOutputs::default(),
+        }
+    }
+
+    /// Writes into the ring of recent outputs `recent` (`outputs.recent`).
+    #[must_use]
+    pub fn with_recent(mut self, recent: RecentOutputs) -> Self {
+        self.recent = recent;
+        self
     }
 
     /// Slot to report, as `test.read_outputs` answers it.
@@ -434,7 +575,13 @@ impl XboxPads for XboxOut {
     fn apply(&self, pad_id: u32, target: XboxTarget, value: XboxValue) -> Result<(), String> {
         let mut report = self.fake.report(pad_id).unwrap_or_default();
         xbox_pad::apply(&mut report, target, value);
-        self.fake.update(pad_id, report).map_err(|e| e.to_string())
+        self.fake
+            .update(pad_id, report)
+            .map_err(|e| e.to_string())?;
+        self.recent.note("xbox", || {
+            json!({"pad": pad_id, "control": format!("{target:?}"), "value": format!("{value:?}")})
+        });
+        Ok(())
     }
 
     fn plugged(&self) -> Vec<u32> {
@@ -537,11 +684,53 @@ pub fn fake_key_send(sent: Sent, heard: Arc<dyn Fn(KeyEvent) + Send + Sync>) -> 
 /// The key sender the actions write to: `WinKeySender`'s queue and sender thread over the
 /// fake send function, shared so Stop can wait for it (`keyboard.wait_sent`).
 #[derive(Clone)]
-pub struct SharedKeys(pub Arc<WinKeySender>);
+pub struct SharedKeys(pub Arc<WinKeySender>, pub RecentOutputs);
 
 impl KeySender for SharedKeys {
     fn send_key(&mut self, key: Key, down: bool) {
+        self.1.note("keyboard", || key_entry(key, down));
         self.0.send_key_shared(key, down);
+    }
+}
+
+/// A key in `outputs.recent`: the scan code and virtual key, never the character.
+fn key_entry(key: Key, down: bool) -> Value {
+    json!({"scan_code": key.scan_code, "extended": key.extended,
+           "virtual_key": key.virtual_code, "pressed": down})
+}
+
+/// A mouse sender that also keeps what it sends in the ring of recent outputs
+/// (`outputs.recent`); the real one in the program, the recording one in test mode.
+pub struct RecordedMouse {
+    inner: Box<dyn MouseSender>,
+    recent: RecentOutputs,
+}
+
+impl RecordedMouse {
+    pub fn new(inner: Box<dyn MouseSender>, recent: RecentOutputs) -> Self {
+        Self { inner, recent }
+    }
+}
+
+impl MouseSender for RecordedMouse {
+    fn button(&mut self, button: MouseButton, pressed: bool) {
+        self.recent.note(
+            "mouse",
+            || json!({"action": "button", "button": format!("{button:?}"), "pressed": pressed}),
+        );
+        self.inner.button(button, pressed);
+    }
+
+    fn wheel(&mut self, motion: i32) {
+        self.recent
+            .note("mouse", || json!({"action": "wheel", "motion": motion}));
+        self.inner.wheel(motion);
+    }
+
+    fn motion(&mut self, dx: i32, dy: i32) {
+        self.recent
+            .note("mouse", || json!({"action": "move", "dx": dx, "dy": dy}));
+        self.inner.motion(dx, dy);
     }
 }
 
@@ -948,5 +1137,64 @@ mod tests {
         assert_eq!(sent.mouse()[1]["data"], json!(-120));
         sent.clear();
         assert_eq!(sent.keys(), json!([]));
+    }
+    /// `outputs.recent`'s ring (13 S68): nothing is kept until it is switched on, it keeps the
+    /// last `RECENT_LIMIT` entries with numbers that go on, `after` and `dropped` tell what
+    /// fell out unread, and a kind filter narrows without losing its place. The mouse sender
+    /// keeps what it forwards. Fails on the old code: there is no ring.
+    #[test]
+    fn the_recent_outputs_ring_is_off_until_asked_and_bounded() {
+        let ring = RecentOutputs::default();
+        ring.note("vjoy", || json!({"id": 1}));
+        assert!(!ring.is_on());
+        assert!(ring.enable(), "the first ask switches it on");
+        assert!(!ring.enable());
+        assert_eq!(
+            ring.read(None, 10, &[])["entries"],
+            json!([]),
+            "nothing before"
+        );
+        for n in 0..(RECENT_LIMIT + 20) {
+            ring.note(
+                if n % 2 == 0 { "vjoy" } else { "keyboard" },
+                || json!({"n": n}),
+            );
+        }
+        let all = ring.read(None, 1000, &[]);
+        let entries = all["entries"].as_array().unwrap();
+        assert_eq!(entries.len(), RECENT_LIMIT);
+        assert_eq!(entries[0]["seq"], json!(21), "the oldest 20 fell out");
+        assert_eq!(all["next"], json!(RECENT_LIMIT + 20));
+        let late = ring.read(Some(5), 1000, &[]);
+        assert_eq!(late["dropped"], json!(15), "entries 6..=20 were never read");
+        let page = ring.read(Some(100), 3, &["keyboard".to_owned()]);
+        let seqs: Vec<u64> = page["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["seq"].as_u64().unwrap())
+            .collect();
+        assert!(seqs.iter().all(|s| s % 2 == 0), "kind filter: {seqs:?}");
+        assert_eq!(page["dropped"], json!(0));
+        ring.clear();
+        assert_eq!(ring.read(Some(0), 10, &[])["entries"], json!([]));
+
+        let mut mouse = RecordedMouse::new(Box::new(Sent::default()), ring.clone());
+        mouse.button(MouseButton::Left, true);
+        mouse.motion(3, -2);
+        let seen = ring.read(None, 10, &["mouse".to_owned()]);
+        assert_eq!(
+            seen["entries"].as_array().unwrap().len(),
+            2,
+            "no `after`: everything kept"
+        );
+        mouse.wheel(1);
+        let seen = ring.read(
+            Some(all["next"].as_u64().unwrap()),
+            10,
+            &["mouse".to_owned()],
+        );
+        assert_eq!(seen["entries"].as_array().unwrap().len(), 3);
+        assert_eq!(seen["entries"][0]["button"], json!("Left"));
     }
 }

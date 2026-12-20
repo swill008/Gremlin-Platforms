@@ -51,7 +51,9 @@ use crate::host::Host;
 use crate::module_sources::{ModuleSources, Told};
 use crate::osc_feedback::{AppFeedbackSources, OscFeedback};
 use crate::osc_host::{self, AppOscHost};
-use crate::outputs::{core_hat, fake_key_send, AppInputs, Sent, SharedKeys, VJoyOut, XboxOut};
+use crate::outputs::{
+    core_hat, fake_key_send, AppInputs, RecordedMouse, Sent, SharedKeys, VJoyOut, XboxOut,
+};
 use crate::runtime::devices::{DeviceDriver, DeviceInfo, HotPlug, HotPlugSink, VJoySetup};
 use crate::runtime::drivers::{Drivers, Fakes, Live, VJoyDriver, XboxDriver};
 use crate::runtime::hosts::{Hosts, LiveOsc};
@@ -474,6 +476,7 @@ impl HotPlugSink for EngineHotPlug {
     )
 )]
 pub(crate) mod main_run; // ENGINE-RUN (J3): the engine's side of the main window's Run
+mod live; // CTL-LIVE (control API batch 1): vjoy.read, inputs.read, outputs.*, input.simulate, run.pause
 mod run_log; // LOG (J3): what a Run start and stop write to the logs (06 S190, 01 S184)
 mod screens;
 mod sensitivity_feed; // PACK-SENS (J3): the input cache's axis for the Sensitivity window
@@ -775,7 +778,7 @@ impl Engine {
         let modules_folder = user_folder.join(MODULES_FOLDER);
         let output = OutputModule::new(
             Arc::new(vjoy_out.clone()),
-            Arc::new(XboxOut::new(Arc::clone(&xbox))),
+            Arc::new(XboxOut::new(Arc::clone(&xbox)).with_recent(vjoy_out.recent().clone())),
             Arc::clone(&clock),
             &modules_folder,
         );
@@ -857,10 +860,13 @@ impl Engine {
                 }
             })
         };
-        let keys = SharedKeys(Arc::new(match live {
-            Some(_) => WinKeySender::real(),
-            None => WinKeySender::new(fake_key_send(sent.clone(), heard)),
-        }));
+        let keys = SharedKeys(
+            Arc::new(match live {
+                Some(_) => WinKeySender::real(),
+                None => WinKeySender::new(fake_key_send(sent.clone(), heard)),
+            }),
+            vjoy_out.recent().clone(),
+        );
         let recorder = HostRecorder::new();
         let main_thread = Arc::clone(&main) as Arc<dyn MainThread>;
         // OSC output reads its routes from OSC's file (`osc_output._settings`). Test mode sends
@@ -1313,11 +1319,15 @@ impl Engine {
             Box::new(self.output.clone()),
             Box::new(self.output.clone()),
             Box::new(self.keys.clone()),
-            if self.live {
-                Box::new(WinMouse::real()) as Box<dyn MouseSender>
-            } else {
-                Box::new(self.sent.clone())
-            },
+            // The mouse sender keeps what it sends for `outputs.recent` (13 S68).
+            Box::new(RecordedMouse::new(
+                if self.live {
+                    Box::new(WinMouse::real()) as Box<dyn MouseSender>
+                } else {
+                    Box::new(self.sent.clone())
+                },
+                self.vjoy_out.recent().clone(),
+            )),
         );
         outputs.set_sound_player(Box::new(self.host.clone()));
         outputs.set_speech_service(Box::new(self.host.clone()));
@@ -2218,31 +2228,38 @@ impl Engine {
                     continue;
                 }
             };
-            // Timing probes (01 S179): the driver's call is t0, the emitted event t1.
-            let t0 = gremlin_core::trace_timing::counter();
-            self.feed_calibration(&data);
-            let Some(mut event) = to_event(&data, &self.modules) else {
-                continue;
-            };
-            self.tracer().timing_stamp(&mut event, t0);
-            self.trace_raw(&event, data.value);
-            self.table.set(&event);
-            // `joystick_event.emit` reaches Screen Saver Mode's controller tracker (DirectConnection)
-            // before any input module's gate.
-            self.screen_saver.joystick_event(&event);
-            // Likewise the input listener (Record Inputs, Search's Listen).
-            self.listen.emit_joystick(&event);
-            if !self.modules.forward_joystick(
-                &event.device_guid,
-                event.event_type,
-                &event.identifier,
-            ) {
-                continue;
-            }
-            self.tell_module_listeners(&event);
-            // Refused while no Run is on: the event is dropped, as in Python.
-            let _ = self.input.deliver(event);
+            self.feed_input(&data);
         }
+    }
+
+    /// One joystick input from the driver (or the control API's `input.simulate`, which makes
+    /// the same data without a driver): calibrated, cached, then handed on only if its input
+    /// module claims it (06 S100).
+    fn feed_input(&self, data: &JoystickInputData) {
+        // Timing probes (01 S179): the driver's call is t0, the emitted event t1.
+        let t0 = gremlin_core::trace_timing::counter();
+        self.feed_calibration(data);
+        let Some(mut event) = to_event(data, &self.modules) else {
+            return;
+        };
+        self.tracer().timing_stamp(&mut event, t0);
+        self.trace_raw(&event, data.value);
+        self.table.set(&event);
+        // `joystick_event.emit` reaches Screen Saver Mode's controller tracker (DirectConnection)
+        // before any input module's gate.
+        self.screen_saver.joystick_event(&event);
+        // Likewise the input listener (Record Inputs, Search's Listen).
+        self.listen.emit_joystick(&event);
+        if !self.modules.forward_joystick(
+            &event.device_guid,
+            event.event_type,
+            &event.identifier,
+        ) {
+            return;
+        }
+        self.tell_module_listeners(&event);
+        // Refused while no Run is on: the event is dropped, as in Python.
+        let _ = self.input.deliver(event);
     }
 
     /// OSC's inputs, from where they are made, to the listeners that asked for them (Home's

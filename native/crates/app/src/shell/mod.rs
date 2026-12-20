@@ -27,6 +27,8 @@ pub(crate) mod ctl_calls;
 #[cfg(feature = "qt")]
 pub(crate) mod plugin_calls; // control API batch 1: the plugins.* calls
 #[cfg(feature = "qt")]
+pub(crate) mod live_calls; // CTL-LIVE (control API batch 1): vjoy.read, inputs.read, outputs.*, input.simulate, run.pause
+#[cfg(feature = "qt")]
 pub(crate) mod profile_calls; // J3: the control API's `state` and `profile.load` over the main window
 #[cfg(feature = "qt")]
 pub(crate) mod program; // J3: the shell's Program over the real pieces
