@@ -422,6 +422,14 @@ fn device_export(w: &Arc<World>, args: &Map<String, Value>) -> Result<Value, Cal
         ));
     }
     let dest = win::paths::with_gmap(&win::paths::to_local_path(&path));
+    // S105: the window backend only asks when it had to add `.gmap`; an existing file typed
+    // exactly would be replaced silently, so the call checks the final path itself.
+    if !flag(args, "overwrite") && std::path::Path::new(&dest).exists() {
+        return Err(CallError::new(
+            format!("{dest} is already there. Give overwrite: true to replace it."),
+            Code::Refused,
+        ));
+    }
     let (n, d, o) = (name.clone(), path, options);
     on_main(w, move |w| {
         let started = parsed(w.port.start_export(&n, &d, &o))?;

@@ -252,6 +252,36 @@ fn export_refusals_map_to_codes() {
 }
 
 #[test]
+fn export_over_an_existing_gmap_is_refused_unless_overwrite() {
+    let dir = std::env::temp_dir().join(format!("pack_calls_s105_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("x.gmap");
+    std::fs::write(&file, b"old").unwrap();
+    let path = file.to_string_lossy().into_owned();
+    let r = rig();
+    *r.fake.start_answer.lock().unwrap() = r#"{"ok": true}"#.into();
+    let a = r.api.dispatch(
+        "device.export",
+        Some(&json!({"device": "Test Stick", "path": path})),
+    );
+    assert_eq!(code(&a), "refused");
+    let text = a["error"].as_str().unwrap();
+    assert!(
+        text.contains("x.gmap") && text.contains("overwrite: true"),
+        "{text}"
+    );
+    assert!(!r.fake.did("start_export"));
+    *r.fake.result.lock().unwrap() = Some(r#"{"ok": true}"#.into());
+    let b = r.api.dispatch(
+        "device.export",
+        Some(&json!({"device": "Test Stick", "path": path, "overwrite": true})),
+    );
+    assert_eq!(b["ok"], json!(true), "{b}");
+    assert!(r.fake.did("start_export"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn import_without_confirm_is_a_preview_and_changes_nothing() {
     let r = rig();
     let a = r.api.dispatch(
