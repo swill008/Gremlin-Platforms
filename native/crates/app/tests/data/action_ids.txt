@@ -614,6 +614,7 @@ tools.logical
 tools.manageModes
 tools.options
 tools.options.scripts
+tools.options.startupMacros
 tools.options.vjoy
 tools.oscMonitor
 tools.screenSaverMode
