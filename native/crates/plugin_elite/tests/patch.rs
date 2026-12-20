@@ -584,7 +584,7 @@ fn a_heard_stick_is_its_vendor_and_product_ids() {
     };
     let heard = json!({"device": "s1", "kind": "button", "id": 3, "isVjoy": false});
     assert_eq!(
-        from_heard(&heard, &[stick.clone()]).unwrap(),
+        from_heard(&heard, std::slice::from_ref(&stick)).unwrap(),
         text("231D0200", None, "Joy_3")
     );
     // The ids in the heard JSON when the device list doesn't have it.

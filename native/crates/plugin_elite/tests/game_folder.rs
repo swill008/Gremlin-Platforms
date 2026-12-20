@@ -339,7 +339,11 @@ fn typed_game_folder_wins_over_detection_and_empty_shows_the_detected_one() {
     let c = ctx(&data, false, None);
 
     let reply = settings::settings_reply(&c, &fake);
-    assert_eq!(reply["detectedGame"], json!(detected.to_string_lossy()));
+    // Compared as paths: the detected folder comes back with Windows separators.
+    assert_eq!(
+        Path::new(reply["detectedGame"].as_str().unwrap()),
+        detected.as_path()
+    );
     assert_eq!(reply["detectedFrom"], json!("Steam"));
     assert_eq!(reply["gameFolder"], json!(""));
     assert!(matches!(
@@ -354,7 +358,10 @@ fn typed_game_folder_wins_over_detection_and_empty_shows_the_detected_one() {
     );
     // the detected folder is still reported for the greyed text
     let reply = settings::settings_reply(&c, &fake);
-    assert_eq!(reply["detectedGame"], json!(detected.to_string_lossy()));
+    assert_eq!(
+        Path::new(reply["detectedGame"].as_str().unwrap()),
+        detected.as_path()
+    );
     assert_eq!(reply["gameFolder"], json!(typed.to_string_lossy()));
 }
 
