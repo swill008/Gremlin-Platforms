@@ -1,16 +1,21 @@
-// -*- coding: utf-8; -*-
-// SPDX-License-Identifier: GPL-3.0-only
-
-// Their hardware (15 S23', step 1 of an import): one line per device in the imported keybinds,
-// with how many commands use it and a drop-down of the user's own devices, or "Nothing: leave
-// these empty". The swap is global: every command, every area, button for button. A keyboard,
-// a mouse or a vJoy device needs no swap, so its line shows a note instead of a drop-down.
+// Hardware (15 S23', gripe list 2 items 5 and 12): one line per device the keybinds use, with how
+// many commands use it and a drop-down of the user's own devices. The drop-down starts at the
+// device's default: your own keybinds default to the device itself; imported keybinds to your
+// matching device, else Nothing. Pick another and every command that uses the device moves to it,
+// button for button; Nothing leaves those commands empty. A keyboard, a mouse or a vJoy device
+// needs no change, so its line shows a note instead of a drop-down.
 //
-//   HardwareSection { devices: [...]; myDevices: [...]; onSwapChosen: (key, swap) => ... }
+//   HardwareSection { devices: [...]; myDevices: [...]; own: false; picks: ({})
+//                     onSwapChosen: (key, swap) => ...; onResetToDefault: ...; onApply: ... }
 //
-// devices   [{key, name, commands, kind, swap: {guid?, name?, empty?}, auto}]  (plugin `hardware`)
+// devices   [{key, name, commands, kind, perArea?, target?, default?, isDefault?, swap?, auto?}]
+//           (plugin `hardware`; `swap` is the imported choice, `target`/`default` the own ones)
 // myDevices [{guid, name, vid, pid, plugged}]                                   (bridge `devices`)
+// own       true for your own keybinds: shows Reset to Default and Apply (nothing is written until
+//           Apply); false for imported keybinds: each choice is kept at once for Make Active.
+// picks     {key: swap} the unsaved choices of own keybinds (owned by the window, passed in).
 // swapChosen(key, swap): swap is {guid, name} for one of mine or {empty: true} for nothing.
+// resetToDefault(): the window clears its picks. apply(): the window plans and writes.
 
 import QtQuick
 import QtQuick.Controls
@@ -25,7 +30,11 @@ ColumnLayout {
 
     property var devices: []
     property var myDevices: []
+    property bool own: false
+    property var picks: ({})
     signal swapChosen(string key, var swap)
+    signal resetToDefault()
+    signal apply()
 
     visible: !!devices && devices.length > 0
     spacing: Style.dp(8)
@@ -40,26 +49,90 @@ ColumnLayout {
             : qsTr("vJoy stays vJoy.")
     }
 
-    // The row's drop-down index: 0 is Nothing, then my devices in order; -1 until chosen.
-    function _indexOf(swap) {
-        if (!swap)
+    function _sameSwap(a, b) {
+        if (!a || !b)
+            return !a && !b
+        if (a.empty || b.empty)
+            return !!a.empty && !!b.empty
+        return a.guid && b.guid ? a.guid === b.guid : a.name === b.name
+    }
+
+    // The drop-down's choices for one line: Nothing, my devices, and the line's own default when
+    // it isn't among them (a stick that isn't plugged in is still shown, as not plugged in).
+    function choicesFor(line) {
+        var out = [{ text: qsTr("Nothing: leave these empty"), swap: { empty: true } }]
+        var mine = myDevices || []
+        for (var i = 0; i < mine.length; i++)
+            out.push({ text: mine[i].name + (mine[i].plugged === false ? qsTr(" (not plugged in)") : ""),
+                       swap: { guid: mine[i].guid, name: mine[i].name } })
+        var d = line.default
+        if (d && !d.empty) {
+            var found = false
+            for (var k = 0; k < out.length; k++) {
+                if (_sameSwap(out[k].swap, d)) {
+                    found = true
+                    break
+                }
+            }
+            if (!found)
+                out.push({ text: (d.name || line.name) + qsTr(" (not plugged in)"), swap: d })
+        }
+        return out
+    }
+
+    // What the line shows now: an unsaved pick, else the plugin's target, else the default (own);
+    // the kept choice (imported).
+    function currentSwap(line) {
+        var picked = picks ? picks[line.key] : undefined
+        if (picked !== undefined)
+            return picked
+        if (own)
+            return line.target || line.default || null
+        return line.swap || line.default || null
+    }
+
+    function _indexOf(line) {
+        var cur = currentSwap(line)
+        if (!cur)
             return -1
-        if (swap.empty)
-            return 0
-        for (var i = 0; i < myDevices.length; i++) {
-            if (myDevices[i].guid === swap.guid)
-                return i + 1
+        var c = choicesFor(line)
+        for (var i = 0; i < c.length; i++) {
+            if (_sameSwap(c[i].swap, cur))
+                return i
         }
         return -1
     }
 
-    readonly property var _choices: [qsTr("Nothing: leave these empty")]
-        .concat((myDevices || []).map(d => d.name + (d.plugged === false ? qsTr(" (not plugged in)") : "")))
+    // Own keybinds: something to apply (a pick that differs from what is there now).
+    readonly property bool dirty: {
+        if (!own || !picks || !devices)
+            return false
+        for (var i = 0; i < devices.length; i++) {
+            var l = devices[i]
+            var p = picks[l.key]
+            if (p !== undefined && !_sameSwap(p, l.target || l.default))
+                return true
+        }
+        return false
+    }
+
+    // Something differs from the defaults: an unsaved pick or a device already moved.
+    readonly property bool offDefault: {
+        if (!own)
+            return false
+        if (dirty)
+            return true
+        for (var i = 0; i < (devices || []).length; i++) {
+            if (devices[i].isDefault === false)
+                return true
+        }
+        return false
+    }
 
     SectionHeading {
         Layout.fillWidth: true
-        text: qsTr("Their hardware")
-        help: qsTr("The devices in these keybinds. Pick one of yours for each, and every command that uses theirs moves to yours, button for button. Choose Nothing to leave those commands empty.")
+        text: qsTr("Hardware")
+        help: qsTr("The devices these keybinds use. Each line's drop-down starts with the device itself (or your matching device for imported keybinds). Pick another and every command that uses it moves to it, button for button. Choose Nothing to leave those commands empty.")
     }
 
     Repeater {
@@ -101,22 +174,36 @@ ColumnLayout {
                 objectName: "eliteHardwareSwap_" + _line.index
                 visible: !_root._noSwap(_line.modelData.kind)
                 Layout.preferredWidth: Style.dp(300)
-                model: _root._choices
-                currentIndex: _root._indexOf(_line.modelData.swap)
+                readonly property var _choices: _root.choicesFor(_line.modelData)
+                model: _choices.map(c => c.text)
+                currentIndex: _root._indexOf(_line.modelData)
                 displayText: currentIndex < 0 ? qsTr("Choose one of yours") : currentText
-                onActivated: (i) => {
-                    if (i === 0)
-                        _root.swapChosen(_line.modelData.key, { empty: true })
-                    else {
-                        var d = _root.myDevices[i - 1]
-                        _root.swapChosen(_line.modelData.key, { guid: d.guid, name: d.name })
-                    }
-                }
+                onActivated: (i) => _root.swapChosen(_line.modelData.key, _choices[i].swap)
             }
             Item {
                 visible: !_root._noSwap(_line.modelData.kind)
                 Layout.fillWidth: true
             }
+        }
+    }
+
+    RowLayout {
+        visible: _root.own
+        Layout.fillWidth: true
+        spacing: Style.dp(10)
+        Item { Layout.fillWidth: true }
+        Button {
+            objectName: "eliteHardwareReset"
+            text: qsTr("Reset to Default")
+            enabled: _root.offDefault
+            onClicked: _root.resetToDefault()
+        }
+        Button {
+            objectName: "eliteHardwareApply"
+            text: qsTr("Apply")
+            highlighted: true
+            enabled: _root.dirty
+            onClicked: _root.apply()
         }
     }
 }
