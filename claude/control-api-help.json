@@ -100,6 +100,14 @@
     "min": null,
     "required": false,
     "type": "bool"
+   },
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
    }
   },
   "name": "bindings.add",
@@ -198,6 +206,14 @@
     "min": 0,
     "required": true,
     "type": "int"
+   },
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
    }
   },
   "name": "bindings.move",
@@ -212,6 +228,14 @@
     "min": null,
     "required": true,
     "type": "str"
+   },
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
    }
   },
   "name": "bindings.remove",
@@ -219,6 +243,14 @@
  },
  {
   "args": {
+   "confirm": {
+    "choices": null,
+    "help": "Needed by a treat_as that removes actions.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
    "id": {
     "choices": null,
     "help": "The action's id (a binding's id for its Note).",
@@ -242,10 +274,30 @@
     "min": null,
     "required": false,
     "type": "object"
+   },
+   "treat_as": {
+    "choices": [
+     "button",
+     "axis",
+     "hat"
+    ],
+    "help": "The binding's Treat as: button, axis or hat (an axis or hat can work as a button); it removes the binding's actions, so that needs confirm: true.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
    }
   },
   "name": "bindings.set",
-  "summary": "Changes an action's settings {id, settings} or a binding's Note; Undo takes it back."
+  "summary": "Changes an action's settings {id, settings}, or a binding's Note or Treat as {id, note, treat_as}; Undo takes it back."
  },
  {
   "args": {
@@ -1153,7 +1205,7 @@
    }
   },
   "name": "log",
-  "summary": "The last lines of a log {which, lines}; which: \"errors\" gives the system log's error lines and Qt's last messages (QML warnings and errors)."
+  "summary": "The last lines of a log {which, lines}; which: \"errors\" gives the system log's error lines, Qt's last messages (QML warnings and errors) with the qt.log marker after them (next), and the Health count (health)."
  },
  {
   "args": {
@@ -1271,7 +1323,7 @@
  {
   "args": {},
   "name": "modes.list",
-  "summary": "The open profile's modes, the one shown and the Run's."
+  "summary": "The open profile's modes, the one shown, the Run's and the Startup Mode."
  },
  {
   "args": {
@@ -1326,6 +1378,14 @@
     "min": null,
     "required": true,
     "type": "str"
+   },
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
    }
   },
   "name": "modes.switch",
@@ -1677,6 +1737,14 @@
     "min": null,
     "required": true,
     "type": "str"
+   },
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
    }
   },
   "name": "plugins.disable",
@@ -1713,6 +1781,14 @@
     "min": null,
     "required": true,
     "type": "str"
+   },
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
    }
   },
   "name": "plugins.enable",
@@ -1793,7 +1869,7 @@
    }
   },
   "name": "profile.export",
-  "summary": "Writes a copy of the open profile to a file {path}; the open profile, its unsaved state and History stay as they are."
+  "summary": "Writes a copy of the open profile to a file {path}; the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file."
  },
  {
   "args": {
@@ -1808,9 +1884,11 @@
    "part": {
     "choices": [
      "summary",
-     "xml"
+     "xml",
+     "settings",
+     "scripts"
     ],
-    "help": "What to give: summary (default) or xml.",
+    "help": "What to give: summary (default), xml, settings or scripts.",
     "max": null,
     "min": null,
     "required": false,
@@ -1818,7 +1896,7 @@
    }
   },
   "name": "profile.get",
-  "summary": "The open profile as the pages see it: a summary, or its text {part: xml}."
+  "summary": "The open profile as the pages see it: a summary, its text {part: xml}, its settings or its scripts."
  },
  {
   "args": {
@@ -1827,7 +1905,7 @@
      "merge",
      "replace_inputs"
     ],
-    "help": "merge (default: refused when an input has bindings in both) or replace_inputs.",
+    "help": "merge (default: an input with bindings in both is left out) or replace_inputs.",
     "max": null,
     "min": null,
     "required": false,
@@ -1912,7 +1990,7 @@
    }
   },
   "name": "program.exit",
-  "summary": "Ends the program the ordinary way (the Run stops, the Device Helper closes, the window's place is saved) after answering; busy, naming them, while the profile or a window has unsaved changes, unless discard {save?, discard?}."
+  "summary": "Ends the program the ordinary way (the Run stops, the Device Helper closes, the window's place is saved) after answering; busy, naming them, while the profile or a window has unsaved changes, unless discard {save?, discard?}. In api.batch only as the last call."
  },
  {
   "args": {},
@@ -1923,7 +2001,7 @@
   "args": {
    "timeout_s": {
     "choices": null,
-    "help": "How long to wait for each thread (default 2).",
+    "help": "How long to wait for both threads together (default 2).",
     "max": 10,
     "min": 0.1,
     "required": false,
@@ -2055,6 +2133,14 @@
     "required": false,
     "type": "object"
    },
+   "rename": {
+    "choices": null,
+    "help": "The script's new name (script names it).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
    "script": {
     "choices": null,
     "help": "For set: the script's index, or {path, name}.",
@@ -2073,7 +2159,7 @@
    }
   },
   "name": "scripts.set",
-  "summary": "Sets script variables {script, set: {name: value}}, or one of add {path} (runs the file's top-level code), remove {path, name}; add and remove need confirm: true."
+  "summary": "Sets script variables {script, set: {name: value}}, renames a script {script, rename}, or one of add {path} (runs the file's top-level code), remove {path, name}; add and remove need confirm: true. set, rename and add are API Undo steps; remove is not."
  },
  {
   "args": {
@@ -2164,7 +2250,7 @@
  {
   "args": {},
   "name": "ssm.status",
-  "summary": "Screen Saver Mode's status: the state, its settings, the test countdown and the hold."
+  "summary": "Screen Saver Mode's status: the state, its settings, the test countdown, the hold, the Device Helper and how many devices are still switched off."
  },
  {
   "args": {
@@ -2729,7 +2815,7 @@
  {
   "args": {},
   "name": "threads.list",
-  "summary": "The program's threads and timers now, and the input thread's and the window thread's heartbeats (silent_ms). Queue depth and other threads' beats are not kept."
+  "summary": "The program's threads and timers now, and the input thread's and the window thread's heartbeats (silent_ms) and how many driver events the input queue dropped (dropped_events). Queue depth and other threads' beats are not kept."
  },
  {
   "args": {
@@ -3119,6 +3205,14 @@
  },
  {
   "args": {
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
    "window": {
     "choices": null,
     "help": "the window's shown title, any case",
@@ -3317,6 +3411,14 @@
     "min": null,
     "required": true,
     "type": "str"
+   },
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
    }
   },
   "name": "window.open",
