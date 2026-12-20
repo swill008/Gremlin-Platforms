@@ -255,6 +255,13 @@ Tracker refs in brackets.
 | What a sound shows under its name (05 S183, 03 S152) [D-SHARE-DEVICES, 2026-12-18; added 2026-12-18] | **Kept in this stick's folder, so it travels with the stick.** ("this device's folder" for the Keyboard, OSC and the Logical Device) | Embedded, Bundled, Copied |
 | The user folder and the profiles folder in a path that leaves the PC (08 S138) [D-SHARE-DEVICES, 2026-12-18; added 2026-12-18] | **<user>** and **<profiles>**, as in `<user>\tools\hello.exe` | %USERPROFILE%, a real user name, [home] |
 | The warning box in the Device Library's Copy and Restore windows (10 S69) [D-SHARE-DEVICES, 2026-12-18; added 2026-12-18] | **Before you copy** / **Before you restore**; the vJoy choice under it: **Send them to** | Warnings, Notes, Checks, Remap |
+| The button on the Output View's not-claimed section and on a vJoy Home card that adds the outputs bindings send to (03 S158, S159) [D-VIEWER-COMPLAINT, 2026-12-20; to build, to-do 211] | **Claim** (one button; the card line reads "⚠ n outputs used but not claimed · Claim") | Add claims, Fix, Register |
+| The mode header shown in the viewers, the Output Views, the Mode box and the Device Mapping Editor (04 S102) [D-VIEWER-COMPLAINT, 2026-12-20; to build, to-do 211] | **Mode: <name>**; **(held)** after it for a temporary change | Current mode:, Active mode, Temporary |
+| A viewer row whose input sends nothing in the active mode (03 S154) [D-VIEWER-COMPLAINT, 2026-12-20; to build, to-do 211] | **— in <mode>** (the mode where it does send), the output dimmed | Not mapped, n/a, Unbound in this mode |
+| The button on a vJoy Home card that has bindings but no output module (03 S159) [D-VIEWER-COMPLAINT, 2026-12-20; to build, to-do 211] | **Set up** (opens Module Setup for that vJoy with a new output module made for it) | Configure, Create module, Fix |
+| A vJoy with no output module and nothing sent to it (03 S159, S119) [D-VIEWER-COMPLAINT, 2026-12-20; to build, to-do 211] | **No output module yet** (grey line on the card); in the Auto Mapping Tool **vJoy 1 (no output module)** | Unclaimed, Not set up, Empty |
+| The mode header when no profile is running (04 S102) [D-VIEWER-COMPLAINT, 2026-12-20; to build, to-do 211] | **Not running** (greyed, no pill) | Stopped (that is the status word, not the mode header), No mode, None |
+| The Save Diagnostics tick that traces first (01 S213) [D-VIEWER-COMPLAINT, 2026-12-20; to build, to-do 211] | **Trace for [2] minutes first, then save** | Record first, Capture, Timed trace |
 
 ## Core terms
 
