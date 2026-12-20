@@ -220,6 +220,8 @@ ColumnLayout {
                 ScrollBar.vertical.policy: _description.implicitHeight > height
                     ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
                 Layout.fillWidth: true
+                // Not the text's own width: a wide text must not set the pane's width.
+                Layout.preferredWidth: 0
                 Layout.preferredHeight: Style.dp(_pane.narrow ? 56 : 70)
                 contentWidth: availableWidth
                 TextArea {
@@ -290,6 +292,7 @@ ColumnLayout {
         visible: _pane.single
         Layout.fillWidth: true
         implicitHeight: Style.dp(34)
+        clip: true
 
         Rectangle {
             anchors.bottom: parent.bottom
@@ -298,8 +301,9 @@ ColumnLayout {
             color: Style.line
         }
         RowLayout {
-            // Only as wide as the words: the tabs get shorter when the pane is narrower.
-            width: Math.min(implicitWidth, parent.width)
+            // As wide as the words. The tabs never get shorter than their whole label
+            // (bold included); a narrow pane takes the room out of the padding.
+            width: implicitWidth
             height: parent.height
             spacing: Style.dp(_pane.narrow ? 2 : 8)
             Repeater {
@@ -312,13 +316,18 @@ ColumnLayout {
                     checked: _pane.tab === modelData[0]
                     text: modelData[1]
                     focusPolicy: Qt.StrongFocus
-                    leftPadding: Style.dp(10)
-                    rightPadding: Style.dp(10)
-                    // As wide as its word; shorter only in a very narrow pane.
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: Style.dp(24)
-                    Layout.maximumWidth: implicitWidth
+                    leftPadding: Style.dp(_pane.narrow ? 5 : 10)
+                    rightPadding: Style.dp(_pane.narrow ? 5 : 10)
+                    // Measured in bold, so choosing a tab never changes its width.
+                    implicitWidth: _ruler.implicitWidth + leftPadding + rightPadding
+                    Layout.minimumWidth: implicitWidth
                     Layout.fillHeight: true
+                    Label {
+                        id: _ruler
+                        visible: false
+                        text: _tab.text
+                        font.bold: true
+                    }
                     contentItem: Label {
                         text: _tab.text
                         verticalAlignment: Text.AlignVCenter

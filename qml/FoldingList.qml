@@ -105,6 +105,44 @@ Item {
         return out
     }
 
+    // What the view shows. It is brought in line with `_flat` by inserting and removing only what
+    // changed, so a fold keeps the list where it was (a new list for the view would send it back
+    // to the top).
+    ListModel {
+        id: _model
+        dynamicRoles: true
+    }
+
+    function _key(e) {
+        return e.kind === "group" ? "g:" + e.group : "r:" + e.rowIndex
+    }
+
+    function _sync() {
+        var flat = _flat
+        for (var i = 0; i < flat.length; i++) {
+            var want = flat[i]
+            if (i < _model.count && _key(_model.get(i)) === _key(want)) {
+                _model.set(i, want)
+                continue
+            }
+            var at = -1
+            for (var q = i + 1; q < _model.count; q++) {
+                if (_key(_model.get(q)) === _key(want)) { at = q; break }
+            }
+            if (at >= 0) {
+                _model.remove(i, at - i)
+                _model.set(i, want)
+            } else {
+                _model.insert(i, want)
+            }
+        }
+        if (_model.count > flat.length)
+            _model.remove(flat.length, _model.count - flat.length)
+    }
+
+    on_FlatChanged: _sync()
+    Component.onCompleted: _sync()
+
     // The group at the top of the view, for the heading that stays in view.
     readonly property var _topEntry: {
         _view.contentY
@@ -152,7 +190,7 @@ Item {
                 color: Style.fgStrong
             }
             Label {
-                visible: _h.entry && _h.entry.info && _h.entry.info.summary.length > 0
+                visible: !!(_h.entry && _h.entry.info && _h.entry.info.summary.length > 0)
                 text: _h.entry && _h.entry.info ? _h.entry.info.summary : ""
                 font.pixelSize: Style.dp(12)
                 color: Style.fgMuted
@@ -205,44 +243,39 @@ Item {
                 objectName: "foldingListView"
                 anchors.fill: parent
                 clip: true
-                model: _root._flat
+                model: _model
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar {}
 
                 delegate: Item {
                     id: _cell
-                    required property var modelData
+                    required property var model
+                    readonly property bool isGroup: model.kind === "group"
                     width: ListView.view ? ListView.view.width : 0
-                    height: modelData.kind === "group" ? _heading.implicitHeight : _row.rowHeight
+                    // The row's own item, made with `row` and `rowIndex` already set so its
+                    // bindings never see them empty.
+                    property Item _item: null
+                    height: isGroup ? _heading.implicitHeight : (_item ? _item.implicitHeight : 0)
 
                     GroupHeading {
                         id: _heading
-                        visible: _cell.modelData.kind === "group"
+                        visible: _cell.isGroup
                         width: parent.width
-                        entry: _cell.modelData
-                        onToggled: _root.toggle(_cell.modelData.group)
+                        entry: _cell.isGroup ? { group: _cell.model.group,
+                                                 folded: _cell.model.folded,
+                                                 info: _cell.model.info } : null
+                        onToggled: _root.toggle(_cell.model.group)
                     }
 
-                    Loader {
-                        id: _row
-                        visible: _cell.modelData.kind === "row"
-                        width: parent.width
-                        sourceComponent: _cell.modelData.kind === "row" ? _root.rowDelegate : null
-                        readonly property real rowHeight: item ? item.implicitHeight : 0
+                    Component.onCompleted: {
+                        if (!isGroup && _root.rowDelegate)
+                            _item = _root.rowDelegate.createObject(_cell, {
+                                row: Qt.binding(() => _cell.model.row),
+                                rowIndex: Qt.binding(() => _cell.model.rowIndex),
+                                width: Qt.binding(() => _cell.width),
+                            })
                     }
-
-                    Binding {
-                        target: _row.item
-                        property: "row"
-                        value: _cell.modelData.row
-                        when: _row.item !== null && _cell.modelData.kind === "row"
-                    }
-                    Binding {
-                        target: _row.item
-                        property: "rowIndex"
-                        value: _cell.modelData.rowIndex
-                        when: _row.item !== null && _cell.modelData.kind === "row"
-                    }
+                    Component.onDestruction: if (_item) _item.destroy()
                 }
             }
 
