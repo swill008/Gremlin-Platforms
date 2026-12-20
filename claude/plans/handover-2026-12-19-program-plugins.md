@@ -94,3 +94,12 @@ Not done: nothing merged into rust-port; nothing pushed; worktrees g-*, h-*, a-c
 - Next: window suite result, merge fx/merge into plugins/base, commit records; install only on the user's word; worktrees fx-* to remove after the merge.
 - Window suite on fx/merge (07:47-07:55): all test/parity_ui tests pass. test/behaviour run alone: 212 pass, 2 fail (test_scripts.py: a script failing at Run now stops run.start; no script/Run-start code changed in this batch, so most likely older, not proven). In the combined run the new H4 load test stalled once (a call over 10 s; likely the stall watch = the window-call limit under load) and the shared behaviour program's client went with it (33 errors after it); the load test passes alone (20.8 s).
 - Merged into plugins/base (local; nothing pushed, nothing installed). Install only on the user's word.
+
+## 2026-12-20 10:20-12:10: vJoy Viewer complaint batch (to-do 211, 212) built, merged and INSTALLED
+
+- plugins/base is at 8f4d72684 (fast-forward of vw/merge). Installed 12:08 (still 2.0.6); backup of the user folder: E:\RustBuild\backup-2026-12-20-1200. Not pushed; not merged into rust-port.
+- Built: the vJoy Viewer follows the active mode (Change Mode chip, hats row, dimmed rows, axis rows by output kind, "v2 30" chips, quick taps), the mode header and pill on 5 places (mode-change record from the runtime; no record when nothing changes), the Output View's not-claimed section with Claim (works during a Run), Tile buttons only, the Home vJoy card states with Claim / Set up, the Auto Mapping Tool listing every vJoy with Undo this run and one History group entry, Save Diagnostics with a nine-part tick list and a trace-first countdown (picture 20). Plan and contract: claude/plans/2026-12-20-vjoy-viewer-batch/.
+- Test mode can have several vJoys: GREMLIN_TEST_VJOYS (13 S114). The end-to-end test test/parity_ui/test_vjoy_viewer_complaint.py rebuilds the other person's setup from his exports in E:\RustBuild\tmp (skips without them).
+- Morning follow-ups: the 2 old test_scripts.py failures were stale tests; the pytest stall watch no longer counts pipe waits; behaviour suite all pass.
+- Next: the user's hands-on look; delete his data under E:\RustBuild\tmp; to-do 214 (control API: window.read fixes approved for the next release; the action list for every button, audit done with answers in claude/plans/2026-12-20-action-list-audit/AUDIT.md section 7; next a plan with times).
+- Worktrees to remove after the user's OK: E:\RustBuild\wt\vw-* and fx-*.

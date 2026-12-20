@@ -2975,3 +2975,12 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-20 | Behaviour suite on plugins/base after both fixes (214 passed, 7 skipped) | test run | ~1 min | 42 s | 10:23-10:24 |
 | 2026-12-20 | VSPEC: vJoy Viewer batch spec (03, 02, 04, 07, 08, 01; S153-S159, S101-S102, S165, S140) | agent docs (Sonnet) | 3-8 min | 3 min | 10:24-10:27 |
 | 2026-12-20 | Lead: picture 20 (Save Diagnostics) drawn on the real dialog, checked, sent | mock-up on real picture | no timing data; guess 5 min | ~5 min | 10:34-10:39 |
+| 2026-12-20 | VSPEC2 + picture 20 + 9 code agents (RUNTIME, VIEWER, QUICKTAP, PILL, OUTPUTVIEW, HOMECARD, AUTOMAP, DIAGCOLLECT, DIAGDIALOG) | Rust port agents in parallel, no cargo | 5-10 min each | 1-13 min each (VIEWER 13) | 10:33-10:49 |
+| 2026-12-20 | Wiring and fix agents (DIAGWIRE, AUTOUNDO, PILLNAME, VIEWFIX, OUTWIRE, MAPDOCS, E2E, DEADCODE, OLDPROOF, TESTVJOY, SAMEMODE, CLAIMRUN) | agent fix / docs | 3-10 min each | 1-9 min each | 10:41-11:35 |
+| 2026-12-20 | Lead: merges, 4 compile and 3 lint rounds, merge fixes | lead checks | ~7 min | ~25 min | 10:49-11:01 |
+| 2026-12-20 | Full Rust run (67 groups, 5,313 tests) on vw/merge | lead checks | 7-10 min | 9 min | 11:28-11:37 |
+| 2026-12-20 | RUSTFIX (8 test-side failures, cargo in j3) | agent fix with cargo | 5-15 min | 11 min | 11:10-11:21 |
+| 2026-12-20 | Window suite (289) + behaviour (214) on the final build | full window run | 9-10 min | 9 min 14 s + 42 s | 11:39-11:49 |
+| 2026-12-20 | WINFIX + DIAGTEST + VIEWTEST + GREYTEST (8 new window tests, all test faults) | agent fix in parallel | 3-15 min | 1-8 min | 11:50-11:58 |
+| 2026-12-20 | ACTAUDIT (672 controls, read-only) | audit agent | no data; guess 15 min | 6 min | 12:02-12:08 |
+| 2026-12-20 | Final window run 289 passed; backup, installer 22 s, silent install 5 s, start via Explorer | full window run + install | 9 + 3-6 min | 8 min + 1 min | 11:59-12:09 |
