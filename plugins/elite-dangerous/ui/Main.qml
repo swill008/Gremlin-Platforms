@@ -38,7 +38,7 @@ ApplicationWindow {
         defaultHeight: Style.fitHeight(Style.dp(820), Screen)
     }
     // Esc closes a press popup first (a menu closes itself first); the window stays open.
-    EscapeCloses { host: _root; enabled: _root._pressFor === "" }
+    EscapeCloses { host: _root; enabled: _root._pressFor === "" && !_findUses.opened }
 
     // ---- State -----------------------------------------------------------------------------
     readonly property var areas: [
@@ -101,7 +101,18 @@ ApplicationWindow {
     readonly property bool _working: _pendingCount > 0 || plugin.busy
 
     // ---- Calls -----------------------------------------------------------------------------
+    property var _devices: []          // the host's device list (plugin.devices())
+    readonly property var _needsDevices: ["hardware", "set_hardware", "list_commands",
+                                          "rebind_plan", "make_active_plan"]
+
+    function _loadDevices() {
+        var d = _j(plugin.devices())
+        _devices = Array.isArray(d) ? d : (d.devices || [])
+    }
+
     function ask(method, args, kind, ctx) {
+        args = args || {}
+        if (_needsDevices.indexOf(method) >= 0) args.devices = _devices
         var id = plugin.call(method, JSON.stringify(args || {}))
         if (_early[id] !== undefined) {
             var json = _early[id]
@@ -183,6 +194,7 @@ ApplicationWindow {
             if (ctx === area)
                 rebuild()
         } else if (kind === "keybinds") {
+            _loadDevices()
             _kb = r
             var keep = false
             for (var ki = 0; ki < (r.items || []).length; ki++)
@@ -274,6 +286,7 @@ ApplicationWindow {
     }
 
     function reloadAll() {
+        _loadDevices()
         _clearRead()
         _readKnown = false
         _error = ""
@@ -714,8 +727,7 @@ ApplicationWindow {
             pick(JSON.stringify(cmd), group)
             startPress("map")
         } else if (action === "find") {
-            var f = _j(plugin.findUses(cmd.id)).bindings || []
-            if (!f.length) _note = qsTr("%1 is not used in any binding.").arg(cmd.name)
+            _findUses.show(cmd.name, _j(plugin.findUses(cmd.id)).bindings || [])
         } else if (action === "goto") {
             var g = _j(plugin.findUses(cmd.id)).bindings || []
             if (g.length) plugin.goToBinding(JSON.stringify(g[0]))
@@ -1723,6 +1735,67 @@ ApplicationWindow {
         objectName: "elitePressPopup"
         text: _root._pressFor === "rebind" ? qsTr("Press a key or control…") : qsTr("Press a control…")
         onCancelled: if (_root._pressFor !== "") _root.cancelPress()
+    }
+
+    Popup {
+        id: _findUses
+        objectName: "eliteFindUses"
+        property string commandName: ""
+        property var rows: []
+        function show(name, list) { commandName = name; rows = list; open() }
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        padding: Style.dp(12)
+        width: Math.min(Style.dp(480), _root.width - Style.dp(40))
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        background: Rectangle { color: Style.background; border.color: Style.line; border.width: 1 }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: Style.dp(8)
+            Label {
+                Layout.fillWidth: true
+                font.bold: true
+                wrapMode: Text.Wrap
+                text: qsTr("Where %1 is used").arg(_findUses.commandName)
+            }
+            Label {
+                visible: _findUses.rows.length === 0
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("No binding is linked to this command.")
+            }
+            Repeater {
+                model: _findUses.rows
+                delegate: RowLayout {
+                    required property var modelData
+                    required property int index
+                    objectName: "eliteFindUsesRow_" + index
+                    Layout.fillWidth: true
+                    spacing: Style.dp(8)
+                    Label {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: (modelData.deviceName || modelData.device || "") + "  ·  "
+                              + (modelData.input || "") + (modelData.mode ? "  ·  " + modelData.mode : "")
+                    }
+                    Button {
+                        objectName: "eliteFindUsesGo_" + index
+                        text: qsTr("Go to Binding")
+                        onClicked: {
+                            plugin.goToBinding(JSON.stringify(modelData))
+                            _findUses.close()
+                        }
+                    }
+                }
+            }
+            Button {
+                Layout.alignment: Qt.AlignRight
+                text: qsTr("Close")
+                onClicked: _findUses.close()
+            }
+        }
     }
 
     CommandMenu {
