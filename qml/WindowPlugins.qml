@@ -36,7 +36,7 @@ ApplicationWindow {
         host: _win
         name: "plugins"
         defaultWidth: Style.fitWidth(Style.dp(980), Screen)
-        defaultHeight: Style.fitHeight(Style.dp(620), Screen)
+        defaultHeight: Style.fitHeight(Style.dp(760), Screen)
     }
 
     EscapeCloses { host: _win }
@@ -228,6 +228,44 @@ ApplicationWindow {
         }
     }
 
+    // The same box with one bullet point a line (gripe list 2 item 3): a wrapped line hangs
+    // under its text. `text` is the lines joined, so a reader of the box sees what it shows.
+    component BulletCard: Rectangle {
+        id: _bc
+        property var lines: []
+        readonly property string text: lines.join("\n")
+        implicitHeight: _bullets.implicitHeight + Style.dp(20)
+        color: Style.bgCard
+        border.color: Style.line
+        radius: Style.dp(3)
+        ColumnLayout {
+            id: _bullets
+            anchors.fill: parent
+            anchors.margins: Style.dp(10)
+            spacing: Style.dp(3)
+            Repeater {
+                model: _bc.lines
+                delegate: RowLayout {
+                    required property string modelData
+                    Layout.fillWidth: true
+                    spacing: Style.dp(8)
+                    Label {
+                        Layout.alignment: Qt.AlignTop
+                        text: "\u2022"
+                        color: Style.fgMuted
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: modelData
+                        textFormat: Text.PlainText
+                        wrapMode: Text.Wrap
+                        color: Style.fg
+                    }
+                }
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
@@ -251,8 +289,8 @@ ApplicationWindow {
 
             // | The list of plugins
             Pane {
-                SplitView.preferredWidth: Math.round(_split.width * 0.42)
-                SplitView.minimumWidth: Math.min(Style.dp(280), _split.width * 0.4)
+                SplitView.preferredWidth: Math.round(_split.width * 0.28)
+                SplitView.minimumWidth: Math.min(Style.dp(240), _split.width * 0.4)
                 padding: Style.dp(12)
                 background: Rectangle { color: Style.bgPage }
 
@@ -338,7 +376,8 @@ ApplicationWindow {
                                             Layout.fillWidth: true
                                             text: _row.info.name
                                             textFormat: Text.PlainText
-                                            elide: Text.ElideRight
+                                            wrapMode: Text.Wrap
+                                            maximumLineCount: 2
                                             font.bold: true
                                             color: Style.fgStrong
                                         }
@@ -421,7 +460,7 @@ ApplicationWindow {
                             id: _details
                             objectName: "pluginDetails"
                             width: _scroll.availableWidth
-                            spacing: Style.dp(18)
+                            spacing: Style.dp(12)
                             visible: !!_win.picked
 
                             // The title line: name, version, maker, state.
@@ -491,10 +530,10 @@ ApplicationWindow {
                                     text: "What it can do"
                                     help: "What the plugin says it can do. A plugin is a program, so enable it only if you trust it."
                                 }
-                                TextCard {
+                                BulletCard {
                                     objectName: "pluginCan"
                                     Layout.fillWidth: true
-                                    text: _win.picked ? _win.lines(_win.picked.can).join("\n") : ""
+                                    lines: _win.picked ? _win.lines(_win.picked.can) : []
                                 }
                             }
 
@@ -508,10 +547,10 @@ ApplicationWindow {
                                     text: "Files it reads"
                                     help: "The files and folders the plugin looks at. It says so itself, so check the list yourself if you aren't sure."
                                 }
-                                TextCard {
+                                BulletCard {
                                     objectName: "pluginReads"
                                     Layout.fillWidth: true
-                                    text: _win.picked ? _win.lines(_win.picked.reads).join("\n") : ""
+                                    lines: _win.picked ? _win.lines(_win.picked.reads) : []
                                 }
                             }
 
@@ -526,10 +565,10 @@ ApplicationWindow {
                                     text: "It can change"
                                     help: "The files and folders the plugin may write to. It says so itself, and it writes only when you ask it to."
                                 }
-                                TextCard {
+                                BulletCard {
                                     objectName: "pluginWrites"
                                     Layout.fillWidth: true
-                                    text: _win.picked ? _win.lines(_win.picked.writes).join("\n") : ""
+                                    lines: _win.picked ? _win.lines(_win.picked.writes) : []
                                 }
                             }
 
@@ -549,8 +588,8 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     text: _win.picked
                                         ? _win.picked.folder
-                                            + (_win.picked.shipped ? "  (Comes with the program)" : "")
-                                            + "\n" + _win.picked.dllFile
+                                            + " \u00B7 " + String(_win.picked.dllFile).split(/[\\/]/).pop()
+                                            + (_win.picked.shipped ? " \u00B7 Comes with the program" : "")
                                         : ""
                                 }
                             }
