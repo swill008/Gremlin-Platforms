@@ -438,6 +438,23 @@ and the Slider 1 target are drawn to show the idea.
     full row under Mapped axes, whatever the input: "B7 → vJoy 3 Sl2" with
     full-length bars, and the button's chip names its axis ("7 | Sl2"); picture 16.
 
+### His setup as drawn (2026-12-20, from his 07:58 exports)
+
+- In the exports, **EVO R button 5 is Temporary → Extra and EVO L button 5 is
+  Temporary → Power** (the bundle's profile at 07:44 had them the other way
+  round). EVO R: Run axes 1-6 → vJoy 3, hat → vJoy 3 hat 1, buttons → vJoy 3 same
+  numbers; Power: buttons 1, 3, 4, 6-22 → vJoy 2 buttons 30-49; Extra: axis 2 →
+  vJoy 3 Slider 1. EVO L mirrors it onto vJoy 2 (Run) and vJoy 3 buttons 30-49 and
+  vJoy 2 Slider 1 (Extra).
+- Picture 12 is his EVO R card with Extra held, faithful to the export. Picture 16
+  adds an invented row (B7 → Slider 2) to show question 10 c). Picture 17 is his
+  EVO R card while EVO L button 5 holds Power: buttons that go to the other vJoy
+  are labelled "2·30" (vJoy 2, button 30), a new idea to approve (question 11).
+
+11. **A button chip whose output is on another vJoy than the card's usual one.**
+    a) (recommended) The partner names the vJoy, "2·30", whenever the card sends
+    to more than one vJoy (picture 17). b) Number only, as today ("30").
+
 ### What to ask the person for
 
 1. The whole `C:\Users\<user>\Gremlin Platforms\modules` folder, or at least every
