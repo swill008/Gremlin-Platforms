@@ -69,8 +69,11 @@ fn osc_setup_has_its_own_title_intro_and_tall_size() {
 #[test]
 fn tick_all_and_clear_all_change_only_the_screen_in_one_step() {
     let src = setup();
-    assert!(src.contains("onClicked: _driver.setAllClaimed(true)"));
-    assert!(src.contains("onClicked: _driver.setAllClaimed(false)"));
+    // The buttons run the actions; the actions' run does the one model step.
+    assert!(src.contains("onClicked: _win._act(\"moduleSetup.tickAll\")"));
+    assert!(src.contains("onClicked: _win._act(\"moduleSetup.clearAll\")"));
+    assert!(src.contains("run: function() { _driver.setAllClaimed(true) }"));
+    assert!(src.contains("run: function() { _driver.setAllClaimed(false) }"));
     // They write nothing: no save, no module file call on the click.
     let tick = &src[src.find("objectName: \"moduleTickAll\"").expect("tick")..];
     let tick = &tick[..tick.find("objectName: \"moduleClearAll\"").expect("clear")];

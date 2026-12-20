@@ -103,11 +103,18 @@ fn device_name_opens_the_list_the_arrows_step_through() {
     );
     assert!(cycle.contains("deviceStepList(direction)"));
     assert!(!cycle.contains("pileLeaders"));
+    let data = cut(&main, "function openDeviceListData() {", "\n    }\n");
+    assert!(data.contains("deviceStepList(\"source\")"));
     let open = cut(&main, "function openDeviceList() {", "\n    }\n");
-    assert!(open.contains("deviceStepList(\"source\")"));
+    assert!(open.contains("openDeviceListData()"));
     assert!(open.contains("_deviceMenu.popup("));
     // A click on the name and on the small arrow beside it opens it.
-    assert!(main.contains("onTapped: _root.openDeviceList()"));
+    assert!(main.contains("onTapped: _root.runOwnAction(\"main.device.list\")"));
+    let commands = include_str!("../../../../qml/main_commands.js");
+    assert!(
+        commands.contains("run: function() { openDeviceList() } }"),
+        "the action opens the list"
+    );
     assert!(main.contains("objectName: \"deviceListArrow\""));
     assert!(main.contains("onTriggered: () => { _root.chooseDevice(modelData.card) }"));
 }

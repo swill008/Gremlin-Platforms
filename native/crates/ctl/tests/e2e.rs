@@ -158,6 +158,21 @@ fn api() -> Arc<ControlApi> {
         "help.search",
         CallSpec::new("help.search").arg("text", Arg::new(ArgType::Str).required()),
     );
+    // The action list's two calls the `actions` and `action` words make (13 S118-S123).
+    echo(
+        "action.list",
+        CallSpec::new("action.list")
+            .arg("window", Arg::new(ArgType::Str).required())
+            .arg("page", Arg::new(ArgType::Str)),
+    );
+    echo(
+        "action.run",
+        CallSpec::new("action.run")
+            .arg("window", Arg::new(ArgType::Str).required())
+            .arg("action", Arg::new(ArgType::Str).required())
+            .arg("args", Arg::new(ArgType::Object))
+            .arg("confirm", flag()),
+    );
     // The real batch, so `batch FILE` is tested against the program's own rules.
     let weak = Arc::downgrade(&api);
     api.register(

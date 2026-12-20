@@ -1070,7 +1070,9 @@ fn the_home_band_has_show_disconnected_right_after_compact_view() {
     );
     assert!(page.contains("objectName: \"homeShowDisconnected\""));
     assert!(page.contains("_page.model.showDisconnected"));
-    assert!(page.contains("_page.model.setShowDisconnected(checked)"));
+    // The box runs the action; the action sets the model.
+    assert!(page.contains("_page.runAction(\"home.showDisconnected.set\", {on: checked})"));
+    assert!(page.contains("_page.model.setShowDisconnected(on)"));
     // The card reads whether its device is plugged in from the model's card map.
     assert!(page.contains("card.connected = info.connected !== false"));
 }
@@ -1081,9 +1083,11 @@ fn the_home_band_has_show_disconnected_right_after_compact_view() {
 #[test]
 fn the_card_menu_has_sensitivity_and_greys_only_what_needs_the_device_itself() {
     let card = qml(include_str!("../../../../../qml/StatusCard.qml"));
+    // Each row is built by _row, which names the home.card.menu action.
+    assert!(card.contains("o.actionId = \"home.card.menu\""));
     assert!(card.contains("import \"sensitivity_open.js\" as SensitivityOpen"));
     assert!(card.contains("SensitivityOpen.forDevice(_card.guid,"));
-    assert!(card.contains("MenuModel.action(\"Sensitivity\u{2026}\""));
+    assert!(card.contains("_row(\"Sensitivity\u{2026}\""));
     // Offered for an input module with an axis, not while a profile runs.
     assert!(card.contains("function _sensitivityOffered()"));
     assert!(card.contains("backend.gremlinActive"));
@@ -1117,12 +1121,14 @@ fn the_card_menu_has_sensitivity_and_greys_only_what_needs_the_device_itself() {
         "\"Import Device\u{2026}\"",
     ] {
         assert!(
-            card.contains(&format!("MenuModel.action({item}")),
+            card.contains(&format!("_row({item}")),
             "{item} works on an unplugged card"
         );
     }
     // Export Device… still needs the module file.
-    assert!(card.contains("MenuModel.action(\"Export Device\u{2026}\", function() { _card.exportDevice() }, _card.isModule)"));
+    assert!(card.contains(
+        "_row(\"Export Device\u{2026}\", function() { _card.exportDevice() }, _card.isModule)"
+    ));
     // What it keeps.
     // The layout items work on an unplugged card too (D-NF2-DC-DETAILS 1).
     for item in [
@@ -1137,7 +1143,7 @@ fn the_card_menu_has_sensitivity_and_greys_only_what_needs_the_device_itself() {
         "Reset Card Layout",
     ] {
         assert!(
-            card.contains(&format!("MenuModel.action(\"{item}\"")),
+            card.contains(&format!("_row(\"{item}\"")),
             "{item} stays usable on an unplugged card"
         );
         assert!(
@@ -1147,7 +1153,7 @@ fn the_card_menu_has_sensitivity_and_greys_only_what_needs_the_device_itself() {
     }
     for item in ["Module Setup\u{2026}", "Delete Device"] {
         assert!(
-            card.contains(&format!("MenuModel.action(\"{item}\"")),
+            card.contains(&format!("_row(\"{item}\"")),
             "{item} stays on an unplugged card"
         );
         assert!(
@@ -1156,9 +1162,9 @@ fn the_card_menu_has_sensitivity_and_greys_only_what_needs_the_device_itself() {
         );
     }
     assert!(card.contains(
-        "MenuModel.action(_card.hasImage ? \"Change Device Image\u{2026}\" : \"Add Device Image\u{2026}\","
+        "_row(_card.hasImage ? \"Change Device Image\u{2026}\" : \"Add Device Image\u{2026}\","
     ));
-    assert!(card.contains("MenuModel.action(\"Remove Device Image\""));
+    assert!(card.contains("_row(\"Remove Device Image\""));
     // The tag, and Enter / double-click open Device Bindings, plugged in or not.
     assert!(card.contains("text: \"Not connected\""));
     assert!(card.contains("opacity: _card.connected ? 1 : 0.55"));

@@ -19,7 +19,10 @@ fn the_question_has_the_approved_words() {
         assert!(qml.contains(text), "{text}");
     }
     // Not Now is left of Apply, and Esc is Not Now.
-    assert!(qml.find("\"Not Now\"") < qml.find("\"Apply\""));
+    assert!(
+        qml.find("objectName: \"importedSetupNotNow\"")
+            < qml.find("objectName: \"importedSetupApply\"")
+    );
     assert!(qml.contains("onRejected: _answer(false)"));
 }
 

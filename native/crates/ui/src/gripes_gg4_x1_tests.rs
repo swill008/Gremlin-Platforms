@@ -63,7 +63,8 @@ fn the_osc_pane_names_its_mode() {
 #[test]
 fn the_device_list_holds_the_logical_device_and_is_offered_there() {
     let main = qml(include_str!("../../../../qml/Main.qml"));
-    let open = cut(&main, "function openDeviceList() {", "\n    }\n");
+    // The list is built by openDeviceListData (openDeviceList and the action both use it).
+    let open = cut(&main, "function openDeviceListData() {", "\n    }\n");
     assert!(open.contains("label: \"Logical Device\""), "{open}");
     let cycle = cut(
         &main,

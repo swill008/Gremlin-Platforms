@@ -30,10 +30,13 @@ fn reset_name_sits_under_rename_and_shows_only_for_a_renamed_device() {
         .find("\"Reset Name\"")
         .expect("Reset Name is in the device menu");
     let between = &device[rename..reset];
-    assert_eq!(between.matches("MenuModel.action(").count(), 1, "{between}");
+    assert_eq!(between.matches("_menuRow(").count(), 1, "{between}");
     let line = device[..reset].rsplit('\n').next().unwrap();
     assert!(line.contains("d.renamed === true ?"), "{line}");
-    assert!(device.contains("_lib.resetName()"));
+    assert!(device.contains("_menuRow(\"library.resetName\""));
+    // The row runs the library.resetName action, whose run is the page's resetName.
+    assert!(text.contains("_rowAction(\"library.resetName\", \"Reset Name\""));
+    assert!(text.contains("\"Select a device that has your own name.\", resetName)"));
 }
 
 /// A configuration's menu has no Reset Name (only a device has a name of the user's to reset).
