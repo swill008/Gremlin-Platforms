@@ -56,6 +56,9 @@ pub mod app_shim {
         fn app_delete();
         /// Installs the message handler; `sink` is an `extern "C" fn(*const u8, usize)`.
         fn message_handler_install(sink: usize);
+        /// Also sends each warning, critical and fatal message with its `QtMsgType` to `sink`
+        /// (an `extern "C" fn(i32, *const u8, usize)`); 0 stops it.
+        fn message_recorder_install(sink: usize);
         /// Takes the handler away again.
         fn message_handler_remove();
         /// `qInfo()` with this text.
@@ -144,6 +147,36 @@ pub fn install_message_handler(callback: Callback) {
 pub fn remove_message_handler() {
     app_shim::message_handler_remove();
     *CALLBACK.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    *RECORDER.lock().unwrap_or_else(PoisonError::into_inner) = None;
+}
+
+type Recorder = Box<dyn Fn(i32, &str) + Send + Sync>;
+
+/// What the handler calls with each warning, critical and fatal message and its Qt level.
+static RECORDER: Mutex<Option<Recorder>> = Mutex::new(None);
+
+/// What the C++ handler calls with a message and its `QtMsgType`: UTF-8 bytes, no newline.
+unsafe extern "C" fn recorder_trampoline(level: i32, text: *const u8, len: usize) {
+    if text.is_null() {
+        return;
+    }
+    // SAFETY: the handler passes `len` readable bytes that live through this call.
+    let bytes = unsafe { std::slice::from_raw_parts(text, len) };
+    let message = String::from_utf8_lossy(bytes);
+    if let Some(callback) = RECORDER
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .as_ref()
+    {
+        callback(level, &message);
+    }
+}
+
+/// Sends every Qt warning, critical and fatal message with its level (`QtMsgType`: 1, 2, 3) to
+/// `callback`, on whichever thread Qt wrote it; the handler must be installed too.
+pub fn install_message_recorder(callback: Recorder) {
+    *RECORDER.lock().unwrap_or_else(PoisonError::into_inner) = Some(callback);
+    app_shim::message_recorder_install(recorder_trampoline as *const () as usize);
 }
 
 /// What the clipboard's change calls.

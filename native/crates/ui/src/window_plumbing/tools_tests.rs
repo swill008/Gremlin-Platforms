@@ -22,6 +22,14 @@ struct Fake {
     stuck: bool,
     /// `grab`'s answer.
     grabbed: String,
+    /// Trees the next `items` calls give, one per call (the last one stays).
+    script: RefCell<Vec<Value>>,
+    /// `scroll`'s answer and the QML Menu `read_menu` finds.
+    scrolled: Value,
+    menu: Option<Value>,
+    source: Option<String>,
+    /// How many windows `close_window` answers "stayed" for (by title: the History one).
+    stuck_title: Option<String>,
 }
 
 fn n(id: u64, classes: u32, name: &str, text: Option<&str>, children: Vec<Value>) -> Value {
@@ -114,6 +122,11 @@ fn fake() -> Fake {
         field: RefCell::new("3".into()),
         stuck: false,
         grabbed: "640x480".into(),
+        script: RefCell::new(Vec::new()),
+        scrolled: json!({"contentY": 120, "atStart": false, "atEnd": false}),
+        menu: None,
+        source: Some("WindowHistory.qml".into()),
+        stuck_title: None,
     }
 }
 
@@ -122,7 +135,13 @@ impl Seam for Fake {
         self.windows.clone()
     }
     fn items(&self, _window: usize) -> Option<Tree> {
-        parse_tree(&self.tree.to_string())
+        let mut script = self.script.borrow_mut();
+        let tree = match script.len() {
+            0 => self.tree.clone(),
+            1 => script[0].clone(),
+            _ => script.remove(0),
+        };
+        parse_tree(&tree.to_string())
     }
     fn geometry(&self, _window: usize) -> Option<(i64, i64, i64, i64)> {
         Some((100, 50, 300, 200))
@@ -184,7 +203,13 @@ impl Seam for Fake {
     }
     fn close_window(&self, window: usize) -> bool {
         self.sent.borrow_mut().push(format!("close {window}"));
-        self.stuck
+        let by_title = self.stuck_title.as_ref().and_then(|t| {
+            self.windows
+                .iter()
+                .find(|w| w.ptr == window)
+                .map(|w| &w.title == t)
+        });
+        by_title.unwrap_or(self.stuck)
     }
     fn press_later(&self, id: usize) {
         self.sent.borrow_mut().push(format!("press {id}"));
@@ -223,6 +248,27 @@ impl Seam for Fake {
         }
         *self.clipboard.borrow_mut() = text.to_owned();
         true
+    }
+    fn grab_rect(&self, window: usize, path: &str, rect: (i64, i64, i64, i64)) -> String {
+        self.sent
+            .borrow_mut()
+            .push(format!("grabrect {window} {path} {rect:?}"));
+        format!("{}x{}", rect.2, rect.3)
+    }
+    fn scroll(&self, id: usize, mode: i32, amount: f64, target: Option<usize>) -> Option<Value> {
+        self.sent
+            .borrow_mut()
+            .push(format!("scroll {id} {mode} {amount} {target:?}"));
+        Some(self.scrolled.clone())
+    }
+    fn read_menu(&self, _window: usize, name: &str) -> Option<Value> {
+        self.menu.clone().filter(|m| m["name"] == name)
+    }
+    fn window_source(&self, _window: usize) -> Option<String> {
+        self.source.clone()
+    }
+    fn animations_off(&self, off: bool) {
+        self.sent.borrow_mut().push(format!("animations {off}"));
     }
 }
 
@@ -970,4 +1016,655 @@ fn window_list_names_each_open_popup_in_a_shown_window() {
     let done = run(&f, "window.list", json!({})).unwrap();
     assert_eq!(done.result[2]["title"], json!("popup"));
     assert_eq!(done.result.as_array().unwrap().len(), 3);
+}
+
+// ---- control API batch 1: window calls ---------------------------------------------------------
+
+/// A window tree with a custom menu, a Qt menu with a separator and a sub menu, and a list.
+fn menu_tree() -> Value {
+    let mut copy = n(
+        12,
+        1,
+        "",
+        Some("Copy"),
+        vec![n(13, 16, "", Some("Copy"), vec![])],
+    );
+    copy["shortcut"] = json!("Ctrl+C");
+    let mut off = n(14, 1, "", Some("Delete"), vec![]);
+    off["enabled"] = json!(false);
+    let mut sep = n(15, 0, "", None, vec![]);
+    sep["separator"] = json!(true);
+    let mut more = n(16, 1, "", Some("More"), vec![]);
+    more["submenu"] = json!(true);
+    more["subOpen"] = json!(true);
+    let mut head = n(17, 1, "", Some("\u{25b8} Move to"), vec![]);
+    head["checked"] = json!(false);
+    let mut popup = n(11, class::POPUP, "", None, vec![copy, off, sep, more, head]);
+    popup["popup"] = json!("rowMenu");
+    popup["popupKind"] = json!("menu");
+    popup["popupTitle"] = json!("Row");
+    // A second popup: a dialog, not a menu.
+    let mut dialog = n(
+        20,
+        class::POPUP,
+        "",
+        None,
+        vec![n(21, 1, "", Some("OK"), vec![])],
+    );
+    dialog["popup"] = json!("saveDialog");
+    dialog["popupKind"] = json!("dialog");
+    n(0, 0, "", None, vec![popup, dialog])
+}
+
+#[test]
+fn popups_lists_each_open_popup_with_its_entries() {
+    let mut f = fake();
+    f.tree = menu_tree();
+    let done = run(&f, "window.popups", json!({"window": "history"})).unwrap();
+    let popups = done.result["popups"].as_array().unwrap();
+    assert_eq!(popups.len(), 2);
+    assert_eq!(popups[0]["name"], "rowMenu");
+    assert_eq!(popups[0]["kind"], "menu");
+    assert_eq!(popups[0]["window"], "History");
+    assert_eq!(popups[0]["title"], "Row");
+    assert_eq!(popups[1]["kind"], "dialog");
+    let items = popups[0]["items"].as_array().unwrap();
+    let texts: Vec<&str> = items.iter().map(|i| i["text"].as_str().unwrap()).collect();
+    assert_eq!(texts, ["Copy", "Delete", "", "More", "Move to"]);
+    assert_eq!(items[0]["shortcut"], "Ctrl+C");
+    assert_eq!(items[1]["enabled"], false);
+    assert_eq!(items[2]["separator"], true);
+    // A sub menu head by the Qt flag, and by the custom menu's mark.
+    assert_eq!(
+        (items[3]["submenu"].clone(), items[3]["open"].clone()),
+        (json!(true), json!(true))
+    );
+    assert_eq!(
+        (items[4]["submenu"].clone(), items[4]["open"].clone()),
+        (json!(true), json!(false))
+    );
+    // The dialog's own button is the dialog's, not the menu's.
+    assert_eq!(popups[1]["items"][0]["text"], "OK");
+}
+
+#[test]
+fn popups_is_an_empty_list_when_none_is_open_and_skips_hidden_windows() {
+    let mut f = fake();
+    f.tree = n(0, 0, "", None, vec![n(1, 1, "", Some("Apply"), vec![])]);
+    assert_eq!(
+        run(&f, "window.popups", json!({})).unwrap().result,
+        json!({"popups": []})
+    );
+    f.tree = menu_tree();
+    f.windows[0].visible = false;
+    f.windows[1].visible = false;
+    assert_eq!(
+        run(&f, "window.popups", json!({})).unwrap().result,
+        json!({"popups": []})
+    );
+    assert_eq!(
+        run(&f, "window.popups", json!({"window": "Nowhere"}))
+            .unwrap_err()
+            .code,
+        "not_found"
+    );
+}
+
+#[test]
+fn menu_read_gives_the_open_menus_only_and_a_named_menu_even_when_closed() {
+    let mut f = fake();
+    f.tree = menu_tree();
+    let open = run(&f, "menu.read", json!({"window": "main"}))
+        .unwrap()
+        .result;
+    let menus = open["menus"].as_array().unwrap();
+    assert_eq!(menus.len(), 1, "the dialog is not a menu: {open}");
+    assert_eq!(menus[0]["name"], "rowMenu");
+    assert_eq!(menus[0]["open"], true);
+    f.menu = Some(json!({"name": "fileMenu", "title": "File", "open": false, "items": []}));
+    let closed = run(&f, "menu.read", json!({"menu": "fileMenu"}))
+        .unwrap()
+        .result;
+    assert_eq!(closed["menus"][0]["title"], "File");
+    assert_eq!(closed["menus"][0]["window"], "Main");
+    assert_eq!(
+        run(&f, "menu.read", json!({"menu": "noMenu"}))
+            .unwrap_err()
+            .code,
+        "not_found"
+    );
+}
+
+#[test]
+fn find_returns_every_match_with_its_centre_and_none_is_not_an_error() {
+    let f = fake();
+    let by_name = run(
+        &f,
+        "window.find",
+        json!({"window": "main", "item": "count"}),
+    )
+    .unwrap()
+    .result;
+    let m = &by_name["matches"][0];
+    assert_eq!(
+        (m["name"].clone(), m["x"].clone(), m["width"].clone()),
+        (json!("count"), json!(80), json!(40))
+    );
+    assert_eq!(m["centre"], json!([100, 15]));
+    // By text, any case: the button's own row, not the text inside it.
+    let by_text = run(
+        &f,
+        "window.find",
+        json!({"window": "main", "item": "apply"}),
+    )
+    .unwrap()
+    .result;
+    assert_eq!(by_text["matches"].as_array().unwrap().len(), 1);
+    assert_eq!(by_text["matches"][0]["kind"], "button");
+    let none = run(
+        &f,
+        "window.find",
+        json!({"window": "main", "item": "Nothing here"}),
+    )
+    .unwrap()
+    .result;
+    assert_eq!(none, json!({"matches": []}));
+    // Several with one name are all returned (pick_any would refuse).
+    let mut f2 = fake();
+    f2.tree = n(
+        0,
+        0,
+        "",
+        None,
+        vec![
+            n(1, 1, "go", Some("A"), vec![]),
+            n(2, 1, "go", Some("B"), vec![]),
+        ],
+    );
+    let two = run(&f2, "window.find", json!({"window": "main", "item": "go"}))
+        .unwrap()
+        .result;
+    assert_eq!(two["matches"].as_array().unwrap().len(), 2);
+    let one = run(
+        &f2,
+        "window.find",
+        json!({"window": "main", "item": "go", "limit": 1}),
+    )
+    .unwrap()
+    .result;
+    assert_eq!(one["matches"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        run(
+            &f2,
+            "window.find",
+            json!({"window": "main", "item": "go", "by": "x"})
+        )
+        .unwrap_err()
+        .code,
+        "bad_args"
+    );
+}
+
+fn list_tree() -> Value {
+    let mut list = n(
+        1,
+        class::FLICKABLE,
+        "rows",
+        None,
+        vec![n(2, 16, "", Some("Row 40"), vec![])],
+    );
+    list["value"] = json!(null);
+    n(
+        0,
+        0,
+        "",
+        None,
+        vec![list, n(3, 16, "", Some("Outside"), vec![])],
+    )
+}
+
+#[test]
+fn scroll_finds_the_list_around_the_target_and_passes_the_mode() {
+    let mut f = fake();
+    f.tree = list_tree();
+    let done = run(
+        &f,
+        "window.scroll",
+        json!({"window": "main", "target": "Row 40"}),
+    )
+    .unwrap();
+    assert_eq!(done.result["scrolled"], true);
+    assert_eq!(done.result["contentY"], 120);
+    assert_eq!(done.log.as_deref(), Some("Scrolled 'Row 40' in 'Main'"));
+    run(
+        &f,
+        "window.scroll",
+        json!({"window": "main", "item": "rows", "to": "bottom"}),
+    )
+    .unwrap();
+    run(&f, "window.scroll", json!({"window": "main", "by": -50})).unwrap();
+    run(&f, "window.scroll", json!({"window": "main", "by": "page"})).unwrap();
+    let sent = f.sent.borrow();
+    assert_eq!(sent[0], "scroll 1 3 0 Some(2)");
+    assert_eq!(sent[1], "scroll 1 2 0 None");
+    assert_eq!(sent[2], "scroll 1 0 -50 None");
+    assert_eq!(sent[3], "scroll 1 4 1 None");
+}
+
+#[test]
+fn scroll_refuses_what_is_not_in_a_list_and_bad_arguments() {
+    let mut f = fake();
+    f.tree = list_tree();
+    let e = run(
+        &f,
+        "window.scroll",
+        json!({"window": "main", "target": "Outside"}),
+    )
+    .unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        ("'Outside' is not in a scrolling list.", "refused")
+    );
+    assert_eq!(
+        run(&f, "window.scroll", json!({"window": "main"}))
+            .unwrap_err()
+            .code,
+        "bad_args"
+    );
+    assert_eq!(
+        run(
+            &f,
+            "window.scroll",
+            json!({"window": "main", "to": "top", "by": 3})
+        )
+        .unwrap_err()
+        .code,
+        "bad_args"
+    );
+    assert_eq!(
+        run(&f, "window.scroll", json!({"window": "main", "to": "item"}))
+            .unwrap_err()
+            .code,
+        "bad_args"
+    );
+    assert_eq!(
+        run(
+            &f,
+            "window.scroll",
+            json!({"window": "main", "target": "Nope"})
+        )
+        .unwrap_err()
+        .code,
+        "not_found"
+    );
+    // No list at all in the window.
+    let g = fake();
+    assert_eq!(
+        run(&g, "window.scroll", json!({"window": "main", "to": "top"}))
+            .unwrap_err()
+            .code,
+        "refused"
+    );
+    assert!(f.sent.borrow().is_empty(), "nothing reached Qt");
+}
+
+#[test]
+fn close_all_closes_every_window_but_the_main_one_and_lists_the_stayers() {
+    let mut f = fake();
+    f.windows.push(WinInfo {
+        ptr: 33,
+        title: "Search".into(),
+        visible: true,
+        main: false,
+    });
+    f.windows.push(WinInfo {
+        ptr: 44,
+        title: "Hidden".into(),
+        visible: false,
+        main: false,
+    });
+    f.stuck_title = Some("History".into());
+    let done = run(&f, "window.close_all", json!({})).unwrap();
+    assert_eq!(done.result["closed"], json!(["Search"]));
+    assert_eq!(done.result["stayed"], json!(["History"]));
+    assert_eq!(done.log.as_deref(), Some("Closed windows 'Search'"));
+    // Newest first; the main window and the hidden one are never touched.
+    assert_eq!(*f.sent.borrow(), ["close 33", "close 22"]);
+    let e = fake();
+    let none = run(&e, "window.close_all", json!({})).unwrap();
+    assert_eq!(none.result["closed"], json!(["History"]));
+    let alone = Fake {
+        windows: vec![e.windows[0].clone()],
+        ..fake()
+    };
+    let nothing = run(&alone, "window.close_all", json!({})).unwrap();
+    assert_eq!(
+        (nothing.result["closed"].clone(), nothing.log),
+        (json!([]), None)
+    );
+}
+
+#[test]
+fn screenshot_of_an_item_crops_to_its_rectangle_with_a_margin_inside_the_window() {
+    let f = fake();
+    let done = run(
+        &f,
+        "window.screenshot",
+        json!({"window": "main", "path": "C:/shots/a.png", "item": "count", "margin": 5}),
+    )
+    .unwrap();
+    // "count": x 80, y 5, 40x20; window 300x200; margin 5 clamps at the top edge.
+    assert_eq!(done.result["rect"], json!([75, 0, 50, 30]));
+    assert_eq!(done.result["item"], "count");
+    assert_eq!(done.result["width"], 50);
+    assert_eq!(
+        f.sent.borrow()[0],
+        "grabrect 11 C:/shots/a.png (75, 0, 50, 30)"
+    );
+    // Without item the whole window as before.
+    let whole = run(
+        &f,
+        "window.screenshot",
+        json!({"window": "main", "path": "C:/shots/b.png"}),
+    )
+    .unwrap();
+    assert_eq!(
+        whole.result,
+        json!({"path": "C:/shots/b.png", "width": 640, "height": 480})
+    );
+}
+
+#[test]
+fn screenshot_of_an_item_refuses_one_that_is_not_shown_or_unknown() {
+    let mut f = fake();
+    f.tree = n(
+        0,
+        0,
+        "",
+        None,
+        vec![{
+            let mut z = n(1, 1, "zero", Some("Zero"), vec![]);
+            z["width"] = json!(0);
+            z
+        }],
+    );
+    let e = run(
+        &f,
+        "window.screenshot",
+        json!({"window": "main", "path": "C:/s/a.png", "item": "zero"}),
+    )
+    .unwrap_err();
+    assert_eq!(e.code, "not_ready");
+    let e = run(
+        &f,
+        "window.screenshot",
+        json!({"window": "main", "path": "C:/s/a.png", "item": "none"}),
+    )
+    .unwrap_err();
+    assert_eq!(e.code, "not_found");
+    let e = run(
+        &f,
+        "window.screenshot",
+        json!({"window": "main", "path": "C:/s/a.png", "item": "zero", "margin": 999}),
+    )
+    .unwrap_err();
+    assert_eq!(e.code, "bad_args");
+}
+
+#[test]
+fn animations_call_sets_the_switch() {
+    let f = fake();
+    assert_eq!(
+        run(&f, "test.animations", json!({})).unwrap().result,
+        json!({"animations": false})
+    );
+    assert_eq!(
+        run(&f, "test.animations", json!({"off": false}))
+            .unwrap()
+            .result,
+        json!({"animations": true})
+    );
+    assert_eq!(*f.sent.borrow(), ["animations true", "animations false"]);
+    assert_eq!(
+        run(&f, "test.animations", json!({"off": "x"}))
+            .unwrap_err()
+            .code,
+        "bad_args"
+    );
+}
+
+// ---- window.wait -------------------------------------------------------------------------------
+
+fn waiter(args: Value) -> Waiter {
+    Waiter::new(&args, "Gremlin-Platforms R2 1.0").unwrap()
+}
+
+fn looks(w: &mut Waiter, f: &Fake, max: usize) -> Option<(usize, Value)> {
+    for i in 1..=max {
+        if let Some(v) = w.poll(f).unwrap() {
+            return Some((i, v));
+        }
+    }
+    None
+}
+
+#[test]
+fn wait_for_an_item_that_shows_up_on_the_third_look() {
+    let f = fake();
+    let empty = n(0, 0, "", None, vec![]);
+    let with = n(
+        0,
+        0,
+        "",
+        None,
+        vec![n(1, 1, "saveBtn", Some("Save"), vec![])],
+    );
+    *f.script.borrow_mut() = vec![empty.clone(), empty, with];
+    let mut w = waiter(json!({"window": "main", "item": "saveBtn"}));
+    let (looks_taken, answer) = looks(&mut w, &f, 10).unwrap();
+    assert_eq!(looks_taken, 3);
+    assert_eq!(answer["matched"], true);
+    assert_eq!(answer["items"][0]["name"], "saveBtn");
+}
+
+#[test]
+fn wait_for_text_enabled_gone_and_popup() {
+    let f = fake();
+    // Text anywhere, any case, a part of a line.
+    let mut w = waiter(json!({"window": "main", "text": "changed MODE"}));
+    assert!(looks(&mut w, &f, 1).is_some());
+    let mut w = waiter(json!({"window": "main", "text": "not there"}));
+    assert!(looks(&mut w, &f, 3).is_none());
+    // Enabled: "Locked" is turned off; waiting for it turned on does not match, off does.
+    let mut w = waiter(json!({"window": "main", "item": "Locked", "enabled": true}));
+    assert!(looks(&mut w, &f, 2).is_none());
+    let mut w = waiter(json!({"window": "main", "item": "Locked", "enabled": false}));
+    assert!(looks(&mut w, &f, 1).is_some());
+    // Gone: an item that is not there at once matches; one that is there does not.
+    let mut w = waiter(json!({"window": "main", "item": "Missing", "gone": true}));
+    assert!(looks(&mut w, &f, 1).is_some());
+    let mut w = waiter(json!({"window": "main", "item": "Apply", "gone": true}));
+    assert!(looks(&mut w, &f, 2).is_none());
+    // A popup by its name.
+    let mut w = waiter(json!({"window": "main", "popup": "rowMenu"}));
+    assert!(looks(&mut w, &f, 1).is_some());
+    let mut w = waiter(json!({"window": "main", "popup": "otherMenu"}));
+    assert!(looks(&mut w, &f, 1).is_none());
+}
+
+#[test]
+fn wait_stable_needs_two_equal_looks() {
+    let f = fake();
+    let a = n(
+        0,
+        0,
+        "",
+        None,
+        vec![n(1, 1, "slide", Some("Panel"), vec![])],
+    );
+    let mut b = a.clone();
+    b["children"][0]["x"] = json!(500);
+    *f.script.borrow_mut() = vec![a.clone(), b.clone(), b];
+    let mut w = waiter(json!({"window": "main", "item": "slide", "stable": true}));
+    let (taken, _) = looks(&mut w, &f, 10).unwrap();
+    // look 1 sets the first picture, look 2 differs (it moved), look 3 equals look 2.
+    assert_eq!(taken, 3);
+}
+
+#[test]
+fn wait_for_a_window_that_opens_later_and_one_that_closes() {
+    let mut f = fake();
+    f.windows[1].visible = false; // History is not shown yet
+    let mut w = waiter(json!({"window": "history"}));
+    assert!(looks(&mut w, &f, 2).is_none());
+    f.windows[1].visible = true;
+    assert!(looks(&mut w, &f, 1).is_some());
+    // It closes under a wait for something else: not_found, not a silent loop.
+    f.windows[1].visible = false;
+    let mut w2 = waiter(json!({"window": "history", "text": "zzz"}));
+    f.windows[1].visible = true;
+    assert!(w2.poll(&f).unwrap().is_none());
+    f.windows[1].visible = false;
+    assert_eq!(w2.poll(&f).unwrap_err().code, "not_found");
+    // Waiting for the window to go.
+    let mut gone = waiter(json!({"window": "history", "gone": true}));
+    assert!(gone.poll(&f).unwrap().is_some());
+}
+
+#[test]
+fn wait_timeout_names_the_condition_and_what_was_last_seen() {
+    let f = fake();
+    let mut w = waiter(json!({"window": "main", "item": "Nowhere"}));
+    assert!(w.poll(&f).unwrap().is_none());
+    let e = w.timeout_error(250);
+    assert_eq!(e.code, "timeout");
+    assert!(
+        e.text
+            .starts_with("Waited 250 ms in 'main' for item 'Nowhere' to show; last seen: "),
+        "{}",
+        e.text
+    );
+    assert!(e.text.contains("Changed mode"), "{}", e.text);
+}
+
+#[test]
+fn wait_arguments_are_checked() {
+    let args = |v: Value| Waiter::new(&v, "P").unwrap_err().code;
+    assert_eq!(args(json!({})), "bad_args");
+    assert_eq!(args(json!({"window": "main", "enabled": true})), "bad_args");
+    assert_eq!(
+        args(json!({"window": "main", "item": "a", "enabled": true, "gone": true})),
+        "bad_args"
+    );
+    assert_eq!(
+        args(json!({"window": "main", "timeout_ms": 30001})),
+        "bad_args"
+    );
+    assert_eq!(args(json!({"window": "main", "stable": "yes"})), "bad_args");
+    assert_eq!(wait_timeout_ms(&json!({})).unwrap(), 10_000);
+    assert_eq!(
+        wait_timeout_ms(&json!({"timeout_ms": 30000})).unwrap(),
+        30_000
+    );
+}
+
+// ---- window.errors -----------------------------------------------------------------------------
+
+#[test]
+fn error_ring_parses_the_qml_file_bounds_itself_and_keeps_only_warnings_up() {
+    let mut r = ErrorRing::new();
+    r.record(0, "debug line");
+    r.record(4, "info line");
+    assert_eq!(r.last(), 0);
+    r.record(
+        1,
+        "qrc:/qml/WindowHistory.qml:12:5: TypeError: Cannot read property 'x' of null",
+    );
+    r.record(
+        2,
+        "qml: file:///C:/x y/SidePanel.qml:7: Binding loop detected",
+    );
+    r.record(3, "plain fatal");
+    let all = r.after(0);
+    assert_eq!(all.len(), 3);
+    assert_eq!(
+        (all[0].level, all[0].component.as_str(), all[0].line),
+        ("warning", "WindowHistory.qml", 12)
+    );
+    assert_eq!((all[1].level, all[1].line), ("critical", 7));
+    assert_eq!((all[2].level, all[2].component.as_str()), ("fatal", ""));
+    assert_eq!(r.after(2).len(), 1);
+    for i in 0..ERROR_RING_MAX + 20 {
+        r.record(1, &format!("m {i}"));
+    }
+    let kept = r.after(0);
+    assert_eq!(kept.len(), ERROR_RING_MAX);
+    assert_eq!(kept.last().unwrap().seq, r.last());
+    r.clear();
+    assert!(r.after(0).is_empty());
+    assert!(r.last() > 500, "numbers go on after a clear");
+}
+
+#[test]
+fn window_errors_filters_by_window_component_since_and_the_allow_list() {
+    let f = fake();
+    // The ring is process-wide: use unique marker texts and `since` from the start of the test.
+    let before = run(&f, "window.errors", json!({})).unwrap().result["next"]
+        .as_u64()
+        .unwrap();
+    record_message(1, "qrc:/qml/WindowHistory.qml:3:1: ZZ-one TypeError");
+    record_message(1, "qrc:/qml/WindowSearch.qml:9:2: ZZ-two Binding loop");
+    record_message(
+        1,
+        "This plugin does not support propagateSizeHints() ZZ-three",
+    );
+    record_message(0, "ZZ-debug is not kept");
+    let got = run(&f, "window.errors", json!({"since": before}))
+        .unwrap()
+        .result;
+    let texts: Vec<&str> = got["errors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["text"].as_str().unwrap())
+        .collect();
+    assert_eq!(texts.len(), 2, "the known benign line is hidden: {got}");
+    assert_eq!(got["hidden_benign"], 1);
+    let all = run(&f, "window.errors", json!({"since": before, "all": true}))
+        .unwrap()
+        .result;
+    assert_eq!(all["errors"].as_array().unwrap().len(), 3);
+    // The window History was made from WindowHistory.qml.
+    let win = run(
+        &f,
+        "window.errors",
+        json!({"since": before, "window": "history"}),
+    )
+    .unwrap()
+    .result;
+    assert_eq!(win["errors"].as_array().unwrap().len(), 1);
+    assert_eq!(win["errors"][0]["component"], "WindowHistory.qml");
+    let comp = run(
+        &f,
+        "window.errors",
+        json!({"since": before, "component": "search"}),
+    )
+    .unwrap()
+    .result;
+    assert_eq!(comp["errors"].as_array().unwrap().len(), 1);
+    // Added allow-list entries hide a line too.
+    let allowed = run(
+        &f,
+        "window.errors",
+        json!({"since": before, "allow": ["binding loop"]}),
+    )
+    .unwrap()
+    .result;
+    assert_eq!(allowed["errors"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        run(&f, "window.errors", json!({"allow": "x"}))
+            .unwrap_err()
+            .code,
+        "bad_args"
+    );
 }

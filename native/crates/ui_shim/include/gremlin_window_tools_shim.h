@@ -83,4 +83,21 @@ rust::String folder_of(rust::Str path);
 // window.screenshot: grabWindow() saved to `path`: "null", "nosave" or "<width>x<height>".
 rust::String grab_window(std::size_t window, rust::Str path);
 
+// window.screenshot with an item: the window's grab cropped to (x, y, width, height) in window
+// pixels, saved to `path`: "null", "nosave", "empty" or "<width>x<height>".
+rust::String grab_window_rect(std::size_t window, rust::Str path, std::int32_t x,
+                              std::int32_t y, std::int32_t width, std::int32_t height);
+// window.scroll on flickable `id` of the last walk. mode 0 by `amount` pixels, 1 to the top, 2 to
+// the bottom, 3 until item `target` (last walk, -1 none) shows, 4 by `amount` pages. JSON
+// {"contentY","atStart","atEnd","visibleAfter"?}; {"refused"} when it is no flickable; "null"
+// when an item is gone.
+rust::String scroll_item(std::int32_t id, std::int32_t mode, double amount, std::int32_t target);
+// menu.read: the QML Menu called `name` under the window as JSON, "null" when there is none.
+rust::String menu_read(std::size_t window, rust::Str name);
+// The QML file the window was made from ("WindowHistory.qml"), "" when unknown.
+rust::String window_source(std::size_t window);
+// test.animations: while `off`, each walk of a window's items first finishes its running QML
+// animations (endless ones excepted).
+void animations_set(bool off);
+
 }  // namespace gremlin_window_tools

@@ -18,14 +18,17 @@
 #include <QtGui/QColor>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QImage>
+#include <QtGui/QKeySequence>
 #include <QtGui/QKeyEvent>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QWindow>
 #include <QtQml/QQmlApplicationEngine>
+#include <QtQml/QQmlContext>
 #include <QtQml/QQmlEngine>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
 
+#include <atomic>
 #include <cmath>
 #include <map>
 #include <vector>
@@ -52,7 +55,8 @@ const std::pair<const char*, int> kClasses[] = {
     {"QQuickAbstractButton", 1}, {"QQuickMouseArea", 2},  {"QQuickTextInput", 4},
     {"QQuickTextEdit", 8},       {"QQuickText", 16},      {"QQuickSpinBox", 32},
     {"QQuickLoader", 64},        {"QQuickComboBox", 128}, {"QQuickSlider", 256},
-    {"QQuickTabBar", 512},       {"QQuickPopupItem", 1024}};
+    {"QQuickTabBar", 512},       {"QQuickPopupItem", 1024},
+    {"QQuickFlickable", 2048}};
 
 std::vector<QPointer<QQuickItem>> g_items;
 int g_clock = 100000;  // the mouse events' clock (ms)
@@ -159,6 +163,22 @@ QJsonValue value_of(const QQuickItem* item, int classes)
     return QJsonValue();
 }
 
+// Test mode: a running QML animation is finished before each walk (test.animations).
+std::atomic<bool> g_animations_off{false};
+void finish_animations(QQuickWindow* w);
+
+// The shortcut a menu item shows (its action's), "" for none.
+QString shortcut_of(const QQuickItem* item)
+{
+    const QObject* action = item->property("action").value<QObject*>();
+    if (action == nullptr)
+        return QString();
+    const QVariant shortcut = action->property("shortcut");
+    return shortcut.canConvert<QKeySequence>()
+        ? shortcut.value<QKeySequence>().toString(QKeySequence::NativeText)
+        : shortcut.toString();
+}
+
 // Python's _walk (window_plumbing.cpp cw_node) with the details: an item hidden (or of
 // opacity 0) is left out with everything under it.
 QJsonValue node(QQuickItem* item)
@@ -211,6 +231,34 @@ QJsonValue node(QQuickItem* item)
         const QObject* popup = item->parent();
         const QString name = popup != nullptr ? popup->objectName() : QString();
         o.insert(QStringLiteral("popup"), name.isEmpty() ? QStringLiteral("popup") : name);
+        if (popup != nullptr) {
+            const bool is_menu = popup->inherits("QQuickMenu");
+            o.insert(QStringLiteral("popupKind"),
+                     is_menu ? QStringLiteral("menu")
+                             : (popup->inherits("QQuickDialog") ? QStringLiteral("dialog")
+                                                                : QString()));
+            if (is_menu) {
+                o.insert(QStringLiteral("popupTitle"), popup->property("title").toString());
+                const QObject* parent_menu = popup->property("parentMenu").value<QObject*>();
+                if (parent_menu != nullptr) {
+                    o.insert(QStringLiteral("parentMenu"),
+                             parent_menu->objectName().isEmpty() ? QStringLiteral("popup")
+                                                                 : parent_menu->objectName());
+                }
+            }
+        }
+    }
+    if (item->inherits("QQuickMenuSeparator"))
+        o.insert(QStringLiteral("separator"), true);
+    if (item->inherits("QQuickMenuItem")) {
+        const QObject* sub = item->property("subMenu").value<QObject*>();
+        if (sub != nullptr) {
+            o.insert(QStringLiteral("submenu"), true);
+            o.insert(QStringLiteral("subOpen"), sub->property("visible").toBool());
+        }
+        const QString shortcut = shortcut_of(item);
+        if (!shortcut.isEmpty())
+            o.insert(QStringLiteral("shortcut"), shortcut);
     }
     o.insert(QStringLiteral("value"), value_of(item, classes));
     o.insert(QStringLiteral("children"), children);
@@ -268,6 +316,8 @@ rust::String items_json(std::size_t window)
     QQuickWindow* w = window_of(window);
     if (w == nullptr)
         return rust::String("null");
+    if (g_animations_off.load())
+        finish_animations(w);
     QQuickItem* content = w->contentItem();
     QQuickItem* root = content->parentItem() != nullptr ? content->parentItem() : content;
     return compact(node(root));
@@ -454,6 +504,54 @@ QList<QPointer<QObject>> objects_under(QQuickWindow* w, const char* cls)
         }
     }
     return out;
+}
+
+// Test mode: every running QML animation (a Behavior's, a NumberAnimation ...) goes to its end
+// values at once, as `complete()` does; an endless one (an indicator) is left running.
+// Qt Controls' own popup and scroll bar transitions are not QML animation objects and stay.
+void finish_animations(QQuickWindow* w)
+{
+    for (const QPointer<QObject>& animation : objects_under(w, "QQuickAbstractAnimation")) {
+        if (animation.isNull() || !animation->property("running").toBool())
+            continue;
+        if (animation->property("loops").toInt() == -2)
+            continue;
+        QMetaObject::invokeMethod(animation.data(), "complete");
+    }
+}
+
+// A QML Menu as data: {name, title, open, items:[{text, name, enabled, checked, shortcut,
+// separator, submenu, submenu_items}]}; sub menus nest to `depth` 4.
+QJsonObject menu_json(QObject* menu, int depth)
+{
+    QJsonArray items;
+    const int count = menu->property("count").toInt();
+    for (int i = 0; i < count; ++i) {
+        QQuickItem* it = nullptr;
+        QMetaObject::invokeMethod(menu, "itemAt", Q_RETURN_ARG(QQuickItem*, it), Q_ARG(int, i));
+        if (it == nullptr)
+            continue;
+        QJsonObject entry;
+        const bool separator = it->inherits("QQuickMenuSeparator");
+        entry.insert(QStringLiteral("text"), it->property("text").toString());
+        entry.insert(QStringLiteral("name"), it->objectName());
+        entry.insert(QStringLiteral("enabled"), !separator && it->isEnabled());
+        entry.insert(QStringLiteral("checked"), it->property("checked").toBool());
+        entry.insert(QStringLiteral("shortcut"), shortcut_of(it));
+        entry.insert(QStringLiteral("separator"), separator);
+        QObject* sub = it->property("subMenu").value<QObject*>();
+        entry.insert(QStringLiteral("submenu"), sub != nullptr);
+        if (sub != nullptr && depth < 4)
+            entry.insert(QStringLiteral("submenu_items"),
+                         menu_json(sub, depth + 1).value(QStringLiteral("items")));
+        items.append(entry);
+    }
+    QJsonObject o;
+    o.insert(QStringLiteral("name"), menu->objectName());
+    o.insert(QStringLiteral("title"), menu->property("title").toString());
+    o.insert(QStringLiteral("open"), menu->property("visible").toBool());
+    o.insert(QStringLiteral("items"), items);
+    return o;
 }
 
 // Answers each shown QML FileDialog / FolderDialog once (test mode).
@@ -714,6 +812,118 @@ rust::String grab_window(std::size_t window, rust::Str path)
     if (!image.save(qtext(path)))
         return rust::String("nosave");
     return rtext(QStringLiteral("%1x%2").arg(image.width()).arg(image.height()));
+}
+
+rust::String grab_window_rect(std::size_t window, rust::Str path, std::int32_t x,
+                              std::int32_t y, std::int32_t width, std::int32_t height)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return rust::String("null");
+    QImage image;
+    {
+        gremlin_debug_frame::HiddenFrames hidden(w);
+        image = w->grabWindow();
+    }
+    if (image.isNull())
+        return rust::String("null");
+    // The rectangle is in the window's own pixels; the picture may have more per pixel.
+    const qreal ratio = image.devicePixelRatio();
+    const QRect rect = QRect(qRound(x * ratio), qRound(y * ratio), qRound(width * ratio),
+                             qRound(height * ratio))
+                           .intersected(image.rect());
+    if (rect.isEmpty())
+        return rust::String("empty");
+    const QImage part = image.copy(rect);
+    if (!part.save(qtext(path)))
+        return rust::String("nosave");
+    return rtext(QStringLiteral("%1x%2")
+                     .arg(qRound(part.width() / ratio))
+                     .arg(qRound(part.height() / ratio)));
+}
+
+rust::String scroll_item(std::int32_t id, std::int32_t mode, double amount, std::int32_t target)
+{
+    QQuickItem* flick = item_of(id);
+    if (flick == nullptr)
+        return rust::String("null");
+    auto* content = flick->property("contentItem").value<QQuickItem*>();
+    const QVariant current = flick->property("contentY");
+    if (!current.isValid() || content == nullptr) {
+        return compact(QJsonObject{{QStringLiteral("refused"),
+                                    QStringLiteral("The item is not a scrolling list.")}});
+    }
+    QQuickItem* goal = target >= 0 ? item_of(target) : nullptr;
+    const double view = flick->height();
+    const double origin = flick->property("originY").toDouble();
+    const double top = origin - flick->property("topMargin").toDouble();
+    const double bottom =
+        qMax(top, origin + flick->property("contentHeight").toDouble() +
+                      flick->property("bottomMargin").toDouble() - view);
+    const auto area = [&]() {
+        return goal->mapRectToItem(content, QRectF(0, 0, goal->width(), goal->height()));
+    };
+    const double now = current.toDouble();
+    double to = now;
+    if (mode == 0) {
+        to = now + amount;
+    } else if (mode == 1) {
+        to = top;
+    } else if (mode == 2) {
+        to = bottom;
+    } else if (mode == 3) {
+        if (goal == nullptr)
+            return rust::String("null");
+        const QRectF r = area();
+        if (r.top() < now)
+            to = r.top();
+        else if (r.bottom() > now + view)
+            to = r.bottom() - view;
+    } else if (mode == 4) {
+        to = now + amount * view;
+    }
+    to = qBound(top, to, bottom);
+    QMetaObject::invokeMethod(flick, "cancelFlick");
+    flick->setProperty("contentY", to);
+    QMetaObject::invokeMethod(flick, "returnToBounds");
+    const double after = flick->property("contentY").toDouble();
+    QJsonObject o;
+    o.insert(QStringLiteral("contentY"), std::round(after));
+    o.insert(QStringLiteral("atStart"), after <= top + 0.5);
+    o.insert(QStringLiteral("atEnd"), after >= bottom - 0.5);
+    if (goal != nullptr) {
+        const QRectF r = area();
+        o.insert(QStringLiteral("visibleAfter"),
+                 r.top() >= after - 0.5 && r.bottom() <= after + view + 0.5);
+    }
+    return compact(o);
+}
+
+rust::String menu_read(std::size_t window, rust::Str name)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return rust::String("null");
+    const QString want = qtext(name);
+    for (const QPointer<QObject>& menu : objects_under(w, "QQuickMenu")) {
+        if (!menu.isNull() && menu->objectName() == want)
+            return compact(menu_json(menu.data(), 0));
+    }
+    return rust::String("null");
+}
+
+rust::String window_source(std::size_t window)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return rust::String();
+    const QQmlContext* context = qmlContext(w);
+    return context != nullptr ? rtext(context->baseUrl().fileName()) : rust::String();
+}
+
+void animations_set(bool off)
+{
+    g_animations_off.store(off);
 }
 
 }  // namespace gremlin_window_tools

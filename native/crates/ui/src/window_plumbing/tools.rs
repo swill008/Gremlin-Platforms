@@ -7,6 +7,9 @@
 //! half is `gremlin_ui_shim::window_tools_ffi` (`ui_shim/src/window_tools.cpp`), reached by
 //! [`qt::QtSeam`]. The program calls [`call`] with its windows. Names and errors follow `windows.rs` (13 S25, S27).
 
+use std::collections::VecDeque;
+use std::sync::Mutex;
+
 use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
 
@@ -18,6 +21,7 @@ pub mod class {
     pub const SLIDER: u32 = 256; // QQuickSlider
     pub const TAB_BAR: u32 = 512; // QQuickTabBar
     pub const POPUP: u32 = 1024; // QQuickPopupItem (a Popup's or Menu's item)
+    pub const FLICKABLE: u32 = 2048; // QQuickFlickable (a Flickable, ListView, GridView)
 }
 
 /// At most this many keys in one `window.key`.
@@ -60,6 +64,17 @@ pub struct Extra {
     /// A side panel's `open` and `panelWidth`, for an item that declares both (S52).
     pub open: Option<bool>,
     pub panel_width: Option<f64>,
+    /// A popup's own item: "menu" (a QQuickMenu), "dialog" (a QQuickDialog) or "" (other); its
+    /// parent menu's name and its title.
+    pub popup_kind: String,
+    pub parent_menu: Option<String>,
+    pub popup_title: String,
+    /// A menu's separator, a menu item that opens a sub menu (and whether that is shown) and
+    /// the shortcut a menu item shows.
+    pub separator: bool,
+    pub submenu: bool,
+    pub sub_open: bool,
+    pub shortcut: String,
 }
 
 /// A window's shown items: the tree (ids are pre-order, as the C++ walk numbers them) and
@@ -95,6 +110,13 @@ fn node(v: &Value, extra: &mut Vec<Extra>) -> Item {
         opacity: v["opacity"].as_f64().unwrap_or(1.0),
         open: v["open"].as_bool(),
         panel_width: v["panelWidth"].as_f64(),
+        popup_kind: v["popupKind"].as_str().unwrap_or("").to_owned(),
+        parent_menu: text("parentMenu"),
+        popup_title: v["popupTitle"].as_str().unwrap_or("").to_owned(),
+        separator: v["separator"].as_bool().unwrap_or(false),
+        submenu: v["submenu"].as_bool().unwrap_or(false),
+        sub_open: v["subOpen"].as_bool().unwrap_or(false),
+        shortcut: v["shortcut"].as_str().unwrap_or("").to_owned(),
     };
     Item {
         id,
@@ -562,6 +584,22 @@ pub trait Seam {
     fn folder_of(&self, path: &str) -> (bool, String);
     /// `grabWindow()` saved to `path`: "null", "nosave" or "<width>x<height>".
     fn grab(&self, window: usize, path: &str) -> String;
+    /// `grabWindow()` cropped to (x, y, width, height) in window pixels, saved to `path`:
+    /// "null", "nosave", "empty" (nothing left of the rectangle) or "<width>x<height>".
+    fn grab_rect(&self, window: usize, path: &str, rect: (i64, i64, i64, i64)) -> String;
+    /// `window.scroll` on the flickable `id` (last walk). `mode`: 0 by `amount` pixels, 1 to the
+    /// top, 2 to the bottom, 3 until item `target` (last walk) shows, 4 by `amount` pages.
+    /// JSON {"contentY","atStart","atEnd","visibleAfter"?}, {"refused": text} when `id`
+    /// is no flickable, None when an item is gone.
+    fn scroll(&self, id: usize, mode: i32, amount: f64, target: Option<usize>) -> Option<Value>;
+    /// A QML Menu called `name` under the window, read as data (open or not): JSON {"name",
+    /// "title","open","items":[{"text","name","enabled","checked","shortcut","separator",
+    /// "submenu","submenu_items"}]}; None when there is none.
+    fn read_menu(&self, window: usize, name: &str) -> Option<Value>;
+    /// The QML file the window's root was made from ("WindowHistory.qml"), None when unknown.
+    fn window_source(&self, window: usize) -> Option<String>;
+    /// Test mode: from now on a running QML animation is finished before each item walk.
+    fn animations_off(&self, off: bool);
 }
 
 /// A call's answer and the system log line it writes (" by API" is the caller's).
@@ -1100,8 +1138,45 @@ fn screenshot_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done,
             "not_ready",
         ));
     }
-    let grabbed = seam.grab(win.ptr, path);
+    let mut shown_item: Option<(String, [i64; 4])> = None;
+    let grabbed = if let Some(name) = opt_text(args, "item") {
+        let margin = match args.get("margin") {
+            None | Some(Value::Null) => 0,
+            Some(v) => match v.as_i64() {
+                Some(n @ 0..=200) => n,
+                _ => return Err(bad("window.screenshot margin is 0-200.".into())),
+            },
+        };
+        let tree = tree_of(seam, &win)?;
+        let id = pick_any(&tree, name, &win.title)?;
+        let e = tree.extra(id);
+        let shown = tree
+            .find(id)
+            .map(|(it, up)| label(it, &up))
+            .filter(|l| !l.is_empty())
+            .unwrap_or_else(|| name.to_owned());
+        let (_, _, gw, gh) = seam.geometry(win.ptr).unwrap_or((0, 0, 0, 0));
+        let (x0, y0) = ((e.x - margin).max(0), (e.y - margin).max(0));
+        let (x1, y1) = (
+            (e.x + e.width + margin).min(gw),
+            (e.y + e.height + margin).min(gh),
+        );
+        if e.width <= 0 || e.height <= 0 || x1 <= x0 || y1 <= y0 {
+            return Err(err(
+                format!("{} isn't shown in {}.", cw::q(&shown), cw::q(&win.title)),
+                "not_ready",
+            ));
+        }
+        shown_item = Some((shown, [x0, y0, x1 - x0, y1 - y0]));
+        seam.grab_rect(win.ptr, path, (x0, y0, x1 - x0, y1 - y0))
+    } else {
+        seam.grab(win.ptr, path)
+    };
     match grabbed.as_str() {
+        "empty" => Err(err(
+            format!("Nothing of the item is shown in {}.", cw::q(&win.title)),
+            "not_ready",
+        )),
         "null" => Err(err(
             format!("Couldn't take a picture of {}.", cw::q(&win.title)),
             "failed",
@@ -1112,7 +1187,12 @@ fn screenshot_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done,
                 .split_once('x')
                 .and_then(|(w, h)| Some((w.parse::<i64>().ok()?, h.parse::<i64>().ok()?)))
                 .unwrap_or((0, 0));
-            done(json!({"path": path, "width": w, "height": h}), None)
+            let mut result = json!({"path": path, "width": w, "height": h});
+            if let Some((label, rect)) = shown_item {
+                result["item"] = json!(label);
+                result["rect"] = json!(rect);
+            }
+            done(result, None)
         }
     }
 }
@@ -1183,6 +1263,851 @@ fn fire_timers_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done
     done(json!({"fired": fired}), None)
 }
 
+// ---- window.popups, menu.read, window.find, window.scroll, window.close_all (batch 1) ---------
+
+fn opt_text<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
+    match args.get(key) {
+        Some(Value::String(s)) if !pytext::strip(s).is_empty() => Some(s),
+        _ => None,
+    }
+}
+
+/// An item's rectangle in the window: [x, y, width, height].
+fn rect_of(e: &Extra) -> Value {
+    json!([e.x, e.y, e.width, e.height])
+}
+
+/// A menu entry's text without the "▸" (closed) or "▾" (open) mark of a custom menu's sub menu
+/// head: the clean text and, when there was a mark, whether it says open.
+fn head_mark(text: &str) -> (String, Option<bool>) {
+    let mut chars = text.trim_start().chars();
+    match chars.next() {
+        Some('\u{25b8}') => (chars.as_str().trim().to_owned(), Some(false)),
+        Some('\u{25be}') => (chars.as_str().trim().to_owned(), Some(true)),
+        _ => (text.to_owned(), None),
+    }
+}
+
+/// The entries of one popup: its buttons, checks and texts (and separators) in item order; the
+/// items of another popup inside it are that popup's own.
+fn popup_entries(tree: &Tree, popup: &Item) -> Vec<Value> {
+    let mut out = Vec::new();
+    let mut stack: Vec<(&Item, Vec<&Item>)> = popup
+        .children
+        .iter()
+        .rev()
+        .map(|c| (c, vec![popup]))
+        .collect();
+    while let Some((it, up)) = stack.pop() {
+        if it.classes & class::POPUP != 0 {
+            continue;
+        }
+        let e = tree.extra(it.id);
+        let mut entry = Map::new();
+        if e.separator {
+            entry.insert("text".into(), json!(""));
+            entry.insert("name".into(), json!(""));
+            entry.insert("enabled".into(), json!(false));
+            entry.insert("separator".into(), json!(true));
+            entry.insert("submenu".into(), json!(false));
+            entry.insert("open".into(), json!(false));
+            entry.insert("rect".into(), rect_of(&e));
+            out.push(Value::Object(entry));
+            continue;
+        }
+        if let Some(k) = cw::kind(it) {
+            let r = cw::row(it, &up, k);
+            if k != Kind::Text || !r.text.is_empty() {
+                let (text, mark) = head_mark(&r.text);
+                entry.insert("text".into(), json!(text));
+                entry.insert("name".into(), json!(r.name));
+                entry.insert("enabled".into(), json!(r.enabled));
+                if let Some(c) = r.checked {
+                    entry.insert("checked".into(), json!(c));
+                }
+                entry.insert("separator".into(), json!(false));
+                entry.insert("submenu".into(), json!(e.submenu || mark.is_some()));
+                entry.insert(
+                    "open".into(),
+                    json!(mark.unwrap_or(e.submenu && e.sub_open)),
+                );
+                if !e.shortcut.is_empty() {
+                    entry.insert("shortcut".into(), json!(e.shortcut));
+                }
+                entry.insert("rect".into(), rect_of(&e));
+                out.push(Value::Object(entry));
+            }
+            if k != Kind::Text {
+                continue;
+            }
+        }
+        for child in it.children.iter().rev() {
+            let mut chain = up.clone();
+            chain.push(it);
+            stack.push((child, chain));
+        }
+    }
+    out
+}
+
+/// The shown popups of the windows (`only`: just that one): `window.popups` and `menu.read`.
+fn popup_list(seam: &dyn Seam, only: Option<&WinInfo>) -> Vec<Value> {
+    let wins = seam.windows();
+    let shown: Vec<WinInfo> = match only {
+        Some(w) => vec![w.clone()],
+        None => {
+            let titled = cw::titled(
+                wins.iter()
+                    .enumerate()
+                    .map(|(id, w)| cw::Win {
+                        id,
+                        title: w.title.clone(),
+                        visible: w.visible,
+                    })
+                    .collect(),
+            );
+            titled.iter().map(|w| wins[w.id].clone()).collect()
+        }
+    };
+    let mut out = Vec::new();
+    for w in shown.iter().filter(|w| w.visible) {
+        let Some(tree) = seam.items(w.ptr) else {
+            continue;
+        };
+        for (it, _) in cw::walk(&tree.root) {
+            if it.classes & class::POPUP == 0 {
+                continue;
+            }
+            let e = tree.extra(it.id);
+            out.push(json!({
+                "name": e.popup.clone().unwrap_or_else(|| "popup".into()),
+                "window": w.title,
+                "kind": if e.popup_kind.is_empty() { "popup" } else { e.popup_kind.as_str() },
+                "title": e.popup_title,
+                "parent": e.parent_menu,
+                "rect": rect_of(&e),
+                "items": popup_entries(&tree, it),
+            }));
+        }
+    }
+    out
+}
+
+fn optional_window(
+    seam: &dyn Seam,
+    args: &Value,
+    call: &str,
+    program: &str,
+) -> Result<Option<WinInfo>, CallError> {
+    match opt_text(args, "window") {
+        Some(_) => find(seam, args, call, program).map(Some),
+        None => Ok(None),
+    }
+}
+
+/// `window.popups`: every popup, menu and dialog open now, with its entries.
+fn popups_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+    let only = optional_window(seam, args, "window.popups", program)?;
+    done(json!({"popups": popup_list(seam, only.as_ref())}), None)
+}
+
+/// A custom QML menu has no `QQuickMenu`: a popup named like a menu counts as one.
+fn is_menu(popup: &Value) -> bool {
+    popup["kind"] == "menu"
+        || popup["name"]
+            .as_str()
+            .is_some_and(|n| n.to_lowercase().contains("menu"))
+}
+
+/// `menu.read`: the open menus; or the QML Menu called `menu`, open or not.
+fn menu_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+    let only = optional_window(seam, args, "menu.read", program)?;
+    let Some(name) = opt_text(args, "menu") else {
+        let menus: Vec<Value> = popup_list(seam, only.as_ref())
+            .into_iter()
+            .filter(is_menu)
+            .map(|mut p| {
+                p["open"] = json!(true);
+                p
+            })
+            .collect();
+        return done(json!({"menus": menus}), None);
+    };
+    let wins = seam.windows();
+    let searched: Vec<&WinInfo> = match &only {
+        Some(w) => vec![w],
+        None => wins.iter().filter(|w| w.visible).collect(),
+    };
+    for w in searched {
+        if let Some(mut menu) = seam.read_menu(w.ptr, pytext::strip(name)) {
+            menu["window"] = json!(w.title);
+            return done(json!({"menus": [menu]}), None);
+        }
+    }
+    Err(err(
+        format!("No menu {} in the windows.", cw::q(name)),
+        "not_found",
+    ))
+}
+
+/// The most items one `window.find` returns.
+pub const FIND_LIMIT_MAX: i64 = 500;
+
+/// `window.find`'s matches of `wanted`: by objectName, by shown text, or (default) the names and,
+/// when none has that name, the texts (as `pick_any` does). Indexes into `all`.
+fn match_indexes(all: &[(&Item, Vec<&Item>)], wanted: &str, by: &str) -> Vec<usize> {
+    let want = pytext::strip(wanted);
+    let named = || -> Vec<usize> {
+        all.iter()
+            .enumerate()
+            .filter(|(_, (it, up))| !want.is_empty() && cw::name(it, up) == want)
+            .map(|(i, _)| i)
+            .collect()
+    };
+    let texted = || -> Vec<usize> {
+        let low = pytext::casefold(want);
+        all.iter()
+            .enumerate()
+            .filter(|(_, (it, up))| {
+                if up
+                    .iter()
+                    .any(|a| matches!(cw::kind(a), Some(Kind::Button | Kind::Check | Kind::Field)))
+                {
+                    return false;
+                }
+                let shown = match cw::kind(it) {
+                    Some(Kind::Button | Kind::Check) => cw::text_inside(it),
+                    Some(Kind::Field) => cw::plain(it.placeholder.as_deref()),
+                    Some(Kind::Text) => cw::plain(it.text.as_deref()),
+                    None => return false,
+                };
+                !shown.is_empty() && pytext::casefold(&shown) == low
+            })
+            .map(|(i, _)| i)
+            .collect()
+    };
+    match by {
+        "name" => named(),
+        "text" => texted(),
+        _ => {
+            let by_name = named();
+            if by_name.is_empty() {
+                texted()
+            } else {
+                by_name
+            }
+        }
+    }
+}
+
+fn match_row(tree: &Tree, it: &Item, up: &[&Item]) -> Value {
+    let e = tree.extra(it.id);
+    json!({
+        "name": cw::name(it, up),
+        "text": cw::text_inside(it),
+        "kind": cw::kind(it).map_or("item", Kind::as_str),
+        "x": e.x, "y": e.y, "width": e.width, "height": e.height,
+        "centre": [
+            fmt_json(e.x as f64 + e.width as f64 / 2.0),
+            fmt_json(e.y as f64 + e.height as f64 / 2.0),
+        ],
+        "enabled": it.enabled, "visible": e.visible, "focus": e.focus,
+        "popup": popup_of(tree, it, up),
+    })
+}
+
+/// `window.find {window, item, by?, limit?}`: every shown item called `item`, with its geometry.
+fn find_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+    let win = find(seam, args, "window.find", program)?;
+    let wanted = text_arg(args, "item", "window.find")?;
+    let by = match args.get("by") {
+        None | Some(Value::Null) => "both",
+        Some(Value::String(s)) if s == "name" || s == "text" => s.as_str(),
+        _ => return Err(bad("window.find by is name or text.".into())),
+    };
+    let limit = match args.get("limit") {
+        None | Some(Value::Null) => 50,
+        Some(v) => match v.as_i64() {
+            Some(n @ 1..=FIND_LIMIT_MAX) => n,
+            _ => return Err(bad(format!("window.find limit is 1-{FIND_LIMIT_MAX}."))),
+        },
+    } as usize;
+    let tree = tree_of(seam, &win)?;
+    let all = cw::walk(&tree.root);
+    let rows: Vec<Value> = match_indexes(&all, wanted, by)
+        .into_iter()
+        .take(limit)
+        .map(|i| match_row(&tree, all[i].0, &all[i].1))
+        .collect();
+    done(json!({"matches": rows}), None)
+}
+
+/// The nearest scrolling list at or above item `id` (`own`: the item itself counts).
+fn flickable_for(tree: &Tree, id: usize, own: bool) -> Option<usize> {
+    let (item, up) = tree.find(id)?;
+    let first = own.then_some(item);
+    first
+        .into_iter()
+        .chain(up.iter().rev().copied())
+        .find(|it| it.classes & class::FLICKABLE != 0)
+        .map(|it| it.id)
+}
+
+/// `window.scroll {window, item?, to?, by?, target?}`.
+fn scroll_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+    let win = find(seam, args, "window.scroll", program)?;
+    let tree = tree_of(seam, &win)?;
+    let to = opt_text(args, "to").map(str::to_ascii_lowercase);
+    let by = args.get("by").filter(|v| !v.is_null());
+    let target_name = opt_text(args, "target");
+    if to.is_some() && by.is_some() {
+        return Err(bad("window.scroll takes to or by, not both.".into()));
+    }
+    let (mode, amount) = match (&to, by) {
+        (Some(t), None) => match t.as_str() {
+            "top" => (1, 0.0),
+            "bottom" => (2, 0.0),
+            "item" => (3, 0.0),
+            _ => return Err(bad("window.scroll to is top, bottom or item.".into())),
+        },
+        (None, Some(Value::Number(n))) => (0, n.as_f64().unwrap_or(0.0)),
+        (None, Some(Value::String(s))) if s == "page" => (4, 1.0),
+        (None, Some(Value::String(s))) if s == "-page" => (4, -1.0),
+        (None, Some(_)) => {
+            return Err(bad(
+                "window.scroll by is a number of pixels, \"page\" or \"-page\".".into(),
+            ))
+        }
+        (None, None) if target_name.is_some() => (3, 0.0),
+        _ => return Err(bad("window.scroll needs to or by.".into())),
+    };
+    if mode == 3 && target_name.is_none() {
+        return Err(bad("window.scroll to item needs target.".into()));
+    }
+    let target = target_name
+        .map(|n| pick_any(&tree, n, &win.title))
+        .transpose()?;
+    let named = opt_text(args, "item");
+    let shown = named.or(target_name).unwrap_or(&win.title).to_owned();
+    let flick = if let Some(n) = named {
+        flickable_for(&tree, pick_any(&tree, n, &win.title)?, true)
+    } else if let Some(t) = target {
+        flickable_for(&tree, t, false)
+    } else {
+        let lists: Vec<usize> = cw::walk(&tree.root)
+            .into_iter()
+            .filter(|(it, _)| it.classes & class::FLICKABLE != 0)
+            .map(|(it, _)| it.id)
+            .collect();
+        match lists.len() {
+            0 => None,
+            1 => Some(lists[0]),
+            n => {
+                return Err(err(
+                    format!(
+                        "{n} scrolling lists in {}; name one with item.",
+                        cw::q(&win.title)
+                    ),
+                    "refused",
+                ))
+            }
+        }
+    };
+    let Some(flick) = flick else {
+        return Err(err(
+            format!("{} is not in a scrolling list.", cw::q(&shown)),
+            "refused",
+        ));
+    };
+    let answer = seam.scroll(flick, mode, amount, target).ok_or_else(|| {
+        err(
+            format!("{} closed before the call.", cw::q(&shown)),
+            "not_found",
+        )
+    })?;
+    if let Some(why) = answer.get("refused").and_then(Value::as_str) {
+        return Err(err(why.to_owned(), "refused"));
+    }
+    let mut result = answer.as_object().cloned().unwrap_or_default();
+    result.insert("scrolled".into(), json!(true));
+    done(
+        Value::Object(result),
+        Some(format!(
+            "Scrolled {} in {}",
+            cw::q(&shown),
+            cw::q(&win.title)
+        )),
+    )
+}
+
+/// `window.close_all` (test mode): closes every shown window but the main one, newest first;
+/// the ones that stayed (asking about unsaved changes) are listed.
+fn close_all_call(seam: &dyn Seam) -> Result<Done, CallError> {
+    let wins = seam.windows();
+    let titled = cw::titled(
+        wins.iter()
+            .enumerate()
+            .map(|(id, w)| cw::Win {
+                id,
+                title: w.title.clone(),
+                visible: w.visible,
+            })
+            .collect(),
+    );
+    let (mut closed, mut stayed) = (Vec::new(), Vec::new());
+    for w in titled.iter().rev() {
+        let info = &wins[w.id];
+        if info.main || !info.visible {
+            continue;
+        }
+        if seam.close_window(info.ptr) {
+            stayed.push(info.title.clone());
+        } else {
+            closed.push(info.title.clone());
+        }
+    }
+    let popups_open = list_call(seam)
+        .as_array()
+        .map_or(0, |rows| rows.iter().filter(|r| r["popup"] == true).count());
+    let log = (!closed.is_empty()).then(|| {
+        let names: Vec<String> = closed.iter().map(|t| cw::q(t)).collect();
+        format!("Closed windows {}", names.join(", "))
+    });
+    done(
+        json!({"closed": closed, "stayed": stayed, "popups_open": popups_open}),
+        log,
+    )
+}
+
+/// `test.animations {off?}`: from now on (default) a running QML animation is finished before
+/// each walk of a window's items.
+fn animations_call(seam: &dyn Seam, args: &Value) -> Result<Done, CallError> {
+    let off = match args.get("off") {
+        None | Some(Value::Null) => true,
+        Some(Value::Bool(b)) => *b,
+        Some(_) => return Err(bad("test.animations off is true or false.".into())),
+    };
+    seam.animations_off(off);
+    done(json!({"animations": !off}), None)
+}
+
+// ---- window.wait: what one look at the window decides ------------------------------------------
+
+/// The longest `window.wait` and its default.
+pub const WAIT_MAX_MS: i64 = 30_000;
+pub const WAIT_DEFAULT_MS: i64 = 10_000;
+/// The gap between two looks.
+pub const WAIT_POLL_MS: u64 = 40;
+/// How many shown texts a time-out answer lists.
+const WAIT_LAST_TEXTS: usize = 40;
+
+/// `timeout_ms` of a `window.wait`, in range.
+pub fn wait_timeout_ms(args: &Value) -> Result<u64, CallError> {
+    match args.get("timeout_ms") {
+        None | Some(Value::Null) => Ok(WAIT_DEFAULT_MS as u64),
+        Some(v) => match v.as_i64() {
+            Some(n @ 1..=WAIT_MAX_MS) => Ok(n as u64),
+            _ => Err(bad(format!("window.wait timeout_ms is 1-{WAIT_MAX_MS}."))),
+        },
+    }
+}
+
+/// One `window.wait`'s condition and what it has seen; [`Waiter::poll`] is one look. The loop
+/// around it (real-time sleeps between looks, one main-thread hop per look) is the app's.
+#[derive(Debug)]
+pub struct Waiter {
+    window: String,
+    program: String,
+    item: Option<String>,
+    text: Option<String>,
+    popup: Option<String>,
+    enabled: Option<bool>,
+    gone: bool,
+    stable: bool,
+    seen: bool,
+    prev: Option<Tree>,
+    last: Vec<String>,
+}
+
+impl Waiter {
+    pub fn new(args: &Value, program: &str) -> Result<Self, CallError> {
+        let window = text_arg(args, "window", "window.wait")?.to_owned();
+        let flag = |key: &str| -> Result<bool, CallError> {
+            match args.get(key) {
+                None | Some(Value::Null) => Ok(false),
+                Some(Value::Bool(b)) => Ok(*b),
+                Some(_) => Err(bad(format!("window.wait {key} is true or false."))),
+            }
+        };
+        let enabled = match args.get("enabled") {
+            None | Some(Value::Null) => None,
+            Some(Value::Bool(b)) => Some(*b),
+            Some(_) => return Err(bad("window.wait enabled is true or false.".into())),
+        };
+        let (gone, stable) = (flag("gone")?, flag("stable")?);
+        let item = opt_text(args, "item").map(str::to_owned);
+        if enabled.is_some() && item.is_none() {
+            return Err(bad("window.wait enabled needs item.".into()));
+        }
+        if enabled.is_some() && gone {
+            return Err(bad("window.wait takes enabled or gone, not both.".into()));
+        }
+        wait_timeout_ms(args)?;
+        Ok(Self {
+            window,
+            program: program.to_owned(),
+            item,
+            text: opt_text(args, "text").map(str::to_owned),
+            popup: opt_text(args, "popup").map(str::to_owned),
+            enabled,
+            gone,
+            stable,
+            seen: false,
+            prev: None,
+            last: Vec::new(),
+        })
+    }
+
+    /// What the call waited for, in words.
+    fn describe(&self) -> String {
+        let mut parts = Vec::new();
+        if let Some(i) = &self.item {
+            parts.push(format!("item {}", cw::q(i)));
+        }
+        if let Some(t) = &self.text {
+            parts.push(format!("text {}", cw::q(t)));
+        }
+        if let Some(p) = &self.popup {
+            parts.push(format!("popup {}", cw::q(p)));
+        }
+        if let Some(e) = self.enabled {
+            parts.push(if e { "turned on" } else { "turned off" }.to_owned());
+        }
+        if parts.is_empty() {
+            parts.push("the window".into());
+        }
+        let what = parts.join(" and ");
+        let what = if self.gone {
+            format!("{what} to go")
+        } else {
+            format!("{what} to show")
+        };
+        if self.stable {
+            format!("{what} and stay still")
+        } else {
+            what
+        }
+    }
+
+    /// The time-out answer: what was waited for and what the window showed last.
+    pub fn timeout_error(&self, waited_ms: u64) -> CallError {
+        let seen = if self.last.is_empty() {
+            "nothing shown".to_owned()
+        } else {
+            self.last.join(" | ")
+        };
+        err(
+            format!(
+                "Waited {waited_ms} ms in {} for {}; last seen: {seen}.",
+                cw::q(&self.window),
+                self.describe()
+            ),
+            "timeout",
+        )
+    }
+
+    /// One look: Ok(Some(answer)) when the condition holds, Ok(None) to look again, an error
+    /// when the window closed under the wait.
+    pub fn poll(&mut self, seam: &dyn Seam) -> Result<Option<Value>, CallError> {
+        let found = find(
+            seam,
+            &json!({"window": self.window}),
+            "window.wait",
+            &self.program,
+        );
+        let tree = found
+            .as_ref()
+            .ok()
+            .filter(|w| w.visible)
+            .and_then(|w| seam.items(w.ptr));
+        let Some(tree) = tree else {
+            // Not shown (yet, or any more).
+            if self.gone {
+                // The window is gone, so is everything in it.
+                return Ok(Some(json!({"matched": true, "items": []})));
+            }
+            if self.seen {
+                return Err(err(
+                    format!("{} closed while waiting.", cw::q(&self.window)),
+                    "not_found",
+                ));
+            }
+            self.last = vec![format!("{} isn't shown", cw::q(&self.window))];
+            return Ok(None);
+        };
+        self.seen = true;
+        let all = cw::walk(&tree.root);
+        let mut rows = Vec::new();
+        let mut holds = Vec::new();
+        if let Some(name) = &self.item {
+            let hits = match_indexes(&all, name, "both");
+            let on = match self.enabled {
+                Some(want) => hits.iter().any(|&i| all[i].0.enabled == want),
+                None => !hits.is_empty(),
+            };
+            holds.push(on);
+            if on {
+                rows = hits
+                    .iter()
+                    .take(WAIT_LAST_TEXTS)
+                    .map(|&i| match_row(&tree, all[i].0, &all[i].1))
+                    .collect();
+            }
+        }
+        let shown: Vec<cw::Row> = cw::read_items(&tree.root);
+        if let Some(text) = &self.text {
+            let low = pytext::casefold(text);
+            holds.push(shown.iter().any(|r| {
+                pytext::casefold(&r.text).contains(&low)
+                    || r.placeholder
+                        .as_deref()
+                        .is_some_and(|p| pytext::casefold(p).contains(&low))
+            }));
+        }
+        if let Some(name) = &self.popup {
+            let low = pytext::casefold(name);
+            holds.push(all.iter().any(|(it, _)| {
+                it.classes & class::POPUP != 0
+                    && pytext::casefold(&tree.extra(it.id).popup.unwrap_or_else(|| "popup".into()))
+                        == low
+            }));
+        }
+        self.last = shown
+            .iter()
+            .map(|r| r.text.clone())
+            .filter(|t| !t.is_empty())
+            .take(WAIT_LAST_TEXTS)
+            .collect();
+        let met = if self.gone {
+            holds.iter().all(|h| !h)
+        } else {
+            holds.iter().all(|h| *h)
+        };
+        let still = self.prev.as_ref() == Some(&tree);
+        self.prev = Some(tree);
+        if met && (!self.stable || still) {
+            return Ok(Some(json!({"matched": true, "items": rows})));
+        }
+        Ok(None)
+    }
+}
+
+// ---- window.errors: Qt's warnings and QML's errors -------------------------------------------
+
+/// How many messages the ring keeps.
+pub const ERROR_RING_MAX: usize = 500;
+
+/// Messages known to be harmless (a part of the line, any case); listed only with `all`.
+/// The off-screen platform's notes; more are added as the first full run shows them.
+pub const BENIGN: [&str; 2] = [
+    "This plugin does not support propagateSizeHints",
+    "This plugin does not support grabbing the keyboard",
+];
+
+/// One recorded Qt message.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ErrorEntry {
+    pub seq: u64,
+    /// "warning", "critical" or "fatal".
+    pub level: &'static str,
+    /// The QML file the line names ("WindowHistory.qml"), "" for none.
+    pub component: String,
+    pub line: u32,
+    pub text: String,
+}
+
+/// The last [`ERROR_RING_MAX`] warnings, criticals and fatals Qt wrote.
+#[derive(Debug, Default)]
+pub struct ErrorRing {
+    last: u64,
+    entries: VecDeque<ErrorEntry>,
+}
+
+/// The QML file and line a message names (`file:///x/Foo.qml:12:5: TypeError ...`).
+fn split_location(line: &str) -> (String, u32) {
+    let Some(at) = line.find(".qml:") else {
+        return (String::new(), 0);
+    };
+    let head = &line[..at + 4];
+    let start = head
+        .char_indices()
+        .rev()
+        .find(|(_, c)| c.is_whitespace())
+        .map_or(0, |(i, c)| i + c.len_utf8());
+    let path = &head[start..];
+    let file = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let digits: String = line[at + 5..]
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    (file.to_owned(), digits.parse().unwrap_or(0))
+}
+
+impl ErrorRing {
+    pub const fn new() -> Self {
+        Self {
+            last: 0,
+            entries: VecDeque::new(),
+        }
+    }
+
+    /// Notes a Qt message: `level` is Qt's `QtMsgType` (1 warning, 2 critical, 3 fatal; debug
+    /// and info lines are not kept).
+    pub fn record(&mut self, level: i32, line: &str) {
+        let level = match level {
+            1 => "warning",
+            2 => "critical",
+            3 => "fatal",
+            _ => return,
+        };
+        self.last += 1;
+        let (component, at) = split_location(line);
+        if self.entries.len() >= ERROR_RING_MAX {
+            self.entries.pop_front();
+        }
+        self.entries.push_back(ErrorEntry {
+            seq: self.last,
+            level,
+            component,
+            line: at,
+            text: line.to_owned(),
+        });
+    }
+
+    /// The highest number given so far (0: none yet).
+    pub fn last(&self) -> u64 {
+        self.last
+    }
+
+    /// The entries after `since`.
+    pub fn after(&self, since: u64) -> Vec<ErrorEntry> {
+        self.entries
+            .iter()
+            .filter(|e| e.seq > since)
+            .cloned()
+            .collect()
+    }
+
+    pub fn clear(&mut self) {
+        self.entries.clear();
+    }
+}
+
+/// Qt's messages since the program started.
+static ERRORS: Mutex<ErrorRing> = Mutex::new(ErrorRing::new());
+
+fn ring() -> std::sync::MutexGuard<'static, ErrorRing> {
+    ERRORS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Qt's message handler calls this with every message (any thread).
+pub fn record_message(level: i32, line: &str) {
+    ring().record(level, line);
+}
+
+fn is_benign(text: &str, allow: &[String]) -> bool {
+    let low = pytext::casefold(text);
+    BENIGN
+        .iter()
+        .map(|b| pytext::casefold(b))
+        .chain(allow.iter().map(|a| pytext::casefold(a)))
+        .any(|b| !b.is_empty() && low.contains(&b))
+}
+
+/// `window.errors {since?, clear?, all?, window?, component?, allow?}`.
+fn errors_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+    let since = match args.get("since") {
+        None | Some(Value::Null) => 0,
+        Some(v) => v
+            .as_u64()
+            .ok_or_else(|| bad("window.errors since is a number from 0 up.".into()))?,
+    };
+    let flag = |key: &str| -> Result<bool, CallError> {
+        match args.get(key) {
+            None | Some(Value::Null) => Ok(false),
+            Some(Value::Bool(b)) => Ok(*b),
+            Some(_) => Err(bad(format!("window.errors {key} is true or false."))),
+        }
+    };
+    let (clear, all) = (flag("clear")?, flag("all")?);
+    let allow: Vec<String> = match args.get("allow") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(Value::Array(a)) => a
+            .iter()
+            .map(|v| {
+                v.as_str()
+                    .map(str::to_owned)
+                    .ok_or_else(|| bad("window.errors allow is a list of texts.".into()))
+            })
+            .collect::<Result<_, _>>()?,
+        Some(_) => return Err(bad("window.errors allow is a list of texts.".into())),
+    };
+    let component = opt_text(args, "component").map(pytext::casefold);
+    // A window's errors: lines naming the QML file it was made from, or its title.
+    let window = match opt_text(args, "window") {
+        Some(_) => {
+            let w = find(seam, args, "window.errors", program)?;
+            Some((
+                seam.window_source(w.ptr).map(|s| pytext::casefold(&s)),
+                pytext::casefold(&w.title),
+            ))
+        }
+        None => None,
+    };
+    let (entries, last) = {
+        let mut ring = ring();
+        let entries = ring.after(since);
+        let last = ring.last();
+        if clear {
+            ring.clear();
+        }
+        (entries, last)
+    };
+    let mut hidden = 0;
+    let mut rows = Vec::new();
+    for e in entries {
+        if let Some(c) = &component {
+            if !pytext::casefold(&e.component).contains(c.as_str()) {
+                continue;
+            }
+        }
+        if let Some((source, title)) = &window {
+            let by_file = source
+                .as_ref()
+                .is_some_and(|s| !e.component.is_empty() && pytext::casefold(&e.component) == *s);
+            let by_title = !title.is_empty() && pytext::casefold(&e.text).contains(title.as_str());
+            if !by_file && !by_title {
+                continue;
+            }
+        }
+        let benign = is_benign(&e.text, &allow);
+        if benign && !all {
+            hidden += 1;
+            continue;
+        }
+        rows.push(json!({
+            "seq": e.seq, "level": e.level, "component": e.component, "line": e.line,
+            "text": e.text, "benign": benign,
+        }));
+    }
+    done(
+        json!({"errors": rows, "next": last, "hidden_benign": hidden}),
+        None,
+    )
+}
+
 /// The window tools' names (S39-S44) and the test-mode one (S45).
 pub const WINDOW_CALLS: [&str; 9] = [
     "window.close",
@@ -1195,7 +2120,21 @@ pub const WINDOW_CALLS: [&str; 9] = [
     "window.resize",
     "window.set",
 ];
-pub const TEST_CALLS: [&str; 2] = ["test.clipboard", "test.fire_timers"];
+pub const TEST_CALLS: [&str; 4] = [
+    "test.clipboard",
+    "test.fire_timers",
+    "test.animations",
+    "window.close_all",
+];
+/// Batch 1 window calls open in every mode (`window.wait` has its own loop in the app).
+pub const READ_CALLS: [&str; 6] = [
+    "window.popups",
+    "menu.read",
+    "window.errors",
+    "window.find",
+    "window.scroll",
+    "window.wait",
+];
 
 /// Runs tool `name` (or `window.read` with details) with `args` (a JSON object); `program`
 /// is the program's title (windows may be named by their title bar text).
@@ -1213,6 +2152,13 @@ pub fn call(seam: &dyn Seam, name: &str, args: &Value, program: &str) -> Result<
         "window.screenshot" => screenshot_call(seam, args, program),
         "window.read" if args.get("details").is_some_and(truthy) => read_call(seam, args, program),
         "window.read" => read_plain_call(seam, args, program),
+        "window.popups" => popups_call(seam, args, program),
+        "menu.read" => menu_call(seam, args, program),
+        "window.errors" => errors_call(seam, args, program),
+        "window.find" => find_call(seam, args, program),
+        "window.scroll" => scroll_call(seam, args, program),
+        "window.close_all" => close_all_call(seam),
+        "test.animations" => animations_call(seam, args),
         "test.clipboard" => clipboard_call(seam, args),
         "test.fire_timers" => fire_timers_call(seam, args, program),
         _ => Err(err(
@@ -1377,6 +2323,40 @@ pub mod qt {
 
         fn clipboard_set(&self, text: &str) -> bool {
             ffi::clipboard_set_text(text)
+        }
+
+        fn grab_rect(&self, window: usize, path: &str, rect: (i64, i64, i64, i64)) -> String {
+            let n = |v: i64| i32::try_from(v).unwrap_or(0);
+            ffi::grab_window_rect(window, path, n(rect.0), n(rect.1), n(rect.2), n(rect.3))
+        }
+
+        fn scroll(
+            &self,
+            id: usize,
+            mode: i32,
+            amount: f64,
+            target: Option<usize>,
+        ) -> Option<Value> {
+            let target = target.and_then(|t| i32::try_from(t).ok()).unwrap_or(-1);
+            parse(&ffi::scroll_item(
+                i32::try_from(id).ok()?,
+                mode,
+                amount,
+                target,
+            ))
+        }
+
+        fn read_menu(&self, window: usize, name: &str) -> Option<Value> {
+            parse(&ffi::menu_read(window, name))
+        }
+
+        fn window_source(&self, window: usize) -> Option<String> {
+            let text = ffi::window_source(window);
+            (!text.is_empty()).then_some(text)
+        }
+
+        fn animations_off(&self, off: bool) {
+            ffi::animations_set(off);
         }
 
         fn fire_timers(&self, window: usize, name: &str) -> Option<i64> {

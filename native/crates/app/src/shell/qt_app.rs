@@ -108,6 +108,8 @@ impl QtRelease for QtApplication {
 pub(crate) fn install_qt_log(folder: &Path, clock: Arc<dyn Clock>) -> Result<(), String> {
     qt_log::install(folder, clock)?;
     app_ffi::install_message_handler(Box::new(qt_log::write_to_error_stream));
+    // `window.errors`: the warnings and criticals, kept in memory (a bounded ring).
+    app_ffi::install_message_recorder(Box::new(gremlin_ui::window_plumbing::tools::record_message));
     app_shim::qt_info(qt_log::MARKER);
     Ok(())
 }
