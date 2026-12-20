@@ -347,36 +347,44 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
     };
     // The exits leave their quit to the API, to start after the answer (M11); in api.batch
     // only as the last call.
-    let exits = [
-        (
-            "program.exit",
-            false,
-            "Ends the program the ordinary way (the Run stops, the Device Helper closes, the \
-             window's place is saved) after answering; busy, naming them, while the profile or a \
-             window has unsaved changes, unless discard {save?, discard?}. In api.batch only as \
-             the last call.",
-        ),
-        (
-            "program.restart",
-            true,
-            "Ends the program and starts it again, as program.exit {save?, discard?}; refused \
-             in test mode.",
-        ),
-    ];
-    for (name, restart, summary) in exits {
+    // Each exit is registered by its own name, so the guards (control_api_guard.rs and the
+    // reference's) see it.
+    let exit = |restart: bool| -> Handler {
         let parts = Arc::clone(parts);
         let weak = Arc::downgrade(api);
-        api.register(
-            name,
-            save_args(main_spec(summary).timeout(LONG_TIMEOUT)).ends_program(),
-            Arc::new(move |args| {
-                let api = weak
-                    .upgrade()
-                    .ok_or_else(|| failed("The control API has ended."))?;
-                program_calls::exit(&parts, args, restart, &api)
-            }),
-        );
-    }
+        Arc::new(move |args| {
+            let api = weak
+                .upgrade()
+                .ok_or_else(|| failed("The control API has ended."))?;
+            program_calls::exit(&parts, args, restart, &api)
+        })
+    };
+    api.register(
+        "program.exit",
+        save_args(
+            main_spec(
+                "Ends the program the ordinary way (the Run stops, the Device Helper closes, the \
+                 window's place is saved) after answering; busy, naming them, while the profile \
+                 or a window has unsaved changes, unless discard {save?, discard?}. In api.batch \
+                 only as the last call.",
+            )
+            .timeout(LONG_TIMEOUT),
+        )
+        .ends_program(),
+        exit(false),
+    );
+    api.register(
+        "program.restart",
+        save_args(
+            main_spec(
+                "Ends the program and starts it again, as program.exit {save?, discard?}; \
+                 refused in test mode.",
+            )
+            .timeout(LONG_TIMEOUT),
+        )
+        .ends_program(),
+        exit(true),
+    );
     add(
         "program.version",
         CallSpec::new("The program's version, release, commit, build time and API version.")
