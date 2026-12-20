@@ -96,6 +96,55 @@ const BATCH_1_CALLS: &[&str] = &[
     "window.close_all",
 ];
 
+/// The calls control API batch 2 adds (CONTRACT-2.md), by owner. None is a `test.*` call: even
+/// `ssm.test` (registered in test mode only) has an MCP tool, as `osc.send` does.
+const BATCH_2_CALLS: &[&str] = &[
+    // D1
+    "trace.read",
+    "trace.set",
+    "trace.controls",
+    "perf.response",
+    "perf.latency",
+    "threads.list",
+    "program.ping",
+    "support.bundle",
+    "updates.status",
+    "whatsnew.list",
+    "whatsnew.get",
+    // D2
+    "options.changed",
+    "help.get",
+    "help.search",
+    // D3
+    "claims.list",
+    "module.set",
+    "calibration.get",
+    "calibration.set",
+    "calibration.save",
+    "hidhide.state",
+    "devices.info",
+    "devices.rescan",
+    "ssm.status",
+    "ssm.test",
+    // D4
+    "device.export",
+    "device.import",
+    "library.save",
+    "library.copy",
+    "library.swap",
+    // D5
+    "profile.settings",
+    "scripts.list",
+    "scripts.set",
+    "modes.add",
+    "modes.rename",
+    "modes.remove",
+    // D6
+    "logical.read",
+    "xbox.pads",
+    "xbox.read",
+];
+
 fn is_name_char(c: char) -> bool {
     c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.'
 }
@@ -362,6 +411,33 @@ fn the_batch_1_calls_are_registered_documented_and_in_the_mcp_server() {
     let no_tool: Vec<&&str> = BATCH_1_CALLS
         .iter()
         .filter(|c| !c.starts_with("test.") && !tools.contains(**c))
+        .collect();
+    assert!(
+        not_registered.is_empty(),
+        "not registered: {not_registered:?}"
+    );
+    assert!(not_on_page.is_empty(), "not on page 13: {not_on_page:?}");
+    assert!(no_tool.is_empty(), "no MCP tool: {no_tool:?}");
+}
+
+/// Fails on the code before batch 2 (none of these calls exist there): the whole batch is
+/// registered, on the page and in the MCP server.
+#[test]
+fn the_batch_2_calls_are_registered_documented_and_in_the_mcp_server() {
+    let calls = registered_calls();
+    let page = page();
+    let tools = mcp_calls(&server());
+    let not_registered: Vec<&&str> = BATCH_2_CALLS
+        .iter()
+        .filter(|c| !calls.contains(**c))
+        .collect();
+    let not_on_page: Vec<&&str> = BATCH_2_CALLS
+        .iter()
+        .filter(|c| !named_in(&page, c))
+        .collect();
+    let no_tool: Vec<&&str> = BATCH_2_CALLS
+        .iter()
+        .filter(|c| !tools.contains(**c))
         .collect();
     assert!(
         not_registered.is_empty(),

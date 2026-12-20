@@ -37,9 +37,9 @@ One tool per API call. Each returns the call's result as JSON text.
 | gremlin_trace_on | trace.on | category (optional) |
 | gremlin_trace_off | trace.off | category (optional) |
 | gremlin_trace_status | trace.status | |
-| gremlin_log | log | which (system/trace), lines |
+| gremlin_log | log | which (system/trace/errors), lines |
 | gremlin_windows | window.list | |
-| gremlin_window_open | window.open | command |
+| gremlin_window_open | window.open | id |
 | gremlin_window_close | window.close | window |
 | gremlin_window_read | window.read | window, details (optional) |
 | gremlin_window_screenshot | window.screenshot | window, path (made absolute) |
@@ -50,35 +50,35 @@ One tool per API call. Each returns the call's result as JSON text.
 | gremlin_window_drag | window.drag | window, start and end (sent as from and to), button (optional) |
 | gremlin_window_resize | window.resize | window, width, height |
 | gremlin_window_set | window.set | window, item, value |
-| gremlin_program_exit | program.exit | save, discard, force (all optional) |
+| gremlin_program_exit | program.exit | save, discard (all optional) |
 | gremlin_program_restart | program.restart | save, discard (all optional) |
 | gremlin_program_version | program.version |  |
 | gremlin_program_paths | program.paths |  |
 | gremlin_events_tail | events.tail | after, kinds, limit (all optional) |
-| gremlin_wait_until | wait.until | what, field, equals, kind, after, title, visible, timeout_s |
+| gremlin_wait_until | wait.until | what (a read call), field, equals, not_equals, exists, args, timeout_s, interval_ms |
 | gremlin_wait_idle | wait.idle | timeout_s (all optional) |
 | gremlin_api_batch | api.batch | calls, stop_on_error |
 | gremlin_log_mark | log.mark | text (all optional) |
-| gremlin_log_since | log.since | after, which, limit (all optional) |
+| gremlin_log_since | log.since | after, which, contains, lines |
 | gremlin_plugins_list | plugins.list |  |
-| gremlin_plugins_enable | plugins.enable | id, confirm |
-| gremlin_plugins_disable | plugins.disable | id |
-| gremlin_plugins_call | plugins.call | id, method, args |
-| gremlin_plugins_notices | plugins.notices |  |
-| gremlin_plugins_dismiss | plugins.dismiss | id (all optional) |
-| gremlin_plugins_snapshots | plugins.snapshots | id (all optional) |
-| gremlin_plugins_events | plugins.events | id, after (all optional) |
+| gremlin_plugins_enable | plugins.enable | plugin, confirm |
+| gremlin_plugins_disable | plugins.disable | plugin |
+| gremlin_plugins_call | plugins.call | plugin, method, args |
+| gremlin_plugins_notices | plugins.notices | plugin (optional) |
+| gremlin_plugins_dismiss | plugins.dismiss | id (a notice id) |
+| gremlin_plugins_snapshots | plugins.snapshots | plugin (optional) |
+| gremlin_plugins_events | plugins.events | plugin, limit (all optional) |
 | gremlin_profile_state | profile.state |  |
-| gremlin_profile_get | profile.get | part, keep_unfinished (all optional) |
+| gremlin_profile_get | profile.get | part (summary/xml), keep_unfinished (all optional) |
 | gremlin_profile_export | profile.export | path, overwrite |
-| gremlin_profile_import | profile.import | path, mode, discard |
-| gremlin_undo | undo | scope (all optional) |
+| gremlin_profile_import | profile.import | path, mode |
+| gremlin_undo | undo | scope, plugin (all optional) |
 | gremlin_redo | redo | scope (all optional) |
 | gremlin_undo_list | undo.list |  |
 | gremlin_bindings_list | bindings.list | device, mode, input, limit, offset (all optional) |
 | gremlin_bindings_get | bindings.get | id |
-| gremlin_bindings_add | bindings.add | device, input, action, mode, note, replace, preview |
-| gremlin_bindings_set | bindings.set | id, settings, note, treat_as, confirm |
+| gremlin_bindings_add | bindings.add | device, input, action, mode, behavior, note, replace |
+| gremlin_bindings_set | bindings.set | id, settings, note |
 | gremlin_bindings_remove | bindings.remove | id |
 | gremlin_bindings_move | bindings.move | id, to, parent, selector |
 | gremlin_actions_types | actions.types | input, details (all optional) |
@@ -86,44 +86,85 @@ One tool per API call. Each returns the call's result as JSON text.
 | gremlin_modes_switch | modes.switch | mode |
 | gremlin_health_list | health.list | check, limit (all optional) |
 | gremlin_history_list | history.list | area, limit, offset, since (all optional) |
-| gremlin_history_restore | history.restore | id, which, outside_ok |
+| gremlin_history_restore | history.restore | id, which, outside_ok, discard |
 | gremlin_search_query | search.query | query, source, case, word, regex, limit |
 | gremlin_library_list | library.list | search (all optional) |
-| gremlin_library_get | library.get | key, part, choices |
+| gremlin_library_get | library.get | key, part (contents/edited/inputs/plan), choices |
 | gremlin_library_apply | library.apply | key, edits, choices, confirm |
 | gremlin_modules_get | modules.get | device (all optional) |
 | gremlin_settings_get | settings.get | key, prefix (all optional) |
 | gremlin_settings_flush | settings.flush |  |
-| gremlin_drivers_status | drivers.status |  |
+| gremlin_drivers_status | drivers.status | devices (optional) |
 | gremlin_osc_send | osc.send | target, address, args |
 | gremlin_osc_recent | osc.recent | after, limit, direction (all optional) |
 | gremlin_vjoy_read | vjoy.read | vjoy (all optional) |
 | gremlin_inputs_read | inputs.read | device |
-| gremlin_outputs_recent | outputs.recent | after, limit, kinds, clear (all optional) |
+| gremlin_outputs_recent | outputs.recent | after, limit, kinds (vjoy/xbox/keyboard/mouse), clear (all optional) |
 | gremlin_outputs_held | outputs.held |  |
 | gremlin_outputs_release_all | outputs.release_all | confirm (all optional) |
-| gremlin_input_simulate | input.simulate | device, kind, id, value |
+| gremlin_input_simulate | input.simulate | device, kind (axis/button/hat), id, value |
 | gremlin_run_pause | run.pause |  |
 | gremlin_run_resume | run.resume |  |
 | gremlin_window_popups | window.popups |  |
-| gremlin_menu_read | menu.read | window (all optional) |
-| gremlin_window_errors | window.errors | window, since, clear (all optional) |
-| gremlin_window_wait | window.wait | window, item, text, enabled, visible, gone, stable, popup, timeout_ms |
-| gremlin_window_find | window.find | window, item, text |
+| gremlin_menu_read | menu.read | window, menu (all optional) |
+| gremlin_window_errors | window.errors | window, since, clear, all, component, allow (all optional) |
+| gremlin_window_wait | window.wait | window, item, text, popup, enabled, gone, stable, timeout_ms |
+| gremlin_window_find | window.find | window, item, by, limit |
 | gremlin_window_scroll | window.scroll | window, item, to, target, by |
 | gremlin_window_close_all | window.close_all |  |
+| gremlin_trace_read | trace.read | after, points, find, warnings, limit (all optional) |
+| gremlin_trace_set | trace.set | devices, controls, rows, max_mb, axis_rate, keep_on, osc (all optional) |
+| gremlin_trace_controls | trace.controls | device (optional) |
+| gremlin_perf_response | perf.response |  |
+| gremlin_perf_latency | perf.latency | device, kind, id, value, count, confirm |
+| gremlin_threads_list | threads.list |  |
+| gremlin_program_ping | program.ping | timeout_s (optional) |
+| gremlin_support_bundle | support.bundle | path, include_profile, overwrite, confirm (all optional) |
+| gremlin_updates_status | updates.status |  |
+| gremlin_whatsnew_list | whatsnew.list | limit, offset (all optional) |
+| gremlin_whatsnew_get | whatsnew.get | version, html |
+| gremlin_options_changed | options.changed | section, include_hidden (all optional) |
+| gremlin_help_get | help.get | topic, html |
+| gremlin_help_search | help.search | text, chapter, limit |
+| gremlin_claims_list | claims.list | device, kind, check (all optional) |
+| gremlin_module_set | module.set | device, claims, mode, names |
+| gremlin_calibration_get | calibration.get | device, axis |
+| gremlin_calibration_set | calibration.set | device, axis, low, high, center_low, center_high, with_center, save |
+| gremlin_calibration_save | calibration.save | device, axis |
+| gremlin_hidhide_state | hidhide.state | devices (optional) |
+| gremlin_devices_info | devices.info | device (optional) |
+| gremlin_devices_rescan | devices.rescan | settle (optional) |
+| gremlin_ssm_status | ssm.status |  |
+| gremlin_ssm_test | ssm.test | action, seconds (test mode only) |
+| gremlin_device_export | device.export | device, path, modes, author, note, overwrite, peek |
+| gremlin_device_import | device.import | path, device, target, selection, confirm |
+| gremlin_library_save | library.save | device, name, description, profile, keep, key |
+| gremlin_library_copy | library.copy | source, target, parts, profiles, modes, choices, confirm |
+| gremlin_library_swap | library.swap | first, second, parts, profiles, confirm |
+| gremlin_profile_settings | profile.settings | set (optional; none reads) |
+| gremlin_scripts_list | scripts.list |  |
+| gremlin_scripts_set | scripts.set | script, set, add, rename, remove, confirm |
+| gremlin_modes_add | modes.add | name, parent |
+| gremlin_modes_rename | modes.rename | mode, name |
+| gremlin_modes_remove | modes.remove | mode, confirm |
+| gremlin_logical_read | logical.read | control, kind (all optional) |
+| gremlin_xbox_pads | xbox.pads |  |
+| gremlin_xbox_read | xbox.read | pad |
 
 Tests: `test/unit/test_gremlin_mcp.py`.
 
-## Batch 1 calls (planned, 2026-12-19)
+## Batches 1 and 2
 
 Control API batch 1 (spec: `claude/program-map/13-control-api.md` S58-S84,
-D-CONTROL-API-1) adds about 60 calls: program exit and version, events and
-waits, `api.batch`, profile and bindings, History, Library, settings, live
-values, plugins and more window tools. Each new call that is not a `test.*`
-call gets one tool here (read-only hint on reads, destructive hint on every
-write and every call that needs `confirm: true`); the guard
+D-CONTROL-API-1) and batch 2 (Tier 2, S85 onwards, D-CONTROL-API-2) add the
+calls above: program, events and waits, `api.batch`, profile and bindings,
+History, Library, settings, live values, plugins, more window tools, then
+trace and performance, support, Help, devices and modules, device packs,
+profile parts, Logical Device and Xbox. Each call that is not a `test.*` call
+has one tool here (read-only hint on reads, destructive hint on every write and
+every call that needs `confirm: true`); the guard
 `native/crates/app/tests/control_api_guard.rs` fails when one is missing. A
 call without its own tool is still reachable as `gremlin-ctl call <name>
-[json]`. The table above is filled in when the batch is merged.
-
+[json]`. Argument names follow the calls' own CallSpecs; the batch 2 rows were
+written from the batch 2 studies before the calls were merged and are rechecked
+at the merge.

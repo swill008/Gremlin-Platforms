@@ -6,8 +6,8 @@
 
 One tool per API call (spec page 13, S10; no help or call tool). Every call
 goes through mcp_ctl_client (this folder's pipe client, shared with the tests),
-the only code that knows the pipe's protocol; this file knows nothing about pipes. Started by Claude Code from
-the project's .mcp.json over stdio:
+the only code that knows the pipe's protocol; this file knows nothing about
+pipes. Started by Claude Code from the project's .mcp.json over stdio:
 
     python tools/gremlin_mcp/server.py
 
@@ -123,7 +123,7 @@ def _tool(
 
 
 class _Client(Protocol):
-    def call(self, name: str, **args: object) -> object: ...
+    def call(self, name: str, /, **args: object) -> object: ...
 
 
 def _connect() -> _Client:
@@ -141,7 +141,7 @@ def _error_text(exc: Exception) -> str:
     return f"{text} (code: {code})" if code else text
 
 
-def _call_raw(name: str, **args: object) -> object:
+def _call_raw(name: str, /, **args: object) -> object:
     """Make one API call; errors become tool errors (isError results)
     carrying the program's text and code."""
     args = {k: v for k, v in args.items() if v is not None}
@@ -163,7 +163,7 @@ def _json(result: object) -> str:
     return json.dumps(result, indent=1, ensure_ascii=False, default=str)
 
 
-def _call(name: str, **args: object) -> str:
+def _call(name: str, /, **args: object) -> str:
     """One API call; the result as JSON text."""
     return _json(_call_raw(name, **args))
 
@@ -349,8 +349,11 @@ def gremlin_trace_status() -> str:
 @_tool(_READ)
 def gremlin_log(
     which: Annotated[
-        Literal["system", "trace"],
-        Field(description='"system" (the system log) or "trace" (the trace log).'),
+        Literal["system", "trace", "errors"],
+        Field(
+            description='"system" (the system log), "trace" (the trace log) or '
+            "\"errors\" (the system log's error lines and Qt's last messages)."
+        ),
     ] = "system",
     lines: Annotated[
         int,
@@ -628,16 +631,13 @@ def gremlin_program_exit(
     discard: Annotated[
         bool | None, Field(description="Quit without saving unsaved changes.")
     ] = None,
-    force: Annotated[
-        bool | None, Field(description="Quit even if the Run is busy.")
-    ] = None,
 ) -> str:
     """Quit the program (the ordinary quit: the Run stops, the Device Helper
     closes). It answers first and quits a moment later, so the answer is
     the last one this program gives. With unsaved changes it is refused
     (not_ready) unless save or discard is given; save on an Untitled
     profile is not_ready."""
-    return _call("program.exit", save=save, discard=discard, force=force)
+    return _call("program.exit", save=save, discard=discard)
 
 
 @_tool(_DESTRUCTIVE)
@@ -688,45 +688,57 @@ def gremlin_events_tail(
 @_tool(_READ)
 def gremlin_wait_until(
     what: Annotated[
-        Literal["state", "event", "window", "output"],
-        Field(description="What to watch."),
+        str,
+        Field(
+            description="The read call to poll, e.g. state, window.list, "
+            "events.tail (one registered as read-only)."
+        ),
     ],
     field: Annotated[
-        str | None, Field(description="For state: the field of gremlin_state.")
+        str | None,
+        Field(
+            description="The field in its answer, dotted (run, windows.0.title); "
+            "leave out for all of it."
+        ),
     ] = None,
     equals: Annotated[
         bool | int | float | str | None,
-        Field(description="For state: the value to wait for."),
+        Field(description="Met when the field is this."),
     ] = None,
-    kind: Annotated[
-        str | None, Field(description="For event: the event kind.")
+    not_equals: Annotated[
+        bool | int | float | str | None,
+        Field(description="Met when the field is not this (or is missing)."),
     ] = None,
-    after: _After = None,
-    title: Annotated[
-        str | None, Field(description="For window: the window's title.")
+    exists: Annotated[
+        bool | None,
+        Field(description="Met when the field is there (true) or missing (false)."),
     ] = None,
-    visible: Annotated[
-        bool | None, Field(description="For window: shown (true) or not.")
+    args: Annotated[
+        dict[str, Any] | None, Field(description="The polled call's arguments.")
     ] = None,
     timeout_s: Annotated[
         float | None,
         Field(ge=0.1, le=30, description="Seconds to wait, at most 30 (default 10)."),
     ] = None,
+    interval_ms: Annotated[
+        int | None,
+        Field(ge=10, le=1000, description="Time between polls (default 50 ms)."),
+    ] = None,
 ) -> str:
-    """Wait, in real time, until a small condition holds: a state field
-    equals a value, an event of a kind arrives, a window is shown or gone.
-    Answers met, waited_ms and the value seen. Other calls are still
+    """Wait, in real time, until a read call's answer meets a condition: its
+    field equals a value, differs from it or exists. No condition: the value
+    is truthy. Answers met, value and waited_ms. Other calls are still
     answered while it waits. No match in time is the error timeout."""
     return _call(
         "wait.until",
         what=what,
         field=field,
         equals=equals,
-        kind=kind,
-        after=after,
-        title=title,
-        visible=visible,
+        not_equals=not_equals,
+        exists=exists,
+        args=args,
         timeout_s=timeout_s,
+        interval_ms=interval_ms,
     )
 
 
@@ -775,16 +787,33 @@ def gremlin_log_mark(
 
 @_tool(_READ)
 def gremlin_log_since(
-    after: _After = None,
+    after: Annotated[
+        int,
+        Field(
+            ge=0,
+            description="A marker: gremlin_log_mark's mark or an earlier "
+            "answer's next.",
+        ),
+    ],
     which: Annotated[
         Literal["system", "trace"],
         Field(description='"system" (default) or "trace".'),
     ] = "system",
-    limit: _Limit = None,
+    contains: Annotated[
+        str | None, Field(description="Only the lines holding this text.")
+    ] = None,
+    lines: Annotated[
+        int | None,
+        Field(
+            ge=1,
+            le=LOG_LINES_MAX,
+            description="The most lines read (default 2000, at most 500 here).",
+        ),
+    ] = None,
 ) -> str:
-    """The log lines written after a marker (from gremlin_log_mark or an
-    earlier gremlin_log_since). Answers lines and next."""
-    return _call("log.since", after=after, which=which, limit=limit)
+    """The whole log lines written after a marker (from gremlin_log_mark or an
+    earlier gremlin_log_since). Answers lines, next, rotated and more."""
+    return _call("log.since", after=after, which=which, contains=contains, lines=lines)
 
 
 # Plugins -------------------------------------------------------------------
@@ -792,7 +821,7 @@ def gremlin_log_since(
 _PluginId = Annotated[
     str, Field(description="The plugin's id, from gremlin_plugins_list.")
 ]
-_PluginIdOpt = Annotated[
+_PluginOpt = Annotated[
     str | None, Field(description="Only this plugin (an id from gremlin_plugins_list).")
 ]
 
@@ -804,22 +833,22 @@ def gremlin_plugins_list() -> str:
 
 
 @_tool(_DESTRUCTIVE)
-def gremlin_plugins_enable(id: _PluginId, confirm: _Confirm = None) -> str:
+def gremlin_plugins_enable(plugin: _PluginId, confirm: _Confirm = None) -> str:
     """Turn a plugin on. This loads the plugin's program file and runs its
     code, so it is refused unless confirm is true."""
-    return _call("plugins.enable", id=id, confirm=confirm)
+    return _call("plugins.enable", plugin=plugin, confirm=confirm)
 
 
 @_tool(_CHANGE_SAME)
-def gremlin_plugins_disable(id: _PluginId) -> str:
+def gremlin_plugins_disable(plugin: _PluginId) -> str:
     """Turn a plugin off: its worker stops and its calls are refused until it is
     turned on again."""
-    return _call("plugins.disable", id=id)
+    return _call("plugins.disable", plugin=plugin)
 
 
 @_tool(_DESTRUCTIVE)
 def gremlin_plugins_call(
-    id: _PluginId,
+    plugin: _PluginId,
     method: Annotated[str, Field(description="The plugin method to call.")],
     args: Annotated[
         dict[str, Any] | None, Field(description="The method's arguments.")
@@ -829,36 +858,44 @@ def gremlin_plugins_call(
     limit as its window. A plan that writes files is returned, not applied:
     applying it needs the Plugins window's own confirmation. A plugin that
     is off is not_ready."""
-    return _call("plugins.call", id=id, method=method, args=args)
+    return _call("plugins.call", plugin=plugin, method=method, args=args)
 
 
 @_tool(_READ)
-def gremlin_plugins_notices() -> str:
+def gremlin_plugins_notices(plugin: _PluginOpt = None) -> str:
     """The notices plugins have raised and not been dismissed."""
-    return _call("plugins.notices")
+    return _call("plugins.notices", plugin=plugin)
 
 
 @_tool(_CHANGE_SAME)
 def gremlin_plugins_dismiss(
     id: Annotated[
-        str | None,
-        Field(description="The notice or plugin to dismiss; leave out for all."),
-    ] = None,
+        int,
+        Field(ge=0, description="The notice's id, from gremlin_plugins_notices."),
+    ],
 ) -> str:
-    """Dismiss one plugin notice, or (without an id) every plugin notice."""
+    """Dismiss one plugin notice."""
     return _call("plugins.dismiss", id=id)
 
 
 @_tool(_READ)
-def gremlin_plugins_snapshots(id: _PluginIdOpt = None) -> str:
-    """The undo points the plugins' file changes left in History."""
-    return _call("plugins.snapshots", id=id)
+def gremlin_plugins_snapshots(plugin: _PluginOpt = None) -> str:
+    """The plugin's keybind snapshots (its snapshots method); the Elite
+    Dangerous plugin when none is named."""
+    return _call("plugins.snapshots", plugin=plugin)
 
 
 @_tool(_READ)
-def gremlin_plugins_events(id: _PluginIdOpt = None, after: _After = None) -> str:
-    """The events the program sent to plugins."""
-    return _call("plugins.events", id=id, after=after)
+def gremlin_plugins_events(
+    plugin: _PluginOpt = None,
+    limit: Annotated[
+        int | None,
+        Field(ge=1, le=100, description="How many steps (default 20)."),
+    ] = None,
+) -> str:
+    """The last steps plugins ran with their times: window and API calls and
+    the program's pushed calls (event, files_changed, tick)."""
+    return _call("plugins.events", plugin=plugin, limit=limit)
 
 
 # Profile data --------------------------------------------------------------
@@ -874,7 +911,7 @@ def gremlin_profile_state() -> str:
 @_tool(_READ)
 def gremlin_profile_get(
     part: Annotated[
-        Literal["xml", "summary", "settings", "scripts"],
+        Literal["summary", "xml"],
         Field(description="Which part (default summary)."),
     ] = "summary",
     keep_unfinished: Annotated[
@@ -905,26 +942,29 @@ def gremlin_profile_import(
         Literal["merge", "replace_inputs"],
         Field(description="merge (default) adds; replace_inputs replaces clashes."),
     ] = "merge",
-    discard: Annotated[
-        bool | None, Field(description="Discard unsaved changes first.")
-    ] = None,
 ) -> str:
-    """Bring inputs from another profile file into the open one. Undoable
-    with gremlin_undo."""
-    return _call("profile.import", path=path, mode=mode, discard=discard)
+    """Bring inputs from another profile file into the open one, as one API
+    Undo step (gremlin_undo). merge is refused when an input has bindings in
+    both profiles."""
+    return _call("profile.import", path=path, mode=mode)
 
 
 _Scope = Annotated[
-    Literal["api", "modes", "library", "search"] | None,
+    Literal["api", "modes", "library", "plugin", "pack", "search"] | None,
     Field(description="Which undo history (default api: this API's own changes)."),
 ]
 
 
 @_tool(_DESTRUCTIVE)
-def gremlin_undo(scope: _Scope = None) -> str:
+def gremlin_undo(
+    scope: _Scope = None,
+    plugin: Annotated[
+        str | None, Field(description="For scope plugin: the plugin's id.")
+    ] = None,
+) -> str:
     """Undo the last change in a scope. A bare call undoes only what the API
     itself changed, never the user's work."""
-    return _call("undo", scope=scope)
+    return _call("undo", scope=scope, plugin=plugin)
 
 
 @_tool(_DESTRUCTIVE)
@@ -987,12 +1027,11 @@ def gremlin_bindings_add(
     replace: Annotated[
         bool | None, Field(description="Replace the input's bindings.")
     ] = None,
-    preview: Annotated[
-        bool | None, Field(description="Only say what would be added.")
+    behavior: Annotated[
+        str | None, Field(description='"button": an axis works as a button.')
     ] = None,
 ) -> str:
-    """Add a binding to the open profile; undoable with gremlin_undo. With
-    preview it only says what would be added."""
+    """Add a binding to the open profile; undoable with gremlin_undo."""
     return _call(
         "bindings.add",
         device=device,
@@ -1001,7 +1040,7 @@ def gremlin_bindings_add(
         mode=mode,
         note=note,
         replace=replace,
-        preview=preview,
+        behavior=behavior,
     )
 
 
@@ -1012,21 +1051,10 @@ def gremlin_bindings_set(
         dict[str, Any] | None, Field(description="Property names and new values.")
     ] = None,
     note: Annotated[str | None, Field(description="A new note.")] = None,
-    treat_as: Annotated[
-        str | None, Field(description="Change the input's behaviour.")
-    ] = None,
-    confirm: _Confirm = None,
 ) -> str:
-    """Change an action's settings (undoable with gremlin_undo). A change that
-    removes actions (treat_as) is refused unless confirm is true."""
-    return _call(
-        "bindings.set",
-        id=id,
-        settings=settings,
-        note=note,
-        treat_as=treat_as,
-        confirm=confirm,
-    )
+    """Change an action's settings, or a binding's Note (undoable with
+    gremlin_undo)."""
+    return _call("bindings.set", id=id, settings=settings, note=note)
 
 
 @_tool(_DESTRUCTIVE)
@@ -1120,11 +1148,24 @@ def gremlin_history_restore(
         bool | None,
         Field(description="Allow writing outside the profiles folder."),
     ] = None,
+    discard: Annotated[
+        bool | None,
+        Field(
+            description="Allow replacing an input of the open profile that has "
+            "unsaved changes."
+        ),
+    ] = None,
 ) -> str:
     """Restore a History entry. Refused for entries that touch the control
     switch, and when it would write outside your profiles folder unless
     outside_ok is true."""
-    return _call("history.restore", id=id, which=which, outside_ok=outside_ok)
+    return _call(
+        "history.restore",
+        id=id,
+        which=which,
+        outside_ok=outside_ok,
+        discard=discard,
+    )
 
 
 @_tool(_READ)
@@ -1163,7 +1204,7 @@ def gremlin_library_list(
 def gremlin_library_get(
     key: Annotated[str, Field(description="A device or configuration key.")],
     part: Annotated[
-        Literal["contents", "edited", "plan"] | None,
+        Literal["contents", "edited", "inputs", "plan"] | None,
         Field(description="What to read (default contents)."),
     ] = None,
     choices: Annotated[
@@ -1221,10 +1262,14 @@ def gremlin_settings_flush() -> str:
 
 
 @_tool(_READ)
-def gremlin_drivers_status() -> str:
+def gremlin_drivers_status(
+    devices: Annotated[
+        bool | None, Field(description="List vJoy's devices (default true).")
+    ] = None,
+) -> str:
     """vJoy, ViGEmBus and HidHide: installed and bundled versions and state.
     It never installs anything."""
-    return _call("drivers.status")
+    return _call("drivers.status", devices=devices)
 
 
 @_tool(_CHANGE)
@@ -1280,16 +1325,14 @@ def gremlin_outputs_recent(
     after: _After = None,
     limit: _Limit = None,
     kinds: Annotated[
-        list[Literal["vjoy", "keyboard", "mouse", "xbox", "osc"]] | None,
+        list[Literal["vjoy", "xbox", "keyboard", "mouse"]] | None,
         Field(description="Only these kinds."),
     ] = None,
     clear: Annotated[bool | None, Field(description="Empty the ring.")] = None,
 ) -> str:
     """What the program sent out recently. It is off until first asked: the
     first call turns it on and answers enabled_now."""
-    return _call(
-        "outputs.recent", after=after, limit=limit, kinds=kinds, clear=clear
-    )
+    return _call("outputs.recent", after=after, limit=limit, kinds=kinds, clear=clear)
 
 
 @_tool(_READ)
@@ -1308,12 +1351,11 @@ def gremlin_outputs_release_all(confirm: _Confirm = None) -> str:
 @_tool(_DESTRUCTIVE)
 def gremlin_input_simulate(
     device: Annotated[str, Field(description="A device id or name.")],
-    kind: Annotated[
-        Literal["button", "axis", "hat", "key"], Field(description="Input kind.")
-    ],
-    id: Annotated[int | str, Field(description="The input's number or key.")],
+    kind: Annotated[Literal["axis", "button", "hat"], Field(description="Input kind.")],
+    id: Annotated[int, Field(ge=1, le=255, description="The input's number.")],
     value: Annotated[
-        bool | float | list[int], Field(description="The value to feed.")
+        bool | float | list[int],
+        Field(description="axis: -1 to 1; button: true or false; hat: [x, y]."),
     ],
 ) -> str:
     """Feed one input value into the bindings while a profile runs, as if the
@@ -1348,11 +1390,15 @@ def gremlin_window_popups() -> str:
 @_tool(_READ)
 def gremlin_menu_read(
     window: Annotated[
-        str | None, Field(description="A window title; leave out for the main menus.")
+        str | None, Field(description="Only this window (its shown title).")
+    ] = None,
+    menu: Annotated[
+        str | None,
+        Field(description="A QML Menu's objectName: read it even when closed."),
     ] = None,
 ) -> str:
-    """Menus: the open menus' items with shortcuts, or the main menu commands."""
-    return _call("menu.read", window=window)
+    """The open menus and their entries, or one QML Menu by its objectName."""
+    return _call("menu.read", window=window, menu=menu)
 
 
 @_tool(_READ)
@@ -1360,10 +1406,28 @@ def gremlin_window_errors(
     window: Annotated[str | None, Field(description="Only this window.")] = None,
     since: _After = None,
     clear: Annotated[bool | None, Field(description="Empty the list.")] = None,
+    all: Annotated[
+        bool | None, Field(description="Also the known harmless messages.")
+    ] = None,
+    component: Annotated[
+        str | None, Field(description="Only messages naming this QML file (a part).")
+    ] = None,
+    allow: Annotated[
+        list[str] | None,
+        Field(description="More harmless texts for this call (parts of a line)."),
+    ] = None,
 ) -> str:
     """QML warnings and errors the program logged (binding loops, type
-    errors). Answers errors and next."""
-    return _call("window.errors", window=window, since=since, clear=clear)
+    errors), known harmless ones hidden. Answers errors and next."""
+    return _call(
+        "window.errors",
+        window=window,
+        since=since,
+        clear=clear,
+        all=all,
+        component=component,
+        allow=allow,
+    )
 
 
 @_tool(_READ)
@@ -1374,7 +1438,6 @@ def gremlin_window_wait(
         str | None, Field(description="Text anywhere in the window.")
     ] = None,
     enabled: Annotated[bool | None, Field(description="With item: enabled.")] = None,
-    visible: Annotated[bool | None, Field(description="With item: shown.")] = None,
     gone: Annotated[bool | None, Field(description="Wait until it is gone.")] = None,
     stable: Annotated[
         bool | None, Field(description="Wait until two reads are equal.")
@@ -1382,7 +1445,7 @@ def gremlin_window_wait(
     popup: Annotated[str | None, Field(description="A popup's name.")] = None,
     timeout_ms: Annotated[
         int | None,
-        Field(ge=100, le=30000, description="At most 30000 (default 10000)."),
+        Field(ge=1, le=30000, description="At most 30000 (default 10000)."),
     ] = None,
 ) -> str:
     """Wait until something in a window is true instead of sleeping. Other
@@ -1394,7 +1457,6 @@ def gremlin_window_wait(
         item=item,
         text=text,
         enabled=enabled,
-        visible=visible,
         gone=gone,
         stable=stable,
         popup=popup,
@@ -1405,12 +1467,21 @@ def gremlin_window_wait(
 @_tool(_READ)
 def gremlin_window_find(
     window: _Window,
-    item: Annotated[str | None, Field(description="An item's objectName.")] = None,
-    text: Annotated[str | None, Field(description="Shown text, any case.")] = None,
+    item: Annotated[str, Field(description="An objectName or the shown text.")],
+    by: Annotated[
+        Literal["name", "text"] | None,
+        Field(
+            description="Only objectNames or only texts (default: names, else texts)."
+        ),
+    ] = None,
+    limit: Annotated[
+        int | None, Field(ge=1, le=500, description="At most this many (default 50).")
+    ] = None,
 ) -> str:
-    """Find items in a window by name or text. No match is an empty list, not
-    an error (use gremlin_window_wait to make absence an error)."""
-    return _call("window.find", window=window, item=item, text=text)
+    """Find every shown item called item (objectName or text) with its
+    position. No match is an empty list, not an error (use
+    gremlin_window_wait to make absence an error)."""
+    return _call("window.find", window=window, item=item, by=by, limit=limit)
 
 
 @_tool(_CHANGE_SAME)
@@ -1424,14 +1495,13 @@ def gremlin_window_scroll(
     ] = None,
     target: Annotated[str | None, Field(description="For to=item: the item.")] = None,
     by: Annotated[
-        int | Literal["page"] | None, Field(description="Pixels or a page.")
+        int | Literal["page", "-page"] | None,
+        Field(description="Pixels down (negative up), or a page."),
     ] = None,
 ) -> str:
     """Scroll a list or area in a window to the top, the bottom or an item, or
     by pixels or a page; inside the program only."""
-    return _call(
-        "window.scroll", window=window, item=item, to=to, target=target, by=by
-    )
+    return _call("window.scroll", window=window, item=item, to=to, target=target, by=by)
 
 
 @_tool(_DESTRUCTIVE)
@@ -1439,6 +1509,684 @@ def gremlin_window_close_all() -> str:
     """Close every window but the main one. Answers closed and stayed (a
     window asking about unsaved changes stays). Test mode only."""
     return _call("window.close_all")
+
+
+# Batch 2 (2026-12-19, Tier 2; spec 13 S85 onwards, D-CONTROL-API-2): trace and
+# performance, support, options and Help, devices and modules, device packs and
+# the Library, profile parts, Logical Device and Xbox. Argument names follow the
+# batch 2 studies (claude/plans/2026-12-19-control-api/study2-*.md) and are
+# rechecked against the calls' CallSpecs when the batch is merged.
+
+_Device = Annotated[str, Field(description="A device id or shown name.")]
+_DeviceOpt = Annotated[
+    str | None, Field(description="A device id or shown name; leave out for all.")
+]
+
+
+# Trace and performance -----------------------------------------------------
+
+
+@_tool(_READ)
+def gremlin_trace_read(
+    after: _After = None,
+    points: Annotated[
+        list[str] | None, Field(description="Only these trace points.")
+    ] = None,
+    find: Annotated[
+        str | None, Field(description="Only lines holding this text.")
+    ] = None,
+    warnings: Annotated[
+        bool | None, Field(description="Only warning lines (Show Warnings).")
+    ] = None,
+    limit: Annotated[
+        int | None, Field(ge=1, le=5000, description="Most lines (default 500).")
+    ] = None,
+) -> str:
+    """The trace lines the Trace tab shows, with a running line number. Answers
+    tracing, lines, next (pass it as after to follow) and first. Works with
+    tracing off (old lines may remain)."""
+    return _call(
+        "trace.read",
+        after=after,
+        points=points,
+        find=find,
+        warnings=warnings,
+        limit=limit,
+    )
+
+
+@_tool(_CHANGE_SAME)
+def gremlin_trace_set(
+    devices: Annotated[
+        dict[str, Any] | None,
+        Field(description="Per device: which controls' ticks to set."),
+    ] = None,
+    controls: Annotated[
+        dict[str, Any] | None, Field(description="Control ticks to set.")
+    ] = None,
+    rows: Annotated[
+        dict[str, Any] | None,
+        Field(description="Trace rows (categories) to switch, by name."),
+    ] = None,
+    max_mb: Annotated[
+        float | None, Field(description="The trace file's size limit in MB.")
+    ] = None,
+    axis_rate: Annotated[
+        float | None, Field(description="How often axis values are traced.")
+    ] = None,
+    keep_on: Annotated[
+        bool | None, Field(description="Keep tracing on at the next start.")
+    ] = None,
+    osc: Annotated[
+        dict[str, Any] | None, Field(description="OSC trace rows to switch.")
+    ] = None,
+) -> str:
+    """Change what the Trace tab traces (the saved Trace settings). Writes no
+    History entry, only the log. Answers the read-back like
+    gremlin_trace_controls. An out-of-range number is bad_args with the
+    program's own text."""
+    return _call(
+        "trace.set",
+        devices=devices,
+        controls=controls,
+        rows=rows,
+        max_mb=max_mb,
+        axis_rate=axis_rate,
+        keep_on=keep_on,
+        osc=osc,
+    )
+
+
+@_tool(_READ)
+def gremlin_trace_controls(device: _DeviceOpt = None) -> str:
+    """The Trace tab's controls: each connected device's axes, buttons and hats
+    with their ticks and where each goes, the Trace rows, size limit and axis
+    rate."""
+    return _call("trace.controls", device=device)
+
+
+@_tool(_READ)
+def gremlin_perf_response() -> str:
+    """The Response Times steps (windows, device maps, profile loads, Run start,
+    freezes of the main thread) as data. Nothing is measured unless the
+    response-times part is ticked (gremlin_trace_set); the answer says so."""
+    return _call("perf.response")
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_perf_latency(
+    device: _Device,
+    kind: Annotated[Literal["axis", "button", "hat"], Field(description="Input kind.")],
+    id: Annotated[int, Field(ge=1, le=255, description="The input's number.")],
+    value: Annotated[
+        bool | float | list[int], Field(description="The value to feed each round.")
+    ],
+    count: Annotated[
+        int | None, Field(ge=1, description="How many rounds (default 10).")
+    ] = None,
+    confirm: _Confirm = None,
+) -> str:
+    """Measure the delay from a simulated input to the binding's output (min,
+    median, max in ms, above the driver only). Needs a Run; the bindings'
+    outputs really happen, so outside test mode it needs confirm true."""
+    return _call(
+        "perf.latency",
+        device=device,
+        kind=kind,
+        id=id,
+        value=value,
+        count=count,
+        confirm=confirm,
+    )
+
+
+@_tool(_READ)
+def gremlin_threads_list() -> str:
+    """The program's threads (name, thread or timer, alive) and the beats of the
+    input thread and the window thread."""
+    return _call("threads.list")
+
+
+@_tool(_READ)
+def gremlin_program_ping(
+    timeout_s: Annotated[
+        float | None,
+        Field(ge=0.1, le=10, description="The longest wait (default 2 s)."),
+    ] = None,
+) -> str:
+    """Tell a busy program from a dead API: times a round trip to the main
+    thread and the input thread. A frozen main thread answers
+    main.answered false, not an error."""
+    return _call("program.ping", timeout_s=timeout_s)
+
+
+# Support, options and Help ---------------------------------------------------
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_support_bundle(
+    path: Annotated[
+        str | None,
+        Field(
+            description="Full path of the .zip to write; default: the "
+            "diagnostics folder."
+        ),
+    ] = None,
+    include_profile: Annotated[
+        bool | None, Field(description="Also the open profile (needs confirm).")
+    ] = None,
+    overwrite: Annotated[
+        bool | None, Field(description="Replace a file that already exists.")
+    ] = None,
+    confirm: _Confirm = None,
+) -> str:
+    """Write the diagnostics zip (logs, settings, versions; the Windows user
+    name replaced by <user>, nothing else removed), as Help > Save
+    Diagnostics does. The profile goes in only with include_profile and
+    confirm true. An existing file is refused unless overwrite is true."""
+    return _call(
+        "support.bundle",
+        path=path,
+        include_profile=include_profile,
+        overwrite=overwrite,
+        confirm=confirm,
+    )
+
+
+@_tool(_READ)
+def gremlin_updates_status() -> str:
+    """The update state: running version, offline, skipped version, phase, the
+    newest version found, pending and failed updates. Never checks, downloads
+    or installs."""
+    return _call("updates.status")
+
+
+@_tool(_READ)
+def gremlin_whatsnew_list(
+    limit: _Limit = None,
+    offset: Annotated[int | None, Field(ge=0, description="Entries to skip.")] = None,
+) -> str:
+    """The release notes the program ships: version, date, whether installed or
+    newest."""
+    return _call("whatsnew.list", limit=limit, offset=offset)
+
+
+@_tool(_READ)
+def gremlin_whatsnew_get(
+    version: Annotated[str, Field(description="A version from gremlin_whatsnew_list.")],
+    html: Annotated[bool | None, Field(description="Also the notes as HTML.")] = None,
+) -> str:
+    """One version's release notes as Markdown text. No notes for it is
+    not_found."""
+    return _call("whatsnew.get", version=version, html=html)
+
+
+@_tool(_READ)
+def gremlin_options_changed(
+    section: Annotated[
+        str | None, Field(description="Only this section's settings.")
+    ] = None,
+    include_hidden: Annotated[
+        bool | None, Field(description="Also settings the Options window hides.")
+    ] = None,
+) -> str:
+    """The settings that differ from their default, with each default.
+    Excludes the control switch (gremlin_settings_get shows it)."""
+    return _call("options.changed", section=section, include_hidden=include_hidden)
+
+
+@_tool(_READ)
+def gremlin_help_get(
+    topic: Annotated[str, Field(description="A Help topic id.")],
+    html: Annotated[
+        bool | None, Field(description="The body as HTML instead of plain text.")
+    ] = None,
+) -> str:
+    """One Help topic: title, chapter, body and related topics."""
+    return _call("help.get", topic=topic, html=html)
+
+
+@_tool(_READ)
+def gremlin_help_search(
+    text: Annotated[str, Field(description="The words to find, as typed in Help.")],
+    chapter: Annotated[str | None, Field(description="Only this chapter.")] = None,
+    limit: _Limit = None,
+) -> str:
+    """Search the Help book as the Help window does: each hit has the topic id,
+    title, chapter and a short snippet."""
+    return _call("help.search", text=text, chapter=chapter, limit=limit)
+
+
+# Devices, modules and calibration -------------------------------------------
+
+
+@_tool(_READ)
+def gremlin_claims_list(
+    device: _DeviceOpt = None,
+    kind: Annotated[
+        Literal["input", "output", "all"] | None,
+        Field(description="Only input or output claims (default all)."),
+    ] = None,
+    check: Annotated[
+        dict[str, Any] | None,
+        Field(
+            description="One control to check: "
+            '{"device": .., "type": "axis|button|hat|key", "id": 3}.'
+        ),
+    ] = None,
+) -> str:
+    """What each module file claims (inputs, vJoy outputs; Xbox is pass-through
+    and has none), and with check whether one control is claimed and why."""
+    return _call("claims.list", device=device, kind=kind, check=check)
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_module_set(
+    device: _Device,
+    claims: Annotated[
+        dict[str, Any] | None,
+        Field(
+            description='The claims: {"axes": [..], "buttons": [..], '
+            '"hats": [..], "keys": [..]}.'
+        ),
+    ] = None,
+    mode: Annotated[
+        Literal["replace", "add", "remove"] | None,
+        Field(description="How claims combine with the file's (default replace)."),
+    ] = None,
+    names: Annotated[
+        dict[str, str] | None,
+        Field(description="Friendly names by key; an empty text clears one."),
+    ] = None,
+) -> str:
+    """Write a device's module file claims and names as Module Setup's Save does
+    (one History entry; takes effect at once, also while running). Refused for
+    a damaged file, the Xbox pad, or while Module Setup has an edit open."""
+    return _call("module.set", device=device, claims=claims, mode=mode, names=names)
+
+
+@_tool(_READ)
+def gremlin_calibration_get(
+    device: _Device,
+    axis: Annotated[int | None, Field(ge=1, description="Only this axis.")] = None,
+) -> str:
+    """A device's axis calibration: the saved curve per axis (or Not saved) and
+    any curve staged by gremlin_calibration_set."""
+    return _call("calibration.get", device=device, axis=axis)
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_calibration_set(
+    device: _Device,
+    axis: Annotated[int, Field(ge=1, description="The axis number.")],
+    low: Annotated[int, Field(description="The lowest raw value.")],
+    high: Annotated[int, Field(description="The highest raw value.")],
+    center_low: Annotated[
+        int | None, Field(description="The centre's lower edge.")
+    ] = None,
+    center_high: Annotated[
+        int | None, Field(description="The centre's upper edge.")
+    ] = None,
+    with_center: Annotated[
+        bool | None, Field(description="The axis has a centre.")
+    ] = None,
+    save: Annotated[
+        bool | None, Field(description="Also save it now (one History entry).")
+    ] = None,
+) -> str:
+    """Stage one axis's calibration curve, checked as the Calibration window
+    checks it (answers problem). Nothing is written until
+    gremlin_calibration_save, unless save is true."""
+    return _call(
+        "calibration.set",
+        device=device,
+        axis=axis,
+        low=low,
+        high=high,
+        center_low=center_low,
+        center_high=center_high,
+        with_center=with_center,
+        save=save,
+    )
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_calibration_save(
+    device: _Device,
+    axis: Annotated[
+        int | None, Field(ge=1, description="Only this staged axis (default all).")
+    ] = None,
+) -> str:
+    """Write the staged calibration curves to the device's module file (one
+    History entry); every curve is swapped in at once, also while running."""
+    return _call("calibration.save", device=device, axis=axis)
+
+
+@_tool(_READ)
+def gremlin_hidhide_state(
+    devices: Annotated[
+        bool | None, Field(description="Also whether each stick is hidden.")
+    ] = None,
+) -> str:
+    """HidHide as the driver and the saved setup hold it (cloak, mode, programs,
+    hidden devices). Read only; no call changes HidHide."""
+    return _call("hidhide.state", devices=devices)
+
+
+@_tool(_READ)
+def gremlin_devices_info(device: _DeviceOpt = None) -> str:
+    """Device details: ids, axis, button and hat counts, vJoy number, twins and
+    why a device is left out."""
+    return _call("devices.info", device=device)
+
+
+@_tool(_CHANGE_SAME)
+def gremlin_devices_rescan(
+    settle: Annotated[
+        bool | None, Field(description="Wait until the device step settles.")
+    ] = None,
+) -> str:
+    """Re-read the device list now, as the hot-plug timer does. Answers what was
+    plugged and unplugged. It resets no device."""
+    return _call("devices.rescan", settle=settle)
+
+
+@_tool(_READ)
+def gremlin_ssm_status() -> str:
+    """Screen Saver Mode's state, settings, countdown and hold, as its window
+    shows them."""
+    return _call("ssm.status")
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_ssm_test(
+    action: Annotated[
+        Literal["start", "cancel", "now"], Field(description="What the test does.")
+    ],
+    seconds: Annotated[
+        float | None, Field(gt=0, description="For start: the delay before it runs.")
+    ] = None,
+) -> str:
+    """Run Screen Saver Mode's test. Test mode only: refused otherwise, because
+    the real sequence turns the displays off."""
+    return _call("ssm.test", action=action, seconds=seconds)
+
+
+# Device packs and the Library -----------------------------------------------
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_device_export(
+    device: _Device,
+    path: Annotated[str, Field(description="Full path of the .gmap file to write.")],
+    modes: Annotated[
+        list[str] | None, Field(description="Only these modes' bindings.")
+    ] = None,
+    author: Annotated[str | None, Field(description="The pack's author.")] = None,
+    note: Annotated[str | None, Field(description="A note stored in the pack.")] = None,
+    overwrite: Annotated[
+        bool | None, Field(description="Replace a file that already exists.")
+    ] = None,
+    peek: Annotated[
+        bool | None, Field(description="Only say the size; write nothing.")
+    ] = None,
+) -> str:
+    """Export a device as a pack file (keys, addresses and sounds travel in it).
+    The open profile is not changed. Refused (busy) while the Export Device
+    window is open."""
+    return _call(
+        "device.export",
+        device=device,
+        path=path,
+        modes=modes,
+        author=author,
+        note=note,
+        overwrite=overwrite,
+        peek=peek,
+    )
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_device_import(
+    path: Annotated[str, Field(description="Full path of the .gmap file.")],
+    device: Annotated[
+        str | None, Field(description="The target device's shown name.")
+    ] = None,
+    target: Annotated[str | None, Field(description='"new" or a device id.')] = None,
+    selection: Annotated[
+        dict[str, Any] | None,
+        Field(description="Which pieces to import (default: every piece)."),
+    ] = None,
+    confirm: _Confirm = None,
+) -> str:
+    """Import a device pack. Without confirm it only answers the plan (what
+    would change, what Replace would overwrite) and changes nothing. With
+    confirm it imports; undo with gremlin_undo scope pack. Refused while the
+    profile runs."""
+    return _call(
+        "device.import",
+        path=path,
+        device=device,
+        target=target,
+        selection=selection,
+        confirm=confirm,
+    )
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_library_save(
+    device: Annotated[
+        str, Field(description="A device key from gremlin_library_list.")
+    ],
+    name: Annotated[str | None, Field(description="The configuration's name.")] = None,
+    description: Annotated[str | None, Field(description="Its description.")] = None,
+    profile: Annotated[
+        str | None,
+        Field(description='"open" (default), "none" or a profile file path.'),
+    ] = None,
+    keep: Annotated[
+        bool | None, Field(description="Keep an autosaved configuration instead.")
+    ] = None,
+    key: Annotated[
+        str | None, Field(description="With keep: the autosaved configuration's key.")
+    ] = None,
+) -> str:
+    """Save a device's configuration into the Library (adds data, removes
+    nothing; Library Undo does not cover it). Answers the new key."""
+    return _call(
+        "library.save",
+        device=device,
+        name=name,
+        description=description,
+        profile=profile,
+        keep=keep,
+        key=key,
+    )
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_library_copy(
+    source: Annotated[str, Field(description="A configuration key.")],
+    target: Annotated[str, Field(description="A device key to copy onto.")],
+    parts: Annotated[
+        list[Literal["setup", "device_map", "appearance", "calibration", "bindings"]]
+        | None,
+        Field(description="Which parts (default all five)."),
+    ] = None,
+    profiles: Annotated[
+        list[str] | None, Field(description="Profile files whose bindings change.")
+    ] = None,
+    modes: Annotated[list[str] | None, Field(description="Only these modes.")] = None,
+    choices: Annotated[
+        dict[str, Any] | None, Field(description="The plan's choices.")
+    ] = None,
+    confirm: _Confirm = None,
+) -> str:
+    """Copy a configuration onto another device. Without confirm it only answers
+    the plan. With confirm it overwrites the target's parts; Library Undo
+    (gremlin_undo scope library) puts it back. Refused while running."""
+    return _call(
+        "library.copy",
+        source=source,
+        target=target,
+        parts=parts,
+        profiles=profiles,
+        modes=modes,
+        choices=choices,
+        confirm=confirm,
+    )
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_library_swap(
+    first: Annotated[str, Field(description="A device key.")],
+    second: Annotated[str, Field(description="Another device key.")],
+    parts: Annotated[
+        list[Literal["setup", "device_map", "appearance", "calibration", "bindings"]]
+        | None,
+        Field(description="Which parts (default all)."),
+    ] = None,
+    profiles: Annotated[
+        list[str] | None, Field(description="Profile files whose bindings change.")
+    ] = None,
+    confirm: _Confirm = None,
+) -> str:
+    """Swap two devices' configurations. Without confirm it only answers the
+    plan. With confirm it swaps; Library Undo puts it back. Refused while
+    running."""
+    return _call(
+        "library.swap",
+        first=first,
+        second=second,
+        parts=parts,
+        profiles=profiles,
+        confirm=confirm,
+    )
+
+
+# Profile parts: settings, scripts, modes -------------------------------------
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_profile_settings(
+    set: Annotated[
+        dict[str, Any] | None,
+        Field(
+            description='What to change: {"startup_mode": .., "macro_delay": '
+            '.. (null follows Options), "vjoy_as_input": {"1": true}, '
+            '"vjoy_initial_values": {"1": {"1": 0.5}}}. Leave out to read.'
+        ),
+    ] = None,
+) -> str:
+    """Read the open profile's settings (Startup Mode, macro delay, vJoy as
+    input, vJoy initial values) or, with set, change them as one API Undo step
+    (gremlin_undo). Refused while the profile runs."""
+    return _call("profile.settings", set=set)
+
+
+@_tool(_READ)
+def gremlin_scripts_list() -> str:
+    """The open profile's scripts with each one's variables, types and values."""
+    return _call("scripts.list")
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_scripts_set(
+    script: Annotated[
+        dict[str, Any] | int | None,
+        Field(description='The script: its index, or {"path": .., "name": ..}.'),
+    ] = None,
+    set: Annotated[
+        dict[str, Any] | None, Field(description="Variable values by name.")
+    ] = None,
+    add: Annotated[
+        str | None, Field(description="A script file to add (runs its code).")
+    ] = None,
+    rename: Annotated[
+        dict[str, Any] | None,
+        Field(description='{"path": .., "name": .., "new_name": ..}.'),
+    ] = None,
+    remove: Annotated[
+        dict[str, Any] | None, Field(description='{"path": .., "name": ..}.')
+    ] = None,
+    confirm: _Confirm = None,
+) -> str:
+    """Change script variables, or add, rename or remove a script. add and
+    remove need confirm true (add runs the file's code; remove drops its saved
+    values and has no Undo). Refused while the profile runs."""
+    return _call(
+        "scripts.set",
+        script=script,
+        set=set,
+        add=add,
+        rename=rename,
+        remove=remove,
+        confirm=confirm,
+    )
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_modes_add(
+    name: Annotated[str, Field(description="The new mode's name.")],
+    parent: Annotated[str | None, Field(description="Its parent mode.")] = None,
+) -> str:
+    """Add a mode (Manage Modes' Undo: gremlin_undo scope modes). A taken name
+    is bad_args."""
+    return _call("modes.add", name=name, parent=parent)
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_modes_rename(
+    mode: Annotated[str, Field(description="The mode's name now.")],
+    name: Annotated[str, Field(description="Its new name.")],
+) -> str:
+    """Rename a mode; Change Mode actions, the Startup Mode and the running mode
+    follow. Undo: gremlin_undo scope modes."""
+    return _call("modes.rename", mode=mode, name=name)
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_modes_remove(
+    mode: Annotated[str, Field(description="The mode to remove.")],
+    confirm: _Confirm = None,
+) -> str:
+    """Remove a mode. A mode with bindings, or the Startup Mode, needs confirm
+    true; the last mode is refused. Undo: gremlin_undo scope modes."""
+    return _call("modes.remove", mode=mode, confirm=confirm)
+
+
+# Logical Device and Xbox -----------------------------------------------------
+
+
+@_tool(_READ)
+def gremlin_logical_read(
+    control: Annotated[
+        str | None, Field(description="One control's uid or label.")
+    ] = None,
+    kind: Annotated[
+        Literal["axis", "button", "hat"] | None,
+        Field(description="Only this kind of control."),
+    ] = None,
+) -> str:
+    """The Logical Device's control values now (axis -1 to 1, button true or
+    false, hat [x, y]); with no Run the rest values, and running says so."""
+    return _call("logical.read", control=control, kind=kind)
+
+
+@_tool(_READ)
+def gremlin_xbox_pads() -> str:
+    """The Xbox pads the program sends to: ViGEmBus state, each pad's label,
+    whether it is plugged and its XInput slot. Never plugs a pad."""
+    return _call("xbox.pads")
+
+
+@_tool(_READ)
+def gremlin_xbox_read(
+    pad: Annotated[int, Field(ge=1, description="The pad number.")],
+) -> str:
+    """The last report the program sent to an Xbox pad: buttons, d-pad, sticks
+    and triggers. An unplugged pad answers plugged false. Never plugs a pad."""
+    return _call("xbox.read", pad=pad)
 
 
 if __name__ == "__main__":
