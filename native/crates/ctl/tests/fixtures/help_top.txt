@@ -21,6 +21,9 @@ positional arguments:
     program          quits or restarts the program; shows its version or paths
     plugins          lists the plugins
     wait             waits until the program is idle or something is true
+    batch            runs a list of calls from a JSON file as one batch
+    support          saves the Save Diagnostics zip for a support request
+    ping             tells a busy program from a dead one
     call             makes any call by name, with args as a JSON object
     help             shows this help, which lists the commands and what they do
 

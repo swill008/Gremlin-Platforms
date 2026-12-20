@@ -1,0 +1,9 @@
+usage: gremlin-ctl ping [-h] [seconds]
+
+tells a busy program from a dead one
+
+positional arguments:
+  seconds     how long to wait for each thread, 0.1-10 (default 2)
+
+options:
+  -h, --help  show this help message and exit

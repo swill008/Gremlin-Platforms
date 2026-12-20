@@ -731,13 +731,92 @@ def test_arguments_the_calls_do_not_take_are_refused_before_the_call(
     for tool, args in [
         ("gremlin_program_exit", {"force": True}),
         ("gremlin_profile_import", {"path": "C:/p.xml", "discard": True}),
-        ("gremlin_bindings_set", {"id": "a", "confirm": True}),
+        ("gremlin_bindings_remove", {"id": "a", "confirm": True}),
+        ("gremlin_window_read", {"window": "H", "wait": True}),
         ("gremlin_plugins_enable", {"id": "elite"}),
         ("gremlin_window_wait", {"window": "H", "visible": True}),
     ]:
         with pytest.raises(ToolError):
             asyncio.run(server.mcp.call_tool(tool, args))
     assert fake.calls == []
+
+
+# Tool -> (arguments without wait, call): the calls S64 lists as taking `wait`.
+_WAIT_TOOLS: dict[str, tuple[dict[str, Any], str]] = {
+    "gremlin_window_open": ({"id": "tools.health"}, "window.open"),
+    "gremlin_window_close": ({"window": "Health"}, "window.close"),
+    "gremlin_run_command": ({"id": "tools.history"}, "command.run"),
+    "gremlin_option_set": ({"key": "a/b/c", "value": True}, "option.set"),
+    "gremlin_plugins_enable": (
+        {"plugin": "elite", "confirm": True},
+        "plugins.enable",
+    ),
+    "gremlin_plugins_disable": ({"plugin": "elite"}, "plugins.disable"),
+    "gremlin_bindings_add": (
+        {
+            "device": "Stick",
+            "input": {"type": "button", "id": 3},
+            "action": {"type": "map-to-vjoy", "settings": {}},
+        },
+        "bindings.add",
+    ),
+    "gremlin_bindings_set": ({"id": "abc", "settings": {}}, "bindings.set"),
+    "gremlin_bindings_remove": ({"id": "abc"}, "bindings.remove"),
+    "gremlin_bindings_move": ({"id": "abc", "to": 0}, "bindings.move"),
+    "gremlin_modes_switch": ({"mode": "Flight"}, "modes.switch"),
+}
+
+
+@pytest.mark.parametrize("tool", sorted(_WAIT_TOOLS))
+def test_the_wait_argument_reaches_the_call(
+    tool: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """S64: every call that takes `wait: true` has it as a tool argument, and
+    the answer's `settled` is described. Fails on the old server: the tools had
+    no `wait` (the strict schema refused it)."""
+    arguments, call = _WAIT_TOOLS[tool]
+    fake = _FakeClient(result={"settled": True})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    asyncio.run(server.mcp.call_tool(tool, {**arguments, "wait": True}))
+    assert len(fake.calls) == 1
+    name, sent = fake.calls[0]
+    assert name == call
+    assert sent["wait"] is True
+    # Left out, it is not sent (the call answers at once).
+    fake.calls.clear()
+    asyncio.run(server.mcp.call_tool(tool, arguments))
+    assert "wait" not in fake.calls[0][1]
+    assert "settled" in _tools()[tool].description
+
+
+def test_only_the_listed_tools_take_wait() -> None:
+    """A tool offers `wait` exactly when S64 lists its call."""
+    with_wait = {
+        name
+        for name, tool in _tools().items()
+        if "wait" in tool.input_schema.get("properties", {})
+    }
+    assert with_wait == set(_WAIT_TOOLS)
+
+
+def test_bindings_set_takes_treat_as_with_confirm(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """S72: bindings.set changes `treat_as` (it removes the input's actions, so
+    it needs confirm). Fails on the old server: no treat_as, no confirm."""
+    fake = _FakeClient(result={})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    asyncio.run(
+        server.mcp.call_tool(
+            "gremlin_bindings_set",
+            {"id": "abc", "treat_as": "button", "confirm": True},
+        )
+    )
+    assert fake.calls == [
+        ("bindings.set", {"id": "abc", "treat_as": "button", "confirm": True})
+    ]
+    props = _tools()["gremlin_bindings_set"].input_schema["properties"]
+    assert {"treat_as", "confirm"} <= set(props)
 
 
 def test_log_takes_errors_and_a_call_argument_may_be_called_name(

@@ -1,0 +1,9 @@
+usage: gremlin-ctl batch [-h] file
+
+runs a list of calls from a JSON file as one batch
+
+positional arguments:
+  file        a JSON list of {"call": name, "args": {...}}
+
+options:
+  -h, --help  show this help message and exit

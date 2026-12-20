@@ -168,6 +168,16 @@ def _call(name: str, /, **args: object) -> str:
     return _json(_call_raw(name, **args))
 
 
+_Wait = Annotated[
+    bool | None,
+    Field(
+        description="true: after the call, wait until the program has settled "
+        "(as gremlin_wait_idle does) and add settled to the answer: true once "
+        "settled, false when the wait ran out (the change itself was still "
+        "made). Leave out to answer at once."
+    ),
+]
+
 _Window = Annotated[
     str,
     Field(
@@ -260,13 +270,15 @@ def gremlin_run_command(
     id: Annotated[
         str, Field(description="The menu command id, from gremlin_commands.")
     ],
+    wait: _Wait = None,
 ) -> str:
     """Run a main window menu command by its id, as if the user chose it from
     the menu (any command, including ones that change or close things).
     Answers {"ran": true|false}: false when the command can't be used now. An
     id that isn't a main window command is an error (not_found). For a
-    command that opens a window, gremlin_window_open also waits for it."""
-    return _call("command.run", id=id)
+    command that opens a window, gremlin_window_open also waits for it. With
+    wait true the answer also has settled."""
+    return _call("command.run", id=id, wait=wait)
 
 
 # Options -------------------------------------------------------------------
@@ -293,12 +305,14 @@ def gremlin_option_set(
         bool | int | float | str,
         Field(description="The new value, of the setting's type."),
     ],
+    wait: _Wait = None,
 ) -> str:
     """Change one Options setting. Recorded in Tools > History as made by the
     API. Refused for the "Allow control from other programs" switch (only
     the user changes it), for an unknown key (not_found) and for a value of
-    the wrong type or out of range (bad_args)."""
-    return _call("option.set", key=key, value=value)
+    the wrong type or out of range (bad_args). With wait true the answer also
+    has settled."""
+    return _call("option.set", key=key, value=value, wait=wait)
 
 
 @_tool(_READ)
@@ -389,20 +403,23 @@ def gremlin_window_open(
             "(from gremlin_commands)."
         ),
     ],
+    wait: _Wait = None,
 ) -> str:
     """Open a window by running its menu command, where the program normally
     opens it. An id that isn't a main window command is not_found, a command
     that can't be used now is not_ready, and a command that opens no window
-    is refused (use gremlin_run_command for it)."""
-    return _call("window.open", id=id)
+    is refused (use gremlin_run_command for it). With wait true the answer
+    also has settled."""
+    return _call("window.open", id=id, wait=wait)
 
 
 @_tool(_CHANGE_SAME)
-def gremlin_window_close(window: _Window) -> str:
+def gremlin_window_close(window: _Window, wait: _Wait = None) -> str:
     """Close a window; answers once it has closed. Refused for the main window
     and for a window that stays open (for example one asking about unsaved
-    changes; the error gives the reason). No such window is not_found."""
-    return _call("window.close", window=window)
+    changes; the error gives the reason). No such window is not_found. With
+    wait true the answer also has settled."""
+    return _call("window.close", window=window, wait=wait)
 
 
 @_tool(_READ)
@@ -756,7 +773,8 @@ def gremlin_wait_idle(
 ) -> str:
     """Wait until the program has nothing queued: no main-thread job, the
     input thread caught up, macros settled. Use it after a call that
-    starts work instead of sleeping."""
+    starts work instead of sleeping (or give that call wait true: its answer
+    then has settled, true once settled, false when the wait ran out)."""
     return _call("wait.idle", timeout_s=timeout_s)
 
 
@@ -838,17 +856,20 @@ def gremlin_plugins_list() -> str:
 
 
 @_tool(_DESTRUCTIVE)
-def gremlin_plugins_enable(plugin: _PluginId, confirm: _Confirm = None) -> str:
+def gremlin_plugins_enable(
+    plugin: _PluginId, confirm: _Confirm = None, wait: _Wait = None
+) -> str:
     """Turn a plugin on. This loads the plugin's program file and runs its
-    code, so it is refused unless confirm is true."""
-    return _call("plugins.enable", plugin=plugin, confirm=confirm)
+    code, so it is refused unless confirm is true. With wait true the answer
+    also has settled."""
+    return _call("plugins.enable", plugin=plugin, confirm=confirm, wait=wait)
 
 
 @_tool(_CHANGE_SAME)
-def gremlin_plugins_disable(plugin: _PluginId) -> str:
+def gremlin_plugins_disable(plugin: _PluginId, wait: _Wait = None) -> str:
     """Turn a plugin off: its worker stops and its calls are refused until it is
-    turned on again."""
-    return _call("plugins.disable", plugin=plugin)
+    turned on again. With wait true the answer also has settled."""
+    return _call("plugins.disable", plugin=plugin, wait=wait)
 
 
 @_tool(_DESTRUCTIVE)
@@ -1035,8 +1056,10 @@ def gremlin_bindings_add(
     behavior: Annotated[
         str | None, Field(description='"button": an axis works as a button.')
     ] = None,
+    wait: _Wait = None,
 ) -> str:
-    """Add a binding to the open profile; undoable with gremlin_undo."""
+    """Add a binding to the open profile; undoable with gremlin_undo. With wait
+    true the answer also has settled."""
     return _call(
         "bindings.add",
         device=device,
@@ -1046,6 +1069,7 @@ def gremlin_bindings_add(
         note=note,
         replace=replace,
         behavior=behavior,
+        wait=wait,
     )
 
 
@@ -1056,18 +1080,40 @@ def gremlin_bindings_set(
         dict[str, Any] | None, Field(description="Property names and new values.")
     ] = None,
     note: Annotated[str | None, Field(description="A new note.")] = None,
+    treat_as: Annotated[
+        str | None,
+        Field(
+            description="Change what the input is treated as (the Treat as "
+            "choice: button, axis, hat); this removes the input's actions, so "
+            "it needs confirm true."
+        ),
+    ] = None,
+    confirm: _Confirm = None,
+    wait: _Wait = None,
 ) -> str:
     """Change an action's settings, or a binding's Note (undoable with
-    gremlin_undo)."""
-    return _call("bindings.set", id=id, settings=settings, note=note)
+    gremlin_undo), or (treat_as) what its input is treated as. Changing
+    treat_as removes the input's actions, so it is refused unless confirm is
+    true. With wait true the answer also has settled."""
+    return _call(
+        "bindings.set",
+        id=id,
+        settings=settings,
+        note=note,
+        treat_as=treat_as,
+        confirm=confirm,
+        wait=wait,
+    )
 
 
 @_tool(_DESTRUCTIVE)
 def gremlin_bindings_remove(
     id: Annotated[str, Field(description="A binding's id.")],
+    wait: _Wait = None,
 ) -> str:
-    """Remove a binding from the open profile. Undoable with gremlin_undo."""
-    return _call("bindings.remove", id=id)
+    """Remove a binding from the open profile. Undoable with gremlin_undo. With
+    wait true the answer also has settled."""
+    return _call("bindings.remove", id=id, wait=wait)
 
 
 @_tool(_DESTRUCTIVE)
@@ -1080,10 +1126,14 @@ def gremlin_bindings_move(
     selector: Annotated[
         str | None, Field(description="For an action: the parent's list.")
     ] = None,
+    wait: _Wait = None,
 ) -> str:
     """Move a binding within its input, or an action within the tree
-    (undoable). An illegal move is refused with the reason."""
-    return _call("bindings.move", id=id, to=to, parent=parent, selector=selector)
+    (undoable). An illegal move is refused with the reason. With wait true the
+    answer also has settled."""
+    return _call(
+        "bindings.move", id=id, to=to, parent=parent, selector=selector, wait=wait
+    )
 
 
 @_tool(_READ)
@@ -1111,10 +1161,11 @@ def gremlin_modes_list() -> str:
 @_tool(_CHANGE_SAME)
 def gremlin_modes_switch(
     mode: Annotated[str, Field(description="A mode name, from gremlin_modes_list.")],
+    wait: _Wait = None,
 ) -> str:
     """Switch the mode, as the toolbar does. Answers once the program reads
-    the new mode back."""
-    return _call("modes.switch", mode=mode)
+    the new mode back. With wait true the answer also has settled."""
+    return _call("modes.switch", mode=mode, wait=wait)
 
 
 # Information ---------------------------------------------------------------
