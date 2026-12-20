@@ -502,10 +502,114 @@ Item {
         }
     }
 
+    // The action list (13 S119): this page's actions, declared under the
+    // window's token (the window sets `_actions`) as "osc"; gone when the
+    // page unloads.
+    property string _actionOwner: ""
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        var specs = ControlMenu.standardActions(_root, "osc", {
+            layout: _layout, tree: _tree, sortSystemLabel: "By Address",
+            addAction: function() { _openNewPane(_menuKey, _menuTitle) },
+            openAction: function(key, seq, title) { _openPane(key, seq, title) },
+            clearNameEnabled: function(r) { return r.userName.length > 0 }
+        })
+        var rowArg = { name: "row", type: "string", required: true, about: "The input's shown name.",
+                       choices: function() { return _tree.rowTitles(["parent"]) } }
+        var fbArg = { name: "feedback", type: "string", required: true, about: "The feedback row's shown name.",
+                      choices: function() { return _tree.rowTitles(["feedback"]) } }
+        var unlocked = function() { return !editorLocked }
+        var why = function() { return "The profile is running; stop it to edit." }
+        var fb = function(a) { return _tree.rowNamed(a.feedback, ["feedback"]) }
+        specs.push(
+            { id: "osc.row.addFeedback", text: "Add Feedback", page: "osc", args: [rowArg],
+              enabled: unlocked, reason: why,
+              run: function(a) { addFeedback(ControlMenu.aim(_root, _tree, a.row).key) } },
+            { id: "osc.row.companionFeedback", text: "Add Companion feedback", page: "osc",
+              args: [rowArg, { name: "kind", type: "choice", required: true, choices: ["text", "color"],
+                               about: "Key text or key color." }],
+              enabled: unlocked, reason: why,
+              run: function(a) { addCompanionFeedback(ControlMenu.aim(_root, _tree, a.row).key, String(a.kind)) } },
+            { id: "osc.row.changeAddress", text: "Change Address…", page: "osc",
+              args: [rowArg, { name: "address", type: "string", required: false,
+                               about: "The new address; without it the address box opens, as a click does." }],
+              enabled: unlocked, reason: why,
+              run: function(a) {
+                  var r = ControlMenu.aim(_root, _tree, a.row)
+                  if (a.address === undefined)
+                      _askChangeAddress(r.key)
+                  else if (!changeAddress(r.key, String(a.address).trim()))
+                      throw new Error("failed: The address was refused.")
+              } },
+            { id: "osc.row.editSettings", text: "Edit Settings…", page: "osc", args: [rowArg],
+              enabled: unlocked, reason: why,
+              run: function(a) { ControlMenu.aim(_root, _tree, a.row); editSettings(_selectedKeys()) } },
+            { id: "osc.row.copyForCompanion", text: "Copy for Companion", page: "osc", args: [rowArg],
+              run: function(a) { copyForCompanion(ControlMenu.aim(_root, _tree, a.row).key) } },
+            { id: "osc.row.sendTestPress", text: "Send Test Press", page: "osc", args: [rowArg],
+              run: function(a) { sendTestPress(ControlMenu.aim(_root, _tree, a.row).key) } },
+            { id: "osc.row.sendTestValue", text: "Send Test Value", page: "osc",
+              args: [rowArg, { name: "value", type: "number", required: true, about: "The value, -1 to 1." }],
+              run: function(a) { sendTestValue(ControlMenu.aim(_root, _tree, a.row).key, a.value) } },
+            { id: "osc.row.invert", text: "Invert", page: "osc",
+              args: [rowArg, { name: "inverted", type: "bool", required: true, about: "Invert on or off." }],
+              enabled: unlocked, reason: why,
+              run: function(a) { _layout.setInverted(ControlMenu.aim(_root, _tree, a.row).key, !!a.inverted) } },
+            { id: "osc.row.delete", text: "Delete…", page: "osc", args: [rowArg],
+              destructive: true, undoable: true, enabled: unlocked, reason: why,
+              run: function(a) {
+                  var r = ControlMenu.aim(_root, _tree, a.row)
+                  _askDeleteRows(_selectedKeys(), r.title)
+              } },
+            { id: "osc.feedbackSettings", text: "Feedback settings…", page: "osc",
+              run: function() { openFeedbackSettings() } },
+            { id: "osc.setup", text: "OSC Setup…", page: "osc", run: function() { openSetup() } },
+            { id: "osc.add", text: "Add…", page: "osc", enabled: unlocked, reason: why,
+              run: function() { openAdd() } },
+            { id: "osc.import", text: "Import…", page: "osc", enabled: unlocked, reason: why,
+              run: function() { openImport() } },
+            { id: "osc.importTouchOsc", text: "From TouchOSC Layout…", page: "osc",
+              enabled: unlocked, reason: why, run: function() { openTouchOsc() } },
+            { id: "osc.listen", text: "Listen", page: "osc", enabled: unlocked, reason: why,
+              run: function() { listen() } },
+            { id: "osc.clear", text: "Clear…", page: "osc", destructive: true, undoable: true,
+              enabled: function() { return !editorLocked && _devices.rowCount() > 0 },
+              reason: function() { return editorLocked ? why() : "There are no OSC inputs." },
+              run: function() { askClear() } },
+            { id: "osc.monitor.toggle", text: "Monitor", page: "osc",
+              checked: function() { return !!_popWin || (monitorShown && !_monitor.folded) },
+              run: function() { toggleMonitor() } },
+            { id: "osc.monitor.resize", text: "Size the Monitor", page: "osc",
+              args: [{ name: "units", type: "int", required: true, about: "The unfolded Monitor's height, in layout units (140 and up)." }],
+              enabled: function() { return _monitor.visible && !_monitor.folded },
+              reason: function() { return "The Monitor is not open on this page." },
+              run: function(a) { monitorUnits = Math.max(140, Math.round(Number(a.units))); _saveMonitor() } },
+            { id: "osc.feedback.open", text: "Open the feedback", page: "osc", args: [fbArg],
+              run: function(a) { var f = fb(a); openFeedback(f.key, f.title) } },
+            { id: "osc.feedback.enable", text: "Turn feedback on or off", page: "osc",
+              args: [fbArg, { name: "enabled", type: "bool", required: true, about: "On or off." }],
+              run: function(a) { _layout.setFeedbackEnabled(fb(a).key, !!a.enabled) } },
+            { id: "osc.feedback.duplicate", text: "Duplicate", page: "osc", args: [fbArg],
+              run: function(a) { _layout.duplicateFeedback(fb(a).key) } },
+            { id: "osc.feedback.delete", text: "Delete…", page: "osc", args: [fbArg],
+              destructive: true, undoable: true,
+              run: function(a) { var f = fb(a); deleteFeedbackAsked(f.key, f.title) } }
+        )
+        specs = specs.concat(ControlMenu.findActions("osc", _find))
+        _actionOwner = ControlMenu.declare(_root.Window.window, "osc", specs)
+    }
+    Connections {
+        target: _root.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+    Component.onDestruction: ControlMenu.undeclare(_actionOwner)
+
     Component.onCompleted: {
         _layout.setMode(mode)
         _devices.setMode(mode)
         _loadMonitor()
+        _declareActions()
     }
 
     onModeChanged: _layout.setMode(mode)
@@ -528,6 +632,7 @@ Item {
                 ControlFindBar {
                     id: _find
                     layout: _layout
+                    actionKey: "osc"
                     namePrefix: "osc"
                     placeholder: "Address, custom name, or group"
                     typeChoices: [
@@ -545,12 +650,14 @@ Item {
                     onChanged: _root._applyFind()
                     buttons: [
                         Button {
+                            actionId: "osc.setup"
                             objectName: "oscSetup"
                             Layout.alignment: Qt.AlignTop
                             text: "OSC Setup…"
                             onClicked: _root.openSetup()
                         },
                         Button {
+                            actionId: "osc.monitor.toggle"
                             objectName: "oscMonitor"
                             Layout.alignment: Qt.AlignTop
                             text: "Monitor"
@@ -575,6 +682,7 @@ Item {
                     liveBars: true
                     locked: _root.editorLocked
                     namePrefix: "osc"
+                    actionPrefix: "osc"
                     dragMime: "application/x-gremlin-osc"
                     dragLayer: _root
                     emptyText: "No OSC inputs yet. Right-click here to add some."
@@ -757,6 +865,7 @@ Item {
             }
             MouseArea {
                 id: _dockGrip
+                property string actionId: "osc.monitor.resize"
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.SplitVCursor
@@ -833,6 +942,7 @@ Item {
                 sourceComponent: _liveValue
             }
             CheckBox {
+                actionId: "osc.row.invert"
                 property bool ownsPress: true
                 objectName: "oscRowInvert"
                 visible: _inputRow.canInvert
@@ -851,6 +961,7 @@ Item {
     Component {
         id: _feedbackOn
         CheckBox {
+            actionId: "osc.feedback.enable"
             objectName: "oscFeedbackRowOn"
             readonly property var row: parent ? parent.rowModel : null
             readonly property bool wanted: true
@@ -968,51 +1079,59 @@ Item {
 
     function _layoutMenuModel() {
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "osc", pageTitle: "OSC", manyNoun: "inputs", rowSingleOnly: true,
+            layout: _layout, kind: "osc", actionKey: "osc", pageTitle: "OSC", manyNoun: "inputs", rowSingleOnly: true,
             addAction: function() { _openNewPane(_menuKey, _menuTitle) },
             quickAfterAdd: function(st) {
-                return st.many ? [] : [MenuModel.action("Add Feedback", function() { addFeedback(_menuKey) })]
+                return st.many ? [] : [ControlMenu.actionRow(_root, "osc.row.addFeedback", "Add Feedback",
+                                                             undefined, null, { row: _menuKey })]
             },
             quickBeforeHistory: function(st) {
                 var q = []
                 if (!st.many)
-                    q.push(MenuModel.action("Change Address…", function() { _askChangeAddress(_menuKey) }))
-                q.push(MenuModel.action(st.many ? "Edit Settings of " + st.count + " Inputs…" : "Edit Settings…",
-                                        function() { editSettings(_selectedKeys()) }))
+                    q.push(ControlMenu.actionRow(_root, "osc.row.changeAddress", "Change Address…",
+                                                 undefined, null, { row: _menuKey }))
+                q.push(ControlMenu.actionRow(_root, "osc.row.editSettings",
+                                             st.many ? "Edit Settings of " + st.count + " Inputs…" : "Edit Settings…",
+                                             undefined, null, { row: _menuKey }))
                 if (!st.many) {
-                    q.push(MenuModel.action("Copy for Companion", function() { copyForCompanion(_menuKey) }))
+                    q.push(ControlMenu.actionRow(_root, "osc.row.copyForCompanion", "Copy for Companion",
+                                                 undefined, null, { row: _menuKey }))
+                    var key = _menuKey
                     if (_menuKey.indexOf(":axis:") >= 0)
                         q.push(MenuModel.number("Send Test Value", 0.5, -1, 1, "", function(v) {
-                            sendTestValue(_menuKey, v)
-                        }, true, { step: 0.1, go: "Send" }))
+                            Commands.runOwn(_root._actionOwner, "osc.row.sendTestValue", { row: key, value: v })
+                        }, true, { step: 0.1, go: "Send", actionId: "osc.row.sendTestValue" }))
                     else
-                        q.push(MenuModel.action("Send Test Press", function() { sendTestPress(_menuKey) }))
+                        q.push(ControlMenu.actionRow(_root, "osc.row.sendTestPress", "Send Test Press",
+                                                     undefined, null, { row: _menuKey }))
                 }
                 return q
             },
             quickEnd: function(st) {
-                return st.onEmpty ? [MenuModel.action("Feedback settings…", function() { openFeedbackSettings() })] : []
+                return st.onEmpty ? [ControlMenu.actionRow(_root, "osc.feedbackSettings", "Feedback settings…")] : []
             },
             clearNameEnabled: function(st) { return _menuUser.length > 0 && !st.many },
             rowItems: function(st) {
-                return [MenuModel.action(st.many ? "Delete " + st.count + " inputs…" : "Delete…", function() {
-                    _askDeleteRows(_selectedKeys(), _menuTitle)
-                }, true, { danger: true })]
+                return [ControlMenu.actionRow(_root, "osc.row.delete",
+                                              st.many ? "Delete " + st.count + " inputs…" : "Delete…", true,
+                                              { danger: true }, { row: _menuKey })]
             },
             sortSystemLabel: "By Address",
             extraSections: function(st) {
                 return [
                     { at: "start", section: st.onRow && !st.many ? MenuModel.section("companion", "Companion feedback", [
-                        MenuModel.action("Key text", function() { addCompanionFeedback(_menuKey, "text") }),
-                        MenuModel.action("Key color", function() { addCompanionFeedback(_menuKey, "color") })
+                        ControlMenu.actionRow(_root, "osc.row.companionFeedback", "Key text", undefined, null,
+                                              { row: _menuKey, kind: "text" }),
+                        ControlMenu.actionRow(_root, "osc.row.companionFeedback", "Key color", undefined, null,
+                                              { row: _menuKey, kind: "color" })
                     ]) : null },
                     { at: "afterGroup", section: st.locked ? null : MenuModel.section("add", "Add Inputs", [
-                        MenuModel.action("Add…", function() { openAdd() }),
-                        MenuModel.action("Import…", function() { openImport() }),
-                        MenuModel.action("From TouchOSC Layout…", function() { openTouchOsc() }),
-                        MenuModel.action("Listen", function() { listen() }),
-                        MenuModel.action("Clear…", function() { askClear() }, _devices.rowCount() > 0,
-                                         { danger: true })
+                        ControlMenu.actionRow(_root, "osc.add", "Add…"),
+                        ControlMenu.actionRow(_root, "osc.import", "Import…"),
+                        ControlMenu.actionRow(_root, "osc.importTouchOsc", "From TouchOSC Layout…"),
+                        ControlMenu.actionRow(_root, "osc.listen", "Listen"),
+                        ControlMenu.actionRow(_root, "osc.clear", "Clear…", _devices.rowCount() > 0,
+                                              { danger: true })
                     ]) }
                 ]
             }
@@ -1029,8 +1148,7 @@ Item {
         menuWidth: Style.dp(220)
         build: function() {
             return ControlMenu.actionMenu({ kind: "osc", title: _root._actionTitle,
-                open: function() { _root._openPane(_root._actionParent, _root._actionSeq, _root._actionTitle) },
-                remove: function() { _root.deleteActionAsked(_root._actionParent, _root._actionSeq, _root._actionTitle) } })
+                page: _root, key: "osc", row: _root._actionParent, seq: _root._actionSeq })
         }
     }
 
@@ -1041,14 +1159,12 @@ Item {
         build: function() {
             var key = _root._fbKey
             return MenuModel.menu("osc-feedback", _root._fbTitle, [
-                MenuModel.action("Open", function() { _root.openFeedback(key, _root._fbTitle) }),
-                MenuModel.action(_root._fbEnabled ? "Turn Off" : "Turn On", function() {
-                    _layout.setFeedbackEnabled(key, !_root._fbEnabled)
-                }),
-                MenuModel.action("Duplicate", function() { _layout.duplicateFeedback(key) }),
-                MenuModel.action("Delete…", function() {
-                    _root.deleteFeedbackAsked(key, _root._fbTitle)
-                }, true, { danger: true })
+                ControlMenu.actionRow(_root, "osc.feedback.open", "Open", undefined, null, { feedback: key }),
+                ControlMenu.actionRow(_root, "osc.feedback.enable", _root._fbEnabled ? "Turn Off" : "Turn On",
+                                      undefined, null, { feedback: key, enabled: !_root._fbEnabled }),
+                ControlMenu.actionRow(_root, "osc.feedback.duplicate", "Duplicate", undefined, null, { feedback: key }),
+                ControlMenu.actionRow(_root, "osc.feedback.delete", "Delete…", true, { danger: true },
+                                      { feedback: key })
             ])
         }
     }

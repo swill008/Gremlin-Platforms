@@ -16,6 +16,7 @@ import QtQuick.Layouts
 import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
+import "control_menu.js" as ControlMenu
 import Gremlin.UI
 
 Popup {
@@ -104,6 +105,42 @@ Popup {
         border.width: 1
         radius: Style.dp(8)
     }
+
+    // The action list (13 S119): this window's actions, declared under the
+    // window's token (the window sets `_actions`); gone when it unloads.
+    property string _actionOwner: ""
+    readonly property var _hostWindow: _root.parent ? _root.parent.Window.window : null
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        _actionOwner = ControlMenu.declare(_hostWindow, "osc.addDialog", [
+            { id: "osc.add.listen", text: "Listen", page: "osc",
+              enabled: function() { return opened && !editing },
+              reason: function() { return opened ? "Editing an input does not listen." : "The Add window is not open." },
+              run: function() { startListen() } },
+            { id: "osc.add.bulkCapture", text: "Bulk capture", page: "osc",
+              args: [{ name: "on", type: "bool", required: true, about: "On or off." }],
+              checked: function() { return _bulkCapture.checked },
+              enabled: function() { return opened && !editing },
+              reason: function() { return opened ? "Editing an input does not listen." : "The Add window is not open." },
+              run: function(a) { _bulkCapture.checked = !!a.on } },
+            { id: "osc.add.ok", text: "OK", page: "osc",
+              enabled: function() { return opened },
+              reason: function() { return "The Add window is not open." },
+              run: function() { accept() } },
+            { id: "osc.add.cancel", text: "Cancel", page: "osc",
+              enabled: function() { return opened },
+              reason: function() { return "The Add window is not open." },
+              run: function() { close() } }
+        ])
+    }
+    on_HostWindowChanged: _declareActions()
+    Connections {
+        target: _root._hostWindow
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+    Component.onCompleted: _declareActions()
+    Component.onDestruction: ControlMenu.undeclare(_actionOwner)
 
     function _splitValues(text) {
         var t = String(text || "").trim()
@@ -648,26 +685,26 @@ Popup {
             spacing: Style.dp(16)
             Layout.fillWidth: true
             Label { text: "Action mode:" }
-            RadioButton {
+            RadioButton { noAction: "Chooses a form value that OK applies.";
                 id: _modeChange
                 objectName: "oscModeChange"
                 text: "Change"
                 enabled: _root.lockedKind !== "axis" && _root.lockedKind !== "mixed"
             }
-            RadioButton {
+            RadioButton { noAction: "Chooses a form value that OK applies.";
                 id: _modeButton
                 objectName: "oscModeButton"
                 text: "Button"
                 checked: true
                 enabled: _root.lockedKind !== "axis" && _root.lockedKind !== "mixed"
             }
-            RadioButton {
+            RadioButton { noAction: "Chooses a form value that OK applies.";
                 id: _modeAxis
                 objectName: "oscModeAxis"
                 text: "Axis"
                 enabled: _root.lockedKind !== "button" && _root.lockedKind !== "mixed"
             }
-            RadioButton {
+            RadioButton { noAction: "Chooses a form value that OK applies.";
                 id: _modeEncoder
                 objectName: "oscModeEncoder"
                 text: "Encoder"
@@ -675,8 +712,8 @@ Popup {
                 onCheckedChanged: if (checked) _root.fitEncoderOutput()
             }
             Item { Layout.fillWidth: true }
-            RadioButton { id: _messageOnly; objectName: "oscMessageOnly"; text: "Message only"; checked: true }
-            RadioButton { id: _messageData; objectName: "oscMessageData"; text: "Message + data" }
+            RadioButton { noAction: "Chooses a form value that OK applies."; id: _messageOnly; objectName: "oscMessageOnly"; text: "Message only"; checked: true }
+            RadioButton { noAction: "Chooses a form value that OK applies."; id: _messageData; objectName: "oscMessageData"; text: "Message + data" }
         }
 
         ButtonGroup { buttons: [_modeChange, _modeButton, _modeAxis, _modeEncoder] }
@@ -701,7 +738,7 @@ Popup {
             Label { text: "Source value:" }
             Repeater {
                 model: _root.sourceCount
-                RadioButton {
+                RadioButton { noAction: "Chooses a form value that OK applies.";
                     objectName: "oscSource" + index
                     text: "P" + (index + 1)
                     checked: _root.sourceIndex === index
@@ -738,7 +775,7 @@ Popup {
         RowLayout {
             spacing: Style.dp(6)
             visible: _modeButton.checked
-            CheckBox { id: _triggerOn; objectName: "oscTrigger"; text: "Trigger on message" }
+            CheckBox { noAction: "Chooses a form value that OK applies."; id: _triggerOn; objectName: "oscTrigger"; text: "Trigger on message" }
             TextField {
                 id: _delay
                 objectName: "oscDelay"
@@ -756,6 +793,7 @@ Popup {
                     {"label": "1s", "ms": "1000"}
                 ]
                 Button {
+                    noAction: "Fills the delay box with a preset value."
                     text: modelData.label
                     enabled: _triggerOn.checked
                     onClicked: _delay.text = modelData.ms
@@ -773,9 +811,9 @@ Popup {
             visible: _modeEncoder.checked
             spacing: Style.dp(8)
             Label { text: "Format:" }
-            RadioButton { id: _encFormatAuto; objectName: "oscEncFormatAuto"; text: "Auto"; checked: true }
-            RadioButton { id: _encFormatDirection; objectName: "oscEncFormatDirection"; text: "1 = clockwise, 0 = counter-clockwise" }
-            RadioButton { id: _encFormatSigned; objectName: "oscEncFormatSigned"; text: "+n and −n" }
+            RadioButton { noAction: "Chooses a form value that OK applies."; id: _encFormatAuto; objectName: "oscEncFormatAuto"; text: "Auto"; checked: true }
+            RadioButton { noAction: "Chooses a form value that OK applies."; id: _encFormatDirection; objectName: "oscEncFormatDirection"; text: "1 = clockwise, 0 = counter-clockwise" }
+            RadioButton { noAction: "Chooses a form value that OK applies."; id: _encFormatSigned; objectName: "oscEncFormatSigned"; text: "+n and −n" }
         }
         ButtonGroup { buttons: [_encFormatAuto, _encFormatDirection, _encFormatSigned] }
 
@@ -784,20 +822,20 @@ Popup {
             visible: _modeEncoder.checked
             spacing: Style.dp(8)
             Label { text: "Output:" }
-            RadioButton {
+            RadioButton { noAction: "Chooses a form value that OK applies.";
                 id: _encOutAxis
                 objectName: "oscEncOutAxis"
                 text: "Axis"
                 checked: true
                 enabled: _root.lockedKind !== "button" && _root.lockedKind !== "mixed"
             }
-            RadioButton {
+            RadioButton { noAction: "Chooses a form value that OK applies.";
                 id: _encOutCw
                 objectName: "oscEncOutCw"
                 text: "Pulses clockwise"
                 enabled: _root.lockedKind !== "axis" && _root.lockedKind !== "mixed"
             }
-            RadioButton {
+            RadioButton { noAction: "Chooses a form value that OK applies.";
                 id: _encOutCcw
                 objectName: "oscEncOutCcw"
                 text: "Pulses counter-clockwise"
@@ -848,6 +886,7 @@ Popup {
                     {"label": "1/2s", "ms": "500"}
                 ]
                 Button {
+                    noAction: "Fills the delay box with a preset value."
                     text: modelData.label
                     onClicked: _encDelay.text = modelData.ms
                 }
@@ -951,6 +990,7 @@ Popup {
 
         RowLayout {
             Button {
+                actionId: "osc.add.listen"
                 objectName: "oscListen"
                 visible: !_root.editing
                 text: deviceModel && deviceModel.listening ? "Listening…" : "Listen"
@@ -958,6 +998,7 @@ Popup {
             }
             CheckBox {
                 id: _bulkCapture
+                actionId: "osc.add.bulkCapture"
                 objectName: "oscBulk"
                 visible: !_root.editing
                 text: "Bulk capture"
@@ -980,6 +1021,7 @@ Popup {
             }
             Item { Layout.fillWidth: true }
             Button {
+                actionId: "osc.add.ok"
                 objectName: "oscOk"
                 text: "OK"
                 highlighted: true
@@ -989,6 +1031,7 @@ Popup {
                 onClicked: _root.accept()
             }
             Button {
+                actionId: "osc.add.cancel"
                 text: "Cancel"
                 onClicked: _root.close()
             }

@@ -52,6 +52,59 @@ Item {
 
     property bool _ready: false
 
+    // The action list (13 S119): this page's actions, declared under the
+    // window's token (the window sets `_actions`) as "bindings"; gone when
+    // the page unloads.
+    property string _actionOwner: ""
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        var specs = ControlMenu.standardActions(_root, "bindings", {
+            layout: _layout, tree: _tree,
+            addAction: function() { addAction(_menuKey, _menuTitle) },
+            openAction: function(key, seq, title) { openAction(key, seq, title) }
+        })
+        specs.push(
+            { id: "bindings.moduleSetup", text: "Module Setup…", page: "bindings",
+              enabled: function() { return !!_root.Window.window && typeof _root.Window.window.openConfigureModule === "function" },
+              reason: function() { return "The main window is not available." },
+              run: function() { openModuleSetup() } },
+            { id: "bindings.row.sensitivity", text: "Sensitivity…", page: "bindings",
+              args: [{ name: "row", type: "string", required: true, about: "The axis's shown name.",
+                       choices: function() { return _tree.rowTitles(["parent"]) } }],
+              enabled: function(a) {
+                  if (editorLocked)
+                      return false
+                  if (!a || a.row === undefined)
+                      return true
+                  var r = _tree.rowsNamed(a.row, ["parent"])
+                  return r.length !== 1 || r[0].key.indexOf(":axis:") >= 0
+              },
+              reason: function() { return editorLocked ? "The profile is running; stop it to edit." : "Only an axis has sensitivity." },
+              run: function(a) {
+                  var r = ControlMenu.aim(_root, _tree, a.row)
+                  openSensitivity(r.key, r.title)
+              } },
+            { id: "bindings.row.deleteActions", text: "Delete actions…", page: "bindings",
+              args: [{ name: "row", type: "string", required: true, about: "The input's shown name.",
+                       choices: function() { return _tree.rowTitles(["parent"]) } }],
+              destructive: true, undoable: true,
+              enabled: function(a) { return !editorLocked },
+              reason: function() { return "The profile is running; stop it to edit." },
+              run: function(a) {
+                  var r = ControlMenu.aim(_root, _tree, a.row)
+                  _askDeleteActions(r.key, r.title)
+              } }
+        )
+        specs = specs.concat(ControlMenu.findActions("bindings", _find))
+        _actionOwner = ControlMenu.declare(_root.Window.window, "bindings", specs)
+    }
+    Connections {
+        target: _root.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+    Component.onDestruction: ControlMenu.undeclare(_actionOwner)
+
     // The one edit lock (06 S13, S82): nothing is edited while the profile runs.
     readonly property EditLock _lock: EditLock {}
     readonly property bool editorLocked: _lock.locked
@@ -289,6 +342,7 @@ Item {
         _layout.setMode(mode)
         _applyDevice()
         _ready = true
+        _declareActions()
     }
 
     Connections {
@@ -356,6 +410,7 @@ Item {
             ControlFindBar {
                 id: _find
                 layout: _layout
+                actionKey: "bindings"
                 namePrefix: "deviceBindings"
                 placeholder: "System name, custom name, or group"
                 // Inputs by kind; the action Type box comes after Clear.
@@ -403,6 +458,7 @@ Item {
                 layout: _layout
                 locked: _root.editorLocked
                 namePrefix: "deviceBindings"
+                actionPrefix: "bindings"
                 dragMime: "application/x-gremlin-device-bindings"
                 dragLayer: _root
                 emptyText: "No inputs are claimed for this device yet. Right-click here and choose Module Setup… to claim its controls."
@@ -745,21 +801,21 @@ Item {
     // empty list. No Add Inputs: claims come from Module Setup.
     function _layoutMenuModel() {
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "device-bindings",
+            layout: _layout, kind: "device-bindings", actionKey: "bindings",
             pageTitle: deviceName.length ? deviceName : "Device Bindings", manyNoun: "inputs",
             addAction: function() { addAction(_menuKey, _menuTitle) },
             quickEnd: function(st) {
-                var q = [MenuModel.action("Module Setup…", function() { openModuleSetup() })]
+                var q = [ControlMenu.actionRow(_root, "bindings.moduleSetup", "Module Setup…")]
                 // S126, S155: axis rows only, one row, hidden while the profile runs.
                 if (sensitivityOffered(st, _menuKey))
-                    q.push(MenuModel.action("Sensitivity…", function() { openSensitivity(_menuKey, _menuTitle) }))
+                    q.push(ControlMenu.actionRow(_root, "bindings.row.sensitivity", "Sensitivity…", undefined, null, { row: _menuKey }))
                 return q
             },
             // S31: not for the input open in the pane (OK would bring it back).
             rowItems: function(st) {
                 return [!st.many && _layout.canDelete(_menuKey)
-                    ? MenuModel.action("Delete actions…", function() { _askDeleteActions(_menuKey, _menuTitle) },
-                                       true, { danger: true })
+                    ? ControlMenu.actionRow(_root, "bindings.row.deleteActions", "Delete actions…", true,
+                                            { danger: true }, { row: _menuKey })
                     : null]
             }
         })
@@ -776,8 +832,7 @@ Item {
         menuWidth: Style.dp(220)
         build: function() {
             return ControlMenu.actionMenu({ kind: "device-bindings", title: _root._actionTitle,
-                open: function() { _root.openAction(_root._actionParent, _root._actionSeq, _root._actionTitle) },
-                remove: function() { _root.deleteActionAsked(_root._actionParent, _root._actionSeq, _root._actionTitle) } })
+                page: _root, key: "bindings", row: _root._actionParent, seq: _root._actionSeq })
         }
     }
 

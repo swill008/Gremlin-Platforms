@@ -18,6 +18,10 @@ Item {
     property var layout: null
     property bool locked: false
     property string namePrefix: "control"
+    // The page's action key ("bindings", "logical", "keyboard", "osc"): the
+    // rows' clicks are that page's actions (<key>.select, <key>.row.toggle,
+    // <key>.group.toggle, <key>.row.move, <key>.action.open ...; 13 S119).
+    property string actionPrefix: ""
     property string emptyText: ""
     property bool filtering: false
     property string dragMime: "application/x-gremlin-control"
@@ -209,6 +213,65 @@ Item {
         }
         picked = next
         layout.setSelection(next)
+    }
+
+    // Rows by what the user sees (13 S124, the action list): the rows whose
+    // shown name, your name, system name or key is `name` (without case),
+    // read from the model's roles (UserRole + 1 + the ControlLayout ROLES
+    // order: rowKind 0, key 1, title 2, parentKey 4, groupKey 5, groupName 6,
+    // systemName 7, userName 8, sequenceIndex 13). kinds: the row kinds
+    // wanted ("parent", "group", "child", ...), or empty for all. A row is
+    // { key, title, userName, systemName, groupKey, groupName, rowKind,
+    // parentKey, seq }.
+    function _roleOf(i, role) {
+        return layout.data(layout.index(i, 0), 257 + role)
+    }
+
+    function rowsNamed(name, kinds) {
+        var out = []
+        if (!layout)
+            return out
+        var want = String(name).toLowerCase()
+        for (var i = 0; i < _list.count; ++i) {
+            var kind = String(_roleOf(i, 0))
+            if (kinds && kinds.length && kinds.indexOf(kind) < 0)
+                continue
+            var r = {
+                key: String(_roleOf(i, 1)), title: String(_roleOf(i, 2)),
+                parentKey: String(_roleOf(i, 4)), groupKey: String(_roleOf(i, 5)),
+                groupName: String(_roleOf(i, 6)),
+                systemName: String(_roleOf(i, 7)), userName: String(_roleOf(i, 8)),
+                seq: Number(_roleOf(i, 13)), rowKind: kind
+            }
+            if (r.title.toLowerCase() === want || r.userName.toLowerCase() === want
+                    || r.systemName.toLowerCase() === want || r.key.toLowerCase() === want)
+                out.push(r)
+        }
+        return out
+    }
+
+    // The one row called `name`; throws "not_found: ..." or "bad_args: ..."
+    // (S124: no such row; several rows, listed).
+    function rowNamed(name, kinds) {
+        var rows = rowsNamed(name, kinds)
+        if (rows.length === 0)
+            throw new Error("not_found: No row called '" + name + "'.")
+        if (rows.length > 1)
+            throw new Error("bad_args: Several rows are called '" + name + "': "
+                            + rows.map(function(r) { return r.key }).join(", ") + ".")
+        return rows[0]
+    }
+
+    // The shown names of the rows of these kinds (an action's `choices`).
+    function rowTitles(kinds) {
+        var out = []
+        if (!layout)
+            return out
+        for (var i = 0; i < _list.count; ++i) {
+            if (!kinds || !kinds.length || kinds.indexOf(String(_roleOf(i, 0))) >= 0)
+                out.push(String(_roleOf(i, 2)))
+        }
+        return out
     }
 
     // The bindings column (05 S142): a parent row's name is as wide as the
@@ -549,6 +612,7 @@ Item {
         }
 
         MouseArea {
+            property string noAction: "Right-click only opens the page menu, whose rows are actions."
             z: -1
             anchors.fill: parent
             acceptedButtons: Qt.RightButton
@@ -669,6 +733,7 @@ Item {
                     // Parent rows: one width for both carets (the bindings column).
                     Layout.preferredWidth: visible ? (rowKind === "parent" ? _tree._caretW : implicitWidth) : 0
                     MouseArea {
+                        property string actionId: _tree.actionPrefix + (rowKind === "group" ? ".group.toggle" : ".row.toggle")
                         anchors.fill: parent
                         onClicked: {
                             if (rowKind === "group")
@@ -690,6 +755,7 @@ Item {
                     color: _tree.colorGrip
                     MouseArea {
                         id: _grip
+                        property string actionId: _tree.actionPrefix + (rowKind === "parent" ? ".row.move" : ".group.move")
                         anchors.fill: parent
                         anchors.margins: -Style.dp(6)
                         enabled: !_tree.locked && !_tree.readOnly
@@ -1061,6 +1127,9 @@ Item {
             }
 
             MouseArea {
+                property string actionId: _tree.actionPrefix + (rowKind === "parent" ? ".select"
+                    : (rowKind === "child" ? ".action.open"
+                    : (rowKind === "feedback" ? ".feedback.open" : ".group.toggle")))
                 z: 1
                 anchors.fill: parent
                 anchors.topMargin: _row.groupTop

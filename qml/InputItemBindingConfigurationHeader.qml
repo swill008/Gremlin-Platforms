@@ -22,6 +22,25 @@ Item {
 
     implicitHeight: _layout.implicitHeight
 
+    // Remove this binding (its button and the editor.binding.remove action):
+    // asks first when it has actions.
+    function removeBinding() {
+        var binding = _root.inputBinding
+        var model = _root.inputItemModel
+        var n = binding ? binding.actionCount() : 0
+        if (n === 0) {
+            model.deleteActionSequnce(binding)
+            return
+        }
+        Confirm.ask(_root, {
+            title: "Remove this binding?",
+            text: n === 1 ? "This also removes its action." : "This also removes its " + n + " actions.",
+            undoable: false,
+            action: "Remove Binding",
+            onAccept: function() { model.deleteActionSequnce(binding) }
+        })
+    }
+
     ColumnLayout {
         id: _layout
 
@@ -36,6 +55,7 @@ Item {
             spacing: Style.dp(6)
 
             IconButton {
+                noAction: "Drag handle that only starts a drag; the editor's move action reorders."
                 visible: !_root.catalogSequence
 
                 font.pixelSize: Style.dp(24)
@@ -58,6 +78,7 @@ Item {
                         _payload.x = pos.x
                         _payload.y = pos.y
                     }
+                    property string noAction: "Starts a drag only; the move action reorders bindings."
                 }
             }
 
@@ -91,6 +112,7 @@ Item {
 
             IconButton {
                 id: _rowGrip
+                noAction: "Drag handle that only starts a drag; the editor's move action reorders."
 
                 visible: !_root.catalogSequence && !_root.showTreat
                 Layout.row: 0
@@ -104,6 +126,7 @@ Item {
 
                 MouseArea {
                     id: _gripName
+                    property string noAction: "Starts a drag only; the move action reorders bindings."
 
                     anchors.fill: parent
                     preventStealing: true
@@ -178,6 +201,7 @@ Item {
 
             IconButton {
                 id: _rootRemove
+                actionId: "editor.binding.remove"
 
                 visible: !_root.catalogSequence
                 Layout.row: 0
@@ -188,22 +212,7 @@ Item {
 
                 PointerTip { text: "Remove this binding and all its actions" }
 
-                onClicked: () => {
-                    var binding = _root.inputBinding
-                    var model = _root.inputItemModel
-                    var n = binding ? binding.actionCount() : 0
-                    if (n === 0) {
-                        model.deleteActionSequnce(binding)
-                        return
-                    }
-                    Confirm.ask(_root, {
-                        title: "Remove this binding?",
-                        text: n === 1 ? "This also removes its action." : "This also removes its " + n + " actions.",
-                        undoable: false,
-                        action: "Remove Binding",
-                        onAccept: function() { model.deleteActionSequnce(binding) }
-                    })
-                }
+                onClicked: () => _root.removeBinding()
             }
         }
 

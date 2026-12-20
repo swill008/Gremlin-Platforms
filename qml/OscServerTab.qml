@@ -9,6 +9,7 @@ import Gremlin.Backend
 import Gremlin.Config
 import Gremlin.Style
 import "confirm.js" as Confirm
+import "control_menu.js" as ControlMenu
 
 // OSC Module Setup's "Server" tab (D-09-OSC-FILE point 4, D-09-OSC-TABS):
 // listening, host and port, this PC's addresses with Copy, auto-release and
@@ -26,7 +27,86 @@ Flickable {
         _port.save()
         _delay.save()
     }
-    Component.onDestruction: commit()
+    // The action list (13 S119): this part's actions, declared under the
+    // window's token (the window sets `_actions`); gone when it unloads.
+    property string _actionOwner: ""
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        _actionOwner = ControlMenu.declare(_root.Window.window, "moduleSetup.osc.server", [
+            { id: "moduleSetup.osc.server.enable", text: "Listen for OSC messages", page: "moduleSetup",
+              args: [{ name: "on", type: "bool", required: true, about: "Listening on or off." }],
+              checked: function() { return !!server.enabled },
+              run: function(a) { server.setValue("enabled", !!a.on) } },
+            { id: "moduleSetup.osc.server.copyAddress", text: "Copy", page: "moduleSetup",
+              args: [{ name: "index", type: "int", required: true, about: "The address's number in the list, from 0." }],
+              run: function(a) {
+                  var list = server.pcAddresses || []
+                  var i = Number(a.index)
+                  if (i < 0 || i >= list.length)
+                      throw new Error("not_found: No address number " + a.index + ".")
+                  server.copyText(list[i] + ":" + server.port)
+              } },
+            { id: "moduleSetup.osc.server.autorelease", text: "Auto-release address-only messages", page: "moduleSetup",
+              args: [{ name: "on", type: "bool", required: true, about: "On or off." }],
+              checked: function() { return !!server.autoreleaseNoArg },
+              run: function(a) { server.setValue("autorelease_no_arg", !!a.on) } },
+            { id: "moduleSetup.osc.server.padArgs", text: "Pad address-only messages", page: "moduleSetup",
+              args: [{ name: "on", type: "bool", required: true, about: "On or off." }],
+              checked: function() { return !!server.padArgs },
+              run: function(a) { server.setValue("pad_args", !!a.on) } },
+            { id: "moduleSetup.osc.server.removeSender", text: "Remove", page: "moduleSetup",
+              args: [{ name: "sender", type: "string", required: true, about: "The sender's address or range, as listed.",
+                       choices: function() { return server.allowSenders || [] } }],
+              destructive: true, undoable: true,
+              run: function(a) {
+                  if ((server.allowSenders || []).indexOf(String(a.sender)) < 0)
+                      throw new Error("not_found: No sender called '" + a.sender + "'.")
+                  _askRemoveSender(String(a.sender))
+              } },
+            { id: "moduleSetup.osc.server.addSender", text: "Add Sender", page: "moduleSetup",
+              args: [{ name: "sender", type: "string", required: false,
+                       about: "The address (192.168.1.5) or range (192.168.1.0/24); without it the box's text is added." }],
+              enabled: function(a) { return (a && a.sender !== undefined) || _senderField.text.trim().length > 0 },
+              reason: function() { return "Type an address or range first." },
+              run: function(a) {
+                  if (a.sender !== undefined)
+                      _senderField.text = String(a.sender)
+                  _submitSender()
+              } }
+        ])
+    }
+    Connections {
+        target: _root.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+
+    // The Remove question for one sender (the Remove button and its action).
+    function _askRemoveSender(entry) {
+        var server = _root.server
+        var last = server.allowSenders.length === 1
+        Confirm.ask(_root, {
+            title: "Remove " + entry + "?",
+            text: last
+                ? "The list will be empty, so OSC from every sender will be accepted."
+                : "The program won't accept OSC from " + entry + " anymore.",
+            undoable: true,
+            action: "Remove Sender",
+            onAccept: function() { server.removeSender(entry) }
+        })
+    }
+
+    // Add Sender: the box's text, cleared when it was taken.
+    function _submitSender() {
+        if (_root.server.addSender(_senderField.text))
+            _senderField.text = ""
+    }
+
+    Component.onCompleted: _declareActions()
+    Component.onDestruction: {
+        ControlMenu.undeclare(_actionOwner)
+        commit()
+    }
 
     // This PC's addresses are read again when the window comes to the front
     // and every 5 s while this tab shows (S97).
@@ -67,6 +147,8 @@ Flickable {
     component SmallButton: Rectangle {
         id: _small
         property alias text: _smallText.text
+        // The action this button runs (13 S119); the user of the button sets it.
+        property string actionId: ""
         readonly property alias hovered: _smallArea.containsMouse
         signal clicked()
         implicitWidth: _smallText.implicitWidth + Style.dp(14)
@@ -82,6 +164,7 @@ Flickable {
         }
         MouseArea {
             id: _smallArea
+            property string actionId: _small.actionId
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
@@ -102,6 +185,7 @@ Flickable {
         }
 
         CheckBox {
+            actionId: "moduleSetup.osc.server.enable"
             objectName: "oscServerEnabled"
             text: "Listen for OSC messages"
             checked: _root.server.enabled
@@ -166,6 +250,7 @@ Flickable {
                     color: Style.fg
                 }
                 SmallButton {
+                    actionId: "moduleSetup.osc.server.copyAddress"
                     objectName: "oscCopyAddress" + _addressRow.index
                     text: "Copy"
                     onClicked: _root.server.copyText(_addressRow.address)
@@ -177,6 +262,7 @@ Flickable {
             spacing: Style.dp(6)
             Layout.topMargin: Style.dp(8)
             CheckBox {
+                actionId: "moduleSetup.osc.server.autorelease"
                 objectName: "oscServerAutorelease"
                 text: "Auto-release address-only messages after"
                 checked: _root.server.autoreleaseNoArg
@@ -197,6 +283,7 @@ Flickable {
         }
 
         CheckBox {
+            actionId: "moduleSetup.osc.server.padArgs"
             objectName: "oscServerPadArgs"
             text: "Pad address-only messages (treat them as value 1.0)"
             checked: _root.server.padArgs
@@ -275,23 +362,11 @@ Flickable {
                                 elide: Text.ElideMiddle
                             }
                             DangerButton {
+                                actionId: "moduleSetup.osc.server.removeSender"
                                 objectName: "oscSenderRemove" + _senderRow.index
                                 text: "Remove"
                                 implicitHeight: Style.dp(28)
-                                onClicked: {
-                                    var entry = _senderRow.modelData
-                                    var server = _root.server
-                                    var last = server.allowSenders.length === 1
-                                    Confirm.ask(_root, {
-                                        title: "Remove " + entry + "?",
-                                        text: last
-                                            ? "The list will be empty, so OSC from every sender will be accepted."
-                                            : "The program won't accept OSC from " + entry + " anymore.",
-                                        undoable: true,
-                                        action: "Remove Sender",
-                                        onAccept: function() { server.removeSender(entry) }
-                                    })
-                                }
+                                onClicked: _root._askRemoveSender(_senderRow.modelData)
                             }
                         }
                     }
@@ -302,10 +377,7 @@ Flickable {
                     Layout.fillWidth: true
                     Layout.topMargin: Style.dp(4)
 
-                    function submit() {
-                        if (_root.server.addSender(_senderField.text))
-                            _senderField.text = ""
-                    }
+                    function submit() { _root._submitSender() }
 
                     JGTextField {
                         id: _senderField
@@ -316,6 +388,7 @@ Flickable {
                         onAccepted: parent.submit()
                     }
                     Button {
+                        actionId: "moduleSetup.osc.server.addSender"
                         objectName: "oscSenderAdd"
                         text: "Add Sender"
                         implicitHeight: Style.dp(28)

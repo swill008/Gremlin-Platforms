@@ -106,10 +106,60 @@ Item {
         function onModeChanged() { _root.setMode(uiState.currentMode) }
     }
 
+    // The action list (13 S119): this page's actions, declared under the
+    // window's token (the window sets `_actions`) as "keyboard"; gone when
+    // the page unloads.
+    property string _actionOwner: ""
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        var specs = ControlMenu.standardActions(_root, "keyboard", {
+            layout: _layout, tree: _tree, sortSystemLabel: "By Key Name",
+            addAction: function() { addAction(_menuKey, _menuTitle) },
+            openAction: function(key, seq, title) { openAction(key, seq, title) },
+            renameGroup: function() {
+                _groupDialog.text = _groupName
+                _groupDialog.visible = true
+            },
+            clearName: function() { _layout.setUserName(_menuKey, "") }
+        })
+        specs.push(
+            { id: "keyboard.addKey", text: "Add Key…", page: "keyboard",
+              enabled: function() { return !editorLocked },
+              reason: function() { return "The profile is running; stop it to edit." },
+              run: function() { addKey() } },
+            { id: "keyboard.row.delete", text: "Delete", page: "keyboard",
+              args: [{ name: "row", type: "string", required: true, about: "The key's shown name.",
+                       choices: function() { return _tree.rowTitles(["parent"]) } }],
+              destructive: true, undoable: true,
+              enabled: function(a) { return !editorLocked },
+              reason: function() { return "The profile is running; stop it to edit." },
+              run: function(a) {
+                  var r = ControlMenu.aim(_root, _tree, a.row)
+                  var doomed = _deletable()
+                  if (doomed.length === 0)
+                      throw new Error("not_ready: That key cannot be deleted.")
+                  _askDelete(doomed, r.title)
+              } },
+            { id: "keyboard.listen.cancel", text: "Cancel", page: "keyboard",
+              enabled: function() { return _listen.opened },
+              reason: function() { return "Add Key is not listening." },
+              run: function() { _listen.close() } }
+        )
+        specs = specs.concat(ControlMenu.findActions("keyboard", _find))
+        _actionOwner = ControlMenu.declare(_root.Window.window, "keyboard", specs)
+    }
+    Connections {
+        target: _root.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+    Component.onDestruction: ControlMenu.undeclare(_actionOwner)
+
     Component.onCompleted: {
         if (typeof uiState !== "undefined" && uiState)
             mode = uiState.currentMode
         _layout.setMode(mode)
+        _declareActions()
     }
 
     onModeChanged: _layout.setMode(mode)
@@ -127,6 +177,7 @@ Item {
             ControlFindBar {
                 id: _find
                 layout: _layout
+                actionKey: "keyboard"
                 namePrefix: "keyboard"
                 placeholder: "Key name, custom name, or group"
                 typeChoices: [{ label: "All keys", value: "all" }]
@@ -139,6 +190,7 @@ Item {
                 onChanged: _root._applyFind()
                 buttons: [
                     Button {
+                        actionId: "keyboard.addKey"
                         objectName: "keyboardAddKey"
                         Layout.alignment: Qt.AlignTop
                         text: "Add Key…"
@@ -163,6 +215,7 @@ Item {
                 layout: _layout
                 locked: _root.editorLocked
                 namePrefix: "keyboard"
+                actionPrefix: "keyboard"
                 dragMime: "application/x-gremlin-keyboard"
                 dragLayer: _root
                 emptyText: "No keys yet. Choose Add Key…, or right-click here and press a key to add it."
@@ -394,7 +447,7 @@ Item {
 
     function _layoutMenuModel() {
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "keyboard", pageTitle: "Keyboard", manyNoun: "keys",
+            layout: _layout, kind: "keyboard", actionKey: "keyboard", pageTitle: "Keyboard", manyNoun: "keys",
             picked: _tree.picked,
             addAction: function() { addAction(_menuKey, _menuTitle) },
             renameGroup: function() {
@@ -407,14 +460,15 @@ Item {
                 // Only where it does something (S75): this mode's actions,
                 // or a key with none in any mode.
                 var doomed = _deletable()
-                return [MenuModel.action(doomed.length > 1 ? "Delete " + doomed.length + " keys" : "Delete",
-                                         function() { _askDelete(doomed, _menuTitle) },
-                                         doomed.length > 0, { danger: true })]
+                return [ControlMenu.actionRow(_root, "keyboard.row.delete",
+                                              doomed.length > 1 ? "Delete " + doomed.length + " keys" : "Delete",
+                                              doomed.length > 0, { danger: true }, { row: _menuKey })]
             },
             extraSections: function(st) {
                 return [{ at: "afterGroup", section: MenuModel.section("add", "Add Inputs", [
-                    MenuModel.action("Add Key… (press the key)", function() { Qt.callLater(_root.addKey) },
-                                     !st.locked)
+                    MenuModel.action("Add Key… (press the key)", function() {
+                        Qt.callLater(function() { Commands.runOwn(_root._actionOwner, "keyboard.addKey", {}) })
+                    }, !st.locked, { actionId: "keyboard.addKey" })
                 ]) }]
             }
         })
@@ -430,8 +484,7 @@ Item {
         menuWidth: Style.dp(220)
         build: function() {
             return ControlMenu.actionMenu({ kind: "keyboard", title: _root._actionTitle,
-                open: function() { _root.openAction(_root._actionParent, _root._actionSeq, _root._actionTitle) },
-                remove: function() { _root._askDeleteAction(_root._actionParent, _root._actionSeq, _root._actionTitle) } })
+                page: _root, key: "keyboard", row: _root._actionParent, seq: _root._actionSeq })
         }
     }
 
@@ -522,6 +575,7 @@ Item {
                 Label { text: _listener.currentInput }
             }
             Button {
+                actionId: "keyboard.listen.cancel"
                 objectName: "keyboardListenCancel"
                 text: "Cancel"
                 Layout.alignment: Qt.AlignHCenter

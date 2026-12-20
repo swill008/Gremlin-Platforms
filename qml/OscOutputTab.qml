@@ -12,6 +12,7 @@ import Gremlin.Style
 import Gremlin.UI
 
 import "confirm.js" as Confirm
+import "control_menu.js" as ControlMenu
 
 // OSC Module Setup's "Output" tab (D-09-OSC-OUTPUT, D-09-OSC-TABS,
 // D-09-OSC-COMPANION): OSC output, Reply to sender and the targets Send OSC
@@ -27,6 +28,85 @@ Flickable {
     // The Rust OscCompanionCheck (Gremlin.Backend); lives as long as this tab.
     readonly property OscCompanionCheck _check: OscCompanionCheck {}
 
+    // The action list (13 S119): this part's actions, declared under the
+    // window's token (the window sets `_actions`); gone when it unloads.
+    property string _actionOwner: ""
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        _actionOwner = ControlMenu.declare(_root.Window.window, "moduleSetup.osc.output", [
+            { id: "moduleSetup.osc.output.enable", text: "OSC output", page: "moduleSetup",
+              args: [{ name: "on", type: "bool", required: true, about: "Output on or off." }],
+              checked: function() { return !!server.outputEnabled },
+              run: function(a) { server.setValue("output_enabled", !!a.on) } },
+            { id: "moduleSetup.osc.output.replyToSender", text: "Reply to sender", page: "moduleSetup",
+              args: [{ name: "on", type: "bool", required: true, about: "On or off." }],
+              checked: function() { return !!server.replyToSender },
+              run: function(a) { server.setValue("reply_to_sender", !!a.on) } },
+            { id: "moduleSetup.osc.output.addCompanion", text: "Add Companion", page: "moduleSetup",
+              run: function() { server.addCompanionTarget() } },
+            { id: "moduleSetup.osc.output.checkCompanion", text: "Check Companion setup", page: "moduleSetup",
+              run: function() { _check.run() } },
+            { id: "moduleSetup.osc.output.editTarget", text: "Edit", page: "moduleSetup",
+              args: [_targetArg()],
+              run: function(a) { _targetForm.edit(_targetNamed(a.target)) } },
+            { id: "moduleSetup.osc.output.removeTarget", text: "Remove", page: "moduleSetup",
+              args: [_targetArg()], destructive: true, undoable: true,
+              run: function(a) { _askRemoveTarget(_targetNamed(a.target)) } },
+            { id: "moduleSetup.osc.output.saveTarget", text: "Save Target", page: "moduleSetup",
+              args: [{ name: "name", type: "string", required: false, about: "The target's name (else the box's text)." },
+                     { name: "host", type: "string", required: false, about: "IP address or computer name (else the box's text)." },
+                     { name: "port", type: "string", required: false, about: "The port (else the box's text)." }],
+              run: function(a) {
+                  if (a.name !== undefined) _targetName.text = String(a.name)
+                  if (a.host !== undefined) _targetHost.text = String(a.host)
+                  if (a.port !== undefined) _targetPort.text = String(a.port)
+                  _targetForm.submit()
+              } },
+            { id: "moduleSetup.osc.output.cancelTarget", text: "Cancel", page: "moduleSetup",
+              enabled: function() { return _targetForm.editId.length > 0 },
+              reason: function() { return "No target is being edited." },
+              run: function() { _targetForm.reset() } }
+        ])
+    }
+    Connections {
+        target: _root.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+
+    function _targetArg() {
+        return { name: "target", type: "string", required: true, about: "The target's name.",
+                 choices: function() { return (server.targets || []).map(function(t) { return t.name }) } }
+    }
+
+    function _targetNamed(name) {
+        var all = (server.targets || []).filter(function(t) { return t.name === String(name) })
+        if (all.length !== 1)
+            throw new Error((all.length ? "bad_args" : "not_found") + ": No single target called '" + name + "'.")
+        return all[0]
+    }
+
+    // The Remove question for one target (the Remove button and its action).
+    function _askRemoveTarget(target) {
+        // The callback runs from the question's context: take the form along.
+        var form = _targetForm
+        Confirm.ask(_root, {
+            title: "Remove target " + target.name + "?",
+            text: "Any Send OSC actions and feedback rows that "
+                  + "use it will be left without a target.",
+            undoable: true,
+            action: "Remove Target",
+            onAccept: function() {
+                _root.server.removeTarget(target.id)
+                if (form.editId === target.id)
+                    form.reset()
+            }
+        })
+    }
+
+    Component.onCompleted: _declareActions()
+    Component.onDestruction: ControlMenu.undeclare(_actionOwner)
+
     clip: true
     contentWidth: width
     contentHeight: _column.implicitHeight + Style.dp(24)
@@ -39,6 +119,8 @@ Flickable {
     component SmallButton: Rectangle {
         id: _small
         property alias text: _smallText.text
+        // The action this button runs (13 S119); the user of the button sets it.
+        property string actionId: ""
         readonly property alias hovered: _smallArea.containsMouse
         signal clicked()
         implicitWidth: _smallText.implicitWidth + Style.dp(14)
@@ -54,6 +136,7 @@ Flickable {
         }
         MouseArea {
             id: _smallArea
+            property string actionId: _small.actionId
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
@@ -74,6 +157,7 @@ Flickable {
         }
 
         CheckBox {
+            actionId: "moduleSetup.osc.output.enable"
             objectName: "oscOutputEnabled"
             text: "OSC output (Send OSC actions and feedback)"
             checked: _root.server.outputEnabled
@@ -81,6 +165,7 @@ Flickable {
         }
 
         CheckBox {
+            actionId: "moduleSetup.osc.output.replyToSender"
             objectName: "oscReplyToSender"
             text: "Reply to sender"
             checked: _root.server.replyToSender
@@ -123,6 +208,7 @@ Flickable {
                         Layout.fillWidth: true
                     }
                     SmallButton {
+                        actionId: "moduleSetup.osc.output.addCompanion"
                         objectName: "oscAddCompanion"
                         text: "Add Companion"
                         onClicked: _root.server.addCompanionTarget()
@@ -133,6 +219,7 @@ Flickable {
                         }
                     }
                     SmallButton {
+                        actionId: "moduleSetup.osc.output.checkCompanion"
                         objectName: "oscCheckCompanion"
                         text: "Check Companion setup"
                         onClicked: _check.run()
@@ -218,33 +305,18 @@ Flickable {
                                 elide: Text.ElideMiddle
                             }
                             Button {
+                                actionId: "moduleSetup.osc.output.editTarget"
                                 objectName: "oscTargetEdit" + _row.index
                                 text: "Edit"
                                 implicitHeight: Style.dp(28)
                                 onClicked: _targetForm.edit(_row.modelData)
                             }
                             DangerButton {
+                                actionId: "moduleSetup.osc.output.removeTarget"
                                 objectName: "oscTargetRemove" + _row.index
                                 text: "Remove"
                                 implicitHeight: Style.dp(28)
-                                onClicked: {
-                                    var target = _row.modelData
-                                    // The callback runs from the question's
-                                    // context: take the form along.
-                                    var form = _targetForm
-                                    Confirm.ask(_root, {
-                                        title: "Remove target " + target.name + "?",
-                                        text: "Any Send OSC actions and feedback rows that "
-                                              + "use it will be left without a target.",
-                                        undoable: true,
-                                        action: "Remove Target",
-                                        onAccept: function() {
-                                            _root.server.removeTarget(target.id)
-                                            if (form.editId === target.id)
-                                                form.reset()
-                                        }
-                                    })
-                                }
+                                onClicked: _root._askRemoveTarget(_row.modelData)
                             }
                         }
                     }
@@ -307,12 +379,14 @@ Flickable {
                         onAccepted: _targetForm.submit()
                     }
                     Button {
+                        actionId: "moduleSetup.osc.output.saveTarget"
                         objectName: "oscTargetSave"
                         text: _targetForm.editId.length ? "Save Target" : "Add Target"
                         implicitHeight: Style.dp(28)
                         onClicked: _targetForm.submit()
                     }
                     Button {
+                        actionId: "moduleSetup.osc.output.cancelTarget"
                         objectName: "oscTargetCancel"
                         visible: _targetForm.editId.length > 0
                         text: "Cancel"

@@ -22,9 +22,39 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import Gremlin.Style
+import "control_menu.js" as ControlMenu
 
 Item {
     id: _root
+
+    // The action list (13 S119): the list's actions are <actionKey>.openAll,
+    // <actionKey>.closeAll and <actionKey>.group.toggle {group}. A window with
+    // more than one list sets a key of its own (a plugin: "plugin.<id>.<name>").
+    property string actionKey: "foldingList"
+    property string _actionOwner: ""
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        _actionOwner = ControlMenu.declare(_root.Window.window, actionKey, [
+            { id: actionKey + ".openAll", text: "Open All", page: actionKey,
+              run: function() { openAll() } },
+            { id: actionKey + ".closeAll", text: "Close All", page: actionKey,
+              run: function() { closeAll() } },
+            { id: actionKey + ".group.toggle", text: "Open or fold a group", page: actionKey,
+              args: [{ name: "group", type: "choice", required: true, about: "The group's name.",
+                       choices: function() { return _groups.map(function(g) { return g.name }) } }],
+              run: function(a) {
+                  if (!_groups.some(function(g) { return g.name === String(a.group) }))
+                      throw new Error("not_found: No group called '" + a.group + "'.")
+                  toggle(String(a.group))
+              } }
+        ])
+    }
+    Connections {
+        target: _root.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+    Component.onDestruction: ControlMenu.undeclare(_actionOwner)
 
     property var rows: []
     property Component rowDelegate: null
@@ -141,7 +171,10 @@ Item {
     }
 
     on_FlatChanged: _sync()
-    Component.onCompleted: _sync()
+    Component.onCompleted: {
+        _sync()
+        _declareActions()
+    }
 
     // The group at the top of the view, for the heading that stays in view.
     readonly property var _topEntry: {
@@ -210,7 +243,10 @@ Item {
             visible: _h.activeFocus
         }
 
-        TapHandler { onTapped: { _h.forceActiveFocus(); _h.toggled() } }
+        TapHandler {
+            property string actionId: _root.actionKey + ".group.toggle"
+            onTapped: { _h.forceActiveFocus(); _h.toggled() }
+        }
     }
 
     ColumnLayout {
@@ -222,11 +258,13 @@ Item {
             visible: _root._groups.length > 1
             spacing: Style.dp(6)
             Button {
+                actionId: _root.actionKey + ".openAll"
                 objectName: "foldingOpenAll"
                 text: "Open All"
                 onClicked: _root.openAll()
             }
             Button {
+                actionId: _root.actionKey + ".closeAll"
                 objectName: "foldingCloseAll"
                 text: "Close All"
                 onClicked: _root.closeAll()

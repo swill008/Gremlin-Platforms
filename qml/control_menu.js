@@ -15,6 +15,8 @@
 // and the handlers _renameRow, _renameGroup, _openHistory, _groupAs,
 // _askDeleteGroup, _askClearName(key, title, user).
 // opts:
+//   actionKey         the page's action key ("bindings", "logical", ...): the
+//                     rows run that page's standardActions
 //   layout            the page's layout model (undo/redo, groups, sorting)
 //   kind              "logical": the menu kinds are kind, kind-row, kind-group
 //   pageTitle         title on the empty list
@@ -41,6 +43,297 @@
 
 function _M() {
     return Menus.MenuModel
+}
+
+// +-------------------------------------------------------------------------
+// | The list pages' actions (13 S119-S125, the action list)
+//
+// Each page (Device Bindings "bindings", Logical Device "logical", Keyboard
+// "keyboard", OSC "osc") declares the actions below for its own key with
+// declare(), and its right-click menu rows run those same actions
+// (Commands.runOwn), so a click, the menu and the API cannot drift. Read from
+// page: _actionOwner (set by declare), editorLocked, actionOpen, _picked and
+// the menu fields the handlers above use (_menuKey, _menuTitle, _menuUser,
+// _menuGroup, _groupName), which the actions set from the row they are given.
+
+function _C() {
+    return Menus.Commands
+}
+
+// Declares specs for one page of the window `win` (its `_actions` token, set
+// by the window); answers the owner to remove them with, "" when the window
+// has no token (nothing declared).
+function declare(win, key, specs) {
+    var token = (win && win._actions) ? String(win._actions) : ""
+    if (!token.length)
+        return ""
+    var owner = token + "/" + key
+    _C().removeOwner(owner)
+    _C().defineActions(owner, specs)
+    return owner
+}
+
+function undeclare(owner) {
+    if (owner && owner.length)
+        _C().removeOwner(owner)
+}
+
+// A menu row that runs the page's action `id` with `args`.
+function _row(page, id, label, enabled, opts, args) {
+    var o = {}
+    for (var k in (opts || {}))
+        o[k] = opts[k]
+    o.actionId = id
+    return _M().action(label, function() {
+        _C().runOwn(page._actionOwner, id, args || {})
+    }, enabled, o)
+}
+
+// The menu row for an action whose id the page declares (pages use it for
+// their own rows).
+function actionRow(page, id, label, enabled, opts, args) {
+    return _row(page, id, label, enabled, opts, args)
+}
+
+function _rowArg(tree, about) {
+    return { name: "row", type: "string", required: true,
+             about: about || "The input's shown name (your name for it, or its system name).",
+             choices: function() { return tree.rowTitles(["parent"]) } }
+}
+
+// Points the page's menu fields at the row named `name` (as a right-click
+// does) and selects it unless it is already picked. Answers the row.
+function aim(page, tree, name) {
+    var r = tree.rowNamed(name, ["parent"])
+    page._menuKey = r.key
+    page._menuTitle = r.title
+    page._menuUser = r.userName
+    page._menuGroup = r.groupName
+    if ((page._picked || []).indexOf(r.key) < 0)
+        tree.select(r.key, false)
+    return r
+}
+
+function aimGroup(page, tree, name) {
+    var r = tree.rowNamed(name, ["group"])
+    page._groupName = r.groupName.length ? r.groupName : r.title
+    return r
+}
+
+function _unlocked(page) {
+    return !page.editorLocked
+}
+
+// The Find bar's actions (ControlFindBar `bar`) for the page key: Clear, the
+// filter ticks and "Binding output not found".
+function findActions(key, bar) {
+    return [
+        { id: key + ".find.clear", text: "Clear", page: key, run: function() { bar.clear() } },
+        { id: key + ".find.filter", text: "Filter", page: key,
+          args: [{ name: "name", type: "choice", required: true, about: "The filter's name.",
+                   choices: function() { return (bar.filters || []).map(function(f) { return f.name }) } },
+                 { name: "on", type: "bool", required: true, about: "The filter on or off." }],
+          run: function(a) {
+              if (!bar.setChecked(String(a.name), !!a.on))
+                  throw new Error("not_found: No filter called '" + a.name + "'.")
+          } },
+        { id: key + ".find.cantSend", text: "Binding output not found", page: key,
+          args: [{ name: "on", type: "bool", required: true, about: "The filter on or off." }],
+          enabled: function() { return !!bar.showCantSend },
+          reason: function() { return "This list has no actions to send." },
+          run: function(a) { bar.setCantSend(!!a.on) } }
+    ]
+}
+
+// The standard actions every list page has. key: the page key. o: { layout,
+// tree, addAction() (uses page._menuKey/_menuTitle), setName(key, name)
+// (default layout.setUserName), clearNameEnabled(key) }. Page-specific
+// actions are added by the page after these.
+function standardActions(page, key, o) {
+    var L = o.layout
+    var T = o.tree
+    var unlocked = function() { return _unlocked(page) }
+    var needUnlocked = function() { return "The profile is running; stop it to edit." }
+    var group = { name: "group", type: "string", required: true,
+                  about: "The group's name.",
+                  choices: function() { return (L.groups || []).map(function(g) { return g.title }) } }
+    var specs = [
+        { id: key + ".select", text: "Select", page: key,
+          args: [_rowArg(T)],
+          run: function(a) {
+              var r = T.rowNamed(a.row, ["parent"])
+              T.select(r.key, false)
+              T.parentClicked(r.key, r.title, false)
+          } },
+        { id: key + ".row.toggle", text: "Open or fold the input", page: key,
+          args: [_rowArg(T, "The input to unfold or fold.")],
+          run: function(a) { T.toggleOpen(T.rowNamed(a.row, ["parent"]).key) } },
+        { id: key + ".group.toggle", text: "Open or fold the group", page: key,
+          args: [{ name: "group", type: "string", required: true, about: "The group's name." }],
+          run: function(a) { T.toggleGroup(T.rowNamed(a.group, ["group"]).groupKey) } },
+        { id: key + ".row.move", text: "Move the input", page: key,
+          args: [_rowArg(T, "The input to move."),
+                 { name: "to", type: "string", required: true,
+                   about: "The input or group it goes next to or into." },
+                 { name: "where", type: "choice", required: true, choices: ["before", "after", "into"],
+                   about: "Before or after the input, or into the group." }],
+          enabled: unlocked, reason: needUnlocked,
+          run: function(a) {
+              var from = T.rowNamed(a.row, ["parent"]).key
+              var to = T.rowNamed(a.to, a.where === "into" ? ["group"] : ["parent"]).key
+              T.moveLater("parent", from, to, a.where)
+          } },
+        { id: key + ".group.move", text: "Move the group", page: key,
+          args: [{ name: "group", type: "string", required: true, about: "The group to move." },
+                 { name: "to", type: "string", required: true, about: "The group it takes the place of." }],
+          enabled: unlocked, reason: needUnlocked,
+          run: function(a) {
+              T.moveLater("row", T.rowNamed(a.group, ["group"]).key, T.rowNamed(a.to, ["group"]).key, "")
+          } },
+        { id: key + ".undo", text: "Undo", page: key,
+          enabled: function() { return !!L.canUndo && !page.actionOpen && _unlocked(page) },
+          reason: function() { return page.editorLocked ? "The profile is running; stop it to edit."
+                                : (page.actionOpen ? "Close the action editor first." : "Nothing to undo.") },
+          run: function() { L.undo() } },
+        { id: key + ".redo", text: "Redo", page: key,
+          enabled: function() { return !!L.canRedo && !page.actionOpen && _unlocked(page) },
+          reason: function() { return page.editorLocked ? "The profile is running; stop it to edit."
+                                : (page.actionOpen ? "Close the action editor first." : "Nothing to redo.") },
+          run: function() { L.redo() } },
+        { id: key + ".row.addAction", text: "Add Action", page: key,
+          args: [_rowArg(T)],
+          enabled: unlocked, reason: needUnlocked,
+          run: function(a) { aim(page, T, a.row); o.addAction() } },
+        { id: key + ".row.rename", text: "Rename", page: key,
+          args: [_rowArg(T),
+                 { name: "name", type: "string", required: false,
+                   about: "Your name for the input; without it the rename box opens, as a click does." }],
+          enabled: unlocked, reason: needUnlocked,
+          run: function(a) {
+              var r = aim(page, T, a.row)
+              if (a.name === undefined) {
+                  page._renameRow()
+                  return
+              }
+              if (o.setName)
+                  o.setName(r.key, String(a.name))
+              else
+                  L.setUserName(r.key, String(a.name))
+          } },
+        { id: key + ".row.history", text: "History", page: key,
+          args: [_rowArg(T)],
+          run: function(a) { aim(page, T, a.row); page._openHistory() } },
+        { id: key + ".row.findUses", text: "Find uses…", page: key,
+          args: [_rowArg(T)],
+          enabled: function() { return typeof L.findQuery === "function" },
+          reason: function() { return "This page cannot search for an input's uses." },
+          run: function(a) {
+              var r = aim(page, T, a.row)
+              openSearch(_withTitle(L.findQuery(r.key), r.title))
+          } },
+        { id: key + ".row.clearName", text: "Clear Name", page: key,
+          args: [_rowArg(T)],
+          destructive: !o.clearName, undoable: true,   // a page's own clearName asks nothing
+          enabled: function(a) {
+              if (!_unlocked(page))
+                  return false
+              if (o.clearNameEnabled && a && a.row !== undefined) {
+                  var r = T.rowsNamed(a.row, ["parent"])
+                  return r.length === 1 ? !!o.clearNameEnabled(r[0]) : true
+              }
+              return true
+          },
+          reason: function() { return page.editorLocked ? "The profile is running; stop it to edit."
+                                : "This input has no name of yours." },
+          run: function(a) {
+              var r = aim(page, T, a.row)
+              if (o.clearName)
+                  o.clearName()
+              else
+                  page._askClearName(r.key, r.title, r.userName)
+          } },
+        { id: key + ".row.groupAs", text: "Group as", page: key,
+          args: [_rowArg(T), { name: "group", type: "string", required: true,
+                               about: "The group's name (a new name makes the group)." }],
+          enabled: unlocked, reason: needUnlocked,
+          run: function(a) { aim(page, T, a.row); page._groupAs(String(a.group)) } },
+        { id: key + ".row.moveToGroup", text: "Move to group", page: key,
+          args: [_rowArg(T), group],
+          enabled: unlocked, reason: needUnlocked,
+          run: function(a) {
+              aim(page, T, a.row)
+              var g = (L.groups || []).filter(function(x) {
+                  return String(x.title).toLowerCase() === String(a.group).toLowerCase() })
+              if (!g.length)
+                  throw new Error("not_found: No group called '" + a.group + "'.")
+              L.moveSelected(g[0].name)
+          } },
+        { id: key + ".group.add", text: "New Group", page: key,
+          args: [{ name: "name", type: "string", required: true, about: "The new group's name." }],
+          enabled: unlocked, reason: needUnlocked,
+          run: function(a) { L.addGroup(String(a.name)) } },
+        { id: key + ".group.rename", text: "Rename Group", page: key,
+          args: [{ name: "group", type: "string", required: true, about: "The group's name." },
+                 { name: "name", type: "string", required: false,
+                   about: "The new name; without it the rename box opens, as a click does." }],
+          enabled: unlocked, reason: needUnlocked,
+          run: function(a) {
+              aimGroup(page, T, a.group)
+              if (a.name === undefined) {
+                  if (o.renameGroup) o.renameGroup()
+                  else page._renameGroup()
+                  return
+              }
+              L.renameGroup(page._groupName, String(a.name).trim())
+          } },
+        { id: key + ".group.moveUp", text: "Move Group Up", page: key,
+          args: [{ name: "group", type: "string", required: true, about: "The group's name." }],
+          enabled: unlocked, reason: needUnlocked,
+          run: function(a) { aimGroup(page, T, a.group); L.moveGroupUp(page._groupName) } },
+        { id: key + ".group.moveDown", text: "Move Group Down", page: key,
+          args: [{ name: "group", type: "string", required: true, about: "The group's name." }],
+          enabled: unlocked, reason: needUnlocked,
+          run: function(a) { aimGroup(page, T, a.group); L.moveGroupDown(page._groupName) } },
+        { id: key + ".group.delete", text: "Delete Group", page: key,
+          args: [{ name: "group", type: "string", required: true, about: "The group's name." }],
+          destructive: true, undoable: true,
+          enabled: unlocked, reason: needUnlocked,
+          run: function(a) { aimGroup(page, T, a.group); page._askDeleteGroup(page._groupName) } },
+        { id: key + ".order.bySystem", text: o.sortSystemLabel || "By System Name", page: key,
+          enabled: unlocked, reason: needUnlocked,
+          run: function() { L.sortBySystem() } },
+        { id: key + ".order.byName", text: "By Your Name", page: key,
+          enabled: unlocked, reason: needUnlocked,
+          run: function() { L.sortByName() } },
+        { id: key + ".order.groupNames", text: "Group Names A to Z", page: key,
+          enabled: unlocked, reason: needUnlocked,
+          run: function() { L.sortGroupNames() } },
+        { id: key + ".appearance", text: "Appearance…", page: key,
+          run: function() { page.displayOpen = true } },
+        { id: key + ".action.open", text: "Open the action", page: key,
+          args: [_rowArg(T, "The input the action belongs to."),
+                 { name: "action", type: "int", required: true,
+                   about: "The action's number on that input, counted from 0 (shown order)." }],
+          run: function(a) {
+              var r = T.rowNamed(a.row, ["parent"])
+              if (o.openAction)
+                  o.openAction(r.key, Number(a.action), r.title)
+          } },
+        { id: key + ".action.delete", text: "Delete the action", page: key,
+          args: [_rowArg(T, "The input the action belongs to."),
+                 { name: "action", type: "int", required: true,
+                   about: "The action's number on that input, counted from 0 (shown order)." }],
+          destructive: true, undoable: true,
+          enabled: unlocked, reason: needUnlocked,
+          run: function(a) {
+              var r = T.rowNamed(a.row, ["parent"])
+              if (typeof page.deleteActionAsked === "function")
+                  page.deleteActionAsked(r.key, Number(a.action), r.title)
+              else
+                  page._askDeleteAction(r.key, Number(a.action), r.title)
+          } }
+    ]
+    return specs
 }
 
 function _call(fn, st) {
@@ -75,42 +368,50 @@ function standardMenu(page, opts) {
     var kind = onRow ? o.kind + "-row" : (onGroup ? o.kind + "-group" : o.kind)
     var title = onRow ? (many ? st.count + " " + o.manyNoun : page._menuTitle)
                       : (onGroup ? page._groupName : o.pageTitle)
+    var key = o.actionKey
+    // The row's key names it (a shown name can repeat; a key never does).
+    var rowArgs = { row: page._menuKey }
+    var groupArgs = { group: page._groupName }
     var header = locked ? [] : [
-        { label: "Undo", enabled: L.canUndo && !page.actionOpen, run: function() { L.undo() } },
-        { label: "Redo", enabled: L.canRedo && !page.actionOpen, run: function() { L.redo() } }
+        { label: "Undo", enabled: L.canUndo && !page.actionOpen, actionId: key + ".undo",
+          run: function() { Menus.Commands.runOwn(page._actionOwner, key + ".undo", {}) } },
+        { label: "Redo", enabled: L.canRedo && !page.actionOpen, actionId: key + ".redo",
+          run: function() { Menus.Commands.runOwn(page._actionOwner, key + ".redo", {}) } }
     ]
 
     var quick = []
     if (onRow) {
         var single = !o.rowSingleOnly || !many
         if (single)
-            quick.push(M.action("Add Action", function() { o.addAction() }))
+            quick.push(_row(page, key + ".row.addAction", "Add Action", undefined, null, rowArgs))
         quick = quick.concat(_call(o.quickAfterAdd, st))
         if (single)
-            quick.push(M.action("Rename", function() { page._renameRow() }))
+            quick.push(_row(page, key + ".row.rename", "Rename", undefined, null, rowArgs))
         quick = quick.concat(_call(o.quickBeforeHistory, st))
         if (!many)
-            quick.push(M.action("History", function() { page._openHistory() }))
+            quick.push(_row(page, key + ".row.history", "History", undefined, null, rowArgs))
         if (!many && typeof L.findQuery === "function")
-            quick.push(findUsesItem(_withTitle(L.findQuery(page._menuKey), page._menuTitle)))
+            quick.push(_row(page, key + ".row.findUses", "Find uses…",
+                            !!searchTextOf(_withTitle(L.findQuery(page._menuKey), page._menuTitle)).length,
+                            null, rowArgs))
     }
     if (onGroup)
-        quick.push(M.action("Rename Group", function() {
-            if (o.renameGroup) o.renameGroup()
-            else page._renameGroup()
-        }))
+        quick.push(_row(page, key + ".group.rename", "Rename Group", undefined, null, groupArgs))
     quick = quick.concat(_call(o.quickEnd, st))
-    quick.push(M.action("Appearance…", function() { page.displayOpen = true }))
+    quick.push(_row(page, key + ".appearance", "Appearance…", undefined, null, {}))
 
     var moveTo = []
     if (onRow) {
         var groups = L.groups || []
         for (var i = 0; i < groups.length; i++) {
             (function(g) {
+                // After the menu has closed; the move rebuilds the list.
                 moveTo.push(M.action("Move to " + g.title, function() {
-                    // After the menu has closed; the move rebuilds the list.
-                    Qt.callLater(function() { L.moveSelected(g.name) })
-                }))
+                    Qt.callLater(function() {
+                        Menus.Commands.runOwn(page._actionOwner, key + ".row.moveToGroup",
+                                              { row: rowArgs.row, group: g.title })
+                    })
+                }, undefined, { actionId: key + ".row.moveToGroup" }))
             })(groups[i])
         }
     }
@@ -124,30 +425,28 @@ function standardMenu(page, opts) {
                                      : (page._menuUser || "").length > 0
     var sections = at("start")
     sections.push(onRow ? M.section("row", o.rowTitle || "Row", [
-        M.action("Clear Name", function() {
-            if (o.clearName) o.clearName()
-            else page._askClearName(page._menuKey, page._menuTitle, page._menuUser)
-        }, clearOn)
+        _row(page, key + ".row.clearName", "Clear Name", clearOn, null, rowArgs)
     ].concat(_call(o.rowItems, st))) : null)
     sections = sections.concat(at("afterRow"))
     sections.push(onRow ? M.section("group", "Group", [
-        M.entry("Group as", function(name) { page._groupAs(name) }, true,
-                { placeholder: "Name, then Enter" })
+        M.entry("Group as", function(name) {
+            Menus.Commands.runOwn(page._actionOwner, key + ".row.groupAs", { row: rowArgs.row, group: name })
+        }, true, { placeholder: "Name, then Enter", actionId: key + ".row.groupAs" })
     ].concat(moveTo)) : null)
     sections = sections.concat(at("afterGroup"))
     sections.push(locked ? null : M.section("groups", "Groups", [
-        M.entry("New Group", function(name) { L.addGroup(name) }, true,
-                { placeholder: "Name, then Enter", keepOpen: true }),
-        onGroup ? M.action("Move Group Up", function() { L.moveGroupUp(page._groupName) }) : null,
-        onGroup ? M.action("Move Group Down", function() { L.moveGroupDown(page._groupName) }) : null,
-        onGroup ? M.action("Delete Group", function() { page._askDeleteGroup(page._groupName) }, true,
-                           { danger: true }) : null
+        M.entry("New Group", function(name) {
+            Menus.Commands.runOwn(page._actionOwner, key + ".group.add", { name: name })
+        }, true, { placeholder: "Name, then Enter", keepOpen: true, actionId: key + ".group.add" }),
+        onGroup ? _row(page, key + ".group.moveUp", "Move Group Up", undefined, null, groupArgs) : null,
+        onGroup ? _row(page, key + ".group.moveDown", "Move Group Down", undefined, null, groupArgs) : null,
+        onGroup ? _row(page, key + ".group.delete", "Delete Group", true, { danger: true }, groupArgs) : null
     ]))
     sections = sections.concat(at("afterGroups"))
     sections.push(locked ? null : M.section("order", "Order", [
-        M.action(o.sortSystemLabel || "By System Name", function() { L.sortBySystem() }),
-        M.action("By Your Name", function() { L.sortByName() }),
-        M.action("Group Names A to Z", function() { L.sortGroupNames() })
+        _row(page, key + ".order.bySystem", o.sortSystemLabel || "By System Name", undefined, null, {}),
+        _row(page, key + ".order.byName", "By Your Name", undefined, null, {}),
+        _row(page, key + ".order.groupNames", "Group Names A to Z", undefined, null, {})
     ]))
     sections = sections.concat(at("end"))
     return M.menu(kind, title, quick, sections, header)
@@ -168,9 +467,12 @@ function _withTitle(query, title) {
 // "logical-action"), title, open(), remove().
 function actionMenu(opts) {
     var M = _M()
+    // opts.page, opts.key, opts.row, opts.seq: the rows run <key>.action.open
+    // and <key>.action.delete.
+    var args = { row: opts.row, action: opts.seq }  // row: the input's key
     return M.menu(opts.kind + "-action", opts.title, [
-        M.action("Open", function() { opts.open() }),
-        M.action("Delete", function() { opts.remove() }, true, { danger: true })
+        _row(opts.page, opts.key + ".action.open", "Open", undefined, null, args),
+        _row(opts.page, opts.key + ".action.delete", "Delete", true, { danger: true }, args)
     ])
 }
 
@@ -247,13 +549,20 @@ function searchTextOf(textOrQuery) {
 }
 
 // The Find uses… row; off without something to search for.
-function findUsesItem(textOrQuery) {
+// act (optional): { owner, id, args }: the row runs that declared action
+// (Commands.runOwn) and carries its id, so the click and the API agree
+// (13 S119); the card, chip or row's own code declares the action.
+function findUsesItem(textOrQuery, act) {
     var text = searchTextOf(textOrQuery)
+    if (act && act.id)
+        return _M().action("Find uses…", function() {
+            _C().runOwn(act.owner, act.id, act.args || {})
+        }, text.length > 0, { actionId: act.id })
     return _M().action("Find uses…", function() { openSearch(text) }, text.length > 0)
 }
 
 // A menu of only Find uses…, for the views without a row menu of their own
 // (vJoy Viewer chips, Xbox Output View rows, Manage Modes).
-function findUsesMenu(kind, title, query) {
-    return _M().menu(kind, title, [findUsesItem(query)])
+function findUsesMenu(kind, title, query, act) {
+    return _M().menu(kind, title, [findUsesItem(query, act)])
 }

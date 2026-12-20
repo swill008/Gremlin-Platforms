@@ -10,6 +10,7 @@ import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
+import "control_menu.js" as ControlMenu
 import Gremlin.Backend
 
 // The Appearance panel of the control lists (05 S125): each page
@@ -42,6 +43,100 @@ Rectangle {
     // The panel asks to be hidden (× with nothing unsaved, or after the
     // unsaved-changes question).
     signal closed()
+
+    // The action list (13 S119): the page's action key, and the panel's own
+    // actions "<key>.appearance.*", declared under the window's token and
+    // gone when the panel is.
+    readonly property string actionKey: pageKey === "device-bindings" ? "bindings"
+        : (pageKey === "xbox-output" ? "xboxView" : pageKey)
+    property string _actionOwner: ""
+    // The flag boxes and fold sections, by "<section>/<text>" and title;
+    // set up when the panel is made (a literal here would be a binding).
+    property var _flags: null
+    property var _sections: null
+
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        var P = actionKey + ".appearance"
+        var flagNames = function() { return Object.keys(_flags || {}) }
+        var sectionNames = function() { return Object.keys(_sections || {}) }
+        var specs = [
+            { id: P + ".close", text: "Close the panel", page: actionKey, run: function() { requestClose() } },
+            { id: P + ".openAll", text: "Open All", page: actionKey, run: function() { setAllSections(true) } },
+            { id: P + ".closeAll", text: "Close All", page: actionKey, run: function() { setAllSections(false) } },
+            { id: P + ".section.toggle", text: "Open or fold a section", page: actionKey,
+              args: [{ name: "section", type: "choice", required: true, choices: sectionNames,
+                       about: "The section's title." }],
+              run: function(a) {
+                  var f = (_sections || {})[String(a.section)]
+                  if (!f)
+                      throw new Error("not_found: No section called '" + a.section + "'.")
+                  f.toggled(!f.open)
+              } },
+            { id: P + ".flag", text: "Set a check box", page: actionKey,
+              args: [{ name: "flag", type: "choice", required: true, choices: flagNames,
+                       about: "The check box, as <section>/<its text>." },
+                     { name: "on", type: "bool", required: true, about: "Ticked or not." }],
+              run: function(a) {
+                  var b = (_flags || {})[String(a.flag)]
+                  if (!b)
+                      throw new Error("not_found: No check box called '" + a.flag + "'.")
+                  b.checked = !!a.on
+                  b.userSet(!!a.on)
+              } },
+            { id: P + ".color.choose", text: "Choose a color", page: actionKey,
+              args: [{ name: "target", type: "string", required: true, about: "The color's name (its row)." }],
+              run: function(a) { _colorTarget = String(a.target); _colorDlg.open() } },
+            { id: P + ".color.set", text: "Set a color", page: actionKey,
+              args: [{ name: "target", type: "string", required: true, about: "The color's name (its row)." },
+                     { name: "color", type: "string", required: true, about: "The color, like #rrggbb." }],
+              run: function(a) { _panel[userColourOf(String(a.target)) || "colorParentSet"] = String(a.color) } },
+            { id: P + ".color.default", text: "Default color", page: actionKey,
+              args: [{ name: "target", type: "string", required: true, about: "The color's name (its row)." }],
+              enabled: function(a) { return !a || a.target === undefined || userColourOf(String(a.target)).length > 0 },
+              reason: function() { return "That color has no default to go back to." },
+              run: function(a) {
+                  var n = userColourOf(String(a.target))
+                  if (n.length)
+                      _panel[n] = ""
+              } },
+            { id: P + ".resetBindings", text: "Reset Bindings to Defaults", page: actionKey,
+              run: function() { resetBindings() } },
+            { id: P + ".resetGroupDetails", text: "Reset Group details to Defaults", page: actionKey,
+              run: function() { resetGroupDetails() } },
+            { id: P + ".resetRowDetails", text: "Reset Row details to Defaults", page: actionKey,
+              run: function() { resetRowDetails() } },
+            { id: P + ".reset", text: "Reset Appearance", page: actionKey, run: function() { reset() } },
+            { id: P + ".save", text: "Save Appearance", page: actionKey, run: function() { save() } },
+            { id: P + ".applyToAll", text: "Apply to all devices", page: actionKey,
+              enabled: function() { return scopeKey.length > 0 },
+              reason: function() { return "Only Device Bindings keeps a look per device." },
+              run: function() { applyToAll() } },
+            { id: P + ".copyFrom", text: "Copy from device…", page: actionKey,
+              args: [{ name: "from", type: "choice", required: true, about: "The look to copy.",
+                       choices: function() { return copyChoices().map(function(c) { return c.label }) } }],
+              enabled: function() { return scopeKey.length > 0 },
+              reason: function() { return "Only Device Bindings keeps a look per device." },
+              run: function(a) {
+                  var c = copyChoices().filter(function(x) { return x.label === a.from })
+                  if (!c.length)
+                      throw new Error("not_found: No look called '" + a.from + "'.")
+                  copyFrom(c[0].scope, c[0].label)
+              } }
+        ]
+        _actionOwner = ControlMenu.declare(_panel.Window.window, actionKey + ".appearance", specs)
+    }
+    Connections {
+        target: _panel.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _panel._declareActions() }
+    }
+    Component.onCompleted: {
+        _flags = {}
+        _sections = {}
+        _declareActions()
+    }
+    Component.onDestruction: ControlMenu.undeclare(_actionOwner)
 
     property int parentHeight: 44
     property int childHeight: 32
@@ -204,6 +299,7 @@ Rectangle {
                 Layout.fillWidth: true
             }
             Button {
+                actionId: _panel.actionKey + ".appearance.close"
                 text: "×"
                 implicitWidth: Style.dp(28)
                 onClicked: _panel.requestClose()
@@ -211,8 +307,8 @@ Rectangle {
         }
         RowLayout {
             spacing: Style.dp(8)
-            Button { text: "Open All"; onClicked: _panel.setAllSections(true) }
-            Button { text: "Close All"; onClicked: _panel.setAllSections(false) }
+            Button { actionId: _panel.actionKey + ".appearance.openAll"; text: "Open All"; onClicked: _panel.setAllSections(true) }
+            Button { actionId: _panel.actionKey + ".appearance.closeAll"; text: "Close All"; onClicked: _panel.setAllSections(false) }
             Item { Layout.fillWidth: true }
         }
 
@@ -276,7 +372,7 @@ Rectangle {
                         Label { text: "Space between boxes"; color: Style.fg; Layout.fillWidth: true }
                         TrackSpin { from: 0; to: 24; source: _panel.bindingTargetSpacing; onUserSet: (v) => { _panel.bindingTargetSpacing = v } }
                     }
-                    Button { text: "Reset to Defaults"; onClicked: _panel.resetBindings() }
+                    Button { actionId: _panel.actionKey + ".appearance.resetBindings"; text: "Reset to Defaults"; onClicked: _panel.resetBindings() }
                 }
                 FoldSection {
                     objectName: "appearanceGroupDetailsSection"
@@ -294,7 +390,7 @@ Rectangle {
                     FlagBox { text: "Other modes"; source: _panel.groupOtherModes; onUserSet: (v) => { _panel.groupOtherModes = v } }
                     FlagBox { text: "Wrap details"; source: _panel.groupWrapDetails; onUserSet: (v) => { _panel.groupWrapDetails = v } }
                     FlagBox { text: "Hide empty"; source: _panel.groupHideEmpty; onUserSet: (v) => { _panel.groupHideEmpty = v } }
-                    Button { text: "Reset to Defaults"; onClicked: _panel.resetGroupDetails() }
+                    Button { actionId: _panel.actionKey + ".appearance.resetGroupDetails"; text: "Reset to Defaults"; onClicked: _panel.resetGroupDetails() }
                 }
                 FoldSection {
                     objectName: "appearanceRowDetailsSection"
@@ -310,7 +406,7 @@ Rectangle {
                     FlagBox { text: "Has a condition"; source: _panel.rowHasCondition; onUserSet: (v) => { _panel.rowHasCondition = v } }
                     FlagBox { text: "No bindings"; source: _panel.rowNoBindings; onUserSet: (v) => { _panel.rowNoBindings = v } }
                     FlagBox { text: "Wrap details"; source: _panel.rowWrapDetails; onUserSet: (v) => { _panel.rowWrapDetails = v } }
-                    Button { text: "Reset to Defaults"; onClicked: _panel.resetRowDetails() }
+                    Button { actionId: _panel.actionKey + ".appearance.resetRowDetails"; text: "Reset to Defaults"; onClicked: _panel.resetRowDetails() }
                 }
                 FoldSection {
                     title: "Live"
@@ -530,6 +626,7 @@ Rectangle {
         RowLayout {
             spacing: Style.dp(6)
             Button {
+                actionId: _panel.actionKey + ".appearance.reset"
                 Layout.fillWidth: true
                 Layout.preferredHeight: Style.dp(44)
                 text: "Reset\nAppearance"
@@ -549,6 +646,7 @@ Rectangle {
                 }
             }
             Button {
+                actionId: _panel.actionKey + ".appearance.save"
                 Layout.fillWidth: true
                 Layout.preferredHeight: Style.dp(44)
                 text: "Save\nAppearance"
@@ -564,6 +662,7 @@ Rectangle {
             }
             // Device Bindings only: the shown look for every device.
             Button {
+                actionId: _panel.actionKey + ".appearance.applyToAll"
                 objectName: "applyAppearanceAll"
                 visible: _panel.scopeKey.length > 0
                 Layout.fillWidth: true
@@ -585,6 +684,7 @@ Rectangle {
             // one) shown here, not saved.
             Button {
                 id: _copyButton
+                actionId: _panel.actionKey + ".appearance.copyFrom"
                 objectName: "copyAppearanceFrom"
                 visible: _panel.scopeKey.length > 0
                 Layout.fillWidth: true
@@ -612,6 +712,7 @@ device…"
                         model: _copyMenu.choices
                         delegate: ThemedMenuItem {
                             required property var modelData
+                            actionId: _panel.actionKey + ".appearance.copyFrom"
                             text: modelData.label
                             onTriggered: _panel.copyFrom(modelData.scope, modelData.label)
                         }
@@ -631,6 +732,7 @@ device…"
         default property alias body: _body.data
         Layout.fillWidth: true
         spacing: Style.dp(4)
+        Component.onCompleted: { if (_panel._sections) _panel._sections[title] = fold }
 
         Rectangle {
             Layout.fillWidth: true
@@ -655,6 +757,7 @@ device…"
                 }
             }
             MouseArea {
+                property string actionId: _panel.actionKey + ".appearance.section.toggle"
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: fold.toggled(!fold.open)
@@ -678,9 +781,17 @@ device…"
     }
 
     component FlagBox: CheckBox {
+        id: _flag
+        actionId: _panel.actionKey + ".appearance.flag"
         property bool source: false
         signal userSet(bool value)
-        Component.onCompleted: checked = source
+        Component.onCompleted: {
+            checked = source
+            // Named by its section (the fold it sits in) and its text.
+            var fold = parent ? parent.parent : null
+            if (_panel._flags)
+                _panel._flags[(fold && fold.title ? fold.title : "") + "/" + text] = _flag
+        }
         onSourceChanged: if (!pressed) checked = source
         onClicked: userSet(checked)
     }
@@ -789,6 +900,7 @@ device…"
             Layout.maximumWidth: Style.dp(160)
         }
         Button {
+            actionId: _panel.actionKey + ".appearance.color.choose"
             Layout.fillWidth: true
             text: "Choose\u2026"
             onClicked: { _panel._colorTarget = target; _colorDlg.selectedColor = swatch; _colorDlg.open() }
@@ -798,6 +910,7 @@ device…"
         }
         // Back to the colour that follows Dark mode.
         Button {
+            actionId: _panel.actionKey + ".appearance.color.default"
             readonly property string setName: _panel.userColourOf(target)
             visible: setName.length > 0
             enabled: visible && _panel[setName].length > 0

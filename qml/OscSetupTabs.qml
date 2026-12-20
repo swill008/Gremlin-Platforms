@@ -9,6 +9,7 @@ import Gremlin.Backend
 import Gremlin.Config
 import Gremlin.Style
 import Gremlin.UI
+import "control_menu.js" as ControlMenu
 
 // OSC's Module Setup settings as tabs: Server · Output · Feedback · Discovery
 // (D-09-OSC-TABS). One server model is shared by the first, second and last
@@ -28,6 +29,30 @@ ColumnLayout {
         if (at >= 0)
             _strip.current = at
     }
+
+    // The action list (13 S119): this part's actions, declared under the
+    // window's token (the window sets `_actions`); gone when it unloads.
+    property string _actionOwner: ""
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        _actionOwner = ControlMenu.declare(_root.Window.window, "moduleSetup.osc.tabs", [
+            { id: "moduleSetup.osc.tab", text: "Show a tab", page: "moduleSetup",
+              args: [{ name: "tab", type: "choice", required: true, choices: ["Server", "Output", "Feedback", "Discovery"],
+                       about: "The tab's name." }],
+              run: function(a) {
+                  if (_strip.names.indexOf(String(a.tab)) < 0)
+                      throw new Error("not_found: No tab called '" + a.tab + "'.")
+                  showTab(String(a.tab))
+              } }
+        ])
+    }
+    Connections {
+        target: _root.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+    Component.onCompleted: _declareActions()
+    Component.onDestruction: ControlMenu.undeclare(_actionOwner)
 
     // A box still being typed in when the window closes is saved too.
     function commit() {
@@ -95,6 +120,7 @@ ColumnLayout {
                     }
                     MouseArea {
                         id: _tabArea
+                        property string actionId: "moduleSetup.osc.tab"
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
