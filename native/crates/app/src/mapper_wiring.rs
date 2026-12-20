@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use gremlin_core::auto_mapping::{self, DestRow, Limits, MapperWorld, Options, SourceRow};
+use gremlin_core::clock::Clock as _;
 use gremlin_core::event::InputType;
 use gremlin_core::history::History;
 use gremlin_core::history_profile::{record_run, RunInput};
@@ -384,7 +385,8 @@ impl MapperPort for AppMapper {
         // The entry carries a marker of its own, so Undo this run finds it again (08 S97).
         let marker = format!(
             "run-{}",
-            std::time::SystemTime::now()
+            gremlin_core::clock::program()
+                .now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_nanos())
         );
