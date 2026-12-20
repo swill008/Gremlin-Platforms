@@ -856,10 +856,6 @@ struct AppRequests {
 }
 
 impl AppRequests {
-    fn push(&self, request: Request) {
-        lock(&self.requests).push(request);
-    }
-
     /// A mode request from a script, named as the script's for the mode pill (04 S101).
     fn push_mode(&self, request: Request) {
         let mut waiting = lock(&self.requests);
