@@ -66,6 +66,17 @@ EXAMPLE = "Example plugin"
 ELITE = "Elite Dangerous: Commands"  # its name in the Plugins window
 ELITE_WINDOW = "Elite Dangerous"  # the title of its own window
 SLOW = "Slow example"
+# objectNames the gripe-2 build adds (contract gripes2/CONTRACT.md, study-qml.md).
+# Guesses are marked; if Q1/Q2 name one differently, fix it here only.
+N_OPEN_BINDINGS = "eliteOpenBindingsFolder"  # study-qml item 2
+N_OPEN_GAME = "eliteOpenGameFolder"  # study-qml item 2
+N_NOT_BOUND = "eliteNotBound"  # study-qml item 7
+N_WATCH = "eliteWatch"  # study-qml item 9
+N_CONFLICTS_TAB = "eliteConflictsTab"  # study-qml item 10 (may be unnamed in a Repeater)
+N_HARDWARE = "eliteHardware"  # existing
+N_HW_RESET = "eliteHardwareReset"  # study-qml item 12
+N_HW_APPLY = "eliteHardwareApply"  # study-qml item 12
+DASH = "\u2014"
 # The command the Elite window maps: Landing Gear is Ctrl+L in the fixture files.
 COMMAND = "Landing Gear"
 LINK = "elite-dangerous:LandingGearToggle"
@@ -413,9 +424,8 @@ def use_folder(rig: Rig, folder: Path) -> None:
 
 
 def set_elite_folder(rig: Rig) -> None:
-    if chip_text(rig) == "Folder found" and has_text(
-        rig.read(ELITE_WINDOW), str(rig.elite)
-    ):
+    field = named(rig.read(ELITE_WINDOW), "eliteFolderField") or {}
+    if chip_text(rig) == "Folder found" and field.get("text") == str(rig.elite):
         return
     use_folder(rig, rig.elite)
     rig.wait(
@@ -506,6 +516,55 @@ def map_it(rig: Rig) -> None:
     )
 
 
+def find_tab(items: list[Item], label: str) -> Item | None:
+    """A tab button by its text start (tabs may carry a count) and size."""
+    return next(
+        (
+            x
+            for x in items
+            if str(x.get("text", "")).startswith(label)
+            and x.get("kind") != "text"
+            and x.get("width", 0) > 0
+        ),
+        None,
+    )
+
+
+def on_commands_tab(items: list[Item]) -> bool:
+    """A commands tab is current: the Find box shows (Compare and Conflicts hide it)."""
+    f = named(items, "eliteFind")
+    return f is not None and f.get("visible", True) is not False
+
+
+def test_the_elite_window_opens_on_general_not_compare(rig: Rig) -> None:
+    """G4: the first time, the Elite window opens on General (a commands tab,
+    Find shown), never on Compare, and with nothing picked Compare says what
+    to do. Failed on the old build: the static Compare tab was index 0, so the
+    window opened on Compare with "There's no difference between them."."""
+    rig.ui.close_all()
+    items = elite_ready(rig)
+    items = rig.wait(ELITE_WINDOW, on_commands_tab, "a commands tab current")
+    general = find_tab(items, "General")
+    assert general is not None, texts(items)
+    assert general.get("checked") is not False, general
+    assert not has_text(items, "There's no difference between them."), texts(items)
+    compare = find_tab(items, "Compare")
+    assert compare is not None, texts(items)
+    wtools.click(rig.ui, ELITE_WINDOW, wtools.centre(compare))
+    items = rig.wait(
+        ELITE_WINDOW,
+        lambda i: has_text(i, "Pick keybinds to compare with yours.")
+        or has_text(i, "Import keybinds to compare them with yours."),
+        "the empty Compare text",
+    )
+    assert not has_text(items, "There's no difference between them."), texts(items)
+    # Compare is never remembered: close and open again.
+    rig.ui.close(ELITE_WINDOW)
+    wait_until("the window closed", lambda: ELITE_WINDOW not in rig.ui.titles())
+    elite_ready(rig)
+    rig.wait(ELITE_WINDOW, on_commands_tab, "a commands tab current after reopening")
+
+
 def test_the_elite_window_lists_commands_from_the_fake_folder(rig: Rig) -> None:
     """S14, S15, S17: with the folder set to the fake one, the areas show how
     many commands each file holds, and the Ship tab lists Landing Gear with
@@ -524,9 +583,14 @@ def test_the_elite_window_lists_commands_from_the_fake_folder(rig: Rig) -> None:
     # and says what is in it.
     items = rig.wait(
         ELITE_WINDOW,
-        lambda i: has_text(i, "Yaw Left") and has_text(i, "vJoy 1 Button 5, A"),
-        "Yaw Left with what Elite binds it to",
+        lambda i: (
+            has_text(i, "Yaw Left")
+            and has_text(i, "vJoy 1 \u00b7 Button 5")
+            and has_text(i, "A")
+        ),
+        "Yaw Left with what Elite binds it to, one column a kind",
     )
+    assert has_text(items, "Keyboard") and has_text(items, "Controller"), texts(items)
     assert not has_text(items, "Can map"), texts(items)
     assert has_text(items, "Flight Rotation")
     assert has_text(items, "Other") and has_text(items, "2 commands")
@@ -636,6 +700,31 @@ def test_the_details_are_one_box_a_section_with_wrapped_text(rig: Rig) -> None:
         assert "\u2026" not in text and "..." not in text, (name, text)
     assert "Bindings" in str(named(items, "pluginWrites")["text"])
     assert has_text(items, "It can change")
+
+
+def test_the_plugins_window_layout_has_bullets_and_a_visible_where(
+    rig: Rig,
+) -> None:
+    """Gripe 2-3: the list takes about a third of the window, "What it can do"
+    is one text with a line for each bullet, and "Where it is" is one line and
+    visible without scrolling. Failed on the old build: the list was 0.42 of the
+    width, the lines ran together and Where it is was cut off below."""
+    elite_ready(rig)
+    pick(rig, "elite-dangerous")
+    items = rig.wait(
+        PLUGINS,
+        lambda i: bool((named(i, "pluginWhere") or {}).get("text")),
+        "the details",
+    )
+    can = str(named(items, "pluginCan")["text"])
+    assert len(can.splitlines()) >= 2, can
+    where = named(items, "pluginWhere")
+    assert "\n" not in str(where["text"]) and "\u00b7" in str(where["text"]), where
+    assert where.get("visible", True) is not False, where
+    geo = wtools.geometry(rig.ui, PLUGINS)
+    assert where["y"] + where["height"] <= geo["height"], (where, geo)
+    lst = named(items, "pluginsList")
+    assert lst is not None and lst["width"] < 0.4 * geo["width"], (lst, geo)
 
 
 def test_the_plugins_list_right_click_menu(rig: Rig) -> None:
@@ -758,6 +847,146 @@ def test_vjoy_order_rows_have_a_check_button(rig: Rig) -> None:
         "the first vJoy Order row's Check button",
     )
     assert (named(items, "eliteCheck_0") or {}).get("text") == "Check"
+
+
+# --- gripe list 2 (2026-12-19 evening): what changed in the windows ---
+
+
+def test_the_command_list_has_keyboard_and_controller_columns(rig: Rig) -> None:
+    """Gripe 2-1: each group heading names two columns, Keyboard and
+    Controller; a command that can take a controller control but has none
+    shows "\u2014" in the Controller column and its key in the Keyboard column.
+    Failed on the old build: one joined text ("vJoy 1 Button 5, A"), no column
+    headings, no dash."""
+    elite_ready(rig)
+    set_elite_folder(rig)
+    open_ship_tab(rig)
+    rig.ui.type(ELITE_WINDOW, "eliteFind", "Landing")
+    items = rig.wait(
+        ELITE_WINDOW,
+        lambda i: has_text(i, COMMAND) and has_text(i, "Left Control + L"),
+        "Landing Gear with its key",
+    )
+    assert has_text(items, "Keyboard") and has_text(items, "Controller"), texts(items)
+    assert has_text(items, DASH), texts(items)
+    # The key and the dash are separate cells: no joined text.
+    assert not any(", " in t and "Left Control" in t for t in texts(items))
+    rig.ui.type(ELITE_WINDOW, "eliteFind", "")
+
+
+def test_open_folder_buttons_follow_the_folder(rig: Rig) -> None:
+    """Gripe 2-2: both folder rows have an Open Folder button, enabled when
+    the folder exists and disabled when the typed one is missing. Failed on the
+    old build: no such buttons."""
+    elite_ready(rig)
+    set_elite_folder(rig)
+    items = rig.read(ELITE_WINDOW)
+    for name in (N_OPEN_BINDINGS, N_OPEN_GAME):
+        assert named(items, name) is not None, (name, texts(items))
+    assert named(items, N_OPEN_BINDINGS)["text"] == "Open Folder"
+    assert named(items, N_OPEN_BINDINGS).get("enabled") is True
+    missing = rig.base / "elite" / "NoSuchFolder"
+    rig.ui.type(ELITE_WINDOW, "eliteFolderField", str(missing))
+    try:
+        rig.wait(
+            ELITE_WINDOW,
+            lambda i: (named(i, N_OPEN_BINDINGS) or {}).get("enabled") is False,
+            "Open Folder disabled for a missing folder",
+        )
+    finally:
+        rig.ui.type(ELITE_WINDOW, "eliteFolderField", str(rig.elite))
+    rig.wait(
+        ELITE_WINDOW,
+        lambda i: (named(i, N_OPEN_BINDINGS) or {}).get("enabled") is True,
+        "Open Folder enabled again",
+    )
+
+
+def test_the_header_has_no_path_and_the_chip_is_with_the_folder(rig: Rig) -> None:
+    """Gripe 2-6: the Folder found chip sits in the Bindings folder row and the
+    header repeats no path; the path is only in the folder field. Failed on the
+    old build: chip and path were in the header line."""
+    elite_ready(rig)
+    set_elite_folder(rig)
+    items = rig.read(ELITE_WINDOW)
+    field = named(items, "eliteFolderField")
+    chip = named(items, "eliteFolderChip")
+    assert field is not None and chip is not None, texts(items)
+    assert field.get("text") == str(rig.elite)
+    others = [
+        i
+        for i in items
+        if i.get("name") != "eliteFolderField" and str(i.get("text", "")) == str(rig.elite)
+    ]
+    assert not others, others
+    # Same row as the field (the header is far above it).
+    assert abs(chip["y"] - field["y"]) < max(field["height"], chip["height"]), (
+        chip,
+        field,
+    )
+
+
+def test_not_bound_filters_the_list_and_counts_the_tabs(rig: Rig) -> None:
+    """Gripe 2-7: the Not bound tick box (text starts "Not bound" with a
+    count) keeps only commands with nothing bound; the tabs then show their
+    not-bound numbers, and unticking brings "Ship 12" back. Failed on the old
+    build: no such box."""
+    elite_ready(rig)
+    set_elite_folder(rig)
+    open_ship_tab(rig)
+    rig.wait(ELITE_WINDOW, lambda i: has_text(i, "Yaw Left"), "Yaw Left listed")
+    box = named(rig.read(ELITE_WINDOW), N_NOT_BOUND)
+    assert box is not None, texts(rig.read(ELITE_WINDOW))
+    assert str(box["text"]).startswith("Not bound"), box
+    wtools.click(rig.ui, ELITE_WINDOW, N_NOT_BOUND)
+    try:
+        items = rig.wait(
+            ELITE_WINDOW,
+            lambda i: not has_text(i, "Yaw Left") and not has_text(i, "Ship 12"),
+            "bound commands hidden and the tabs recounted",
+        )
+        assert find_tab(items, "Ship") is not None, texts(items)
+        assert not has_text(items, COMMAND), texts(items)  # Landing Gear is bound
+        assert re.search(r"\d", str(named(items, N_NOT_BOUND)["text"])), items
+    finally:
+        wtools.click(rig.ui, ELITE_WINDOW, N_NOT_BOUND)
+    rig.wait(
+        ELITE_WINDOW,
+        lambda i: has_text(i, "Ship 12") and has_text(i, "On Foot 1"),
+        "the tab labels back with the box off",
+    )
+
+
+def test_watch_is_on_by_default_and_there_is_a_conflicts_tab(rig: Rig) -> None:
+    """Gripe 2-9, 2-10: the setting "Watch Elite's keybinds in the background"
+    is ticked by default, and a Conflicts tab exists. Failed on the old build:
+    neither."""
+    elite_ready(rig)
+    items = rig.read(ELITE_WINDOW)
+    watch = named(items, N_WATCH)
+    assert watch is not None, texts(items)
+    assert "Watch" in str(watch["text"]), watch
+    assert watch.get("checked") is True, watch
+    assert named(items, N_CONFLICTS_TAB) is not None or find_tab(
+        items, "Conflicts"
+    ), texts(items)
+
+
+def test_the_hardware_section_shows_for_your_keybinds(rig: Rig) -> None:
+    """Gripe 2-5, 2-12: with Your keybinds the window shows one Hardware
+    section with Reset to Default and Apply (both off until a pick changes).
+    Failed on the old build: the section showed only for imported keybinds."""
+    elite_ready(rig)
+    set_elite_folder(rig)
+    items = rig.wait(
+        ELITE_WINDOW, lambda i: named(i, N_HARDWARE) is not None, "the Hardware section"
+    )
+    assert has_text(items, "Hardware"), texts(items)
+    reset = named(items, N_HW_RESET)
+    apply = named(items, N_HW_APPLY)
+    assert reset is not None and reset["text"] == "Reset to Default", texts(items)
+    assert apply is not None and apply["text"] == "Apply", texts(items)
+    assert reset.get("enabled") is False and apply.get("enabled") is False
 
 
 # --- S7: a call over its limit --------------------------------------------------------
