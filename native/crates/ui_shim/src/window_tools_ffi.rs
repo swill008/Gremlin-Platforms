@@ -58,6 +58,24 @@ pub mod ffi {
         fn folder_of(path: &str) -> String;
         /// `window.screenshot`: "null", "nosave" or "<width>x<height>".
         fn grab_window(window: usize, path: &str) -> String;
+        /// `window.screenshot` with an item: the window grab cropped to the rectangle:
+        /// "null", "nosave", "empty" or "<width>x<height>".
+        fn grab_window_rect(
+            window: usize,
+            path: &str,
+            x: i32,
+            y: i32,
+            width: i32,
+            height: i32,
+        ) -> String;
+        /// `window.scroll` on flickable `id` (last walk): JSON, see the header.
+        fn scroll_item(id: i32, mode: i32, amount: f64, target: i32) -> String;
+        /// `menu.read`: the QML Menu called `name` as JSON, "null" for none.
+        fn menu_read(window: usize, name: &str) -> String;
+        /// The QML file the window was made from, "" when unknown.
+        fn window_source(window: usize) -> String;
+        /// `test.animations`: finish running QML animations before each walk (test mode).
+        fn animations_set(off: bool);
     }
 
     extern "Rust" {
@@ -68,10 +86,11 @@ pub mod ffi {
 }
 
 pub use ffi::{
-    activate, click_held, clipboard_set_text, clipboard_text, close_window, dialog_watch_install,
-    field_text, finish_edit, fire_timers, focus_item, focused_id, folder_of, grab_window,
-    hold_item, items_json, key, mouse, platform_name, resize, set_text, set_value, type_keys,
-    window_geometry, windows_json,
+    activate, animations_set, click_held, clipboard_set_text, clipboard_text, close_window,
+    dialog_watch_install, field_text, finish_edit, fire_timers, focus_item, focused_id, folder_of,
+    grab_window, grab_window_rect, hold_item, items_json, key, menu_read, mouse, platform_name,
+    resize, scroll_item, set_text, set_value, type_keys, window_geometry, window_source,
+    windows_json,
 };
 
 use std::collections::VecDeque;

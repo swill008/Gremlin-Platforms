@@ -59,15 +59,23 @@ using Sink = void (*)(const char*, std::size_t);
 std::atomic<Sink> g_sink{nullptr};
 QtMessageHandler g_previous = nullptr;
 
+// The second sink: every warning, critical and fatal message with its Qt type (window.errors).
+using LevelSink = void (*)(int, const char*, std::size_t);
+std::atomic<LevelSink> g_level_sink{nullptr};
+
 void handler(QtMsgType type, const QMessageLogContext& context, const QString& message)
 {
     Sink sink = g_sink.load();
-    if (sink == nullptr)
+    LevelSink level_sink = g_level_sink.load();
+    if (sink == nullptr && level_sink == nullptr)
         return;
     // The line as Qt itself writes it to the error stream (QT_MESSAGE_PATTERN, or the
     // default "category: message" with no category for "default").
     const QByteArray line = qFormatLogMessage(type, context, message).toUtf8();
-    sink(line.constData(), static_cast<std::size_t>(line.size()));
+    if (level_sink != nullptr && (type == QtWarningMsg || type == QtCriticalMsg || type == QtFatalMsg))
+        level_sink(static_cast<int>(type), line.constData(), static_cast<std::size_t>(line.size()));
+    if (sink != nullptr)
+        sink(line.constData(), static_cast<std::size_t>(line.size()));
 }
 
 }
@@ -186,11 +194,17 @@ void message_handler_install(std::size_t sink)
     g_previous = qInstallMessageHandler(handler);
 }
 
+void message_recorder_install(std::size_t sink)
+{
+    g_level_sink.store(reinterpret_cast<LevelSink>(sink));
+}
+
 void message_handler_remove()
 {
     qInstallMessageHandler(g_previous);
     g_previous = nullptr;
     g_sink.store(nullptr);
+    g_level_sink.store(nullptr);
 }
 
 void qt_info(rust::Str message)

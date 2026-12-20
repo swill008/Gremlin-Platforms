@@ -13,9 +13,10 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::control::{
     timeout_error, Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler,
 };
@@ -51,6 +52,75 @@ pub(crate) fn set_qt_main_runner(api: &ControlApi) {
                 .unwrap_or_else(|_| Err(timeout_error(name, left, started.load(Ordering::SeqCst))))
         },
     ));
+}
+
+/// Runs `job` once on Qt's main thread and brings its answer back, waiting at most `left`;
+/// None when it did not run in time. (A hop of `window.wait`: the main thread is free between
+/// two hops.)
+fn on_main<T: Send + 'static>(
+    left: Duration,
+    job: impl FnOnce() -> T + Send + 'static,
+) -> Option<T> {
+    let main = QtMainThread;
+    if main.is_main() {
+        return Some(job());
+    }
+    let (send, answer) = mpsc::channel();
+    main.post(Box::new(move || {
+        let _ = send.send(job());
+    }));
+    answer.recv_timeout(left).ok()
+}
+
+/// One hop's limit: the main thread must pick the look up within this.
+const HOP_LIMIT: Duration = Duration::from_secs(10);
+/// `window.wait`'s call limit: its longest wait plus a hop.
+const WAIT_CALL_TIMEOUT: Duration = Duration::from_secs(41);
+
+/// `window.wait`: looks at the window every few milliseconds, each look one hop to Qt's main
+/// thread, with real-time sleeps between (the program's clock is virtual in test mode). The
+/// handler is not a main-thread call: the Qt thread is never held for the whole wait.
+fn wait(program: Arc<str>) -> Handler {
+    Arc::new(move |args: &Map<String, Value>| {
+        let args = Value::Object(args.clone());
+        let limit = tools::wait_timeout_ms(&args)
+            .map_err(|e| CallError::new(e.text, Code::from_text(e.code)))?;
+        let waiter = tools::Waiter::new(&args, &program)
+            .map_err(|e| CallError::new(e.text, Code::from_text(e.code)))?;
+        let waiter = Arc::new(Mutex::new(waiter));
+        let clock = SystemClock;
+        let began = clock.monotonic();
+        loop {
+            let looking = Arc::clone(&waiter);
+            let look = on_main(HOP_LIMIT, move || {
+                let mut waiter = looking.lock().unwrap_or_else(PoisonError::into_inner);
+                waiter.poll(&tools::qt::QtSeam)
+            });
+            let waited = u64::try_from((clock.monotonic() - began).as_millis()).unwrap_or(u64::MAX);
+            match look {
+                Some(Ok(Some(mut answer))) => {
+                    answer["waited_ms"] = json!(waited);
+                    return Ok(answer);
+                }
+                Some(Ok(None)) => {}
+                Some(Err(e)) => return Err(CallError::new(e.text, Code::from_text(e.code))),
+                None => {
+                    return Err(CallError::new(
+                        "The program's window thread did not answer a look in time.",
+                        Code::Timeout,
+                    ))
+                }
+            }
+            if waited >= limit {
+                let waiter = waiter.lock().unwrap_or_else(PoisonError::into_inner);
+                let e = waiter.timeout_error(waited);
+                return Err(CallError::new(e.text, Code::from_text(e.code)));
+            }
+            clock.sleep(Duration::from_millis(
+                tools::WAIT_POLL_MS.min(limit - waited),
+            ));
+        }
+    })
 }
 
 fn window_arg() -> Arg {
@@ -346,13 +416,196 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool, backend
         ),
         tool("window.set", Arc::clone(&program)),
     );
+    register_batch1(api, &program);
     if test_mode {
         register_test_calls(api, &program);
     }
 }
 
-/// `test.clipboard` and `test.fire_timers` (13 S45; test mode only; Python `test_api`).
+fn opt_str(help: &str) -> Arg {
+    Arg::new(ArgType::Str).help(help)
+}
+
+fn opt_window(help: &str) -> Arg {
+    opt_str(help)
+}
+
+/// Control API batch 1: `window.popups`, `menu.read`, `window.errors`, `window.find`,
+/// `window.scroll` and `window.wait` (the last without the main-thread flag: it loops on the
+/// API thread and hops).
+fn register_batch1(api: &ControlApi, program: &Arc<str>) {
+    api.register(
+        "window.popups",
+        spec(
+            "Every open popup, menu and dialog with its entries {window?}.",
+            WINDOW_TIMEOUT,
+        )
+        .arg("window", opt_window("only this window (its shown title)")),
+        tool("window.popups", Arc::clone(program)),
+    );
+    api.register(
+        "menu.read",
+        spec(
+            "The open menus and their entries, or one QML Menu by its objectName {window?, menu?}.",
+            WINDOW_TIMEOUT,
+        )
+        .arg("window", opt_window("only this window (its shown title)"))
+        .arg(
+            "menu",
+            opt_str("a Menu's objectName: read it even when it is closed"),
+        ),
+        tool("menu.read", Arc::clone(program)),
+    );
+    api.register(
+        "window.errors",
+        spec(
+            "Qt warnings and QML errors since the program started (known harmless ones hidden) \
+             {since?, clear?, all?, window?, component?, allow?}.",
+            WINDOW_TIMEOUT,
+        )
+        .arg(
+            "since",
+            Arg::new(ArgType::Int)
+                .min(0.0)
+                .help("only messages after this number (the last answer's next)"),
+        )
+        .arg(
+            "clear",
+            Arg::new(ArgType::Bool).help("empty the list after reading it"),
+        )
+        .arg(
+            "all",
+            Arg::new(ArgType::Bool).help("also the known harmless messages"),
+        )
+        .arg(
+            "window",
+            opt_window("only messages that name this window's QML file or title"),
+        )
+        .arg(
+            "component",
+            opt_str("only messages naming this QML file (a part)"),
+        )
+        .arg(
+            "allow",
+            Arg::new(ArgType::List).help("more harmless texts for this call (parts of a line)"),
+        ),
+        tool("window.errors", Arc::clone(program)),
+    );
+    api.register(
+        "window.find",
+        spec(
+            "Every shown item called {item} (objectName or text) with its position {window, item, by?, limit?}.",
+            WINDOW_TIMEOUT,
+        )
+        .arg("window", window_arg())
+        .arg(
+            "item",
+            Arg::new(ArgType::Str)
+                .required()
+                .help("an objectName or the shown text"),
+        )
+        .arg(
+            "by",
+            Arg::new(ArgType::Str)
+                .choices(vec![json!("name"), json!("text")])
+                .help("only objectNames or only texts (default: names, else texts)"),
+        )
+        .arg(
+            "limit",
+            Arg::new(ArgType::Int)
+                .min(1.0)
+                .max(500.0)
+                .help("at most this many (default 50)"),
+        ),
+        tool("window.find", Arc::clone(program)),
+    );
+    api.register(
+        "window.scroll",
+        spec(
+            "Scrolls a list {window, item?, to?, by?, target?}.",
+            WINDOW_TIMEOUT,
+        )
+        .arg("window", window_arg())
+        .arg(
+            "item",
+            opt_str("the list's objectName (default: the one around target, or the only one)"),
+        )
+        .arg(
+            "to",
+            Arg::new(ArgType::Str)
+                .choices(vec![json!("top"), json!("bottom"), json!("item")])
+                .help("top, bottom, or item (until target shows)"),
+        )
+        .arg(
+            "by",
+            Arg::new(ArgType::Any).help("pixels down (negative up), or \"page\" / \"-page\""),
+        )
+        .arg(
+            "target",
+            opt_str("an item that must show (its name or text)"),
+        ),
+        tool("window.scroll", Arc::clone(program)),
+    );
+    api.register(
+        "window.wait",
+        CallSpec::new(
+            "Waits until a window shows an item or text, a popup, or a turned-on item, or an item is gone, or it stays still {window, item?, text?, popup?, enabled?, gone?, stable?, timeout_ms?}.",
+        )
+        .timeout(WAIT_CALL_TIMEOUT)
+        .arg("window", window_arg())
+        .arg("item", opt_str("an objectName or shown text that shows"))
+        .arg("text", opt_str("a text (a part, any case) that shows anywhere"))
+        .arg("popup", opt_str("a popup or menu name that is open"))
+        .arg(
+            "enabled",
+            Arg::new(ArgType::Bool).help("with item: it is turned on (true) or off (false)"),
+        )
+        .arg(
+            "gone",
+            Arg::new(ArgType::Bool).help("the conditions turn false instead (no item: the window closes)"),
+        )
+        .arg(
+            "stable",
+            Arg::new(ArgType::Bool).help("and two looks 40 ms apart show the same"),
+        )
+        .arg(
+            "timeout_ms",
+            Arg::new(ArgType::Int)
+                .min(1.0)
+                .max(30_000.0)
+                .help("at most this long (default 10000, longest 30000)"),
+        ),
+        wait(Arc::clone(program)),
+    );
+}
+
+/// `test.clipboard`, `test.fire_timers`, `window.close_all` and `test.animations` (13 S45; test
+/// mode only; Python `test_api`).
 fn register_test_calls(api: &ControlApi, program: &Arc<str>) {
+    api.register(
+        "window.close_all",
+        spec(
+            "Test mode: closes every window but the main one; lists the ones that stayed (asking) and the popups still open.",
+            WINDOW_TIMEOUT,
+        ),
+        tool("window.close_all", Arc::clone(program)),
+    );
+    api.register(
+        "test.animations",
+        spec(
+            "Test mode: QML animations finish at once (default) or run again {off?}; set when the program starts.",
+            WINDOW_TIMEOUT,
+        )
+        .arg(
+            "off",
+            Arg::new(ArgType::Bool).help("true (default): finish them; false: run them"),
+        ),
+        tool("test.animations", Arc::clone(program)),
+    );
+    // Animations are off from the start in test mode; GREMLIN_TEST_ANIMATIONS=1 keeps them.
+    if std::env::var_os("GREMLIN_TEST_ANIMATIONS").is_none() {
+        gremlin_ui_shim::window_tools_ffi::animations_set(true);
+    }
     api.register(
         "test.clipboard",
         CallSpec::new(

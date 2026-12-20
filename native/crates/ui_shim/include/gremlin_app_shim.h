@@ -47,6 +47,9 @@ void app_delete();
 // Qt's message handler: each message, formatted as Qt writes it to the error stream, goes to
 // `sink(text, length)` (UTF-8, no newline). `sink` is called on any thread.
 void message_handler_install(std::size_t sink);
+// Also sends every warning, critical and fatal message with its QtMsgType to `sink` (an
+// `extern "C" fn(int, *const u8, usize)`); 0 stops it. Works while the handler is installed.
+void message_recorder_install(std::size_t sink);
 void message_handler_remove();
 // `qInfo()` with this text, through the installed handler.
 void qt_info(rust::Str text);
