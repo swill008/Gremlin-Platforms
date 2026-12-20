@@ -256,6 +256,49 @@ fn check_window_read(read: &Value) -> Vec<String> {
     out
 }
 
+/// The live half of the action guard (13 S127): what is wrong between one `window.read` answer
+/// (with details) and the same window's `action.list` answer. A row of kind button or check must
+/// give an `action` that is in the list, or `exempt: true` (its `noAction`); the listed ids are
+/// unique. Hidden rows are not checked (as in `check_window_read`).
+fn check_action_rows(read: &Value, list: &Value) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut ids: Vec<&str> = Vec::new();
+    for a in list["actions"].as_array().map_or(&[][..], Vec::as_slice) {
+        let id = a["id"].as_str().unwrap_or("");
+        if id.is_empty() {
+            out.push(format!("action.list gives an action with no id: {a}"));
+        } else if ids.contains(&id) {
+            out.push(format!("action.list gives the id '{id}' twice"));
+        } else {
+            ids.push(id);
+        }
+    }
+    let rows = read["items"].as_array().map_or(&[][..], Vec::as_slice);
+    for row in rows {
+        let hidden = row.get("visible").and_then(Value::as_bool) == Some(false)
+            || row.get("opacity").and_then(Value::as_f64) == Some(0.0);
+        if hidden || !matches!(row["kind"].as_str(), Some("button" | "check")) {
+            continue;
+        }
+        let action = row["action"].as_str().unwrap_or("");
+        let exempt = row.get("exempt").and_then(Value::as_bool) == Some(true);
+        if !action.is_empty() {
+            if !ids.contains(&action) {
+                out.push(format!(
+                    "{}: its action '{action}' is not in the window's action.list",
+                    row_label(row)
+                ));
+            }
+        } else if !exempt {
+            out.push(format!(
+                "{}: no `action` and not `exempt` (set actionId, or noAction with a reason)",
+                row_label(row)
+            ));
+        }
+    }
+    out
+}
+
 // ---- The program under test -----------------------------------------------------------------
 
 fn require() -> bool {
@@ -491,6 +534,21 @@ impl Audit {
                 self.save(&name, read.to_string().as_bytes());
                 for text in check_window_read(&read) {
                     self.problem(ctx, format!("window '{title}': {text}"));
+                }
+                match self.call("action.list", &json!({"window": title})) {
+                    Ok(list) => {
+                        for text in check_action_rows(&read, &list) {
+                            self.problem(ctx, format!("window '{title}': {text}"));
+                        }
+                    }
+                    Err(e) => self.problem(
+                        ctx,
+                        format!(
+                            "window '{title}': action.list failed: {} ({})",
+                            e.text(),
+                            e.code()
+                        ),
+                    ),
                 }
             }
             Err(e) => self.problem(
@@ -1124,6 +1182,32 @@ fn a_window_read_is_checked_for_bad_sizes() {
     });
     let found = check_window_read(&bad);
     assert_eq!(found.len(), 5, "{found:?}");
+}
+
+/// S127 live check, on fixtures: a row with an id missing from the list, a row with neither
+/// `action` nor `exempt`, and a repeated listed id are each a problem; a listed action, an
+/// exempt row, a hidden row and a text row are not. Fails on the old code (no such check).
+#[test]
+fn a_window_read_is_checked_against_its_action_list() {
+    let list = json!({"actions": [{"id": "library.delete"}, {"id": "library.add"}]});
+    let read = json!({"items": [
+        {"kind": "button", "name": "d", "text": "Delete", "action": "library.delete"},
+        {"kind": "check", "name": "c", "text": "Auto", "exempt": true},
+        {"kind": "button", "name": "h", "text": "Hid", "visible": false},
+        {"kind": "text", "name": "t", "text": "Label"},
+    ]});
+    assert!(check_action_rows(&read, &list).is_empty());
+
+    let bad = json!({"items": [
+        {"kind": "button", "name": "x", "text": "Gone", "action": "library.gone"},
+        {"kind": "check", "name": "y", "text": "Bare"},
+    ]});
+    let dup = json!({"actions": [{"id": "a.b"}, {"id": "a.b"}]});
+    let problems = check_action_rows(&bad, &list);
+    assert_eq!(problems.len(), 2, "{problems:?}");
+    assert!(problems[0].contains("library.gone"));
+    assert!(problems[1].contains("no `action`"));
+    assert_eq!(check_action_rows(&json!({"items": []}), &dup).len(), 1);
 }
 
 #[test]

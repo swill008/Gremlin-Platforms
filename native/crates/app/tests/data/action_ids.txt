@@ -1,0 +1,6 @@
+# The pinned action ids (13 S120, S127): one id per line, sorted, `<window>.<verb>[.<object>]`.
+# Ids are public: a test fails when a line here is no longer declared in the program's QML or JS
+# files, and when a declared id is missing here. To list or rewrite this file from the sources:
+#   cargo test -p gremlin_app --test action_guard print_action_ids -- --ignored --nocapture
+#   cargo test -p gremlin_app --test action_guard write_action_ids -- --ignored
+# (the lead fills it at the batch merge; an id is removed or renamed only by a spec change)
